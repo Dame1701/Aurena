@@ -1,0 +1,6 @@
+- Tracklist control
+- Album view control
+- File scanner and database for media
+- Playlists
+- CD Rip?
+- Themes with Json Theamer or similar
