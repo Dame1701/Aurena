@@ -1,14 +1,8 @@
 ﻿namespace MusicPlayer.ViewModels;
 
-public class MainWindowViewModel : ViewModelBase
+public class MainWindowViewModel(PlayerTransportViewModel playerTransportViewModel) : ViewModelBase
 {
-    public MainWindowViewModel(
-        PlayerTransportViewModel playerTransportViewModel)
-    {
-        PlayerTransportViewModel = playerTransportViewModel;
-    }
-    
     public string Greeting { get; } = "Welcome to Avalonia!";
     
-    public PlayerTransportViewModel PlayerTransportViewModel { get; }
+    public PlayerTransportViewModel PlayerTransportViewModel { get; } = playerTransportViewModel;
 }

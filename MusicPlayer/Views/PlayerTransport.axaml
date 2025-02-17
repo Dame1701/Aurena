@@ -16,13 +16,13 @@
     </Design.DataContext>
     <Grid ColumnDefinitions="Auto,Auto,Auto,*"
           RowDefinitions="Auto">
-        <Button Grid.Column="0" HorizontalAlignment="Left" Margin="0,0,2,0">
+        <Button Grid.Column="0" HorizontalAlignment="Left" Margin="0,0,2,0" Command="{Binding SkipPreviousCommand}">
             <materialIcons:MaterialIcon Width="40" Height="40" Kind="SkipPrevious" />
         </Button>
         <Button Grid.Column="1" HorizontalAlignment="Center" Margin="0,0,0,0" Command="{Binding PlayPauseCommand}">
             <materialIcons:MaterialIcon Width="40" Height="40" Kind="{Binding State, Mode=OneWay, Converter={StaticResource  PlayerStateToIconConverter}}" />
         </Button>
-        <Button Grid.Column="2" HorizontalAlignment="Right" Margin="2,0,0,0">
+        <Button Grid.Column="2" HorizontalAlignment="Right" Margin="2,0,0,0" Command="{Binding SkipNextCommand}">
             <materialIcons:MaterialIcon Width="40" Height="40" Kind="SkipNext" />
         </Button>
         <Slider VerticalAlignment="Center" Grid.Column="3" Margin="10,0,10,0" Value="{Binding Position, Mode=TwoWay}" Minimum="0" Maximum="100"></Slider>

@@ -1,6 +1,7 @@
 using System;
 using LibVLCSharp.Shared;
 using MusicPlayer.Models;
+using TagLib.Tiff.Rw2;
 
 namespace MusicPlayer;
 
@@ -8,6 +9,8 @@ public interface IMediaPlayerEngine
 {
     event EventHandler? PositionChanged;
     event EventHandler? StateChanged;
+    
+    string? MediaPath { get; }
     PlayerState State { get; }
     float Position { get; set; }
     void Load(string filename);
@@ -26,6 +29,8 @@ internal class MediaPlayerEngine(bool enableDebugLogs = false) : IDisposable, IM
 
     public event EventHandler? StateChanged;
 
+    public string? MediaPath { get; private set; }
+    
     public PlayerState State
     {
         get
@@ -67,6 +72,11 @@ internal class MediaPlayerEngine(bool enableDebugLogs = false) : IDisposable, IM
 
     public void Load(string filename)
     {
+        if (!System.IO.File.Exists(filename))
+        {
+            return;
+        }
+        
         _mediaPlayer?.Dispose();
         _media?.Dispose();
 
@@ -81,6 +91,8 @@ internal class MediaPlayerEngine(bool enableDebugLogs = false) : IDisposable, IM
         _mediaPlayer.Playing += RaiseStateChanged;
         _mediaPlayer.Stopped += RaiseStateChanged;
         _mediaPlayer.Paused += RaiseStateChanged;
+
+        MediaPath = filename;
     }
 
     private void RaisePositionChanged(object? sender, MediaPlayerPositionChangedEventArgs args)
