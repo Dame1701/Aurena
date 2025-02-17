@@ -2,21 +2,25 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:vm="using:MusicPlayer.ViewModels"
+             xmlns:c="using:MusicPlayer.ValueConverters"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="MusicPlayer.Views.PlayerTransport"
              x:DataType="vm:PlayerTransportViewModel">
+    <UserControl.Resources>
+        <c:PlayerStateToIconConverter x:Key="PlayerStateToIconConverter"/>
+    </UserControl.Resources>
     <Design.DataContext>
         <vm:PlayerTransportViewModel />
     </Design.DataContext>
     <Grid ColumnDefinitions="Auto,Auto,Auto,*"
           RowDefinitions="Auto">
         <Button Grid.Column="0" HorizontalAlignment="Left" Margin="0,0,2,0">
-            <materialIcons:MaterialIcon  Width="40" Height="40" Kind="SkipPrevious" />
+            <materialIcons:MaterialIcon Width="40" Height="40" Kind="SkipPrevious" />
         </Button>
-        <Button Grid.Column="1" HorizontalAlignment="Center" Margin="0,0,0,0" Command="{Binding PlayCommand}">
-            <materialIcons:MaterialIcon Width="40" Height="40" Kind="PlayArrow" />
+        <Button Grid.Column="1" HorizontalAlignment="Center" Margin="0,0,0,0" Command="{Binding PlayPauseCommand}">
+            <materialIcons:MaterialIcon Width="40" Height="40" Kind="{Binding State, Mode=OneWay, Converter={StaticResource  PlayerStateToIconConverter}}" />
         </Button>
         <Button Grid.Column="2" HorizontalAlignment="Right" Margin="2,0,0,0">
             <materialIcons:MaterialIcon Width="40" Height="40" Kind="SkipNext" />

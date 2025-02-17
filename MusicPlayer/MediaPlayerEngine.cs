@@ -1,32 +1,51 @@
 using System;
 using LibVLCSharp.Shared;
+using MusicPlayer.Models;
 
 namespace MusicPlayer;
 
 public interface IMediaPlayerEngine
 {
     event EventHandler? PositionChanged;
-    float CurrentPosition { get; set; }
+    event EventHandler? StateChanged;
+    PlayerState State { get; }
+    float Position { get; set; }
     void Load(string filename);
     void Play();
     void Pause();
     void Stop();
 }
 
-public class MediaPlayerEngine : IDisposable, IMediaPlayerEngine
+internal class MediaPlayerEngine(bool enableDebugLogs = false) : IDisposable, IMediaPlayerEngine
 {
-    private readonly LibVLC? _libVlc;
+    private readonly LibVLC? _libVlc = new(enableDebugLogs: enableDebugLogs);
     private Media? _media;
     private MediaPlayer? _mediaPlayer;
 
-    public MediaPlayerEngine(bool enableDebugLogs = false)
-    {
-        _libVlc = new LibVLC(enableDebugLogs: enableDebugLogs);
-    }
-
     public event EventHandler? PositionChanged;
 
-    public float CurrentPosition
+    public event EventHandler? StateChanged;
+
+    public PlayerState State
+    {
+        get
+        {
+            if (_mediaPlayer is not null)
+            {
+                return _mediaPlayer.State switch
+                {
+                    VLCState.Playing => PlayerState.Playing,
+                    VLCState.Paused => PlayerState.Paused,
+                    VLCState.Stopped => PlayerState.Stopped,
+                    _ => PlayerState.Idle
+                };
+            }
+
+            return PlayerState.Ejected;
+        }
+    }
+    
+    public float Position
     {
         get
         {
@@ -59,11 +78,19 @@ public class MediaPlayerEngine : IDisposable, IMediaPlayerEngine
         _media = new Media(_libVlc, new Uri(filename));
         _mediaPlayer = new MediaPlayer(_media);
         _mediaPlayer.PositionChanged += RaisePositionChanged;
+        _mediaPlayer.Playing += RaiseStateChanged;
+        _mediaPlayer.Stopped += RaiseStateChanged;
+        _mediaPlayer.Paused += RaiseStateChanged;
     }
 
     private void RaisePositionChanged(object? sender, MediaPlayerPositionChangedEventArgs args)
     {
         PositionChanged?.Invoke(sender, EventArgs.Empty);
+    }
+    
+    private void RaiseStateChanged(object? sender, EventArgs value)
+    {
+        StateChanged?.Invoke(sender, EventArgs.Empty);
     }
     
     public void Play()
@@ -86,6 +113,9 @@ public class MediaPlayerEngine : IDisposable, IMediaPlayerEngine
         if (_mediaPlayer is not null)
         {
             _mediaPlayer.PositionChanged -= RaisePositionChanged;
+            _mediaPlayer.Playing -= RaiseStateChanged;
+            _mediaPlayer.Stopped -= RaiseStateChanged;
+            _mediaPlayer.Paused -= RaiseStateChanged;
             _mediaPlayer?.Dispose();
         }
 
