@@ -1,0 +1,26 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:vm="using:MusicPlayer.ViewModels"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="MusicPlayer.Views.PlayerTransport"
+             x:DataType="vm:PlayerTransportViewModel">
+    <Design.DataContext>
+        <vm:PlayerTransportViewModel />
+    </Design.DataContext>
+    <Grid ColumnDefinitions="Auto,Auto,Auto,*"
+          RowDefinitions="Auto">
+        <Button Grid.Column="0" HorizontalAlignment="Left" Margin="0,0,2,0">
+            <materialIcons:MaterialIcon  Width="40" Height="40" Kind="SkipPrevious" />
+        </Button>
+        <Button Grid.Column="1" HorizontalAlignment="Center" Margin="0,0,0,0" Command="{Binding PlayCommand}">
+            <materialIcons:MaterialIcon Width="40" Height="40" Kind="PlayArrow" />
+        </Button>
+        <Button Grid.Column="2" HorizontalAlignment="Right" Margin="2,0,0,0">
+            <materialIcons:MaterialIcon Width="40" Height="40" Kind="SkipNext" />
+        </Button>
+        <Slider VerticalAlignment="Center" Grid.Column="3" Margin="10,0,10,0" Value="{Binding Position, Mode=TwoWay}" Minimum="0" Maximum="100"></Slider>
+    </Grid>
+</UserControl>
