@@ -3,7 +3,17 @@ using LibVLCSharp.Shared;
 
 namespace MusicPlayer;
 
-public class MediaPlayerEngine : IDisposable
+public interface IMediaPlayerEngine
+{
+    event EventHandler? PositionChanged;
+    float CurrentPosition { get; set; }
+    void Load(string filename);
+    void Play();
+    void Pause();
+    void Stop();
+}
+
+public class MediaPlayerEngine : IDisposable, IMediaPlayerEngine
 {
     private readonly LibVLC? _libVlc;
     private Media? _media;

@@ -2,9 +2,10 @@
 
 public class MainWindowViewModel : ViewModelBase
 {
-    public MainWindowViewModel()
+    public MainWindowViewModel(
+        PlayerTransportViewModel playerTransportViewModel)
     {
-        PlayerTransportViewModel = new PlayerTransportViewModel();
+        PlayerTransportViewModel = playerTransportViewModel;
     }
     
     public string Greeting { get; } = "Welcome to Avalonia!";

@@ -5,15 +5,16 @@ namespace MusicPlayer.ViewModels;
 
 public class PlayerTransportViewModel : ViewModelBase
 {
-    private readonly MediaPlayerEngine _playerEngine;
+    private readonly IMediaPlayerEngine _playerEngine;
     
     public ICommand PlayCommand { get; }
     
     public ICommand PauseCommand { get; }
     
-    public PlayerTransportViewModel()
+    public PlayerTransportViewModel(IMediaPlayerEngine playerEngine)
     {
-        _playerEngine = new MediaPlayerEngine();
+        _playerEngine = playerEngine;
+        
         _playerEngine.Load("/home/damien/Music/London Grammar/Truth Is A Beautiful Thing/01 Rooting For You.m4a");
         _playerEngine.PositionChanged += (sender, args) =>
         {
