@@ -1,4 +1,4 @@
-namespace MusicPlayer.Models;
+namespace MusicPlayer.Domain;
 
 public enum PlayerState
 {

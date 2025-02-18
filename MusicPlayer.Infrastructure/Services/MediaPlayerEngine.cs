@@ -1,25 +1,9 @@
-using System;
 using LibVLCSharp.Shared;
-using MusicPlayer.Models;
-using TagLib.Tiff.Rw2;
+using MusicPlayer.Domain;
 
-namespace MusicPlayer;
+namespace MusicPlayer.Infrastructure.Services;
 
-public interface IMediaPlayerEngine
-{
-    event EventHandler? PositionChanged;
-    event EventHandler? StateChanged;
-    
-    string? MediaPath { get; }
-    PlayerState State { get; }
-    float Position { get; set; }
-    void Load(string filename);
-    void Play();
-    void Pause();
-    void Stop();
-}
-
-internal class MediaPlayerEngine(bool enableDebugLogs = false) : IDisposable, IMediaPlayerEngine
+public class MediaPlayerEngine(bool enableDebugLogs = false) : IDisposable, IMediaPlayerEngine
 {
     private readonly LibVLC? _libVlc = new(enableDebugLogs: enableDebugLogs);
     private Media? _media;
@@ -72,7 +56,7 @@ internal class MediaPlayerEngine(bool enableDebugLogs = false) : IDisposable, IM
 
     public void Load(string filename)
     {
-        if (!System.IO.File.Exists(filename))
+        if (!File.Exists(filename))
         {
             return;
         }

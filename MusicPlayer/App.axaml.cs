@@ -5,6 +5,7 @@ using Avalonia.Data.Core.Plugins;
 using System.Linq;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
+using MusicPlayer.Infrastructure;
 using MusicPlayer.ViewModels;
 using MusicPlayer.Views;
 
@@ -20,7 +21,8 @@ public partial class App : Application
     public override void OnFrameworkInitializationCompleted()
     {
         var collection = new ServiceCollection();
-        collection.AddCommonServices();
+        collection.AddInfrastructure();
+        collection.AddViewModels();
         
         var services = collection.BuildServiceProvider();
         var vm = services.GetRequiredService<MainWindowViewModel>();

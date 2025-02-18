@@ -29,4 +29,13 @@
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.2" />
         <PackageReference Include="TagLibSharp" Version="2.3.0" />
     </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Models\" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\MusicPlayer.Domain\MusicPlayer.Domain.csproj" />
+      <ProjectReference Include="..\MusicPlayer.Infrastructure\MusicPlayer.Infrastructure.csproj" />
+    </ItemGroup>
 </Project>

@@ -1,7 +1,6 @@
-using System.Linq;
 using TagLib;
 
-namespace MusicPlayer.Extensions;
+namespace MusicPlayer.Infrastructure.Extensions;
 
 internal static class TagExtensions
 {
