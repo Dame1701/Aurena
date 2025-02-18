@@ -2,23 +2,27 @@ using System;
 using System.Net.Http;
 using System.Threading.Tasks;
 using System.Windows.Input;
-using MusicPlayer.Domain;
+using MusicPlayer.Core;
 using ReactiveUI;
 
 namespace MusicPlayer.ViewModels;
 
 public class PlayerTransportViewModel : ViewModelBase
 {
+    private readonly IMediaScanner _mediaScanner;
     private readonly IMediaPlayerEngine _playerEngine;
-
+    
     public ICommand PlayPauseCommand { get; }
     
     public ICommand SkipPreviousCommand { get; }
     
     public ICommand SkipNextCommand { get; }
     
-    public PlayerTransportViewModel(IMediaPlayerEngine playerEngine)
+    public PlayerTransportViewModel(
+        IMediaScanner mediaScanner,
+        IMediaPlayerEngine playerEngine)
     {
+        _mediaScanner = mediaScanner;
         _playerEngine = playerEngine;
 
         _playerEngine.Load("/home/damien/Music/London Grammar/Truth Is A Beautiful Thing/01 Rooting For You.m4a");
@@ -54,16 +58,13 @@ public class PlayerTransportViewModel : ViewModelBase
 
     private void SkipPrevious()
     {
-        
+        _mediaScanner.S
+        _mediaScanner.DirectoryPath = "/media/damien/The Beast/Users/Damien/Music/Albums/";
+        _mediaScanner.Scan();
     }
 
     private void SkipNext()
     {
-        if (_playerEngine.MediaPath is not null)
-        {
-            
-        }
+        _mediaScanner.Stop();
     }
-
-    
 }

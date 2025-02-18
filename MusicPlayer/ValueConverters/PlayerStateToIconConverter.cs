@@ -2,7 +2,7 @@ using System;
 using System.Globalization;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
-using MusicPlayer.Domain;
+using MusicPlayer.Core;
 
 namespace MusicPlayer.ValueConverters;
 

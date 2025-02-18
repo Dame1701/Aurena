@@ -1,5 +1,5 @@
 using LibVLCSharp.Shared;
-using MusicPlayer.Domain;
+using MusicPlayer.Core;
 
 namespace MusicPlayer.Infrastructure.Services;
 

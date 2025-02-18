@@ -35,7 +35,7 @@
     </ItemGroup>
 
     <ItemGroup>
-      <ProjectReference Include="..\MusicPlayer.Domain\MusicPlayer.Domain.csproj" />
+      <ProjectReference Include="..\MusicPlayer.Core\MusicPlayer.Core.csproj" />
       <ProjectReference Include="..\MusicPlayer.Infrastructure\MusicPlayer.Infrastructure.csproj" />
     </ItemGroup>
 </Project>

@@ -1,4 +1,4 @@
-namespace MusicPlayer.Domain;
+namespace MusicPlayer.Core;
 
 public interface IMediaPlayerEngine
 {
