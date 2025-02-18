@@ -4,6 +4,7 @@
     <option name="projectPerEditor">
       <map>
         <entry key="MusicPlayer/App.axaml" value="MusicPlayer/MusicPlayer.csproj" />
+        <entry key="MusicPlayer/Views/AlbumList.axaml" value="MusicPlayer/MusicPlayer.csproj" />
         <entry key="MusicPlayer/Views/MainWindow.axaml" value="MusicPlayer/MusicPlayer.csproj" />
         <entry key="MusicPlayer/Views/PlayerTransport.axaml" value="MusicPlayer/MusicPlayer.csproj" />
       </map>

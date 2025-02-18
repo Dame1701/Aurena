@@ -3,14 +3,11 @@ using System.Windows.Input;
 using MusicPlayer.Core;
 using MusicPlayer.Core.Repositories;
 using ReactiveUI;
-using TagLib.Asf;
-using Guid = System.Guid;
 
 namespace MusicPlayer.ViewModels;
 
 public class PlayerTransportViewModel : ViewModelBase
 {
-    private readonly IAlbumRepository _albumRepository;
     private readonly IMediaScanner _mediaScanner;
     private readonly IMediaPlayerEngine _playerEngine;
     
@@ -21,11 +18,9 @@ public class PlayerTransportViewModel : ViewModelBase
     public ICommand SkipNextCommand { get; }
     
     public PlayerTransportViewModel(
-        IAlbumRepository albumRepository,
         IMediaScanner mediaScanner,
         IMediaPlayerEngine playerEngine)
     {
-        _albumRepository = albumRepository;
         _mediaScanner = mediaScanner;
         _playerEngine = playerEngine;
 
@@ -77,7 +72,6 @@ public class PlayerTransportViewModel : ViewModelBase
 
     private void SkipPrevious()
     {
-        //var album = _albumRepository.GetAlbumById(new Guid("06490480-8A89-4C01-B44F-351141B5DCD0"));
         _mediaScanner.DirectoryPath = "/media/damien/The Beast/Users/Damien/Music/Albums/";
         _mediaScanner.Scan();
     }
