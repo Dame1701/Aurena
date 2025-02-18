@@ -1,3 +1,4 @@
+using Avalonia.Threading;
 using MusicPlayer.Core;
 using MusicPlayer.Core.EventArgs;
 using MusicPlayer.Core.Models;
@@ -5,15 +6,17 @@ using MusicPlayer.Infrastructure.Extensions;
 
 namespace MusicPlayer.Infrastructure.Services;
 
-public class MediaScanner : IMediaScanner
+public class MediaScanner(Dispatcher dispatcher) : IMediaScanner
 {
     private bool _stopRequested;
 
-    private Dictionary<string, Album> Albums { get; } = [];
+    private Dictionary<string, Album> _albumDictionary = [];
+    
+    private ScannerState _state = ScannerState.Idle;
 
     public string DirectoryPath { get; set; } = string.Empty;
-
-    private ScannerState _state = ScannerState.Idle;
+    
+    public List<Album> Albums => _albumDictionary.Values.ToList();
 
     public ScannerState State
     {
@@ -21,7 +24,7 @@ public class MediaScanner : IMediaScanner
         set
         {
             _state = value;
-            StateChanged?.Invoke(this, new ScannerStateChangedEventArgs(_state));
+            RaiseStateChanged(_state);
         }
     }
 
@@ -32,8 +35,7 @@ public class MediaScanner : IMediaScanner
     public event EventHandler? Info;
 
     public event EventHandler? StateChanged;
-
-
+    
     public void Scan()
     {
         _stopRequested = false;
@@ -44,13 +46,12 @@ public class MediaScanner : IMediaScanner
             Errors.Add($"Could not find {DirectoryPath}");
             return;
         }
-
-        State = ScannerState.Scanning;
+        
         Task.Run(() =>
-        {
+        { 
             ScanDirectory(DirectoryPath);
             State = ScannerState.Idle;
-            Completed?.Invoke(this, new ScannerCompletedEventArgs(Errors));
+            RaiseCompleted(Albums, Errors);
         });
     }
 
@@ -128,7 +129,7 @@ public class MediaScanner : IMediaScanner
             albumName = directoryInfo.Name;
         }
 
-        if (!Albums.TryGetValue(albumName, out var album))
+        if (!_albumDictionary.TryGetValue(albumName, out var album))
         {
             if (album is null)
             {
@@ -138,20 +139,29 @@ public class MediaScanner : IMediaScanner
                     Artist = artistName,
                     DirectoryPath = directoryInfo.FullName
                 };
-                Albums.Add(albumName, album);
+                _albumDictionary.Add(albumName, album);
             }
         }
 
         album.Tracks.Add(track);
 
-        Info?.Invoke(
-            this,
-            new ScannerInfoEventArgs($"Processed: {track.Name} in album: {album.Name}, path: {filePath}"));
+        RaiseInfoChanged($"Processed: {track.Name} in album: {album.Name}, path: {filePath}");
     }
 
-    private void SetInfo(string info)
+    private void RaiseStateChanged(ScannerState state)
     {
-        Info?.Invoke(this, EventArgs.Empty);
+        dispatcher.Invoke(() => StateChanged?.Invoke(this, new ScannerStateChangedEventArgs(state)));
+    }
+    
+    private void RaiseInfoChanged(string info)
+    {
+        dispatcher.Invoke(() => Info?.Invoke(this, new ScannerInfoEventArgs(info)));
+        
+    }
+
+    private void RaiseCompleted(List<Album> albums, List<string> errors)
+    {
+        dispatcher.Invoke(() => Completed?.Invoke(this, new ScannerCompletedEventArgs(albums, errors)));
     }
 
     /*

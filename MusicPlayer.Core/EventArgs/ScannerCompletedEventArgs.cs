@@ -1,6 +1,10 @@
+using MusicPlayer.Core.Models;
+
 namespace MusicPlayer.Core.EventArgs;
 
-public class ScannerCompletedEventArgs(List<string> errors) : System.EventArgs
+public class ScannerCompletedEventArgs(List<Album> albums, List<string> errors) : System.EventArgs
 {
-    public List<string> Errors { get; private set; } = errors;
+    public List<Album> Albums { get; } = albums;
+    
+    public List<string> Errors { get; } = errors;
 }

@@ -30,6 +30,21 @@ public class PlayerTransportViewModel : ViewModelBase
         _playerEngine.StateChanged += (sender, args) => { OnPropertyChanged(nameof(State)); };
         _playerEngine.PositionChanged += (sender, args) => { OnPropertyChanged(nameof(Position)); };
 
+        _mediaScanner.Completed += (sender, args) =>
+        {
+            
+        };
+
+        _mediaScanner.StateChanged += (sender, args) =>
+        {
+
+        };
+
+        _mediaScanner.Info += (sender, args) =>
+        {
+
+        };
+        
         PlayPauseCommand = ReactiveCommand.Create(Play);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
         SkipNextCommand = ReactiveCommand.Create(SkipNext);
@@ -58,7 +73,6 @@ public class PlayerTransportViewModel : ViewModelBase
 
     private void SkipPrevious()
     {
-        _mediaScanner.S
         _mediaScanner.DirectoryPath = "/media/damien/The Beast/Users/Damien/Music/Albums/";
         _mediaScanner.Scan();
     }
