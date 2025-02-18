@@ -1,6 +1,3 @@
-using System;
-using System.Net.Http;
-using System.Threading.Tasks;
 using System.Windows.Input;
 using MusicPlayer.Core;
 using ReactiveUI;

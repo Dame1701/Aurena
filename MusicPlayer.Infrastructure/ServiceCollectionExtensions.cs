@@ -8,6 +8,7 @@ public static class ServiceCollectionExtensions
 {
     public static void AddInfrastructure(this IServiceCollection collection)
     {
+        collection.AddSingleton<IAlbumRepository, AlbumRepository>();
         collection.AddSingleton<IMediaPlayerEngine, MediaPlayerEngine>();
         collection.AddSingleton<IMediaScanner, MediaScanner>();
     }

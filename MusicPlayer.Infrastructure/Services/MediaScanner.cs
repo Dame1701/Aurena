@@ -9,11 +9,9 @@ namespace MusicPlayer.Infrastructure.Services;
 public class MediaScanner(Dispatcher dispatcher) : IMediaScanner
 {
     private bool _stopRequested;
-
-    private Dictionary<string, Album> _albumDictionary = [];
-    
     private ScannerState _state = ScannerState.Idle;
-
+    private readonly Dictionary<string, Album> _albumDictionary = [];
+ 
     public string DirectoryPath { get; set; } = string.Empty;
     
     public List<Album> Albums => _albumDictionary.Values.ToList();
