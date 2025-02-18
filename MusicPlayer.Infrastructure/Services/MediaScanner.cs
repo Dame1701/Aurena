@@ -108,29 +108,44 @@ public class MediaScanner(
 
     private void ProcessFile(string filePath)
     {
-        string albumName;
+        if (!IsMusicFile(filePath))
+        {
+            return;
+        }
+        
+        var albumName = "Unknown";
         var artistName = "Unknown";
-        var directoryInfo = new DirectoryInfo(filePath);
-
+            
+        var fileInfo = new FileInfo(filePath);
+        if (fileInfo.Directory is not null)
+        {
+            albumName = fileInfo.Directory.Name;
+        }
+        
         var track = new Track(filePath);
-
+        
         var mediaFileMetadata = TagLib.File.Create(filePath);
         if (mediaFileMetadata is not null)
         {
-            albumName = mediaFileMetadata.Tag.Album;
+            if (mediaFileMetadata.Tag.Album is not null)
+            { 
+                albumName = mediaFileMetadata.Tag.Album;
+            }
+
             artistName = mediaFileMetadata.Tag.GetLikelyArtist();
             track.Name = mediaFileMetadata.Tag.Title;
             track.Index = (int)mediaFileMetadata.Tag.Track;
         }
-        else
+        
+        if (track.Name is null)
         {
-            albumName = directoryInfo.Name;
+            track.Name = fileInfo.Name.Replace(fileInfo.Extension, string.Empty);
         }
 
         var album = albumRepository.FindAlbumByName(albumName);
         if (album is null)
         {
-            album = new Album(albumName, artistName, directoryInfo.FullName);
+            album = new Album(albumName, artistName, fileInfo.FullName);
         }
 
         var existingTrack = album.Tracks.FirstOrDefault(t => t.Name == track.Name);
@@ -175,6 +190,19 @@ public class MediaScanner(
         });
     }
     */
+    private bool IsMusicFile(string filePath)
+    {
+        var fi = new FileInfo(filePath);
+        
+        return fi.Extension.ToLower() == ".mp3" ||
+               fi.Extension.ToLower() == ".ogg" ||
+               fi.Extension.ToLower() == ".wav" ||
+               fi.Extension.ToLower() == ".mp4" ||
+               fi.Extension.ToLower() == ".m4a" ||
+               fi.Extension.ToLower() == ".aac" ||
+               fi.Extension.ToLower() == ".flac";
+    }
+    
     private async Task GetArtworkFromITunes(string album, string artist)
     {
         var url =

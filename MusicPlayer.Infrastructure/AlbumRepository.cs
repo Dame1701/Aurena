@@ -38,7 +38,7 @@ public class AlbumRepository : IAlbumRepository
 
     public Album? FindAlbumByName(string name)
     {
-        return _dbSet.SingleOrDefault(a => a.Name == name);
+        return _dbSet.Include(a => a.Tracks).SingleOrDefault(a => a.Name == name);
     }
     
     public void DeleteAlbum(Guid id)
