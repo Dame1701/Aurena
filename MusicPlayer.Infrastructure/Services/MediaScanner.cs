@@ -45,9 +45,9 @@ public class MediaScanner(
             return;
         }
 
-        Task.Run(() =>
+        Task.Run(async () =>
         {
-            ScanDirectory(DirectoryPath);
+            await ScanDirectory(DirectoryPath);
             State = ScannerState.Idle;
             RaiseCompleted([], Errors);
         });
@@ -64,7 +64,7 @@ public class MediaScanner(
         State = ScannerState.Stopping;
     }
 
-    private void ScanDirectory(string path)
+    private async Task ScanDirectory(string path)
     {
         if (_stopRequested)
         {
@@ -80,7 +80,7 @@ public class MediaScanner(
 
             try
             {
-                ProcessFile(filePath);
+                await ProcessFile(filePath);
             }
             catch (Exception ex)
             {
@@ -97,7 +97,7 @@ public class MediaScanner(
 
             try
             {
-                ScanDirectory(directoryPath);
+                await ScanDirectory(directoryPath);
             }
             catch (Exception ex)
             {
@@ -106,7 +106,7 @@ public class MediaScanner(
         }
     }
 
-    private void ProcessFile(string filePath)
+    private async Task ProcessFile(string filePath)
     {
         if (!IsMusicFile(filePath))
         {
@@ -142,7 +142,7 @@ public class MediaScanner(
             track.Name = fileInfo.Name.Replace(fileInfo.Extension, string.Empty);
         }
 
-        var album = albumRepository.FindAlbumByName(albumName);
+        var album = await albumRepository.FindAlbumByNameAsync(albumName);
         if (album is null)
         {
             album = new Album(albumName, artistName, fileInfo.FullName);
@@ -152,7 +152,7 @@ public class MediaScanner(
         if (existingTrack is null)
         {
             album.Tracks.Add(track);
-            albumRepository.AddOrUpdateAlbum(album);
+            await albumRepository.AddOrUpdateAlbumAsync(album);
         }
 
         RaiseInfoChanged($"Processed: {track.Name} in album: {album.Name}, path: {filePath}");

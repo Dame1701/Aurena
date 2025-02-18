@@ -16,39 +16,39 @@ public class AlbumRepository : IAlbumRepository
         _dbSet = context.Set<Album>();
     }
 
-    public void AddOrUpdateAlbum(Album album)
+    public async Task AddOrUpdateAlbumAsync(Album album)
     {
         var entry = _dbSet.Entry(album);
         if (entry.State == EntityState.Detached)
         {
-            _dbSet.Add(album);
+            await _dbSet.AddAsync(album);
         }
-        _context.SaveChanges();
+        await _context.SaveChangesAsync();
     }
 
-    public Album? GetAlbumById(Guid id)
+    public async Task<Album?> GetAlbumByIdAsync(Guid id)
     {
-        return _dbSet.Include(a => a.Tracks).FirstOrDefault(a => a.Id == id);
+        return await _dbSet.Include(a => a.Tracks).FirstOrDefaultAsync(a => a.Id == id);
     }
 
-    public List<Album> GetAllAlbums()
+    public async Task<List<Album>?> GetAllAlbumsAsync()
     {
-        return _dbSet.Include(a => a.Tracks).ToList();
+        return await _dbSet.Include(a => a.Tracks).ToListAsync();
     }
 
-    public Album? FindAlbumByName(string name)
+    public async Task<Album?> FindAlbumByNameAsync(string name)
     {
-        return _dbSet.Include(a => a.Tracks).SingleOrDefault(a => a.Name == name);
+        return await _dbSet.Include(a => a.Tracks).SingleOrDefaultAsync(a => a.Name == name);
     }
     
-    public void DeleteAlbum(Guid id)
+    public async Task DeleteAlbumAsync(Guid id)
     {
-        var album = _dbSet.Find(id);
+        var album = await _dbSet.FindAsync(id);
         if (album == null)
         {
             return;
         }
         _dbSet.Remove(album);
-        _context.SaveChanges();
+        await _context.SaveChangesAsync();
     }
 }

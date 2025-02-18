@@ -4,9 +4,9 @@ namespace MusicPlayer.Core.Repositories;
 
 public interface IAlbumRepository
 {
-    void AddOrUpdateAlbum(Album album);
-    Album? GetAlbumById(Guid id);
-    List<Album> GetAllAlbums();
-    Album? FindAlbumByName(string name);
-    void DeleteAlbum(Guid id);
+    Task AddOrUpdateAlbumAsync(Album album);
+    Task<Album?> GetAlbumByIdAsync(Guid id);
+    Task<List<Album>?> GetAllAlbumsAsync();
+    Task<Album?> FindAlbumByNameAsync(string name);
+    Task DeleteAlbumAsync(Guid id);
 }
