@@ -1,12 +1,12 @@
 using MusicPlayer.Core.Models;
 
-namespace MusicPlayer.Infrastructure;
+namespace MusicPlayer.Core.Repositories;
 
 public interface IAlbumRepository
 {
-    void AddAlbum(Album album);
+    void AddOrUpdateAlbum(Album album);
     Album? GetAlbumById(Guid id);
     List<Album> GetAllAlbums();
-    void UpdateAlbum(Album album);
+    Album? FindAlbumByName(string name);
     void DeleteAlbum(Guid id);
 }

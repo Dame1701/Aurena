@@ -6,10 +6,10 @@ namespace MusicPlayer;
 
 public static class ServiceCollectionExtensions
 {
-    public static void AddViewModels(this IServiceCollection collection)
+    public static void AddViewModels(this IServiceCollection services)
     {
-        collection.AddSingleton(Dispatcher.UIThread);
-        collection.AddTransient<MainWindowViewModel>();
-        collection.AddTransient<PlayerTransportViewModel>();
+        services.AddSingleton(Dispatcher.UIThread);
+        services.AddTransient<MainWindowViewModel>();
+        services.AddTransient<PlayerTransportViewModel>();
     }
 }

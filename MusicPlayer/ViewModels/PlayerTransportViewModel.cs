@@ -1,3 +1,5 @@
+using System;
+using System.Diagnostics;
 using System.Windows.Input;
 using MusicPlayer.Core;
 using ReactiveUI;
@@ -29,17 +31,17 @@ public class PlayerTransportViewModel : ViewModelBase
 
         _mediaScanner.Completed += (sender, args) =>
         {
-            
+            Debug.WriteLine("Completed");
         };
 
         _mediaScanner.StateChanged += (sender, args) =>
         {
-
+            Debug.WriteLine($"StateChanged: {args.State}");
         };
 
         _mediaScanner.Info += (sender, args) =>
         {
-
+            Debug.WriteLine(args.Info);
         };
         
         PlayPauseCommand = ReactiveCommand.Create(Play);

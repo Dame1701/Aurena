@@ -1,3 +1,5 @@
+using MusicPlayer.Core.EventArgs;
+
 namespace MusicPlayer.Core;
 
 public interface IMediaScanner
@@ -8,9 +10,9 @@ public interface IMediaScanner
 
     public void Stop();
     
-    public event EventHandler? Completed;
+    public event EventHandler<ScannerCompletedEventArgs>? Completed;
 
-    public event EventHandler? Info;
+    public event EventHandler<ScannerInfoEventArgs>? Info;
 
-    public event EventHandler? StateChanged;
+    public event EventHandler<ScannerStateChangedEventArgs>? StateChanged;
 }

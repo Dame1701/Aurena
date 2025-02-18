@@ -1,47 +1,54 @@
 using Microsoft.EntityFrameworkCore;
 using MusicPlayer.Core.Models;
+using MusicPlayer.Core.Repositories;
 
 namespace MusicPlayer.Infrastructure;
 
 public class AlbumRepository : IAlbumRepository
 {
-    private readonly MusicCollectionDbContext _context;
-
-    public AlbumRepository()
+    private readonly DbContext _context;
+    private readonly DbSet<Album> _dbSet;
+    
+    public AlbumRepository(DbContext context)
     {
-        _context = new MusicCollectionDbContext();
+        _context = context;
         _context.Database.EnsureCreated();
+        _dbSet = context.Set<Album>();
     }
 
-    public void AddAlbum(Album album)
+    public void AddOrUpdateAlbum(Album album)
     {
-        _context.Albums.Add(album);
+        var entry = _dbSet.Entry(album);
+        if (entry.State == EntityState.Detached)
+        {
+            _dbSet.Add(album);
+        }
         _context.SaveChanges();
     }
 
     public Album? GetAlbumById(Guid id)
     {
-        return _context.Albums.Include(a => a.Tracks).FirstOrDefault(a => a.Id == id);
+        return _dbSet.Include(a => a.Tracks).FirstOrDefault(a => a.Id == id);
     }
 
     public List<Album> GetAllAlbums()
     {
-        return _context.Albums.Include(a => a.Tracks).ToList();
+        return _dbSet.Include(a => a.Tracks).ToList();
     }
 
-    public void UpdateAlbum(Album album)
+    public Album? FindAlbumByName(string name)
     {
-        _context.Albums.Update(album);
-        _context.SaveChanges();
+        return _dbSet.SingleOrDefault(a => a.Name == name);
     }
-
+    
     public void DeleteAlbum(Guid id)
     {
-        var album = _context.Albums.Find(id);
-        if (album != null)
+        var album = _dbSet.Find(id);
+        if (album == null)
         {
-            _context.Albums.Remove(album);
-            _context.SaveChanges();
+            return;
         }
+        _dbSet.Remove(album);
+        _context.SaveChanges();
     }
 }

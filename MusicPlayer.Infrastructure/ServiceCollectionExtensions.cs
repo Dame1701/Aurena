@@ -1,15 +1,20 @@
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MusicPlayer.Core;
+using MusicPlayer.Core.Repositories;
 using MusicPlayer.Infrastructure.Services;
 
 namespace MusicPlayer.Infrastructure;
 
 public static class ServiceCollectionExtensions
 {
-    public static void AddInfrastructure(this IServiceCollection collection)
+    public static void AddInfrastructure(this IServiceCollection services)
     {
-        collection.AddSingleton<IAlbumRepository, AlbumRepository>();
-        collection.AddSingleton<IMediaPlayerEngine, MediaPlayerEngine>();
-        collection.AddSingleton<IMediaScanner, MediaScanner>();
+        services
+            .AddDbContext<MusicCollectionContext>()
+            .AddScoped<DbContext>(sp => sp.GetRequiredService<MusicCollectionContext>())
+            .AddSingleton<IAlbumRepository, AlbumRepository>()
+            .AddSingleton<IMediaPlayerEngine, MediaPlayerEngine>()
+            .AddSingleton<IMediaScanner, MediaScanner>();
     }
 }
