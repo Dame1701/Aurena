@@ -16,7 +16,10 @@ public class AddDimensionsConverter : IMultiValueConverter
             var result = (int)firstDimension + (int)secondDimension;
             
             // Cache last value to prevent infinite layout calls
-            if (result > 0 && result > secondDimension && _lastResult != result)
+            if (result > 0 && 
+                result > secondDimension && 
+                result > firstDimension && 
+                _lastResult != result)
             {
                 _lastResult = result;
                 return result;
