@@ -1,5 +1,4 @@
 using System.Collections.ObjectModel;
-using DynamicData;
 using MusicPlayer.Core.Models;
 
 namespace MusicPlayer.ViewModels;
