@@ -7,22 +7,22 @@ namespace MusicPlayer.ValueConverters;
 
 public class AddDimensionsConverter : IMultiValueConverter
 {
-    private int? _lastResult;
+    private static int? _lastResult;
     
     public object Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
     {
         if (values is [double firstDimension, double secondDimension])
         {
-            var result = (int)firstDimension + (int)secondDimension;
-            
-            // Cache last value to prevent infinite layout calls
-            if (result > 0 && 
-                result > secondDimension && 
-                result > firstDimension && 
-                _lastResult != result)
+            if (firstDimension > 0 && secondDimension > 0)
             {
-                _lastResult = result;
-                return result;
+                var result = (int)firstDimension + (int)secondDimension;
+
+                // Cache last value to prevent infinite layout calls
+                if (_lastResult != result)
+                {
+                    _lastResult = result;
+                    return result;
+                }
             }
         }
         return (double?)_lastResult ?? 0;
