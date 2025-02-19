@@ -9,7 +9,7 @@
              x:Class="MusicPlayer.Views.AlbumList"
              x:DataType="viewModels:AlbumListViewModel">
     <UserControl.Resources>
-        <c:AddConverter x:Key="AddConverter" />
+        <c:AddDimensionsConverter x:Key="AddDimensionsConverter" />
     </UserControl.Resources>
     <Design.DataContext>
         <!-- This only sets the DataContext for the previewer in an IDE,
@@ -28,11 +28,9 @@
                 <DataTemplate>
                     <Grid MinWidth="200">
                         <Grid.Height>
-                            <MultiBinding Converter="{StaticResource AddConverter}">
-                                <!-- The grid's own width -->
+                            <MultiBinding Converter="{StaticResource AddDimensionsConverter}">
                                 <Binding Path="Bounds.Size.Width" RelativeSource="{RelativeSource Self}" />
-                                <!-- Another object's height -->
-                                <Binding Path="Bounds.Size.Width" RelativeSource="{RelativeSource Self}" />
+                                <Binding Path="Bounds.Size.Height" ElementName="AlbumInfoGrid" />
                             </MultiBinding>
                         </Grid.Height>
                         <Border Margin="8"
@@ -45,7 +43,7 @@
                                 <Border Grid.Row="0"
                                         CornerRadius="5"
                                         Background="DimGray" />
-                                <Grid Grid.Row="1" Margin="0,5,0,0">
+                                <Grid x:Name="AlbumInfoGrid" Grid.Row="1" Margin="0,5,0,0">
                                     <Grid.RowDefinitions>
                                         <RowDefinition Height="Auto"></RowDefinition>
                                         <RowDefinition Height="Auto"></RowDefinition>

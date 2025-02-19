@@ -5,15 +5,13 @@ using Avalonia.Data.Converters;
 
 namespace MusicPlayer.ValueConverters;
 
-public class AddConverter : IMultiValueConverter
+public class AddDimensionsConverter : IMultiValueConverter
 {
     public object Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (values is [double width, double otherHeight])
+        if (values is [double firstDimension, double secondDimension])
         {
-            // This needs to get the height from the grid with the text in it
-            otherHeight = 30;
-            return width + otherHeight;
+            return firstDimension + secondDimension;
         }
 
         return 0;
