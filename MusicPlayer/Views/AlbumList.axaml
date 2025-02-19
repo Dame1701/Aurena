@@ -3,11 +3,11 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:MusicPlayer.ViewModels"
-             xmlns:viewModels="clr-namespace:MusicPlayer.ViewModels"
              xmlns:c="using:MusicPlayer.ValueConverters"
+             xmlns:v="clr-namespace:MusicPlayer.Views"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="MusicPlayer.Views.AlbumList"
-             x:DataType="viewModels:AlbumListViewModel">
+             x:DataType="vm:AlbumListViewModel">
     <UserControl.Resources>
         <c:AddDimensionsConverter x:Key="AddDimensionsConverter" />
     </UserControl.Resources>
@@ -31,6 +31,7 @@
                             <MultiBinding Converter="{StaticResource AddDimensionsConverter}">
                                 <Binding Path="Bounds.Size.Width" RelativeSource="{RelativeSource Self}" />
                                 <Binding Path="Bounds.Size.Height" ElementName="AlbumInfoGrid" />
+                                <Binding Path="IsResizing" RelativeSource="{RelativeSource AncestorType=v:AlbumList}" />
                             </MultiBinding>
                         </Grid.Height>
                         <Border Margin="8"

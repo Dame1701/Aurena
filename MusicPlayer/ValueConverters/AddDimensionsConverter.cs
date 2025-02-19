@@ -11,16 +11,14 @@ public class AddDimensionsConverter : IMultiValueConverter
 
     public object Convert(IList<object?> values, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (values is [double firstDimension, double secondDimension])
+        if (values is [double firstDimension, double secondDimension, bool resizing])
         {
-            var result = (int)firstDimension + (int)secondDimension;
-
-            // Cache last value to prevent infinite layout calls
-            if (_lastResult != result)
-            {
+            //if (resizing)
+            //{
+                var result = (int)firstDimension + (int)secondDimension;
                 _lastResult = result;
-                return result;
-            }
+                return (double)result;
+            //}
         }
 
         return (double?)_lastResult ?? 0;
