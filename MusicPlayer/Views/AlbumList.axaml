@@ -3,11 +3,14 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:MusicPlayer.ViewModels"
-             xmlns:models="clr-namespace:MusicPlayer.Core.Models;assembly=MusicPlayer.Core"
              xmlns:viewModels="clr-namespace:MusicPlayer.ViewModels"
+             xmlns:c="using:MusicPlayer.ValueConverters"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="MusicPlayer.Views.AlbumList"
              x:DataType="viewModels:AlbumListViewModel">
+    <UserControl.Resources>
+        <c:AddConverter x:Key="AddConverter" />
+    </UserControl.Resources>
     <Design.DataContext>
         <!-- This only sets the DataContext for the previewer in an IDE,
              to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
@@ -23,8 +26,15 @@
             </ItemsRepeater.Layout>
             <ItemsRepeater.ItemTemplate>
                 <DataTemplate>
-                    <Grid MinWidth="200"
-                          Height="{Binding Bounds.Size.Width, RelativeSource={RelativeSource Self}}">
+                    <Grid MinWidth="200">
+                        <Grid.Height>
+                            <MultiBinding Converter="{StaticResource AddConverter}">
+                                <!-- The grid's own width -->
+                                <Binding Path="Bounds.Size.Width" RelativeSource="{RelativeSource Self}" />
+                                <!-- Another object's height -->
+                                <Binding Path="Bounds.Size.Width" RelativeSource="{RelativeSource Self}" />
+                            </MultiBinding>
+                        </Grid.Height>
                         <Border Margin="8"
                                 Padding="4">
                             <Grid>
