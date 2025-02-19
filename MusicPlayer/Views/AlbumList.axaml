@@ -3,14 +3,9 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:MusicPlayer.ViewModels"
-             xmlns:c="using:MusicPlayer.ValueConverters"
-             xmlns:v="clr-namespace:MusicPlayer.Views"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="MusicPlayer.Views.AlbumList"
              x:DataType="vm:AlbumListViewModel">
-    <UserControl.Resources>
-        <c:AddDimensionsConverter x:Key="AddDimensionsConverter" />
-    </UserControl.Resources>
     <Design.DataContext>
         <!-- This only sets the DataContext for the previewer in an IDE,
              to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
@@ -27,13 +22,6 @@
             <ItemsRepeater.ItemTemplate>
                 <DataTemplate>
                     <Grid MinWidth="200">
-                        <Grid.Height>
-                            <MultiBinding Converter="{StaticResource AddDimensionsConverter}">
-                                <Binding Path="Bounds.Size.Width" RelativeSource="{RelativeSource Self}" />
-                                <Binding Path="Bounds.Size.Height" ElementName="AlbumInfoGrid" />
-                                <Binding Path="IsResizing" RelativeSource="{RelativeSource AncestorType=v:AlbumList}" />
-                            </MultiBinding>
-                        </Grid.Height>
                         <Border Margin="8"
                                 Padding="4">
                             <Grid>
@@ -42,6 +30,8 @@
                                     <RowDefinition Height="Auto"></RowDefinition>
                                 </Grid.RowDefinitions>
                                 <Border Grid.Row="0"
+                                        MinWidth="200"
+                                        Height="{Binding Bounds.Width, RelativeSource={RelativeSource Self}}"
                                         CornerRadius="5"
                                         Background="DimGray" />
                                 <Grid x:Name="AlbumInfoGrid" Grid.Row="1" Margin="0,5,0,0">
