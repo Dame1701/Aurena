@@ -13,8 +13,8 @@ public class AddDimensionsConverter : IMultiValueConverter
     {
         if (values is [double firstDimension, double secondDimension])
         {
-            if (firstDimension > 0 && secondDimension > 0)
-            {
+            //if (firstDimension > 0 && secondDimension > 0)
+            //{
                 var result = (int)firstDimension + (int)secondDimension;
 
                 // Cache last value to prevent infinite layout calls
@@ -23,7 +23,7 @@ public class AddDimensionsConverter : IMultiValueConverter
                     _lastResult = result;
                     return result;
                 }
-            }
+            //}
         }
         return (double?)_lastResult ?? 0;
     }
