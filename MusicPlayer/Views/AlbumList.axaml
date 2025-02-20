@@ -16,7 +16,6 @@
         <ItemsRepeater Margin="5" ItemsSource="{Binding Albums}" HorizontalAlignment="Stretch">
             <ItemsRepeater.Layout>
                 <UniformGridLayout
-                    MaximumRowsOrColumns="6"
                     ItemsStretch="Fill"
                     Orientation="Horizontal" />
             </ItemsRepeater.Layout>

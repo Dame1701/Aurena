@@ -5,7 +5,7 @@ namespace MusicPlayer.Views;
 
 public partial class Album : UserControl
 {
-    private const double MinimumSize = 200;
+    private const double MinimumItemWidth = 200;
     
     public static readonly StyledProperty<double> CalculatedWidthProperty =
         AvaloniaProperty.Register<Album, double>(nameof(CalculatedWidth), 100);
@@ -29,20 +29,25 @@ public partial class Album : UserControl
     {
         InitializeComponent();
 
-        AttachedToVisualTree += (sender, args) =>
+        AttachedToVisualTree += (_, __) =>
         {
             if (Parent is ItemsRepeater itemsRepeater)
             {
                 itemsRepeater.SizeChanged += (_, args) =>
                 {
+                    double tolerance = 50;
+                    
+                    // Margin per item
+                    var actualMinimumItemWidth = MinimumItemWidth + Margin.Left + Margin.Right;
+                    
                     // Calculate how many items at the MinimumSize we can get on one row and round down to nearest int
-                    var numberOnEachRow = (int)(args.NewSize.Width / MinimumSize);
+                    var numberOnEachRow = (int)(args.NewSize.Width / actualMinimumItemWidth);
                     
                     // Calculate the remainder per item to fill the space
-                    var remainder = (args.NewSize.Width - numberOnEachRow * MinimumSize) / numberOnEachRow;
+                    var remainderPerItemToFillSpace = (args.NewSize.Width - numberOnEachRow * actualMinimumItemWidth) / numberOnEachRow;
                     
                     // New size it remainder plus the minimum size
-                    CalculatedWidth = MinimumSize + remainder;
+                    CalculatedWidth = actualMinimumItemWidth + remainderPerItemToFillSpace - tolerance;
                     
                     CalculatedHeight = CalculatedWidth + 30;
                     // TODO calculate the actual height to make the artwork square

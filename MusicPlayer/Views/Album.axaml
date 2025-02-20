@@ -6,6 +6,7 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="MusicPlayer.Views.Album"
              x:DataType="vm:AlbumViewModel"
+             Margin="8"
              Width="{Binding CalculatedWidth, RelativeSource={RelativeSource Self}}"
              Height="{Binding CalculatedHeight, RelativeSource={RelativeSource Self}}">
     <Design.DataContext>
@@ -13,8 +14,7 @@
              to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
         <vm:AlbumViewModel />
     </Design.DataContext>
-    <Border Margin="8"
-            Padding="4">
+    <Border Padding="4">
         <Grid>
             <Grid.RowDefinitions>
                 <RowDefinition Height="*"></RowDefinition>
