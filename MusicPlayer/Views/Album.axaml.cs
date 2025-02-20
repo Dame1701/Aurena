@@ -8,4 +8,8 @@ public partial class Album : UserControl
     {
         InitializeComponent();
     }
+
+    public double CalculatedWidth { get; } = 200;
+    
+    public double CalculatedHeight { get; } = 400;
 }

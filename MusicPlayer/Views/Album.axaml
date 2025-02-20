@@ -5,7 +5,9 @@
              xmlns:vm="using:MusicPlayer.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="MusicPlayer.Views.Album"
-             x:DataType="vm:AlbumViewModel">
+             x:DataType="vm:AlbumViewModel"
+             Width="{Binding CalculatedWidth, RelativeSource={RelativeSource Self}}"
+             Height="{Binding CalculatedHeight, RelativeSource={RelativeSource Self}}">
     <Design.DataContext>
         <!-- This only sets the DataContext for the previewer in an IDE,
              to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
