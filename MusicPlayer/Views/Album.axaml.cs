@@ -32,6 +32,7 @@ public partial class Album : UserControl
     {
         InitializeComponent();
 
+        
         AttachedToVisualTree += (_, _) =>
         {
             if (Parent is ItemsRepeater itemsRepeater)

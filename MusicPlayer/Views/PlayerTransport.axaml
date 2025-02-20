@@ -8,7 +8,6 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="MusicPlayer.Views.PlayerTransport"
              x:DataType="vm:PlayerTransportViewModel"
-             Padding="8"
              Background="#222222">
     <UserControl.Resources>
         <c:PlayerStateToIconConverter x:Key="PlayerStateToIconConverter" />
@@ -17,18 +16,47 @@
         <vm:PlayerTransportViewModel />
     </Design.DataContext>
     <Grid ColumnDefinitions="Auto,Auto,Auto,*"
+          Margin="4,0,0,0"
           RowDefinitions="Auto">
-        <Button Grid.Column="0" CornerRadius="60" Width="60" Height="60" Foreground="#CCCCCC" HorizontalAlignment="Left" Margin="0,0,2,0" Command="{Binding SkipPreviousCommand}">
-            <materialIcons:MaterialIcon Width="40" Height="40" Kind="SkipPrevious" />
+        <Button 
+            Grid.Column="0" 
+            CornerRadius="60" 
+            Width="35"
+            Height="35"
+            Foreground="#CCCCCC"
+            HorizontalAlignment="Left" 
+            Margin="0,0,2,0" 
+            Command="{Binding SkipPreviousCommand}">
+            <materialIcons:MaterialIcon Width="25" Height="25" Kind="SkipPrevious" />
         </Button>
-        <Button Grid.Column="1" CornerRadius="60" Width="60" Height="60" Foreground="#CCCCCC" HorizontalAlignment="Center" Margin="0,0,0,0" Command="{Binding PlayPauseCommand}">
-            <materialIcons:MaterialIcon Width="40" Height="40" Kind="{Binding State, Mode=OneWay, Converter={StaticResource PlayerStateToIconConverter}}" />
+        <Button 
+            Grid.Column="1" 
+            Margin="0,0,0,0" 
+            CornerRadius="60" 
+            Width="35"
+            Height="35"
+            Foreground="#CCCCCC"
+            HorizontalAlignment="Center" 
+            Command="{Binding PlayPauseCommand}">
+            <materialIcons:MaterialIcon Width="25" Height="25" Kind="{Binding State, Mode=OneWay, Converter={StaticResource PlayerStateToIconConverter}}" />
         </Button>
-        <Button Grid.Column="2" CornerRadius="60" Width="60" Height="60" Foreground="#CCCCCC" HorizontalAlignment="Right" Margin="2,0,0,0" Command="{Binding SkipNextCommand}">
-            <materialIcons:MaterialIcon Width="40" Height="40" Kind="SkipNext" />
+        <Button 
+            Grid.Column="2"
+            Margin="2,0,0,0" 
+            CornerRadius="60"
+            Width="35" 
+            Height="35"
+            Foreground="#CCCCCC"
+            HorizontalAlignment="Right"
+            Command="{Binding SkipNextCommand}">
+            <materialIcons:MaterialIcon Width="25" Height="25" Kind="SkipNext" />
         </Button>
-        <Slider VerticalAlignment="Center" Grid.Column="3" Margin="10,0,10,0" Value="{Binding Position, Mode=TwoWay}"
-                Minimum="0" Maximum="100">
-        </Slider>
+        <Slider 
+            Grid.Column="3"   
+            Margin="10,0,10,0" 
+            VerticalAlignment="Center" 
+            Minimum="0" 
+            Maximum="100"
+            Value="{Binding Position, Mode=TwoWay}"  />
     </Grid>
 </UserControl>
