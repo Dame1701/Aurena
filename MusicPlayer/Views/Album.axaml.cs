@@ -33,8 +33,10 @@ public partial class Album : UserControl
             {
                 itemsRepeater.SizeChanged += (_, args) =>
                 {
-                    CalculatedWidth = args.NewSize.Width / 6;
+                    // Need to change the 6, 5, 4 columns based on size somehow
+                    CalculatedWidth = args.NewSize.Width / 2;
                     CalculatedHeight = CalculatedWidth + 30;
+                    // TODO calculate the actual height to make the artwork square
                 };
             }
         };
