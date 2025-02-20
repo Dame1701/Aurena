@@ -12,7 +12,10 @@ public class MediaScanner(
     IAlbumRepository albumRepository) : IMediaScanner
 {
     private bool _stopRequested;
+    
     private ScannerState _state = ScannerState.Idle;
+
+    private readonly Dictionary<string, string> _artworkPaths = [];
 
     public string DirectoryPath { get; set; } = string.Empty;
     
@@ -48,6 +51,10 @@ public class MediaScanner(
         Task.Run(async () =>
         {
             await ScanDirectory(DirectoryPath);
+
+            State = ScannerState.RetrievingArtwork;
+            await RetrieveArtwork();
+            
             State = ScannerState.Idle;
             RaiseCompleted([], Errors);
         });
@@ -106,29 +113,52 @@ public class MediaScanner(
         }
     }
 
+    private async Task RetrieveArtwork()
+    {
+        // This will retrieve any artwork we don't have from ITunes eventually
+        await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable())
+        {
+            if (_artworkPaths.TryGetValue(album.DirectoryPath, out var path))
+            {
+                album.ArtworkPath = path;
+                await albumRepository.AddOrUpdateAlbumAsync(album);
+            }
+        }
+    }
+    
     private async Task ProcessFile(string filePath)
     {
-        if (!IsMusicFile(filePath))
+        if (!FileTypes.IsSupportedFile(filePath))
         {
+            return;
+        }
+
+        var fileInfo = new FileInfo(filePath);
+        
+        if (FileTypes.IsArtworkFile(filePath))
+        {
+            if (fileInfo.Directory is not null)
+            {
+                _artworkPaths.Add(fileInfo.Directory.FullName, fileInfo.FullName);
+            }
             return;
         }
         
         var albumName = "Unknown";
         var artistName = "Unknown";
-            
-        var fileInfo = new FileInfo(filePath);
+        
         if (fileInfo.Directory is not null)
         {
             albumName = fileInfo.Directory.Name;
         }
-        
+
         var track = new Track(filePath);
-        
+
         var mediaFileMetadata = TagLib.File.Create(filePath);
         if (mediaFileMetadata is not null)
         {
             if (mediaFileMetadata.Tag.Album is not null)
-            { 
+            {
                 albumName = mediaFileMetadata.Tag.Album;
             }
 
@@ -136,7 +166,7 @@ public class MediaScanner(
             track.Name = mediaFileMetadata.Tag.Title;
             track.Index = (int)mediaFileMetadata.Tag.Track;
         }
-        
+
         if (track.Name is null)
         {
             track.Name = fileInfo.Name.Replace(fileInfo.Extension, string.Empty);
@@ -145,7 +175,7 @@ public class MediaScanner(
         var album = await albumRepository.FindAlbumByNameAsync(albumName);
         if (album is null)
         {
-            album = new Album(albumName, artistName, fileInfo.FullName);
+            album = new Album(albumName, artistName, fileInfo.Directory != null ? fileInfo.Directory.FullName : "Unknown");
         }
 
         var existingTrack = album.Tracks.FirstOrDefault(t => t.Name == track.Name);
@@ -190,18 +220,7 @@ public class MediaScanner(
         });
     }
     */
-    private bool IsMusicFile(string filePath)
-    {
-        var fi = new FileInfo(filePath);
-        
-        return fi.Extension.ToLower() == ".mp3" ||
-               fi.Extension.ToLower() == ".ogg" ||
-               fi.Extension.ToLower() == ".wav" ||
-               fi.Extension.ToLower() == ".mp4" ||
-               fi.Extension.ToLower() == ".m4a" ||
-               fi.Extension.ToLower() == ".aac" ||
-               fi.Extension.ToLower() == ".flac";
-    }
+    
     
     private async Task GetArtworkFromITunes(string album, string artist)
     {

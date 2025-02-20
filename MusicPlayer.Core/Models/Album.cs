@@ -21,7 +21,7 @@ public class Album
     
     public int Year { get; set; }
     
-    public byte[]? Artwork { get; set; }
+    public string? ArtworkPath { get; set; }
     public List<Track> Tracks { get; } = [];
     public string DirectoryPath { get; set; }
 }

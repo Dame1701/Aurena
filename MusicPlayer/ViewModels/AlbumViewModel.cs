@@ -4,5 +4,5 @@ namespace MusicPlayer.ViewModels;
 
 public class AlbumViewModel
 {
-    public Album Album { get; init; }
+    public required Album Album { get; init; }
 }

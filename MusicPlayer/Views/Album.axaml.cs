@@ -5,7 +5,10 @@ namespace MusicPlayer.Views;
 
 public partial class Album : UserControl
 {
-    private const double MinimumItemWidth = 200;
+    public double MinimumItemWidth { get; set; } = 200;
+    
+    // TODO find a way to get the scrollbar width programatically
+    private const double ScrollBarWidth = 18;
     
     public static readonly StyledProperty<double> CalculatedWidthProperty =
         AvaloniaProperty.Register<Album, double>(nameof(CalculatedWidth), 100);
@@ -35,9 +38,6 @@ public partial class Album : UserControl
             {
                 itemsRepeater.SizeChanged += (_, _) =>
                 {
-                    // TODO find a way to get the scrollbar width programatically
-                    double scrollBarWidth = 18;
-
                     var actualRepeaterWidth = itemsRepeater.Bounds.Width - (itemsRepeater.Margin.Left + itemsRepeater.Margin.Right);
                     
                     // Margin per item
@@ -50,10 +50,10 @@ public partial class Album : UserControl
                     var remainderPerItemToFillSpace = (actualRepeaterWidth - numberOnEachRow * actualMinimumItemWidth) / numberOnEachRow;
                     
                     // New size it remainder plus the minimum size
-                    CalculatedWidth = actualMinimumItemWidth + remainderPerItemToFillSpace - scrollBarWidth;
-                    
-                    CalculatedHeight = CalculatedWidth + 40;
-                    // TODO calculate the actual height to make the artwork square
+                    CalculatedWidth = actualMinimumItemWidth + remainderPerItemToFillSpace - ScrollBarWidth;
+
+                    var albumInfoHeight = AlbumInfoGrid.Bounds.Height + AlbumInfoGrid.Margin.Top + AlbumInfoGrid.Margin.Bottom;
+                    CalculatedHeight = CalculatedWidth + albumInfoHeight;
                 };
             }
         };

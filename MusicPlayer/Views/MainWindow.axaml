@@ -30,7 +30,7 @@
             </MenuItem>
         </Menu>
         <Border Grid.Row="1" Margin="4">
-            <v:PlayerTransport DataContext="{Binding PlayerTransportViewModel}" Grid.Row="1" />
+            <v:PlayerTransport DataContext="{Binding PlayerTransportViewModel}" />
         </Border>
         <Grid Grid.Row="2" Margin="0,10,0,0">
             <Grid>
@@ -43,7 +43,4 @@
             </Grid>
         </Grid>
     </Grid>
-
-    <!--<TextBlock Text="{Binding Greeting}" HorizontalAlignment="Center" VerticalAlignment="Center"/>-->
-
 </Window>

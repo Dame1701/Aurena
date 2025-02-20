@@ -31,14 +31,27 @@ public class AlbumRepository : IAlbumRepository
         return await _dbSet.Include(a => a.Tracks).FirstOrDefaultAsync(a => a.Id == id);
     }
 
-    public async Task<List<Album>?> GetAllAlbumsAsync()
+    public async Task<List<Album>> GetAllAlbumsAsync()
     {
         return await _dbSet.Include(a => a.Tracks).ToListAsync();
+    }
+    
+    public async IAsyncEnumerable<Album> GetAllAlbumsAsyncEnumerable()
+    {
+        await foreach (var entity in _dbSet
+                           .Include(a => a.Tracks)
+                           .OrderBy(e => e.Name)
+                           .AsAsyncEnumerable())
+        {
+            yield return entity;
+        }
     }
 
     public async Task<Album?> FindAlbumByNameAsync(string name)
     {
-        return await _dbSet.Include(a => a.Tracks).SingleOrDefaultAsync(a => a.Name == name);
+        return await _dbSet
+            .Include(a => a.Tracks)
+            .SingleOrDefaultAsync(a => a.Name == name);
     }
     
     public async Task DeleteAlbumAsync(Guid id)
