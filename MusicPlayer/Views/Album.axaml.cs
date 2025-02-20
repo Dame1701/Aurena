@@ -5,6 +5,8 @@ namespace MusicPlayer.Views;
 
 public partial class Album : UserControl
 {
+    private const double MinimumSize = 200;
+    
     public static readonly StyledProperty<double> CalculatedWidthProperty =
         AvaloniaProperty.Register<Album, double>(nameof(CalculatedWidth), 100);
 
@@ -33,8 +35,15 @@ public partial class Album : UserControl
             {
                 itemsRepeater.SizeChanged += (_, args) =>
                 {
-                    // Need to change the 6, 5, 4 columns based on size somehow
-                    CalculatedWidth = args.NewSize.Width / 2;
+                    // Calculate how many items at the MinimumSize we can get on one row and round down to nearest int
+                    var numberOnEachRow = (int)(args.NewSize.Width / MinimumSize);
+                    
+                    // Calculate the remainder per item to fill the space
+                    var remainder = (args.NewSize.Width - numberOnEachRow * MinimumSize) / numberOnEachRow;
+                    
+                    // New size it remainder plus the minimum size
+                    CalculatedWidth = MinimumSize + remainder;
+                    
                     CalculatedHeight = CalculatedWidth + 30;
                     // TODO calculate the actual height to make the artwork square
                 };
