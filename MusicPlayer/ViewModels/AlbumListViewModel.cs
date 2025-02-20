@@ -5,16 +5,16 @@ namespace MusicPlayer.ViewModels;
 
 public class AlbumListViewModel : ViewModelBase
 {
-    public ObservableCollection<Album> Albums { get; set; } = [
-        new("Album", "Artist", ""),
-        new("Album", "Artist", ""),
-        new("Album", "Artist", ""),
-        new("Album", "Artist", ""),
-        new("Album", "Artist", ""),
-        new("Album", "Artist", ""),
-        new("Album", "Artist", ""),
-        new("Album", "Artist", ""),
-        new("Album", "Artist", ""),
-        new("Album", "Artist", "")
-    ];
+    public AlbumListViewModel()
+    {
+        for (var x = 0; x < 300; x++)
+        {
+            Albums.Add(new AlbumViewModel
+            {
+                Album = new Album("Album1", "Artist", "")
+            });
+        }
+    }
+    
+    public ObservableCollection<AlbumViewModel> Albums { get; } = [];
 }
