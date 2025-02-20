@@ -27,8 +27,19 @@
                 <MenuItem Header="Paste" />
             </MenuItem>
         </Menu>
-        <v:PlayerTransport DataContext="{Binding PlayerTransportViewModel}" Grid.Row="1"></v:PlayerTransport>
-        <v:AlbumList DataContext="{Binding AlbumListViewModel}" Grid.Row="2"></v:AlbumList>
+        <Border Grid.Row="1" Margin="4">
+            <v:PlayerTransport DataContext="{Binding PlayerTransportViewModel}" Grid.Row="1" />
+        </Border>
+        <Grid Grid.Row="2" Margin="0,10,0,0">
+            <Grid>
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"></RowDefinition>
+                    <RowDefinition Height="*"></RowDefinition>
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0" Margin="0,0,0,5" HorizontalAlignment="Center">Albums</TextBlock>
+                <v:AlbumList Grid.Row="1" DataContext="{Binding AlbumListViewModel}" />
+            </Grid>
+        </Grid>
     </Grid>
 
     <!--<TextBlock Text="{Binding Greeting}" HorizontalAlignment="Center" VerticalAlignment="Center"/>-->

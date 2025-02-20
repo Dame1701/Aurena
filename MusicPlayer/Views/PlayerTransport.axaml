@@ -7,7 +7,9 @@
              xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="MusicPlayer.Views.PlayerTransport"
-             x:DataType="vm:PlayerTransportViewModel">
+             x:DataType="vm:PlayerTransportViewModel"
+             Padding="8"
+             Background="#222222">
     <UserControl.Resources>
         <c:PlayerStateToIconConverter x:Key="PlayerStateToIconConverter" />
     </UserControl.Resources>
@@ -16,15 +18,13 @@
     </Design.DataContext>
     <Grid ColumnDefinitions="Auto,Auto,Auto,*"
           RowDefinitions="Auto">
-        <Button Grid.Column="0" HorizontalAlignment="Left" Margin="0,0,2,0" Command="{Binding SkipPreviousCommand}">
+        <Button Grid.Column="0" CornerRadius="60" Width="60" Height="60" Foreground="#CCCCCC" HorizontalAlignment="Left" Margin="0,0,2,0" Command="{Binding SkipPreviousCommand}">
             <materialIcons:MaterialIcon Width="40" Height="40" Kind="SkipPrevious" />
         </Button>
-        <Button Grid.Column="1" HorizontalAlignment="Center" Margin="0,0,0,0" Command="{Binding PlayPauseCommand}">
-            <materialIcons:MaterialIcon Width="40" 
-                                        Height="40"
-                                        Kind="{Binding State, Mode=OneWay, Converter={StaticResource PlayerStateToIconConverter}}" />
+        <Button Grid.Column="1" CornerRadius="60" Width="60" Height="60" Foreground="#CCCCCC" HorizontalAlignment="Center" Margin="0,0,0,0" Command="{Binding PlayPauseCommand}">
+            <materialIcons:MaterialIcon Width="40" Height="40" Kind="{Binding State, Mode=OneWay, Converter={StaticResource PlayerStateToIconConverter}}" />
         </Button>
-        <Button Grid.Column="2" HorizontalAlignment="Right" Margin="2,0,0,0" Command="{Binding SkipNextCommand}">
+        <Button Grid.Column="2" CornerRadius="60" Width="60" Height="60" Foreground="#CCCCCC" HorizontalAlignment="Right" Margin="2,0,0,0" Command="{Binding SkipNextCommand}">
             <materialIcons:MaterialIcon Width="40" Height="40" Kind="SkipNext" />
         </Button>
         <Slider VerticalAlignment="Center" Grid.Column="3" Margin="10,0,10,0" Value="{Binding Position, Mode=TwoWay}"
