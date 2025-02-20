@@ -4,13 +4,9 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:MusicPlayer.ViewModels"
              xmlns:v="using:MusicPlayer.Views"
-             xmlns:c="using:MusicPlayer.ValueConverters"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="MusicPlayer.Views.AlbumList"
              x:DataType="vm:AlbumListViewModel">
-    <UserControl.Resources>
-        <c:AddDimensionsConverter x:Key="AddDimensionsConverter" />
-    </UserControl.Resources>
     <Design.DataContext>
         <!-- This only sets the DataContext for the previewer in an IDE,
              to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
@@ -26,9 +22,7 @@
             </ItemsRepeater.Layout>
             <ItemsRepeater.ItemTemplate>
                 <DataTemplate>
-                    <Grid MinWidth="200">
-                        <v:Album DataContext="{Binding}"></v:Album> 
-                    </Grid>
+                    <v:Album MinWidth="200"></v:Album> 
                 </DataTemplate>
             </ItemsRepeater.ItemTemplate>
         </ItemsRepeater>
