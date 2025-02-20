@@ -17,7 +17,8 @@ public class UriToImageConverter : IValueConverter
 
         try
         {
-            using var stream = File.OpenRead(path);
+            var uri = new Uri(path).LocalPath;
+            using var stream = File.OpenRead(uri);
             return new Bitmap(stream);
         }
         catch (Exception)
