@@ -15,8 +15,7 @@
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <ItemsRepeater Margin="5" ItemsSource="{Binding Albums}" HorizontalAlignment="Stretch">
             <ItemsRepeater.Layout>
-                <UniformGridLayout
-                    ItemsStretch="Fill"
+                <WrapLayout
                     Orientation="Horizontal" />
             </ItemsRepeater.Layout>
             <ItemsRepeater.ItemTemplate>
