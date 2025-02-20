@@ -22,7 +22,7 @@
             </ItemsRepeater.Layout>
             <ItemsRepeater.ItemTemplate>
                 <DataTemplate>
-                    <v:Album MinWidth="200"></v:Album> 
+                    <v:Album Width="200" Height="240"></v:Album> 
                 </DataTemplate>
             </ItemsRepeater.ItemTemplate>
         </ItemsRepeater>
