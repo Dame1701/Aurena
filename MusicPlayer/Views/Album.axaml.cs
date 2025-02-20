@@ -29,11 +29,11 @@ public partial class Album : UserControl
     {
         InitializeComponent();
 
-        AttachedToVisualTree += (_, __) =>
+        AttachedToVisualTree += (_, _) =>
         {
             if (Parent is ItemsRepeater itemsRepeater)
             {
-                itemsRepeater.SizeChanged += (_, __) =>
+                itemsRepeater.SizeChanged += (_, _) =>
                 {
                     // TODO find a way to get the scrollbar width programatically
                     double scrollBarWidth = 18;
@@ -52,7 +52,7 @@ public partial class Album : UserControl
                     // New size it remainder plus the minimum size
                     CalculatedWidth = actualMinimumItemWidth + remainderPerItemToFillSpace - scrollBarWidth;
                     
-                    CalculatedHeight = CalculatedWidth + 30;
+                    CalculatedHeight = CalculatedWidth + 40;
                     // TODO calculate the actual height to make the artwork square
                 };
             }
