@@ -12,6 +12,8 @@ public class AlbumListViewModel : ViewModelBase
 {
     private const int BatchRetrieveCount = 10;
     
+    public ObservableCollection<AlbumViewModel> Albums { get; } = [];
+    
     public AlbumListViewModel(IAlbumRepository albumRepository)
     {
         Task.Run(async () =>
@@ -48,6 +50,4 @@ public class AlbumListViewModel : ViewModelBase
                     
         Albums.AddRange(retrievedAlbums);
     }
-    
-    public ObservableCollection<AlbumViewModel> Albums { get; } = [];
 }
