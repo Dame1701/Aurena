@@ -3,7 +3,7 @@ using Avalonia.Controls;
 
 namespace MusicPlayer.Views;
 
-public partial class Album : UserControl
+public partial class Album : Button
 {
     public double MinimumItemWidth { get; set; } = 200;
     
@@ -15,7 +15,7 @@ public partial class Album : UserControl
 
     public static readonly StyledProperty<double> CalculatedHeightProperty =
         AvaloniaProperty.Register<Album, double>(nameof(CalculatedHeight), 100);
-
+    
     public double CalculatedWidth
     {
         get => GetValue(CalculatedWidthProperty);
@@ -31,8 +31,7 @@ public partial class Album : UserControl
     public Album()
     {
         InitializeComponent();
-
-        
+ 
         AttachedToVisualTree += (_, _) =>
         {
             if (Parent is ItemsRepeater itemsRepeater)

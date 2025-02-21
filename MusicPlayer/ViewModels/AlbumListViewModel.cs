@@ -11,26 +11,28 @@ namespace MusicPlayer.ViewModels;
 public class AlbumListViewModel : ViewModelBase
 {
     private const int BatchRetrieveCount = 10;
-    
+
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
-    
+
+    public Album? SelectedAlbum { get; set; }
+
     public AlbumListViewModel(IAlbumRepository albumRepository)
     {
         Task.Run(async () =>
         {
             var counter = 0;
             var retrievedBatch = new List<Album>();
-            
+
             await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable())
             {
                 if (counter % BatchRetrieveCount == 0)
                 {
                     AddAlbumsToCollection(retrievedBatch);
-                    
+
                     counter = 0;
                     retrievedBatch.Clear();
                 }
-                
+
                 retrievedBatch.Add(album);
                 counter++;
             }
@@ -41,13 +43,13 @@ public class AlbumListViewModel : ViewModelBase
             }
         });
     }
-
+    
     private void AddAlbumsToCollection(List<Album> retrievedBatch)
     {
         var retrievedAlbums = retrievedBatch
             .OrderBy(x => x.Name)
-            .Select(a => new AlbumViewModel{ Album = a});
-                    
+            .Select(a => new AlbumViewModel(this, a));
+
         Albums.AddRange(retrievedAlbums);
     }
 }

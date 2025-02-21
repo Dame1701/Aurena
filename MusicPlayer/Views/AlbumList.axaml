@@ -20,7 +20,7 @@
             </ItemsRepeater.Layout>
             <ItemsRepeater.ItemTemplate>
                 <DataTemplate>
-                    <v:Album MinimumItemWidth="200"></v:Album> 
+                    <v:Album MinimumItemWidth="200" Command="{Binding AlbumSelectedCommand}" /> 
                 </DataTemplate>
             </ItemsRepeater.ItemTemplate>
         </ItemsRepeater>
