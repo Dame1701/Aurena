@@ -15,6 +15,8 @@ public class AlbumListViewModel : ViewModelBase
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
 
     public Album? SelectedAlbum { get; set; }
+    
+    public ObservableCollection<Track> Tracks { get; } = [];
 
     public AlbumListViewModel(IAlbumRepository albumRepository)
     {
