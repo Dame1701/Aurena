@@ -18,13 +18,19 @@ public class UriToImageConverter : IValueConverter
         try
         {
             var uri = new Uri(path).LocalPath;
-            using var stream = File.OpenRead(uri);
-            return new Bitmap(stream);
+
+            if (File.Exists(uri))
+            {
+                using var stream = File.OpenRead(uri);
+                return new Bitmap(stream);
+            }
         }
         catch (Exception)
         {
             return null;
         }
+
+        return null;
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
