@@ -8,6 +8,13 @@
         <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     </PropertyGroup>
 
+    <!--
+    <PropertyGroup>
+        <PublishAot>true</PublishAot>
+        <BuiltInComInteropSupport>false</BuiltInComInteropSupport>
+        <TrimMode>link</TrimMode>
+    </PropertyGroup>
+    -->
     <ItemGroup>
         <AvaloniaResource Include="Assets\**"/>
     </ItemGroup>
@@ -30,6 +37,12 @@
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.2" />
         <PackageReference Include="TagLibSharp" Version="2.3.0" />
     </ItemGroup>
+
+    <!--
+    <ItemGroup>
+        <TrimmerRootAssembly Include="Avalonia.Themes.Fluent" />
+    </ItemGroup>
+    -->
 
     <ItemGroup>
       <ProjectReference Include="..\MusicPlayer.Core\MusicPlayer.Core.csproj" />

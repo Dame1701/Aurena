@@ -8,6 +8,7 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="MusicPlayer.Views.PlayerTransport"
              x:DataType="vm:PlayerTransportViewModel"
+             x:CompileBindings="True"
              Background="#222222">
     <UserControl.Resources>
         <c:PlayerStateToIconConverter x:Key="PlayerStateToIconConverter" />
