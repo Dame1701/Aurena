@@ -3,8 +3,9 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Threading.Tasks;
 using DynamicData;
-using MusicPlayer.Core.Models;
 using MusicPlayer.Core.Repositories;
+using MusicPlayer.Views;
+using Album = MusicPlayer.Core.Models.Album;
 
 namespace MusicPlayer.ViewModels;
 
@@ -12,14 +13,27 @@ public class AlbumListViewModel : ViewModelBase
 {
     private const int BatchRetrieveCount = 10;
 
+    private Album? _selectedAlbum;
+    
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
 
-    public Album? SelectedAlbum { get; set; }
+    public TrackListViewModel Tracks { get; init; }
     
-    public ObservableCollection<Track> Tracks { get; } = [];
-
+    public Album? SelectedAlbum
+    {
+        get => _selectedAlbum;
+        set
+        {
+            _selectedAlbum = value;
+            Tracks.SelectedAlbum = value;
+        }
+    }
+    
     public AlbumListViewModel(IAlbumRepository albumRepository)
     {
+        Tracks = new TrackListViewModel();
+        
+        // TODO should probably go into a separate method as all this work in a constructor is bad practise
         Task.Run(async () =>
         {
             var counter = 0;
