@@ -7,8 +7,7 @@
              xmlns:materialIcons="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="MusicPlayer.Views.PlayerTransport"
-             x:DataType="vm:PlayerTransportViewModel"
-             Background="#222222">
+             x:DataType="vm:PlayerTransportViewModel">
     <UserControl.Resources>
         <c:PlayerStateToIconConverter x:Key="PlayerStateToIconConverter" />
     </UserControl.Resources>
@@ -19,11 +18,11 @@
           Margin="4,0,0,0"
           RowDefinitions="Auto">
         <Button 
-            Grid.Column="0" 
-            CornerRadius="60" 
+            Grid.Column="0"
+            Background="Transparent"
             Width="35"
             Height="35"
-            Foreground="#CCCCCC"
+            Foreground="#444444"
             HorizontalAlignment="Left" 
             Margin="0,0,2,0" 
             Command="{Binding SkipPreviousCommand}">
@@ -31,22 +30,22 @@
         </Button>
         <Button 
             Grid.Column="1" 
+            Background="Transparent"
             Margin="0,0,0,0" 
-            CornerRadius="60" 
             Width="35"
             Height="35"
-            Foreground="#CCCCCC"
+            Foreground="#444444"
             HorizontalAlignment="Center" 
             Command="{Binding PlayPauseCommand}">
             <materialIcons:MaterialIcon Width="25" Height="25" Kind="{Binding State, Mode=OneWay, Converter={StaticResource PlayerStateToIconConverter}}" />
         </Button>
         <Button 
             Grid.Column="2"
+            Background="Transparent"
             Margin="2,0,0,0" 
-            CornerRadius="60"
             Width="35" 
             Height="35"
-            Foreground="#CCCCCC"
+            Foreground="#444444"
             HorizontalAlignment="Right"
             Command="{Binding SkipNextCommand}">
             <materialIcons:MaterialIcon Width="25" Height="25" Kind="SkipNext" />
