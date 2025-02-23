@@ -12,25 +12,21 @@ public class AlbumListViewModel : ViewModelBase
 {
     private const int BatchRetrieveCount = 10;
 
-    private Album? _selectedAlbum;
+    private readonly AlbumTrackListSwitcherViewModel _parent;
     
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
-
-    public TrackListViewModel Tracks { get; init; }
     
     public Album? SelectedAlbum
     {
-        get => _selectedAlbum;
-        set
-        {
-            _selectedAlbum = value;
-            Tracks.SelectedAlbum = value;
-        }
+        get => _parent.SelectedAlbum;
+        set => _parent.SelectedAlbum = value;
     }
     
-    public AlbumListViewModel(IAlbumRepository albumRepository)
+    public AlbumListViewModel(
+        AlbumTrackListSwitcherViewModel parent, 
+        IAlbumRepository albumRepository)
     {
-        Tracks = new TrackListViewModel();
+        _parent = parent;
         
         // TODO should probably go into a separate method as all this work in a constructor is bad practise
         Task.Run(async () =>

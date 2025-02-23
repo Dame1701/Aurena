@@ -1,15 +1,14 @@
 using System.Collections.ObjectModel;
-using System.ComponentModel;
 using System.Linq;
-using System.Runtime.CompilerServices;
 using DynamicData;
 using MusicPlayer.Core.Models;
-using MusicPlayer.Core.Repositories;
 
 namespace MusicPlayer.ViewModels;
 
 public class TrackListViewModel : ViewModelBase
-{ 
+{
+    private AlbumTrackListSwitcherViewModel _parent;
+
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
 
     public Album? SelectedAlbum
@@ -22,14 +21,15 @@ public class TrackListViewModel : ViewModelBase
             {
                 return;
             }
-            
+
             Tracks.AddRange(value.Tracks
                 .OrderBy(t => t.Index)
                 .Select(t => new TrackViewModel(t)));
         }
     }
 
-    public TrackListViewModel()
+    public TrackListViewModel(AlbumTrackListSwitcherViewModel parent)
     {
+        _parent = parent;
     }
 }

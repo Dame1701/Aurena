@@ -8,9 +8,9 @@ namespace MusicPlayer.ValueConverters;
 
 public class AlbumListViewTypeTemplateConverter : IValueConverter
 {
-    public DataTemplate TrackListViewTemplate { get; set; }
+    public required DataTemplate AlbumListViewTemplate { get; set; }
     
-    public DataTemplate AlbumListViewTemplate { get; set; }
+    public required DataTemplate TrackListViewTemplate { get; set; }
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
