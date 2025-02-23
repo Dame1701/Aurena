@@ -21,5 +21,5 @@ public class Track
     
     public TimeSpan Duration { get; set; }
     
-    public string FilePath { get; }
+    public string FilePath { get; set; }
 }

@@ -1,7 +1,7 @@
 using System.Diagnostics;
 using System.Windows.Input;
 using MusicPlayer.Core;
-
+using MusicPlayer.Core.Models;
 using ReactiveUI;
 
 namespace MusicPlayer.ViewModels;
@@ -23,9 +23,7 @@ public class PlayerTransportViewModel : ViewModelBase
     {
         _mediaScanner = mediaScanner;
         _playerEngine = playerEngine;
-
-        _playerEngine.Load("/home/damien/Music/London Grammar/Truth Is A Beautiful Thing/01 Rooting For You.m4a");
-
+        
         _playerEngine.StateChanged += (sender, args) => { OnPropertyChanged(nameof(State)); };
         _playerEngine.PositionChanged += (sender, args) => { OnPropertyChanged(nameof(Position)); };
 
@@ -52,6 +50,12 @@ public class PlayerTransportViewModel : ViewModelBase
         set => _playerEngine.Position = value;
     }
 
+    public void LoadTrack(Track track)
+    {
+        _playerEngine.Stop();
+        _playerEngine.Load(track.FilePath);
+    }
+    
     private void Play()
     {
         if (State is PlayerState.Stopped or PlayerState.Paused or PlayerState.Idle)

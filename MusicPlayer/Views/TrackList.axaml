@@ -5,12 +5,14 @@
              xmlns:vm="clr-namespace:MusicPlayer.ViewModels"
              xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:valueConverters="clr-namespace:MusicPlayer.ValueConverters"
+             xmlns:global="clr-namespace:"
              xmlns:behaviors="clr-namespace:MusicPlayer.Behaviors"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="MusicPlayer.Views.TrackList"
              x:DataType="vm:TrackListViewModel">
     <UserControl.Resources>
         <valueConverters:UriToImageConverter x:Key="UriToImageConverter" />
+        <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
     </UserControl.Resources>
     <Design.DataContext>
         <!-- This only sets the DataContext for the previewer in an IDE,
@@ -28,41 +30,55 @@
             <avalonia:MaterialIcon Grid.Column="0" Width="25" Height="25" Kind="ArrowLeft" />
         </Button>
         <Grid Grid.Row="1" Grid.Column="1" Grid.RowDefinitions="Auto,*">
-            <Border Grid.Row="0"
-                    Margin="0,8,0,0"
-                    HorizontalAlignment="Left"
-                    Background="#222222"
-                    CornerRadius="5"
-                    ClipToBounds="True"
-                    Width="200"
-                    Height="200">
-                <Image
-                    Source="{Binding SelectedAlbum.ArtworkPath, Converter={StaticResource UriToImageConverter}, TargetNullValue='No Album Selected'}"
-                    Stretch="UniformToFill" />
-            </Border>
-            <ListBox Grid.Row="1" Margin="0,8,0,0" ItemsSource="{Binding Tracks}" Background="Black">
-             <!--
-                <ListBox.Styles>
-                    <Style Selector="ListBoxItem">
-                        <Setter Property="Interaction.Behaviors">
-                            <Setter.Value>
-                                <behaviors:DoubleClickBehavior
-                                    Command="{Binding DataContext.ItemDoubleClickedCommand, RelativeSource={RelativeSource AncestorType={x:Type ListBox}}}"
-                                    CommandParameter="{Binding}" />
-                            </Setter.Value>
-                        </Setter>
-                    </Style>
-                </ListBox.Styles>-->
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
+                <Border Grid.Column="0" 
+                        Margin="0,8,0,0"
+                        HorizontalAlignment="Left"
+                        Background="#222222"
+                        CornerRadius="5"
+                        ClipToBounds="True"
+                        Width="200"
+                        Height="200">
+                    <Image
+                        Source="{Binding SelectedAlbum.Album.ArtworkPath, Converter={StaticResource UriToImageConverter}, TargetNullValue='No Album Selected'}"
+                        Stretch="UniformToFill" />
+                </Border>
+                <Grid Grid.Column="1" Margin="12,0,0,0" RowDefinitions="Auto,Auto" VerticalAlignment="Bottom">
+                    <TextBlock Grid.Row="0" FontWeight="Bold" FontSize="24" Text="{Binding SelectedAlbum.Album.Name}" />
+                    <TextBlock Grid.Row="1" FontSize="20" Text="{Binding SelectedAlbum.Album.Artist}" />
+                </Grid>
+            </Grid>
+            <ListBox
+                Grid.Row="1"
+                Background="Black"
+                Margin="0,8,0,0"
+                ItemsSource="{Binding Tracks}"
+                SelectedItem="{Binding SelectedTrack, Mode=TwoWay}"
+                behaviors:DoubleClickedBehavior.Command="{Binding ItemDoubleClickedCommand}">
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <Grid ColumnDefinitions="Auto,*,auto">
-                            <TextBlock Grid.Column="0" FontSize="10" Width="26" Foreground="#999999" Margin="0,0,10,0"
-                                       Text="{Binding Track.Index}">
-                            </TextBlock>
-                            <TextBlock Grid.Column="1" FontSize="10" Foreground="#eeeeee" Text="{Binding Track.Name}"></TextBlock>
-                            <TextBlock Grid.Column="2" FontSize="10" Foreground="#999999" Margin="10,0,0,0"
-                                       Text="{Binding Track.Duration}">
-                            </TextBlock>
+                        <Grid ColumnDefinitions="Auto,*,auto" Margin="0,0,10,0">
+                            <TextBlock Grid.Column="0"
+                                       FontSize="10"
+                                       Width="16"
+                                       TextAlignment="Right"
+                                       Foreground="#999999"
+                                       Margin="0,0,10,0"
+                                       VerticalAlignment="Center"
+                                       Text="{Binding Track.Index}" />
+                            <TextBlock
+                                Grid.Column="1"
+                                FontSize="10"
+                                Foreground="#eeeeee"
+                                VerticalAlignment="Center"
+                                Text="{Binding Track.Name}" />
+                            <TextBlock
+                                Grid.Column="2"
+                                FontSize="10"
+                                Foreground="#999999"
+                                Margin="10,0,0,0"
+                                VerticalAlignment="Center"
+                                Text="{Binding Track.Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
                         </Grid>
                     </DataTemplate>
                 </ListBox.ItemTemplate>

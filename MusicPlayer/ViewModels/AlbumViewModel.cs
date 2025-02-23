@@ -21,6 +21,6 @@ public class AlbumViewModel : ViewModelBase
     
     private void AlbumSelected()
     {
-        _albumListViewModel.SelectedAlbum = Album;
+        _albumListViewModel.SelectedAlbum = this;
     }
 }

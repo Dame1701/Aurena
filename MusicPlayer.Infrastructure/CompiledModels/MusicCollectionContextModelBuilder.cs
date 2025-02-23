@@ -11,7 +11,7 @@ namespace MusicPlayer.Infrastructure.CompiledModels
     public partial class MusicCollectionContextModel
     {
         private MusicCollectionContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("6f381937-d5d4-4ec2-8b2c-84cb68ebbe50"), entityTypeCount: 2)
+            : base(skipDetectChanges: false, modelId: new Guid("0505622c-3479-4701-a451-1ddf903bd9e1"), entityTypeCount: 2)
         {
         }
 

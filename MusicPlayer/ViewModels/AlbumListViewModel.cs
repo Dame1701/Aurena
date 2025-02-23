@@ -16,7 +16,7 @@ public class AlbumListViewModel : ViewModelBase
     
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
     
-    public Album? SelectedAlbum
+    public AlbumViewModel? SelectedAlbum
     {
         get => _parent.SelectedAlbum;
         set => _parent.SelectedAlbum = value;

@@ -5,19 +5,21 @@ namespace MusicPlayer.ViewModels;
 
 public class AlbumTrackListSwitcherViewModel : ViewModelBase
 {
-    private MusicPlayer.Core.Models.Album? _selectedAlbum;
+    private AlbumViewModel? _selectedAlbum;
     
-    public AlbumTrackListSwitcherViewModel(IAlbumRepository albumRepository)
+    public AlbumTrackListSwitcherViewModel(
+        IAlbumRepository albumRepository,
+        PlayerTransportViewModel playerTransportViewModel)
     {
         AlbumListViewModel = new AlbumListViewModel(this, albumRepository);
-        TrackListViewModel = new TrackListViewModel(this);
+        TrackListViewModel = new TrackListViewModel(this, playerTransportViewModel);
     }
     
     public AlbumListViewModel AlbumListViewModel { get; set; }
 
     public TrackListViewModel TrackListViewModel { get; set; }
 
-    public MusicPlayer.Core.Models.Album? SelectedAlbum
+    public AlbumViewModel? SelectedAlbum
     {
         get => _selectedAlbum;
         set

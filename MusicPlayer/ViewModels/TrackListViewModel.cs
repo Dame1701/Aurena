@@ -9,17 +9,29 @@ namespace MusicPlayer.ViewModels;
 
 public class TrackListViewModel : ViewModelBase
 {
-    private Album? _selectedAlbum;
+    private AlbumViewModel? _selectedAlbum;
+    private TrackViewModel? _selectedTrack;
     
     private readonly AlbumTrackListSwitcherViewModel _parent;
 
+    private readonly PlayerTransportViewModel _playerTransportViewModel;
+    
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
     
     public ICommand BackToAlbumsCommand { get; }
     
     public ICommand ItemDoubleClickedCommand { get; }
 
-    public Album? SelectedAlbum
+    public TrackViewModel? SelectedTrack
+    {
+        get => _selectedTrack;
+        set
+        {
+            _selectedTrack = value;
+        }
+    }
+    
+    public AlbumViewModel? SelectedAlbum
     {
         get => _selectedAlbum;
         set
@@ -29,12 +41,14 @@ public class TrackListViewModel : ViewModelBase
         }
     }
 
-    public TrackListViewModel(AlbumTrackListSwitcherViewModel parent)
+    public TrackListViewModel(
+        AlbumTrackListSwitcherViewModel parent,
+        PlayerTransportViewModel playerTransportViewModel)
     {
         _parent = parent;
+        _playerTransportViewModel = playerTransportViewModel;
         
         BackToAlbumsCommand = ReactiveCommand.Create(BackToAlbums);
-        
         ItemDoubleClickedCommand = ReactiveCommand.Create(ItemDoubleClicked);
     }
 
@@ -47,7 +61,7 @@ public class TrackListViewModel : ViewModelBase
             return;
         }
 
-        Tracks.AddRange(_selectedAlbum.Tracks
+        Tracks.AddRange(_selectedAlbum.Album.Tracks
             .OrderBy(t => t.Index)
             .Select(t => new TrackViewModel(t)));
     }
@@ -59,6 +73,10 @@ public class TrackListViewModel : ViewModelBase
 
     private void ItemDoubleClicked()
     {
-        
+        if (SelectedTrack is not null)
+        {
+            _playerTransportViewModel.LoadTrack(SelectedTrack.Track);
+            _playerTransportViewModel.PlayPauseCommand.Execute(null);
+        }
     }
 }

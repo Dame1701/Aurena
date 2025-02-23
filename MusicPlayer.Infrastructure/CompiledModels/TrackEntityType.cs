@@ -21,7 +21,7 @@ namespace MusicPlayer.Infrastructure.CompiledModels
                 "MusicPlayer.Core.Models.Track",
                 typeof(Track),
                 baseEntityType,
-                propertyCount: 4,
+                propertyCount: 6,
                 foreignKeyCount: 1,
                 unnamedIndexCount: 1,
                 keyCount: 1);
@@ -38,6 +38,19 @@ namespace MusicPlayer.Infrastructure.CompiledModels
                 "AlbumId",
                 typeof(Guid),
                 sentinel: new Guid("00000000-0000-0000-0000-000000000000"));
+
+            var duration = runtimeEntityType.AddProperty(
+                "Duration",
+                typeof(TimeSpan),
+                propertyInfo: typeof(Track).GetProperty("Duration", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Track).GetField("<Duration>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                sentinel: new TimeSpan(0, 0, 0, 0, 0));
+
+            var filePath = runtimeEntityType.AddProperty(
+                "FilePath",
+                typeof(string),
+                propertyInfo: typeof(Track).GetProperty("FilePath", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Track).GetField("<FilePath>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
             var index = runtimeEntityType.AddProperty(
                 "Index",

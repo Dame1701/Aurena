@@ -1,47 +1,98 @@
 using System.Windows.Input;
 using Avalonia;
-using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.Xaml.Interactivity;
 
 namespace MusicPlayer.Behaviors;
 
-public class DoubleClickBehavior : Behavior<ListBoxItem>
+/// <summary>
+/// Container class for attached properties. Must inherit from <see cref="AvaloniaObject"/>.
+/// </summary>
+public class DoubleClickedBehavior : AvaloniaObject
 {
-    public static readonly StyledProperty<ICommand> CommandProperty =
-        AvaloniaProperty.Register<DoubleClickBehavior, ICommand>(nameof(Command));
-
-    public ICommand Command
+    static DoubleClickedBehavior()
     {
-        get => GetValue(CommandProperty);
-        set => SetValue(CommandProperty, value);
+        CommandProperty.Changed.AddClassHandler<Interactive>(HandleCommandChanged);
     }
 
-    public static readonly StyledProperty<object> CommandParameterProperty =
-        AvaloniaProperty.Register<DoubleClickBehavior, object>(nameof(CommandParameter));
+    /// <summary>
+    /// Identifies the <seealso cref="CommandProperty"/> avalonia attached property.
+    /// </summary>
+    /// <value>Provide an <see cref="ICommand"/> derived object or binding.</value>
+    public static readonly AttachedProperty<ICommand> CommandProperty = AvaloniaProperty.RegisterAttached<DoubleClickedBehavior, Interactive, ICommand>(
+        "Command", default(ICommand), false, BindingMode.OneTime);
 
-    public object CommandParameter
+    /// <summary>
+    /// Identifies the <seealso cref="CommandParameterProperty"/> avalonia attached property.
+    /// Use this as the parameter for the <see cref="CommandProperty"/>.
+    /// </summary>
+    /// <value>Any value of type <see cref="object"/>.</value>
+    public static readonly AttachedProperty<object> CommandParameterProperty = AvaloniaProperty.RegisterAttached<DoubleClickedBehavior, Interactive, object>(
+        "CommandParameter", default(object), false, BindingMode.OneWay, null);
+
+
+    /// <summary>
+    /// <see cref="CommandProperty"/> changed event handler.
+    /// </summary>
+    private static void HandleCommandChanged(Interactive interactElem, AvaloniaPropertyChangedEventArgs args)
     {
-        get => GetValue(CommandParameterProperty);
-        set => SetValue(CommandParameterProperty, value);
+        if (args.NewValue is ICommand commandValue)
+        {
+             // Add non-null value
+             interactElem.AddHandler(InputElement.DoubleTappedEvent, Handler);
+        }
+        else
+        {
+             // remove prev value
+             interactElem.RemoveHandler(InputElement.DoubleTappedEvent, Handler);
+        }
+        // local handler fcn
+        static void Handler(object s, RoutedEventArgs e)
+        {
+            if (s is Interactive interactElem)
+            {
+                // This is how we get the parameter off of the gui element.
+                object commandParameter = interactElem.GetValue(CommandParameterProperty);
+                ICommand commandValue = interactElem.GetValue(CommandProperty);
+                if (commandValue?.CanExecute(commandParameter) == true)
+                {
+                    commandValue.Execute(commandParameter);
+                }
+            }
+        }
     }
 
-    protected override void OnAttached()
+
+    /// <summary>
+    /// Accessor for Attached property <see cref="CommandProperty"/>.
+    /// </summary>
+    public static void SetCommand(AvaloniaObject element, ICommand commandValue)
     {
-        base.OnAttached();
-        AssociatedObject?.AddHandler(InputElement.DoubleTappedEvent, OnDoubleTapped, RoutingStrategies.Bubble);
+        element.SetValue(CommandProperty, commandValue);
     }
 
-    protected override void OnDetaching()
+    /// <summary>
+    /// Accessor for Attached property <see cref="CommandProperty"/>.
+    /// </summary>
+    public static ICommand GetCommand(AvaloniaObject element)
     {
-        AssociatedObject?.RemoveHandler(InputElement.DoubleTappedEvent, OnDoubleTapped);
-
-        base.OnDetaching();
+        return element.GetValue(CommandProperty);
     }
 
-    private void OnDoubleTapped(object? sender, RoutedEventArgs e)
+    /// <summary>
+    /// Accessor for Attached property <see cref="CommandParameterProperty"/>.
+    /// </summary>
+    public static void SetCommandParameter(AvaloniaObject element, object parameter)
     {
-        Command.Execute(AssociatedObject?.DataContext);
+        element.SetValue(CommandParameterProperty, parameter);
+    }
+
+    /// <summary>
+    /// Accessor for Attached property <see cref="CommandParameterProperty"/>.
+    /// </summary>
+    public static object GetCommandParameter(AvaloniaObject element)
+    {
+        return element.GetValue(CommandParameterProperty);
     }
 }
