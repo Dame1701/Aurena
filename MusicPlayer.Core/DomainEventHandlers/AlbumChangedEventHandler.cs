@@ -1,6 +1,6 @@
 using MusicPlayer.Core.DomainEvents;
 
-namespace MusicPlayer.Core.DomainEventHandlers.EventHandlers;
+namespace MusicPlayer.Core.DomainEventHandlers;
 
 public class AlbumChangedEventHandler : DomainEventHandler<AlbumChangedEvent>
 {

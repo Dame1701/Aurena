@@ -1,6 +1,6 @@
 using MusicPlayer.Core.DomainEvents;
 
-namespace MusicPlayer.Core.DomainEventHandlers.EventHandlers;
+namespace MusicPlayer.Core.DomainEventHandlers;
 
 public abstract class DomainEventHandler<TDomainEvent> where TDomainEvent: DomainEvent
 {

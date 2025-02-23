@@ -1,4 +1,4 @@
-using MusicPlayer.Core.DomainEventHandlers.EventHandlers;
+using MusicPlayer.Core.DomainEventHandlers;
 using MusicPlayer.Core.DomainEvents;
 
 namespace MusicPlayer.Core.DomainEventDispatchers;
