@@ -1,26 +1,30 @@
 using System.Windows.Input;
 using MusicPlayer.Core.Models;
+using MusicPlayer.Core.Services;
 using ReactiveUI;
 
 namespace MusicPlayer.ViewModels;
 
 public class AlbumViewModel : ViewModelBase
 {
-    private readonly AlbumListViewModel _albumListViewModel;
+    //private readonly AlbumListViewModel _albumListViewModel;
+    private readonly IAlbumService _albumService;
     
     public Album Album { get; }
 
     public ICommand AlbumSelectedCommand { get; }
     
-    public AlbumViewModel(AlbumListViewModel albumListViewModel, Album album)
+    public AlbumViewModel(
+        IAlbumService albumService,
+        Album album)
     {
-        _albumListViewModel = albumListViewModel;
+        _albumService = albumService;
         Album = album;
         AlbumSelectedCommand = ReactiveCommand.Create(AlbumSelected);
     }
     
     private void AlbumSelected()
     {
-        _albumListViewModel.SelectedAlbum = this;
+        _albumService.ChangeSelectedAlbum(this.Album);
     }
 }

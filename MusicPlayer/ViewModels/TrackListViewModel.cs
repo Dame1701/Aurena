@@ -1,19 +1,20 @@
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
+using DomainEventImplementation.DomainEvents;
+using DomainEventImplementation.EventHandlers;
 using DynamicData;
 using MusicPlayer.Core.Models;
+using MusicPlayer.Core.Services;
 using ReactiveUI;
 
 namespace MusicPlayer.ViewModels;
 
 public class TrackListViewModel : ViewModelBase
 {
-    private AlbumViewModel? _selectedAlbum;
-    private TrackViewModel? _selectedTrack;
+    private readonly IAlbumService _albumService;
     
-    private readonly AlbumTrackListSwitcherViewModel _parent;
-
+    private TrackViewModel? _selectedTrack;
     private readonly PlayerTransportViewModel _playerTransportViewModel;
     
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
@@ -33,42 +34,29 @@ public class TrackListViewModel : ViewModelBase
     
     public AlbumViewModel? SelectedAlbum
     {
-        get => _selectedAlbum;
-        set
-        {
-            _selectedAlbum = value;
-            SetupTracks();
-        }
+        get => _albumService.SelectedAlbum is null
+            ? null
+            : new AlbumViewModel(_albumService, _albumService.SelectedAlbum);
     }
 
     public TrackListViewModel(
-        AlbumTrackListSwitcherViewModel parent,
+        IAlbumService albumService,
         PlayerTransportViewModel playerTransportViewModel)
     {
-        _parent = parent;
+       _albumService = albumService;
+       var albumChangedHandler = new AlbumChangedEventHandler();
+       albumChangedHandler.AlbumChanged += RaiseAlbumChanged;    
+       albumService.RegisterEventHandler(albumChangedHandler);
+       
         _playerTransportViewModel = playerTransportViewModel;
         
         BackToAlbumsCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create(ItemDoubleClicked);
     }
-
-    private void SetupTracks()
-    {
-        Tracks.Clear();
-
-        if (_selectedAlbum is null)
-        {
-            return;
-        }
-
-        Tracks.AddRange(_selectedAlbum.Album.Tracks
-            .OrderBy(t => t.Index)
-            .Select(t => new TrackViewModel(t)));
-    }
     
     private void BackToAlbums()
     {
-        _parent.SelectedAlbum = null;
+        _albumService.ChangeSelectedAlbum(null);
     }
 
     private void ItemDoubleClicked()
@@ -78,5 +66,27 @@ public class TrackListViewModel : ViewModelBase
             _playerTransportViewModel.LoadTrack(SelectedTrack.Track);
             _playerTransportViewModel.PlayPauseCommand.Execute(null);
         }
+    }
+    
+    private void RaiseAlbumChanged(object? sender, AlbumChangedEvent args)
+    {
+        if (args.NewAlbum is not null)
+        {
+           SetupTracks(args.NewAlbum);
+        }
+    }
+    
+    private void SetupTracks(Album? album)
+    {
+        Tracks.Clear();
+
+        if (album is null)
+        {
+            return;
+        }
+
+        Tracks.AddRange(album.Tracks
+            .OrderBy(t => t.Index)
+            .Select(t => new TrackViewModel(t)));
     }
 }

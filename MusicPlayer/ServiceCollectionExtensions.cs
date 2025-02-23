@@ -9,8 +9,10 @@ public static class ServiceCollectionExtensions
     public static void AddViewModels(this IServiceCollection services)
     {
         services.AddSingleton(Dispatcher.UIThread);
-        services.AddTransient<MainWindowViewModel>();
+        services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<PlayerTransportViewModel>();
-        services.AddTransient<AlbumTrackListSwitcherViewModel>();
+        services.AddSingleton<AlbumTrackListSwitcherViewModel>();
+        services.AddSingleton<AlbumListViewModel>();
+        services.AddSingleton<TrackListViewModel>();
     }
 }

@@ -5,6 +5,7 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using DynamicData;
 using MusicPlayer.Core.Repositories;
+using MusicPlayer.Core.Services;
 using ReactiveUI;
 using Album = MusicPlayer.Core.Models.Album;
 
@@ -14,14 +15,15 @@ public class AlbumListViewModel : ViewModelBase
 {
     private const int BatchRetrieveCount = 10;
 
-    private readonly AlbumTrackListSwitcherViewModel _parent;
-    
+    private readonly IAlbumService _albumService;
+
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
+    
     
     public AlbumViewModel? SelectedAlbum
     {
-        get => _parent.SelectedAlbum;
-        set => _parent.SelectedAlbum = value;
+        get => _albumService.SelectedAlbum is null ? null : new AlbumViewModel(_albumService, _albumService.SelectedAlbum);
+        set => _albumService.ChangeSelectedAlbum(value?.Album);
     }
     
     public ICommand ArrangeByAlbumCommand { get; }
@@ -31,10 +33,10 @@ public class AlbumListViewModel : ViewModelBase
     public ICommand ArrangeByNewestCommand { get; }
     
     public AlbumListViewModel(
-        AlbumTrackListSwitcherViewModel parent, 
+        IAlbumService albumService,
         IAlbumRepository albumRepository)
     {
-        _parent = parent;
+        _albumService = albumService;
         
         ArrangeByAlbumCommand = ReactiveCommand.Create(ArrangeByAlbum);
         ArrangeByArtistCommand = ReactiveCommand.Create(ArrangeByArtist);
@@ -71,7 +73,7 @@ public class AlbumListViewModel : ViewModelBase
     {
         var retrievedAlbums = retrievedBatch
             .OrderBy(x => x.Name)
-            .Select(a => new AlbumViewModel(this, a));
+            .Select(a => new AlbumViewModel(_albumService, a));
 
         Albums.AddRange(retrievedAlbums);
     }
