@@ -8,8 +8,8 @@ using MusicPlayer.Core.Repositories;
 
 namespace MusicPlayer.ViewModels;
 
-public class TrackListViewModel
-{
+public class TrackListViewModel : ViewModelBase
+{ 
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
 
     public Album? SelectedAlbum

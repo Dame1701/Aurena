@@ -6,6 +6,7 @@
         <entry key="MusicPlayer/App.axaml" value="MusicPlayer/MusicPlayer.csproj" />
         <entry key="MusicPlayer/Views/Album.axaml" value="MusicPlayer/MusicPlayer.csproj" />
         <entry key="MusicPlayer/Views/AlbumList.axaml" value="MusicPlayer/MusicPlayer.csproj" />
+        <entry key="MusicPlayer/Views/AlbumTrackListSwitcher.axaml" value="MusicPlayer/MusicPlayer.csproj" />
         <entry key="MusicPlayer/Views/MainWindow.axaml" value="MusicPlayer/MusicPlayer.csproj" />
         <entry key="MusicPlayer/Views/PlayerTransport.axaml" value="MusicPlayer/MusicPlayer.csproj" />
         <entry key="MusicPlayer/Views/TrackList.axaml" value="MusicPlayer/MusicPlayer.csproj" />

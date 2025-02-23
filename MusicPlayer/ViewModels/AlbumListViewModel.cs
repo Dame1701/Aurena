@@ -4,7 +4,6 @@ using System.Linq;
 using System.Threading.Tasks;
 using DynamicData;
 using MusicPlayer.Core.Repositories;
-using MusicPlayer.Views;
 using Album = MusicPlayer.Core.Models.Album;
 
 namespace MusicPlayer.ViewModels;

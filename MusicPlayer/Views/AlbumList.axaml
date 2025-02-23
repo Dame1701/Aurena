@@ -6,16 +6,13 @@
              xmlns:v="using:MusicPlayer.Views"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="MusicPlayer.Views.AlbumList"
-             x:DataType="vm:AlbumListViewModel"
-             x:CompileBindings="True">
+             x:DataType="vm:AlbumListViewModel">
     <Design.DataContext>
         <!-- This only sets the DataContext for the previewer in an IDE,
              to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
         <vm:AlbumListViewModel />
     </Design.DataContext>
-    <Grid ColumnDefinitions="Auto,*">
-        <v:TrackList Grid.Column="0" DataContext="{Binding Path=Tracks}" />
-        <ScrollViewer Grid.Column="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <ItemsRepeater Margin="5" ItemsSource="{Binding Albums}" HorizontalAlignment="Stretch">
                 <ItemsRepeater.Layout>
                     <WrapLayout
@@ -28,5 +25,4 @@
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>
         </ScrollViewer>
-    </Grid>
 </UserControl>

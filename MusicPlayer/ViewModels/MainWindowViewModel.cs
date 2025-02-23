@@ -2,9 +2,9 @@
 
 public class MainWindowViewModel(
     PlayerTransportViewModel playerTransportViewModel,
-    AlbumListViewModel albumListViewModel) : ViewModelBase
+    AlbumTrackListSwitcherViewModel albumTrackListSwitcherViewModel) : ViewModelBase
 {
     public PlayerTransportViewModel PlayerTransportViewModel { get; } = playerTransportViewModel;
     
-    public AlbumListViewModel AlbumListViewModel { get; } = albumListViewModel;
+    public AlbumTrackListSwitcherViewModel AlbumTrackListSwitcherViewModel { get; } = albumTrackListSwitcherViewModel;
 }

@@ -4,7 +4,7 @@ using ReactiveUI;
 
 namespace MusicPlayer.ViewModels;
 
-public class AlbumViewModel
+public class AlbumViewModel : ViewModelBase
 {
     private readonly AlbumListViewModel _albumListViewModel;
     

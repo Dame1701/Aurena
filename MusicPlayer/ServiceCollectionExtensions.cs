@@ -11,6 +11,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(Dispatcher.UIThread);
         services.AddTransient<MainWindowViewModel>();
         services.AddTransient<PlayerTransportViewModel>();
-        services.AddTransient<AlbumListViewModel>();
+        services.AddTransient<AlbumTrackListSwitcherViewModel>();
     }
 }
