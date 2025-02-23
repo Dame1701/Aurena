@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:MusicPlayer.ViewModels"
              xmlns:v="using:MusicPlayer.Views"
+             xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="MusicPlayer.Views.AlbumList"
              x:DataType="vm:AlbumListViewModel">
@@ -12,7 +13,8 @@
              to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
         <vm:AlbumListViewModel />
     </Design.DataContext>
-        <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <Grid RowDefinitions="*,Auto">
+        <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <ItemsRepeater Margin="5" ItemsSource="{Binding Albums}" HorizontalAlignment="Stretch">
                 <ItemsRepeater.Layout>
                     <WrapLayout
@@ -25,4 +27,37 @@
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>
         </ScrollViewer>
+            <StackPanel Grid.Row="1" Margin="0,8,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button 
+                    Background="Transparent"
+                    Width="35"
+                    Height="35"
+                    Foreground="#666666"
+                    HorizontalAlignment="Left" 
+                    Margin="0,0,2,0"
+                    Command="{Binding ArrangeByArtistCommand}">
+                    <avalonia:MaterialIcon Width="25" Height="25" Kind="AccountMusic" />
+                </Button>
+                <Button 
+                    Background="Transparent"
+                    Width="35"
+                    Height="35"
+                    Foreground="#666666"
+                    HorizontalAlignment="Left" 
+                    Margin="0,0,2,0"
+                    Command="{Binding ArrangeByAlbumCommand}">
+                    <avalonia:MaterialIcon Width="25" Height="25" Kind="Album" />
+                </Button>
+                <Button 
+                    Background="Transparent"
+                    Width="35"
+                    Height="35"
+                    Foreground="#666666"
+                    HorizontalAlignment="Left" 
+                    Margin="0,0,2,0"
+                    Command="{Binding ArrangeByNewestCommand}">
+                    <avalonia:MaterialIcon Width="25" Height="25" Kind="NewBox" />
+                </Button>
+            </StackPanel>
+        </Grid>
 </UserControl>
