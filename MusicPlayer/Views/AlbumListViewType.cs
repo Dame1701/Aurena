@@ -1,4 +1,4 @@
-namespace MusicPlayer;
+namespace MusicPlayer.Views;
 
 public enum AlbumListViewType
 {

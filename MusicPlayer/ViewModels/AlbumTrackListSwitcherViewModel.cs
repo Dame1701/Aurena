@@ -1,4 +1,6 @@
+using System;
 using MusicPlayer.Core.Repositories;
+using MusicPlayer.Views;
 
 namespace MusicPlayer.ViewModels;
 

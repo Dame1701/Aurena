@@ -4,7 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:views="clr-namespace:MusicPlayer.Views"
              xmlns:viewModels="clr-namespace:MusicPlayer.ViewModels"
-             xmlns:dataTemplates="clr-namespace:MusicPlayer.DataTemplates"
+             xmlns:valueConverters="clr-namespace:MusicPlayer.ValueConverters"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="MusicPlayer.Views.AlbumTrackListSwitcher"
              x:DataType="viewModels:AlbumTrackListSwitcherViewModel">
@@ -13,9 +13,7 @@
              to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
         <viewModels:AlbumTrackListSwitcherViewModel />
     </Design.DataContext>
-    <!--
-    <UserControl.DataTemplates>
-        <dataTemplates:AlbumListViewTypeDataTemplate>
+    <UserControl.Resources>
         <DataTemplate x:Key="AlbumListView" DataType="viewModels:AlbumTrackListSwitcherViewModel">
             <Grid Margin="4" RowDefinitions="Auto,*">
                 <TextBlock Grid.Row="0" Margin="0,0,0,5" HorizontalAlignment="Center">Albums</TextBlock>
@@ -25,12 +23,9 @@
         <DataTemplate x:Key="TrackListView" DataType="viewModels:AlbumTrackListSwitcherViewModel">
             <views:TrackList DataContext="{Binding Path=TrackListViewModel}" />
         </DataTemplate>
-        </dataTemplates:AlbumListViewTypeDataTemplate>
-    </UserControl.DataTemplates> -->
-    <!--
-    <ContentControl Content="{Binding CurrentView }" />-->
-    <Grid Margin="4" RowDefinitions="Auto,*">
-        <TextBlock Grid.Row="0" Margin="0,0,0,5" HorizontalAlignment="Center">Albums</TextBlock>
-        <views:AlbumList Grid.Row="1" DataContext="{Binding AlbumListViewModel }" />
-    </Grid>
+        <valueConverters:AlbumListViewTypeTemplateConverter x:Key="AlbumViewTemplateConverter"
+                                                            TrackListViewTemplate="{StaticResource TrackListView}"
+                                                            AlbumListViewTemplate="{StaticResource AlbumListView}" />
+    </UserControl.Resources>
+    <ContentControl Content="{Binding CurrentView, Converter={StaticResource AlbumViewTemplateConverter}, ConverterParameter={Binding}}" />
 </UserControl>

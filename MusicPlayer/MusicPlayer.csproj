@@ -48,4 +48,8 @@
       <ProjectReference Include="..\MusicPlayer.Core\MusicPlayer.Core.csproj" />
       <ProjectReference Include="..\MusicPlayer.Infrastructure\MusicPlayer.Infrastructure.csproj" />
     </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="DataTemplates\" />
+    </ItemGroup>
 </Project>
