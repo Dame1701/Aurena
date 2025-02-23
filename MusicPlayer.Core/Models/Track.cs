@@ -19,5 +19,7 @@ public class Track
     
     public int Index { get; set; }
     
+    public TimeSpan Duration { get; set; }
+    
     public string FilePath { get; }
 }

@@ -165,6 +165,7 @@ public class MediaScanner(
             artistName = mediaFileMetadata.Tag.GetLikelyArtist();
             track.Name = mediaFileMetadata.Tag.Title;
             track.Index = (int)mediaFileMetadata.Tag.Track;
+            track.Duration = mediaFileMetadata.Properties.Duration;
         }
 
         if (track.Name is null)
