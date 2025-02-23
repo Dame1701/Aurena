@@ -1,5 +1,5 @@
-using DomainEventImplementation.DomainEvents;
-using DomainEventImplementation.EventHandlers;
+using MusicPlayer.Core.DomainEventHandlers.EventHandlers;
+using MusicPlayer.Core.DomainEvents;
 using MusicPlayer.Core.Services;
 using MusicPlayer.Views;
 
@@ -53,29 +53,3 @@ public class AlbumTrackListSwitcherViewModel : ViewModelBase
         OnPropertyChanged(nameof(CurrentView));
     }
 }
-
-/*
-public AlbumViewModel? SelectedAlbum
-{
-    get => _albumService.SelectedAlbum;
-    set
-    {
-        _selectedAlbum = value;
-
-        if (_selectedAlbum is not null)
-        {
-            TrackListViewModel.SelectedAlbum = _selectedAlbum;
-            CurrentView = AlbumListViewType.TrackListView;
-        }
-        else
-        {
-            TrackListViewModel.SelectedAlbum = null;
-            CurrentView = AlbumListViewType.AlbumListView;
-        }
-
-        OnPropertyChanged(nameof(CurrentView));
-    }
-}
-
-public AlbumListViewType CurrentView { get; set; } = AlbumListViewType.AlbumListView;
-*/

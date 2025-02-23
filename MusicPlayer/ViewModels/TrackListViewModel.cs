@@ -1,9 +1,9 @@
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
-using DomainEventImplementation.DomainEvents;
-using DomainEventImplementation.EventHandlers;
 using DynamicData;
+using MusicPlayer.Core.DomainEventHandlers.EventHandlers;
+using MusicPlayer.Core.DomainEvents;
 using MusicPlayer.Core.Models;
 using MusicPlayer.Core.Services;
 using ReactiveUI;

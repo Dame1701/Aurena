@@ -1,4 +1,4 @@
-namespace DomainEventImplementation.DomainEvents;
+namespace MusicPlayer.Core.DomainEvents;
 
 public abstract record DomainEvent
 {

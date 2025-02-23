@@ -1,7 +1,7 @@
-using DomainEventImplementation.DomainEvents;
-using DomainEventImplementation.EventHandlers;
+using MusicPlayer.Core.DomainEventHandlers.EventHandlers;
+using MusicPlayer.Core.DomainEvents;
 
-namespace DomainEventImplementation;
+namespace MusicPlayer.Core.DomainEventDispatchers;
 
 public class EventDispatcher<TDomainEvent> where TDomainEvent : DomainEvent
 {

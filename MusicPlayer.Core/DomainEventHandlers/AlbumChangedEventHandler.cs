@@ -1,6 +1,6 @@
-using DomainEventImplementation.DomainEvents;
+using MusicPlayer.Core.DomainEvents;
 
-namespace DomainEventImplementation.EventHandlers;
+namespace MusicPlayer.Core.DomainEventHandlers.EventHandlers;
 
 public class AlbumChangedEventHandler : DomainEventHandler<AlbumChangedEvent>
 {

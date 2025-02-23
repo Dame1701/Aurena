@@ -1,5 +1,5 @@
 using MusicPlayer.Core.Models;
 
-namespace DomainEventImplementation.DomainEvents;
+namespace MusicPlayer.Core.DomainEvents;
 
 public record AlbumChangedEvent(Album? NewAlbum) : DomainEvent;

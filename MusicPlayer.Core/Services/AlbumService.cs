@@ -1,6 +1,6 @@
-using DomainEventImplementation;
-using DomainEventImplementation.DomainEvents;
-using DomainEventImplementation.EventHandlers;
+using MusicPlayer.Core.DomainEventDispatchers;
+using MusicPlayer.Core.DomainEventHandlers.EventHandlers;
+using MusicPlayer.Core.DomainEvents;
 using MusicPlayer.Core.Models;
 
 namespace MusicPlayer.Core.Services;
