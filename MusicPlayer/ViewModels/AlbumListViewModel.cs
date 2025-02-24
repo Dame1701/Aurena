@@ -6,8 +6,8 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using DynamicData;
 using MusicPlayer.Core;
-using MusicPlayer.Core.ApplicationEventHandlers;
-using MusicPlayer.Core.ApplicationEvents;
+using MusicPlayer.Core.AppEventHandlers;
+using MusicPlayer.Core.AppEvents;
 using MusicPlayer.Core.Repositories;
 using MusicPlayer.Core.Services;
 using ReactiveUI;
@@ -49,7 +49,7 @@ public class AlbumListViewModel : ViewModelBase
     {
         _albumService = albumService;
 
-        var albumAddedUpdatedApplicationEventHandler = new AlbumAddedUpdatedApplicationEventHandler();
+        var albumAddedUpdatedApplicationEventHandler = new AlbumAddedUpdatedAppEventHandler();
         albumAddedUpdatedApplicationEventHandler.AlbumAddedUpdated += AlbumAddedUpdated;
         mediaScanner.RegisterEventHandler(albumAddedUpdatedApplicationEventHandler);
         

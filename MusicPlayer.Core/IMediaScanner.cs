@@ -1,4 +1,4 @@
-using MusicPlayer.Core.ApplicationEvents;
+using MusicPlayer.Core.AppEvents;
 using MusicPlayer.Core.EventArgs;
 
 namespace MusicPlayer.Core;

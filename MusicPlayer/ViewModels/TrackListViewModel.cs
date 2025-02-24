@@ -2,8 +2,8 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using DynamicData;
-using MusicPlayer.Core.ApplicationEventHandlers;
-using MusicPlayer.Core.ApplicationEvents;
+using MusicPlayer.Core.AppEventHandlers;
+using MusicPlayer.Core.AppEvents;
 using MusicPlayer.Core.Models;
 using MusicPlayer.Core.Services;
 using ReactiveUI;
@@ -33,7 +33,7 @@ public class TrackListViewModel : ViewModelBase
         PlayerTransportViewModel playerTransportViewModel)
     {
        _albumService = albumService;
-       var albumChangedHandler = new AlbumChangedApplicationEventHandler();
+       var albumChangedHandler = new AlbumChangedAppEventHandler();
        albumChangedHandler.AlbumChanged += RaiseAlbumChanged;    
        albumService.RegisterEventHandler(albumChangedHandler);
        

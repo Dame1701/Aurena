@@ -1,8 +1,8 @@
-using MusicPlayer.Core.ApplicationEvents;
+using MusicPlayer.Core.AppEvents;
 
-namespace MusicPlayer.Core.ApplicationEventHandlers;
+namespace MusicPlayer.Core.AppEventHandlers;
 
-public class AlbumAddedUpdatedApplicationEventHandler : IApplicationEventHandler<AlbumAddedUpdatedEvent>
+public class AlbumAddedUpdatedAppEventHandler : IAppEventHandler<AlbumAddedUpdatedEvent>
 {
     public event EventHandler<AlbumAddedUpdatedEvent>? AlbumAddedUpdated;
     

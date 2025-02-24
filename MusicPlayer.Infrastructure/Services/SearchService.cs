@@ -4,8 +4,8 @@ using Lucene.Net.Index;
 using Lucene.Net.Store;
 using Lucene.Net.Util;
 using MusicPlayer.Core;
-using MusicPlayer.Core.ApplicationEventHandlers;
-using MusicPlayer.Core.ApplicationEvents;
+using MusicPlayer.Core.AppEventHandlers;
+using MusicPlayer.Core.AppEvents;
 
 namespace MusicPlayer.Infrastructure.Services;
 
@@ -25,7 +25,7 @@ internal class SearchService : ISearchService
         var indexConfig = new IndexWriterConfig(luceneVersion, analyzer);
         _writer = new IndexWriter(directory, indexConfig);
 
-        var albumAddedHandler = new AlbumAddedUpdatedApplicationEventHandler();
+        var albumAddedHandler = new AlbumAddedUpdatedAppEventHandler();
         albumAddedHandler.AlbumAddedUpdated += RaiseAlbumAddedUpdated;
 
         mediaScanner.RegisterEventHandler(albumAddedHandler);

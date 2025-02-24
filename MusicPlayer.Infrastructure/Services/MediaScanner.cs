@@ -1,8 +1,8 @@
 using Avalonia.Threading;
 using MusicPlayer.Core;
-using MusicPlayer.Core.ApplicationEventDispatchers;
-using MusicPlayer.Core.ApplicationEventHandlers;
-using MusicPlayer.Core.ApplicationEvents;
+using MusicPlayer.Core.AppEventDispatchers;
+using MusicPlayer.Core.AppEventHandlers;
+using MusicPlayer.Core.AppEvents;
 using MusicPlayer.Core.EventArgs;
 using MusicPlayer.Core.Models;
 using MusicPlayer.Core.Repositories;
@@ -14,7 +14,7 @@ public class MediaScanner(
     Dispatcher dispatcher,
     IAlbumRepository albumRepository) : IMediaScanner
 {
-    private readonly AlbumAddedUpdatedApplicationEventDispatcher _albumAddedUpdatedApplicationEventDispatcher = new();
+    private readonly AlbumAddedUpdatedAppEventDispatcher _albumAddedUpdatedAppEventDispatcher = new();
 
     private bool _stopRequested;
 
@@ -42,9 +42,9 @@ public class MediaScanner(
 
     public event EventHandler<ScannerStateChangedEventArgs>? StateChanged;
 
-    public void RegisterEventHandler(IApplicationEventHandler<AlbumAddedUpdatedEvent> handler)
+    public void RegisterEventHandler(IAppEventHandler<AlbumAddedUpdatedEvent> handler)
     {
-        _albumAddedUpdatedApplicationEventDispatcher.RegisterEventHandler(handler);
+        _albumAddedUpdatedAppEventDispatcher.RegisterEventHandler(handler);
     }
 
     public void Scan()
@@ -210,7 +210,7 @@ public class MediaScanner(
         }
 
         await albumRepository.AddOrUpdateAlbumAsync(album);
-        _albumAddedUpdatedApplicationEventDispatcher.Publish(new AlbumAddedUpdatedEvent(album));
+        _albumAddedUpdatedAppEventDispatcher.Publish(new AlbumAddedUpdatedEvent(album));
         
         RaiseInfoChanged($"Processed: {track.Name} in album: {album.Name}, path: {filePath}");
     }
