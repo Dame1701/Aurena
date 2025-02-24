@@ -3,7 +3,7 @@ using MusicPlayer.Core;
 
 namespace MusicPlayer.Infrastructure.Services;
 
-public class MediaPlayerEngine(bool enableDebugLogs = false) : IDisposable, IMediaPlayerEngine
+internal class MediaPlayerEngine(bool enableDebugLogs = false) : IDisposable, IMediaPlayerEngine
 {
     private readonly LibVLC? _libVlc = new(enableDebugLogs: enableDebugLogs);
     private Media? _media;

@@ -4,7 +4,7 @@ using MusicPlayer.Core.Repositories;
 
 namespace MusicPlayer.Infrastructure;
 
-public class AlbumRepository : IAlbumRepository
+internal class AlbumRepository : IAlbumRepository
 {
     private readonly DbContext _context;
     private readonly DbSet<Album> _dbSet;

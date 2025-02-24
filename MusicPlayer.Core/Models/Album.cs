@@ -2,11 +2,12 @@ namespace MusicPlayer.Core.Models;
 
 public class Album
 {
-    public Album(string name, string artist, uint year, string directoryPath)
+    public Album(string name, string artist, uint disc, uint year, string directoryPath)
     {
         Id = Guid.NewGuid();
         Name = name;
         Artist = artist;
+        Disc = disc;
         Year = year;
         DirectoryPath = directoryPath;
     }
@@ -22,7 +23,10 @@ public class Album
     
     public uint Year { get; set; }
     
-    public string? ArtworkPath { get; set; }
+    public uint Disc { get; set; }
+    
     public List<Track> Tracks { get; } = [];
     public string DirectoryPath { get; set; }
+    
+    public string? ArtworkPath { get; set; }
 }

@@ -22,7 +22,7 @@
             Background="Transparent"
             Width="35"
             Height="35"
-            Foreground="#444444"
+            Foreground="#666666"
             HorizontalAlignment="Left" 
             Margin="0,0,2,0" 
             Command="{Binding SkipPreviousCommand}">
@@ -34,7 +34,7 @@
             Margin="0,0,0,0" 
             Width="35"
             Height="35"
-            Foreground="#444444"
+            Foreground="#666666"
             HorizontalAlignment="Center" 
             Command="{Binding PlayPauseCommand}">
             <materialIcons:MaterialIcon Width="25" Height="25" Kind="{Binding State, Mode=OneWay, Converter={StaticResource PlayerStateToIconConverter}}" />
@@ -45,7 +45,7 @@
             Margin="2,0,0,0" 
             Width="35" 
             Height="35"
-            Foreground="#444444"
+            Foreground="#666666"
             HorizontalAlignment="Right"
             Command="{Binding SkipNextCommand}">
             <materialIcons:MaterialIcon Width="25" Height="25" Kind="SkipNext" />

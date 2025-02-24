@@ -9,7 +9,7 @@ using MusicPlayer.Core.ApplicationEvents;
 
 namespace MusicPlayer.Infrastructure.Services;
 
-public class SearchService : ISearchService
+internal class SearchService : ISearchService
 {
     private readonly IndexWriter _writer;
 

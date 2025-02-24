@@ -158,6 +158,7 @@ public class MediaScanner(
         var albumName = "Unknown";
         var artistName = "Unknown";
         uint year = 0;
+        uint disc = 1;
 
         if (fileInfo.Directory is not null)
         {
@@ -173,9 +174,10 @@ public class MediaScanner(
             {
                 albumName = mediaFileMetadata.Tag.Album;
             }
-
+            
             year = mediaFileMetadata.Tag.Year;
-
+            disc = mediaFileMetadata.Tag.Disc;
+            
             artistName = mediaFileMetadata.Tag.GetLikelyArtist();
             track.Name = mediaFileMetadata.Tag.Title;
             track.Index = (int)mediaFileMetadata.Tag.Track;
@@ -193,10 +195,12 @@ public class MediaScanner(
             album = new Album(
                 albumName, 
                 artistName, 
+                disc,
                 year,
                 fileInfo.Directory != null ? fileInfo.Directory.FullName : "Unknown");
         }
-        
+
+        album.Disc = disc;
         album.Year = year;
 
         var existingTrack = album.Tracks.FirstOrDefault(t => t.Name == track.Name);

@@ -4,7 +4,7 @@ using MusicPlayer.Core.Models;
 
 namespace MusicPlayer.Infrastructure.EntityConfiguration;
 
-public class AlbumEntityConfiguration : IEntityTypeConfiguration<Album>
+internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Album>
 {
     public void Configure(EntityTypeBuilder<Album> builder)
     {

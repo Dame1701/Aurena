@@ -109,6 +109,7 @@ public class AlbumListViewModel : ViewModelBase
                 return article != null ? name[article.Length..] : name;
             })
             .ThenBy(a => a.Album.Year)
+            .ThenBy(a => a.Album.Disc)
             .ToList();
         
         UpdateAlbumList(sortedAlbums);
@@ -123,6 +124,7 @@ public class AlbumListViewModel : ViewModelBase
                 return article != null ? name[article.Length..] : name;
             })
             .ThenBy(a => a.Album.Year)
+            .ThenBy(a => a.Album.Disc)
             .ToList();
         
         UpdateAlbumList(sortedAlbums);
