@@ -7,6 +7,7 @@ using MusicPlayer.Core.AppEvents;
 using MusicPlayer.Core.Models;
 using MusicPlayer.Core.Services;
 using ReactiveUI;
+
 namespace MusicPlayer.ViewModels;
 
 public class TrackListViewModel : ViewModelBase

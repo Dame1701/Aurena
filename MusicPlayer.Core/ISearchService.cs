@@ -1,5 +1,3 @@
 namespace MusicPlayer.Core;
 
-public interface ISearchService : IDisposable
-{
-}
+public interface ISearchService : IDisposable;

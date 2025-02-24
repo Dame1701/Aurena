@@ -33,15 +33,18 @@ internal class SearchService : ISearchService
 
     private void RaiseAlbumsAddedUpdated(object? sender, AlbumsAddedUpdatedEvent args)
     {
-        foreach (var album in args.Albums)
+        if (args.Added)
         {
-            var doc = new Document
+            foreach (var album in args.Albums)
             {
-                new TextField("Name", album.Name, Field.Store.YES),
-                new TextField("Artist", album.Artist, Field.Store.YES)
-            };
+                var doc = new Document
+                {
+                    new TextField("Name", album.Name, Field.Store.YES),
+                    new TextField("Artist", album.Artist, Field.Store.YES)
+                };
 
-            _writer.AddDocument(doc);
+                _writer.AddDocument(doc);
+            }
         }
     }
 

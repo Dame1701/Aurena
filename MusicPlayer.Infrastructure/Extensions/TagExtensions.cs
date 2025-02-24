@@ -11,11 +11,6 @@ internal static class TagExtensions
             return tag.AlbumArtists.First();
         }
 
-        if (tag.Performers.Length > 0)
-        {
-            return tag.Performers.First();
-        }
-        
-        return string.Empty;
+        return tag.Performers.Length > 0 ? tag.Performers.First() : string.Empty;
     }
 }
