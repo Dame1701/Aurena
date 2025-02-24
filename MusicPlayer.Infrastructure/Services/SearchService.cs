@@ -13,7 +13,7 @@ namespace MusicPlayer.Infrastructure.Services;
 public class SearchService : ISearchService
 {
     private readonly IndexWriter _writer;
-    
+
     public string SearchTerm { get; set; } = string.Empty;
 
     public SearchService(IMediaScanner mediaScanner)
@@ -21,35 +21,30 @@ public class SearchService : ISearchService
         var luceneVersion = LuceneVersion.LUCENE_48;
 
         var analyzer = new StandardAnalyzer(luceneVersion);
-        
+
         var directory = new RAMDirectory();
         var indexConfig = new IndexWriterConfig(luceneVersion, analyzer);
         _writer = new IndexWriter(directory, indexConfig);
-        
+
         var albumAddedHandler = new AlbumAddedApplicationEventHandler();
         albumAddedHandler.AlbumAdded += RaiseAlbumAdded;
-        
+
         mediaScanner.RegisterEventHandler(albumAddedHandler);
     }
-    
-    // TODO this will be called by the MediaScanner
-    public void IndexAlbum(Album album)
+
+    private void RaiseAlbumAdded(object? sender, AlbumAddedEvent args)
     {
         var doc = new Document
         {
-            new TextField("Name", album.Name, Field.Store.YES),
-            new TextField("Artist", album.Artist, Field.Store.YES)
+            new TextField("Name", args.Album.Name, Field.Store.YES),
+            new TextField("Artist", args.Album.Artist, Field.Store.YES)
         };
-        
+
         _writer.AddDocument(doc);
     }
-    
+
     public void Dispose()
     {
         _writer.Dispose();
-    }
-    
-    private void RaiseAlbumAdded(object? sender, AlbumAddedEvent args)
-    {
     }
 }

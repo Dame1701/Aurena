@@ -198,6 +198,8 @@ public class MediaScanner(
             await albumRepository.AddOrUpdateAlbumAsync(album);
         }
 
+        _albumAddedApplicationEventDispatcher.Publish(new AlbumAddedEvent(album));
+        
         RaiseInfoChanged($"Processed: {track.Name} in album: {album.Name}, path: {filePath}");
     }
 

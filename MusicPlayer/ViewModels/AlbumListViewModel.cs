@@ -4,6 +4,7 @@ using System.Linq;
 using System.Threading.Tasks;
 using System.Windows.Input;
 using DynamicData;
+using MusicPlayer.Core;
 using MusicPlayer.Core.Repositories;
 using MusicPlayer.Core.Services;
 using ReactiveUI;
@@ -33,6 +34,7 @@ public class AlbumListViewModel : ViewModelBase
     
     public AlbumListViewModel(
         IAlbumService albumService,
+        ISearchService searchService,
         IAlbumRepository albumRepository)
     {
         _albumService = albumService;
