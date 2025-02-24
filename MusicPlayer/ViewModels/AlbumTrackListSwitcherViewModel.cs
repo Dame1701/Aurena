@@ -1,5 +1,5 @@
-using MusicPlayer.Core.DomainEventHandlers.EventHandlers;
-using MusicPlayer.Core.DomainEvents;
+using MusicPlayer.Core.ApplicationEventHandlers;
+using MusicPlayer.Core.ApplicationEvents;
 using MusicPlayer.Core.Services;
 using MusicPlayer.Views;
 
@@ -16,7 +16,7 @@ public class AlbumTrackListSwitcherViewModel : ViewModelBase
     {
         _albumService = albumService;
 
-        var albumChangedHandler = new AlbumChangedEventHandler();
+        var albumChangedHandler = new AlbumChangedApplicationEventHandler();
         albumChangedHandler.AlbumChanged += RaiseAlbumChanged;    
         albumService.RegisterEventHandler(albumChangedHandler);
 

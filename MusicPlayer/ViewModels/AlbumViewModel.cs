@@ -7,7 +7,6 @@ namespace MusicPlayer.ViewModels;
 
 public class AlbumViewModel : ViewModelBase
 {
-    //private readonly AlbumListViewModel _albumListViewModel;
     private readonly IAlbumService _albumService;
     
     public Album Album { get; }
@@ -25,6 +24,6 @@ public class AlbumViewModel : ViewModelBase
     
     private void AlbumSelected()
     {
-        _albumService.ChangeSelectedAlbum(this.Album);
+        _albumService.ChangeSelectedAlbum(Album);
     }
 }

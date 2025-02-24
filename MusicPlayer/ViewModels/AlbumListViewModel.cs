@@ -19,7 +19,6 @@ public class AlbumListViewModel : ViewModelBase
 
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
     
-    
     public AlbumViewModel? SelectedAlbum
     {
         get => _albumService.SelectedAlbum is null ? null : new AlbumViewModel(_albumService, _albumService.SelectedAlbum);
@@ -96,6 +95,5 @@ public class AlbumListViewModel : ViewModelBase
 
     private void ArrangeByNewest()
     {
-        
     }
 }

@@ -1,6 +1,6 @@
-using MusicPlayer.Core.DomainEventDispatchers;
-using MusicPlayer.Core.DomainEventHandlers.EventHandlers;
-using MusicPlayer.Core.DomainEvents;
+using MusicPlayer.Core.ApplicationEventDispatchers;
+using MusicPlayer.Core.ApplicationEventHandlers;
+using MusicPlayer.Core.ApplicationEvents;
 using MusicPlayer.Core.Models;
 
 namespace MusicPlayer.Core.Services;
@@ -9,23 +9,23 @@ public interface IAlbumService
 {
     public Album? SelectedAlbum { get; }
 
-    public void RegisterEventHandler(AlbumChangedEventHandler handler);
+    public void RegisterEventHandler(AlbumChangedApplicationEventHandler handler);
     
     public void ChangeSelectedAlbum(Album? newAlbum);
 }
 
 internal class AlbumService : IAlbumService
 {
-    private readonly AlbumChangedEventDispatcher _albumChangedEventDispatcher;
+    private readonly AlbumChangedApplicationEventDispatcher _albumChangedApplicationEventDispatcher;
 
     public AlbumService()
     {
-        _albumChangedEventDispatcher = new AlbumChangedEventDispatcher();
+        _albumChangedApplicationEventDispatcher = new AlbumChangedApplicationEventDispatcher();
     }
 
-    public void RegisterEventHandler(AlbumChangedEventHandler handler)
+    public void RegisterEventHandler(AlbumChangedApplicationEventHandler handler)
     {
-        _albumChangedEventDispatcher.RegisterEventHandler(handler);
+        _albumChangedApplicationEventDispatcher.RegisterEventHandler(handler);
     }
     
     public Album? SelectedAlbum { get; private set; }
@@ -33,6 +33,6 @@ internal class AlbumService : IAlbumService
     public void ChangeSelectedAlbum(Album? newAlbum)
     {
         SelectedAlbum = newAlbum;
-        _albumChangedEventDispatcher.Publish(new AlbumChangedEvent(newAlbum));
+        _albumChangedApplicationEventDispatcher.Publish(new AlbumChangedEvent(newAlbum));
     }
 }

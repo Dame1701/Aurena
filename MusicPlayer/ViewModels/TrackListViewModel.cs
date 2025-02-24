@@ -2,8 +2,8 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using DynamicData;
-using MusicPlayer.Core.DomainEventHandlers.EventHandlers;
-using MusicPlayer.Core.DomainEvents;
+using MusicPlayer.Core.ApplicationEventHandlers;
+using MusicPlayer.Core.ApplicationEvents;
 using MusicPlayer.Core.Models;
 using MusicPlayer.Core.Services;
 using ReactiveUI;
@@ -13,8 +13,7 @@ namespace MusicPlayer.ViewModels;
 public class TrackListViewModel : ViewModelBase
 {
     private readonly IAlbumService _albumService;
-    
-    private TrackViewModel? _selectedTrack;
+
     private readonly PlayerTransportViewModel _playerTransportViewModel;
     
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
@@ -23,28 +22,19 @@ public class TrackListViewModel : ViewModelBase
     
     public ICommand ItemDoubleClickedCommand { get; }
 
-    public TrackViewModel? SelectedTrack
-    {
-        get => _selectedTrack;
-        set
-        {
-            _selectedTrack = value;
-        }
-    }
-    
-    public AlbumViewModel? SelectedAlbum
-    {
-        get => _albumService.SelectedAlbum is null
+    public TrackViewModel? SelectedTrack { get; set; }
+
+    public AlbumViewModel? SelectedAlbum =>
+        _albumService.SelectedAlbum is null
             ? null
             : new AlbumViewModel(_albumService, _albumService.SelectedAlbum);
-    }
 
     public TrackListViewModel(
         IAlbumService albumService,
         PlayerTransportViewModel playerTransportViewModel)
     {
        _albumService = albumService;
-       var albumChangedHandler = new AlbumChangedEventHandler();
+       var albumChangedHandler = new AlbumChangedApplicationEventHandler();
        albumChangedHandler.AlbumChanged += RaiseAlbumChanged;    
        albumService.RegisterEventHandler(albumChangedHandler);
        
