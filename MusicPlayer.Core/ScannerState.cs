@@ -2,8 +2,9 @@ namespace MusicPlayer.Core;
 
 public enum ScannerState
 {
-    ScanningMusic = 1,
-    RetrievingArtwork = 2,
-    Stopping = 3,
-    Idle = 4
+    LoadingAlbumsFromDb = 1,
+    ScanningMusic = 2,
+    RetrievingArtwork = 3,
+    Stopping = 4,
+    Idle = 5
 }

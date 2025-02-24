@@ -19,7 +19,7 @@ namespace MusicPlayer.Infrastructure.CompiledModels
                 "MusicPlayer.Core.Models.Album",
                 typeof(Album),
                 baseEntityType,
-                propertyCount: 6,
+                propertyCount: 7,
                 navigationCount: 1,
                 keyCount: 1);
 
@@ -50,6 +50,13 @@ namespace MusicPlayer.Infrastructure.CompiledModels
                 propertyInfo: typeof(Album).GetProperty("DirectoryPath", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(Album).GetField("<DirectoryPath>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
+            var disc = runtimeEntityType.AddProperty(
+                "Disc",
+                typeof(uint),
+                propertyInfo: typeof(Album).GetProperty("Disc", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Album).GetField("<Disc>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                sentinel: 0u);
+
             var name = runtimeEntityType.AddProperty(
                 "Name",
                 typeof(string),
@@ -58,10 +65,10 @@ namespace MusicPlayer.Infrastructure.CompiledModels
 
             var year = runtimeEntityType.AddProperty(
                 "Year",
-                typeof(int),
+                typeof(uint),
                 propertyInfo: typeof(Album).GetProperty("Year", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(Album).GetField("<Year>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                sentinel: 0);
+                sentinel: 0u);
 
             var key = runtimeEntityType.AddKey(
                 new[] { id });

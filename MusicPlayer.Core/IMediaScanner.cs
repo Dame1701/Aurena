@@ -3,9 +3,11 @@ using MusicPlayer.Core.EventArgs;
 
 namespace MusicPlayer.Core;
 
-public interface IMediaScanner : IDispatchApplicationEvent<AlbumAddedUpdatedEvent>
+public interface IMediaScanner : IDispatchApplicationEvent<AlbumsAddedUpdatedEvent>
 {
     public string DirectoryPath { get; set; }
+
+    public void GetAlbumsFromDb();
     
     public void Scan();
 

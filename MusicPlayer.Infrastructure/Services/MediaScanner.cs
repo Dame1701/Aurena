@@ -14,7 +14,9 @@ public class MediaScanner(
     Dispatcher dispatcher,
     IAlbumRepository albumRepository) : IMediaScanner
 {
-    private readonly AlbumAddedUpdatedAppEventDispatcher _albumAddedUpdatedAppEventDispatcher = new();
+    private const int BatchRetrieveCount = 10;
+    
+    private readonly AlbumsAddedUpdatedAppEventDispatcher _albumsAddedUpdatedAppEventDispatcher = new();
 
     private bool _stopRequested;
 
@@ -42,13 +44,50 @@ public class MediaScanner(
 
     public event EventHandler<ScannerStateChangedEventArgs>? StateChanged;
 
-    public void RegisterEventHandler(IAppEventHandler<AlbumAddedUpdatedEvent> handler)
+    public void RegisterEventHandler(IAppEventHandler<AlbumsAddedUpdatedEvent> handler)
     {
-        _albumAddedUpdatedAppEventDispatcher.RegisterEventHandler(handler);
+        _albumsAddedUpdatedAppEventDispatcher.RegisterEventHandler(handler);
     }
+    
+    public void GetAlbumsFromDb()
+    {
+        Task.Run(async () =>
+        {
+            State = ScannerState.LoadingAlbumsFromDb;
+            
+            var counter = 0;
+            var retrievedBatch = new List<Album>();
 
+            await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable())
+            {
+                if (counter > 0 && counter % BatchRetrieveCount == 0)
+                {
+                    _albumsAddedUpdatedAppEventDispatcher.Publish(new AlbumsAddedUpdatedEvent(retrievedBatch, true));
+                    
+                    counter = 0;
+                    retrievedBatch.Clear();
+                }
+
+                retrievedBatch.Add(album);
+                counter++;
+            }
+
+            if (retrievedBatch.Count > 0)
+            {
+                _albumsAddedUpdatedAppEventDispatcher.Publish(new AlbumsAddedUpdatedEvent(retrievedBatch, true));
+            }
+
+            State = ScannerState.Idle;
+        });
+    }
+    
     public void Scan()
     {
+        if (State != ScannerState.Idle)
+        {
+            return;
+        }
+            
         _stopRequested = false;
         Errors.Clear();
 
@@ -189,6 +228,8 @@ public class MediaScanner(
             track.Name = fileInfo.Name.Replace(fileInfo.Extension, string.Empty);
         }
 
+        var added = false;
+        
         var album = await albumRepository.FindAlbumByNameAsync(albumName);
         if (album is null)
         {
@@ -198,6 +239,8 @@ public class MediaScanner(
                 disc,
                 year,
                 fileInfo.Directory != null ? fileInfo.Directory.FullName : "Unknown");
+            
+            added = true;
         }
 
         album.Disc = disc;
@@ -210,7 +253,7 @@ public class MediaScanner(
         }
 
         await albumRepository.AddOrUpdateAlbumAsync(album);
-        _albumAddedUpdatedAppEventDispatcher.Publish(new AlbumAddedUpdatedEvent(album));
+        _albumsAddedUpdatedAppEventDispatcher.Publish(new AlbumsAddedUpdatedEvent([album], added));
         
         RaiseInfoChanged($"Processed: {track.Name} in album: {album.Name}, path: {filePath}");
     }

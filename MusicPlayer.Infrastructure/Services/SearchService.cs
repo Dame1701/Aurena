@@ -25,21 +25,24 @@ internal class SearchService : ISearchService
         var indexConfig = new IndexWriterConfig(luceneVersion, analyzer);
         _writer = new IndexWriter(directory, indexConfig);
 
-        var albumAddedHandler = new AlbumAddedUpdatedAppEventHandler();
-        albumAddedHandler.AlbumAddedUpdated += RaiseAlbumAddedUpdated;
+        var albumAddedHandler = new AlbumsAddedUpdatedAppEventHandler();
+        albumAddedHandler.AlbumsAddedUpdated += RaiseAlbumsAddedUpdated;
 
         mediaScanner.RegisterEventHandler(albumAddedHandler);
     }
 
-    private void RaiseAlbumAddedUpdated(object? sender, AlbumAddedUpdatedEvent args)
+    private void RaiseAlbumsAddedUpdated(object? sender, AlbumsAddedUpdatedEvent args)
     {
-        var doc = new Document
+        foreach (var album in args.Albums)
         {
-            new TextField("Name", args.Album.Name, Field.Store.YES),
-            new TextField("Artist", args.Album.Artist, Field.Store.YES)
-        };
+            var doc = new Document
+            {
+                new TextField("Name", album.Name, Field.Store.YES),
+                new TextField("Artist", album.Artist, Field.Store.YES)
+            };
 
-        _writer.AddDocument(doc);
+            _writer.AddDocument(doc);
+        }
     }
 
     public void Dispose()
