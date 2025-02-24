@@ -13,12 +13,12 @@
              to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
         <vm:AlbumListViewModel />
     </Design.DataContext>
-        <Grid RowDefinitions="Auto,*,Auto">
-            <Grid Grid.Row="0" Margin="0,0,0,5" ColumnDefinitions="Auto,*">
-                <TextBlock Grid.Column="0" Grid.ColumnSpan="2" VerticalAlignment="Center" HorizontalAlignment="Center">Albums</TextBlock>
-                <TextBox Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Width="200"></TextBox>
-            </Grid>
-            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Grid Grid.Row="0" Margin="0,0,0,5" ColumnDefinitions="Auto,*">
+            <TextBlock Grid.Column="0" Grid.ColumnSpan="2" VerticalAlignment="Center" HorizontalAlignment="Center">Albums</TextBlock>
+            <TextBox Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Width="200"></TextBox>
+        </Grid>
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <ItemsRepeater Margin="5" ItemsSource="{Binding Albums}" HorizontalAlignment="Stretch">
                 <ItemsRepeater.Layout>
                     <WrapLayout
@@ -31,37 +31,52 @@
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>
         </ScrollViewer>
-            <StackPanel Grid.Row="2" Margin="0,8,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
-                <Button 
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+            <StackPanel Grid.Column="0" HorizontalAlignment="Left" Orientation="Horizontal">
+                <TextBlock VerticalAlignment="Center" Text="{Binding SearchInfo}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button
                     Background="Transparent"
                     Width="35"
                     Height="35"
                     Foreground="#666666"
-                    HorizontalAlignment="Left" 
+                    HorizontalAlignment="Left"
                     Margin="0,0,2,0"
                     Command="{Binding ArrangeByArtistCommand}">
                     <avalonia:MaterialIcon Width="25" Height="25" Kind="AccountMusic" />
                 </Button>
-                <Button 
+                <Button
                     Background="Transparent"
                     Width="35"
                     Height="35"
                     Foreground="#666666"
-                    HorizontalAlignment="Left" 
+                    HorizontalAlignment="Left"
                     Margin="0,0,2,0"
                     Command="{Binding ArrangeByAlbumCommand}">
                     <avalonia:MaterialIcon Width="25" Height="25" Kind="Album" />
                 </Button>
-                <Button 
+                <Button
                     Background="Transparent"
                     Width="35"
                     Height="35"
                     Foreground="#666666"
-                    HorizontalAlignment="Left" 
+                    HorizontalAlignment="Left"
+                    Margin="0,0,2,0"
+                    Command="{Binding ArrangeByYearCommand}">
+                    <avalonia:MaterialIcon Width="25" Height="25" Kind="CalendarRange" />
+                </Button>
+                <Button
+                    Background="Transparent"
+                    Width="35"
+                    Height="35"
+                    Foreground="#666666"
+                    HorizontalAlignment="Left"
                     Margin="0,0,2,0"
                     Command="{Binding ArrangeByNewestCommand}">
                     <avalonia:MaterialIcon Width="25" Height="25" Kind="NewBox" />
                 </Button>
             </StackPanel>
         </Grid>
+    </Grid>
 </UserControl>

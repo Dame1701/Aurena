@@ -6,6 +6,8 @@ using System.Threading.Tasks;
 using System.Windows.Input;
 using DynamicData;
 using MusicPlayer.Core;
+using MusicPlayer.Core.ApplicationEventHandlers;
+using MusicPlayer.Core.ApplicationEvents;
 using MusicPlayer.Core.Repositories;
 using MusicPlayer.Core.Services;
 using ReactiveUI;
@@ -29,21 +31,31 @@ public class AlbumListViewModel : ViewModelBase
         set => _albumService.ChangeSelectedAlbum(value?.Album);
     }
     
+    public string SearchInfo { get; private set; }
+    
     public ICommand ArrangeByAlbumCommand { get; }
     
     public ICommand ArrangeByArtistCommand { get; }
+    
+    public ICommand ArrangeByYearCommand { get; }
     
     public ICommand ArrangeByNewestCommand { get; }
     
     public AlbumListViewModel(
         IAlbumService albumService,
+        IMediaScanner mediaScanner,
         ISearchService searchService,
         IAlbumRepository albumRepository)
     {
         _albumService = albumService;
+
+        var albumAddedUpdatedApplicationEventHandler = new AlbumAddedUpdatedApplicationEventHandler();
+        albumAddedUpdatedApplicationEventHandler.AlbumAddedUpdated += AlbumAddedUpdated;
+        mediaScanner.RegisterEventHandler(albumAddedUpdatedApplicationEventHandler);
         
         ArrangeByAlbumCommand = ReactiveCommand.Create(ArrangeByAlbum);
         ArrangeByArtistCommand = ReactiveCommand.Create(ArrangeByArtist);
+        ArrangeByYearCommand = ReactiveCommand.Create(ArrangeByYear);
         ArrangeByNewestCommand = ReactiveCommand.Create(ArrangeByNewest);
         
         // TODO should probably go into a separate method as all this work in a constructor is bad practise
@@ -72,7 +84,13 @@ public class AlbumListViewModel : ViewModelBase
             }
         });
     }
-    
+
+    private void AlbumAddedUpdated(object? sender, AlbumAddedUpdatedEvent e)
+    {
+        SearchInfo = e.Album.DirectoryPath;
+        OnPropertyChanged(nameof(SearchInfo));
+    }
+
     private void AddAlbumsToCollection(List<Album> retrievedBatch)
     {
         var retrievedAlbums = retrievedBatch
@@ -90,6 +108,7 @@ public class AlbumListViewModel : ViewModelBase
                 var article = _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
                 return article != null ? name[article.Length..] : name;
             })
+            .ThenBy(a => a.Album.Year)
             .ToList();
         
         UpdateAlbumList(sortedAlbums);
@@ -103,6 +122,7 @@ public class AlbumListViewModel : ViewModelBase
                 var article = _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
                 return article != null ? name[article.Length..] : name;
             })
+            .ThenBy(a => a.Album.Year)
             .ToList();
         
         UpdateAlbumList(sortedAlbums);

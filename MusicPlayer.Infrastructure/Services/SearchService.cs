@@ -26,12 +26,12 @@ public class SearchService : ISearchService
         _writer = new IndexWriter(directory, indexConfig);
 
         var albumAddedHandler = new AlbumAddedUpdatedApplicationEventHandler();
-        albumAddedHandler.AlbumAdded += RaiseAlbumAdded;
+        albumAddedHandler.AlbumAddedUpdated += RaiseAlbumAddedUpdated;
 
         mediaScanner.RegisterEventHandler(albumAddedHandler);
     }
 
-    private void RaiseAlbumAdded(object? sender, AlbumAddedUpdatedEvent args)
+    private void RaiseAlbumAddedUpdated(object? sender, AlbumAddedUpdatedEvent args)
     {
         var doc = new Document
         {

@@ -6,8 +6,8 @@ public class AlbumChangedApplicationEventHandler : IApplicationEventHandler<Albu
 {
     public event EventHandler<AlbumChangedEvent>? AlbumChanged;
     
-    public void Handle(AlbumChangedEvent applicationEvent)
+    public void Handle(AlbumChangedEvent albumChangedEvent)
     {
-        AlbumChanged?.Invoke(this, applicationEvent);
+        AlbumChanged?.Invoke(this, albumChangedEvent);
     }
 }
