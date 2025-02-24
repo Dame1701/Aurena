@@ -1,4 +1,3 @@
-
 namespace MusicPlayer.Core.ApplicationEventHandlers;
 
 public interface IApplicationEventHandler<in TEvent>

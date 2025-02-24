@@ -6,7 +6,6 @@ using Lucene.Net.Util;
 using MusicPlayer.Core;
 using MusicPlayer.Core.ApplicationEventHandlers;
 using MusicPlayer.Core.ApplicationEvents;
-using MusicPlayer.Core.Models;
 
 namespace MusicPlayer.Infrastructure.Services;
 
