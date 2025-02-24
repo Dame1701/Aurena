@@ -12,9 +12,15 @@ public static class ServiceCollectionExtensions
     {
         services
             .AddDbContext<MusicCollectionContext>()
-            .AddScoped<DbContext>(sp => sp.GetRequiredService<MusicCollectionContext>())
+            .AddScoped<DbContext>(sp => sp.GetRequiredService<MusicCollectionContext>());
+    }
+
+    public static void AddServices(this IServiceCollection services)
+    {
+        services
             .AddSingleton<IAlbumRepository, AlbumRepository>()
             .AddSingleton<IMediaPlayerEngine, MediaPlayerEngine>()
-            .AddSingleton<IMediaScanner, MediaScanner>();
+            .AddSingleton<IMediaScanner, MediaScanner>()
+            .AddSingleton<ISearchService, SearchService>();
     }
 }

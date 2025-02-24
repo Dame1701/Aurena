@@ -13,8 +13,12 @@
              to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
         <vm:AlbumListViewModel />
     </Design.DataContext>
-        <Grid RowDefinitions="*,Auto">
-        <ScrollViewer Grid.Row="0" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <Grid RowDefinitions="Auto,*,Auto">
+            <Grid Grid.Row="0" Margin="0,0,0,5" ColumnDefinitions="Auto,*">
+                <TextBlock Grid.Column="0" Grid.ColumnSpan="2" VerticalAlignment="Center" HorizontalAlignment="Center">Albums</TextBlock>
+                <TextBox Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Width="200"></TextBox>
+            </Grid>
+            <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
             <ItemsRepeater Margin="5" ItemsSource="{Binding Albums}" HorizontalAlignment="Stretch">
                 <ItemsRepeater.Layout>
                     <WrapLayout
@@ -27,7 +31,7 @@
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>
         </ScrollViewer>
-            <StackPanel Grid.Row="1" Margin="0,8,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
+            <StackPanel Grid.Row="2" Margin="0,8,0,0" HorizontalAlignment="Right" Orientation="Horizontal">
                 <Button 
                     Background="Transparent"
                     Width="35"

@@ -1,8 +1,7 @@
-using MusicPlayer.Core.ApplicationEvents;
 
 namespace MusicPlayer.Core.ApplicationEventHandlers;
 
-public abstract class ApplicationEventHandler<TEvent> where TEvent: ApplicationEvent
+public interface IApplicationEventHandler<in TEvent>
 {
     public abstract void Handle(TEvent applicationEvent);
 }

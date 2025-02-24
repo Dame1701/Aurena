@@ -1,8 +1,9 @@
+using MusicPlayer.Core.ApplicationEvents;
 using MusicPlayer.Core.EventArgs;
 
 namespace MusicPlayer.Core;
 
-public interface IMediaScanner
+public interface IMediaScanner : IDispatchApplicationEvent<AlbumAddedEvent>
 {
     public string DirectoryPath { get; set; }
     

@@ -3,11 +3,11 @@ using MusicPlayer.Core.ApplicationEvents;
 
 namespace MusicPlayer.Core.ApplicationEventDispatchers;
 
-public class ApplicationEventDispatcher<TDomainEvent> where TDomainEvent : ApplicationEvent
+public class ApplicationEventDispatcher<TEvent> : IDispatchApplicationEvent<TEvent> where TEvent : ApplicationEvent
 {
-    private readonly List<ApplicationEventHandler<TDomainEvent>> _eventHandlers = [];
-
-    public void RegisterEventHandler(ApplicationEventHandler<TDomainEvent> applicationEventHandler)
+    private readonly List<IApplicationEventHandler<TEvent>> _eventHandlers = [];
+    
+    public void RegisterEventHandler(IApplicationEventHandler<TEvent> applicationEventHandler)
     {
         if (_eventHandlers.Contains(applicationEventHandler))
         {
@@ -17,7 +17,7 @@ public class ApplicationEventDispatcher<TDomainEvent> where TDomainEvent : Appli
         _eventHandlers.Add(applicationEventHandler);
     }
 
-    public void UnregisterEventHandler(ApplicationEventHandler<TDomainEvent> applicationEventHandler)
+    public void UnregisterEventHandler(IApplicationEventHandler<TEvent> applicationEventHandler)
     {
         if (!_eventHandlers.Contains(applicationEventHandler))
         {
@@ -25,7 +25,7 @@ public class ApplicationEventDispatcher<TDomainEvent> where TDomainEvent : Appli
         }
     }
 
-    public void Publish(TDomainEvent domainEvent)
+    public void Publish(TEvent domainEvent)
     {
         if (_eventHandlers.Count == 0)
         {

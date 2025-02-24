@@ -23,6 +23,7 @@ public partial class App : Application
         var collection = new ServiceCollection();
         collection.RegisterCoreServices();
         collection.AddInfrastructure();
+        collection.AddServices();
         collection.AddViewModels();
         
         var services = collection.BuildServiceProvider();

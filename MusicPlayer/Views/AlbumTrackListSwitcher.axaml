@@ -15,10 +15,9 @@
     </Design.DataContext>
     <UserControl.Resources>
         <DataTemplate x:Key="AlbumListView" DataType="viewModels:AlbumTrackListSwitcherViewModel">
-            <Grid Margin="4" RowDefinitions="Auto,*">
-                <TextBlock Grid.Row="0" Margin="0,0,0,5" HorizontalAlignment="Center">Albums</TextBlock>
-                <views:AlbumList Grid.Row="1" DataContext="{Binding AlbumListViewModel }" />
-            </Grid>
+            <Border Margin="4">
+                <views:AlbumList DataContext="{Binding AlbumListViewModel }" />
+            </Border>
         </DataTemplate>
         <DataTemplate x:Key="TrackListView" DataType="viewModels:AlbumTrackListSwitcherViewModel">
             <views:TrackList DataContext="{Binding Path=TrackListViewModel}" />

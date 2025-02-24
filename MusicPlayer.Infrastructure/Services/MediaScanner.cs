@@ -1,5 +1,8 @@
 using Avalonia.Threading;
 using MusicPlayer.Core;
+using MusicPlayer.Core.ApplicationEventDispatchers;
+using MusicPlayer.Core.ApplicationEventHandlers;
+using MusicPlayer.Core.ApplicationEvents;
 using MusicPlayer.Core.EventArgs;
 using MusicPlayer.Core.Models;
 using MusicPlayer.Core.Repositories;
@@ -11,14 +14,16 @@ public class MediaScanner(
     Dispatcher dispatcher,
     IAlbumRepository albumRepository) : IMediaScanner
 {
+    private readonly AlbumAddedApplicationEventDispatcher _albumAddedApplicationEventDispatcher = new();
+
     private bool _stopRequested;
-    
+
     private ScannerState _state = ScannerState.Idle;
 
     private readonly Dictionary<string, string> _artworkPaths = [];
 
     public string DirectoryPath { get; set; } = string.Empty;
-    
+
     public ScannerState State
     {
         get => _state;
@@ -37,6 +42,11 @@ public class MediaScanner(
 
     public event EventHandler<ScannerStateChangedEventArgs>? StateChanged;
 
+    public void RegisterEventHandler(IApplicationEventHandler<AlbumAddedEvent> handler)
+    {
+        _albumAddedApplicationEventDispatcher.RegisterEventHandler(handler);
+    }
+
     public void Scan()
     {
         _stopRequested = false;
@@ -54,7 +64,7 @@ public class MediaScanner(
 
             State = ScannerState.RetrievingArtwork;
             await RetrieveArtwork();
-            
+
             State = ScannerState.Idle;
             RaiseCompleted([], Errors);
         });
@@ -125,7 +135,7 @@ public class MediaScanner(
             }
         }
     }
-    
+
     private async Task ProcessFile(string filePath)
     {
         if (!FileTypes.IsSupportedFile(filePath))
@@ -134,19 +144,20 @@ public class MediaScanner(
         }
 
         var fileInfo = new FileInfo(filePath);
-        
+
         if (FileTypes.IsArtworkFile(filePath))
         {
             if (fileInfo.Directory is not null)
             {
                 _artworkPaths.Add(fileInfo.Directory.FullName, fileInfo.FullName);
             }
+
             return;
         }
-        
+
         var albumName = "Unknown";
         var artistName = "Unknown";
-        
+
         if (fileInfo.Directory is not null)
         {
             albumName = fileInfo.Directory.Name;
@@ -176,7 +187,8 @@ public class MediaScanner(
         var album = await albumRepository.FindAlbumByNameAsync(albumName);
         if (album is null)
         {
-            album = new Album(albumName, artistName, fileInfo.Directory != null ? fileInfo.Directory.FullName : "Unknown");
+            album = new Album(albumName, artistName,
+                fileInfo.Directory != null ? fileInfo.Directory.FullName : "Unknown");
         }
 
         var existingTrack = album.Tracks.FirstOrDefault(t => t.Name == track.Name);
@@ -221,8 +233,8 @@ public class MediaScanner(
         });
     }
     */
-    
-    
+
+
     private async Task GetArtworkFromITunes(string album, string artist)
     {
         var url =
