@@ -92,9 +92,7 @@ public class AlbumListViewModel : ViewModelBase
             })
             .ToList();
         
-        Albums.Clear();
-        Albums.AddRange(sortedAlbums);
-        OnPropertyChanged(nameof(Albums));
+        UpdateAlbumList(sortedAlbums);
     }
 
     private void ArrangeByArtist()
@@ -107,12 +105,24 @@ public class AlbumListViewModel : ViewModelBase
             })
             .ToList();
         
-        Albums.Clear();
-        Albums.AddRange(sortedAlbums);
-        OnPropertyChanged(nameof(Albums));
+        UpdateAlbumList(sortedAlbums);
     }
 
     private void ArrangeByNewest()
     {
+       
+    }
+    
+    private void ArrangeByYear()
+    {
+        var sortedAlbums = Albums.OrderBy(a => a.Album.Year).ToList();
+        UpdateAlbumList(sortedAlbums);
+    }
+
+    private void UpdateAlbumList(List<AlbumViewModel> albums)
+    {
+        Albums.Clear();
+        Albums.AddRange(albums);
+        OnPropertyChanged(nameof(Albums));
     }
 }

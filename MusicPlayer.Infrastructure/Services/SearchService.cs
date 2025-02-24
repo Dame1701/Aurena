@@ -25,13 +25,13 @@ public class SearchService : ISearchService
         var indexConfig = new IndexWriterConfig(luceneVersion, analyzer);
         _writer = new IndexWriter(directory, indexConfig);
 
-        var albumAddedHandler = new AlbumAddedApplicationEventHandler();
+        var albumAddedHandler = new AlbumAddedUpdatedApplicationEventHandler();
         albumAddedHandler.AlbumAdded += RaiseAlbumAdded;
 
         mediaScanner.RegisterEventHandler(albumAddedHandler);
     }
 
-    private void RaiseAlbumAdded(object? sender, AlbumAddedEvent args)
+    private void RaiseAlbumAdded(object? sender, AlbumAddedUpdatedEvent args)
     {
         var doc = new Document
         {

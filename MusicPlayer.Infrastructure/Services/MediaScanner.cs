@@ -14,7 +14,7 @@ public class MediaScanner(
     Dispatcher dispatcher,
     IAlbumRepository albumRepository) : IMediaScanner
 {
-    private readonly AlbumAddedApplicationEventDispatcher _albumAddedApplicationEventDispatcher = new();
+    private readonly AlbumAddedUpdatedApplicationEventDispatcher _albumAddedUpdatedApplicationEventDispatcher = new();
 
     private bool _stopRequested;
 
@@ -42,9 +42,9 @@ public class MediaScanner(
 
     public event EventHandler<ScannerStateChangedEventArgs>? StateChanged;
 
-    public void RegisterEventHandler(IApplicationEventHandler<AlbumAddedEvent> handler)
+    public void RegisterEventHandler(IApplicationEventHandler<AlbumAddedUpdatedEvent> handler)
     {
-        _albumAddedApplicationEventDispatcher.RegisterEventHandler(handler);
+        _albumAddedUpdatedApplicationEventDispatcher.RegisterEventHandler(handler);
     }
 
     public void Scan()
@@ -157,6 +157,7 @@ public class MediaScanner(
 
         var albumName = "Unknown";
         var artistName = "Unknown";
+        uint year = 0;
 
         if (fileInfo.Directory is not null)
         {
@@ -173,6 +174,8 @@ public class MediaScanner(
                 albumName = mediaFileMetadata.Tag.Album;
             }
 
+            year = mediaFileMetadata.Tag.Year;
+
             artistName = mediaFileMetadata.Tag.GetLikelyArtist();
             track.Name = mediaFileMetadata.Tag.Title;
             track.Index = (int)mediaFileMetadata.Tag.Track;
@@ -187,18 +190,23 @@ public class MediaScanner(
         var album = await albumRepository.FindAlbumByNameAsync(albumName);
         if (album is null)
         {
-            album = new Album(albumName, artistName,
+            album = new Album(
+                albumName, 
+                artistName, 
+                year,
                 fileInfo.Directory != null ? fileInfo.Directory.FullName : "Unknown");
         }
+        
+        album.Year = year;
 
         var existingTrack = album.Tracks.FirstOrDefault(t => t.Name == track.Name);
         if (existingTrack is null)
         {
             album.Tracks.Add(track);
-            await albumRepository.AddOrUpdateAlbumAsync(album);
         }
 
-        _albumAddedApplicationEventDispatcher.Publish(new AlbumAddedEvent(album));
+        await albumRepository.AddOrUpdateAlbumAsync(album);
+        _albumAddedUpdatedApplicationEventDispatcher.Publish(new AlbumAddedUpdatedEvent(album));
         
         RaiseInfoChanged($"Processed: {track.Name} in album: {album.Name}, path: {filePath}");
     }
