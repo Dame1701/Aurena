@@ -6,9 +6,13 @@ namespace MusicPlayer;
 
 public static class ServiceCollectionExtensions
 {
-    public static void AddViewModels(this IServiceCollection services)
+    public static void AddUiServices(this IServiceCollection services)
     {
         services.AddSingleton(Dispatcher.UIThread);
+    }
+    
+    public static void AddViewModels(this IServiceCollection services)
+    {
         services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<PlayerTransportViewModel>();
         services.AddSingleton<AlbumTrackListSwitcherViewModel>();

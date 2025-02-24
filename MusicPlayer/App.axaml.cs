@@ -24,6 +24,7 @@ public partial class App : Application
         collection.RegisterCoreServices();
         collection.AddInfrastructure();
         collection.AddServices();
+        collection.AddUiServices();
         collection.AddViewModels();
         
         var services = collection.BuildServiceProvider();
