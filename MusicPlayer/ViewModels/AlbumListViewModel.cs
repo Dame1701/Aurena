@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
@@ -16,6 +17,8 @@ public class AlbumListViewModel : ViewModelBase
 {
     private const int BatchRetrieveCount = 10;
 
+    private readonly string[] _articles = ["The ", "A ", "An "];
+    
     private readonly IAlbumService _albumService;
 
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
@@ -81,7 +84,14 @@ public class AlbumListViewModel : ViewModelBase
 
     private void ArrangeByAlbum()
     {
-        var sortedAlbums = Albums.OrderBy(a => a.Album.Name).ToList();
+        var sortedAlbums = Albums
+            .OrderBy(a => {
+                var name = a.Album.Name;
+                var article = _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
+                return article != null ? name[article.Length..] : name;
+            })
+            .ToList();
+        
         Albums.Clear();
         Albums.AddRange(sortedAlbums);
         OnPropertyChanged(nameof(Albums));
@@ -89,7 +99,14 @@ public class AlbumListViewModel : ViewModelBase
 
     private void ArrangeByArtist()
     {
-        var sortedAlbums = Albums.OrderBy(a => a.Album.Artist).ToList();
+        var sortedAlbums = Albums
+            .OrderBy(a => {
+                var name = a.Album.Artist;
+                var article = _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
+                return article != null ? name[article.Length..] : name;
+            })
+            .ToList();
+        
         Albums.Clear();
         Albums.AddRange(sortedAlbums);
         OnPropertyChanged(nameof(Albums));
