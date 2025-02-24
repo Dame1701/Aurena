@@ -3,7 +3,7 @@ using MusicPlayer.Core.EventArgs;
 
 namespace MusicPlayer.Core;
 
-public interface IMediaScanner : IDispatchApplicationEvent<AlbumsAddedUpdatedEvent>
+public interface IMediaScanner : IDispatchAppEvent<AlbumsAddedUpdatedEvent>
 {
     public string DirectoryPath { get; set; }
 

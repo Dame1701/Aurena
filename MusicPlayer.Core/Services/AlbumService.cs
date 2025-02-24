@@ -5,7 +5,7 @@ using MusicPlayer.Core.Models;
 
 namespace MusicPlayer.Core.Services;
 
-public interface IAlbumService : IDispatchApplicationEvent<AlbumChangedEvent>
+public interface IAlbumService : IDispatchAppEvent<AlbumChangedEvent>
 {
     public Album? SelectedAlbum { get; }
     
