@@ -56,8 +56,8 @@ public class AlbumListViewModel : ReactiveObject
 
         var albumsAddedUpdatedApplicationEventHandler = new AlbumsAddedUpdatedAppEventHandler();
         albumsAddedUpdatedApplicationEventHandler.AlbumsAddedUpdated += AlbumsAddedUpdated;
-        mediaLibrary.RegisterEventHandler(albumsAddedUpdatedApplicationEventHandler);
         
+        mediaLibrary.RegisterEventHandler(albumsAddedUpdatedApplicationEventHandler);
         mediaLibrary.GetAlbumsFromDb();
         
         ArrangeByAlbumCommand = ReactiveCommand.Create(ArrangeByAlbum);
@@ -141,11 +141,7 @@ public class AlbumListViewModel : ReactiveObject
     
     private void PerformSearch(string query)
     {
-        if (string.IsNullOrWhiteSpace(query))
-        {
-            return;
-        }
-        
+        Albums.Clear();
         _searchService.SearchAlbums(query);
     }
 }
