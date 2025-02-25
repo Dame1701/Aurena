@@ -9,7 +9,6 @@ using MusicPlayer.Core.AppEventHandlers;
 using MusicPlayer.Core.AppEvents;
 using MusicPlayer.Core.Services;
 using ReactiveUI;
-using Album = MusicPlayer.Core.Models.Album;
 
 namespace MusicPlayer.ViewModels;
 
@@ -77,16 +76,11 @@ public class AlbumListViewModel : ReactiveObject
 
         if (e.Added)
         {
-            AddAlbums(e.Albums);
-        }
-    }
-
-    private void AddAlbums(params List<Album> albums)
-    {
-        Albums.AddRange(albums.Select(a => new AlbumViewModel(_albumService, a)));
+            Albums.AddRange(e.Albums.Select(a => new AlbumViewModel(_albumService, a)));
         
-        // TODO remember which sort and apply that
-        ArrangeByAlbum();
+            // TODO remember which sort and apply that
+            ArrangeByArtist();
+        }
     }
     
     private void ArrangeByAlbum()
