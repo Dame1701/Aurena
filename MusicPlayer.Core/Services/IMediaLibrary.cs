@@ -1,21 +1,23 @@
 using MusicPlayer.Core.AppEvents;
 using MusicPlayer.Core.EventArgs;
 
-namespace MusicPlayer.Core;
+namespace MusicPlayer.Core.Services;
 
 public interface IMediaLibrary : IDispatchAppEvent<AlbumsAddedUpdatedEvent>
 {
-    public string DirectoryPath { get; set; }
+    string DirectoryPath { get; set; }
 
-    public void GetAlbumsFromDb();
+    void GetAlbumsFromDb();
+
+    void SearchAlbums(string searchTerms);
     
-    public void Scan();
+    void Scan();
 
-    public void Stop();
+    void Stop();
     
-    public event EventHandler<ScannerCompletedEventArgs>? Completed;
+    event EventHandler<ScannerCompletedEventArgs>? Completed;
 
-    public event EventHandler<ScannerInfoEventArgs>? Info;
+    event EventHandler<ScannerInfoEventArgs>? Info;
 
-    public event EventHandler<ScannerStateChangedEventArgs>? StateChanged;
+    event EventHandler<ScannerStateChangedEventArgs>? StateChanged;
 }

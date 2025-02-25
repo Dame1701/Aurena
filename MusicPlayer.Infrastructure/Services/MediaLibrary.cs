@@ -6,23 +6,23 @@ using MusicPlayer.Core.AppEvents;
 using MusicPlayer.Core.EventArgs;
 using MusicPlayer.Core.Models;
 using MusicPlayer.Core.Repositories;
+using MusicPlayer.Core.Services;
 using MusicPlayer.Infrastructure.Extensions;
 
 namespace MusicPlayer.Infrastructure.Services;
 
-public class MediaLibrary(
-    Dispatcher dispatcher,
-    IAlbumRepository albumRepository) : IMediaLibrary
+public class MediaLibrary(Dispatcher dispatcher, IAlbumRepository albumRepository, ISearchService searchService)
+    : IMediaLibrary
 {
     private const int BatchRetrieveCount = 10;
-    
-    private readonly AlbumsAddedUpdatedAppEventDispatcher _albumsAddedUpdatedAppEventDispatcher = new();
 
     private bool _stopRequested;
-
     private ScannerState _state = ScannerState.Idle;
-
     private readonly Dictionary<string, string> _artworkPaths = [];
+
+    private readonly AlbumsAddedUpdatedAppEventDispatcher _albumsAddedUpdatedAppEventDispatcher = new();
+
+    public List<Album> Albums { get; } = [];
 
     public string DirectoryPath { get; set; } = string.Empty;
 
@@ -48,13 +48,13 @@ public class MediaLibrary(
     {
         _albumsAddedUpdatedAppEventDispatcher.RegisterEventHandler(handler);
     }
-    
+
     public void GetAlbumsFromDb()
     {
         Task.Run(async () =>
         {
             State = ScannerState.LoadingAlbumsFromDb;
-            
+
             var counter = 0;
             var retrievedBatch = new List<Album>();
 
@@ -62,8 +62,9 @@ public class MediaLibrary(
             {
                 if (counter > 0 && counter % BatchRetrieveCount == 0)
                 {
-                    _albumsAddedUpdatedAppEventDispatcher.Publish(new AlbumsAddedUpdatedEvent(retrievedBatch, true));
-                    
+                    AddAndPublishAlbums(retrievedBatch);
+                    searchService.AddAlbumsToSearchIndex(retrievedBatch);
+
                     counter = 0;
                     retrievedBatch.Clear();
                 }
@@ -74,20 +75,42 @@ public class MediaLibrary(
 
             if (retrievedBatch.Count > 0)
             {
-                _albumsAddedUpdatedAppEventDispatcher.Publish(new AlbumsAddedUpdatedEvent(retrievedBatch, true));
+                AddAndPublishAlbums(retrievedBatch);
+                searchService.AddAlbumsToSearchIndex(retrievedBatch);
             }
 
             State = ScannerState.Idle;
         });
     }
-    
+
+    public void SearchAlbums(string searchTerms)
+    {
+        if (State != ScannerState.Idle)
+        {
+            return;
+        }
+
+        if (string.IsNullOrEmpty(searchTerms))
+        {
+            _albumsAddedUpdatedAppEventDispatcher.Publish(new AlbumsAddedUpdatedEvent(Albums, true));
+            return;
+        }
+
+        var albumIds = searchService.SearchAlbums(searchTerms);
+        if (albumIds.Count > 0)
+        {
+            _albumsAddedUpdatedAppEventDispatcher
+                .Publish(new AlbumsAddedUpdatedEvent(Albums.Where(a => albumIds.Contains(a.Id)).ToList(), true));
+        }
+    }
+
     public void Scan()
     {
         if (State != ScannerState.Idle)
         {
             return;
         }
-            
+
         _stopRequested = false;
         Errors.Clear();
 
@@ -213,10 +236,10 @@ public class MediaLibrary(
             {
                 albumName = mediaFileMetadata.Tag.Album;
             }
-            
+
             year = mediaFileMetadata.Tag.Year;
             disc = mediaFileMetadata.Tag.Disc;
-            
+
             artistName = mediaFileMetadata.Tag.GetLikelyArtist();
             track.Name = mediaFileMetadata.Tag.Title;
             track.Index = (int)mediaFileMetadata.Tag.Track;
@@ -229,17 +252,17 @@ public class MediaLibrary(
         }
 
         var added = false;
-        
+
         var album = await albumRepository.FindAlbumByNameAsync(albumName);
         if (album is null)
         {
             album = new Album(
-                albumName, 
-                artistName, 
+                albumName,
+                artistName,
                 disc,
                 year,
                 fileInfo.Directory != null ? fileInfo.Directory.FullName : "Unknown");
-            
+
             added = true;
         }
 
@@ -253,8 +276,13 @@ public class MediaLibrary(
         }
 
         await albumRepository.AddOrUpdateAlbumAsync(album);
-        _albumsAddedUpdatedAppEventDispatcher.Publish(new AlbumsAddedUpdatedEvent([album], added));
-        
+
+        if (added)
+        {
+            AddAndPublishAlbums(album);
+            searchService.AddAlbumsToSearchIndex(album);
+        }
+
         RaiseInfoChanged($"Processed: {track.Name} in album: {album.Name}, path: {filePath}");
     }
 
@@ -266,6 +294,19 @@ public class MediaLibrary(
     private void RaiseInfoChanged(string info)
     {
         dispatcher.Invoke(() => Info?.Invoke(this, new ScannerInfoEventArgs(info)));
+    }
+
+    private void AddAndPublishAlbums(params List<Album> albums)
+    {
+        foreach (var album in albums)
+        {
+            if (!Albums.Contains(album))
+            {
+                Albums.Add(album);
+            }
+        }
+
+        _albumsAddedUpdatedAppEventDispatcher.Publish(new AlbumsAddedUpdatedEvent(albums, true));
     }
 
     private void RaiseCompleted(List<Album> albums, List<string> errors)

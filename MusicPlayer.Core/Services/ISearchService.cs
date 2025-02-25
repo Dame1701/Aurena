@@ -1,6 +1,10 @@
-namespace MusicPlayer.Core;
+using MusicPlayer.Core.Models;
+
+namespace MusicPlayer.Core.Services;
 
 public interface ISearchService : IDisposable
 {
-    void SearchAlbums(string searchTerms);
+    void AddAlbumsToSearchIndex(params List<Album> albums);
+    
+    List<Guid> SearchAlbums(string searchTerms);
 }

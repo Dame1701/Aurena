@@ -2,6 +2,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MusicPlayer.Core;
 using MusicPlayer.Core.Repositories;
+using MusicPlayer.Core.Services;
 using MusicPlayer.Infrastructure.Services;
 
 namespace MusicPlayer.Infrastructure;

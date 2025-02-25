@@ -2,6 +2,7 @@ using System.Diagnostics;
 using System.Windows.Input;
 using MusicPlayer.Core;
 using MusicPlayer.Core.Models;
+using MusicPlayer.Core.Services;
 using ReactiveUI;
 
 namespace MusicPlayer.ViewModels;

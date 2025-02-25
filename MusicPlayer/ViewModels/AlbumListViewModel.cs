@@ -5,7 +5,6 @@ using System.Linq;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using DynamicData;
-using MusicPlayer.Core;
 using MusicPlayer.Core.AppEventHandlers;
 using MusicPlayer.Core.AppEvents;
 using MusicPlayer.Core.Services;
@@ -19,8 +18,8 @@ public class AlbumListViewModel : ReactiveObject
     private readonly string[] _articles = ["The ", "A ", "An "];
     
     private readonly IAlbumService _albumService;
-    private readonly ISearchService _searchService;
-
+    private readonly IMediaLibrary _mediaLibrary;
+    
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
     
     public AlbumViewModel? SelectedAlbum
@@ -48,11 +47,10 @@ public class AlbumListViewModel : ReactiveObject
     
     public AlbumListViewModel(
         IAlbumService albumService,
-        IMediaLibrary mediaLibrary,
-        ISearchService searchService)
+        IMediaLibrary mediaLibrary)
     {
         _albumService = albumService;
-        _searchService = searchService;
+        _mediaLibrary = mediaLibrary;
 
         var albumsAddedUpdatedApplicationEventHandler = new AlbumsAddedUpdatedAppEventHandler();
         albumsAddedUpdatedApplicationEventHandler.AlbumsAddedUpdated += AlbumsAddedUpdated;
@@ -142,6 +140,6 @@ public class AlbumListViewModel : ReactiveObject
     private void PerformSearch(string query)
     {
         Albums.Clear();
-        _searchService.SearchAlbums(query);
+        _mediaLibrary.SearchAlbums(query);
     }
 }

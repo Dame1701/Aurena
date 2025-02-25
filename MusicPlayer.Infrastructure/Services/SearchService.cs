@@ -6,9 +6,8 @@ using Lucene.Net.QueryParsers.Classic;
 using Lucene.Net.Search;
 using Lucene.Net.Store;
 using Lucene.Net.Util;
-using MusicPlayer.Core;
-using MusicPlayer.Core.AppEventHandlers;
-using MusicPlayer.Core.AppEvents;
+using MusicPlayer.Core.Models;
+using MusicPlayer.Core.Services;
 
 namespace MusicPlayer.Infrastructure.Services;
 
@@ -21,11 +20,12 @@ internal class SearchService : ISearchService
     private readonly RAMDirectory _directory;
     private readonly Analyzer _analyzer;
     
-    public void SearchAlbums(string searchTerms)
+    public List<Guid> SearchAlbums(string searchTerms)
     {
+        var foundIds = new List<Guid>();
         if (string.IsNullOrWhiteSpace(searchTerms))
         {
-            return;
+            return foundIds;
         }
         
         var parser = new MultiFieldQueryParser(LuceneVersion, _searchFields, _analyzer);
@@ -40,15 +40,14 @@ internal class SearchService : ISearchService
         foreach (var hit in hits)
         {
             var foundDoc = searcher.Doc(hit.Doc);
-            var albumId = foundDoc.Get("albumId");
-            var albumName = foundDoc.Get("Name");
-            var albumArtist = foundDoc.Get("Artist");
-
-            Console.WriteLine($"Album ID: {albumId}, Album: {albumName}, Artist: {albumArtist}");
+            var albumId = foundDoc.Get("AlbumId");
+            foundIds.Add(Guid.Parse(albumId));
         }
+        
+        return foundIds;
     }
     
-    public SearchService(IMediaLibrary mediaLibrary)
+    public SearchService()
     {
         var luceneVersion = LuceneVersion.LUCENE_48;
 
@@ -59,21 +58,11 @@ internal class SearchService : ISearchService
         var indexConfig = new IndexWriterConfig(luceneVersion, _analyzer);
         
         _writer = new IndexWriter(_directory, indexConfig);
-
-        var albumAddedHandler = new AlbumsAddedUpdatedAppEventHandler();
-        albumAddedHandler.AlbumsAddedUpdated += RaiseAlbumsAddedUpdated;
-
-        mediaLibrary.RegisterEventHandler(albumAddedHandler);
     }
 
-    private void RaiseAlbumsAddedUpdated(object? sender, AlbumsAddedUpdatedEvent args)
+    public void AddAlbumsToSearchIndex(params List<Album> albums)
     {
-        if (!args.Added)
-        {
-            return;
-        }
-        
-        foreach (var album in args.Albums)
+        foreach (var album in albums)
         {
             var doc = new Document
             {
