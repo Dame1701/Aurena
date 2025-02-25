@@ -23,6 +23,11 @@ internal class SearchService : ISearchService
     
     public void SearchAlbums(string searchTerms)
     {
+        if (string.IsNullOrWhiteSpace(searchTerms))
+        {
+            return;
+        }
+        
         var parser = new MultiFieldQueryParser(LuceneVersion, _searchFields, _analyzer);
         var query = parser.Parse(searchTerms);
         
@@ -35,7 +40,7 @@ internal class SearchService : ISearchService
         foreach (var hit in hits)
         {
             var foundDoc = searcher.Doc(hit.Doc);
-            var albumId = foundDoc.Get("Id");
+            var albumId = foundDoc.Get("albumId");
             var albumName = foundDoc.Get("Name");
             var albumArtist = foundDoc.Get("Artist");
 
@@ -43,7 +48,7 @@ internal class SearchService : ISearchService
         }
     }
     
-    public SearchService(IMediaScanner mediaScanner)
+    public SearchService(IMediaLibrary mediaLibrary)
     {
         var luceneVersion = LuceneVersion.LUCENE_48;
 
@@ -58,7 +63,7 @@ internal class SearchService : ISearchService
         var albumAddedHandler = new AlbumsAddedUpdatedAppEventHandler();
         albumAddedHandler.AlbumsAddedUpdated += RaiseAlbumsAddedUpdated;
 
-        mediaScanner.RegisterEventHandler(albumAddedHandler);
+        mediaLibrary.RegisterEventHandler(albumAddedHandler);
     }
 
     private void RaiseAlbumsAddedUpdated(object? sender, AlbumsAddedUpdatedEvent args)
@@ -79,6 +84,8 @@ internal class SearchService : ISearchService
 
             _writer.AddDocument(doc);
         }
+        
+        _writer.Commit();
     }
 
     public void Dispose()

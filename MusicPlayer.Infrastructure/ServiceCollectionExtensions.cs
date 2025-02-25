@@ -20,7 +20,7 @@ public static class ServiceCollectionExtensions
         services
             .AddSingleton<IAlbumRepository, AlbumRepository>()
             .AddSingleton<IMediaPlayerEngine, MediaPlayerEngine>()
-            .AddSingleton<IMediaScanner, MediaScanner>()
+            .AddSingleton<IMediaLibrary, MediaLibrary>()
             .AddSingleton<ISearchService, SearchService>();
     }
 }

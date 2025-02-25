@@ -10,9 +10,9 @@ using MusicPlayer.Infrastructure.Extensions;
 
 namespace MusicPlayer.Infrastructure.Services;
 
-public class MediaScanner(
+public class MediaLibrary(
     Dispatcher dispatcher,
-    IAlbumRepository albumRepository) : IMediaScanner
+    IAlbumRepository albumRepository) : IMediaLibrary
 {
     private const int BatchRetrieveCount = 10;
     

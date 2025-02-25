@@ -8,7 +8,7 @@ namespace MusicPlayer.ViewModels;
 
 public class PlayerTransportViewModel : ViewModelBase
 {
-    private readonly IMediaScanner _mediaScanner;
+    private readonly IMediaLibrary _mediaLibrary;
     private readonly IMediaPlayerEngine _playerEngine;
 
     public ICommand PlayPauseCommand { get; }
@@ -18,20 +18,20 @@ public class PlayerTransportViewModel : ViewModelBase
     public ICommand SkipNextCommand { get; }
 
     public PlayerTransportViewModel(
-        IMediaScanner mediaScanner,
+        IMediaLibrary mediaLibrary,
         IMediaPlayerEngine playerEngine)
     {
-        _mediaScanner = mediaScanner;
+        _mediaLibrary = mediaLibrary;
         _playerEngine = playerEngine;
         
         _playerEngine.StateChanged += (_, _) => { OnPropertyChanged(nameof(State)); };
         _playerEngine.PositionChanged += (_, _) => { OnPropertyChanged(nameof(Position)); };
 
-        _mediaScanner.Completed += (_, _) => { Debug.WriteLine("Completed"); };
+        _mediaLibrary.Completed += (_, _) => { Debug.WriteLine("Completed"); };
 
-        _mediaScanner.StateChanged += (_, args) => { Debug.WriteLine($"StateChanged: {args.State}"); };
+        _mediaLibrary.StateChanged += (_, args) => { Debug.WriteLine($"StateChanged: {args.State}"); };
 
-        _mediaScanner.Info += (_, args) => { Debug.WriteLine(args.Info); };
+        _mediaLibrary.Info += (_, args) => { Debug.WriteLine(args.Info); };
 
         PlayPauseCommand = ReactiveCommand.Create(Play);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
@@ -71,12 +71,12 @@ public class PlayerTransportViewModel : ViewModelBase
 
     private void SkipPrevious()
     {
-        _mediaScanner.DirectoryPath = "/home/damien/Music";
-        _mediaScanner.Scan();
+        _mediaLibrary.DirectoryPath = "/home/damien/Music";
+        _mediaLibrary.Scan();
     }
 
     private void SkipNext()
     {
-        _mediaScanner.Stop();
+        _mediaLibrary.Stop();
     }
 }
