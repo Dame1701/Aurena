@@ -1,6 +1,9 @@
+using Lucene.Net.Analysis;
 using Lucene.Net.Analysis.Standard;
 using Lucene.Net.Documents;
 using Lucene.Net.Index;
+using Lucene.Net.QueryParsers.Classic;
+using Lucene.Net.Search;
 using Lucene.Net.Store;
 using Lucene.Net.Util;
 using MusicPlayer.Core;
@@ -11,19 +14,46 @@ namespace MusicPlayer.Infrastructure.Services;
 
 internal class SearchService : ISearchService
 {
+    private readonly string[] _searchFields = [ "Name", "Artist" ];
+    private const LuceneVersion LuceneVersion = Lucene.Net.Util.LuceneVersion.LUCENE_48;
+    
     private readonly IndexWriter _writer;
+    private readonly RAMDirectory _directory;
+    private readonly Analyzer _analyzer;
+    
+    public void SearchAlbums(string searchTerms)
+    {
+        var parser = new MultiFieldQueryParser(LuceneVersion, _searchFields, _analyzer);
+        var query = parser.Parse(searchTerms);
+        
+        // TODO reuse this and open a new one only if index changed.
+        //using var reader = DirectoryReader.OpenIfChanged(_directory);
+        using var reader = DirectoryReader.Open(_directory);
+        var searcher = new IndexSearcher(reader);
+        var hits = searcher.Search(query, 10).ScoreDocs;
 
-    public string SearchTerm { get; set; } = string.Empty;
+        foreach (var hit in hits)
+        {
+            var foundDoc = searcher.Doc(hit.Doc);
+            var albumId = foundDoc.Get("Id");
+            var albumName = foundDoc.Get("Name");
+            var albumArtist = foundDoc.Get("Artist");
 
+            Console.WriteLine($"Album ID: {albumId}, Album: {albumName}, Artist: {albumArtist}");
+        }
+    }
+    
     public SearchService(IMediaScanner mediaScanner)
     {
         var luceneVersion = LuceneVersion.LUCENE_48;
 
-        var analyzer = new StandardAnalyzer(luceneVersion);
+        _analyzer = new StandardAnalyzer(luceneVersion);
 
-        var directory = new RAMDirectory();
-        var indexConfig = new IndexWriterConfig(luceneVersion, analyzer);
-        _writer = new IndexWriter(directory, indexConfig);
+        _directory = new RAMDirectory();
+        
+        var indexConfig = new IndexWriterConfig(luceneVersion, _analyzer);
+        
+        _writer = new IndexWriter(_directory, indexConfig);
 
         var albumAddedHandler = new AlbumsAddedUpdatedAppEventHandler();
         albumAddedHandler.AlbumsAddedUpdated += RaiseAlbumsAddedUpdated;
@@ -33,18 +63,21 @@ internal class SearchService : ISearchService
 
     private void RaiseAlbumsAddedUpdated(object? sender, AlbumsAddedUpdatedEvent args)
     {
-        if (args.Added)
+        if (!args.Added)
         {
-            foreach (var album in args.Albums)
+            return;
+        }
+        
+        foreach (var album in args.Albums)
+        {
+            var doc = new Document
             {
-                var doc = new Document
-                {
-                    new TextField("Name", album.Name, Field.Store.YES),
-                    new TextField("Artist", album.Artist, Field.Store.YES)
-                };
+                new StringField("AlbumId", album.Id.ToString(), Field.Store.YES),
+                new TextField("Name", album.Name, Field.Store.YES),
+                new TextField("Artist", album.Artist, Field.Store.YES)
+            };
 
-                _writer.AddDocument(doc);
-            }
+            _writer.AddDocument(doc);
         }
     }
 
