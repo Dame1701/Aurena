@@ -192,7 +192,22 @@ public class MediaLibrary(IAlbumRepository albumRepository, ISearchService searc
                 album.ArtworkPath = path;
                 await albumRepository.AddOrUpdateAlbumAsync(album);
             }
+            else
+            {
+                // This is a hack - make a proper event or have a general info event
+                _mediaFileScannedAppEventDispatcher.Publish(
+                    new MediaFileScannedEvent($"Getting artwork for: {album.Artist}, {album.Name}"));
+
+                var artworkPath = FileTypes.CreateArtworkFilename(album.DirectoryPath);
+                if (await GetArtworkFromITunes(album.Name.Trim(), album.Artist.Trim(), artworkPath))
+                {
+                    album.ArtworkPath = path;
+                    await albumRepository.AddOrUpdateAlbumAsync(album);
+                }
+            }
         }
+
+        _mediaFileScannedAppEventDispatcher.Publish(new MediaFileScannedEvent(null));
     }
 
     private async Task ProcessFile(string filePath)
@@ -315,27 +330,23 @@ public class MediaLibrary(IAlbumRepository albumRepository, ISearchService searc
     */
 
 
-    private async Task GetArtworkFromITunes(string album, string artist)
+    private async Task<bool> GetArtworkFromITunes(string album, string artist, string outputFilename)
     {
-        var url =
-            $"https://itunes.apple.com/search?term={Uri.EscapeDataString(artist + " " + album)}&entity=album&limit=1";
-
         using var client = new HttpClient();
-        var response = await client.GetStringAsync(url);
+        var response = await client.GetStringAsync(ArtworkUrls.GetItunesUrl(album, artist));
 
         if (response.Contains("artworkUrl100"))
         {
             var artworkUrl = response.Split(["\"artworkUrl100\":\""], StringSplitOptions.None)[1]
                 .Split('\"')[0]
-                .Replace("100x100", "600x600"); // Get higher resolution
+                .Replace("100x100", "200x200"); // Get higher resolution
 
             var imageData = await client.GetByteArrayAsync(artworkUrl);
-            //await File.WriteAllBytesAsync("album_artwork.jpg", imageData);
-            //Console.WriteLine("Downloaded album artwork.");
+            await File.WriteAllBytesAsync(outputFilename, imageData);
+
+            return true;
         }
-        else
-        {
-            //Console.WriteLine("Artwork not found.");
-        }
+
+        return false;
     }
 }

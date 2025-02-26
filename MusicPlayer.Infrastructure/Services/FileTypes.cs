@@ -2,6 +2,8 @@ namespace MusicPlayer.Infrastructure.Services;
 
 internal static class FileTypes
 {
+    private const string ArtworkFilename = "folder.jpg";
+    
     public static bool IsMusicFile(string filePath)
     {
         var fi = new FileInfo(filePath);
@@ -17,9 +19,14 @@ internal static class FileTypes
     public static bool IsArtworkFile(string filePath)
     {
         var fi = new FileInfo(filePath);
-        return fi.Name.Equals("folder.jpg", StringComparison.CurrentCultureIgnoreCase);
+        return fi.Name.Equals(ArtworkFilename, StringComparison.CurrentCultureIgnoreCase);
     }
 
+    public static string CreateArtworkFilename(string albumDirectory)
+    {
+        return Path.Combine(albumDirectory, ArtworkFilename);
+    }
+    
     public static bool IsSupportedFile(string filePath)
     {
         return IsMusicFile(filePath) || IsArtworkFile(filePath);
