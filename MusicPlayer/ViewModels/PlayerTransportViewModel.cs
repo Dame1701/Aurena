@@ -28,12 +28,6 @@ public class PlayerTransportViewModel : ViewModelBase
         _playerEngine.StateChanged += (_, _) => { OnPropertyChanged(nameof(State)); };
         _playerEngine.PositionChanged += (_, _) => { OnPropertyChanged(nameof(Position)); };
 
-        _mediaLibrary.Completed += (_, _) => { Debug.WriteLine("Completed"); };
-
-        _mediaLibrary.StateChanged += (_, args) => { Debug.WriteLine($"StateChanged: {args.State}"); };
-
-        _mediaLibrary.Info += (_, args) => { Debug.WriteLine(args.Info); };
-
         PlayPauseCommand = ReactiveCommand.Create(Play);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
         SkipNextCommand = ReactiveCommand.Create(SkipNext);

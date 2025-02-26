@@ -3,7 +3,7 @@ using MusicPlayer.Core.AppEvents;
 
 namespace MusicPlayer.Core.AppEventDispatchers;
 
-public class AppEventDispatcher<TEvent> : IDispatchAppEvent<TEvent> where TEvent : ApplicationEvent
+public class AppEventDispatcher<TEvent> : IRegisterAppEventHandler<TEvent> where TEvent : ApplicationEvent
 {
     private readonly List<AppEventHandler<TEvent>> _eventHandlers = [];
     

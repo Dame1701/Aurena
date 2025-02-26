@@ -34,7 +34,7 @@ public class AlbumListViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _searchText, value);
     }
     
-    public string SearchInfo { get; private set; } = string.Empty;
+    public string? SearchInfo { get; private set; }
     
     public ICommand ArrangeByAlbumCommand { get; }
     
@@ -53,8 +53,12 @@ public class AlbumListViewModel : ReactiveObject
 
         var albumsAddedUpdatedApplicationEventHandler = new AlbumsAddedUpdatedAppEventHandler();
         albumsAddedUpdatedApplicationEventHandler.EventRaised += AlbumsAddedUpdated;
-        
         mediaLibrary.RegisterEventHandler(albumsAddedUpdatedApplicationEventHandler);
+        
+        var mediaFileScannedAppEventHandler = new MediaFileScannedAppEventHandler();
+        mediaFileScannedAppEventHandler.EventRaised += MediaFileScanned;
+        mediaLibrary.RegisterEventHandler(mediaFileScannedAppEventHandler);
+        
         mediaLibrary.GetAlbumsFromDb();
         
         ArrangeByAlbumCommand = ReactiveCommand.Create(ArrangeByAlbum);
@@ -71,9 +75,6 @@ public class AlbumListViewModel : ReactiveObject
 
     private void AlbumsAddedUpdated(object? sender, AlbumsAddedUpdatedEvent e)
     {
-        SearchInfo = e.Albums.First().DirectoryPath;
-        this.RaisePropertyChanged(nameof(SearchInfo));
-
         if (e.Added)
         {
             Albums.AddRange(e.Albums.Select(a => new AlbumViewModel(_albumService, a)));
@@ -81,6 +82,12 @@ public class AlbumListViewModel : ReactiveObject
             // TODO remember which sort and apply that
             ArrangeByArtist();
         }
+    }
+
+    private void MediaFileScanned(object? sender, MediaFileScannedEvent e)
+    {
+        SearchInfo = e.FilePath;
+        this.RaisePropertyChanged(nameof(SearchInfo));
     }
     
     private void ArrangeByAlbum()

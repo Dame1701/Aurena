@@ -1,9 +1,7 @@
-using Avalonia.Threading;
 using MusicPlayer.Core;
 using MusicPlayer.Core.AppEventDispatchers;
 using MusicPlayer.Core.AppEventHandlers;
 using MusicPlayer.Core.AppEvents;
-using MusicPlayer.Core.EventArgs;
 using MusicPlayer.Core.Models;
 using MusicPlayer.Core.Repositories;
 using MusicPlayer.Core.Services;
@@ -11,8 +9,7 @@ using MusicPlayer.Infrastructure.Extensions;
 
 namespace MusicPlayer.Infrastructure.Services;
 
-public class MediaLibrary(Dispatcher dispatcher, IAlbumRepository albumRepository, ISearchService searchService)
-    : IMediaLibrary
+public class MediaLibrary(IAlbumRepository albumRepository, ISearchService searchService) : IMediaLibrary
 {
     private const int BatchRetrieveCount = 10;
 
@@ -21,6 +18,8 @@ public class MediaLibrary(Dispatcher dispatcher, IAlbumRepository albumRepositor
     private readonly Dictionary<string, string> _artworkPaths = [];
 
     private readonly AlbumsAddedUpdatedAppEventDispatcher _albumsAddedUpdatedAppEventDispatcher = new();
+
+    private readonly MediaFileScannedAppEventDispatcher _mediaFileScannedAppEventDispatcher = new();
 
     public List<Album> Albums { get; } = [];
 
@@ -32,21 +31,19 @@ public class MediaLibrary(Dispatcher dispatcher, IAlbumRepository albumRepositor
         set
         {
             _state = value;
-            RaiseStateChanged(_state);
         }
     }
 
     public List<string> Errors { get; } = [];
-
-    public event EventHandler<ScannerCompletedEventArgs>? Completed;
-
-    public event EventHandler<ScannerInfoEventArgs>? Info;
-
-    public event EventHandler<ScannerStateChangedEventArgs>? StateChanged;
-
+    
     public void RegisterEventHandler(AppEventHandler<AlbumsAddedUpdatedEvent> handler)
     {
         _albumsAddedUpdatedAppEventDispatcher.RegisterEventHandler(handler);
+    }
+
+    public void RegisterEventHandler(AppEventHandler<MediaFileScannedEvent> handler)
+    {
+        _mediaFileScannedAppEventDispatcher.RegisterEventHandler(handler);
     }
 
     public void GetAlbumsFromDb()
@@ -123,12 +120,12 @@ public class MediaLibrary(Dispatcher dispatcher, IAlbumRepository albumRepositor
         Task.Run(async () =>
         {
             await ScanDirectory(DirectoryPath);
+            _mediaFileScannedAppEventDispatcher.Publish(new MediaFileScannedEvent(null));
 
             State = ScannerState.RetrievingArtwork;
             await RetrieveArtwork();
 
             State = ScannerState.Idle;
-            RaiseCompleted([], Errors);
         });
     }
 
@@ -217,6 +214,8 @@ public class MediaLibrary(Dispatcher dispatcher, IAlbumRepository albumRepositor
             return;
         }
 
+        _mediaFileScannedAppEventDispatcher.Publish(new MediaFileScannedEvent(filePath));
+
         var albumName = "Unknown";
         var artistName = "Unknown";
         uint year = 0;
@@ -282,20 +281,8 @@ public class MediaLibrary(Dispatcher dispatcher, IAlbumRepository albumRepositor
             AddAndPublishAlbums(album);
             searchService.AddAlbumsToSearchIndex(album);
         }
-
-        RaiseInfoChanged($"Processed: {track.Name} in album: {album.Name}, path: {filePath}");
     }
-
-    private void RaiseStateChanged(ScannerState state)
-    {
-        dispatcher.Invoke(() => StateChanged?.Invoke(this, new ScannerStateChangedEventArgs(state)));
-    }
-
-    private void RaiseInfoChanged(string info)
-    {
-        dispatcher.Invoke(() => Info?.Invoke(this, new ScannerInfoEventArgs(info)));
-    }
-
+    
     private void AddAndPublishAlbums(params List<Album> albums)
     {
         foreach (var album in albums)
@@ -307,11 +294,6 @@ public class MediaLibrary(Dispatcher dispatcher, IAlbumRepository albumRepositor
         }
 
         _albumsAddedUpdatedAppEventDispatcher.Publish(new AlbumsAddedUpdatedEvent(albums, true));
-    }
-
-    private void RaiseCompleted(List<Album> albums, List<string> errors)
-    {
-        dispatcher.Invoke(() => Completed?.Invoke(this, new ScannerCompletedEventArgs(albums, errors)));
     }
 
     /*
