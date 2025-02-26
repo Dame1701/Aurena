@@ -35,7 +35,7 @@ public class TrackListViewModel : ViewModelBase
     {
        _albumService = albumService;
        var albumChangedHandler = new AlbumChangedAppEventHandler();
-       albumChangedHandler.AlbumChanged += RaiseAlbumChanged;    
+       albumChangedHandler.EventRaised += RaiseAlbumChanged;    
        albumService.RegisterEventHandler(albumChangedHandler);
        
         _playerTransportViewModel = playerTransportViewModel;

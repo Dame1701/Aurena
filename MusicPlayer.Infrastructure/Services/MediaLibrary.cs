@@ -44,7 +44,7 @@ public class MediaLibrary(Dispatcher dispatcher, IAlbumRepository albumRepositor
 
     public event EventHandler<ScannerStateChangedEventArgs>? StateChanged;
 
-    public void RegisterEventHandler(IAppEventHandler<AlbumsAddedUpdatedEvent> handler)
+    public void RegisterEventHandler(AppEventHandler<AlbumsAddedUpdatedEvent> handler)
     {
         _albumsAddedUpdatedAppEventDispatcher.RegisterEventHandler(handler);
     }

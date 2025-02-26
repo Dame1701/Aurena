@@ -16,7 +16,7 @@ internal class AlbumService : IAlbumService
 {
     private readonly AlbumChangedAppEventDispatcher _albumChangedAppEventDispatcher = new();
 
-    public void RegisterEventHandler(IAppEventHandler<AlbumChangedEvent> handler)
+    public void RegisterEventHandler(AppEventHandler<AlbumChangedEvent> handler)
     {
         _albumChangedAppEventDispatcher.RegisterEventHandler(handler);
     }

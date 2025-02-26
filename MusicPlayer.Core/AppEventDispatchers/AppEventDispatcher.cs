@@ -5,9 +5,9 @@ namespace MusicPlayer.Core.AppEventDispatchers;
 
 public class AppEventDispatcher<TEvent> : IDispatchAppEvent<TEvent> where TEvent : ApplicationEvent
 {
-    private readonly List<IAppEventHandler<TEvent>> _eventHandlers = [];
+    private readonly List<AppEventHandler<TEvent>> _eventHandlers = [];
     
-    public void RegisterEventHandler(IAppEventHandler<TEvent> appEventHandler)
+    public void RegisterEventHandler(AppEventHandler<TEvent> appEventHandler)
     {
         if (_eventHandlers.Contains(appEventHandler))
         {
@@ -17,7 +17,7 @@ public class AppEventDispatcher<TEvent> : IDispatchAppEvent<TEvent> where TEvent
         _eventHandlers.Add(appEventHandler);
     }
 
-    public void UnregisterEventHandler(IAppEventHandler<TEvent> appEventHandler)
+    public void UnregisterEventHandler(AppEventHandler<TEvent> appEventHandler)
     {
         if (!_eventHandlers.Contains(appEventHandler))
         {

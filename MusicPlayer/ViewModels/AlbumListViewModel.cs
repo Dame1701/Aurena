@@ -52,7 +52,7 @@ public class AlbumListViewModel : ReactiveObject
         _mediaLibrary = mediaLibrary;
 
         var albumsAddedUpdatedApplicationEventHandler = new AlbumsAddedUpdatedAppEventHandler();
-        albumsAddedUpdatedApplicationEventHandler.AlbumsAddedUpdated += AlbumsAddedUpdated;
+        albumsAddedUpdatedApplicationEventHandler.EventRaised += AlbumsAddedUpdated;
         
         mediaLibrary.RegisterEventHandler(albumsAddedUpdatedApplicationEventHandler);
         mediaLibrary.GetAlbumsFromDb();
