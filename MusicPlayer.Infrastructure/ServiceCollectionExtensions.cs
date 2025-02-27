@@ -21,7 +21,7 @@ public static class ServiceCollectionExtensions
     public static void AddServices(this IServiceCollection services)
     {
         services
-            .AddSingleton<IMemoryMessageBus, MemoryMessageBus>()
+            .AddSingleton<IMemoryMessageBus, WeakMemoryMessageBus>()
             .AddSingleton<IAlbumRepository, AlbumRepository>()
             .AddSingleton<IMediaPlayerEngine, MediaPlayerEngine>()
             .AddSingleton<IMediaLibrary, MediaLibrary>()
