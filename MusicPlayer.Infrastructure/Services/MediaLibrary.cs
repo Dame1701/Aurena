@@ -1,7 +1,6 @@
 using MusicPlayer.Core;
-using MusicPlayer.Core.AppEventDispatchers;
-using MusicPlayer.Core.AppEventHandlers;
 using MusicPlayer.Core.AppEvents;
+using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Models;
 using MusicPlayer.Core.Repositories;
 using MusicPlayer.Core.Services;
@@ -9,42 +8,21 @@ using MusicPlayer.Infrastructure.Extensions;
 
 namespace MusicPlayer.Infrastructure.Services;
 
-public class MediaLibrary(IAlbumRepository albumRepository, ISearchService searchService) : IMediaLibrary
+public class MediaLibrary(
+    IMemoryMessageBus messageBus, IAlbumRepository albumRepository, ISearchService searchService) : IMediaLibrary
 {
     private const int BatchRetrieveCount = 10;
 
     private bool _stopRequested;
-    private ScannerState _state = ScannerState.Idle;
     private readonly Dictionary<string, string> _artworkPaths = [];
-
-    private readonly AlbumsAddedUpdatedAppEventDispatcher _albumsAddedUpdatedAppEventDispatcher = new();
-
-    private readonly MediaFileScannedAppEventDispatcher _mediaFileScannedAppEventDispatcher = new();
-
+    
     public List<Album> Albums { get; } = [];
 
     public string DirectoryPath { get; set; } = string.Empty;
 
-    public ScannerState State
-    {
-        get => _state;
-        set
-        {
-            _state = value;
-        }
-    }
+    public ScannerState State { get; set; } = ScannerState.Idle;
 
     public List<string> Errors { get; } = [];
-    
-    public void RegisterEventHandler(AppEventHandler<AlbumsAddedUpdatedEvent> handler)
-    {
-        _albumsAddedUpdatedAppEventDispatcher.RegisterEventHandler(handler);
-    }
-
-    public void RegisterEventHandler(AppEventHandler<MediaFileScannedEvent> handler)
-    {
-        _mediaFileScannedAppEventDispatcher.RegisterEventHandler(handler);
-    }
 
     public void GetAlbumsFromDb()
     {
@@ -89,15 +67,15 @@ public class MediaLibrary(IAlbumRepository albumRepository, ISearchService searc
 
         if (string.IsNullOrEmpty(searchTerms))
         {
-            _albumsAddedUpdatedAppEventDispatcher.Publish(new AlbumsAddedUpdatedEvent(Albums, true));
+            messageBus.Publish(new AlbumsAddedUpdatedEvent(Albums, true));
             return;
         }
 
         var albumIds = searchService.SearchAlbums(searchTerms);
         if (albumIds.Count > 0)
         {
-            _albumsAddedUpdatedAppEventDispatcher
-                .Publish(new AlbumsAddedUpdatedEvent(Albums.Where(a => albumIds.Contains(a.Id)).ToList(), true));
+            messageBus.Publish(new AlbumsAddedUpdatedEvent(
+                Albums.Where(a => albumIds.Contains(a.Id)).ToList(), true));
         }
     }
 
@@ -120,7 +98,7 @@ public class MediaLibrary(IAlbumRepository albumRepository, ISearchService searc
         Task.Run(async () =>
         {
             await ScanDirectory(DirectoryPath);
-            _mediaFileScannedAppEventDispatcher.Publish(new MediaFileScannedEvent(null));
+            messageBus.Publish(new MediaFileScannedEvent(null));
 
             State = ScannerState.RetrievingArtwork;
             await RetrieveArtwork();
@@ -195,9 +173,8 @@ public class MediaLibrary(IAlbumRepository albumRepository, ISearchService searc
             else
             {
                 // This is a hack - make a proper event or have a general info event
-                _mediaFileScannedAppEventDispatcher.Publish(
-                    new MediaFileScannedEvent($"Getting artwork for: {album.Artist}, {album.Name}"));
-
+                messageBus.Publish(new MediaFileScannedEvent($"Getting artwork for: {album.Artist}, {album.Name}"));
+                
                 var artworkPath = FileTypes.CreateArtworkFilename(album.DirectoryPath);
                 if (await GetArtworkFromITunes(album.Name.Trim(), album.Artist.Trim(), artworkPath))
                 {
@@ -207,7 +184,7 @@ public class MediaLibrary(IAlbumRepository albumRepository, ISearchService searc
             }
         }
 
-        _mediaFileScannedAppEventDispatcher.Publish(new MediaFileScannedEvent(null));
+        messageBus.Publish(new MediaFileScannedEvent(null));
     }
 
     private async Task ProcessFile(string filePath)
@@ -229,7 +206,7 @@ public class MediaLibrary(IAlbumRepository albumRepository, ISearchService searc
             return;
         }
 
-        _mediaFileScannedAppEventDispatcher.Publish(new MediaFileScannedEvent(filePath));
+        messageBus.Publish(new MediaFileScannedEvent(filePath));
 
         var albumName = "Unknown";
         var artistName = "Unknown";
@@ -307,29 +284,10 @@ public class MediaLibrary(IAlbumRepository albumRepository, ISearchService searc
                 Albums.Add(album);
             }
         }
-
-        _albumsAddedUpdatedAppEventDispatcher.Publish(new AlbumsAddedUpdatedEvent(albums, true));
+        
+        messageBus.Publish(new AlbumsAddedUpdatedEvent(albums, true));
     }
-
-    /*
-    public async Task GetArtwork()
-    {
-        Task.Run(async () =>
-        {
-            var file = TagLib.File.Create(_playerEngine.MediaPath);
-
-
-            // If file contains artwork in tags this will extract it
-            // var bin = file.Tag.Pictures[0].Data.Data;
-            // File.WriteAllBytes("album_artwork.jpg", bin);
-
-
-            await GetArtworkFromITunes(file.Tag.Album, file.Tag.GetLikelyArtist());
-        });
-    }
-    */
-
-
+    
     private async Task<bool> GetArtworkFromITunes(string album, string artist, string outputFilename)
     {
         using var client = new HttpClient();

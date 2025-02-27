@@ -1,5 +1,5 @@
-using MusicPlayer.Core.AppEventHandlers;
 using MusicPlayer.Core.AppEvents;
+using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Services;
 using MusicPlayer.Views;
 
@@ -8,18 +8,17 @@ namespace MusicPlayer.ViewModels;
 public class AlbumTrackListSwitcherViewModel : ViewModelBase
 {
     private readonly IAlbumService _albumService;
-    
+
     public AlbumTrackListSwitcherViewModel(
+        IMemoryMessageBus messageBus,
         IAlbumService albumService,
         AlbumListViewModel albumListViewModel,
         TrackListViewModel trackListViewModel)
     {
         _albumService = albumService;
 
-        var albumChangedHandler = new AlbumChangedAppEventHandler();
-        albumChangedHandler.EventRaised += RaiseAlbumChanged;    
-        albumService.RegisterEventHandler(albumChangedHandler);
-
+        messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
+        
         AlbumListViewModel = albumListViewModel;
         TrackListViewModel = trackListViewModel;
     }
@@ -38,7 +37,7 @@ public class AlbumTrackListSwitcherViewModel : ViewModelBase
     
     public AlbumListViewType CurrentView { get; set; } = AlbumListViewType.AlbumListView;
     
-    private void RaiseAlbumChanged(object? sender, AlbumChangedEvent args)
+    private void AlbumChanged(AlbumChangedEvent args)
     {
         if (args.NewAlbum is not null)
         {

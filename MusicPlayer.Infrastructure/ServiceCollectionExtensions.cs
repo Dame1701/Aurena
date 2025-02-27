@@ -1,8 +1,10 @@
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MusicPlayer.Core;
+using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Repositories;
 using MusicPlayer.Core.Services;
+using MusicPlayer.Infrastructure.MessageBus;
 using MusicPlayer.Infrastructure.Services;
 
 namespace MusicPlayer.Infrastructure;
@@ -19,6 +21,7 @@ public static class ServiceCollectionExtensions
     public static void AddServices(this IServiceCollection services)
     {
         services
+            .AddSingleton<IMemoryMessageBus, MemoryMessageBus>()
             .AddSingleton<IAlbumRepository, AlbumRepository>()
             .AddSingleton<IMediaPlayerEngine, MediaPlayerEngine>()
             .AddSingleton<IMediaLibrary, MediaLibrary>()

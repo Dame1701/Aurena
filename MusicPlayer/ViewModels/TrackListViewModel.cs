@@ -2,8 +2,8 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using DynamicData;
-using MusicPlayer.Core.AppEventHandlers;
 using MusicPlayer.Core.AppEvents;
+using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Models;
 using MusicPlayer.Core.Services;
 using ReactiveUI;
@@ -30,15 +30,14 @@ public class TrackListViewModel : ViewModelBase
             : new AlbumViewModel(_albumService, _albumService.SelectedAlbum);
 
     public TrackListViewModel(
+        IMemoryMessageBus messageBus,
         IAlbumService albumService,
         PlayerTransportViewModel playerTransportViewModel)
     {
+        messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
+        
        _albumService = albumService;
-       var albumChangedHandler = new AlbumChangedAppEventHandler();
-       albumChangedHandler.EventRaised += RaiseAlbumChanged;    
-       albumService.RegisterEventHandler(albumChangedHandler);
-       
-        _playerTransportViewModel = playerTransportViewModel;
+       _playerTransportViewModel = playerTransportViewModel;
         
         BackToAlbumsCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create(ItemDoubleClicked);
@@ -58,7 +57,7 @@ public class TrackListViewModel : ViewModelBase
         }
     }
     
-    private void RaiseAlbumChanged(object? sender, AlbumChangedEvent args)
+    private void AlbumChanged(AlbumChangedEvent args)
     {
         if (args.NewAlbum is not null)
         {

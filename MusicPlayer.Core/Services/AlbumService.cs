@@ -1,31 +1,23 @@
-using MusicPlayer.Core.AppEventDispatchers;
-using MusicPlayer.Core.AppEventHandlers;
 using MusicPlayer.Core.AppEvents;
+using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Models;
 
 namespace MusicPlayer.Core.Services;
 
-public interface IAlbumService : IRegisterAppEventHandler<AlbumChangedEvent>
+public interface IAlbumService
 {
     public Album? SelectedAlbum { get; }
     
     public void ChangeSelectedAlbum(Album? newAlbum);
 }
 
-internal class AlbumService : IAlbumService
+internal class AlbumService(IMemoryMessageBus messageBus) : IAlbumService
 {
-    private readonly AlbumChangedAppEventDispatcher _albumChangedAppEventDispatcher = new();
-
-    public void RegisterEventHandler(AppEventHandler<AlbumChangedEvent> handler)
-    {
-        _albumChangedAppEventDispatcher.RegisterEventHandler(handler);
-    }
-    
     public Album? SelectedAlbum { get; private set; }
 
     public void ChangeSelectedAlbum(Album? newAlbum)
     {
         SelectedAlbum = newAlbum;
-        _albumChangedAppEventDispatcher.Publish(new AlbumChangedEvent(newAlbum));
+        messageBus.Publish(new AlbumChangedEvent(newAlbum));
     }
 }

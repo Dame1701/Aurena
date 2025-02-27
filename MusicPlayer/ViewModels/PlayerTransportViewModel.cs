@@ -66,7 +66,8 @@ public class PlayerTransportViewModel : ViewModelBase
 
     private void SkipPrevious()
     {
-        _mediaLibrary.DirectoryPath = "/home/damien/Music";
+        //_mediaLibrary.DirectoryPath = "/home/damien/Music";
+        _mediaLibrary.DirectoryPath = "/Users/damien/Music/Music/Media.localized/Music";
         _mediaLibrary.Scan();
     }
 

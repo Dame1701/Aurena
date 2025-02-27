@@ -8,7 +8,7 @@ public static class ServiceCollectionExtensions
 {
     public static void AddUiServices(this IServiceCollection services)
     {
-        services.AddSingleton(Dispatcher.UIThread);
+        services.AddSingleton<IDispatcher>(Dispatcher.UIThread);
     }
     
     public static void AddViewModels(this IServiceCollection services)

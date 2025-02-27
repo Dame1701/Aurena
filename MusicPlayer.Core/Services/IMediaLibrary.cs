@@ -1,12 +1,6 @@
-using MusicPlayer.Core.AppEventHandlers;
-using MusicPlayer.Core.AppEvents;
-using MusicPlayer.Core.EventArgs;
-
 namespace MusicPlayer.Core.Services;
 
-public interface IMediaLibrary :
-    IRegisterAppEventHandler<AlbumsAddedUpdatedEvent>,
-    IRegisterAppEventHandler<MediaFileScannedEvent>
+public interface IMediaLibrary
 {
     string DirectoryPath { get; set; }
 

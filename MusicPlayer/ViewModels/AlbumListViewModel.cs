@@ -4,9 +4,10 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Windows.Input;
+using Avalonia.Threading;
 using DynamicData;
-using MusicPlayer.Core.AppEventHandlers;
 using MusicPlayer.Core.AppEvents;
+using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Services;
 using ReactiveUI;
 
@@ -15,57 +16,58 @@ namespace MusicPlayer.ViewModels;
 public class AlbumListViewModel : ReactiveObject
 {
     private readonly string[] _articles = ["The ", "A ", "An "];
-    
+
+    private readonly IDispatcher _dispatcher;
     private readonly IAlbumService _albumService;
     private readonly IMediaLibrary _mediaLibrary;
-    
+
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
-    
+
     public AlbumViewModel? SelectedAlbum
     {
-        get => _albumService.SelectedAlbum is null ? null : new AlbumViewModel(_albumService, _albumService.SelectedAlbum);
+        get => _albumService.SelectedAlbum is null
+            ? null
+            : new AlbumViewModel(_albumService, _albumService.SelectedAlbum);
         set => _albumService.ChangeSelectedAlbum(value?.Album);
     }
-    
-    private string _searchText;
+
+    private string _searchText = string.Empty;
+
     public string SearchText
     {
         get => _searchText;
         set => this.RaiseAndSetIfChanged(ref _searchText, value);
     }
-    
+
     public string? SearchInfo { get; private set; }
-    
+
     public ICommand ArrangeByAlbumCommand { get; }
-    
+
     public ICommand ArrangeByArtistCommand { get; }
-    
+
     public ICommand ArrangeByYearCommand { get; }
-    
+
     public ICommand ArrangeByNewestCommand { get; }
-    
+
     public AlbumListViewModel(
+        IDispatcher dispatcher,
+        IMemoryMessageBus messageBus,
         IAlbumService albumService,
         IMediaLibrary mediaLibrary)
     {
+        _dispatcher = dispatcher;
         _albumService = albumService;
         _mediaLibrary = mediaLibrary;
 
-        var albumsAddedUpdatedApplicationEventHandler = new AlbumsAddedUpdatedAppEventHandler();
-        albumsAddedUpdatedApplicationEventHandler.EventRaised += AlbumsAddedUpdated;
-        mediaLibrary.RegisterEventHandler(albumsAddedUpdatedApplicationEventHandler);
-        
-        var mediaFileScannedAppEventHandler = new MediaFileScannedAppEventHandler();
-        mediaFileScannedAppEventHandler.EventRaised += MediaFileScanned;
-        mediaLibrary.RegisterEventHandler(mediaFileScannedAppEventHandler);
-        
+        messageBus.Subscribe<AlbumsAddedUpdatedEvent>(AlbumsAddedUpdated);
+        messageBus.Subscribe<MediaFileScannedEvent>(MediaFileScanned);
         mediaLibrary.GetAlbumsFromDb();
-        
+
         ArrangeByAlbumCommand = ReactiveCommand.Create(ArrangeByAlbum);
         ArrangeByArtistCommand = ReactiveCommand.Create(ArrangeByArtist);
         ArrangeByYearCommand = ReactiveCommand.Create(ArrangeByYear);
         ArrangeByNewestCommand = ReactiveCommand.Create(ArrangeByNewest);
-        
+
         this.WhenAnyValue(x => x.SearchText)
             .Throttle(TimeSpan.FromMilliseconds(300))
             .DistinctUntilChanged()
@@ -73,58 +75,64 @@ public class AlbumListViewModel : ReactiveObject
             .Subscribe(PerformSearch);
     }
 
-    private void AlbumsAddedUpdated(object? sender, AlbumsAddedUpdatedEvent e)
+    private void AlbumsAddedUpdated(AlbumsAddedUpdatedEvent e)
     {
         if (e.Added)
         {
-            Albums.AddRange(e.Albums.Select(a => new AlbumViewModel(_albumService, a)));
-        
-            // TODO remember which sort and apply that
-            ArrangeByArtist();
+            _dispatcher.Post(() =>
+            {
+                Albums.AddRange(e.Albums.Select(a => new AlbumViewModel(_albumService, a)));
+
+                // TODO remember which sort and apply that
+                ArrangeByArtist();
+            });
         }
     }
 
-    private void MediaFileScanned(object? sender, MediaFileScannedEvent e)
+    private void MediaFileScanned(MediaFileScannedEvent e)
     {
         SearchInfo = e.FilePath;
         this.RaisePropertyChanged(nameof(SearchInfo));
     }
-    
+
     private void ArrangeByAlbum()
     {
         var sortedAlbums = Albums
-            .OrderBy(a => {
+            .OrderBy(a =>
+            {
                 var name = a.Album.Name;
-                var article = _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
+                var article =
+                    _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
                 return article != null ? name[article.Length..] : name;
             })
             .ThenBy(a => a.Album.Year)
             .ThenBy(a => a.Album.Disc)
             .ToList();
-        
+
         UpdateAlbumList(sortedAlbums);
     }
 
     private void ArrangeByArtist()
     {
         var sortedAlbums = Albums
-            .OrderBy(a => {
+            .OrderBy(a =>
+            {
                 var name = a.Album.Artist;
-                var article = _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
+                var article =
+                    _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
                 return article != null ? name[article.Length..] : name;
             })
             .ThenBy(a => a.Album.Year)
             .ThenBy(a => a.Album.Disc)
             .ToList();
-        
+
         UpdateAlbumList(sortedAlbums);
     }
 
     private void ArrangeByNewest()
     {
-       
     }
-    
+
     private void ArrangeByYear()
     {
         var sortedAlbums = Albums.OrderBy(a => a.Album.Year).ToList();
@@ -137,7 +145,7 @@ public class AlbumListViewModel : ReactiveObject
         Albums.AddRange(albums);
         this.RaisePropertyChanged(nameof(Albums));
     }
-    
+
     private void PerformSearch(string query)
     {
         Albums.Clear();
