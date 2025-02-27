@@ -19,12 +19,14 @@ public class MemoryMessageBus : IMemoryMessageBus
     
     public void Publish<T>(T domainEvent) where T : class
     {
-        if (_handlers.TryGetValue(typeof(T), out var eventHandlers))
+        if (!_handlers.TryGetValue(typeof(T), out var eventHandlers))
         {
-            foreach (var handler in eventHandlers)
-            {
-                handler.Invoke(domainEvent);
-            }
+            return;
+        }
+
+        foreach (var handler in eventHandlers)
+        {
+            handler.Invoke(domainEvent);
         }
     }
 }
