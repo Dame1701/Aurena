@@ -1,3 +1,4 @@
+using System.Text.Json;
 using MusicPlayer.Core;
 using MusicPlayer.Core.AppEvents;
 using MusicPlayer.Core.MessageBus;
@@ -9,7 +10,11 @@ using MusicPlayer.Infrastructure.Extensions;
 namespace MusicPlayer.Infrastructure.Services;
 
 public class MediaLibrary(
-    IMemoryMessageBus messageBus, IAlbumRepository albumRepository, ISearchService searchService) : IMediaLibrary
+    HttpClient httpClient,
+    JsonSerializerOptions jsonSerializerOptions,
+    IMemoryMessageBus messageBus, 
+    IAlbumRepository albumRepository, 
+    ISearchService searchService) : IMediaLibrary
 {
     private const int BatchRetrieveCount = 10;
 
@@ -162,6 +167,8 @@ public class MediaLibrary(
 
     private async Task RetrieveArtwork()
     {
+        httpClient.DefaultRequestHeaders.Add("User-Agent", "MusicFlipper/1.0");
+        
         // This will retrieve any artwork we don't have from ITunes eventually
         await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable())
         {
@@ -290,21 +297,26 @@ public class MediaLibrary(
     
     private async Task<bool> GetArtworkFromITunes(string album, string artist, string outputFilename)
     {
-        using var client = new HttpClient();
-        var response = await client.GetStringAsync(ArtworkUrls.GetItunesUrl(album, artist));
-
-        if (response.Contains("artworkUrl100"))
+        var response = await httpClient.GetAsync(ArtworkUrls.GetItunesUrl(album, 10));
+        if (!response.IsSuccessStatusCode)
         {
-            var artworkUrl = response.Split(["\"artworkUrl100\":\""], StringSplitOptions.None)[1]
-                .Split('\"')[0]
-                .Replace("100x100", "200x200"); // Get higher resolution
+            Console.WriteLine("Error fetching data.");
+            return false;
+        }
+        
+        var jsonResponse = await response.Content.ReadAsStringAsync();
+        var searchResponse = JsonSerializer.Deserialize<AppleITunesSearchResponseDto>(jsonResponse, jsonSerializerOptions);
 
-            var imageData = await client.GetByteArrayAsync(artworkUrl);
-            await File.WriteAllBytesAsync(outputFilename, imageData);
-
-            return true;
+        var foundArtwork = searchResponse?.Results.FirstOrDefault(a => a.ArtistName == artist);
+        if (foundArtwork is null)
+        {
+            return false;
         }
 
-        return false;
+        var imageData = await httpClient.GetByteArrayAsync(foundArtwork.ArtworkUrl600);
+        await File.WriteAllBytesAsync(outputFilename, imageData);
+            
+        Thread.Sleep(5000);
+        return true;
     }
 }

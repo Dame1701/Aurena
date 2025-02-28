@@ -1,3 +1,4 @@
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using MusicPlayer.Core;
@@ -15,6 +16,11 @@ public static class ServiceCollectionExtensions
     {
         services
             .AddDbContext<MusicCollectionContext>()
+            .AddSingleton(new JsonSerializerOptions
+            {
+                PropertyNameCaseInsensitive = true,
+            })
+            .AddHttpClient()
             .AddScoped<DbContext>(sp => sp.GetRequiredService<MusicCollectionContext>());
     }
 

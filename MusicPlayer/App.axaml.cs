@@ -28,6 +28,7 @@ public partial class App : Application
         collection.AddViewModels();
         
         var services = collection.BuildServiceProvider();
+        
         var vm = services.GetRequiredService<MainWindowViewModel>();
         
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)

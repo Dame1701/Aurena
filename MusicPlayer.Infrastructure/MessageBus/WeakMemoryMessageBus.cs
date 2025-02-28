@@ -1,55 +1,54 @@
 using System.Reflection;
 using MusicPlayer.Core.MessageBus;
 
-namespace MusicPlayer.Infrastructure.MessageBus
+namespace MusicPlayer.Infrastructure.MessageBus;
+
+public class WeakMemoryMessageBus : IMemoryMessageBus
 {
-    public class WeakMemoryMessageBus : IMemoryMessageBus
+    private readonly Dictionary<Type, List<WeakAction>> _handlers = new();
+
+    private class WeakAction(Delegate action)
     {
-        private class WeakAction(Delegate action)
+        private readonly WeakReference _target = new(action.Target);
+        private readonly MethodInfo _method = action.Method;
+
+        public void Invoke(object parameter)
         {
-            private readonly WeakReference _target = new(action.Target);
-            private readonly MethodInfo _method = action.Method;
-
-            public void Invoke(object parameter)
-            {
-                var target = _target.Target;
-                if (target == null && !_method.IsStatic)
-                {
-                    return;
-                }
-
-                _method.Invoke(target, [parameter]);
-            }
-
-            public bool IsAlive => _target.IsAlive || _method.IsStatic;
-        }
-
-        private readonly Dictionary<Type, List<WeakAction>> _handlers = new();
-
-        public void Subscribe<T>(Action<T> handler)
-        {
-            var eventType = typeof(T);
-            if (!_handlers.TryGetValue(eventType, out var eventHandlers))
-            {
-                eventHandlers = new List<WeakAction>();
-                _handlers[eventType] = eventHandlers;
-            }
-
-            eventHandlers.Add(new WeakAction(handler));
-        }
-        
-        public void Publish<T>(T domainEvent) where T : class
-        {
-            if (!_handlers.TryGetValue(typeof(T), out var eventHandlers))
+            var target = _target.Target;
+            if (target == null && !_method.IsStatic)
             {
                 return;
             }
 
-            eventHandlers.RemoveAll(handler => !handler.IsAlive);
-            foreach (var weakAction in eventHandlers)
-            {
-                weakAction.Invoke(domainEvent);
-            }
+            _method.Invoke(target, [parameter]);
+        }
+
+        public bool IsAlive => _target.IsAlive || _method.IsStatic;
+    }
+
+    public void Subscribe<T>(Action<T> handler)
+    {
+        var eventType = typeof(T);
+        if (!_handlers.TryGetValue(eventType, out var eventHandlers))
+        {
+            eventHandlers = new List<WeakAction>();
+            _handlers[eventType] = eventHandlers;
+        }
+
+        eventHandlers.Add(new WeakAction(handler));
+    }
+
+    public void Publish<T>(T domainEvent) where T : class
+    {
+        if (!_handlers.TryGetValue(typeof(T), out var eventHandlers))
+        {
+            return;
+        }
+
+        eventHandlers.RemoveAll(handler => !handler.IsAlive);
+        foreach (var weakAction in eventHandlers)
+        {
+            weakAction.Invoke(domainEvent);
         }
     }
 }
