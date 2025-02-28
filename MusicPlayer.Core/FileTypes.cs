@@ -1,6 +1,6 @@
-namespace MusicPlayer.Infrastructure.Services;
+namespace MusicPlayer.Core;
 
-internal static class FileTypes
+public static class FileTypes
 {
     private const string ArtworkFilename = "folder.jpg";
     

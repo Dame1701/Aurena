@@ -13,6 +13,8 @@ public class AlbumViewModel : ViewModelBase
 
     public ICommand AlbumSelectedCommand { get; }
     
+    public ICommand GetArtworkCommand { get; }
+    
     public AlbumViewModel(
         IAlbumService albumService,
         Album album)
@@ -20,10 +22,16 @@ public class AlbumViewModel : ViewModelBase
         _albumService = albumService;
         Album = album;
         AlbumSelectedCommand = ReactiveCommand.Create(AlbumSelected);
+        GetArtworkCommand = ReactiveCommand.Create(GetArtwork);
     }
     
     private void AlbumSelected()
     {
         _albumService.ChangeSelectedAlbum(Album);
+    }
+
+    private void GetArtwork()
+    {
+        _albumService.GetArtwork(Album);
     }
 }

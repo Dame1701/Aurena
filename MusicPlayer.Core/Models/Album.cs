@@ -29,4 +29,9 @@ public class Album
     public string DirectoryPath { get; set; }
     
     public string? ArtworkPath { get; set; }
+
+    public string GenerateArtworkPath()
+    {
+        return FileTypes.CreateArtworkFilename(DirectoryPath);
+    }
 }

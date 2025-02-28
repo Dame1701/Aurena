@@ -24,6 +24,18 @@
                 <RowDefinition Height="*"></RowDefinition>
                 <RowDefinition Height="Auto"></RowDefinition>
             </Grid.RowDefinitions>
+            <Button Grid.Row="0" 
+                    ZIndex="1"
+                    HorizontalAlignment="Left"
+                    VerticalAlignment="Top"
+                    Click="Button_OnClick">
+                <Button.ContextMenu>
+                    <ContextMenu x:Name="AlbumContextMenu">
+                        <MenuItem Header="Get album artwork" Command="{Binding GetArtworkCommand}" />
+                    </ContextMenu>
+                </Button.ContextMenu>
+                <TextBlock>...</TextBlock>
+            </Button>
             <Border Grid.Row="0"
                     Background="#222222"
                     CornerRadius="5"

@@ -1,5 +1,6 @@
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 
 namespace MusicPlayer.Views;
 
@@ -67,5 +68,15 @@ public partial class Album : Button
                 };
             }
         };
+    }
+
+    private void Button_OnClick(object? sender, RoutedEventArgs e)
+    {
+        AlbumContextMenu?.Open(sender as Control);
+    }
+    
+    private void MenuItem_GetAlbumArtworkClick(object? sender, RoutedEventArgs e)
+    {
+        
     }
 }

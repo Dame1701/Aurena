@@ -1,4 +1,3 @@
-using System.Text.Json;
 using MusicPlayer.Core;
 using MusicPlayer.Core.AppEvents;
 using MusicPlayer.Core.MessageBus;
@@ -9,17 +8,14 @@ using MusicPlayer.Infrastructure.Extensions;
 
 namespace MusicPlayer.Infrastructure.Services;
 
-public class MediaLibrary(
-    HttpClient httpClient,
-    JsonSerializerOptions jsonSerializerOptions,
+internal class MediaLibrary(
     IMemoryMessageBus messageBus, 
     IAlbumRepository albumRepository, 
+    IArtworkService artworkService,
     ISearchService searchService) : IMediaLibrary
 {
     private const int BatchRetrieveCount = 10;
-
     private bool _stopRequested;
-    private readonly Dictionary<string, string> _artworkPaths = [];
     
     public List<Album> Albums { get; } = [];
 
@@ -106,7 +102,7 @@ public class MediaLibrary(
             messageBus.Publish(new MediaFileScannedEvent(null));
 
             State = ScannerState.RetrievingArtwork;
-            await RetrieveArtwork();
+            await artworkService.RetrieveAllArtwork();
 
             State = ScannerState.Idle;
         });
@@ -164,36 +160,7 @@ public class MediaLibrary(
             }
         }
     }
-
-    private async Task RetrieveArtwork()
-    {
-        httpClient.DefaultRequestHeaders.Add("User-Agent", "MusicFlipper/1.0");
-        
-        // This will retrieve any artwork we don't have from ITunes eventually
-        await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable())
-        {
-            if (_artworkPaths.TryGetValue(album.DirectoryPath, out var path))
-            {
-                album.ArtworkPath = path;
-                await albumRepository.AddOrUpdateAlbumAsync(album);
-            }
-            else
-            {
-                // This is a hack - make a proper event or have a general info event
-                messageBus.Publish(new MediaFileScannedEvent($"Getting artwork for: {album.Artist}, {album.Name}"));
-                
-                var artworkPath = FileTypes.CreateArtworkFilename(album.DirectoryPath);
-                if (await GetArtworkFromITunes(album.Name.Trim(), album.Artist.Trim(), artworkPath))
-                {
-                    album.ArtworkPath = path;
-                    await albumRepository.AddOrUpdateAlbumAsync(album);
-                }
-            }
-        }
-
-        messageBus.Publish(new MediaFileScannedEvent(null));
-    }
-
+    
     private async Task ProcessFile(string filePath)
     {
         if (!FileTypes.IsSupportedFile(filePath))
@@ -207,7 +174,7 @@ public class MediaLibrary(
         {
             if (fileInfo.Directory is not null)
             {
-                _artworkPaths.Add(fileInfo.Directory.FullName, fileInfo.FullName);
+                artworkService.AddArtworkPath(fileInfo.Directory.FullName, fileInfo.FullName);
             }
 
             return;
@@ -293,30 +260,5 @@ public class MediaLibrary(
         }
         
         messageBus.Publish(new AlbumsAddedUpdatedEvent(albums, true));
-    }
-    
-    private async Task<bool> GetArtworkFromITunes(string album, string artist, string outputFilename)
-    {
-        var response = await httpClient.GetAsync(ArtworkUrls.GetItunesUrl(album, 10));
-        if (!response.IsSuccessStatusCode)
-        {
-            Console.WriteLine("Error fetching data.");
-            return false;
-        }
-        
-        var jsonResponse = await response.Content.ReadAsStringAsync();
-        var searchResponse = JsonSerializer.Deserialize<AppleITunesSearchResponseDto>(jsonResponse, jsonSerializerOptions);
-
-        var foundArtwork = searchResponse?.Results.FirstOrDefault(a => a.ArtistName == artist);
-        if (foundArtwork is null)
-        {
-            return false;
-        }
-
-        var imageData = await httpClient.GetByteArrayAsync(foundArtwork.ArtworkUrl600);
-        await File.WriteAllBytesAsync(outputFilename, imageData);
-            
-        Thread.Sleep(5000);
-        return true;
     }
 }
