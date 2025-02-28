@@ -74,9 +74,4 @@ public partial class Album : Button
     {
         AlbumContextMenu?.Open(sender as Control);
     }
-    
-    private void MenuItem_GetAlbumArtworkClick(object? sender, RoutedEventArgs e)
-    {
-        
-    }
 }

@@ -24,13 +24,16 @@ public class AlbumViewModel : ReactiveObject
         Album album)
     {
         _messageBus = messageBus;
-        _messageBus.Subscribe<AlbumArtworkUpdatedEvent>(AlbumArtworkUpdated);
-        
         _albumService = albumService;
         
         Album = album;
         AlbumSelectedCommand = ReactiveCommand.Create(AlbumSelected);
         GetArtworkCommand = ReactiveCommand.Create(GetArtwork);
+    }
+
+    public void ArtworkUpdated()
+    {
+        this.RaisePropertyChanged(nameof(Album.ArtworkPath));
     }
     
     private void AlbumSelected()
@@ -41,13 +44,5 @@ public class AlbumViewModel : ReactiveObject
     private void GetArtwork()
     {
         _messageBus.Publish(new AlbumArtworkRequestEvent(Album));
-    }
-
-    private void AlbumArtworkUpdated(AlbumArtworkUpdatedEvent e)
-    {
-        if (e.Album.Id == Album.Id)
-        {
-            this.RaisePropertyChanged(nameof(Core.Models.Album.ArtworkPath));
-        }
     }
 }

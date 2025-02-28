@@ -58,6 +58,8 @@ internal class ArtworkService : IArtworkService
                 {
                     album.ArtworkPath = path;
                     await _albumRepository.AddOrUpdateAlbumAsync(album);
+                    
+                    _messageBus.Publish(new AlbumArtworkUpdatedEvent(album));
                 }
             }
         }

@@ -17,6 +17,7 @@ public class AlbumListViewModel : ReactiveObject
 {
     private readonly string[] _articles = ["The ", "A ", "An "];
 
+    private int _scrollOffset = 0;
     private string _searchText = string.Empty;
     private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
@@ -41,7 +42,11 @@ public class AlbumListViewModel : ReactiveObject
 
     public ICommand ArrangeByNewestCommand { get; }
 
-    public int ScrollOffset { get; set; }
+    public int ScrollOffset
+    {
+        get => _scrollOffset;
+        set => this.RaiseAndSetIfChanged(ref _scrollOffset, value);
+    }
     
     public AlbumListViewModel(
         IDispatcher dispatcher,
@@ -56,6 +61,8 @@ public class AlbumListViewModel : ReactiveObject
 
         messageBus.Subscribe<AlbumsAddedUpdatedEvent>(AlbumsAddedUpdated);
         messageBus.Subscribe<MediaFileScannedEvent>(MediaFileScanned);
+        messageBus.Subscribe<AlbumArtworkUpdatedEvent>(AlbumArtworkUpdated);
+        
         mediaLibrary.GetAlbumsFromDb();
 
         ArrangeByAlbumCommand = ReactiveCommand.Create(ArrangeByAlbum);
@@ -141,6 +148,12 @@ public class AlbumListViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(Albums));
     }
 
+    private void AlbumArtworkUpdated(AlbumArtworkUpdatedEvent e)
+    {
+        var albumToUpdate = Albums.FirstOrDefault(a => a.Album.Id == e.Album.Id);
+        albumToUpdate?.ArtworkUpdated();
+    }
+    
     private void PerformSearch(string query)
     {
         Albums.Clear();
