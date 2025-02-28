@@ -42,15 +42,10 @@ public class AlbumTrackListSwitcherViewModel : ReactiveObject
     
     private void AlbumChanged(AlbumChangedEvent args)
     {
-        if (args.NewAlbum is not null)
-        {
-            CurrentView = AlbumListViewType.TrackListView;
-        }
-        else
-        {
-            CurrentView = AlbumListViewType.AlbumListView;
-        }
-        
+        CurrentView = args.NewAlbum is not null 
+            ? AlbumListViewType.TrackListView 
+            : AlbumListViewType.AlbumListView;
+
         this.RaisePropertyChanged(nameof(CurrentView));
     }
 }

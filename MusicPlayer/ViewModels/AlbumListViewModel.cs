@@ -17,6 +17,7 @@ public class AlbumListViewModel : ReactiveObject
 {
     private readonly string[] _articles = ["The ", "A ", "An "];
 
+    private string _searchText = string.Empty;
     private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IAlbumService _albumService;
@@ -24,8 +25,6 @@ public class AlbumListViewModel : ReactiveObject
 
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
     
-    private string _searchText = string.Empty;
-
     public string SearchText
     {
         get => _searchText;

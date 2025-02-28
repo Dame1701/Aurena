@@ -45,6 +45,9 @@ public class AlbumViewModel : ReactiveObject
 
     private void AlbumArtworkUpdated(AlbumArtworkUpdatedEvent e)
     {
-        this.RaisePropertyChanged(nameof(Core.Models.Album.ArtworkPath));
+        if (e.Album.Id == Album.Id)
+        {
+            this.RaisePropertyChanged(nameof(Core.Models.Album.ArtworkPath));
+        }
     }
 }

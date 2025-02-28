@@ -24,8 +24,8 @@ public class PlayerTransportViewModel : ReactiveObject
         _mediaLibrary = mediaLibrary;
         _playerEngine = playerEngine;
         
-        _playerEngine.StateChanged += (_, _) => { this.RaisePropertyChanged(nameof(State));; };
-        _playerEngine.PositionChanged += (_, _) => { this.RaisePropertyChanged(nameof(Position));; };
+        _playerEngine.StateChanged += (_, _) => { this.RaisePropertyChanged(nameof(State)); };
+        _playerEngine.PositionChanged += (_, _) => { this.RaisePropertyChanged(nameof(Position)); };
 
         PlayPauseCommand = ReactiveCommand.Create(Play);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
