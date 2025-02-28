@@ -18,7 +18,7 @@
             <TextBlock Grid.Column="0" Grid.ColumnSpan="2" VerticalAlignment="Center" HorizontalAlignment="Center">Albums</TextBlock>
             <TextBox Grid.Column="1" VerticalAlignment="Center" HorizontalAlignment="Right" Width="300" Text="{Binding SearchText}"></TextBox>
         </Grid>
-        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+        <ScrollViewer Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto" Offset="{Binding ScrollOffset, Mode=TwoWay}">
             <ItemsRepeater Margin="5" ItemsSource="{Binding Albums}" HorizontalAlignment="Stretch">
                 <ItemsRepeater.Layout>
                     <WrapLayout

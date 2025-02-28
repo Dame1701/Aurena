@@ -41,6 +41,8 @@ public class AlbumListViewModel : ReactiveObject
 
     public ICommand ArrangeByNewestCommand { get; }
 
+    public int ScrollOffset { get; set; }
+    
     public AlbumListViewModel(
         IDispatcher dispatcher,
         IMemoryMessageBus messageBus,
