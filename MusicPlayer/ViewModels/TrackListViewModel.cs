@@ -10,8 +10,9 @@ using ReactiveUI;
 
 namespace MusicPlayer.ViewModels;
 
-public class TrackListViewModel : ViewModelBase
+public class TrackListViewModel : ReactiveObject
 {
+    private readonly IMemoryMessageBus _messageBus;
     private readonly IAlbumService _albumService;
 
     private readonly PlayerTransportViewModel _playerTransportViewModel;
@@ -27,14 +28,15 @@ public class TrackListViewModel : ViewModelBase
     public AlbumViewModel? SelectedAlbum =>
         _albumService.SelectedAlbum is null
             ? null
-            : new AlbumViewModel(_albumService, _albumService.SelectedAlbum);
+            : new AlbumViewModel(_messageBus, _albumService, _albumService.SelectedAlbum);
 
     public TrackListViewModel(
         IMemoryMessageBus messageBus,
         IAlbumService albumService,
         PlayerTransportViewModel playerTransportViewModel)
     {
-        messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
+        _messageBus = messageBus;
+        _messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
         
        _albumService = albumService;
        _playerTransportViewModel = playerTransportViewModel;

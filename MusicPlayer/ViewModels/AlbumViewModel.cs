@@ -1,12 +1,15 @@
 using System.Windows.Input;
+using MusicPlayer.Core.AppEvents;
+using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Models;
 using MusicPlayer.Core.Services;
 using ReactiveUI;
 
 namespace MusicPlayer.ViewModels;
 
-public class AlbumViewModel : ViewModelBase
+public class AlbumViewModel : ReactiveObject
 {
+    private readonly IMemoryMessageBus _messageBus;
     private readonly IAlbumService _albumService;
     
     public Album Album { get; }
@@ -16,10 +19,15 @@ public class AlbumViewModel : ViewModelBase
     public ICommand GetArtworkCommand { get; }
     
     public AlbumViewModel(
+        IMemoryMessageBus messageBus,
         IAlbumService albumService,
         Album album)
     {
+        _messageBus = messageBus;
+        _messageBus.Subscribe<AlbumArtworkUpdatedEvent>(AlbumArtworkUpdated);
+        
         _albumService = albumService;
+        
         Album = album;
         AlbumSelectedCommand = ReactiveCommand.Create(AlbumSelected);
         GetArtworkCommand = ReactiveCommand.Create(GetArtwork);
@@ -32,6 +40,11 @@ public class AlbumViewModel : ViewModelBase
 
     private void GetArtwork()
     {
-        _albumService.GetArtwork(Album);
+        _messageBus.Publish(new AlbumArtworkRequestEvent(Album));
+    }
+
+    private void AlbumArtworkUpdated(AlbumArtworkUpdatedEvent e)
+    {
+        this.RaisePropertyChanged(nameof(Core.Models.Album.ArtworkPath));
     }
 }

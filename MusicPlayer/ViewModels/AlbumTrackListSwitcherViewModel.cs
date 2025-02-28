@@ -2,11 +2,13 @@ using MusicPlayer.Core.AppEvents;
 using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Services;
 using MusicPlayer.Views;
+using ReactiveUI;
 
 namespace MusicPlayer.ViewModels;
 
-public class AlbumTrackListSwitcherViewModel : ViewModelBase
+public class AlbumTrackListSwitcherViewModel : ReactiveObject
 {
+    private readonly IMemoryMessageBus _messageBus;
     private readonly IAlbumService _albumService;
 
     public AlbumTrackListSwitcherViewModel(
@@ -15,9 +17,10 @@ public class AlbumTrackListSwitcherViewModel : ViewModelBase
         AlbumListViewModel albumListViewModel,
         TrackListViewModel trackListViewModel)
     {
+        _messageBus = messageBus;
+        _messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
+        
         _albumService = albumService;
-
-        messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
         
         AlbumListViewModel = albumListViewModel;
         TrackListViewModel = trackListViewModel;
@@ -31,7 +34,7 @@ public class AlbumTrackListSwitcherViewModel : ViewModelBase
     {
         get => _albumService.SelectedAlbum is null
             ? null
-            : new AlbumViewModel(_albumService, _albumService.SelectedAlbum);
+            : new AlbumViewModel(_messageBus, _albumService, _albumService.SelectedAlbum);
         set => _albumService.ChangeSelectedAlbum(value?.Album);
     }
     
@@ -41,7 +44,6 @@ public class AlbumTrackListSwitcherViewModel : ViewModelBase
     {
         if (args.NewAlbum is not null)
         {
-            //TrackListViewModel.SelectedAlbum = _selectedAlbum;
             CurrentView = AlbumListViewType.TrackListView;
         }
         else
@@ -49,6 +51,6 @@ public class AlbumTrackListSwitcherViewModel : ViewModelBase
             CurrentView = AlbumListViewType.AlbumListView;
         }
         
-        OnPropertyChanged(nameof(CurrentView));
+        this.RaisePropertyChanged(nameof(CurrentView));
     }
 }

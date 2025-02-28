@@ -18,19 +18,12 @@ public class AlbumListViewModel : ReactiveObject
     private readonly string[] _articles = ["The ", "A ", "An "];
 
     private readonly IDispatcher _dispatcher;
+    private readonly IMemoryMessageBus _messageBus;
     private readonly IAlbumService _albumService;
     private readonly IMediaLibrary _mediaLibrary;
 
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
-
-    public AlbumViewModel? SelectedAlbum
-    {
-        get => _albumService.SelectedAlbum is null
-            ? null
-            : new AlbumViewModel(_albumService, _albumService.SelectedAlbum);
-        set => _albumService.ChangeSelectedAlbum(value?.Album);
-    }
-
+    
     private string _searchText = string.Empty;
 
     public string SearchText
@@ -56,6 +49,7 @@ public class AlbumListViewModel : ReactiveObject
         IMediaLibrary mediaLibrary)
     {
         _dispatcher = dispatcher;
+        _messageBus = messageBus;
         _albumService = albumService;
         _mediaLibrary = mediaLibrary;
 
@@ -81,7 +75,7 @@ public class AlbumListViewModel : ReactiveObject
         {
             _dispatcher.Post(() =>
             {
-                Albums.AddRange(e.Albums.Select(a => new AlbumViewModel(_albumService, a)));
+                Albums.AddRange(e.Albums.Select(a => new AlbumViewModel(_messageBus, _albumService, a)));
 
                 // TODO remember which sort and apply that
                 ArrangeByArtist();

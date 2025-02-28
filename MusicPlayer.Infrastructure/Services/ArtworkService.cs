@@ -83,9 +83,10 @@ internal class ArtworkService : IArtworkService
 
             if (result)
             {
-                // TODO send back a message to the UI
                 e.Album.ArtworkPath = path;
                 await _albumRepository.AddOrUpdateAlbumAsync(e.Album);
+                
+                _messageBus.Publish(new AlbumArtworkUpdatedEvent(e.Album));
             }
         });
     }

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Windows.Input;
 using MusicPlayer.Core;
 using MusicPlayer.Core.Models;
@@ -7,7 +6,7 @@ using ReactiveUI;
 
 namespace MusicPlayer.ViewModels;
 
-public class PlayerTransportViewModel : ViewModelBase
+public class PlayerTransportViewModel : ReactiveObject
 {
     private readonly IMediaLibrary _mediaLibrary;
     private readonly IMediaPlayerEngine _playerEngine;
@@ -25,16 +24,12 @@ public class PlayerTransportViewModel : ViewModelBase
         _mediaLibrary = mediaLibrary;
         _playerEngine = playerEngine;
         
-        _playerEngine.StateChanged += (_, _) => { OnPropertyChanged(nameof(State)); };
-        _playerEngine.PositionChanged += (_, _) => { OnPropertyChanged(nameof(Position)); };
+        _playerEngine.StateChanged += (_, _) => { this.RaisePropertyChanged(nameof(State));; };
+        _playerEngine.PositionChanged += (_, _) => { this.RaisePropertyChanged(nameof(Position));; };
 
         PlayPauseCommand = ReactiveCommand.Create(Play);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
         SkipNextCommand = ReactiveCommand.Create(SkipNext);
-    }
-
-    public PlayerTransportViewModel()
-    {
     }
 
     public PlayerState State => _playerEngine.State;

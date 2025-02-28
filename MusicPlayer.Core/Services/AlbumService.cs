@@ -9,8 +9,6 @@ public interface IAlbumService
     public Album? SelectedAlbum { get; }
     
     public void ChangeSelectedAlbum(Album? newAlbum);
-    
-    public void GetArtwork(Album album);
 }
 
 internal class AlbumService(
@@ -22,10 +20,5 @@ internal class AlbumService(
     {
         SelectedAlbum = newAlbum;
         messageBus.Publish(new AlbumChangedEvent(newAlbum));
-    }
-
-    public void GetArtwork(Album album)
-    {
-        messageBus.Publish(new AlbumArtworkRequestEvent(album));
     }
 }
