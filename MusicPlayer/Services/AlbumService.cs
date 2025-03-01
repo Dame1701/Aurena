@@ -1,3 +1,6 @@
+using System.Collections.ObjectModel;
+using System.Linq;
+using DynamicData;
 using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
 using MusicPlayer.ViewModels;
@@ -10,6 +13,8 @@ public interface IAlbumService
     
     public void ChangeSelectedAlbum(AlbumViewModel? newAlbum);
     
+    public ObservableCollection<TrackViewModel> Tracks { get; }
+    
     public TrackViewModel? SelectedTrack { get; set; }
 
     public TrackViewModel? GetPreviousTrack();
@@ -20,13 +25,33 @@ public interface IAlbumService
 internal class AlbumService(
     IMemoryMessageBus messageBus) : IAlbumService
 {
+    private TrackViewModel? _selectedTrack;
+    
     public AlbumViewModel? SelectedAlbum { get; private set; }
 
-    public TrackViewModel? SelectedTrack { get; set; }
+    public ObservableCollection<TrackViewModel> Tracks { get; } = [];
+
+    public TrackViewModel? SelectedTrack
+    {
+        get => _selectedTrack;
+        set
+        {
+            _selectedTrack = value;
+            messageBus.Publish(new TrackChangedEvent(_selectedTrack?.Track));
+        }
+    }
     
     public void ChangeSelectedAlbum(AlbumViewModel? newAlbum)
     {
         SelectedAlbum = newAlbum;
+        
+        Tracks.Clear();
+        if (newAlbum is not null)
+        {
+            Tracks.AddRange(newAlbum.Album.Tracks
+                .OrderBy(t => t.Index)
+                .Select(t => new TrackViewModel(t)));
+        }
         
         messageBus.Publish(new AlbumChangedEvent(newAlbum?.Album));
     }
@@ -43,17 +68,17 @@ internal class AlbumService(
             return null;
         }
         
-        var currentIndex = SelectedAlbum.Album.Tracks.IndexOf(SelectedTrack.Track);
+        var currentIndex = Tracks.IndexOf(SelectedTrack);
         if (currentIndex == 0)
         {
-            currentIndex = SelectedAlbum.Album.Tracks.Count - 1;
+            currentIndex = Tracks.Count - 1;
         }
         else
         {
             currentIndex--;
         }
         
-        return new TrackViewModel(SelectedAlbum.Album.Tracks[currentIndex]);
+        return Tracks[currentIndex];
     }
 
     public TrackViewModel? GetNextTrack()
@@ -68,8 +93,8 @@ internal class AlbumService(
             return null;
         }
         
-        var currentIndex = SelectedAlbum.Album.Tracks.IndexOf(SelectedTrack.Track);
-        if (currentIndex == SelectedAlbum.Album.Tracks.Count)
+        var currentIndex = Tracks.IndexOf(SelectedTrack);
+        if (currentIndex == Tracks.Count - 1)
         {
             currentIndex = 0;
         }
@@ -78,6 +103,6 @@ internal class AlbumService(
             currentIndex++;
         }
         
-        return new TrackViewModel(SelectedAlbum.Album.Tracks[currentIndex]);
+        return Tracks[currentIndex];
     }
 }

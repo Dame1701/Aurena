@@ -4,12 +4,14 @@ using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Models;
 using MusicPlayer.Core.Services;
+using MusicPlayer.Services;
 using ReactiveUI;
 
 namespace MusicPlayer.ViewModels;
 
 public class PlayerTransportViewModel : ReactiveObject
 {
+    private readonly IAlbumService _albumService;
     private readonly IMediaPlayerEngine _playerEngine;
 
     public ICommand PlayPauseCommand { get; }
@@ -20,8 +22,10 @@ public class PlayerTransportViewModel : ReactiveObject
 
     public PlayerTransportViewModel(
         IMemoryMessageBus messageBus,
+        IAlbumService albumService,
         IMediaPlayerEngine playerEngine)
     {
+        _albumService = albumService;
         _playerEngine = playerEngine;
         
         messageBus.Subscribe<TrackPositionChangedEvent>(TrackPositionChanged);
@@ -61,13 +65,35 @@ public class PlayerTransportViewModel : ReactiveObject
 
     private void SkipPrevious()
     {
+        Position = 0;
+        this.RaisePropertyChanged(nameof(Position));
+        
+        var track = _albumService.GetPreviousTrack();
+        _albumService.SelectedTrack = track;
+        
+        if (track is not null)
+        {
+            LoadTrack(track.Track);
+            Play();
+        }
+        
         //_mediaLibrary.DirectoryPath = "/home/damien/Music";
         //_mediaLibrary.Scan();
     }
 
     private void SkipNext()
     {
-        //_mediaLibrary.Stop();
+        Position = 0;
+        this.RaisePropertyChanged(nameof(Position));
+        
+        var track = _albumService.GetNextTrack();
+        _albumService.SelectedTrack = track;
+
+        if (track is not null)
+        {
+            LoadTrack(track.Track);
+            Play();
+        }
     }
 
     private void TrackPositionChanged(TrackPositionChangedEvent e)
@@ -82,8 +108,6 @@ public class PlayerTransportViewModel : ReactiveObject
     
     private void TrackFinished(TrackPlaybackFinishedEvent args)
     {
-        Position = 0;
-        this.RaisePropertyChanged(nameof(Position));
-        //TrackMoveNext(true);
+        SkipNext();
     }
 }

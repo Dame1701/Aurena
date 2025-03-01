@@ -1,11 +1,8 @@
-using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
-using DynamicData;
 using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
-using MusicPlayer.Core.Models;
 using MusicPlayer.Services;
 using ReactiveUI;
 
@@ -17,36 +14,30 @@ public class TrackListViewModel : ReactiveObject
 
     private readonly PlayerTransportViewModel _playerTransportViewModel;
     
-    private TrackViewModel? _selectedTrack;
-    
-    public ObservableCollection<TrackViewModel> Tracks { get; } = [];
-    
     public ICommand BackToAlbumsCommand { get; }
     
     public ICommand ItemDoubleClickedCommand { get; }
 
     public TrackViewModel? SelectedTrack
     {
-        get => _selectedTrack;
-        set
-        {
-            _selectedTrack = value;
-            _albumService.SelectedTrack = _selectedTrack;
-        }
+        get;
+        set;
     }
 
     public AlbumViewModel? SelectedAlbum =>
         _albumService.SelectedAlbum;
-    
+
+    public ObservableCollection<TrackViewModel> Tracks => _albumService.Tracks;
+
     public TrackListViewModel(
         IMemoryMessageBus messageBus,
         IAlbumService albumService,
         PlayerTransportViewModel playerTransportViewModel)
     {
+        messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
+        
         _albumService = albumService;
         _playerTransportViewModel = playerTransportViewModel;
-
-        messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
         
         BackToAlbumsCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create(ItemDoubleClicked);
@@ -61,30 +52,15 @@ public class TrackListViewModel : ReactiveObject
     {
         if (SelectedTrack is not null)
         {
+            _albumService.SelectedTrack = SelectedTrack;
             _playerTransportViewModel.LoadTrack(SelectedTrack.Track);
             _playerTransportViewModel.PlayPauseCommand.Execute(null);
         }
     }
-    
-    private void AlbumChanged(AlbumChangedEvent args)
-    {
-        if (args.NewAlbum is not null)
-        {
-           SetupTracks(args.NewAlbum);
-        }
-    }
-    
-    private void SetupTracks(Album? album)
-    {
-        Tracks.Clear();
 
-        if (album is null)
-        {
-            return;
-        }
-
-        Tracks.AddRange(album.Tracks
-            .OrderBy(t => t.Index)
-            .Select(t => new TrackViewModel(t)));
+    private void TrackChanged(TrackChangedEvent e)
+    {
+        SelectedTrack = Tracks.FirstOrDefault(t => t.Track.Id == e.NewTrack?.Id);
+        this.RaisePropertyChanged(nameof(SelectedTrack));
     }
 }
