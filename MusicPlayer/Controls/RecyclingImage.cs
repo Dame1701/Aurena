@@ -2,7 +2,7 @@ using Avalonia.Controls;
 using Avalonia.Media.Imaging;
 using Avalonia;
 
-namespace MusicPlayer.Views;
+namespace MusicPlayer.Controls;
 
 public class RecyclingImage : Image
 {
