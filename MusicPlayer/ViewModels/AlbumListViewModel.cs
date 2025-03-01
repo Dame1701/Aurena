@@ -21,11 +21,10 @@ public class AlbumListViewModel : ReactiveObject
     private int _scrollOffset = 0;
     private string _searchText = string.Empty;
     private readonly IDispatcher _dispatcher;
-    private readonly IMemoryMessageBus _messageBus;
-    private readonly IAlbumService _albumService;
     private readonly IMediaLibrary _mediaLibrary;
     private readonly IServiceProvider _serviceProvider;
-
+    private readonly object _syncLock = new();
+    
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
     
     public string SearchText
@@ -53,16 +52,12 @@ public class AlbumListViewModel : ReactiveObject
     public AlbumListViewModel(
         IDispatcher dispatcher,
         IMemoryMessageBus messageBus,
-        IAlbumService albumService,
         IMediaLibrary mediaLibrary,
         IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
-        //var provider = scopeFactory.CreateScope();
         
         _dispatcher = dispatcher;
-        _messageBus = messageBus;
-        _albumService = albumService;
         _mediaLibrary = mediaLibrary;
 
         messageBus.Subscribe<AlbumsAddedUpdatedEvent>(AlbumsAddedUpdated);
@@ -89,12 +84,15 @@ public class AlbumListViewModel : ReactiveObject
         {
             _dispatcher.Post(() =>
             {
-                Albums.AddRange(e.Albums.Select(a =>
+                lock (_syncLock)
                 {
-                    var viewModel = _serviceProvider.GetRequiredService<AlbumViewModel>();
-                    viewModel.Album = a;
-                    return viewModel;
-                }));
+                    Albums.AddRange(e.Albums.Select(a =>
+                    {
+                        var viewModel = _serviceProvider.GetRequiredService<AlbumViewModel>();
+                        viewModel.Album = a;
+                        return viewModel;
+                    }));
+                }
 
                 // TODO remember which sort and apply that
                 ArrangeByArtist();
@@ -110,36 +108,42 @@ public class AlbumListViewModel : ReactiveObject
 
     private void ArrangeByAlbum()
     {
-        var sortedAlbums = Albums
-            .OrderBy(a =>
-            {
-                var name = a.Album.Name;
-                var article =
-                    _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
-                return article != null ? name[article.Length..] : name;
-            })
-            .ThenBy(a => a.Album.Year)
-            .ThenBy(a => a.Album.Disc)
-            .ToList();
+        lock (_syncLock)
+        {
+            var sortedAlbums = Albums
+                .OrderBy(a =>
+                {
+                    var name = a.Album.Name;
+                    var article =
+                        _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
+                    return article != null ? name[article.Length..] : name;
+                })
+                .ThenBy(a => a.Album.Year)
+                .ThenBy(a => a.Album.Disc)
+                .ToList();
 
-        UpdateAlbumList(sortedAlbums);
+            UpdateAlbumList(sortedAlbums);
+        }
     }
 
     private void ArrangeByArtist()
     {
-        var sortedAlbums = Albums
-            .OrderBy(a =>
-            {
-                var name = a.Album.Artist;
-                var article =
-                    _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
-                return article != null ? name[article.Length..] : name;
-            })
-            .ThenBy(a => a.Album.Year)
-            .ThenBy(a => a.Album.Disc)
-            .ToList();
+        lock (_syncLock)
+        {
+            var sortedAlbums = Albums
+                .OrderBy(a =>
+                {
+                    var name = a.Album.Artist;
+                    var article =
+                        _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
+                    return article != null ? name[article.Length..] : name;
+                })
+                .ThenBy(a => a.Album.Year)
+                .ThenBy(a => a.Album.Disc)
+                .ToList();
 
-        UpdateAlbumList(sortedAlbums);
+            UpdateAlbumList(sortedAlbums);
+        }
     }
 
     private void ArrangeByNewest()
@@ -148,8 +152,11 @@ public class AlbumListViewModel : ReactiveObject
 
     private void ArrangeByYear()
     {
-        var sortedAlbums = Albums.OrderBy(a => a.Album.Year).ToList();
-        UpdateAlbumList(sortedAlbums);
+        lock (_syncLock)
+        {
+            var sortedAlbums = Albums.OrderBy(a => a.Album.Year).ToList();
+            UpdateAlbumList(sortedAlbums);
+        }
     }
 
     private void UpdateAlbumList(List<AlbumViewModel> albums)
@@ -167,7 +174,10 @@ public class AlbumListViewModel : ReactiveObject
     
     private void PerformSearch(string query)
     {
-        Albums.Clear();
-        _mediaLibrary.SearchAlbums(query);
+        lock (_syncLock)
+        {
+            Albums.Clear();
+            _mediaLibrary.SearchAlbums(query);
+        }
     }
 }

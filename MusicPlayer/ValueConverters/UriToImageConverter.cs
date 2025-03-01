@@ -3,6 +3,7 @@ using Avalonia.Data.Converters;
 using Avalonia.Media.Imaging;
 using System.Globalization;
 using System.IO;
+using MusicPlayer.Extensions;
 using MusicPlayer.Infrastructure.Cache;
 
 namespace MusicPlayer.ValueConverters;
@@ -21,7 +22,7 @@ public class UriToImageConverter : IValueConverter
         var bitmap = Cache.Get(path);
         if (bitmap is not null)
         {
-            return bitmap;
+            return bitmap.CopyFast();
         }
         
         try
@@ -29,10 +30,10 @@ public class UriToImageConverter : IValueConverter
             var uri = new Uri(path).LocalPath;
             if (File.Exists(uri))
             {
-                using var stream = File.OpenRead(uri);
+                using var stream = File.OpenRead(uri); 
                 bitmap = new Bitmap(stream);
                 Cache.Add(path, bitmap);
-                return bitmap;
+                return bitmap.CopyFast();
             }
         }
         catch (Exception)

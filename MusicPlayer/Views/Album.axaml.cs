@@ -1,3 +1,4 @@
+using System;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -69,7 +70,7 @@ public partial class Album : Button
             }
         };
     }
-
+    
     private void Button_OnClick(object? sender, RoutedEventArgs e)
     {
         AlbumContextMenu?.Open(sender as Control);
