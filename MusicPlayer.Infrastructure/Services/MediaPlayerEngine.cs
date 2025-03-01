@@ -5,7 +5,7 @@ namespace MusicPlayer.Infrastructure.Services;
 
 internal class MediaPlayerEngine(bool enableDebugLogs = false) : IDisposable, IMediaPlayerEngine
 {
-    //private readonly LibVLC? _libVlc = new(enableDebugLogs: enableDebugLogs);
+    private readonly LibVLC? _libVlc = new(enableDebugLogs: enableDebugLogs);
     private Media? _media;
     private MediaPlayer? _mediaPlayer;
 
@@ -64,12 +64,12 @@ internal class MediaPlayerEngine(bool enableDebugLogs = false) : IDisposable, IM
         _mediaPlayer?.Dispose();
         _media?.Dispose();
         
-        //if (_libVlc is null)
-        //{
-        //    throw new Exception("[BUG] LibVLC is not initialized");
-       // }
+        if (_libVlc is null)
+        {
+            throw new Exception("[BUG] LibVLC is not initialized");
+        }
 
-       // _media = new Media(_libVlc, new Uri(filename));
+        _media = new Media(_libVlc, new Uri(filename));
         _mediaPlayer = new MediaPlayer(_media);
         _mediaPlayer.PositionChanged += RaisePositionChanged;
         _mediaPlayer.Playing += RaiseStateChanged;
@@ -116,6 +116,6 @@ internal class MediaPlayerEngine(bool enableDebugLogs = false) : IDisposable, IM
         }
 
         _media?.Dispose();
-        //_libVlc?.Dispose();
+        _libVlc?.Dispose();
     }
 }

@@ -14,6 +14,8 @@ public class AlbumViewModel : ReactiveObject
     
     public Album Album { get; }
 
+    public string? ArtworkPath => Album.ArtworkPath;
+    
     public ICommand AlbumSelectedCommand { get; }
     
     public ICommand GetArtworkCommand { get; }
@@ -33,7 +35,7 @@ public class AlbumViewModel : ReactiveObject
 
     public void ArtworkUpdated()
     {
-        this.RaisePropertyChanged(nameof(Album.ArtworkPath));
+        this.RaisePropertyChanged(nameof(ArtworkPath));
     }
     
     private void AlbumSelected()
