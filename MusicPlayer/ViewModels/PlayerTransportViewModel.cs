@@ -62,10 +62,8 @@ public class PlayerTransportViewModel : ReactiveObject
 
     private void SkipPrevious()
     {
-        GC.Collect();
-        //_mediaLibrary.DirectoryPath = "/home/damien/Music";
-        //_mediaLibrary.DirectoryPath = "/Users/damien/Music/Music/Media.localized/Music";
-        //_mediaLibrary.Scan();
+        _mediaLibrary.DirectoryPath = "/home/damien/Music";
+        _mediaLibrary.Scan();
     }
 
     private void SkipNext()

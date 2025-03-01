@@ -7,7 +7,7 @@ using System.Windows.Input;
 using Avalonia.Threading;
 using DynamicData;
 using Microsoft.Extensions.DependencyInjection;
-using MusicPlayer.Core.AppEvents;
+using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Services;
 using ReactiveUI;

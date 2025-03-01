@@ -1,4 +1,4 @@
-using MusicPlayer.Core.AppEvents;
+using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Models;
 

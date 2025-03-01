@@ -1,6 +1,6 @@
 using System.Text.Json;
 using MusicPlayer.Core;
-using MusicPlayer.Core.AppEvents;
+using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Models;
 using MusicPlayer.Core.Repositories;

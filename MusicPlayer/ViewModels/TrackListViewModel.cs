@@ -4,7 +4,7 @@ using System.Linq;
 using System.Windows.Input;
 using DynamicData;
 using Microsoft.Extensions.DependencyInjection;
-using MusicPlayer.Core.AppEvents;
+using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Models;
 using MusicPlayer.Core.Services;
