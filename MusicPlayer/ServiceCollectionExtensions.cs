@@ -18,5 +18,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<AlbumTrackListSwitcherViewModel>();
         services.AddSingleton<AlbumListViewModel>();
         services.AddSingleton<TrackListViewModel>();
+        services.AddTransient<AlbumViewModel>();
     }
 }

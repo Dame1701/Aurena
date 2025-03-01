@@ -6,6 +6,7 @@ using System.Reactive.Linq;
 using System.Windows.Input;
 using Avalonia.Threading;
 using DynamicData;
+using Microsoft.Extensions.DependencyInjection;
 using MusicPlayer.Core.AppEvents;
 using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Services;
@@ -23,6 +24,7 @@ public class AlbumListViewModel : ReactiveObject
     private readonly IMemoryMessageBus _messageBus;
     private readonly IAlbumService _albumService;
     private readonly IMediaLibrary _mediaLibrary;
+    private readonly IServiceProvider _serviceProvider;
 
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
     
@@ -52,8 +54,12 @@ public class AlbumListViewModel : ReactiveObject
         IDispatcher dispatcher,
         IMemoryMessageBus messageBus,
         IAlbumService albumService,
-        IMediaLibrary mediaLibrary)
+        IMediaLibrary mediaLibrary,
+        IServiceProvider serviceProvider)
     {
+        _serviceProvider = serviceProvider;
+        //var provider = scopeFactory.CreateScope();
+        
         _dispatcher = dispatcher;
         _messageBus = messageBus;
         _albumService = albumService;
@@ -83,7 +89,12 @@ public class AlbumListViewModel : ReactiveObject
         {
             _dispatcher.Post(() =>
             {
-                Albums.AddRange(e.Albums.Select(a => new AlbumViewModel(_messageBus, _albumService, a)));
+                Albums.AddRange(e.Albums.Select(a =>
+                {
+                    var viewModel = _serviceProvider.GetRequiredService<AlbumViewModel>();
+                    viewModel.Album = a;
+                    return viewModel;
+                }));
 
                 // TODO remember which sort and apply that
                 ArrangeByArtist();

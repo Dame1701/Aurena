@@ -1,7 +1,9 @@
+using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using DynamicData;
+using Microsoft.Extensions.DependencyInjection;
 using MusicPlayer.Core.AppEvents;
 using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Models;
@@ -12,7 +14,8 @@ namespace MusicPlayer.ViewModels;
 
 public class TrackListViewModel : ReactiveObject
 {
-    private readonly IMemoryMessageBus _messageBus;
+    private readonly IServiceProvider _serviceProvider;
+    
     private readonly IAlbumService _albumService;
 
     private readonly PlayerTransportViewModel _playerTransportViewModel;
@@ -28,15 +31,25 @@ public class TrackListViewModel : ReactiveObject
     public AlbumViewModel? SelectedAlbum =>
         _albumService.SelectedAlbum is null
             ? null
-            : new AlbumViewModel(_messageBus, _albumService, _albumService.SelectedAlbum);
+            : CreateAlbumViewModel(_albumService.SelectedAlbum);
 
+    private AlbumViewModel CreateAlbumViewModel(Album album)
+    {
+        var viewModel = _serviceProvider.GetRequiredService<AlbumViewModel>();
+        viewModel.Album = album;  
+        return viewModel;
+    }
+
+    
     public TrackListViewModel(
+        IServiceProvider serviceProvider,
         IMemoryMessageBus messageBus,
         IAlbumService albumService,
         PlayerTransportViewModel playerTransportViewModel)
     {
-        _messageBus = messageBus;
-        _messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
+        messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
+        
+        _serviceProvider = serviceProvider;
         
        _albumService = albumService;
        _playerTransportViewModel = playerTransportViewModel;

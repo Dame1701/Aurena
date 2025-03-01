@@ -33,7 +33,7 @@ internal class ArtworkService : IArtworkService
         
         _albumRepository = albumRepository;
     }
-
+    
     public void AddArtworkPath(string albumDirectory, string albumArtworkPath)
     {
         _artworkPaths.Add(albumDirectory, albumArtworkPath);

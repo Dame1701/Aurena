@@ -3,15 +3,13 @@ using Avalonia.Data.Converters;
 using Avalonia.Media.Imaging;
 using System.Globalization;
 using System.IO;
-using J2N.Collections.Generic;
-using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Infrastructure.Cache;
 
 namespace MusicPlayer.ValueConverters;
 
 public class UriToImageConverter : IValueConverter
 {
-    private static readonly ImageCache Cache = new ImageCache(500);
+    private static readonly ImageCache Cache = new(500);
     
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {

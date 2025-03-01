@@ -12,7 +12,7 @@ public class AlbumViewModel : ReactiveObject
     private readonly IMemoryMessageBus _messageBus;
     private readonly IAlbumService _albumService;
     
-    public Album Album { get; }
+    public required Album Album { get; set; }
 
     public string? ArtworkPath => Album.ArtworkPath;
     
@@ -22,13 +22,11 @@ public class AlbumViewModel : ReactiveObject
     
     public AlbumViewModel(
         IMemoryMessageBus messageBus,
-        IAlbumService albumService,
-        Album album)
+        IAlbumService albumService)
     {
         _messageBus = messageBus;
         _albumService = albumService;
         
-        Album = album;
         AlbumSelectedCommand = ReactiveCommand.Create(AlbumSelected);
         GetArtworkCommand = ReactiveCommand.Create(GetArtwork);
     }
