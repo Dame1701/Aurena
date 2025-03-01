@@ -9,7 +9,7 @@ namespace MusicPlayer.ValueConverters;
 
 public class UriToImageConverter : IValueConverter
 {
-    private static readonly ImageCache Cache = new(500);
+    private static readonly ImageCache Cache = new(100);
     
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {

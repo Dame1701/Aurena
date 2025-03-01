@@ -7,16 +7,22 @@ public class Cache<T>(int capacity)
 {
     private readonly MemoryCache _cache = new(new MemoryCacheOptions
     {
-        SizeLimit = capacity // Limits total number of items
+        SizeLimit = capacity 
     });
 
-    // Limits total number of items
+
     public void Add(string key, T item)
     {
         var cacheOptions = new MemoryCacheEntryOptions()
-            .SetSize(1) // Each entry counts as '1' towards the limit
-            .SetPriority(CacheItemPriority.Low) // Allow eviction if needed
-            .SetSlidingExpiration(TimeSpan.FromMinutes(10)); // Optional expiration policy
+            .SetSize(1)
+            .SetPriority(CacheItemPriority.Low)
+            .RegisterPostEvictionCallback((evictedKey, evictedValue, reason, state) =>
+            {
+                if (evictedValue is IDisposable disposable)
+                {
+                    disposable.Dispose();
+                }
+            });
 
         _cache.Set(key, item, cacheOptions);
     }
