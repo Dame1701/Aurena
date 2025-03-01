@@ -40,24 +40,24 @@ public class TrackListViewModel : ReactiveObject
         return viewModel;
     }
 
-    
     public TrackListViewModel(
         IServiceProvider serviceProvider,
         IMemoryMessageBus messageBus,
         IAlbumService albumService,
         PlayerTransportViewModel playerTransportViewModel)
     {
-        messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
-        
         _serviceProvider = serviceProvider;
-        
-       _albumService = albumService;
-       _playerTransportViewModel = playerTransportViewModel;
-        
+
+        _albumService = albumService;
+        _playerTransportViewModel = playerTransportViewModel;
+
+        messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
+        messageBus.Subscribe<TrackPlaybackFinishedEvent>(TrackFinished);
+
         BackToAlbumsCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create(ItemDoubleClicked);
     }
-    
+
     private void BackToAlbums()
     {
         _albumService.ChangeSelectedAlbum(null);
@@ -92,5 +92,52 @@ public class TrackListViewModel : ReactiveObject
         Tracks.AddRange(album.Tracks
             .OrderBy(t => t.Index)
             .Select(t => new TrackViewModel(t)));
+    }
+    
+    private void TrackFinished(TrackPlaybackFinishedEvent args)
+    {
+       TrackMoveNext();
+    }
+
+    private void TrackMovePrevious()
+    {
+        if (SelectedTrack is null)
+        {
+            return;
+        }
+        
+        var currentIndex = Tracks.IndexOf(SelectedTrack);
+        if (currentIndex == 0)
+        {
+            currentIndex = Tracks.Count - 1;
+        }
+        else
+        {
+            currentIndex--;
+        }
+        
+        SelectedTrack = Tracks[currentIndex];
+        _playerTransportViewModel.LoadTrack(SelectedTrack.Track);
+    }
+
+    private void TrackMoveNext()
+    {
+        if (SelectedTrack is null)
+        {
+            return;
+        }
+        
+        var currentIndex = Tracks.IndexOf(SelectedTrack);
+        if (currentIndex == Tracks.Count)
+        {
+            currentIndex = 0;
+        }
+        else
+        {
+            currentIndex++;
+        }
+        
+        SelectedTrack = Tracks[currentIndex];
+        _playerTransportViewModel.LoadTrack(SelectedTrack.Track);
     }
 }

@@ -1,121 +1,130 @@
 using LibVLCSharp.Shared;
 using MusicPlayer.Core;
+using MusicPlayer.Core.Events;
+using MusicPlayer.Core.MessageBus;
+using MusicPlayer.Core.Models;
+using MusicPlayer.Core.Services;
 
 namespace MusicPlayer.Infrastructure.Services;
 
-internal class MediaPlayerEngine(bool enableDebugLogs = false) : IDisposable, IMediaPlayerEngine
+internal class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
 {
-    private readonly LibVLC? _libVlc = new(enableDebugLogs: enableDebugLogs);
+    private readonly IMemoryMessageBus _messageBus;
+    
+    private readonly LibVLC _libVlc;
+    private readonly MediaPlayer _mediaPlayer;
     private Media? _media;
-    private MediaPlayer? _mediaPlayer;
+    
+    private Track? _currentTrack;
 
-    public event EventHandler? PositionChanged;
-
-    public event EventHandler? StateChanged;
-
-    public string? MediaPath { get; private set; }
+    public MediaPlayerEngine(IMemoryMessageBus messageBus)
+    {
+        _messageBus = messageBus;
+        
+        LibVLCSharp.Shared.Core.Initialize();
+        
+        _libVlc = new LibVLC(enableDebugLogs: false);
+        if (_libVlc is null)
+        {
+            throw new Exception("[BUG] LibVLC is not initialized");
+        }
+        
+        _mediaPlayer = new MediaPlayer(_libVlc);
+        _mediaPlayer.PositionChanged += RaisePositionChanged;
+        _mediaPlayer.Playing += RaiseStateChanged;
+        _mediaPlayer.Stopped += RaiseStateChanged;
+        _mediaPlayer.Paused += RaiseStateChanged;
+        _mediaPlayer.EndReached += EndReached;
+    }
     
     public PlayerState State
     {
         get
         {
-            if (_mediaPlayer is not null)
+            return _mediaPlayer.State switch
             {
-                return _mediaPlayer.State switch
-                {
-                    VLCState.Playing => PlayerState.Playing,
-                    VLCState.Paused => PlayerState.Paused,
-                    VLCState.Stopped => PlayerState.Stopped,
-                    _ => PlayerState.Idle
-                };
-            }
-
-            return PlayerState.Ejected;
+                VLCState.Playing => PlayerState.Playing,
+                VLCState.Paused => PlayerState.Paused,
+                VLCState.Stopped => PlayerState.Stopped,
+                _ => PlayerState.Idle
+            };
         }
     }
-    
+
     public float Position
     {
-        get
-        {
-            if (_mediaPlayer is not null)
-            {
-                return _mediaPlayer.Position * 100;
-            }
-
-            return 0;
-        }
-        set
-        {
-            if (_mediaPlayer is not null)
-            {
-                _mediaPlayer.Position = value / 100;
-            }
-        }
+        get => _mediaPlayer.Position * 100;
+        set => _mediaPlayer.Position = value / 100;
     }
 
-    public void Load(string filename)
+    public void Load(Track track)
     {
-        if (!File.Exists(filename))
+        _currentTrack = track;
+        if (!File.Exists(_currentTrack.FilePath))
         {
             return;
         }
         
-        _mediaPlayer?.Dispose();
         _media?.Dispose();
+        _mediaPlayer.Stop();
         
-        if (_libVlc is null)
-        {
-            throw new Exception("[BUG] LibVLC is not initialized");
-        }
-
-        _media = new Media(_libVlc, new Uri(filename));
-        _mediaPlayer = new MediaPlayer(_media);
-        _mediaPlayer.PositionChanged += RaisePositionChanged;
-        _mediaPlayer.Playing += RaiseStateChanged;
-        _mediaPlayer.Stopped += RaiseStateChanged;
-        _mediaPlayer.Paused += RaiseStateChanged;
-
-        MediaPath = filename;
+        _media = new Media(_libVlc, new Uri(_currentTrack.FilePath));
+        _mediaPlayer.Media = _media;
     }
 
     private void RaisePositionChanged(object? sender, MediaPlayerPositionChangedEventArgs args)
     {
-        PositionChanged?.Invoke(sender, EventArgs.Empty);
+        if (_currentTrack is null)
+        {
+            return;
+        }
+
+        _messageBus.Publish(new TrackPositionChangedEvent(_currentTrack, args.Position * 100));
     }
-    
+
     private void RaiseStateChanged(object? sender, EventArgs value)
     {
-        StateChanged?.Invoke(sender, EventArgs.Empty);
+        _messageBus.Publish(new MediaPlayerStateChangedEvent(State));
     }
-    
+
+    private void EndReached(object? sender, EventArgs e)
+    {
+        if (_currentTrack is null)
+        {
+            return;
+        }
+
+        _messageBus.Publish(new TrackPlaybackFinishedEvent(_currentTrack));
+    }
+
     public void Play()
     {
-        _mediaPlayer?.Play();
+        _mediaPlayer.Play();
     }
 
     public void Pause()
     {
-        _mediaPlayer?.Pause();
+        _mediaPlayer.Pause();
     }
 
     public void Stop()
     {
-        _mediaPlayer?.Stop();
+        if (_mediaPlayer.State != VLCState.Stopped)
+        {
+            _mediaPlayer.Stop();
+        }
     }
 
     public void Dispose()
     {
-        if (_mediaPlayer is not null)
-        {
-            _mediaPlayer.PositionChanged -= RaisePositionChanged;
-            _mediaPlayer.Playing -= RaiseStateChanged;
-            _mediaPlayer.Stopped -= RaiseStateChanged;
-            _mediaPlayer.Paused -= RaiseStateChanged;
-            _mediaPlayer?.Dispose();
-        }
-
+        _mediaPlayer.PositionChanged -= RaisePositionChanged;
+        _mediaPlayer.Playing -= RaiseStateChanged;
+        _mediaPlayer.Stopped -= RaiseStateChanged;
+        _mediaPlayer.Paused -= RaiseStateChanged;
+        _mediaPlayer.EndReached -= EndReached;
+        _mediaPlayer.Dispose();
+        
         _media?.Dispose();
-        _libVlc?.Dispose();
+        _libVlc.Dispose();
     }
 }

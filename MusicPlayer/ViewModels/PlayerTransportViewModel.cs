@@ -1,6 +1,7 @@
-using System;
 using System.Windows.Input;
 using MusicPlayer.Core;
+using MusicPlayer.Core.Events;
+using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Models;
 using MusicPlayer.Core.Services;
 using ReactiveUI;
@@ -19,15 +20,16 @@ public class PlayerTransportViewModel : ReactiveObject
     public ICommand SkipNextCommand { get; }
 
     public PlayerTransportViewModel(
+        IMemoryMessageBus messageBus,
         IMediaLibrary mediaLibrary,
         IMediaPlayerEngine playerEngine)
     {
         _mediaLibrary = mediaLibrary;
         _playerEngine = playerEngine;
         
-        _playerEngine.StateChanged += (_, _) => { this.RaisePropertyChanged(nameof(State)); };
-        _playerEngine.PositionChanged += (_, _) => { this.RaisePropertyChanged(nameof(Position)); };
-
+        messageBus.Subscribe<TrackPositionChangedEvent>(TrackPositionChanged);
+        messageBus.Subscribe<MediaPlayerStateChangedEvent>(MediaPlayerStateChanged);
+        
         PlayPauseCommand = ReactiveCommand.Create(Play);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
         SkipNextCommand = ReactiveCommand.Create(SkipNext);
@@ -37,14 +39,13 @@ public class PlayerTransportViewModel : ReactiveObject
 
     public float Position
     {
-        get => _playerEngine.Position;
+        get => _playerEngine.Position; 
         set => _playerEngine.Position = value;
     }
 
     public void LoadTrack(Track track)
     {
-        _playerEngine.Stop();
-        _playerEngine.Load(track.FilePath);
+        _playerEngine.Load(track);
     }
     
     private void Play()
@@ -62,12 +63,22 @@ public class PlayerTransportViewModel : ReactiveObject
 
     private void SkipPrevious()
     {
-        _mediaLibrary.DirectoryPath = "/home/damien/Music";
-        _mediaLibrary.Scan();
+        //_mediaLibrary.DirectoryPath = "/home/damien/Music";
+        //_mediaLibrary.Scan();
     }
 
     private void SkipNext()
     {
-        _mediaLibrary.Stop();
+        //_mediaLibrary.Stop();
+    }
+
+    private void TrackPositionChanged(TrackPositionChangedEvent e)
+    {
+        this.RaisePropertyChanged(nameof(Position));
+    }
+    
+    private void MediaPlayerStateChanged(MediaPlayerStateChangedEvent e)
+    {
+        this.RaisePropertyChanged(nameof(State));
     }
 }

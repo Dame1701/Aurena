@@ -1,14 +1,12 @@
-namespace MusicPlayer.Core;
+using MusicPlayer.Core.Models;
+
+namespace MusicPlayer.Core.Services;
 
 public interface IMediaPlayerEngine
 {
-    event EventHandler? PositionChanged;
-    event EventHandler? StateChanged;
-    
-    string? MediaPath { get; }
     PlayerState State { get; }
     float Position { get; set; }
-    void Load(string filename);
+    void Load(Track track);
     void Play();
     void Pause();
     void Stop();
