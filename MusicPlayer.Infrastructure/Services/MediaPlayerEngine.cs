@@ -59,6 +59,12 @@ internal class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
     public void Load(Track track)
     {
+        if (_currentTrack is not null)
+        {
+            Position = 0;
+            _messageBus.Publish(new TrackPositionChangedEvent(_currentTrack, Position));
+        }
+
         _currentTrack = track;
         if (!File.Exists(_currentTrack.FilePath))
         {
@@ -66,8 +72,6 @@ internal class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
         }
         
         _media?.Dispose();
-        _mediaPlayer.Stop();
-        
         _media = new Media(_libVlc, new Uri(_currentTrack.FilePath));
         _mediaPlayer.Media = _media;
     }
@@ -94,7 +98,10 @@ internal class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
             return;
         }
 
-        _messageBus.Publish(new TrackPlaybackFinishedEvent(_currentTrack));
+        Task.Run(() =>
+        {
+            _messageBus.Publish(new TrackPlaybackFinishedEvent(_currentTrack));
+        });
     }
 
     public void Play()

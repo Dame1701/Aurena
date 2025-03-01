@@ -2,7 +2,7 @@ using System.Windows.Input;
 using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Models;
-using MusicPlayer.Core.Services;
+using MusicPlayer.Services;
 using ReactiveUI;
 
 namespace MusicPlayer.ViewModels;
@@ -38,7 +38,7 @@ public class AlbumViewModel : ReactiveObject
     
     private void AlbumSelected()
     {
-        _albumService.ChangeSelectedAlbum(Album);
+        _albumService.ChangeSelectedAlbum(this);
     }
 
     private void GetArtwork()

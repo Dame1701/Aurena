@@ -10,7 +10,6 @@ namespace MusicPlayer.ViewModels;
 
 public class PlayerTransportViewModel : ReactiveObject
 {
-    private readonly IMediaLibrary _mediaLibrary;
     private readonly IMediaPlayerEngine _playerEngine;
 
     public ICommand PlayPauseCommand { get; }
@@ -21,14 +20,13 @@ public class PlayerTransportViewModel : ReactiveObject
 
     public PlayerTransportViewModel(
         IMemoryMessageBus messageBus,
-        IMediaLibrary mediaLibrary,
         IMediaPlayerEngine playerEngine)
     {
-        _mediaLibrary = mediaLibrary;
         _playerEngine = playerEngine;
         
         messageBus.Subscribe<TrackPositionChangedEvent>(TrackPositionChanged);
         messageBus.Subscribe<MediaPlayerStateChangedEvent>(MediaPlayerStateChanged);
+        messageBus.Subscribe<TrackPlaybackFinishedEvent>(TrackFinished);
         
         PlayPauseCommand = ReactiveCommand.Create(Play);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
@@ -80,5 +78,12 @@ public class PlayerTransportViewModel : ReactiveObject
     private void MediaPlayerStateChanged(MediaPlayerStateChangedEvent e)
     {
         this.RaisePropertyChanged(nameof(State));
+    }
+    
+    private void TrackFinished(TrackPlaybackFinishedEvent args)
+    {
+        Position = 0;
+        this.RaisePropertyChanged(nameof(Position));
+        //TrackMoveNext(true);
     }
 }

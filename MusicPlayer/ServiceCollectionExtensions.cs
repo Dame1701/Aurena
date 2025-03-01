@@ -1,5 +1,6 @@
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using MusicPlayer.Services;
 using MusicPlayer.ViewModels;
 
 namespace MusicPlayer;
@@ -9,6 +10,7 @@ public static class ServiceCollectionExtensions
     public static void AddUiServices(this IServiceCollection services)
     {
         services.AddSingleton<IDispatcher>(Dispatcher.UIThread);
+        services.AddSingleton<IAlbumService, AlbumService>();
     }
     
     public static void AddViewModels(this IServiceCollection services)

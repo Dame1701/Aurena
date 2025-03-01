@@ -3,6 +3,7 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive.Linq;
+using System.Threading;
 using System.Windows.Input;
 using Avalonia.Threading;
 using DynamicData;
@@ -23,7 +24,7 @@ public class AlbumListViewModel : ReactiveObject
     private readonly IDispatcher _dispatcher;
     private readonly IMediaLibrary _mediaLibrary;
     private readonly IServiceProvider _serviceProvider;
-    private readonly object _syncLock = new();
+    private readonly Lock _syncLock = new();
     
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
     

@@ -3,22 +3,21 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using DynamicData;
-using Microsoft.Extensions.DependencyInjection;
 using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Models;
-using MusicPlayer.Core.Services;
+using MusicPlayer.Services;
 using ReactiveUI;
 
 namespace MusicPlayer.ViewModels;
 
 public class TrackListViewModel : ReactiveObject
 {
-    private readonly IServiceProvider _serviceProvider;
-    
     private readonly IAlbumService _albumService;
 
     private readonly PlayerTransportViewModel _playerTransportViewModel;
+    
+    private TrackViewModel? _selectedTrack;
     
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
     
@@ -26,34 +25,29 @@ public class TrackListViewModel : ReactiveObject
     
     public ICommand ItemDoubleClickedCommand { get; }
 
-    public TrackViewModel? SelectedTrack { get; set; }
-
-    public AlbumViewModel? SelectedAlbum =>
-        _albumService.SelectedAlbum is null
-            ? null
-            : CreateAlbumViewModel(_albumService.SelectedAlbum);
-
-    private AlbumViewModel CreateAlbumViewModel(Album album)
+    public TrackViewModel? SelectedTrack
     {
-        var viewModel = _serviceProvider.GetRequiredService<AlbumViewModel>();
-        viewModel.Album = album;  
-        return viewModel;
+        get => _selectedTrack;
+        set
+        {
+            _selectedTrack = value;
+            _albumService.SelectedTrack = _selectedTrack;
+        }
     }
 
+    public AlbumViewModel? SelectedAlbum =>
+        _albumService.SelectedAlbum;
+    
     public TrackListViewModel(
-        IServiceProvider serviceProvider,
         IMemoryMessageBus messageBus,
         IAlbumService albumService,
         PlayerTransportViewModel playerTransportViewModel)
     {
-        _serviceProvider = serviceProvider;
-
         _albumService = albumService;
         _playerTransportViewModel = playerTransportViewModel;
 
         messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
-        messageBus.Subscribe<TrackPlaybackFinishedEvent>(TrackFinished);
-
+        
         BackToAlbumsCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create(ItemDoubleClicked);
     }
@@ -92,52 +86,5 @@ public class TrackListViewModel : ReactiveObject
         Tracks.AddRange(album.Tracks
             .OrderBy(t => t.Index)
             .Select(t => new TrackViewModel(t)));
-    }
-    
-    private void TrackFinished(TrackPlaybackFinishedEvent args)
-    {
-       TrackMoveNext();
-    }
-
-    private void TrackMovePrevious()
-    {
-        if (SelectedTrack is null)
-        {
-            return;
-        }
-        
-        var currentIndex = Tracks.IndexOf(SelectedTrack);
-        if (currentIndex == 0)
-        {
-            currentIndex = Tracks.Count - 1;
-        }
-        else
-        {
-            currentIndex--;
-        }
-        
-        SelectedTrack = Tracks[currentIndex];
-        _playerTransportViewModel.LoadTrack(SelectedTrack.Track);
-    }
-
-    private void TrackMoveNext()
-    {
-        if (SelectedTrack is null)
-        {
-            return;
-        }
-        
-        var currentIndex = Tracks.IndexOf(SelectedTrack);
-        if (currentIndex == Tracks.Count)
-        {
-            currentIndex = 0;
-        }
-        else
-        {
-            currentIndex++;
-        }
-        
-        SelectedTrack = Tracks[currentIndex];
-        _playerTransportViewModel.LoadTrack(SelectedTrack.Track);
     }
 }
