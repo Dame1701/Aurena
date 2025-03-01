@@ -34,4 +34,9 @@ public static class ServiceCollectionExtensions
             .AddSingleton<IMediaLibrary, MediaLibrary>()
             .AddSingleton<ISearchService, SearchService>();
     }
+
+    public static void AddCaches(this IServiceCollection services)
+    {
+        services.AddMemoryCache();
+    }
 }

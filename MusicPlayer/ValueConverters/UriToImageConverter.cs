@@ -4,15 +4,14 @@ using Avalonia.Media.Imaging;
 using System.Globalization;
 using System.IO;
 using J2N.Collections.Generic;
+using MusicPlayer.Core.MessageBus;
+using MusicPlayer.Infrastructure.Cache;
 
 namespace MusicPlayer.ValueConverters;
 
 public class UriToImageConverter : IValueConverter
 {
-    // TODO cache all of this in the artwork service and get images at the start perhaps...?
-    // Also need to invalidate the cache when images are updated
-    // Better still just have an image property on the view model and use that
-    private static readonly Dictionary<string, Bitmap> ImageCache = new();
+    private static readonly ImageCache Cache = new ImageCache(500);
     
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
@@ -20,20 +19,22 @@ public class UriToImageConverter : IValueConverter
         {
             return null;
         }
-        
-        if (ImageCache.TryGetValue(path, out var cachedBitmap))
+
+        var bitmap = Cache.Get(path);
+        if (bitmap is not null)
         {
-            return cachedBitmap;
+            return bitmap;
         }
         
         try
         {
-            var uri = new Uri(path ?? string.Empty).LocalPath;
+            var uri = new Uri(path).LocalPath;
             if (File.Exists(uri))
             {
                 using var stream = File.OpenRead(uri);
-                var bitmap = new Bitmap(stream);
-                ImageCache.Add(path, bitmap);
+                bitmap = new Bitmap(stream);
+                Cache.Add(path, bitmap);
+                return bitmap;
             }
         }
         catch (Exception)
