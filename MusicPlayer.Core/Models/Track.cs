@@ -1,6 +1,6 @@
 namespace MusicPlayer.Core.Models;
 
-public class Track
+public sealed class Track
 {
     public Track(string filePath)
     {

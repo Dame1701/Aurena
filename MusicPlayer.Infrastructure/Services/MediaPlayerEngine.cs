@@ -7,7 +7,7 @@ using MusicPlayer.Core.Services;
 
 namespace MusicPlayer.Infrastructure.Services;
 
-internal class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
+internal sealed class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
 {
     private readonly IMemoryMessageBus _messageBus;
     

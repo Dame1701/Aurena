@@ -8,7 +8,7 @@ using MusicPlayer.Infrastructure.Extensions;
 
 namespace MusicPlayer.Infrastructure.Services;
 
-internal class MediaLibrary(
+internal sealed class MediaLibrary(
     IMemoryMessageBus messageBus, 
     IAlbumRepository albumRepository, 
     IArtworkService artworkService,

@@ -1,6 +1,6 @@
 namespace MusicPlayer.Core.Models;
 
-public class Album
+public sealed class Album
 {
     public Album(string name, string artist, uint disc, uint year, string directoryPath)
     {

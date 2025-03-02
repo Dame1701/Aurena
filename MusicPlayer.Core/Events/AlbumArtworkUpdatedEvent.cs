@@ -2,4 +2,4 @@ using MusicPlayer.Core.Models;
 
 namespace MusicPlayer.Core.Events;
 
-public record AlbumArtworkUpdatedEvent(Album Album) : AppEvent;
+public sealed record AlbumArtworkUpdatedEvent(Album Album) : AppEvent;

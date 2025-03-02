@@ -3,7 +3,6 @@ using System.Linq;
 using DynamicData;
 using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
-using MusicPlayer.Core.Models;
 using MusicPlayer.ViewModels;
 
 namespace MusicPlayer.Services;

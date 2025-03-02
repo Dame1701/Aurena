@@ -1,3 +1,3 @@
 namespace MusicPlayer.Core.Events;
 
-public record MediaPlayerStateChangedEvent(PlayerState State) : AppEvent;
+public sealed record MediaPlayerStateChangedEvent(PlayerState State) : AppEvent;

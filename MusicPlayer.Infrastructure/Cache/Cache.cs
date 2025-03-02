@@ -16,6 +16,7 @@ public class Cache<T>(int capacity)
         var cacheOptions = new MemoryCacheEntryOptions()
             .SetSize(1)
             .SetPriority(CacheItemPriority.Low)
+            .SetAbsoluteExpiration(TimeSpan.FromMinutes(5))
             .RegisterPostEvictionCallback((evictedKey, evictedValue, reason, state) =>
             {
                 if (evictedValue is IDisposable disposable)

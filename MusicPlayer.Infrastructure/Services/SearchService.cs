@@ -11,7 +11,7 @@ using MusicPlayer.Core.Services;
 
 namespace MusicPlayer.Infrastructure.Services;
 
-internal class SearchService : ISearchService
+internal sealed class SearchService : ISearchService
 {
     private readonly string[] _searchFields = [ "Name", "Artist" ];
     private const LuceneVersion LuceneVersion = Lucene.Net.Util.LuceneVersion.LUCENE_48;

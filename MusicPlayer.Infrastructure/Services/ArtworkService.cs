@@ -8,7 +8,7 @@ using MusicPlayer.Core.Services;
 
 namespace MusicPlayer.Infrastructure.Services;
 
-internal class ArtworkService : IArtworkService
+internal sealed class ArtworkService : IArtworkService
 {
     private readonly Dictionary<string, string> _artworkPaths = [];
     

@@ -17,8 +17,7 @@ namespace MusicPlayer.ViewModels;
 public class AlbumListViewModel : ReactiveObject
 {
     private readonly string[] _articles = ["The ", "A ", "An "];
-
-    private int _scrollOffset = 0;
+    
     private string _searchText = string.Empty;
     private readonly IMediaLibrary _mediaLibrary;
     private readonly IServiceProvider _serviceProvider;
@@ -42,13 +41,7 @@ public class AlbumListViewModel : ReactiveObject
     public ICommand ArrangeByNewestCommand { get; }
 
     public ICommand ScanForMediaCommand { get; }
-
-    public int ScrollOffset
-    {
-        get => _scrollOffset;
-        set => this.RaiseAndSetIfChanged(ref _scrollOffset, value);
-    }
-
+    
     public AlbumListViewModel(
         IMemoryMessageBus messageBus,
         IMediaLibrary mediaLibrary,

@@ -1,3 +1,3 @@
 namespace MusicPlayer.Core.Events;
 
-public record MediaFileScannedEvent(string? FilePath) : AppEvent;
+public sealed record MediaFileScannedEvent(string? FilePath) : AppEvent;

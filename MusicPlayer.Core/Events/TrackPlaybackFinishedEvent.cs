@@ -2,4 +2,4 @@ using MusicPlayer.Core.Models;
 
 namespace MusicPlayer.Core.Events;
 
-public record TrackPlaybackFinishedEvent(Track Track) : AppEvent;
+public sealed record TrackPlaybackFinishedEvent(Track Track) : AppEvent;
