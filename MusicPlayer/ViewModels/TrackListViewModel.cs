@@ -4,6 +4,7 @@ using System.Windows.Input;
 using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Events;
+using MusicPlayer.Models;
 using MusicPlayer.Services;
 using ReactiveUI;
 
@@ -48,8 +49,7 @@ public class TrackListViewModel : ReactiveObject
 
     private void BackToAlbums()
     {
-        _messageBus.Publish(new AlbumViewChangedEvent(AlbumView.AlbumList));
-        
+        _messageBus.Publish(new AlbumViewChangedEvent(AlbumTrackListView.Album));
     }
 
     private void ItemDoubleClicked()

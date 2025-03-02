@@ -1,6 +1,7 @@
 using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Events;
+using MusicPlayer.Models;
 using ReactiveUI;
 
 namespace MusicPlayer.ViewModels;
@@ -23,16 +24,16 @@ public class AlbumTrackListSwitcherViewModel : ReactiveObject
 
     public TrackListViewModel TrackListViewModel { get; set; }
 
-    public AlbumView CurrentView { get; private set; } = AlbumView.AlbumList;
+    public AlbumTrackListView CurrentTrackListView { get; private set; } = AlbumTrackListView.Album;
     
     private void AlbumChanged(AlbumChangedEvent args)
     {
-        this.RaisePropertyChanged(nameof(CurrentView));
+        this.RaisePropertyChanged(nameof(CurrentTrackListView));
     }
 
     private void AlbumViewChanged(AlbumViewChangedEvent args)
     {
-        CurrentView = args.NewView;
-        this.RaisePropertyChanged(nameof(CurrentView));
+        CurrentTrackListView = args.NewTrackListView;
+        this.RaisePropertyChanged(nameof(CurrentTrackListView));
     }
 }

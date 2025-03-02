@@ -1,6 +1,6 @@
 using MusicPlayer.Core.Events;
-using MusicPlayer.ViewModels;
+using MusicPlayer.Models;
 
 namespace MusicPlayer.Events;
 
-public record AlbumViewChangedEvent(AlbumView NewView) : AppEvent;
+public record AlbumViewChangedEvent(AlbumTrackListView NewTrackListView) : AppEvent;

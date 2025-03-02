@@ -6,6 +6,8 @@ namespace MusicPlayer.Views;
 
 public partial class AlbumList : UserControl
 {
+    private static bool _firstLoad = true;
+    
     public AlbumList()
     {
         InitializeComponent();
@@ -13,11 +15,15 @@ public partial class AlbumList : UserControl
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        if (DataContext is AlbumListViewModel vm)
+        if (_firstLoad)
         {
-            vm.GetAlbumsFromDb();
+            _firstLoad = false;
+            if (DataContext is AlbumListViewModel vm)
+            {
+                vm.GetAlbumsFromDb();
+            }
         }
-        
+
         base.OnAttachedToVisualTree(e);
     }
 }

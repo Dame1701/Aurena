@@ -26,5 +26,5 @@
                                                             TrackListViewTemplate="{StaticResource TrackListView}"
                                                             AlbumListViewTemplate="{StaticResource AlbumListView}" />
     </UserControl.Resources>
-    <ContentControl Content="{Binding CurrentView, Converter={StaticResource AlbumViewTemplateConverter}, ConverterParameter={Binding}}" />
+    <ContentControl Content="{Binding CurrentTrackListView, Converter={StaticResource AlbumViewTemplateConverter}, ConverterParameter={Binding}}" />
 </UserControl>

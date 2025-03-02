@@ -2,7 +2,7 @@ using System;
 using Avalonia.Data.Converters;
 using System.Globalization;
 using Avalonia.Markup.Xaml.Templates;
-using MusicPlayer.ViewModels;
+using MusicPlayer.Models;
 
 namespace MusicPlayer.ValueConverters;
 
@@ -14,13 +14,13 @@ public class AlbumListViewTypeTemplateConverter : IValueConverter
 
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is AlbumView view)
+        if (value is AlbumTrackListView view)
         {
             switch (view)
             {
-                case AlbumView.AlbumList:
+                case AlbumTrackListView.Album:
                     return AlbumListViewTemplate.Build(parameter);
-                case AlbumView.TrackList:
+                case AlbumTrackListView.Track:
                     return TrackListViewTemplate.Build(parameter);
                 default:
                     return null;

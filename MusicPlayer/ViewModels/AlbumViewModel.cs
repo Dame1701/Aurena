@@ -2,6 +2,7 @@ using System.Windows.Input;
 using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Events;
+using MusicPlayer.Models;
 using MusicPlayer.Services;
 using ReactiveUI;
 using Album = MusicPlayer.Core.Models.Album;
@@ -40,7 +41,7 @@ public class AlbumViewModel : ReactiveObject
     private void AlbumSelected()
     {
         _albumService.ChangeSelectedAlbum(this);
-        _messageBus.Publish(new AlbumViewChangedEvent(AlbumView.TrackList));
+        _messageBus.Publish(new AlbumViewChangedEvent(AlbumTrackListView.Track));
     }
 
     private void GetArtwork()
