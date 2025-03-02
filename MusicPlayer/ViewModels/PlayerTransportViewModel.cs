@@ -2,12 +2,14 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System;
 using System.Windows.Input;
 using MusicPlayer.Core;
 using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
 using MusicPlayer.Core.Models;
 using MusicPlayer.Core.Services;
+using MusicPlayer.Extensions;
 using MusicPlayer.Services;
 using ReactiveUI;
 
@@ -17,6 +19,10 @@ public class PlayerTransportViewModel : ReactiveObject
 {
     private readonly IAlbumService _albumService;
     private readonly IMediaPlayerEngine _playerEngine;
+
+    public string AlbumTrackName { get; private set; }
+
+    public string TrackPlayedDuration { get; private set; }
 
     public ICommand PlayPauseCommand { get; }
 
@@ -31,11 +37,11 @@ public class PlayerTransportViewModel : ReactiveObject
     {
         _albumService = albumService;
         _playerEngine = playerEngine;
-        
+
         messageBus.Subscribe<TrackPositionChangedEvent>(TrackPositionChanged);
         messageBus.Subscribe<MediaPlayerStateChangedEvent>(MediaPlayerStateChanged);
         messageBus.Subscribe<TrackPlaybackFinishedEvent>(TrackFinished);
-        
+
         PlayPauseCommand = ReactiveCommand.Create(Play);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
         SkipNextCommand = ReactiveCommand.Create(SkipNext);
@@ -45,15 +51,20 @@ public class PlayerTransportViewModel : ReactiveObject
 
     public float Position
     {
-        get => _playerEngine.Position; 
+        get => _playerEngine.Position;
         set => _playerEngine.Position = value;
     }
 
     public void LoadTrack(Track track)
     {
         _playerEngine.Load(track);
+
+        AlbumTrackName = $"{_albumService.SelectedAlbum?.Album.Name} - {track.Name}";
+        this.RaisePropertyChanged(nameof(AlbumTrackName));
+        
+        UpdateTrackPlayedDuration(track);
     }
-    
+
     private void Play()
     {
         if (State is PlayerState.Stopped or PlayerState.Paused or PlayerState.Idle)
@@ -71,10 +82,10 @@ public class PlayerTransportViewModel : ReactiveObject
     {
         Position = 0;
         this.RaisePropertyChanged(nameof(Position));
-        
+
         var track = _albumService.GetPreviousTrack();
         _albumService.SelectedTrack = track;
-        
+
         if (track is not null)
         {
             LoadTrack(track.Track);
@@ -86,7 +97,7 @@ public class PlayerTransportViewModel : ReactiveObject
     {
         Position = 0;
         this.RaisePropertyChanged(nameof(Position));
-        
+
         var track = _albumService.GetNextTrack();
         _albumService.SelectedTrack = track;
 
@@ -100,15 +111,23 @@ public class PlayerTransportViewModel : ReactiveObject
     private void TrackPositionChanged(TrackPositionChangedEvent e)
     {
         this.RaisePropertyChanged(nameof(Position));
+        
+        UpdateTrackPlayedDuration(e.Track);
     }
-    
+
     private void MediaPlayerStateChanged(MediaPlayerStateChangedEvent e)
     {
         this.RaisePropertyChanged(nameof(State));
     }
-    
+
     private void TrackFinished(TrackPlaybackFinishedEvent args)
     {
         SkipNext();
+    }
+
+    private void UpdateTrackPlayedDuration(Track track)
+    {
+        TrackPlayedDuration = $"{(track.Duration / 100 * Math.Max(0, Position)).ToMinutesSeconds()}/{track.Duration.ToMinutesSeconds()}";
+        this.RaisePropertyChanged(nameof(TrackPlayedDuration));
     }
 }

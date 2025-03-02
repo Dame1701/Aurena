@@ -5,7 +5,6 @@
              xmlns:vm="clr-namespace:MusicPlayer.ViewModels"
              xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:valueConverters="clr-namespace:MusicPlayer.ValueConverters"
-             xmlns:global="clr-namespace:"
              xmlns:behaviors="clr-namespace:MusicPlayer.Behaviors"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="MusicPlayer.Views.TrackList"
@@ -26,7 +25,7 @@
             Foreground="#CCCCCC"
             Margin="0,0,2,0"
             Command="{Binding BackToAlbumsCommand}">
-            <avalonia:MaterialIcon Grid.Column="0" Width="25" Height="25" Kind="ArrowLeft" />
+            <avalonia:MaterialIcon Width="25" Height="25" Kind="ArrowLeft" />
         </Button>
         <Grid Grid.Row="1" Grid.Column="1" Grid.RowDefinitions="Auto,*">
             <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
@@ -49,7 +48,7 @@
             </Grid>
             <ListBox
                 Grid.Row="1"
-                Background="Black"
+                Background="#0b0b0b"
                 Margin="0,8,0,0"
                 ItemsSource="{Binding Tracks}"
                 SelectedItem="{Binding SelectedTrack, Mode=TwoWay}"
@@ -77,6 +76,7 @@
                                 Foreground="#999999"
                                 Margin="10,0,0,0"
                                 VerticalAlignment="Center"
+                                FontFamily="{StaticResource SpaceMono-Bold}"
                                 Text="{Binding Track.Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
                         </Grid>
                     </DataTemplate>

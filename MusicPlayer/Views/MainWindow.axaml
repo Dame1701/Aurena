@@ -17,7 +17,7 @@
         <vm:MainWindowViewModel />
     </Design.DataContext>
     <Grid ColumnDefinitions="*" RowDefinitions="Auto,*">
-        <Border Grid.Row="0" Margin="4">
+        <Border Grid.Row="0" Margin="4,12,4,4">
             <v:PlayerTransport DataContext="{Binding PlayerTransportViewModel}" />
         </Border>
         <v:AlbumTrackListSwitcher 

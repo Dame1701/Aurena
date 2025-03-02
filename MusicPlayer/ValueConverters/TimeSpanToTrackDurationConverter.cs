@@ -5,6 +5,7 @@
 using Avalonia.Data.Converters;
 using System;
 using System.Globalization;
+using MusicPlayer.Extensions;
 
 namespace MusicPlayer.ValueConverters;
 
@@ -14,9 +15,10 @@ public class TimeSpanToTrackDurationConverter : IValueConverter
     {
         if (value is TimeSpan timeSpan)
         {
-            return $"{(int)timeSpan.TotalHours:D2}:{timeSpan.Minutes:D2}.{timeSpan.Seconds:D2}";
+            return timeSpan.ToMinutesSeconds();
         }
-        return "00:00.00";
+        
+        return TimeSpan.Zero.ToMinutesSeconds();
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
