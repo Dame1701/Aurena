@@ -2,8 +2,7 @@ using System;
 using Avalonia.Data.Converters;
 using System.Globalization;
 using Avalonia.Markup.Xaml.Templates;
-using MusicPlayer.Core.Models;
-using MusicPlayer.Views;
+using MusicPlayer.ViewModels;
 
 namespace MusicPlayer.ValueConverters;
 

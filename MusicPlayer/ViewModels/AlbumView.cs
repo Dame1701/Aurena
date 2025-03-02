@@ -1,4 +1,4 @@
-namespace MusicPlayer.Core.Models;
+namespace MusicPlayer.ViewModels;
 
 public enum AlbumView
 {

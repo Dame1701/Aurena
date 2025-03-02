@@ -3,9 +3,8 @@ using System.Linq;
 using System.Windows.Input;
 using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
-using MusicPlayer.Core.Models;
+using MusicPlayer.Events;
 using MusicPlayer.Services;
-using MusicPlayer.Views;
 using ReactiveUI;
 
 namespace MusicPlayer.ViewModels;

@@ -1,7 +1,6 @@
 using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
-using MusicPlayer.Core.Models;
-using MusicPlayer.Services;
+using MusicPlayer.Events;
 using ReactiveUI;
 
 namespace MusicPlayer.ViewModels;
@@ -10,7 +9,6 @@ public class AlbumTrackListSwitcherViewModel : ReactiveObject
 {
     public AlbumTrackListSwitcherViewModel(
         IMemoryMessageBus messageBus,
-        IAlbumService albumService,
         AlbumListViewModel albumListViewModel,
         TrackListViewModel trackListViewModel)
     {
