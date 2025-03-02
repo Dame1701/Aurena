@@ -3,6 +3,7 @@ using System.Linq;
 using DynamicData;
 using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
+using MusicPlayer.Core.Models;
 using MusicPlayer.ViewModels;
 
 namespace MusicPlayer.Services;
@@ -30,7 +31,7 @@ internal class AlbumService(
     public AlbumViewModel? SelectedAlbum { get; private set; }
 
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
-
+    
     public TrackViewModel? SelectedTrack
     {
         get => _selectedTrack;

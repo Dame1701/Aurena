@@ -3,7 +3,9 @@ using System.Linq;
 using System.Windows.Input;
 using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
+using MusicPlayer.Core.Models;
 using MusicPlayer.Services;
+using MusicPlayer.Views;
 using ReactiveUI;
 
 namespace MusicPlayer.ViewModels;
@@ -11,7 +13,8 @@ namespace MusicPlayer.ViewModels;
 public class TrackListViewModel : ReactiveObject
 {
     private readonly IAlbumService _albumService;
-
+    private readonly IMemoryMessageBus _messageBus;
+    
     private readonly PlayerTransportViewModel _playerTransportViewModel;
     
     public ICommand BackToAlbumsCommand { get; }
@@ -34,7 +37,8 @@ public class TrackListViewModel : ReactiveObject
         IAlbumService albumService,
         PlayerTransportViewModel playerTransportViewModel)
     {
-        messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
+        _messageBus = messageBus;
+        _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
         
         _albumService = albumService;
         _playerTransportViewModel = playerTransportViewModel;
@@ -45,7 +49,8 @@ public class TrackListViewModel : ReactiveObject
 
     private void BackToAlbums()
     {
-        _albumService.ChangeSelectedAlbum(null);
+        _messageBus.Publish(new AlbumViewChangedEvent(AlbumView.AlbumList));
+        
     }
 
     private void ItemDoubleClicked()
