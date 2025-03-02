@@ -26,8 +26,7 @@ public interface IAlbumService
     public TrackViewModel? GetNextTrack();
 }
 
-internal class AlbumService(
-    IMemoryMessageBus messageBus) : IAlbumService
+internal class AlbumService(IMemoryMessageBus messageBus) : IAlbumService
 {
     private TrackViewModel? _selectedTrack;
     
