@@ -29,7 +29,7 @@
         </Button>
         <Grid Grid.Row="1" Grid.Column="1" Grid.RowDefinitions="Auto,*">
             <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
-                <Border Grid.Column="0" 
+                <Border Grid.Column="0"
                         Margin="0,8,0,0"
                         HorizontalAlignment="Left"
                         Background="#222222"
@@ -53,32 +53,40 @@
                 ItemsSource="{Binding Tracks}"
                 SelectedItem="{Binding SelectedTrack, Mode=TwoWay}"
                 behaviors:DoubleClickedBehavior.Command="{Binding ItemDoubleClickedCommand}">
+                <ListBox.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="0" />
+                    </ItemsPanelTemplate>
+                </ListBox.ItemsPanel>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <Grid ColumnDefinitions="Auto,*,auto" Margin="0,0,10,0">
-                            <TextBlock Grid.Column="0"
-                                       FontSize="10"
-                                       Width="16"
-                                       TextAlignment="Right"
-                                       Foreground="#999999"
-                                       Margin="0,0,10,0"
-                                       VerticalAlignment="Center"
-                                       Text="{Binding Track.Index}" />
-                            <TextBlock
-                                Grid.Column="1"
-                                FontSize="10"
-                                Foreground="#eeeeee"
-                                VerticalAlignment="Center"
-                                Text="{Binding Track.Name}" />
-                            <TextBlock
-                                Grid.Column="2"
-                                FontSize="10"
-                                Foreground="#999999"
-                                Margin="10,0,0,0"
-                                VerticalAlignment="Center"
-                                FontFamily="{StaticResource SpaceMono-Bold}"
-                                Text="{Binding Track.Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
-                        </Grid>
+                        <Border Margin="0,0,10,0" BorderBrush="#333333" BorderThickness="0,0,0,1" VerticalAlignment="Stretch">
+                            <Grid ColumnDefinitions="Auto,*,auto">
+                                <TextBlock Grid.Column="0"
+                                           FontSize="13"
+                                           FontFamily="{StaticResource SpaceMono-Bold}"
+                                           Width="16"
+                                           TextAlignment="Right"
+                                           Foreground="#888888"
+                                           Margin="0,0,10,0"
+                                           VerticalAlignment="Center"
+                                           Text="{Binding Track.Index}" />
+                                <TextBlock
+                                    Grid.Column="1"
+                                    FontSize="13"
+                                    Foreground="#eeeeee"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding Track.Name}" />
+                                <TextBlock
+                                    Grid.Column="2"
+                                    FontSize="13"
+                                    FontFamily="{StaticResource SpaceMono-Bold}"
+                                    Foreground="#888888"
+                                    Margin="10,0,0,0"
+                                    VerticalAlignment="Center"
+                                    Text="{Binding Track.Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
+                            </Grid>
+                        </Border>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
