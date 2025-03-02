@@ -3,7 +3,6 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive.Linq;
-using System.Threading;
 using System.Windows.Input;
 using Avalonia.Threading;
 using DynamicData;
@@ -21,13 +20,11 @@ public class AlbumListViewModel : ReactiveObject
 
     private int _scrollOffset = 0;
     private string _searchText = string.Empty;
-    private readonly IDispatcher _dispatcher;
     private readonly IMediaLibrary _mediaLibrary;
     private readonly IServiceProvider _serviceProvider;
-    private readonly Lock _syncLock = new();
-    
+
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
-    
+
     public string SearchText
     {
         get => _searchText;
@@ -43,7 +40,7 @@ public class AlbumListViewModel : ReactiveObject
     public ICommand ArrangeByYearCommand { get; }
 
     public ICommand ArrangeByNewestCommand { get; }
-    
+
     public ICommand ScanForMediaCommand { get; }
 
     public int ScrollOffset
@@ -51,23 +48,18 @@ public class AlbumListViewModel : ReactiveObject
         get => _scrollOffset;
         set => this.RaiseAndSetIfChanged(ref _scrollOffset, value);
     }
-    
+
     public AlbumListViewModel(
-        IDispatcher dispatcher,
         IMemoryMessageBus messageBus,
         IMediaLibrary mediaLibrary,
         IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
-        
-        _dispatcher = dispatcher;
         _mediaLibrary = mediaLibrary;
 
         messageBus.Subscribe<AlbumsAddedUpdatedEvent>(AlbumsAddedUpdated);
         messageBus.Subscribe<MediaFileScannedEvent>(MediaFileScanned);
         messageBus.Subscribe<AlbumArtworkUpdatedEvent>(AlbumArtworkUpdated);
-        
-        mediaLibrary.GetAlbumsFromDb();
 
         ArrangeByAlbumCommand = ReactiveCommand.Create(ArrangeByAlbum);
         ArrangeByArtistCommand = ReactiveCommand.Create(ArrangeByArtist);
@@ -83,21 +75,23 @@ public class AlbumListViewModel : ReactiveObject
             .Subscribe(PerformSearch);
     }
 
+    public void GetAlbumsFromDb()
+    {
+        _mediaLibrary.GetAlbumsFromDb();
+    }
+    
     private void AlbumsAddedUpdated(AlbumsAddedUpdatedEvent e)
     {
         if (e.Added)
         {
-            _dispatcher.Post(() =>
+            Dispatcher.UIThread.InvokeAsync(() =>
             {
-                lock (_syncLock)
+                Albums.AddRange(e.Albums.Select(a =>
                 {
-                    Albums.AddRange(e.Albums.Select(a =>
-                    {
-                        var viewModel = _serviceProvider.GetRequiredService<AlbumViewModel>();
-                        viewModel.Album = a;
-                        return viewModel;
-                    }));
-                }
+                    var viewModel = _serviceProvider.GetRequiredService<AlbumViewModel>();
+                    viewModel.Album = a;
+                    return viewModel;
+                }));
 
                 // TODO remember which sort and apply that
                 ArrangeByArtist();
@@ -113,42 +107,36 @@ public class AlbumListViewModel : ReactiveObject
 
     private void ArrangeByAlbum()
     {
-        lock (_syncLock)
-        {
-            var sortedAlbums = Albums
-                .OrderBy(a =>
-                {
-                    var name = a.Album.Name;
-                    var article =
-                        _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
-                    return article != null ? name[article.Length..] : name;
-                })
-                .ThenBy(a => a.Album.Year)
-                .ThenBy(a => a.Album.Disc)
-                .ToList();
+        var sortedAlbums = Albums
+            .OrderBy(a =>
+            {
+                var name = a.Album.Name;
+                var article =
+                    _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
+                return article != null ? name[article.Length..] : name;
+            })
+            .ThenBy(a => a.Album.Year)
+            .ThenBy(a => a.Album.Disc)
+            .ToList();
 
-            UpdateAlbumList(sortedAlbums);
-        }
+        UpdateAlbumList(sortedAlbums);
     }
 
     private void ArrangeByArtist()
     {
-        lock (_syncLock)
-        {
-            var sortedAlbums = Albums
-                .OrderBy(a =>
-                {
-                    var name = a.Album.Artist;
-                    var article =
-                        _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
-                    return article != null ? name[article.Length..] : name;
-                })
-                .ThenBy(a => a.Album.Year)
-                .ThenBy(a => a.Album.Disc)
-                .ToList();
+        var sortedAlbums = Albums
+            .OrderBy(a =>
+            {
+                var name = a.Album.Artist;
+                var article =
+                    _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
+                return article != null ? name[article.Length..] : name;
+            })
+            .ThenBy(a => a.Album.Year)
+            .ThenBy(a => a.Album.Disc)
+            .ToList();
 
-            UpdateAlbumList(sortedAlbums);
-        }
+        UpdateAlbumList(sortedAlbums);
     }
 
     private void ArrangeByNewest()
@@ -157,11 +145,8 @@ public class AlbumListViewModel : ReactiveObject
 
     private void ArrangeByYear()
     {
-        lock (_syncLock)
-        {
-            var sortedAlbums = Albums.OrderBy(a => a.Album.Year).ToList();
-            UpdateAlbumList(sortedAlbums);
-        }
+        var sortedAlbums = Albums.OrderBy(a => a.Album.Year).ToList();
+        UpdateAlbumList(sortedAlbums);
     }
 
     private void ScanForMedia()
@@ -182,13 +167,10 @@ public class AlbumListViewModel : ReactiveObject
         var albumToUpdate = Albums.FirstOrDefault(a => a.Album.Id == e.Album.Id);
         albumToUpdate?.ArtworkUpdated();
     }
-    
+
     private void PerformSearch(string query)
     {
-        lock (_syncLock)
-        {
-            Albums.Clear();
-            _mediaLibrary.SearchAlbums(query);
-        }
+        Albums.Clear();
+        _mediaLibrary.SearchAlbums(query);
     }
 }

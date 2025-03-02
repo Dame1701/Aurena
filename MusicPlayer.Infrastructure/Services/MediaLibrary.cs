@@ -42,7 +42,7 @@ internal class MediaLibrary(
                     searchService.AddAlbumsToSearchIndex(retrievedBatch);
 
                     counter = 0;
-                    retrievedBatch.Clear();
+                    retrievedBatch = new List<Album>();
                 }
 
                 retrievedBatch.Add(album);
