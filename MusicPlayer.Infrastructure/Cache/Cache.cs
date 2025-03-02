@@ -9,8 +9,7 @@ public class Cache<T>(int capacity)
     {
         SizeLimit = capacity 
     });
-
-
+    
     public void Add(string key, T item)
     {
         var cacheOptions = new MemoryCacheEntryOptions()

@@ -18,7 +18,7 @@ public class AlbumListViewTypeTemplateConverter : IValueConverter
         {
             switch (view)
             {
-                case AlbumTrackListView.Album:
+                case AlbumTrackListView.Albums:
                     return AlbumListViewTemplate.Build(parameter);
                 case AlbumTrackListView.Track:
                     return TrackListViewTemplate.Build(parameter);

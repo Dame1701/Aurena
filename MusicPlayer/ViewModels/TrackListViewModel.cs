@@ -14,21 +14,16 @@ public class TrackListViewModel : ReactiveObject
 {
     private readonly IAlbumService _albumService;
     private readonly IMemoryMessageBus _messageBus;
-    
+
     private readonly PlayerTransportViewModel _playerTransportViewModel;
-    
+
     public ICommand BackToAlbumsCommand { get; }
-    
+
     public ICommand ItemDoubleClickedCommand { get; }
 
-    public TrackViewModel? SelectedTrack
-    {
-        get;
-        set;
-    }
+    public TrackViewModel? SelectedTrack { get; set; }
 
-    public AlbumViewModel? SelectedAlbum =>
-        _albumService.SelectedAlbum;
+    public AlbumViewModel? SelectedAlbum => _albumService.SelectedAlbum;
 
     public ObservableCollection<TrackViewModel> Tracks => _albumService.Tracks;
 
@@ -38,28 +33,36 @@ public class TrackListViewModel : ReactiveObject
         PlayerTransportViewModel playerTransportViewModel)
     {
         _messageBus = messageBus;
+        _messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
-        
+
         _albumService = albumService;
         _playerTransportViewModel = playerTransportViewModel;
-        
+
         BackToAlbumsCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create(ItemDoubleClicked);
     }
 
     private void BackToAlbums()
     {
-        _messageBus.Publish(new AlbumViewChangedEvent(AlbumTrackListView.Album));
+        _messageBus.Publish(new AlbumViewChangedEvent(AlbumTrackListView.Albums));
     }
 
     private void ItemDoubleClicked()
     {
-        if (SelectedTrack is not null)
+        if (SelectedTrack is null)
         {
-            _albumService.SelectedTrack = SelectedTrack;
-            _playerTransportViewModel.LoadTrack(SelectedTrack.Track);
-            _playerTransportViewModel.PlayPauseCommand.Execute(null);
+            return;
         }
+
+        _albumService.SelectedTrack = SelectedTrack;
+        _playerTransportViewModel.LoadTrack(SelectedTrack.Track);
+        _playerTransportViewModel.PlayPauseCommand.Execute(null);
+    }
+
+    private void AlbumChanged(AlbumChangedEvent e)
+    {
+        this.RaisePropertyChanged(nameof(SelectedAlbum));
     }
 
     private void TrackChanged(TrackChangedEvent e)
