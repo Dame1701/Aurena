@@ -10,7 +10,7 @@ public partial class Album : Button
 
     // TODO find a way to get the scrollbar width programatically
     private const double ScrollBarWidth = 18;
-
+    
     public static readonly StyledProperty<double> CalculatedWidthProperty =
         AvaloniaProperty.Register<Album, double>(nameof(CalculatedWidth), 100);
 
@@ -32,42 +32,51 @@ public partial class Album : Button
     public Album()
     {
         InitializeComponent();
+    }
 
-        AttachedToVisualTree += (_, _) =>
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (Parent is ItemsRepeater itemsRepeater)
         {
-            if (Parent is ItemsRepeater itemsRepeater)
+            CalculateSize(itemsRepeater);
+            
+            itemsRepeater.SizeChanged += (_, _) =>
             {
-                itemsRepeater.SizeChanged += (_, _) =>
-                {
-                    var actualRepeaterWidth = 
-                        itemsRepeater.Bounds.Width - (itemsRepeater.Margin.Left + itemsRepeater.Margin.Right);
+                CalculateSize(itemsRepeater);
+            };
+        }
+        
+        base.OnAttachedToVisualTree(e);
+    }
 
-                    // Margin per item
-                    var actualMinimumItemWidth = MinimumItemWidth + Margin.Left + Margin.Right;
+    private void CalculateSize(ItemsRepeater itemsRepeater)
+    {
+        var actualRepeaterWidth = 
+            itemsRepeater.Bounds.Width - (itemsRepeater.Margin.Left + itemsRepeater.Margin.Right);
 
-                    // Calculate how many items at the MinimumSize we can get on one row and round down to nearest int
-                    var numberOnEachRow = (int)(actualRepeaterWidth / actualMinimumItemWidth); // > 0 
-                    if (numberOnEachRow == 0)
-                    {
-                        numberOnEachRow = 1;
-                    }
+        // Margin per item
+        var actualMinimumItemWidth = MinimumItemWidth + Margin.Left + Margin.Right;
 
-                    // Calculate the remainder per item to fill the space
-                    var remainderPerItemToFillSpace =
-                        (actualRepeaterWidth - numberOnEachRow * actualMinimumItemWidth) / numberOnEachRow;
+        // Calculate how many items at the MinimumSize we can get on one row and round down to nearest int
+        var numberOnEachRow = (int)(actualRepeaterWidth / actualMinimumItemWidth); // > 0 
+        if (numberOnEachRow == 0)
+        {
+            numberOnEachRow = 1;
+        }
 
-                    // New size is remainder plus the minimum size
-                    CalculatedWidth = actualMinimumItemWidth + remainderPerItemToFillSpace - ScrollBarWidth;
+        // Calculate the remainder per item to fill the space
+        var remainderPerItemToFillSpace =
+            (actualRepeaterWidth - numberOnEachRow * actualMinimumItemWidth) / numberOnEachRow;
 
-                    var albumInfoHeight =
-                        AlbumInfoGrid.Bounds.Height +
-                        AlbumInfoGrid.Margin.Top +
-                        AlbumInfoGrid.Margin.Bottom;
+        // New size is remainder plus the minimum size
+        CalculatedWidth = actualMinimumItemWidth + remainderPerItemToFillSpace - ScrollBarWidth;
 
-                    CalculatedHeight = CalculatedWidth + albumInfoHeight;
-                };
-            }
-        };
+        var albumInfoHeight =
+            AlbumInfoGrid.Bounds.Height +
+            AlbumInfoGrid.Margin.Top +
+            AlbumInfoGrid.Margin.Bottom;
+
+        CalculatedHeight = CalculatedWidth + albumInfoHeight;
     }
     
     private void Button_OnClick(object? sender, RoutedEventArgs e)
