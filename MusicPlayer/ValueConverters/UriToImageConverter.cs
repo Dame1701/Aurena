@@ -1,3 +1,7 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
 using System;
 using Avalonia.Data.Converters;
 using Avalonia.Media.Imaging;

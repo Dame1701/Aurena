@@ -1,3 +1,7 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using MusicPlayer.Services;

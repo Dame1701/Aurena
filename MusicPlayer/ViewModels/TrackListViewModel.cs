@@ -1,3 +1,7 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
