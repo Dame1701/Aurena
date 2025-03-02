@@ -8,8 +8,7 @@
              x:Class="MusicPlayer.Views.AlbumTrackListSwitcher"
              x:DataType="viewModels:AlbumTrackListSwitcherViewModel">
     <Design.DataContext>
-        <!-- This only sets the DataContext for the previewer in an IDE,
-             to set the actual DataContext for runtime, set the DataContext property in code (look at App.axaml.cs) -->
+        <!-- Sets the DataContext for the previewer in the IDE only-->
         <viewModels:AlbumTrackListSwitcherViewModel />
     </Design.DataContext>
     <Grid>

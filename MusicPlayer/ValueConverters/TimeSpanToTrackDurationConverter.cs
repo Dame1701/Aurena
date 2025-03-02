@@ -1,8 +1,8 @@
-namespace MusicPlayer.ValueConverters;
-
 using Avalonia.Data.Converters;
 using System;
 using System.Globalization;
+
+namespace MusicPlayer.ValueConverters;
 
 public class TimeSpanToTrackDurationConverter : IValueConverter
 {

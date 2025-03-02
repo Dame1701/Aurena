@@ -12,6 +12,7 @@
         <c:PlayerStateToIconConverter x:Key="PlayerStateToIconConverter" />
     </UserControl.Resources>
     <Design.DataContext>
+        <!-- Sets the DataContext for the previewer in the IDE only-->
         <vm:PlayerTransportViewModel />
     </Design.DataContext>
     <Grid ColumnDefinitions="Auto,Auto,Auto,*"
