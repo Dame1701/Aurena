@@ -10,7 +10,7 @@
         Background="#111111"
         Width="1440"
         Height="768"
-        Icon="/Assets/avalonia-logo.ico"
+        Icon="/Assets/music-flipper.ico"
         Title="Music Flipper">
     <Design.DataContext>
         <!-- This only sets the DataContext for the previewer in an IDE,
