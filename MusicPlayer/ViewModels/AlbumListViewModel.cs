@@ -43,6 +43,8 @@ public class AlbumListViewModel : ReactiveObject
     public ICommand ArrangeByYearCommand { get; }
 
     public ICommand ArrangeByNewestCommand { get; }
+    
+    public ICommand ScanForMediaCommand { get; }
 
     public int ScrollOffset
     {
@@ -71,6 +73,8 @@ public class AlbumListViewModel : ReactiveObject
         ArrangeByArtistCommand = ReactiveCommand.Create(ArrangeByArtist);
         ArrangeByYearCommand = ReactiveCommand.Create(ArrangeByYear);
         ArrangeByNewestCommand = ReactiveCommand.Create(ArrangeByNewest);
+
+        ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
 
         this.WhenAnyValue(x => x.SearchText)
             .Throttle(TimeSpan.FromMilliseconds(300))
@@ -158,6 +162,12 @@ public class AlbumListViewModel : ReactiveObject
             var sortedAlbums = Albums.OrderBy(a => a.Album.Year).ToList();
             UpdateAlbumList(sortedAlbums);
         }
+    }
+
+    private void ScanForMedia()
+    {
+        _mediaLibrary.DirectoryPath = "/home/damien/Music";
+        _mediaLibrary.Scan();
     }
 
     private void UpdateAlbumList(List<AlbumViewModel> albums)

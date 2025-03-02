@@ -76,9 +76,6 @@ public class PlayerTransportViewModel : ReactiveObject
             LoadTrack(track.Track);
             Play();
         }
-        
-        //_mediaLibrary.DirectoryPath = "/home/damien/Music";
-        //_mediaLibrary.Scan();
     }
 
     private void SkipNext()
