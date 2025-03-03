@@ -10,7 +10,6 @@ namespace MusicPlayer.Infrastructure.MessageBus;
 public class WeakMemoryMessageBus : IMemoryMessageBus
 {
     private readonly Dictionary<Type, List<WeakAction>> _handlers = new();
-
     private readonly MusicPlayer.Core.MessageBus.Serializers.MessagePackSerializer _serializer = new();
     
     public void Subscribe<T>(Action<T> handler)

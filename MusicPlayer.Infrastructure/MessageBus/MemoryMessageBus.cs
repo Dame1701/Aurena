@@ -9,7 +9,6 @@ namespace MusicPlayer.Infrastructure.MessageBus;
 public class MemoryMessageBus : IMemoryMessageBus
 {
     private readonly Dictionary<Type, List<Action<object>>> _handlers = new();
-    
     private readonly MusicPlayer.Core.MessageBus.Serializers.JsonSerializer _serializer = new();
     
     public void Subscribe<T>(Action<T> handler)
