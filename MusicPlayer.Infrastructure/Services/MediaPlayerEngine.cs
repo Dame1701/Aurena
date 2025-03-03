@@ -63,12 +63,6 @@ internal sealed class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
     public void Load(Track track)
     {
-        if (_currentTrack is not null)
-        {
-            Position = 0;
-            _messageBus.Publish(new TrackPositionChangedEvent(_currentTrack, Position));
-        }
-
         _currentTrack = track;
         if (!File.Exists(_currentTrack.FilePath))
         {
@@ -87,7 +81,10 @@ internal sealed class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
             return;
         }
 
-        _messageBus.Publish(new TrackPositionChangedEvent(_currentTrack, args.Position * 100));
+        _messageBus.Publish(new TrackPositionChangedEvent(
+            _currentTrack.Id, 
+            args.Position * 100,
+            _currentTrack.Duration));
     }
 
     private void RaiseStateChanged(object? sender, EventArgs value)
@@ -104,7 +101,7 @@ internal sealed class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
         Task.Run(() =>
         {
-            _messageBus.Publish(new TrackPlaybackFinishedEvent(_currentTrack));
+            _messageBus.Publish(new TrackPlaybackFinishedEvent(_currentTrack.Id));
         });
     }
 

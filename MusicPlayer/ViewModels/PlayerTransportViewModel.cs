@@ -62,7 +62,7 @@ public class PlayerTransportViewModel : ReactiveObject
         AlbumTrackName = $"{_albumService.SelectedAlbum?.Album.Name} - {track.Name}";
         this.RaisePropertyChanged(nameof(AlbumTrackName));
         
-        UpdateTrackPlayedDuration(track);
+        UpdateTrackPlayedDuration(0, track.Duration);
     }
 
     private void Play()
@@ -112,7 +112,7 @@ public class PlayerTransportViewModel : ReactiveObject
     {
         this.RaisePropertyChanged(nameof(Position));
         
-        UpdateTrackPlayedDuration(e.Track);
+        UpdateTrackPlayedDuration(e.Position, e.Duration);
     }
 
     private void MediaPlayerStateChanged(MediaPlayerStateChangedEvent e)
@@ -125,9 +125,9 @@ public class PlayerTransportViewModel : ReactiveObject
         SkipNext();
     }
 
-    private void UpdateTrackPlayedDuration(Track track)
+    private void UpdateTrackPlayedDuration(float position, TimeSpan duration)
     {
-        TrackPlayedDuration = $"{(track.Duration / 100 * Math.Max(0, Position)).ToMinutesSeconds()}/{track.Duration.ToMinutesSeconds()}";
+        TrackPlayedDuration = $"{(duration / 100 * Math.Max(0, position)).ToMinutesSeconds()}/{duration.ToMinutesSeconds()}";
         this.RaisePropertyChanged(nameof(TrackPlayedDuration));
     }
 }
