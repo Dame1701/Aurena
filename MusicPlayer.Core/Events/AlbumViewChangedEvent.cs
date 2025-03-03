@@ -2,10 +2,9 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace MusicPlayer.Models;
+using MessagePack;
 
-public enum AlbumTrackListView
-{
-    Albums = 1,
-    Track = 2
-}
+namespace MusicPlayer.Core.Events;
+
+[MessagePackObject(keyAsPropertyName: true)]
+public record AlbumViewChangedEvent(AlbumTrackListView NewTrackListView) : AppEvent;

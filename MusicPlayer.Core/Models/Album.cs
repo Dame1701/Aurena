@@ -2,8 +2,11 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using MessagePack;
+
 namespace MusicPlayer.Core.Models;
 
+[MessagePackObject(keyAsPropertyName: true)]
 public sealed class Album
 {
     public Album(string name, string artist, uint disc, uint year, string directoryPath)
@@ -29,7 +32,7 @@ public sealed class Album
     
     public uint Disc { get; set; }
     
-    public List<Track> Tracks { get; set; } = [];
+    public List<Track> Tracks { get; init; } = [];
     public string DirectoryPath { get; set; }
     
     public string? ArtworkPath { get; set; }

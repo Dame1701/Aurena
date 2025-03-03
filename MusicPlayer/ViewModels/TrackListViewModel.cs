@@ -7,8 +7,6 @@ using System.Linq;
 using System.Windows.Input;
 using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
-using MusicPlayer.Events;
-using MusicPlayer.Models;
 using MusicPlayer.Services;
 using ReactiveUI;
 

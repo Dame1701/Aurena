@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace MusicPlayer.Infrastructure.MessageBus.Serializers;
+namespace MusicPlayer.Core.MessageBus.Serializers;
 
 public interface IMessageBusSerializer<TIntermediaryType>
 {

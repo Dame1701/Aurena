@@ -2,8 +2,11 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using MessagePack;
+
 namespace MusicPlayer.Core.Models;
 
+[MessagePackObject(keyAsPropertyName: true)]
 public sealed class Track
 {
     public Track(string filePath)

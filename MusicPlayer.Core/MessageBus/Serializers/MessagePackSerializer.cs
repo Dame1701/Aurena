@@ -3,17 +3,15 @@
 // --------------------------------------------------------------
 
 using MessagePack;
-using MessagePack.Resolvers;
-using MusicPlayer.Infrastructure.MessageBus.Resolvers;
 
-namespace MusicPlayer.Infrastructure.MessageBus.Serializers;
+namespace MusicPlayer.Core.MessageBus.Serializers;
 
-internal class MessagePackSerializer : IMessageBusSerializer<byte[]>
+public class MessagePackSerializer : IMessageBusSerializer<byte[]>
 {
     private static readonly MessagePackSerializerOptions Options = MessagePackSerializerOptions.Standard
-        .WithResolver(CompositeResolver.Create(
-            MusicFlippaResolver.Instance,
-            ContractlessStandardResolver.Instance
+        .WithResolver(MessagePack.Resolvers.CompositeResolver.Create(
+            MessagePack.Resolvers.StandardResolverAllowPrivate.Instance,
+            GeneratedMessagePackResolver.Instance
         ));
 
     public byte[] Serialize<T>(T obj)
