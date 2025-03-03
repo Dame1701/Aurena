@@ -161,7 +161,7 @@ public class AlbumListViewModel : ReactiveObject
 
     private void AlbumArtworkUpdated(AlbumArtworkUpdatedEvent e)
     {
-        var albumToUpdate = Albums.FirstOrDefault(a => a.Album.Id == e.Album.Id);
+        var albumToUpdate = Albums.FirstOrDefault(a => a.Album.Id == e.AlbumId);
         albumToUpdate?.ArtworkUpdated();
     }
 

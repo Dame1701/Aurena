@@ -63,7 +63,7 @@ internal sealed class ArtworkService : IArtworkService
                     album.ArtworkPath = path;
                     await _albumRepository.AddOrUpdateAlbumAsync(album);
                     
-                    _messageBus.Publish(new AlbumArtworkUpdatedEvent(album));
+                    _messageBus.Publish(new AlbumArtworkUpdatedEvent(album.Id));
                 }
             }
         }
@@ -92,7 +92,7 @@ internal sealed class ArtworkService : IArtworkService
                 e.Album.ArtworkPath = path;
                 await _albumRepository.AddOrUpdateAlbumAsync(e.Album);
                 
-                _messageBus.Publish(new AlbumArtworkUpdatedEvent(e.Album));
+                _messageBus.Publish(new AlbumArtworkUpdatedEvent(e.Album.Id));
             }
         });
     }
