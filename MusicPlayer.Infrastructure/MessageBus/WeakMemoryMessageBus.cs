@@ -3,12 +3,21 @@
 // --------------------------------------------------------------
 
 using System.Reflection;
+using MessagePack;
+using MessagePack.Resolvers;
 using MusicPlayer.Core.MessageBus;
+using MusicPlayer.Infrastructure.MessageBus.Resolvers;
 
 namespace MusicPlayer.Infrastructure.MessageBus;
 
 public class WeakMemoryMessageBus : IMemoryMessageBus
 {
+    private static readonly MessagePackSerializerOptions Options = MessagePackSerializerOptions.Standard
+        .WithResolver(CompositeResolver.Create(
+            MusicFlippaResolver.Instance, 
+            ContractlessStandardResolver.Instance
+        ));
+    
     private readonly Dictionary<Type, List<WeakAction>> _handlers = new();
 
     private class WeakAction(Delegate action)
@@ -35,7 +44,7 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
         var eventType = typeof(T);
         if (!_handlers.TryGetValue(eventType, out var eventHandlers))
         {
-            eventHandlers = new List<WeakAction>();
+            eventHandlers = [];
             _handlers[eventType] = eventHandlers;
         }
 
@@ -50,9 +59,16 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
         }
 
         eventHandlers.RemoveAll(handler => !handler.IsAlive);
+
+        if (eventHandlers.Count <= 0)
+        {
+            return;
+        }
+
+        var serialisedDomainEvent = MessagePackSerializer.Serialize(domainEvent, Options);
         foreach (var weakAction in eventHandlers)
         {
-            weakAction.Invoke(domainEvent);
+            weakAction.Invoke(MessagePackSerializer.Deserialize<T>(serialisedDomainEvent, Options));
         }
     }
 }

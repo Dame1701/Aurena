@@ -2,19 +2,28 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using MessagePack;
+using MessagePack.Resolvers;
 using MusicPlayer.Core.MessageBus;
+using MusicPlayer.Infrastructure.MessageBus.Resolvers;
 
 namespace MusicPlayer.Infrastructure.MessageBus;
 
 public class MemoryMessageBus : IMemoryMessageBus
 {
+    private static readonly MessagePackSerializerOptions Options = MessagePackSerializerOptions.Standard
+        .WithResolver(CompositeResolver.Create(
+            MusicFlippaResolver.Instance, 
+            ContractlessStandardResolver.Instance
+        ));
+    
     private readonly Dictionary<Type, List<Action<object>>> _handlers = new();
 
     public void Subscribe<T>(Action<T> handler)
     {
         if (!_handlers.TryGetValue(typeof(T), out var eventHandlers))
         {
-            eventHandlers = new List<Action<object>>();
+            eventHandlers = [];
             _handlers[typeof(T)] = eventHandlers;
         }
 
@@ -27,10 +36,11 @@ public class MemoryMessageBus : IMemoryMessageBus
         {
             return;
         }
-
-        foreach (var handler in eventHandlers)
+        
+        var serialisedDomainEvent = MessagePackSerializer.Serialize(domainEvent, Options);
+        foreach (var weakAction in eventHandlers)
         {
-            handler.Invoke(domainEvent);
+            weakAction.Invoke(MessagePackSerializer.Deserialize<T>(serialisedDomainEvent, Options));
         }
     }
 }
