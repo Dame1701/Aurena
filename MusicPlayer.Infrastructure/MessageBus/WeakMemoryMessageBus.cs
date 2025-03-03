@@ -3,42 +3,17 @@
 // --------------------------------------------------------------
 
 using System.Reflection;
-using MessagePack;
-using MessagePack.Resolvers;
 using MusicPlayer.Core.MessageBus;
-using MusicPlayer.Infrastructure.MessageBus.Resolvers;
 
 namespace MusicPlayer.Infrastructure.MessageBus;
 
 public class WeakMemoryMessageBus : IMemoryMessageBus
 {
-    private static readonly MessagePackSerializerOptions Options = MessagePackSerializerOptions.Standard
-        .WithResolver(CompositeResolver.Create(
-            MusicFlippaResolver.Instance, 
-            ContractlessStandardResolver.Instance
-        ));
-    
     private readonly Dictionary<Type, List<WeakAction>> _handlers = new();
 
-    private class WeakAction(Delegate action)
-    {
-        private readonly WeakReference _target = new(action.Target);
-        private readonly MethodInfo _method = action.Method;
-
-        public void Invoke(object parameter)
-        {
-            var target = _target.Target;
-            if (target == null && !_method.IsStatic)
-            {
-                return;
-            }
-
-            _method.Invoke(target, [parameter]);
-        }
-
-        public bool IsAlive => _target.IsAlive || _method.IsStatic;
-    }
-
+    //private readonly Serializers.MessagePackSerializer _serializer = new();
+    private readonly Serializers.JsonSerializer _serializer = new();
+    
     public void Subscribe<T>(Action<T> handler)
     {
         var eventType = typeof(T);
@@ -59,16 +34,34 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
         }
 
         eventHandlers.RemoveAll(handler => !handler.IsAlive);
-
         if (eventHandlers.Count <= 0)
         {
             return;
         }
 
-        var serialisedDomainEvent = MessagePackSerializer.Serialize(domainEvent, Options);
+        var serialisedDomainEvent = _serializer.Serialize(domainEvent);
         foreach (var weakAction in eventHandlers)
         {
-            weakAction.Invoke(MessagePackSerializer.Deserialize<T>(serialisedDomainEvent, Options));
+            weakAction.Invoke(_serializer.Deserialize<T>(serialisedDomainEvent));
         }
+    }
+    
+    private class WeakAction(Delegate action)
+    {
+        private readonly WeakReference _target = new(action.Target);
+        private readonly MethodInfo _method = action.Method;
+
+        public void Invoke(object? parameter)
+        {
+            var target = _target.Target;
+            if (target == null && !_method.IsStatic)
+            {
+                return;
+            }
+
+            _method.Invoke(target, [parameter]);
+        }
+
+        public bool IsAlive => _target.IsAlive || _method.IsStatic;
     }
 }

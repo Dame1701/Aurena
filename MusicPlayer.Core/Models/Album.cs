@@ -29,7 +29,7 @@ public sealed class Album
     
     public uint Disc { get; set; }
     
-    public List<Track> Tracks { get; } = [];
+    public List<Track> Tracks { get; set; } = [];
     public string DirectoryPath { get; set; }
     
     public string? ArtworkPath { get; set; }
