@@ -59,7 +59,7 @@ public class PlayerTransportViewModel : ReactiveObject
     {
         _playerEngine.Load(track);
 
-        AlbumTrackName = $"{_albumService.SelectedAlbum?.Album.Name} - {track.Name}";
+        AlbumTrackName = $"{_albumService.SelectedAlbum?.Name} - {track.Name}";
         this.RaisePropertyChanged(nameof(AlbumTrackName));
         
         UpdateTrackPlayedDuration(0, track.Duration);

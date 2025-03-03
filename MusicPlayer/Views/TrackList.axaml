@@ -38,12 +38,12 @@
                         Width="200"
                         Height="200">
                     <Image
-                        Source="{Binding SelectedAlbum.Album.ArtworkPath, Converter={StaticResource UriToImageConverter}, TargetNullValue='No Album Selected'}"
+                        Source="{Binding SelectedAlbum.ArtworkPath, Converter={StaticResource UriToImageConverter}, TargetNullValue='No Album Selected'}"
                         Stretch="UniformToFill" />
                 </Border>
                 <Grid Grid.Column="1" Margin="12,0,0,0" RowDefinitions="Auto,Auto" VerticalAlignment="Bottom">
-                    <TextBlock Grid.Row="0" FontWeight="Bold" FontSize="24" Text="{Binding SelectedAlbum.Album.Name}" />
-                    <TextBlock Grid.Row="1" FontSize="20" Text="{Binding SelectedAlbum.Album.Artist}" />
+                    <TextBlock Grid.Row="0" FontWeight="Bold" FontSize="24" Text="{Binding SelectedAlbum.Name}" />
+                    <TextBlock Grid.Row="1" FontSize="20" Text="{Binding SelectedAlbum.Artist}" />
                 </Grid>
             </Grid>
             <ListBox

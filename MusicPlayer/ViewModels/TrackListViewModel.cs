@@ -7,6 +7,7 @@ using System.Linq;
 using System.Windows.Input;
 using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
+using MusicPlayer.Core.Models;
 using MusicPlayer.Services;
 using ReactiveUI;
 
@@ -25,7 +26,7 @@ public class TrackListViewModel : ReactiveObject
 
     public TrackViewModel? SelectedTrack { get; set; }
 
-    public AlbumViewModel? SelectedAlbum => _albumService.SelectedAlbum;
+    public Album? SelectedAlbum => _albumService.SelectedAlbum;
 
     public ObservableCollection<TrackViewModel> Tracks => _albumService.Tracks;
 

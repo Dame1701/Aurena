@@ -2,23 +2,26 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using DynamicData;
 using MusicPlayer.Core.Events;
 using MusicPlayer.Core.MessageBus;
+using MusicPlayer.Core.Models;
+using MusicPlayer.Core.Services;
 using MusicPlayer.ViewModels;
 
 namespace MusicPlayer.Services;
 
 public interface IAlbumService
 {
-    public AlbumViewModel? SelectedAlbum { get; }
-    
-    public void ChangeSelectedAlbum(AlbumViewModel? newAlbum);
-    
+    public Album? SelectedAlbum { get; }
+
+    public void ChangeSelectedAlbum(Guid? albumId);
+
     public ObservableCollection<TrackViewModel> Tracks { get; }
-    
+
     public TrackViewModel? SelectedTrack { get; set; }
 
     public TrackViewModel? GetPreviousTrack();
@@ -26,14 +29,16 @@ public interface IAlbumService
     public TrackViewModel? GetNextTrack();
 }
 
-internal class AlbumService(IMemoryMessageBus messageBus) : IAlbumService
+internal class AlbumService(
+    IMemoryMessageBus messageBus,
+    IMediaLibrary mediaLibrary) : IAlbumService
 {
     private TrackViewModel? _selectedTrack;
-    
-    public AlbumViewModel? SelectedAlbum { get; private set; }
 
-    public ObservableCollection<TrackViewModel> Tracks { get; } = [];
+    public Album? SelectedAlbum { get; private set; }
     
+    public ObservableCollection<TrackViewModel> Tracks { get; } = [];
+
     public TrackViewModel? SelectedTrack
     {
         get => _selectedTrack;
@@ -43,34 +48,30 @@ internal class AlbumService(IMemoryMessageBus messageBus) : IAlbumService
             messageBus.Publish(new TrackChangedEvent(_selectedTrack?.Track));
         }
     }
-    
-    public void ChangeSelectedAlbum(AlbumViewModel? newAlbum)
+
+    public void ChangeSelectedAlbum(Guid? albumId)
     {
-        SelectedAlbum = newAlbum;
-        
+        SelectedAlbum = mediaLibrary.Albums.SingleOrDefault(a => a.Id == albumId);
+
         Tracks.Clear();
-        if (newAlbum is not null)
+
+        if (SelectedAlbum is not null)
         {
-            Tracks.AddRange(newAlbum.Album.Tracks
+            Tracks.AddRange(SelectedAlbum.Tracks
                 .OrderBy(t => t.Index)
                 .Select(t => new TrackViewModel(t)));
         }
-        
-        messageBus.Publish(new AlbumChangedEvent(newAlbum?.Album.Id));
+
+        messageBus.Publish(new AlbumChangedEvent(albumId));
     }
-    
+
     public TrackViewModel? GetPreviousTrack()
     {
-        if (SelectedAlbum is null)
-        {
-            return null;
-        }
-        
         if (SelectedTrack is null)
         {
             return null;
         }
-        
+
         var currentIndex = Tracks.IndexOf(SelectedTrack);
         if (currentIndex == 0)
         {
@@ -80,22 +81,17 @@ internal class AlbumService(IMemoryMessageBus messageBus) : IAlbumService
         {
             currentIndex--;
         }
-        
+
         return Tracks[currentIndex];
     }
 
     public TrackViewModel? GetNextTrack()
     {
-        if (SelectedAlbum is null)
-        {
-            return null;
-        }
-        
         if (SelectedTrack is null)
         {
             return null;
         }
-        
+
         var currentIndex = Tracks.IndexOf(SelectedTrack);
         if (currentIndex == Tracks.Count - 1)
         {
@@ -105,7 +101,7 @@ internal class AlbumService(IMemoryMessageBus messageBus) : IAlbumService
         {
             currentIndex++;
         }
-        
+
         return Tracks[currentIndex];
     }
 }
