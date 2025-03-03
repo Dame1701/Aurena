@@ -20,9 +20,9 @@ public class PlayerTransportViewModel : ReactiveObject
     private readonly IAlbumService _albumService;
     private readonly IMediaPlayerEngine _playerEngine;
 
-    public string AlbumTrackName { get; private set; }
+    public string? AlbumTrackName { get; private set; }
 
-    public string TrackPlayedDuration { get; private set; }
+    public string? TrackPlayedDuration { get; private set; }
 
     public ICommand PlayPauseCommand { get; }
 

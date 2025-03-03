@@ -56,7 +56,7 @@ internal class AlbumService(IMemoryMessageBus messageBus) : IAlbumService
                 .Select(t => new TrackViewModel(t)));
         }
         
-        messageBus.Publish(new AlbumChangedEvent(newAlbum?.Album));
+        messageBus.Publish(new AlbumChangedEvent(newAlbum?.Album.Id));
     }
     
     public TrackViewModel? GetPreviousTrack()
