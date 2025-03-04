@@ -1,0 +1,19 @@
+<?xml version="1.0" encoding="UTF-8"?>
+<project version="4">
+  <component name="AvaloniaProject">
+    <option name="projectPerEditor">
+      <map>
+        <entry key="Audora/Views/Album.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora/Views/AlbumList.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora/Views/PlayerTransport.axaml" value="Audora/Audora.csproj" />
+        <entry key="MusicPlayer/App.axaml" value="MusicPlayer/MusicPlayer.csproj" />
+        <entry key="MusicPlayer/Views/Album.axaml" value="MusicPlayer/MusicPlayer.csproj" />
+        <entry key="MusicPlayer/Views/AlbumList.axaml" value="MusicPlayer/MusicPlayer.csproj" />
+        <entry key="MusicPlayer/Views/AlbumTrackListSwitcher.axaml" value="MusicPlayer/MusicPlayer.csproj" />
+        <entry key="MusicPlayer/Views/MainWindow.axaml" value="MusicPlayer/MusicPlayer.csproj" />
+        <entry key="MusicPlayer/Views/PlayerTransport.axaml" value="MusicPlayer/MusicPlayer.csproj" />
+        <entry key="MusicPlayer/Views/TrackList.axaml" value="MusicPlayer/MusicPlayer.csproj" />
+      </map>
+    </option>
+  </component>
+</project>
