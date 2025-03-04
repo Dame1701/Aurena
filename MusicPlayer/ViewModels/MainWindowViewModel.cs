@@ -7,7 +7,7 @@ using ReactiveUI;
 namespace MusicPlayer.ViewModels;
 
 public class MainWindowViewModel(
-    PlayerTransportViewModel playerTransportViewModel,
+    PlayerTransportViewModel playerTransportViewModel, 
     AlbumTrackListSwitcherViewModel albumTrackListSwitcherViewModel) : ReactiveObject
 {
     public PlayerTransportViewModel PlayerTransportViewModel { get; } = playerTransportViewModel;
