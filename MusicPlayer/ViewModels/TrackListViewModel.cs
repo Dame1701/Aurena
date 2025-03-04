@@ -15,7 +15,7 @@ namespace MusicPlayer.ViewModels;
 
 public class TrackListViewModel : ReactiveObject
 {
-    private readonly IAlbumService _albumService;
+    private readonly IAlbumPlayService _albumPlayService;
     private readonly IMemoryMessageBus _messageBus;
 
     private readonly PlayerTransportViewModel _playerTransportViewModel;
@@ -26,20 +26,20 @@ public class TrackListViewModel : ReactiveObject
 
     public TrackViewModel? SelectedTrack { get; set; }
 
-    public Album? SelectedAlbum => _albumService.SelectedAlbum;
+    public Album? SelectedAlbum => _albumPlayService.SelectedAlbum;
 
-    public ObservableCollection<TrackViewModel> Tracks => _albumService.Tracks;
+    public ObservableCollection<TrackViewModel> Tracks => _albumPlayService.Tracks;
 
     public TrackListViewModel(
         IMemoryMessageBus messageBus,
-        IAlbumService albumService,
+        IAlbumPlayService albumPlayService,
         PlayerTransportViewModel playerTransportViewModel)
     {
         _messageBus = messageBus;
         _messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
 
-        _albumService = albumService;
+        _albumPlayService = albumPlayService;
         _playerTransportViewModel = playerTransportViewModel;
 
         BackToAlbumsCommand = ReactiveCommand.Create(BackToAlbums);
@@ -58,7 +58,7 @@ public class TrackListViewModel : ReactiveObject
             return;
         }
 
-        _albumService.SelectedTrack = SelectedTrack;
+        _albumPlayService.SelectedTrack = SelectedTrack;
         _playerTransportViewModel.LoadTrack(SelectedTrack.Track);
         _playerTransportViewModel.PlayPauseCommand.Execute(null);
     }

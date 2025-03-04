@@ -14,7 +14,7 @@ public static class ServiceCollectionExtensions
     public static void AddUiServices(this IServiceCollection services)
     {
         services.AddSingleton<IDispatcher>(Dispatcher.UIThread);
-        services.AddSingleton<IAlbumService, AlbumService>();
+        services.AddSingleton<IAlbumPlayService, AlbumPlayService>();
     }
     
     public static void AddViewModels(this IServiceCollection services)

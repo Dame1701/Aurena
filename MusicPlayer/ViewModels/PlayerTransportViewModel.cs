@@ -17,7 +17,7 @@ namespace MusicPlayer.ViewModels;
 
 public class PlayerTransportViewModel : ReactiveObject
 {
-    private readonly IAlbumService _albumService;
+    private readonly IAlbumPlayService _albumPlayService;
     private readonly IMediaPlayerEngine _playerEngine;
 
     public string? AlbumTrackName { get; private set; }
@@ -32,10 +32,10 @@ public class PlayerTransportViewModel : ReactiveObject
 
     public PlayerTransportViewModel(
         IMemoryMessageBus messageBus,
-        IAlbumService albumService,
+        IAlbumPlayService albumPlayService,
         IMediaPlayerEngine playerEngine)
     {
-        _albumService = albumService;
+        _albumPlayService = albumPlayService;
         _playerEngine = playerEngine;
 
         messageBus.Subscribe<TrackPositionChangedEvent>(TrackPositionChanged);
@@ -59,7 +59,7 @@ public class PlayerTransportViewModel : ReactiveObject
     {
         _playerEngine.Load(track);
 
-        AlbumTrackName = $"{_albumService.SelectedAlbum?.Name} - {track.Name}";
+        AlbumTrackName = $"{_albumPlayService.SelectedAlbum?.Name} - {track.Name}";
         this.RaisePropertyChanged(nameof(AlbumTrackName));
         
         UpdateTrackPlayedDuration(0, track.Duration);
@@ -83,8 +83,8 @@ public class PlayerTransportViewModel : ReactiveObject
         Position = 0;
         this.RaisePropertyChanged(nameof(Position));
 
-        var track = _albumService.GetPreviousTrack();
-        _albumService.SelectedTrack = track;
+        var track = _albumPlayService.GetPreviousTrack();
+        _albumPlayService.SelectedTrack = track;
 
         if (track is not null)
         {
@@ -98,8 +98,8 @@ public class PlayerTransportViewModel : ReactiveObject
         Position = 0;
         this.RaisePropertyChanged(nameof(Position));
 
-        var track = _albumService.GetNextTrack();
-        _albumService.SelectedTrack = track;
+        var track = _albumPlayService.GetNextTrack();
+        _albumPlayService.SelectedTrack = track;
 
         if (track is not null)
         {

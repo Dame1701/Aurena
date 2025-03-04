@@ -10,8 +10,8 @@
         Background="#111111"
         Width="1440"
         Height="768"
-        Icon="/Assets/music-flipper.ico"
-        Title="Music Flipper">
+        Icon="/Assets/audora.ico"
+        Title="Audora">
     <Design.DataContext>
         <!-- Sets the DataContext for the previewer in the IDE only-->
         <vm:MainWindowViewModel />

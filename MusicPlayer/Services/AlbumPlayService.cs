@@ -14,7 +14,7 @@ using MusicPlayer.ViewModels;
 
 namespace MusicPlayer.Services;
 
-public interface IAlbumService
+public interface IAlbumPlayService
 {
     public Album? SelectedAlbum { get; }
 
@@ -29,9 +29,9 @@ public interface IAlbumService
     public TrackViewModel? GetNextTrack();
 }
 
-internal class AlbumService(
+internal class AlbumPlayService(
     IMemoryMessageBus messageBus,
-    IMediaLibrary mediaLibrary) : IAlbumService
+    IMediaLibrary mediaLibrary) : IAlbumPlayService
 {
     private TrackViewModel? _selectedTrack;
 

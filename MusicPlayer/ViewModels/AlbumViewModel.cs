@@ -14,7 +14,7 @@ namespace MusicPlayer.ViewModels;
 public class AlbumViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IAlbumService _albumService;
+    private readonly IAlbumPlayService _albumPlayService;
     
     public required Album Album { get; set; }
 
@@ -26,10 +26,10 @@ public class AlbumViewModel : ReactiveObject
     
     public AlbumViewModel(
         IMemoryMessageBus messageBus,
-        IAlbumService albumService)
+        IAlbumPlayService albumPlayService)
     {
         _messageBus = messageBus;
-        _albumService = albumService;
+        _albumPlayService = albumPlayService;
         
         AlbumSelectedCommand = ReactiveCommand.Create(AlbumSelected);
         GetArtworkCommand = ReactiveCommand.Create(GetArtwork);
@@ -42,7 +42,7 @@ public class AlbumViewModel : ReactiveObject
     
     private void AlbumSelected()
     {
-        _albumService.ChangeSelectedAlbum(Album.Id);
+        _albumPlayService.ChangeSelectedAlbum(Album.Id);
         _messageBus.Publish(new AlbumViewChangedEvent(AlbumTrackListView.Track));
     }
 
