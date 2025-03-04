@@ -4,6 +4,7 @@
 
 using Audora.Core.Models;
 using Audora.Core.Repositories;
+using Audora.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 
 namespace Audora.Infrastructure;
@@ -30,7 +31,7 @@ internal class AlbumRepository : IAlbumRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task<Album?> GetAlbumByIdAsync(Guid id)
+    public async Task<Album?> GetAlbumByIdAsync(AlbumId id)
     {
         return await _dbSet.Include(a => a.Tracks).FirstOrDefaultAsync(a => a.Id == id);
     }

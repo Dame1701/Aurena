@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Models;
+using Audora.Core.TypedIds;
 
 namespace Audora.Core.Services;
 
@@ -10,5 +11,5 @@ public interface ISearchService : IDisposable
 {
     void AddAlbumsToSearchIndex(params List<Album> albums);
     
-    List<Guid> SearchAlbums(string searchTerms);
+    List<AlbumId> SearchAlbums(string searchTerms);
 }

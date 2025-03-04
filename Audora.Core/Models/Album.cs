@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.TypedIds;
 using MessagePack;
 
 namespace Audora.Core.Models;
@@ -11,7 +12,7 @@ public sealed class Album
 {
     public Album(string name, string artist, uint disc, uint year, string directoryPath)
     {
-        Id = Guid.NewGuid();
+        Id = AlbumId.Generate();
         Name = name;
         Artist = artist;
         Disc = disc;
@@ -24,7 +25,7 @@ public sealed class Album
     {
     }
     
-    public Guid Id { get; init; }
+    public AlbumId Id { get; init; }
     public string Name { get; set; }
     public string Artist { get; set; }
     

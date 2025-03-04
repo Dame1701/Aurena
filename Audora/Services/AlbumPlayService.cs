@@ -9,6 +9,7 @@ using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Services;
+using Audora.Core.TypedIds;
 using Audora.ViewModels;
 using DynamicData;
 
@@ -18,7 +19,7 @@ public interface IAlbumPlayService
 {
     public Album? SelectedAlbum { get; }
 
-    public void ChangeSelectedAlbum(Guid? albumId);
+    public void ChangeSelectedAlbum(AlbumId albumId);
 
     public ObservableCollection<TrackViewModel> Tracks { get; }
 
@@ -47,7 +48,7 @@ internal class AlbumPlayService(IMemoryMessageBus messageBus, IMediaLibrary medi
         }
     }
 
-    public void ChangeSelectedAlbum(Guid? albumId)
+    public void ChangeSelectedAlbum(AlbumId albumId)
     {
         SelectedAlbum = mediaLibrary.Albums.SingleOrDefault(a => a.Id == albumId);
 

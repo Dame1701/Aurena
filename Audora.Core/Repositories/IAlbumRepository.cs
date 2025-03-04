@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Models;
+using Audora.Core.TypedIds;
 
 namespace Audora.Core.Repositories;
 
@@ -10,7 +11,7 @@ public interface IAlbumRepository
 {
     Task AddOrUpdateAlbumAsync(Album album);
     
-    Task<Album?> GetAlbumByIdAsync(Guid id);
+    Task<Album?> GetAlbumByIdAsync(AlbumId id);
     Task<List<Album>> GetAllAlbumsAsync();
     IAsyncEnumerable<Album> GetAllAlbumsAsyncEnumerable();
     

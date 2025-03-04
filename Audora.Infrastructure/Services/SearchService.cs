@@ -4,6 +4,7 @@
 
 using Audora.Core.Models;
 using Audora.Core.Services;
+using Audora.Core.TypedIds;
 using Lucene.Net.Analysis;
 using Lucene.Net.Analysis.Standard;
 using Lucene.Net.Documents;
@@ -24,9 +25,9 @@ internal sealed class SearchService : ISearchService
     private readonly RAMDirectory _directory;
     private readonly Analyzer _analyzer;
     
-    public List<Guid> SearchAlbums(string searchTerms)
+    public List<AlbumId> SearchAlbums(string searchTerms)
     {
-        var foundIds = new List<Guid>();
+        var foundIds = new List<AlbumId>();
         if (string.IsNullOrWhiteSpace(searchTerms))
         {
             return foundIds;
@@ -45,7 +46,7 @@ internal sealed class SearchService : ISearchService
         {
             var foundDoc = searcher.Doc(hit.Doc);
             var albumId = foundDoc.Get("AlbumId");
-            foundIds.Add(Guid.Parse(albumId));
+            foundIds.Add(AlbumId.Parse(albumId));
         }
         
         return foundIds;

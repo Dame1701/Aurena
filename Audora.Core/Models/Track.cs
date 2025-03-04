@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.TypedIds;
 using MessagePack;
 
 namespace Audora.Core.Models;
@@ -11,7 +12,7 @@ public sealed class Track
 {
     public Track(string filePath)
     {
-        Id = Guid.NewGuid();
+        Id = TrackId.Generate();
         FilePath = filePath;
     }
     
@@ -20,7 +21,7 @@ public sealed class Track
     {
     }
     
-    public Guid Id { get; init; }
+    public TrackId Id { get; init; }
 
     public string Name { get; set; } = "Unknown";
     
