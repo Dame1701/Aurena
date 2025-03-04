@@ -1,0 +1,98 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vm="using:Audora.ViewModels"
+             xmlns:v="using:Audora.Views"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="Audora.Views.AlbumList"
+             x:DataType="vm:AlbumListViewModel">
+    <Design.DataContext>
+        <!-- Sets the DataContext for the previewer in the IDE only-->
+        <vm:AlbumListViewModel />
+    </Design.DataContext>
+    <Grid RowDefinitions="Auto,*,Auto">
+        <Grid Grid.Row="0" Margin="0,0,0,5" ColumnDefinitions="Auto,*">
+            <TextBlock Grid.Column="0" Grid.ColumnSpan="2" FontSize="16" VerticalAlignment="Center" Foreground="#DDDDDD" HorizontalAlignment="Center">Albums</TextBlock>
+            <Grid Grid.Column="1" ColumnDefinitions="Auto, *" HorizontalAlignment="Right" Width="300">
+                <mi:MaterialIcon Grid.Column="0" Foreground="#555555" Margin="0,0,2,0" Width="30" Height="30" Kind="Search" />
+                <TextBox Grid.Column="1" 
+                         HorizontalAlignment="Stretch"
+                         VerticalAlignment="Center"
+                         Text="{Binding SearchText}"/>
+            </Grid>
+        </Grid>
+        <ScrollViewer x:Name="ScrollViewer" Grid.Row="1" HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+            <ItemsRepeater Margin="5" ItemsSource="{Binding Albums}" HorizontalAlignment="Stretch">
+                <ItemsRepeater.Layout>
+                    <WrapLayout
+                        Orientation="Horizontal" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate>
+                        <v:Album MinimumItemWidth="200" Command="{Binding AlbumSelectedCommand}" />
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </ScrollViewer>
+        <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
+            <StackPanel Grid.Column="0" HorizontalAlignment="Left" Orientation="Horizontal">
+                <Button
+                    Background="Transparent"
+                    Width="35"
+                    Height="35"
+                    Foreground="#666666"
+                    HorizontalAlignment="Left"
+                    Margin="0,0,2,0"
+                    Command="{Binding ScanForMediaCommand}">
+                    <avalonia:MaterialIcon Width="25" Height="25" Kind="DatabaseSearch" />
+                </Button>
+                <TextBlock VerticalAlignment="Center" Text="{Binding SearchInfo}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal">
+                <Button
+                    Background="Transparent"
+                    Width="35"
+                    Height="35"
+                    Foreground="#666666"
+                    HorizontalAlignment="Left"
+                    Margin="0,0,2,0"
+                    Command="{Binding ArrangeByArtistCommand}">
+                    <avalonia:MaterialIcon Width="25" Height="25" Kind="AccountMusic" />
+                </Button>
+                <Button
+                    Background="Transparent"
+                    Width="35"
+                    Height="35"
+                    Foreground="#666666"
+                    HorizontalAlignment="Left"
+                    Margin="0,0,2,0"
+                    Command="{Binding ArrangeByAlbumCommand}">
+                    <avalonia:MaterialIcon Width="25" Height="25" Kind="Album" />
+                </Button>
+                <Button
+                    Background="Transparent"
+                    Width="35"
+                    Height="35"
+                    Foreground="#666666"
+                    HorizontalAlignment="Left"
+                    Margin="0,0,2,0"
+                    Command="{Binding ArrangeByYearCommand}">
+                    <avalonia:MaterialIcon Width="25" Height="25" Kind="CalendarRange" />
+                </Button>
+                <Button
+                    Background="Transparent"
+                    Width="35"
+                    Height="35"
+                    Foreground="#666666"
+                    HorizontalAlignment="Left"
+                    Margin="0,0,2,0"
+                    Command="{Binding ArrangeByNewestCommand}">
+                    <avalonia:MaterialIcon Width="25" Height="25" Kind="NewBox" />
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>
