@@ -51,8 +51,10 @@
                 </Grid.RowDefinitions>
                 <TextBlock Grid.Row="0"
                            FontWeight="Bold"
+                           Foreground="#EEEEEE"
                            Text="{Binding Album.Name}" />
                 <TextBlock Grid.Row="1"
+                           Foreground="#999999"
                            Text="{Binding Album.Artist}" />
             </Grid>
         </Grid>
