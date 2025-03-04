@@ -3,6 +3,8 @@ using System;
 using System.Collections.Generic;
 using System.Reflection;
 using Audora.Core.Models;
+using Audora.Core.TypedIds;
+using Audora.Infrastructure.Converters;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -28,16 +30,18 @@ namespace Audora.Infrastructure.CompiledModels
 
             var id = runtimeEntityType.AddProperty(
                 "Id",
-                typeof(Guid),
+                typeof(TrackId),
                 propertyInfo: typeof(Track).GetProperty("Id", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(Track).GetField("<Id>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 afterSaveBehavior: PropertySaveBehavior.Throw,
-                sentinel: new Guid("00000000-0000-0000-0000-000000000000"));
+                valueConverter: new TrackIdValueConverter());
+            id.SetSentinelFromProviderValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
             var albumId = runtimeEntityType.AddProperty(
                 "AlbumId",
-                typeof(Guid),
-                sentinel: new Guid("00000000-0000-0000-0000-000000000000"));
+                typeof(AlbumId),
+                valueConverter: new AlbumIdValueConverter());
+            albumId.SetSentinelFromProviderValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
             var duration = runtimeEntityType.AddProperty(
                 "Duration",

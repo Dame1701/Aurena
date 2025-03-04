@@ -2,6 +2,8 @@
 using System;
 using System.Reflection;
 using Audora.Core.Models;
+using Audora.Core.TypedIds;
+using Audora.Infrastructure.Converters;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
 
@@ -25,11 +27,12 @@ namespace Audora.Infrastructure.CompiledModels
 
             var id = runtimeEntityType.AddProperty(
                 "Id",
-                typeof(Guid),
+                typeof(AlbumId),
                 propertyInfo: typeof(Album).GetProperty("Id", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(Album).GetField("<Id>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 afterSaveBehavior: PropertySaveBehavior.Throw,
-                sentinel: new Guid("00000000-0000-0000-0000-000000000000"));
+                valueConverter: new AlbumIdValueConverter());
+            id.SetSentinelFromProviderValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
             var artist = runtimeEntityType.AddProperty(
                 "Artist",
