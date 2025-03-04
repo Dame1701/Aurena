@@ -11,14 +11,14 @@ namespace MusicPlayer.ViewModels;
 public class AlbumTrackListSwitcherViewModel : ReactiveObject
 {
     private AlbumTrackListView _currentView = AlbumTrackListView.Albums;
-    
+
     public AlbumTrackListSwitcherViewModel(
         IMemoryMessageBus messageBus,
         AlbumListViewModel albumListViewModel,
         TrackListViewModel trackListViewModel)
     {
         messageBus.Subscribe<AlbumViewChangedEvent>(AlbumViewChanged);
-        
+
         AlbumListViewModel = albumListViewModel;
         TrackListViewModel = trackListViewModel;
     }
@@ -28,13 +28,13 @@ public class AlbumTrackListSwitcherViewModel : ReactiveObject
     public TrackListViewModel TrackListViewModel { get; set; }
 
     public bool ShowAlbums => _currentView == AlbumTrackListView.Albums;
-    
+
     public bool ShowTracks => _currentView == AlbumTrackListView.Track;
-    
+
     private void AlbumViewChanged(AlbumViewChangedEvent args)
     {
         _currentView = args.NewTrackListView;
-        
+
         this.RaisePropertyChanged(nameof(ShowAlbums));
         this.RaisePropertyChanged(nameof(ShowTracks));
     }

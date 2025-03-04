@@ -3,6 +3,8 @@
 // --------------------------------------------------------------
 
 using Microsoft.EntityFrameworkCore;
+using MusicPlayer.Core.TypedIds;
+using MusicPlayer.Infrastructure.Converters;
 using MusicPlayer.Infrastructure.EntityConfiguration;
 
 namespace MusicPlayer.Infrastructure;
@@ -18,5 +20,15 @@ public class MusicCollectionContext : DbContext
     {
         modelBuilder.ApplyConfiguration(new AlbumEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackEntityConfiguration());
+    }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder
+            .Properties<AlbumId>()
+            .HaveConversion<AlbumIdValueConverter>();
+        configurationBuilder
+            .Properties<TrackId>()
+            .HaveConversion<TrackIdValueConverter>();
     }
 }
