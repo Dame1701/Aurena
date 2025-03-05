@@ -136,7 +136,7 @@ public class PlayerTransportViewModel : ReactiveObject
             return;
         }
         
-        AlbumTrackName = $"{_albumPlayService.SelectedAlbum?.Name} - {e.NewTrack.Name}";
+        AlbumTrackName = $"{_albumPlayService.PlayingAlbum?.Name} - {e.NewTrack.Name}";
         this.RaisePropertyChanged(nameof(AlbumTrackName));
 
         _albumPlayService.Play();

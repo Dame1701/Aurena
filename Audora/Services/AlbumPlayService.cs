@@ -11,7 +11,6 @@ using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Services;
-using Audora.Core.TypedIds;
 using Audora.ViewModels;
 using DynamicData;
 
@@ -19,13 +18,11 @@ namespace Audora.Services;
 
 public interface IAlbumPlayService
 {
-    public Album? SelectedAlbum { get; }
+    public Album? PlayingAlbum { get; }
 
     public PlayerState State { get; }
     
     public float Position { get; set; }
-    
-    public void ChangeSelectedAlbum(AlbumId albumId);
 
     public void Play();
 
@@ -43,7 +40,6 @@ public interface IAlbumPlayService
 internal class AlbumPlayService : IAlbumPlayService
 {
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IMediaLibrary _mediaLibrary;
     private readonly IMediaPlayerEngine _playerEngine;
     
     private readonly Random _random = new((int)DateTime.Now.Ticks);
@@ -51,13 +47,13 @@ internal class AlbumPlayService : IAlbumPlayService
     
     private TrackViewModel? _selectedTrack;
 
-    public AlbumPlayService(IMemoryMessageBus messageBus, IMediaLibrary mediaLibrary, IMediaPlayerEngine playerEngine)
+    public AlbumPlayService(IMemoryMessageBus messageBus, IMediaPlayerEngine playerEngine)
     {
         _messageBus = messageBus;
-        _mediaLibrary = mediaLibrary;
         _playerEngine = playerEngine;
         
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
+        _messageBus.Subscribe<PlayingAlbumChangedEvent>(PlayingAlbumChanged);
     }
     
     public PlayerState State => _playerEngine.State;
@@ -68,7 +64,7 @@ internal class AlbumPlayService : IAlbumPlayService
         set => _playerEngine.Position = value;
     }
     
-    public Album? SelectedAlbum { get; private set; }
+    public Album? PlayingAlbum { get; private set; }
     
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
     
@@ -82,22 +78,6 @@ internal class AlbumPlayService : IAlbumPlayService
         _playerEngine.Pause();
     }
     
-    public void ChangeSelectedAlbum(AlbumId albumId)
-    {
-        SelectedAlbum = _mediaLibrary.Albums.SingleOrDefault(a => a.Id == albumId);
-
-        Tracks.Clear();
-
-        if (SelectedAlbum is not null)
-        {
-            Tracks.AddRange(SelectedAlbum.Tracks
-                .OrderBy(t => t.Index)
-                .Select(t => new TrackViewModel(t)));
-        }
-
-        _messageBus.Publish(new AlbumChangedEvent(albumId));
-    }
-
     public void SkipPreviousTrack()
     {
         if (_selectedTrack is null)
@@ -152,7 +132,20 @@ internal class AlbumPlayService : IAlbumPlayService
         var nextIndex = _shuffleQueue.Dequeue();
         _messageBus.Publish(new TrackChangedEvent(Tracks[nextIndex].Track));
     }
-    
+
+    private void PlayingAlbumChanged(PlayingAlbumChangedEvent e)
+    {
+        PlayingAlbum = e.Album;
+        
+        Tracks.Clear();
+        if (e.Album is not null)
+        {
+            Tracks.AddRange(e.Album.Tracks
+                .OrderBy(t => t.Index)
+                .Select(t => new TrackViewModel(t)));
+        }
+    }
+
     private void TrackChanged(TrackChangedEvent e)
     {
         if (e.NewTrack is null)

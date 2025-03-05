@@ -8,14 +8,15 @@ using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
+using Audora.Core.Services;
 using Audora.Services;
+using DynamicData;
 using ReactiveUI;
 
 namespace Audora.ViewModels;
 
 public class TrackListViewModel : ReactiveObject
 {
-    private readonly IAlbumPlayService _albumPlayService;
     private readonly IMemoryMessageBus _messageBus;
 
     public ICommand BackToAlbumsCommand { get; }
@@ -24,19 +25,16 @@ public class TrackListViewModel : ReactiveObject
 
     public TrackViewModel? SelectedTrack { get; set; }
 
-    public Album? SelectedAlbum => _albumPlayService.SelectedAlbum;
+    public Album? SelectedAlbum { get; private set; }
 
-    public ObservableCollection<TrackViewModel> Tracks => _albumPlayService.Tracks;
+    public ObservableCollection<TrackViewModel> Tracks { get; private set; } = [];
 
     public TrackListViewModel(
-        IMemoryMessageBus messageBus,
-        IAlbumPlayService albumPlayService)
+        IMemoryMessageBus messageBus)
     {
         _messageBus = messageBus;
         _messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
-
-        _albumPlayService = albumPlayService;
 
         BackToAlbumsCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create(ItemDoubleClicked);
@@ -54,16 +52,28 @@ public class TrackListViewModel : ReactiveObject
             return;
         }
         
+        _messageBus.Publish(new PlayingAlbumChangedEvent(SelectedAlbum));
         _messageBus.Publish(new TrackChangedEvent(SelectedTrack.Track));
     }
 
     private void AlbumChanged(AlbumChangedEvent e)
     {
+        SelectedAlbum = e.Album;
+        Tracks.Clear();
+
+        if (SelectedAlbum is not null)
+        {
+            Tracks.AddRange(SelectedAlbum.Tracks
+                .OrderBy(t => t.Index)
+                .Select(t => new TrackViewModel(t)));
+        }
+        
         this.RaisePropertyChanged(nameof(SelectedAlbum));
     }
 
     private void TrackChanged(TrackChangedEvent e)
     {
+        // TODO check we are on the same album and change
         SelectedTrack = Tracks.FirstOrDefault(t => t.Track.Id == e.NewTrack?.Id);
         this.RaisePropertyChanged(nameof(SelectedTrack));
     }
