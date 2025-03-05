@@ -2,6 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using Audora.Core;
@@ -36,6 +38,8 @@ public interface IAlbumPlayService
     public void SkipPreviousTrack();
 
     public void SkipNextTrack();
+
+    public void ShuffleNextTrack();
 }
 
 internal class AlbumPlayService : IAlbumPlayService
@@ -43,6 +47,9 @@ internal class AlbumPlayService : IAlbumPlayService
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaLibrary _mediaLibrary;
     private readonly IMediaPlayerEngine _playerEngine;
+    
+    private readonly Random _random = new((int)DateTime.Now.Ticks);
+    private Queue<int> _shuffleQueue = new();
     
     private TrackViewModel? _selectedTrack;
 
@@ -67,17 +74,9 @@ internal class AlbumPlayService : IAlbumPlayService
     
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
 
-    public TrackViewModel? SelectedTrack
-    {
-        get => _selectedTrack;
-        //private set
-       // {
-          //  _selectedTrack = value;
-         //   _messageBus.Publish(new TrackChangedEvent(_selectedTrack?.Track));
-        //}
-    }
-    
-    #if DEBUG
+    public TrackViewModel? SelectedTrack => _selectedTrack;
+
+#if DEBUG
     internal void SetSelectedTrack(TrackViewModel track)
     {
         //SelectedTrack = track;
@@ -150,14 +149,18 @@ internal class AlbumPlayService : IAlbumPlayService
         _messageBus.Publish(new TrackChangedEvent(Tracks[currentIndex].Track));
     }
 
-    public TrackViewModel? GetShuffledTrack()
+    public void ShuffleNextTrack()
     {
-        if (SelectedTrack is null)
+        if (!_shuffleQueue.Any())
         {
-            return null;
+            var indices = Enumerable.Range(0, Tracks.Count)
+                .OrderBy(_ => _random.Next())
+                .ToList();
+            _shuffleQueue = new Queue<int>(indices);
         }
-        
-        return SelectedTrack;
+
+        var nextIndex = _shuffleQueue.Dequeue();
+        _messageBus.Publish(new TrackChangedEvent(Tracks[nextIndex].Track));
     }
     
     private void TrackChanged(TrackChangedEvent e)
