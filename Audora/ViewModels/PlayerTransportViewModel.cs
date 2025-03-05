@@ -155,17 +155,18 @@ public class PlayerTransportViewModel : ReactiveObject
     {
         switch (TrackPlayMode)
         {
+            case TrackPlayMode.Normal:
+                SkipNext();
+                return;
             case TrackPlayMode.Shuffle:
                 ShuffleNext();
                 return;
             case TrackPlayMode.Repeat:
                 RepeatTrack();
-                break;
+                return;
             default:
                 throw new ArgumentOutOfRangeException();
         }
-
-        SkipNext();
     }
 
     private void UpdateTrackPlayedDuration(float position, TimeSpan duration)
