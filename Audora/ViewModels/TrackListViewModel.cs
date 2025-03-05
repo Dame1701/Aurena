@@ -18,8 +18,6 @@ public class TrackListViewModel : ReactiveObject
     private readonly IAlbumPlayService _albumPlayService;
     private readonly IMemoryMessageBus _messageBus;
 
-    private readonly PlayerTransportViewModel _playerTransportViewModel;
-
     public ICommand BackToAlbumsCommand { get; }
 
     public ICommand ItemDoubleClickedCommand { get; }
@@ -32,15 +30,13 @@ public class TrackListViewModel : ReactiveObject
 
     public TrackListViewModel(
         IMemoryMessageBus messageBus,
-        IAlbumPlayService albumPlayService,
-        PlayerTransportViewModel playerTransportViewModel)
+        IAlbumPlayService albumPlayService)
     {
         _messageBus = messageBus;
         _messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
 
         _albumPlayService = albumPlayService;
-        _playerTransportViewModel = playerTransportViewModel;
 
         BackToAlbumsCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create(ItemDoubleClicked);
