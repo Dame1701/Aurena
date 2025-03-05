@@ -32,9 +32,7 @@ public interface IAlbumPlayService
     public void Pause();
     
     public ObservableCollection<TrackViewModel> Tracks { get; }
-
-    public TrackViewModel? SelectedTrack { get; }
-
+    
     public void SkipPreviousTrack();
 
     public void SkipNextTrack();
@@ -73,16 +71,7 @@ internal class AlbumPlayService : IAlbumPlayService
     public Album? SelectedAlbum { get; private set; }
     
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
-
-    public TrackViewModel? SelectedTrack => _selectedTrack;
-
-#if DEBUG
-    internal void SetSelectedTrack(TrackViewModel track)
-    {
-        //SelectedTrack = track;
-    }
-    #endif
-
+    
     public void Play()
     {
         _playerEngine.Play();
@@ -111,12 +100,12 @@ internal class AlbumPlayService : IAlbumPlayService
 
     public void SkipPreviousTrack()
     {
-        if (SelectedTrack is null)
+        if (_selectedTrack is null)
         {
             return;
         }
 
-        var currentIndex = Tracks.IndexOf(SelectedTrack);
+        var currentIndex = Tracks.IndexOf(_selectedTrack);
         if (currentIndex == 0)
         {
             currentIndex = Tracks.Count - 1;
@@ -131,12 +120,12 @@ internal class AlbumPlayService : IAlbumPlayService
 
     public void SkipNextTrack()
     {
-        if (SelectedTrack is null)
+        if (_selectedTrack is null)
         {
             return;
         }
 
-        var currentIndex = Tracks.IndexOf(SelectedTrack);
+        var currentIndex = Tracks.IndexOf(_selectedTrack);
         if (currentIndex == Tracks.Count - 1)
         {
             currentIndex = 0;
@@ -151,11 +140,12 @@ internal class AlbumPlayService : IAlbumPlayService
 
     public void ShuffleNextTrack()
     {
-        if (!_shuffleQueue.Any())
+        if (_shuffleQueue.Count == 0)
         {
             var indices = Enumerable.Range(0, Tracks.Count)
                 .OrderBy(_ => _random.Next())
                 .ToList();
+            
             _shuffleQueue = new Queue<int>(indices);
         }
 
