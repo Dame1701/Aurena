@@ -50,21 +50,29 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
     public void Play()
     {
         State = PlayerState.Playing;
+        _messageBus.Publish(new MediaPlayerStateChangedEvent(State));
     }
 
     public void Pause()
     {
         State = PlayerState.Paused;
+        _messageBus.Publish(new MediaPlayerStateChangedEvent(State));
     }
 
     public void Stop()
     {
         State = PlayerState.Stopped;
+        _messageBus.Publish(new MediaPlayerStateChangedEvent(State));
     }
 
     private void TimerTick(object? args)
     {
         if (_timer is null)
+        {
+            return;
+        }
+
+        if (State == PlayerState.Paused)
         {
             return;
         }

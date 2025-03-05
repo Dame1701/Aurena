@@ -27,7 +27,7 @@ public class AlbumListViewModel : ReactiveObject
     private readonly IServiceProvider _serviceProvider;
 
     public AlbumListSortMode SortMode { get; private set; } = AlbumListSortMode.Album;
-
+    
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
 
     public string SearchText

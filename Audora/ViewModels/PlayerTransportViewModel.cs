@@ -17,6 +17,17 @@ public class PlayerTransportViewModel : ReactiveObject
 {
     private readonly IAlbumPlayService _albumPlayService;
 
+    private TrackPlayMode _trackPlayMode;
+    public TrackPlayMode TrackPlayMode
+    {
+        get => _trackPlayMode;
+        set
+        {
+            _trackPlayMode = value;
+            this.RaisePropertyChanged();
+        }
+    }
+    
     public string? AlbumTrackName { get; private set; }
 
     public string? TrackPlayedDuration { get; private set; }
@@ -36,7 +47,7 @@ public class PlayerTransportViewModel : ReactiveObject
         messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
         messageBus.Subscribe<TrackPlaybackFinishedEvent>(TrackFinished);
 
-        PlayPauseCommand = ReactiveCommand.Create(Play);
+        PlayPauseCommand = ReactiveCommand.Create(PlayPause);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
         SkipNextCommand = ReactiveCommand.Create(SkipNext);
     }
@@ -49,16 +60,16 @@ public class PlayerTransportViewModel : ReactiveObject
         set => _albumPlayService.Position = value;
     }
     
-    private void Play()
+    private void PlayPause()
     {
-        if (State is PlayerState.Stopped or PlayerState.Paused or PlayerState.Idle)
+        switch (State)
         {
-            _albumPlayService.Play();
-        }
-
-        if (State is PlayerState.Playing)
-        {
-            _albumPlayService.Pause();
+            case PlayerState.Stopped or PlayerState.Paused or PlayerState.Idle:
+                _albumPlayService.Play();
+                return;
+            case PlayerState.Playing:
+                _albumPlayService.Pause();
+                break;
         }
     }
 
@@ -76,6 +87,20 @@ public class PlayerTransportViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(Position));
 
         _albumPlayService.SkipNextTrack();
+    }
+
+    private void ShuffleNext()
+    {
+        Position = 0;
+        this.RaisePropertyChanged(nameof(Position));
+        
+        _albumPlayService.ShuffleNextTrack();
+    }
+
+    private void RepeatTrack()
+    {
+        Position = 0;
+        this.RaisePropertyChanged(nameof(Position));
     }
     
     private void MediaPlayerStateChanged(MediaPlayerStateChangedEvent e)
@@ -104,10 +129,21 @@ public class PlayerTransportViewModel : ReactiveObject
 
         UpdateTrackPlayedDuration(e.Position, e.Duration);
     }
-
     
     private void TrackFinished(TrackPlaybackFinishedEvent args)
     {
+        switch (TrackPlayMode)
+        {
+            case TrackPlayMode.Shuffle:
+                ShuffleNext();
+                return;
+            case TrackPlayMode.Repeat:
+                RepeatTrack();
+                break;
+            default:
+                throw new ArgumentOutOfRangeException();
+        }
+
         SkipNext();
     }
 
