@@ -11,8 +11,7 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
     private readonly Timer? _timer;
     private Track? _currentTrack;
     private TimeSpan _currentPosition;
-
-    private TimeSpan _timeLeft;
+    
     private readonly IMemoryMessageBus _messageBus;
     
     public PlayerState State { get; private set; } = PlayerState.Ejected;
@@ -22,8 +21,10 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
         get
         {
             if (_currentTrack == null || _currentTrack.Duration == TimeSpan.Zero)
+            {
                 return 0;
-        
+            }
+
             return (float)(_currentPosition / _currentTrack.Duration * 100);
         } 
         set
@@ -31,7 +32,6 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
             if (_currentTrack != null)
             {
                 _currentPosition = _currentTrack.Duration * (value / 100);
-                _timeLeft = _currentTrack.Duration - _currentPosition;
             }
         }
     }
@@ -77,7 +77,6 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
         if (_currentPosition < _currentTrack.Duration)
         {
             _currentPosition += TimeSpan.FromSeconds(1);
-            _timeLeft = _currentTrack.Duration - _currentPosition;
             
             _messageBus.Publish(new TrackPositionChangedEvent(
                 _currentTrack.Id, 
