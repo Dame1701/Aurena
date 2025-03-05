@@ -16,7 +16,10 @@ namespace Audora.ViewModels;
 public class PlayerTransportViewModel : ReactiveObject
 {
     private readonly IAlbumPlayService _albumPlayService;
-
+    private readonly IMemoryMessageBus _messageBus;
+    
+    private AlbumTrackListView _currentView;
+    
     private TrackPlayMode _trackPlayMode;
     public TrackPlayMode TrackPlayMode
     {
@@ -37,19 +40,24 @@ public class PlayerTransportViewModel : ReactiveObject
     public ICommand SkipPreviousCommand { get; }
 
     public ICommand SkipNextCommand { get; }
+    
+    public ICommand BackToAlbumCommand { get; }
 
     public PlayerTransportViewModel(IMemoryMessageBus messageBus, IAlbumPlayService albumPlayService)
     {
         _albumPlayService = albumPlayService;
 
-        messageBus.Subscribe<TrackPositionChangedEvent>(TrackPositionChanged);
-        messageBus.Subscribe<MediaPlayerStateChangedEvent>(MediaPlayerStateChanged);
-        messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
-        messageBus.Subscribe<TrackPlaybackFinishedEvent>(TrackFinished);
+        _messageBus = messageBus;
+        _messageBus.Subscribe<TrackPositionChangedEvent>(TrackPositionChanged);
+        _messageBus.Subscribe<MediaPlayerStateChangedEvent>(MediaPlayerStateChanged);
+        _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
+        _messageBus.Subscribe<TrackPlaybackFinishedEvent>(TrackFinished);
+        _messageBus.Subscribe<AlbumViewChangedEvent>(AlbumViewChanged);
 
         PlayPauseCommand = ReactiveCommand.Create(PlayPause);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
         SkipNextCommand = ReactiveCommand.Create(SkipNext);
+        BackToAlbumCommand = ReactiveCommand.Create(BackToAlbum);
     }
 
     public PlayerState State => _albumPlayService.State;
@@ -101,6 +109,19 @@ public class PlayerTransportViewModel : ReactiveObject
     {
         Position = 0;
         this.RaisePropertyChanged(nameof(Position));
+    }
+
+    private void AlbumViewChanged(AlbumViewChangedEvent e)
+    {
+        _currentView = e.ViewType;
+    }
+    
+    private void BackToAlbum()
+    {
+        if (_currentView == AlbumTrackListView.Albums)
+        {
+            _messageBus.Publish(new AlbumViewChangedEvent(AlbumTrackListView.Track));
+        }
     }
     
     private void MediaPlayerStateChanged(MediaPlayerStateChangedEvent e)

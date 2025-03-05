@@ -33,7 +33,7 @@ public class AlbumTrackListSwitcherViewModel : ReactiveObject
 
     private void AlbumViewChanged(AlbumViewChangedEvent args)
     {
-        _currentView = args.NewTrackListView;
+        _currentView = args.ViewType;
 
         this.RaisePropertyChanged(nameof(ShowAlbums));
         this.RaisePropertyChanged(nameof(ShowTracks));

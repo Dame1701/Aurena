@@ -7,4 +7,4 @@ using MessagePack;
 namespace Audora.Core.Events;
 
 [MessagePackObject(keyAsPropertyName: true)]
-public record AlbumViewChangedEvent(AlbumTrackListView NewTrackListView) : AppEvent;
+public record AlbumViewChangedEvent(AlbumTrackListView ViewType) : AppEvent;
