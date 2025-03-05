@@ -8,7 +8,6 @@ using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
-using Audora.Core.Services;
 using Audora.Services;
 using DynamicData;
 using ReactiveUI;
@@ -18,7 +17,8 @@ namespace Audora.ViewModels;
 public class TrackListViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
-
+    private readonly IAlbumPlayService _albumPlayService;
+    
     public ICommand BackToAlbumsCommand { get; }
 
     public ICommand ItemDoubleClickedCommand { get; }
@@ -27,15 +27,18 @@ public class TrackListViewModel : ReactiveObject
 
     public Album? SelectedAlbum { get; private set; }
 
-    public ObservableCollection<TrackViewModel> Tracks { get; private set; } = [];
+    public ObservableCollection<TrackViewModel> Tracks { get; } = [];
 
     public TrackListViewModel(
-        IMemoryMessageBus messageBus)
+        IMemoryMessageBus messageBus,
+        IAlbumPlayService albumPlayService)
     {
         _messageBus = messageBus;
         _messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
 
+        _albumPlayService = albumPlayService;
+        
         BackToAlbumsCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create(ItemDoubleClicked);
     }
@@ -68,12 +71,13 @@ public class TrackListViewModel : ReactiveObject
                 .Select(t => new TrackViewModel(t)));
         }
         
+        TrackChanged(new TrackChangedEvent(_albumPlayService.SelectedTrack));
+        
         this.RaisePropertyChanged(nameof(SelectedAlbum));
     }
 
     private void TrackChanged(TrackChangedEvent e)
     {
-        // TODO check we are on the same album and change
         SelectedTrack = Tracks.FirstOrDefault(t => t.Track.Id == e.NewTrack?.Id);
         this.RaisePropertyChanged(nameof(SelectedTrack));
     }

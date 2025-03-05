@@ -4,15 +4,12 @@
 
 using System;
 using System.Collections.Generic;
-using System.Collections.ObjectModel;
 using System.Linq;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Services;
-using Audora.ViewModels;
-using DynamicData;
 
 namespace Audora.Services;
 
@@ -20,6 +17,8 @@ public interface IAlbumPlayService
 {
     public Album? PlayingAlbum { get; }
 
+    public Track? SelectedTrack { get; }
+    
     public PlayerState State { get; }
     
     public float Position { get; set; }
@@ -27,8 +26,6 @@ public interface IAlbumPlayService
     public void Play();
 
     public void Pause();
-    
-    public ObservableCollection<TrackViewModel> Tracks { get; }
     
     public void SkipPreviousTrack();
 
@@ -42,10 +39,11 @@ internal class AlbumPlayService : IAlbumPlayService
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaPlayerEngine _playerEngine;
     
+    private readonly List<Track> _tracks = [];
     private readonly Random _random = new((int)DateTime.Now.Ticks);
     private Queue<int> _shuffleQueue = new();
     
-    private TrackViewModel? _selectedTrack;
+    public Track? SelectedTrack { get; private set; }
 
     public AlbumPlayService(IMemoryMessageBus messageBus, IMediaPlayerEngine playerEngine)
     {
@@ -66,8 +64,6 @@ internal class AlbumPlayService : IAlbumPlayService
     
     public Album? PlayingAlbum { get; private set; }
     
-    public ObservableCollection<TrackViewModel> Tracks { get; } = [];
-    
     public void Play()
     {
         _playerEngine.Play();
@@ -80,33 +76,33 @@ internal class AlbumPlayService : IAlbumPlayService
     
     public void SkipPreviousTrack()
     {
-        if (_selectedTrack is null)
+        if (SelectedTrack is null)
         {
             return;
         }
 
-        var currentIndex = Tracks.IndexOf(_selectedTrack);
+        var currentIndex = _tracks.IndexOf(SelectedTrack);
         if (currentIndex == 0)
         {
-            currentIndex = Tracks.Count - 1;
+            currentIndex = _tracks.Count - 1;
         }
         else
         {
             currentIndex--;
         }
 
-        _messageBus.Publish(new TrackChangedEvent(Tracks[currentIndex].Track));
+        _messageBus.Publish(new TrackChangedEvent(_tracks[currentIndex]));
     }
 
     public void SkipNextTrack()
     {
-        if (_selectedTrack is null)
+        if (SelectedTrack is null)
         {
             return;
         }
 
-        var currentIndex = Tracks.IndexOf(_selectedTrack);
-        if (currentIndex == Tracks.Count - 1)
+        var currentIndex = _tracks.IndexOf(SelectedTrack);
+        if (currentIndex == _tracks.Count - 1)
         {
             currentIndex = 0;
         }
@@ -115,14 +111,14 @@ internal class AlbumPlayService : IAlbumPlayService
             currentIndex++;
         }
         
-        _messageBus.Publish(new TrackChangedEvent(Tracks[currentIndex].Track));
+        _messageBus.Publish(new TrackChangedEvent(_tracks[currentIndex]));
     }
 
     public void ShuffleNextTrack()
     {
         if (_shuffleQueue.Count == 0)
         {
-            var indices = Enumerable.Range(0, Tracks.Count)
+            var indices = Enumerable.Range(0, _tracks.Count)
                 .OrderBy(_ => _random.Next())
                 .ToList();
             
@@ -130,19 +126,17 @@ internal class AlbumPlayService : IAlbumPlayService
         }
 
         var nextIndex = _shuffleQueue.Dequeue();
-        _messageBus.Publish(new TrackChangedEvent(Tracks[nextIndex].Track));
+        _messageBus.Publish(new TrackChangedEvent(_tracks[nextIndex]));
     }
 
     private void PlayingAlbumChanged(PlayingAlbumChangedEvent e)
     {
         PlayingAlbum = e.Album;
         
-        Tracks.Clear();
+        _tracks.Clear();
         if (e.Album is not null)
         {
-            Tracks.AddRange(e.Album.Tracks
-                .OrderBy(t => t.Index)
-                .Select(t => new TrackViewModel(t)));
+            _tracks.AddRange(e.Album.Tracks.OrderBy(t => t.Index));
         }
     }
 
@@ -153,7 +147,7 @@ internal class AlbumPlayService : IAlbumPlayService
             return;
         }
         
-        _selectedTrack = Tracks.FirstOrDefault(t => t.Track.Id == e.NewTrack?.Id);
+        SelectedTrack = _tracks.FirstOrDefault(t => t.Id == e.NewTrack?.Id);
         LoadTrack(e.NewTrack);
     }
     

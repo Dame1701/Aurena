@@ -18,8 +18,6 @@ public class PlayerTransportViewModel : ReactiveObject
     private readonly IAlbumPlayService _albumPlayService;
     private readonly IMemoryMessageBus _messageBus;
     
-    private AlbumTrackListView _currentView;
-    
     private TrackPlayMode _trackPlayMode;
     public TrackPlayMode TrackPlayMode
     {
@@ -52,7 +50,6 @@ public class PlayerTransportViewModel : ReactiveObject
         _messageBus.Subscribe<MediaPlayerStateChangedEvent>(MediaPlayerStateChanged);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
         _messageBus.Subscribe<TrackPlaybackFinishedEvent>(TrackFinished);
-        _messageBus.Subscribe<AlbumViewChangedEvent>(AlbumViewChanged);
 
         PlayPauseCommand = ReactiveCommand.Create(PlayPause);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
@@ -111,19 +108,12 @@ public class PlayerTransportViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(Position));
     }
 
-    private void AlbumViewChanged(AlbumViewChangedEvent e)
-    {
-        _currentView = e.ViewType;
-    }
-    
     private void BackToAlbum()
     {
-        if (_currentView == AlbumTrackListView.Albums)
-        {
-            _messageBus.Publish(new AlbumViewChangedEvent(AlbumTrackListView.Track));
-        }
+        _messageBus.Publish(new AlbumChangedEvent(_albumPlayService.PlayingAlbum));
+        _messageBus.Publish(new AlbumViewChangedEvent(AlbumTrackListView.Track));
     }
-    
+
     private void MediaPlayerStateChanged(MediaPlayerStateChangedEvent e)
     {
         this.RaisePropertyChanged(nameof(State));
