@@ -21,10 +21,12 @@ namespace Audora.ViewModels;
 public class AlbumListViewModel : ReactiveObject
 {
     private readonly string[] _articles = ["The ", "A ", "An "];
-    
+
     private string _searchText = string.Empty;
     private readonly IMediaLibrary _mediaLibrary;
     private readonly IServiceProvider _serviceProvider;
+
+    public AlbumListSortMode SortMode { get; private set; } = AlbumListSortMode.Album;
 
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
 
@@ -36,13 +38,7 @@ public class AlbumListViewModel : ReactiveObject
 
     public string? SearchInfo { get; private set; }
 
-    public ICommand ArrangeByAlbumCommand { get; }
-
-    public ICommand ArrangeByArtistCommand { get; }
-
-    public ICommand ArrangeByYearCommand { get; }
-
-    public ICommand ArrangeByNewestCommand { get; }
+    public ICommand ChangeSortModeCommand { get; }
 
     public ICommand ScanForMediaCommand { get; }
     
@@ -58,10 +54,7 @@ public class AlbumListViewModel : ReactiveObject
         messageBus.Subscribe<MediaFileScannedEvent>(MediaFileScanned);
         messageBus.Subscribe<AlbumArtworkUpdatedEvent>(AlbumArtworkUpdated);
 
-        ArrangeByAlbumCommand = ReactiveCommand.Create(ArrangeByAlbum);
-        ArrangeByArtistCommand = ReactiveCommand.Create(ArrangeByArtist);
-        ArrangeByYearCommand = ReactiveCommand.Create(ArrangeByYear);
-        ArrangeByNewestCommand = ReactiveCommand.Create(ArrangeByNewest);
+        ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
 
         ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
 
@@ -91,7 +84,7 @@ public class AlbumListViewModel : ReactiveObject
                 }));
 
                 // TODO remember which sort and apply that
-                ArrangeByArtist();
+                ApplySortMode(SortMode);
             });
         }
     }
@@ -102,7 +95,31 @@ public class AlbumListViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(SearchInfo));
     }
 
-    private void ArrangeByAlbum()
+    private void ApplySortMode(AlbumListSortMode sortMode)
+    {
+        switch (sortMode)
+        {
+            case AlbumListSortMode.Album:
+                SortByAlbum();
+                break;
+            case AlbumListSortMode.Artist:
+                SortByArtist();
+                break;
+            case AlbumListSortMode.Year:
+                SortByYear();
+                break;
+            case AlbumListSortMode.DateAdded:
+                SortByDateAdded();
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(sortMode), sortMode, null);
+        }
+        
+        SortMode = sortMode;
+        this.RaisePropertyChanged(nameof(SortMode));
+    }
+    
+    private void SortByAlbum()
     {
         var sortedAlbums = Albums
             .OrderBy(a =>
@@ -119,7 +136,7 @@ public class AlbumListViewModel : ReactiveObject
         UpdateAlbumList(sortedAlbums);
     }
 
-    private void ArrangeByArtist()
+    private void SortByArtist()
     {
         var sortedAlbums = Albums
             .OrderBy(a =>
@@ -136,11 +153,11 @@ public class AlbumListViewModel : ReactiveObject
         UpdateAlbumList(sortedAlbums);
     }
 
-    private void ArrangeByNewest()
+    private void SortByDateAdded()
     {
     }
 
-    private void ArrangeByYear()
+    private void SortByYear()
     {
         var sortedAlbums = Albums.OrderBy(a => a.Album.Year).ToList();
         UpdateAlbumList(sortedAlbums);

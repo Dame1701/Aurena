@@ -4,11 +4,15 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Audora.ViewModels"
              xmlns:v="using:Audora.Views"
+             xmlns:vc="using:Audora.ValueConverters"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.Views.AlbumList"
              x:DataType="vm:AlbumListViewModel">
+    <UserControl.Resources>
+        <vc:AlbumListSortModeToBoolConverter x:Key="AlbumListSortModeToBoolConverter"/>
+    </UserControl.Resources>
     <Design.DataContext>
         <!-- Sets the DataContext for the previewer in the IDE only-->
         <vm:AlbumListViewModel />
@@ -52,46 +56,50 @@
                 <TextBlock VerticalAlignment="Center" Text="{Binding SearchInfo}" />
             </StackPanel>
             <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal">
-                <Button
+                <ToggleButton
                     Background="Transparent"
                     Width="35"
                     Height="35"
                     Foreground="#666666"
                     HorizontalAlignment="Left"
                     Margin="0,0,2,0"
-                    Command="{Binding ArrangeByArtistCommand}">
+                    Command="{Binding ChangeSortModeCommand}" CommandParameter="{x:Static vm:AlbumListSortMode.Artist}"
+                    IsChecked="{Binding SortMode, Converter={StaticResource  AlbumListSortModeToBoolConverter}, ConverterParameter=Artist, Mode=TwoWay}">
                     <avalonia:MaterialIcon Width="25" Height="25" Kind="AccountMusic" />
-                </Button>
-                <Button
+                </ToggleButton>
+                <ToggleButton
                     Background="Transparent"
                     Width="35"
                     Height="35"
                     Foreground="#666666"
                     HorizontalAlignment="Left"
                     Margin="0,0,2,0"
-                    Command="{Binding ArrangeByAlbumCommand}">
+                    Command="{Binding ChangeSortModeCommand}" CommandParameter="{x:Static vm:AlbumListSortMode.Album}"
+                    IsChecked="{Binding SortMode, Converter={StaticResource  AlbumListSortModeToBoolConverter}, ConverterParameter=Album, Mode=TwoWay}">
                     <avalonia:MaterialIcon Width="25" Height="25" Kind="Album" />
-                </Button>
-                <Button
+                </ToggleButton>
+                <ToggleButton
                     Background="Transparent"
                     Width="35"
                     Height="35"
                     Foreground="#666666"
                     HorizontalAlignment="Left"
                     Margin="0,0,2,0"
-                    Command="{Binding ArrangeByYearCommand}">
+                    Command="{Binding ChangeSortModeCommand}" CommandParameter="{x:Static vm:AlbumListSortMode.Year}"
+                    IsChecked="{Binding SortMode, Converter={StaticResource  AlbumListSortModeToBoolConverter}, ConverterParameter=Year, Mode=TwoWay}">
                     <avalonia:MaterialIcon Width="25" Height="25" Kind="CalendarRange" />
-                </Button>
-                <Button
+                </ToggleButton>
+                <ToggleButton
                     Background="Transparent"
                     Width="35"
                     Height="35"
                     Foreground="#666666"
                     HorizontalAlignment="Left"
                     Margin="0,0,2,0"
-                    Command="{Binding ArrangeByNewestCommand}">
+                    Command="{Binding ChangeSortModeCommand}" CommandParameter="{x:Static vm:AlbumListSortMode.DateAdded}"
+                    IsChecked="{Binding SortMode, Converter={StaticResource  AlbumListSortModeToBoolConverter}, ConverterParameter=DateAdded, Mode=TwoWay}">
                     <avalonia:MaterialIcon Width="25" Height="25" Kind="NewBox" />
-                </Button>
+                </ToggleButton>
             </StackPanel>
         </Grid>
     </Grid>
