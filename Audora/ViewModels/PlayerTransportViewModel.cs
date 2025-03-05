@@ -7,8 +7,6 @@ using System.Windows.Input;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
-using Audora.Core.Models;
-using Audora.Core.Services;
 using Audora.Services;
 using Audora.Extensions;
 using ReactiveUI;
@@ -18,7 +16,6 @@ namespace Audora.ViewModels;
 public class PlayerTransportViewModel : ReactiveObject
 {
     private readonly IAlbumPlayService _albumPlayService;
-    private readonly IMediaPlayerEngine _playerEngine;
 
     public string? AlbumTrackName { get; private set; }
 
@@ -30,16 +27,13 @@ public class PlayerTransportViewModel : ReactiveObject
 
     public ICommand SkipNextCommand { get; }
 
-    public PlayerTransportViewModel(
-        IMemoryMessageBus messageBus,
-        IAlbumPlayService albumPlayService,
-        IMediaPlayerEngine playerEngine)
+    public PlayerTransportViewModel(IMemoryMessageBus messageBus, IAlbumPlayService albumPlayService)
     {
         _albumPlayService = albumPlayService;
-        _playerEngine = playerEngine;
 
         messageBus.Subscribe<TrackPositionChangedEvent>(TrackPositionChanged);
         messageBus.Subscribe<MediaPlayerStateChangedEvent>(MediaPlayerStateChanged);
+        messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
         messageBus.Subscribe<TrackPlaybackFinishedEvent>(TrackFinished);
 
         PlayPauseCommand = ReactiveCommand.Create(Play);
@@ -47,34 +41,24 @@ public class PlayerTransportViewModel : ReactiveObject
         SkipNextCommand = ReactiveCommand.Create(SkipNext);
     }
 
-    public PlayerState State => _playerEngine.State;
+    public PlayerState State => _albumPlayService.State;
 
     public float Position
     {
-        get => _playerEngine.Position;
-        set => _playerEngine.Position = value;
+        get => _albumPlayService.Position;
+        set => _albumPlayService.Position = value;
     }
-
-    public void LoadTrack(Track track)
-    {
-        _playerEngine.Load(track);
-
-        AlbumTrackName = $"{_albumPlayService.SelectedAlbum?.Name} - {track.Name}";
-        this.RaisePropertyChanged(nameof(AlbumTrackName));
-        
-        UpdateTrackPlayedDuration(0, track.Duration);
-    }
-
+    
     private void Play()
     {
         if (State is PlayerState.Stopped or PlayerState.Paused or PlayerState.Idle)
         {
-            _playerEngine.Play();
+            _albumPlayService.Play();
         }
 
         if (State is PlayerState.Playing)
         {
-            _playerEngine.Pause();
+            _albumPlayService.Pause();
         }
     }
 
@@ -83,14 +67,7 @@ public class PlayerTransportViewModel : ReactiveObject
         Position = 0;
         this.RaisePropertyChanged(nameof(Position));
 
-        var track = _albumPlayService.GetPreviousTrack();
-        _albumPlayService.SelectedTrack = track;
-
-        if (track is not null)
-        {
-            LoadTrack(track.Track);
-            Play();
-        }
+        _albumPlayService.SkipPreviousTrack();
     }
 
     private void SkipNext()
@@ -98,28 +75,37 @@ public class PlayerTransportViewModel : ReactiveObject
         Position = 0;
         this.RaisePropertyChanged(nameof(Position));
 
-        var track = _albumPlayService.GetNextTrack();
-        _albumPlayService.SelectedTrack = track;
-
-        if (track is not null)
-        {
-            LoadTrack(track.Track);
-            Play();
-        }
+        _albumPlayService.SkipNextTrack();
     }
-
-    private void TrackPositionChanged(TrackPositionChangedEvent e)
-    {
-        this.RaisePropertyChanged(nameof(Position));
-        
-        UpdateTrackPlayedDuration(e.Position, e.Duration);
-    }
-
+    
     private void MediaPlayerStateChanged(MediaPlayerStateChangedEvent e)
     {
         this.RaisePropertyChanged(nameof(State));
     }
 
+    private void TrackChanged(TrackChangedEvent e)
+    {
+        if (e.NewTrack is null)
+        {
+            return;
+        }
+        
+        AlbumTrackName = $"{_albumPlayService.SelectedAlbum?.Name} - {e.NewTrack.Name}";
+        this.RaisePropertyChanged(nameof(AlbumTrackName));
+
+        _albumPlayService.Play();
+        
+        UpdateTrackPlayedDuration(0, e.NewTrack.Duration);
+    }
+    
+    private void TrackPositionChanged(TrackPositionChangedEvent e)
+    {
+        this.RaisePropertyChanged(nameof(Position));
+
+        UpdateTrackPlayedDuration(e.Position, e.Duration);
+    }
+
+    
     private void TrackFinished(TrackPlaybackFinishedEvent args)
     {
         SkipNext();
@@ -127,7 +113,10 @@ public class PlayerTransportViewModel : ReactiveObject
 
     private void UpdateTrackPlayedDuration(float position, TimeSpan duration)
     {
-        TrackPlayedDuration = $"{(duration / 100 * Math.Max(0, position)).ToMinutesSeconds()}/{duration.ToMinutesSeconds()}";
+        TrackPlayedDuration =
+            $"{(duration / 100 * Math.Max(0, position)).ToMinutesSeconds()}/{duration.ToMinutesSeconds()}";
+        
         this.RaisePropertyChanged(nameof(TrackPlayedDuration));
+        this.RaisePropertyChanged(nameof(Position));
     }
 }

@@ -57,10 +57,19 @@ public class TrackListViewModel : ReactiveObject
         {
             return;
         }
+        
+        _messageBus.Publish(new TrackChangedEvent(SelectedTrack.Track));
+        
+        /*
+        if (SelectedTrack is null)
+        {
+            return;
+        }
 
         _albumPlayService.SelectedTrack = SelectedTrack;
         _playerTransportViewModel.LoadTrack(SelectedTrack.Track);
         _playerTransportViewModel.PlayPauseCommand.Execute(null);
+        */
     }
 
     private void AlbumChanged(AlbumChangedEvent e)

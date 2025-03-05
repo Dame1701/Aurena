@@ -4,6 +4,7 @@
 
 using System.Collections.ObjectModel;
 using System.Linq;
+using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
@@ -18,21 +19,50 @@ public interface IAlbumPlayService
 {
     public Album? SelectedAlbum { get; }
 
+    public PlayerState State { get; }
+    
+    public float Position { get; set; }
+    
     public void ChangeSelectedAlbum(AlbumId albumId);
 
+    public void Play();
+
+    public void Pause();
+    
     public ObservableCollection<TrackViewModel> Tracks { get; }
 
-    public TrackViewModel? SelectedTrack { get; set; }
+    public TrackViewModel? SelectedTrack { get; }
 
-    public TrackViewModel? GetPreviousTrack();
+    public void SkipPreviousTrack();
 
-    public TrackViewModel? GetNextTrack();
+    public void SkipNextTrack();
 }
 
-internal class AlbumPlayService(IMemoryMessageBus messageBus, IMediaLibrary mediaLibrary) : IAlbumPlayService
+internal class AlbumPlayService : IAlbumPlayService
 {
+    private readonly IMemoryMessageBus _messageBus;
+    private readonly IMediaLibrary _mediaLibrary;
+    private readonly IMediaPlayerEngine _playerEngine;
+    
     private TrackViewModel? _selectedTrack;
 
+    public AlbumPlayService(IMemoryMessageBus messageBus, IMediaLibrary mediaLibrary, IMediaPlayerEngine playerEngine)
+    {
+        _messageBus = messageBus;
+        _mediaLibrary = mediaLibrary;
+        _playerEngine = playerEngine;
+        
+        _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
+    }
+    
+    public PlayerState State => _playerEngine.State;
+    
+    public float Position
+    {
+        get => _playerEngine.Position;
+        set => _playerEngine.Position = value;
+    }
+    
     public Album? SelectedAlbum { get; private set; }
     
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
@@ -40,16 +70,33 @@ internal class AlbumPlayService(IMemoryMessageBus messageBus, IMediaLibrary medi
     public TrackViewModel? SelectedTrack
     {
         get => _selectedTrack;
-        set
-        {
-            _selectedTrack = value;
-            messageBus.Publish(new TrackChangedEvent(_selectedTrack?.Track));
-        }
+        //private set
+       // {
+          //  _selectedTrack = value;
+         //   _messageBus.Publish(new TrackChangedEvent(_selectedTrack?.Track));
+        //}
+    }
+    
+    #if DEBUG
+    internal void SetSelectedTrack(TrackViewModel track)
+    {
+        //SelectedTrack = track;
+    }
+    #endif
+
+    public void Play()
+    {
+        _playerEngine.Play();
     }
 
+    public void Pause()
+    {
+        _playerEngine.Pause();
+    }
+    
     public void ChangeSelectedAlbum(AlbumId albumId)
     {
-        SelectedAlbum = mediaLibrary.Albums.SingleOrDefault(a => a.Id == albumId);
+        SelectedAlbum = _mediaLibrary.Albums.SingleOrDefault(a => a.Id == albumId);
 
         Tracks.Clear();
 
@@ -60,14 +107,14 @@ internal class AlbumPlayService(IMemoryMessageBus messageBus, IMediaLibrary medi
                 .Select(t => new TrackViewModel(t)));
         }
 
-        messageBus.Publish(new AlbumChangedEvent(albumId));
+        _messageBus.Publish(new AlbumChangedEvent(albumId));
     }
 
-    public TrackViewModel? GetPreviousTrack()
+    public void SkipPreviousTrack()
     {
         if (SelectedTrack is null)
         {
-            return null;
+            return;
         }
 
         var currentIndex = Tracks.IndexOf(SelectedTrack);
@@ -80,14 +127,14 @@ internal class AlbumPlayService(IMemoryMessageBus messageBus, IMediaLibrary medi
             currentIndex--;
         }
 
-        return Tracks[currentIndex];
+        _messageBus.Publish(new TrackChangedEvent(Tracks[currentIndex].Track));
     }
 
-    public TrackViewModel? GetNextTrack()
+    public void SkipNextTrack()
     {
         if (SelectedTrack is null)
         {
-            return null;
+            return;
         }
 
         var currentIndex = Tracks.IndexOf(SelectedTrack);
@@ -99,7 +146,33 @@ internal class AlbumPlayService(IMemoryMessageBus messageBus, IMediaLibrary medi
         {
             currentIndex++;
         }
+        
+        _messageBus.Publish(new TrackChangedEvent(Tracks[currentIndex].Track));
+    }
 
-        return Tracks[currentIndex];
+    public TrackViewModel? GetShuffledTrack()
+    {
+        if (SelectedTrack is null)
+        {
+            return null;
+        }
+        
+        return SelectedTrack;
+    }
+    
+    private void TrackChanged(TrackChangedEvent e)
+    {
+        if (e.NewTrack is null)
+        {
+            return;
+        }
+        
+        _selectedTrack = Tracks.FirstOrDefault(t => t.Track.Id == e.NewTrack?.Id);
+        LoadTrack(e.NewTrack);
+    }
+    
+    private void LoadTrack(Track track)
+    {
+        _playerEngine.Load(track);
     }
 }
