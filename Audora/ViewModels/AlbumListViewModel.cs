@@ -82,8 +82,7 @@ public class AlbumListViewModel : ReactiveObject
                     viewModel.Album = a;
                     return viewModel;
                 }));
-
-                // TODO remember which sort and apply that
+                
                 ApplySortMode(SortMode);
             });
         }

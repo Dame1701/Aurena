@@ -8,4 +8,4 @@ using MessagePack;
 namespace Audora.Core.Events;
 
 [MessagePackObject(keyAsPropertyName: true)]
-public sealed record PlayingAlbumChangedEvent(Album? Album) : AppEvent;
+public sealed record ViewAlbumChangedEvent(Album? Album) : AppEvent;

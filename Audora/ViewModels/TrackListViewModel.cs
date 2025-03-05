@@ -34,7 +34,7 @@ public class TrackListViewModel : ReactiveObject
         IAlbumPlayService albumPlayService)
     {
         _messageBus = messageBus;
-        _messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
+        _messageBus.Subscribe<ViewAlbumChangedEvent>(AlbumChanged);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
 
         _albumPlayService = albumPlayService;
@@ -55,11 +55,11 @@ public class TrackListViewModel : ReactiveObject
             return;
         }
         
-        _messageBus.Publish(new PlayingAlbumChangedEvent(SelectedAlbum));
+        _messageBus.Publish(new MediaAlbumChangedEvent(SelectedAlbum));
         _messageBus.Publish(new TrackChangedEvent(SelectedTrack.Track));
     }
 
-    private void AlbumChanged(AlbumChangedEvent e)
+    private void AlbumChanged(ViewAlbumChangedEvent e)
     {
         SelectedAlbum = e.Album;
         Tracks.Clear();

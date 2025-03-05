@@ -110,7 +110,7 @@ public class PlayerTransportViewModel : ReactiveObject
 
     private void BackToAlbum()
     {
-        _messageBus.Publish(new AlbumChangedEvent(_albumPlayService.PlayingAlbum));
+        _messageBus.Publish(new ViewAlbumChangedEvent(_albumPlayService.PlayingAlbum));
         _messageBus.Publish(new AlbumViewChangedEvent(AlbumTrackListView.Track));
     }
 

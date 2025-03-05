@@ -51,7 +51,7 @@ internal class AlbumPlayService : IAlbumPlayService
         _playerEngine = playerEngine;
         
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
-        _messageBus.Subscribe<PlayingAlbumChangedEvent>(PlayingAlbumChanged);
+        _messageBus.Subscribe<MediaAlbumChangedEvent>(PlayingAlbumChanged);
     }
     
     public PlayerState State => _playerEngine.State;
@@ -129,7 +129,7 @@ internal class AlbumPlayService : IAlbumPlayService
         _messageBus.Publish(new TrackChangedEvent(_tracks[nextIndex]));
     }
 
-    private void PlayingAlbumChanged(PlayingAlbumChangedEvent e)
+    private void PlayingAlbumChanged(MediaAlbumChangedEvent e)
     {
         PlayingAlbum = e.Album;
         

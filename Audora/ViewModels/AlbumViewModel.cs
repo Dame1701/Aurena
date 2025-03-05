@@ -43,7 +43,7 @@ public class AlbumViewModel : ReactiveObject
     
     private void AlbumSelected()
     {
-        _messageBus.Publish(new AlbumChangedEvent(Album));
+        _messageBus.Publish(new ViewAlbumChangedEvent(Album));
         _messageBus.Publish(new AlbumViewChangedEvent(AlbumTrackListView.Track));
     }
 
