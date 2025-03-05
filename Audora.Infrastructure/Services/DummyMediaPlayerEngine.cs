@@ -8,7 +8,7 @@ namespace Audora.Infrastructure.Services;
 
 public class DummyMediaPlayerEngine : IMediaPlayerEngine
 {
-    private readonly Timer _timer;
+    private readonly Timer? _timer;
     private Track? _currentTrack;
     private TimeSpan _currentPosition;
 
@@ -19,12 +19,19 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
     
     public float Position
     {
-        get => (float)(_currentPosition / _timeLeft * 100);
+        get
+        {
+            if (_currentTrack == null || _currentTrack.Duration == TimeSpan.Zero)
+                return 0;
+        
+            return (float)(_currentPosition / _currentTrack.Duration * 100);
+        } 
         set
         {
             if (_currentTrack != null)
             {
                 _currentPosition = _currentTrack.Duration * (value / 100);
+                _timeLeft = _currentTrack.Duration - _currentPosition;
             }
         }
     }
@@ -57,6 +64,11 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
 
     private void TimerTick(object? args)
     {
+        if (_timer is null)
+        {
+            return;
+        }
+        
         if (_currentTrack is null)
         {
             return;
