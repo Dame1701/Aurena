@@ -8,6 +8,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Audora.Infrastructure", "Au
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Audora.CodeGeneration", "Audora.CodeGeneration\Audora.CodeGeneration.csproj", "{898F69F1-2303-412B-991B-1CA78CE4F5D9}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Audora.Tests", "Audora.Tests\Audora.Tests.csproj", "{19FBD217-4CF6-4DD6-9DB4-212B1A8119C5}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -30,5 +32,9 @@ Global
 		{898F69F1-2303-412B-991B-1CA78CE4F5D9}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{898F69F1-2303-412B-991B-1CA78CE4F5D9}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{898F69F1-2303-412B-991B-1CA78CE4F5D9}.Release|Any CPU.Build.0 = Release|Any CPU
+		{19FBD217-4CF6-4DD6-9DB4-212B1A8119C5}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{19FBD217-4CF6-4DD6-9DB4-212B1A8119C5}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{19FBD217-4CF6-4DD6-9DB4-212B1A8119C5}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{19FBD217-4CF6-4DD6-9DB4-212B1A8119C5}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 EndGlobal
