@@ -18,13 +18,12 @@ public class PlayerTransportViewModel : ReactiveObject
     private readonly IAlbumPlayService _albumPlayService;
     private readonly IMemoryMessageBus _messageBus;
     
-    private TrackPlayMode _trackPlayMode;
     public TrackPlayMode TrackPlayMode
     {
-        get => _trackPlayMode;
+        get => _albumPlayService.TrackPlayMode;
         set
         {
-            _trackPlayMode = value;
+            _albumPlayService.TrackPlayMode = value;
             this.RaisePropertyChanged();
         }
     }
@@ -49,8 +48,7 @@ public class PlayerTransportViewModel : ReactiveObject
         _messageBus.Subscribe<TrackPositionChangedEvent>(TrackPositionChanged);
         _messageBus.Subscribe<MediaPlayerStateChangedEvent>(MediaPlayerStateChanged);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
-        _messageBus.Subscribe<TrackPlaybackFinishedEvent>(TrackFinished);
-
+        
         PlayPauseCommand = ReactiveCommand.Create(PlayPause);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
         SkipNextCommand = ReactiveCommand.Create(SkipNext);
@@ -87,16 +85,7 @@ public class PlayerTransportViewModel : ReactiveObject
     {
         _albumPlayService.SkipNextTrack();
     }
-
-    private void ShuffleNext()
-    {
-        _albumPlayService.ShuffleNextTrack();
-    }
-
-    private void RepeatTrack()
-    {
-    }
-
+    
     private void BackToAlbum()
     {
         _messageBus.Publish(new AlbumChangedEvent(_albumPlayService.PlayingAlbum));
@@ -128,24 +117,6 @@ public class PlayerTransportViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(Position));
 
         UpdateTrackPlayedDuration(e.Position, e.Duration);
-    }
-    
-    private void TrackFinished(TrackPlaybackFinishedEvent args)
-    {
-        switch (TrackPlayMode)
-        {
-            case TrackPlayMode.Normal:
-                SkipNext();
-                return;
-            case TrackPlayMode.Shuffle:
-                ShuffleNext();
-                return;
-            case TrackPlayMode.Repeat:
-                RepeatTrack();
-                return;
-            default:
-                throw new ArgumentOutOfRangeException();
-        }
     }
 
     private void UpdateTrackPlayedDuration(float position, TimeSpan duration)

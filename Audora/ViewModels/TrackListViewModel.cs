@@ -55,7 +55,7 @@ public class TrackListViewModel : ReactiveObject
             return;
         }
         
-        _messageBus.Publish(new MediaAlbumChangedEvent(SelectedAlbum));
+        _messageBus.Publish(new MediaChangedEvent(SelectedAlbum));
         _messageBus.Publish(new TrackChangedEvent(SelectedTrack.Track));
     }
 

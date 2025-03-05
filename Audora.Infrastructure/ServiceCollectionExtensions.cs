@@ -34,7 +34,7 @@ public static class ServiceCollectionExtensions
             .AddSingleton<IMemoryMessageBus, WeakMemoryMessageBus>()
             .AddSingleton<IAlbumRepository, AlbumRepository>()
             .AddSingleton<IArtworkService, ArtworkService>()
-            .AddSingleton<IMediaPlayerEngine, DummyMediaPlayerEngine>()
+            .AddSingleton<IMediaPlayerEngine, MediaPlayerEngine>()
             .AddSingleton<IMediaLibrary, MediaLibrary>()
             .AddSingleton<ISearchService, SearchService>();
     }

@@ -10,6 +10,7 @@ using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Services;
+using Audora.ViewModels;
 
 namespace Audora.Services;
 
@@ -18,6 +19,8 @@ public interface IAlbumPlayService
     public Album? PlayingAlbum { get; }
 
     public Track? SelectedTrack { get; }
+ 
+    public TrackPlayMode TrackPlayMode { get; set; }
     
     public PlayerState State { get; }
     
@@ -30,8 +33,6 @@ public interface IAlbumPlayService
     public void SkipPreviousTrack();
 
     public void SkipNextTrack();
-
-    public void ShuffleNextTrack();
 }
 
 internal class AlbumPlayService : IAlbumPlayService
@@ -43,6 +44,12 @@ internal class AlbumPlayService : IAlbumPlayService
     private readonly Random _random = new((int)DateTime.Now.Ticks);
     private Queue<int> _shuffleQueue = new();
     
+    public TrackPlayMode TrackPlayMode
+    {
+        get;
+        set;
+    }
+    
     public Track? SelectedTrack { get; private set; }
 
     public AlbumPlayService(IMemoryMessageBus messageBus, IMediaPlayerEngine playerEngine)
@@ -51,7 +58,8 @@ internal class AlbumPlayService : IAlbumPlayService
         _playerEngine = playerEngine;
         
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
-        _messageBus.Subscribe<MediaAlbumChangedEvent>(MediaAlbumChanged);
+        _messageBus.Subscribe<MediaChangedEvent>(MediaAlbumChanged);
+        _messageBus.Subscribe<TrackPlaybackFinishedEvent>(TrackFinished);
     }
     
     public PlayerState State => _playerEngine.State;
@@ -118,7 +126,7 @@ internal class AlbumPlayService : IAlbumPlayService
         _messageBus.Publish(new TrackChangedEvent(_tracks[currentIndex]));
     }
 
-    public void ShuffleNextTrack()
+    private void ShuffleNextTrack()
     {
         Position = 0;
         
@@ -135,7 +143,14 @@ internal class AlbumPlayService : IAlbumPlayService
         _messageBus.Publish(new TrackChangedEvent(_tracks[nextIndex]));
     }
 
-    private void MediaAlbumChanged(MediaAlbumChangedEvent e)
+    private void RepeatTrack()
+    {
+        Position = 0;
+        
+        _messageBus.Publish(new TrackChangedEvent(SelectedTrack));
+    }
+    
+    private void MediaAlbumChanged(MediaChangedEvent e)
     {
         Position = 0;
         
@@ -158,5 +173,23 @@ internal class AlbumPlayService : IAlbumPlayService
     private void LoadTrack(Track track)
     {
         _playerEngine.Load(track);
+    }
+    
+    private void TrackFinished(TrackPlaybackFinishedEvent args)
+    {
+        switch (TrackPlayMode)
+        {
+            case TrackPlayMode.Normal:
+                SkipNextTrack();
+                return;
+            case TrackPlayMode.Shuffle:
+                ShuffleNextTrack();
+                return;
+            case TrackPlayMode.Repeat:
+                RepeatTrack();
+                return;
+            default:
+                throw new ArgumentOutOfRangeException();
+        }
     }
 }

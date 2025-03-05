@@ -164,8 +164,8 @@ public class AlbumListViewModel : ReactiveObject
 
     private void ScanForMedia()
     {
-        //_mediaLibrary.DirectoryPath = "/home/damien/Music";
-        _mediaLibrary.DirectoryPath = "/Users/damien/Music/Music/Media.localized/Music";
+        _mediaLibrary.DirectoryPath = "/home/damien/Music";
+        //_mediaLibrary.DirectoryPath = "/Users/damien/Music/Music/Media.localized/Music";
         _mediaLibrary.Scan();
     }
 
