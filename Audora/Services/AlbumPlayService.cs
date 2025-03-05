@@ -76,12 +76,12 @@ internal class AlbumPlayService : IAlbumPlayService
     
     public void SkipPreviousTrack()
     {
+        Position = 0;
+        
         if (SelectedTrack is null)
         {
             return;
         }
-
-        Position = 0;
         
         var currentIndex = _tracks.IndexOf(SelectedTrack);
         if (currentIndex == 0)
@@ -98,13 +98,13 @@ internal class AlbumPlayService : IAlbumPlayService
 
     public void SkipNextTrack()
     {
+        Position = 0;
+        
         if (SelectedTrack is null)
         {
             return;
         }
-        
-        Position = 0;
-        
+
         var currentIndex = _tracks.IndexOf(SelectedTrack);
         if (currentIndex == _tracks.Count - 1)
         {
@@ -137,15 +137,11 @@ internal class AlbumPlayService : IAlbumPlayService
 
     private void MediaAlbumChanged(MediaAlbumChangedEvent e)
     {
-        PlayingAlbum = e.Album;
-        
         Position = 0;
         
+        PlayingAlbum = e.Album;
         _tracks.Clear();
-        if (e.Album is not null)
-        {
-            _tracks.AddRange(e.Album.Tracks.OrderBy(t => t.Index));
-        }
+        _tracks.AddRange(PlayingAlbum.Tracks.OrderBy(t => t.Index));
     }
 
     private void TrackChanged(TrackChangedEvent e)

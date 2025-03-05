@@ -50,7 +50,7 @@ public class TrackListViewModel : ReactiveObject
 
     private void ItemDoubleClicked()
     {
-        if (SelectedTrack is null)
+        if (SelectedAlbum is null || SelectedTrack is null)
         {
             return;
         }
