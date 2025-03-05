@@ -81,6 +81,8 @@ internal class AlbumPlayService : IAlbumPlayService
             return;
         }
 
+        Position = 0;
+        
         var currentIndex = _tracks.IndexOf(SelectedTrack);
         if (currentIndex == 0)
         {
@@ -100,7 +102,9 @@ internal class AlbumPlayService : IAlbumPlayService
         {
             return;
         }
-
+        
+        Position = 0;
+        
         var currentIndex = _tracks.IndexOf(SelectedTrack);
         if (currentIndex == _tracks.Count - 1)
         {
@@ -116,6 +120,8 @@ internal class AlbumPlayService : IAlbumPlayService
 
     public void ShuffleNextTrack()
     {
+        Position = 0;
+        
         if (_shuffleQueue.Count == 0)
         {
             var indices = Enumerable.Range(0, _tracks.Count)
@@ -132,6 +138,7 @@ internal class AlbumPlayService : IAlbumPlayService
     private void MediaAlbumChanged(MediaAlbumChangedEvent e)
     {
         PlayingAlbum = e.Album;
+        
         Position = 0;
         
         _tracks.Clear();

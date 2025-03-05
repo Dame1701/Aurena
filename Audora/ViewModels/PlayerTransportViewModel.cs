@@ -80,32 +80,21 @@ public class PlayerTransportViewModel : ReactiveObject
 
     private void SkipPrevious()
     {
-        Position = 0;
-        this.RaisePropertyChanged(nameof(Position));
-
         _albumPlayService.SkipPreviousTrack();
     }
 
     private void SkipNext()
     {
-        Position = 0;
-        this.RaisePropertyChanged(nameof(Position));
-
         _albumPlayService.SkipNextTrack();
     }
 
     private void ShuffleNext()
     {
-        Position = 0;
-        this.RaisePropertyChanged(nameof(Position));
-        
         _albumPlayService.ShuffleNextTrack();
     }
 
     private void RepeatTrack()
     {
-        Position = 0;
-        this.RaisePropertyChanged(nameof(Position));
     }
 
     private void BackToAlbum()
