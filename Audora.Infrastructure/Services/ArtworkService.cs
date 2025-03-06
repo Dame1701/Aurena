@@ -56,7 +56,7 @@ internal sealed class ArtworkService : IArtworkService
             else
             {
                 // This is a hack - make a proper event or have a general info event
-                _messageBus.Publish(new MediaFileScannedEvent($"Getting artwork for: {album.Artist}, {album.Name}"));
+                _messageBus.Publish(new MediaEngineFileScannedEvent($"Getting artwork for: {album.Artist}, {album.Name}"));
                 
                 if (await GetArtwork(album))
                 {
@@ -68,7 +68,7 @@ internal sealed class ArtworkService : IArtworkService
             }
         }
 
-        _messageBus.Publish(new MediaFileScannedEvent(null));
+        _messageBus.Publish(new MediaEngineFileScannedEvent(null));
     }
     
     public async Task<bool> GetArtwork(Album album)

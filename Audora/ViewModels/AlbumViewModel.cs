@@ -37,8 +37,8 @@ public class AlbumViewModel : ReactiveObject
     
     private void AlbumSelected()
     {
-        _messageBus.Publish(new AlbumChangedEvent(Album));
-        _messageBus.Publish(new AlbumViewChangedEvent(AlbumTrackListView.Track));
+        _messageBus.Publish(new MediaBrowserAlbumChangedEvent(Album));
+        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Track));
     }
 
     private void GetArtwork()

@@ -2,10 +2,14 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Models;
-using MessagePack;
+using Avalonia.Controls;
 
-namespace Audora.Core.Events;
+namespace Audora.Views;
 
-[MessagePackObject(keyAsPropertyName: true)]
-public sealed record AlbumChangedEvent(Album? Album) : AppEvent;
+public partial class MediaBrowser : UserControl
+{
+    public MediaBrowser()
+    {
+        InitializeComponent();
+    }
+}

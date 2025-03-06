@@ -20,10 +20,10 @@
         <Border Grid.Row="0" Margin="4,12,4,4">
             <v:PlayerTransport DataContext="{Binding PlayerTransportViewModel}" />
         </Border>
-        <v:AlbumTrackListSwitcher 
+        <v:MediaBrowser 
             Grid.Row="1" 
             Margin="10"
-            DataContext="{Binding AlbumTrackListSwitcherViewModel}">
-        </v:AlbumTrackListSwitcher>
+            DataContext="{Binding MediaBrowserViewModel}">
+        </v:MediaBrowser>
     </Grid>
 </Window>

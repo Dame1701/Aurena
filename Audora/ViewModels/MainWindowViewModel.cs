@@ -8,9 +8,9 @@ namespace Audora.ViewModels;
 
 public class MainWindowViewModel(
     PlayerTransportViewModel playerTransportViewModel, 
-    AlbumTrackListSwitcherViewModel albumTrackListSwitcherViewModel) : ReactiveObject
+    MediaBrowserViewModel mediaBrowserViewModel) : ReactiveObject
 {
     public PlayerTransportViewModel PlayerTransportViewModel { get; } = playerTransportViewModel;
     
-    public AlbumTrackListSwitcherViewModel AlbumTrackListSwitcherViewModel { get; } = albumTrackListSwitcherViewModel;
+    public MediaBrowserViewModel MediaBrowserViewModel { get; } = mediaBrowserViewModel;
 }

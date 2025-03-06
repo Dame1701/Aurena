@@ -58,8 +58,8 @@ internal class AlbumPlayService : IAlbumPlayService
         _playerEngine = playerEngine;
         
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
-        _messageBus.Subscribe<MediaChangedEvent>(MediaAlbumChanged);
-        _messageBus.Subscribe<TrackPlaybackFinishedEvent>(TrackFinished);
+        _messageBus.Subscribe<MediaEngineAlbumChangedEvent>(MediaAlbumChanged);
+        _messageBus.Subscribe<MediaEngineTrackPlaybackFinishedEvent>(TrackFinished);
     }
     
     public PlayerState State => _playerEngine.State;
@@ -150,7 +150,7 @@ internal class AlbumPlayService : IAlbumPlayService
         _messageBus.Publish(new TrackChangedEvent(SelectedTrack));
     }
     
-    private void MediaAlbumChanged(MediaChangedEvent e)
+    private void MediaAlbumChanged(MediaEngineAlbumChangedEvent e)
     {
         Position = 0;
         
@@ -175,7 +175,7 @@ internal class AlbumPlayService : IAlbumPlayService
         _playerEngine.Load(track);
     }
     
-    private void TrackFinished(TrackPlaybackFinishedEvent args)
+    private void TrackFinished(MediaEngineTrackPlaybackFinishedEvent args)
     {
         switch (TrackPlayMode)
         {

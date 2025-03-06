@@ -8,4 +8,4 @@ using MessagePack;
 namespace Audora.Core.Events;
 
 [MessagePackObject(keyAsPropertyName: true)]
-public sealed record TrackPositionChangedEvent(TrackId TrackId, float Position, TimeSpan Duration) : AppEvent;
+public sealed record MediaEngineTrackPositionChangedEvent(TrackId TrackId, float Position, TimeSpan Duration) : AppEvent;

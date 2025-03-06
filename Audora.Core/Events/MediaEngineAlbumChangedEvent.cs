@@ -2,14 +2,10 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Avalonia.Controls;
+using Audora.Core.Models;
+using MessagePack;
 
-namespace Audora.Views;
+namespace Audora.Core.Events;
 
-public partial class AlbumTrackListSwitcher : UserControl
-{
-    public AlbumTrackListSwitcher()
-    {
-        InitializeComponent();
-    }
-}
+[MessagePackObject(keyAsPropertyName: true)]
+public sealed record MediaEngineAlbumChangedEvent(Album Album) : AppEvent;

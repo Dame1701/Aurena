@@ -26,7 +26,7 @@ public class AlbumListViewModel : ReactiveObject
     private readonly IMediaLibrary _mediaLibrary;
     private readonly IServiceProvider _serviceProvider;
 
-    public AlbumListSortMode SortMode { get; private set; } = AlbumListSortMode.Album;
+    public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;
     
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
 
@@ -51,7 +51,7 @@ public class AlbumListViewModel : ReactiveObject
         _mediaLibrary = mediaLibrary;
 
         messageBus.Subscribe<AlbumsAddedUpdatedEvent>(AlbumsAddedUpdated);
-        messageBus.Subscribe<MediaFileScannedEvent>(MediaFileScanned);
+        messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
         messageBus.Subscribe<AlbumArtworkUpdatedEvent>(AlbumArtworkUpdated);
 
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
@@ -88,7 +88,7 @@ public class AlbumListViewModel : ReactiveObject
         }
     }
 
-    private void MediaFileScanned(MediaFileScannedEvent e)
+    private void MediaFileScanned(MediaEngineFileScannedEvent e)
     {
         SearchInfo = e.FilePath;
         this.RaisePropertyChanged(nameof(SearchInfo));

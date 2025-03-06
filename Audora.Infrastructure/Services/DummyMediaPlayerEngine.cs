@@ -86,14 +86,14 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
         {
             _currentPosition += TimeSpan.FromSeconds(1);
             
-            _messageBus.Publish(new TrackPositionChangedEvent(
+            _messageBus.Publish(new MediaEngineTrackPositionChangedEvent(
                 _currentTrack.Id, 
                 Position,
                 _currentTrack.Duration));
         }
         else
         {
-            _messageBus.Publish(new TrackPlaybackFinishedEvent(_currentTrack.Id));
+            _messageBus.Publish(new MediaEngineTrackPlaybackFinishedEvent(_currentTrack.Id));
         }
     }
 }

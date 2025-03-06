@@ -5,11 +5,11 @@
              xmlns:views="clr-namespace:Audora.Views"
              xmlns:viewModels="clr-namespace:Audora.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Audora.Views.AlbumTrackListSwitcher"
-             x:DataType="viewModels:AlbumTrackListSwitcherViewModel">
+             x:Class="Audora.Views.MediaBrowser"
+             x:DataType="viewModels:MediaBrowserViewModel">
     <Design.DataContext>
         <!-- Sets the DataContext for the previewer in the IDE only-->
-        <viewModels:AlbumTrackListSwitcherViewModel />
+        <viewModels:MediaBrowserViewModel />
     </Design.DataContext>
     <Grid>
         <Grid IsVisible="{Binding ShowAlbums}">

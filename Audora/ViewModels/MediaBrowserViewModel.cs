@@ -8,16 +8,16 @@ using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class AlbumTrackListSwitcherViewModel : ReactiveObject
+public class MediaBrowserViewModel : ReactiveObject
 {
-    private AlbumTrackListView _currentView = AlbumTrackListView.Albums;
+    private MediaBrowserViewType _currentViewType = MediaBrowserViewType.Albums;
 
-    public AlbumTrackListSwitcherViewModel(
+    public MediaBrowserViewModel(
         IMemoryMessageBus messageBus,
         AlbumListViewModel albumListViewModel,
         TrackListViewModel trackListViewModel)
     {
-        messageBus.Subscribe<AlbumViewChangedEvent>(AlbumViewChanged);
+        messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
 
         AlbumListViewModel = albumListViewModel;
         TrackListViewModel = trackListViewModel;
@@ -27,13 +27,13 @@ public class AlbumTrackListSwitcherViewModel : ReactiveObject
 
     public TrackListViewModel TrackListViewModel { get; set; }
 
-    public bool ShowAlbums => _currentView == AlbumTrackListView.Albums;
+    public bool ShowAlbums => _currentViewType == MediaBrowserViewType.Albums;
 
-    public bool ShowTracks => _currentView == AlbumTrackListView.Track;
+    public bool ShowTracks => _currentViewType == MediaBrowserViewType.Track;
 
-    private void AlbumViewChanged(AlbumViewChangedEvent args)
+    private void AlbumViewChanged(MediaBrowserViewChangedEvent args)
     {
-        _currentView = args.ViewType;
+        _currentViewType = args.ViewTypeType;
 
         this.RaisePropertyChanged(nameof(ShowAlbums));
         this.RaisePropertyChanged(nameof(ShowTracks));

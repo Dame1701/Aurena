@@ -4,7 +4,7 @@
 
 namespace Audora.Core.Events;
 
-public enum AlbumTrackListView
+public enum MediaBrowserViewType
 {
     Albums = 1,
     Track = 2

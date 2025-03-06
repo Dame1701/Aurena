@@ -81,7 +81,7 @@ internal sealed class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
             return;
         }
 
-        _messageBus.Publish(new TrackPositionChangedEvent(
+        _messageBus.Publish(new MediaEngineTrackPositionChangedEvent(
             _currentTrack.Id, 
             args.Position * 100,
             _currentTrack.Duration));
@@ -101,7 +101,7 @@ internal sealed class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
         Task.Run(() =>
         {
-            _messageBus.Publish(new TrackPlaybackFinishedEvent(_currentTrack.Id));
+            _messageBus.Publish(new MediaEngineTrackPlaybackFinishedEvent(_currentTrack.Id));
         });
     }
 

@@ -34,7 +34,7 @@ public class TrackListViewModel : ReactiveObject
         IAlbumPlayService albumPlayService)
     {
         _messageBus = messageBus;
-        _messageBus.Subscribe<AlbumChangedEvent>(AlbumChanged);
+        _messageBus.Subscribe<MediaBrowserAlbumChangedEvent>(AlbumChanged);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
 
         _albumPlayService = albumPlayService;
@@ -45,7 +45,7 @@ public class TrackListViewModel : ReactiveObject
 
     private void BackToAlbums()
     {
-        _messageBus.Publish(new AlbumViewChangedEvent(AlbumTrackListView.Albums));
+        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Albums));
     }
 
     private void ItemDoubleClicked()
@@ -55,11 +55,11 @@ public class TrackListViewModel : ReactiveObject
             return;
         }
         
-        _messageBus.Publish(new MediaChangedEvent(SelectedAlbum));
+        _messageBus.Publish(new MediaEngineAlbumChangedEvent(SelectedAlbum));
         _messageBus.Publish(new TrackChangedEvent(SelectedTrack.Track));
     }
 
-    private void AlbumChanged(AlbumChangedEvent e)
+    private void AlbumChanged(MediaBrowserAlbumChangedEvent e)
     {
         SelectedAlbum = e.Album;
         Tracks.Clear();

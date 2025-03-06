@@ -45,7 +45,7 @@ public class PlayerTransportViewModel : ReactiveObject
         _albumPlayService = albumPlayService;
 
         _messageBus = messageBus;
-        _messageBus.Subscribe<TrackPositionChangedEvent>(TrackPositionChanged);
+        _messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(TrackPositionChanged);
         _messageBus.Subscribe<MediaPlayerStateChangedEvent>(MediaPlayerStateChanged);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
         
@@ -88,8 +88,8 @@ public class PlayerTransportViewModel : ReactiveObject
     
     private void BackToAlbum()
     {
-        _messageBus.Publish(new AlbumChangedEvent(_albumPlayService.PlayingAlbum));
-        _messageBus.Publish(new AlbumViewChangedEvent(AlbumTrackListView.Track));
+        _messageBus.Publish(new MediaBrowserAlbumChangedEvent(_albumPlayService.PlayingAlbum));
+        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Track));
     }
 
     private void MediaPlayerStateChanged(MediaPlayerStateChangedEvent e)
@@ -112,7 +112,7 @@ public class PlayerTransportViewModel : ReactiveObject
         UpdateTrackPlayedDuration(0, e.NewTrack.Duration);
     }
     
-    private void TrackPositionChanged(TrackPositionChangedEvent e)
+    private void TrackPositionChanged(MediaEngineTrackPositionChangedEvent e)
     {
         this.RaisePropertyChanged(nameof(Position));
 

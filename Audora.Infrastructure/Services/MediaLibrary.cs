@@ -103,7 +103,7 @@ internal sealed class MediaLibrary(
         Task.Run(async () =>
         {
             await ScanDirectory(DirectoryPath);
-            messageBus.Publish(new MediaFileScannedEvent(null));
+            messageBus.Publish(new MediaEngineFileScannedEvent(null));
 
             State = ScannerState.RetrievingArtwork;
             await artworkService.RetrieveAllArtwork();
@@ -184,7 +184,7 @@ internal sealed class MediaLibrary(
             return;
         }
 
-        messageBus.Publish(new MediaFileScannedEvent(filePath));
+        messageBus.Publish(new MediaEngineFileScannedEvent(filePath));
 
         var albumName = "Unknown";
         var artistName = "Unknown";
