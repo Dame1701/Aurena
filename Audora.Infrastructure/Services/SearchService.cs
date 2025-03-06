@@ -5,7 +5,6 @@
 using Audora.Core.Models;
 using Audora.Core.Services;
 using Audora.Core.TypedIds;
-using Lucene.Net.Analysis;
 using Lucene.Net.Analysis.Standard;
 using Lucene.Net.Documents;
 using Lucene.Net.Index;
@@ -18,50 +17,54 @@ namespace Audora.Infrastructure.Services;
 
 internal sealed class SearchService : ISearchService
 {
-    private readonly string[] _searchFields = [ "Name", "Artist" ];
     private const LuceneVersion LuceneVersion = Lucene.Net.Util.LuceneVersion.LUCENE_48;
+    private const int MaxSearchResults = 20;
+    
+    private readonly string[] _searchFields = [ "Name", "Artist" ];
     
     private readonly IndexWriter _writer;
     private readonly RAMDirectory _directory;
-    private readonly Analyzer _analyzer;
-    
+
     public List<AlbumId> SearchAlbums(string searchTerms)
     {
+        var escapedSearchTerms = QueryParserBase.Escape(searchTerms);
+        
         var foundIds = new List<AlbumId>();
         if (string.IsNullOrWhiteSpace(searchTerms))
         {
             return foundIds;
         }
         
-        var parser = new MultiFieldQueryParser(LuceneVersion, _searchFields, _analyzer);
-        var query = parser.Parse(QueryParserBase.Escape(searchTerms));
+        var booleanQuery = new BooleanQuery();
+        foreach (var field in _searchFields)
+        {
+            var prefixQuery = new PrefixQuery(new Term(field, escapedSearchTerms));
+            booleanQuery.Add(prefixQuery, Occur.SHOULD);
+            
+            var fuzzyQuery = new FuzzyQuery(new Term(field, escapedSearchTerms), 2);
+            booleanQuery.Add(fuzzyQuery, Occur.SHOULD);
+        }
         
-        // TODO reuse this and open a new one only if index changed.
-        //using var reader = DirectoryReader.OpenIfChanged(_directory);
         using var reader = DirectoryReader.Open(_directory);
         var searcher = new IndexSearcher(reader);
-        var hits = searcher.Search(query, 10).ScoreDocs;
-
+        var hits = searcher.Search(booleanQuery, MaxSearchResults).ScoreDocs;
+        
         foreach (var hit in hits)
         {
             var foundDoc = searcher.Doc(hit.Doc);
             var albumId = foundDoc.Get("AlbumId");
             foundIds.Add(AlbumId.Parse(albumId));
         }
-        
+
         return foundIds;
     }
-    
+
     public SearchService()
     {
-        var luceneVersion = LuceneVersion.LUCENE_48;
-
-        _analyzer = new StandardAnalyzer(luceneVersion);
-
+        var analyzer = new StandardAnalyzer(LuceneVersion);
+        var indexConfig = new IndexWriterConfig(LuceneVersion, analyzer);
+        
         _directory = new RAMDirectory();
-        
-        var indexConfig = new IndexWriterConfig(luceneVersion, _analyzer);
-        
         _writer = new IndexWriter(_directory, indexConfig);
     }
 
