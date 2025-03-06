@@ -17,14 +17,30 @@ namespace Audora.Infrastructure.Services;
 
 internal sealed class SearchService : ISearchService
 {
-    private const LuceneVersion LuceneVersion = Lucene.Net.Util.LuceneVersion.LUCENE_48;
+    private const LuceneVersion AppLuceneVersion = LuceneVersion.LUCENE_48;
     private const int MaxSearchResults = 20;
     
-    private readonly string[] _searchFields = [ "Name", "Artist" ];
-    
-    private readonly IndexWriter _writer;
-    private readonly RAMDirectory _directory;
+    private readonly string[] _searchFields = ["Name", "Artist"];
 
+    private readonly RAMDirectory _directory;
+    private readonly IndexWriter _writer;
+    
+    private DirectoryReader _reader;
+    private IndexSearcher _searcher;
+
+    public SearchService()
+    {
+        var analyzer = new StandardAnalyzer(AppLuceneVersion);
+        var indexConfig = new IndexWriterConfig(AppLuceneVersion, analyzer);
+
+        _directory = new RAMDirectory();
+        _writer = new IndexWriter(_directory, indexConfig);
+
+        // Open initial reader and searcher based on the writer.
+        _reader = DirectoryReader.Open(_writer, applyAllDeletes: true);
+        _searcher = new IndexSearcher(_reader);
+    }
+    
     public List<AlbumId> SearchAlbums(string searchTerms)
     {
         if (string.IsNullOrWhiteSpace(searchTerms))
@@ -32,22 +48,27 @@ internal sealed class SearchService : ISearchService
             return [];
         }
         
-        var foundIds = new List<AlbumId>();
         var terms = searchTerms.Split([' ', ',', ';'], StringSplitOptions.RemoveEmptyEntries);
-    
+        var foundIds = new List<AlbumId>();
+        
+        RefreshSearcher();
+        
         var booleanQuery = new BooleanQuery();
         foreach (var term in terms)
         {
+            // Escape to prevent special characters from interfering.
             var escapedTerm = QueryParserBase.Escape(term);
-            
+
             foreach (var field in _searchFields)
             {
+                // Using PrefixQuery for terms starting with the entered string.
                 var prefixQuery = new PrefixQuery(new Term(field, escapedTerm))
                 {
                     Boost = 1.5f
                 };
                 booleanQuery.Add(prefixQuery, Occur.SHOULD);
-                
+
+                // FuzzyQuery to allow for small typos.
                 var fuzzyQuery = new FuzzyQuery(new Term(field, escapedTerm), 1)
                 {
                     Boost = 1.0f
@@ -56,29 +77,21 @@ internal sealed class SearchService : ISearchService
             }
         }
 
-        using var reader = DirectoryReader.Open(_directory);
-        var searcher = new IndexSearcher(reader);
-        var hits = searcher.Search(booleanQuery, MaxSearchResults).ScoreDocs;
-    
+        var hits = _searcher.Search(booleanQuery, MaxSearchResults).ScoreDocs;
+
         foreach (var hit in hits)
         {
-            var foundDoc = searcher.Doc(hit.Doc);
-            var albumId = foundDoc.Get("AlbumId");
-            foundIds.Add(AlbumId.Parse(albumId));
+            var foundDoc = _searcher.Doc(hit.Doc);
+            var albumIdStr = foundDoc.Get("AlbumId");
+            if (!string.IsNullOrEmpty(albumIdStr))
+            {
+                foundIds.Add(AlbumId.Parse(albumIdStr));
+            }
         }
 
         return foundIds;
     }
     
-    public SearchService()
-    {
-        var analyzer = new StandardAnalyzer(LuceneVersion);
-        var indexConfig = new IndexWriterConfig(LuceneVersion, analyzer);
-        
-        _directory = new RAMDirectory();
-        _writer = new IndexWriter(_directory, indexConfig);
-    }
-
     public void AddAlbumsToSearchIndex(params List<Album> albums)
     {
         foreach (var album in albums)
@@ -94,10 +107,26 @@ internal sealed class SearchService : ISearchService
         }
         
         _writer.Commit();
+        RefreshSearcher();
     }
 
     public void Dispose()
     {
         _writer.Dispose();
+        _reader.Dispose();
+        _directory.Dispose();
+    }
+    
+    private void RefreshSearcher()
+    {
+        var newReader = DirectoryReader.OpenIfChanged(_reader, _writer, applyAllDeletes: true);
+        if (newReader is null)
+        {
+            return;
+        }
+
+        _reader.Dispose();
+        _reader = newReader;
+        _searcher = new IndexSearcher(_reader);
     }
 }
