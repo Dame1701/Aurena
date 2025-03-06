@@ -27,28 +27,39 @@ internal sealed class SearchService : ISearchService
 
     public List<AlbumId> SearchAlbums(string searchTerms)
     {
-        var escapedSearchTerms = QueryParserBase.Escape(searchTerms);
-        
-        var foundIds = new List<AlbumId>();
         if (string.IsNullOrWhiteSpace(searchTerms))
         {
-            return foundIds;
+            return [];
         }
         
+        var foundIds = new List<AlbumId>();
+        var terms = searchTerms.Split([' ', ',', ';'], StringSplitOptions.RemoveEmptyEntries);
+    
         var booleanQuery = new BooleanQuery();
-        foreach (var field in _searchFields)
+        foreach (var term in terms)
         {
-            var prefixQuery = new PrefixQuery(new Term(field, escapedSearchTerms));
-            booleanQuery.Add(prefixQuery, Occur.SHOULD);
+            var escapedTerm = QueryParserBase.Escape(term);
             
-            var fuzzyQuery = new FuzzyQuery(new Term(field, escapedSearchTerms), 2);
-            booleanQuery.Add(fuzzyQuery, Occur.SHOULD);
+            foreach (var field in _searchFields)
+            {
+                var prefixQuery = new PrefixQuery(new Term(field, escapedTerm))
+                {
+                    Boost = 1.5f
+                };
+                booleanQuery.Add(prefixQuery, Occur.SHOULD);
+                
+                var fuzzyQuery = new FuzzyQuery(new Term(field, escapedTerm), 1)
+                {
+                    Boost = 1.0f
+                };
+                booleanQuery.Add(fuzzyQuery, Occur.SHOULD);
+            }
         }
-        
+
         using var reader = DirectoryReader.Open(_directory);
         var searcher = new IndexSearcher(reader);
         var hits = searcher.Search(booleanQuery, MaxSearchResults).ScoreDocs;
-        
+    
         foreach (var hit in hits)
         {
             var foundDoc = searcher.Doc(hit.Doc);
@@ -58,7 +69,7 @@ internal sealed class SearchService : ISearchService
 
         return foundIds;
     }
-
+    
     public SearchService()
     {
         var analyzer = new StandardAnalyzer(LuceneVersion);

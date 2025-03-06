@@ -46,7 +46,7 @@ internal sealed class MediaLibrary(
                     searchService.AddAlbumsToSearchIndex(retrievedBatch);
 
                     counter = 0;
-                    retrievedBatch = new List<Album>();
+                    retrievedBatch = [];
                 }
 
                 retrievedBatch.Add(album);
