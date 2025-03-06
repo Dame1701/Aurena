@@ -34,7 +34,7 @@ internal sealed class SearchService : ISearchService
         }
         
         var parser = new MultiFieldQueryParser(LuceneVersion, _searchFields, _analyzer);
-        var query = parser.Parse(searchTerms);
+        var query = parser.Parse(QueryParserBase.Escape(searchTerms));
         
         // TODO reuse this and open a new one only if index changed.
         //using var reader = DirectoryReader.OpenIfChanged(_directory);
