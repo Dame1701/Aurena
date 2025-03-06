@@ -18,11 +18,9 @@ public class PlayerStateToIconConverter : IValueConverter
         {
             return state switch
             {
-                PlayerState.Playing => Material.Icons.MaterialIconKind.Play,
-                PlayerState.Paused => Material.Icons.MaterialIconKind.Pause,
-                PlayerState.Stopped => Material.Icons.MaterialIconKind.Stop,
-                PlayerState.Ejected => Material.Icons.MaterialIconKind.Eject,
-                PlayerState.Idle => Material.Icons.MaterialIconKind.Eject,
+                PlayerState.Playing => Material.Icons.MaterialIconKind.Pause,
+                PlayerState.Paused => Material.Icons.MaterialIconKind.Play,
+                PlayerState.NoMedia => Material.Icons.MaterialIconKind.MusicOff,
                 _ => throw new ArgumentOutOfRangeException()
             };
         }

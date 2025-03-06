@@ -23,7 +23,13 @@ public class TrackListViewModel : ReactiveObject
 
     public ICommand ItemDoubleClickedCommand { get; }
 
-    public TrackViewModel? SelectedTrack { get; set; }
+    // TODO make it so we enable the controls for playback but we don't actually change the album or track until the play button is pressed
+    private TrackViewModel? _selectedTrack;
+    public TrackViewModel? SelectedTrack
+    {
+        get => _selectedTrack;
+        set => _selectedTrack = value;
+    }
 
     public Album? SelectedAlbum { get; private set; }
 
@@ -47,7 +53,7 @@ public class TrackListViewModel : ReactiveObject
     {
         _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Albums));
     }
-
+    
     private void ItemDoubleClicked()
     {
         if (SelectedAlbum is null || SelectedTrack is null)

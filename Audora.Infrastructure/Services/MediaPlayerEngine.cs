@@ -49,8 +49,7 @@ internal sealed class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
             {
                 VLCState.Playing => PlayerState.Playing,
                 VLCState.Paused => PlayerState.Paused,
-                VLCState.Stopped => PlayerState.Stopped,
-                _ => PlayerState.Idle
+                _ => PlayerState.NoMedia
             };
         }
     }

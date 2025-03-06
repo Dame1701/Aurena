@@ -14,7 +14,7 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
     
     private readonly IMemoryMessageBus _messageBus;
     
-    public PlayerState State { get; private set; } = PlayerState.Ejected;
+    public PlayerState State { get; private set; } = PlayerState.NoMedia;
     
     public float Position
     {
@@ -56,12 +56,6 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
     public void Pause()
     {
         State = PlayerState.Paused;
-        _messageBus.Publish(new MediaPlayerStateChangedEvent(State));
-    }
-
-    public void Stop()
-    {
-        State = PlayerState.Stopped;
         _messageBus.Publish(new MediaPlayerStateChangedEvent(State));
     }
 

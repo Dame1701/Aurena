@@ -6,9 +6,7 @@ namespace Audora.Core;
 
 public enum PlayerState
 {
-    Ejected = 1,
-    Idle = 2,
-    Playing = 3,
-    Paused = 4,
-    Stopped = 5
+    NoMedia = 1,
+    Playing = 2,
+    Paused = 3
 }

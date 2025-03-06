@@ -27,6 +27,8 @@ public class PlayerTransportViewModel : ReactiveObject
             this.RaisePropertyChanged();
         }
     }
+
+    public bool IsEnabled => _albumPlayService.State != PlayerState.NoMedia;
     
     public string? AlbumTrackName { get; private set; }
 
@@ -67,12 +69,14 @@ public class PlayerTransportViewModel : ReactiveObject
     {
         switch (State)
         {
-            case PlayerState.Stopped or PlayerState.Paused or PlayerState.Idle:
+            case PlayerState.Paused:
                 _albumPlayService.Play();
                 return;
             case PlayerState.Playing:
                 _albumPlayService.Pause();
                 break;
+            default:
+                throw new ArgumentOutOfRangeException();
         }
     }
 
@@ -94,6 +98,7 @@ public class PlayerTransportViewModel : ReactiveObject
 
     private void MediaPlayerStateChanged(MediaPlayerStateChangedEvent e)
     {
+        this.RaisePropertyChanged(nameof(IsEnabled));
         this.RaisePropertyChanged(nameof(State));
     }
 
