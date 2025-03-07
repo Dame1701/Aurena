@@ -11,50 +11,21 @@
         <!-- Sets the DataContext for the previewer in the IDE only-->
         <viewModels:MediaBrowserViewModel />
     </Design.DataContext>
-    <Grid ColumnDefinitions="400, *">
-        <ListBox 
-            ItemsSource="{Binding PlaylistTracks}"
+    <Grid ColumnDefinitions="Auto, 5, *">
+        <views:PlaylistEditor
             Grid.Column="0"
-            DragDrop.AllowDrop="True"
-            DragDrop.DragOver="OnDragOver"
-            DragDrop.Drop="OnDrop">
-            <ListBox.ItemTemplate>
-                <DataTemplate>
-                    <Border Margin="0,0,10,0" BorderBrush="#333333" BorderThickness="0,0,0,1" VerticalAlignment="Stretch">
-                        <Grid ColumnDefinitions="Auto,*,auto">
-                            <TextBlock Grid.Column="0"
-                                       FontSize="13"
-                                       FontFamily="{StaticResource SpaceMono-Bold}"
-                                       Width="16"
-                                       TextAlignment="Right"
-                                       Foreground="#888888"
-                                       Margin="0,0,10,0"
-                                       VerticalAlignment="Center"
-                                       Text="{Binding Track.Index}" />
-                            <TextBlock
-                                Grid.Column="1"
-                                FontSize="13"
-                                Foreground="#eeeeee"
-                                VerticalAlignment="Center"
-                                Text="{Binding Track.Name}" />
-                            <TextBlock
-                                Grid.Column="2"
-                                FontSize="13"
-                                FontFamily="{StaticResource SpaceMono-Bold}"
-                                Foreground="#888888"
-                                Margin="10,0,0,0"
-                                VerticalAlignment="Center"
-                                Text="{Binding Track.Duration }" />
-                        </Grid>
-                    </Border>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
-        <Grid Grid.Column="1" IsVisible="{Binding ShowAlbums}">
-            <views:AlbumList DataContext="{Binding AlbumListViewModel}" />
-        </Grid>
-        <Grid Grid.Column="1" IsVisible="{Binding ShowTracks}">
-        <views:TrackList DataContext="{Binding Path=TrackListViewModel}" />
+            Margin="0,0,10,0"
+            MinWidth="50"
+            DataContext="{Binding PlaylistEditorViewModel}">
+        </views:PlaylistEditor>
+        <GridSplitter Background="#333333" Grid.Column="1"></GridSplitter>
+        <Grid Grid.Column="2" Margin="10,0,0,0" MinWidth="200">
+            <Grid IsVisible="{Binding ShowAlbums}">
+                <views:AlbumList DataContext="{Binding AlbumListViewModel}" />
+            </Grid>
+            <Grid IsVisible="{Binding ShowTracks}">
+                <views:TrackList DataContext="{Binding Path=TrackListViewModel}" />
+            </Grid>
         </Grid>
     </Grid>
 </UserControl>

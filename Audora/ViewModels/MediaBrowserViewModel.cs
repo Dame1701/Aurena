@@ -16,20 +16,22 @@ public class MediaBrowserViewModel : ReactiveObject
     public MediaBrowserViewModel(
         IMemoryMessageBus messageBus,
         AlbumListViewModel albumListViewModel,
-        TrackListViewModel trackListViewModel)
+        TrackListViewModel trackListViewModel,
+        PlaylistEditorViewModel playlistEditorViewModel)
     {
         messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
 
         AlbumListViewModel = albumListViewModel;
         TrackListViewModel = trackListViewModel;
+        PlaylistEditorViewModel = playlistEditorViewModel;
     }
-
-    public ObservableCollection<TrackViewModel> PlaylistTracks { get; }
     
-    public AlbumListViewModel AlbumListViewModel { get; set; }
+    public AlbumListViewModel AlbumListViewModel { get; }
 
-    public TrackListViewModel TrackListViewModel { get; set; }
+    public TrackListViewModel TrackListViewModel { get; }
 
+    public PlaylistEditorViewModel PlaylistEditorViewModel { get; }
+    
     public bool ShowAlbums => _currentViewType == MediaBrowserViewType.Albums;
 
     public bool ShowTracks => _currentViewType == MediaBrowserViewType.Track;
