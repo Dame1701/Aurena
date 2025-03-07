@@ -23,9 +23,9 @@ public partial class Track : UserControl
 
     private async Task HandlePointerPressedAsync(object? sender, PointerPressedEventArgs e)
     {
-        if (sender is Grid grid)
+        if (sender is UserControl userControl)
         {
-            if (grid.DataContext is not TrackViewModel draggedItem)
+            if (userControl.DataContext is not TrackViewModel draggedItem)
             {
                 return;
             }

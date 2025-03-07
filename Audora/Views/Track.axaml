@@ -6,12 +6,14 @@
              xmlns:vc="using:Audora.ValueConverters"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:DataType="vm:TrackViewModel"
-             x:Class="Audora.Views.Track">
+             x:Class="Audora.Views.Track" 
+             Background="Transparent"
+             PointerPressed="OnPointerPressed">
     <UserControl.Resources>
         <vc:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
     </UserControl.Resources>
     <Border Margin="0,0,10,0" BorderBrush="#333333" BorderThickness="0,0,0,1" VerticalAlignment="Stretch">
-        <Grid ColumnDefinitions="Auto,*,auto" PointerPressed="OnPointerPressed">
+        <Grid ColumnDefinitions="Auto,*,auto">
             <TextBlock Grid.Column="0"
                        FontSize="13"
                        FontFamily="{StaticResource SpaceMono-Bold}"
