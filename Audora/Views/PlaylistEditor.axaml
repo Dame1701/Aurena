@@ -11,8 +11,9 @@
         <!-- Sets the DataContext for the previewer in the IDE only-->
         <vm:PlaylistEditorViewModel />
     </Design.DataContext>
-    <Grid RowDefinitions="*,*">
+    <Grid RowDefinitions="*,5,*">
         <v:PlaylistAdmin Grid.Row="0"></v:PlaylistAdmin>
-        <v:PlaylistTrackList Grid.Row="1"></v:PlaylistTrackList>
+        <GridSplitter Grid.Row="1" Background="#333333"></GridSplitter>
+        <v:PlaylistTrackList Grid.Row="2"></v:PlaylistTrackList>
     </Grid>
 </UserControl>

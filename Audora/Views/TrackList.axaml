@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:v="clr-namespace:Audora.Views"
              xmlns:vm="clr-namespace:Audora.ViewModels"
              xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:valueConverters="clr-namespace:Audora.ValueConverters"
@@ -60,33 +61,7 @@
                 </ListBox.ItemsPanel>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <Border Margin="0,0,10,0" BorderBrush="#333333" BorderThickness="0,0,0,1" VerticalAlignment="Stretch">
-                            <Grid ColumnDefinitions="Auto,*,auto" PointerPressed="OnPointerPressed">
-                                <TextBlock Grid.Column="0"
-                                           FontSize="13"
-                                           FontFamily="{StaticResource SpaceMono-Bold}"
-                                           Width="16"
-                                           TextAlignment="Right"
-                                           Foreground="#888888"
-                                           Margin="0,0,10,0"
-                                           VerticalAlignment="Center"
-                                           Text="{Binding Track.Index}" />
-                                <TextBlock
-                                    Grid.Column="1"
-                                    FontSize="13"
-                                    Foreground="#eeeeee"
-                                    VerticalAlignment="Center"
-                                    Text="{Binding Track.Name}" />
-                                <TextBlock
-                                    Grid.Column="2"
-                                    FontSize="13"
-                                    FontFamily="{StaticResource SpaceMono-Bold}"
-                                    Foreground="#888888"
-                                    Margin="10,0,0,0"
-                                    VerticalAlignment="Center"
-                                    Text="{Binding Track.Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
-                            </Grid>
-                        </Border>
+                        <v:Track></v:Track>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>
