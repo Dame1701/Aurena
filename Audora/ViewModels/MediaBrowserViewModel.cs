@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.ObjectModel;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using ReactiveUI;
@@ -11,7 +12,7 @@ namespace Audora.ViewModels;
 public class MediaBrowserViewModel : ReactiveObject
 {
     private MediaBrowserViewType _currentViewType = MediaBrowserViewType.Albums;
-
+    
     public MediaBrowserViewModel(
         IMemoryMessageBus messageBus,
         AlbumListViewModel albumListViewModel,
@@ -23,6 +24,8 @@ public class MediaBrowserViewModel : ReactiveObject
         TrackListViewModel = trackListViewModel;
     }
 
+    public ObservableCollection<TrackViewModel> PlaylistTracks { get; }
+    
     public AlbumListViewModel AlbumListViewModel { get; set; }
 
     public TrackListViewModel TrackListViewModel { get; set; }

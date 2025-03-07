@@ -61,7 +61,7 @@
                 <ListBox.ItemTemplate>
                     <DataTemplate>
                         <Border Margin="0,0,10,0" BorderBrush="#333333" BorderThickness="0,0,0,1" VerticalAlignment="Stretch">
-                            <Grid ColumnDefinitions="Auto,*,auto">
+                            <Grid ColumnDefinitions="Auto,*,auto" PointerPressed="OnPointerPressed">
                                 <TextBlock Grid.Column="0"
                                            FontSize="13"
                                            FontFamily="{StaticResource SpaceMono-Bold}"
