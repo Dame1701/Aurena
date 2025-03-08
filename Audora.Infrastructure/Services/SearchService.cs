@@ -96,16 +96,31 @@ internal sealed class SearchService : ISearchService
     {
         foreach (var album in albums)
         {
-            var doc = new Document
+            var fields = new List<Field>
             {
                 new StringField("AlbumId", album.Id.ToString(), Field.Store.YES),
                 new TextField("Name", album.Name, Field.Store.YES),
-                new TextField("Artist", album.Artist, Field.Store.YES)
             };
 
-            _writer.AddDocument(doc);
+            if (!string.IsNullOrEmpty(album.Artist))
+            {
+                fields.Add(new TextField("Artist", album.Artist, Field.Store.YES));
+            }
+
+            _writer.AddDocument(fields);
         }
         
+        _writer.Commit();
+        RefreshSearcher();
+    }
+
+    public void RemoveAlbumsFromSearchIndex(params List<Album> albums)
+    {
+        foreach (var album in albums)
+        {
+            _writer.DeleteDocuments(new Term("AlbumId", album.Id.ToString()));
+        }
+
         _writer.Commit();
         RefreshSearcher();
     }

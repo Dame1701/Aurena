@@ -2,8 +2,12 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Windows.Input;
+using Audora.Core.Events;
+using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Serializers;
 using ReactiveUI;
@@ -12,6 +16,7 @@ namespace Audora.ViewModels;
 
 public class PlaylistEditorViewModel : ReactiveObject
 {
+    private readonly IMemoryMessageBus _messageBus;
     private readonly IMessageSerializer<byte[]> _serializer;
 
     private PlaylistViewModel? _selectedPlaylist;
@@ -36,32 +41,53 @@ public class PlaylistEditorViewModel : ReactiveObject
 
     public ICommand DeletePlaylistCommand { get; }
 
-    public PlaylistEditorViewModel(IMessageSerializer<byte[]> serializer)
+    public PlaylistEditorViewModel(
+        IMemoryMessageBus messageBus,
+        IMessageSerializer<byte[]> serializer)
     {
+        _messageBus = messageBus;
         _serializer = serializer;
 
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
         CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
-        DeletePlaylistCommand = ReactiveCommand.Create(DeletePlaylist);
+        DeletePlaylistCommand = ReactiveCommand.Create(RemovePlaylist);
+        
+        _messageBus.Subscribe<AlbumRemovedEvent>(PlaylistAlbumRemoved);
     }
     
     public void AddTrackToPlaylist(Track track, TrackViewModel? targetTrackVm = null)
     {
-        SelectedPlaylist?.AddTrack(track, targetTrackVm);
+        if (SelectedPlaylist is null)
+        {
+            throw new Exception("[BUG] SelectedPlaylist is null");
+        }
+        
+        SelectedPlaylist.AddTrack(track, targetTrackVm);
+        
+        _messageBus.Publish(new PlaylistAlbumAddedUpdatedEvent(SelectedPlaylist.Playlist));
     }
 
     public void ReorderTrack(TrackViewModel track, TrackViewModel? targetTrack = null)
     {
-        SelectedPlaylist?.ReorderTrack(track, targetTrack);
+        if (SelectedPlaylist is null)
+        {
+            throw new Exception("[BUG] SelectedPlaylist is null");
+        }
+        
+        SelectedPlaylist.ReorderTrack(track, targetTrack);
+        
+        _messageBus.Publish(new PlaylistAlbumAddedUpdatedEvent(SelectedPlaylist.Playlist));
     }
     
     private void NewPlaylist()
     {
-        var playlist = new PlaylistViewModel(new Playlist("New Playlist"));
-        Playlists.Add(playlist);
+        var playlistVm = new PlaylistViewModel(new Playlist("New Playlist"));
+        Playlists.Add(playlistVm);
         
-        SelectedPlaylist = playlist;
+        SelectedPlaylist = playlistVm;
         this.RaisePropertyChanged(nameof(SelectedPlaylist));
+
+        _messageBus.Publish(new PlaylistAlbumAddedUpdatedEvent(SelectedPlaylist.Playlist));
     }
 
     private void CopyPlaylist()
@@ -73,15 +99,30 @@ public class PlaylistEditorViewModel : ReactiveObject
 
         var playlist = _serializer.Clone(SelectedPlaylist.Playlist);
         playlist.Name = $"{SelectedPlaylist.Name} (copy)";
-        Playlists.Add(new PlaylistViewModel(playlist));
+        
+        var playlistVm = new PlaylistViewModel(playlist);
+        Playlists.Add(playlistVm);
+        
+        SelectedPlaylist = playlistVm;
+        this.RaisePropertyChanged(nameof(SelectedPlaylist));
+        
+        _messageBus.Publish(new PlaylistAlbumAddedUpdatedEvent(SelectedPlaylist.Playlist));
     }
 
-    private void DeletePlaylist()
+    private void RemovePlaylist()
     {
-        // TODO are you sure dialog
-        if (SelectedPlaylist != null)
+        if (SelectedPlaylist is null)
         {
-            Playlists.Remove(SelectedPlaylist);
+            throw new Exception("[BUG] SelectedPlaylist is null");
         }
+        
+        // TODO are you sure dialog
+        _messageBus.Publish(new PlaylistAlbumRemovedEvent(SelectedPlaylist.Playlist.PlaylistAlbumId));
+    }
+
+    private void PlaylistAlbumRemoved(AlbumRemovedEvent e)
+    {
+        var playListToRemove = Playlists.Single(x => x.Playlist.PlaylistAlbumId == e.AlbumId);
+        Playlists.Remove(playListToRemove);
     }
 }

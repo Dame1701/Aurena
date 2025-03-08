@@ -50,7 +50,11 @@ public class AlbumListViewModel : ReactiveObject
         _serviceProvider = serviceProvider;
         _mediaLibrary = mediaLibrary;
 
-        messageBus.Subscribe<AlbumsAddedUpdatedEvent>(AlbumsAddedUpdated);
+        messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded);
+        messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded);
+        messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated);
+        messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
+        
         messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
         messageBus.Subscribe<AlbumArtworkUpdatedEvent>(AlbumArtworkUpdated);
 
@@ -69,23 +73,41 @@ public class AlbumListViewModel : ReactiveObject
     {
         _mediaLibrary.GetAlbumsFromDb();
     }
-    
-    private void AlbumsAddedUpdated(AlbumsAddedUpdatedEvent e)
+
+    private void AlbumsAdded(AlbumsAddedEvent e)
     {
-        if (e.Added)
+        Dispatcher.UIThread.InvokeAsync(() =>
         {
-            Dispatcher.UIThread.InvokeAsync(() =>
+            Albums.AddRange(e.Albums.Select(a =>
             {
-                Albums.AddRange(e.Albums.Select(a =>
-                {
-                    var viewModel = _serviceProvider.GetRequiredService<AlbumViewModel>();
-                    viewModel.Album = a;
-                    return viewModel;
-                }));
-                
-                ApplySortMode(SortMode);
-            });
-        }
+                var viewModel = _serviceProvider.GetRequiredService<AlbumViewModel>();
+                viewModel.Album = a;
+                return viewModel;
+            }));
+
+            ApplySortMode(SortMode);
+        });
+    }
+
+    private void AlbumAdded(AlbumAddedEvent e)
+    {
+        var viewModel = _serviceProvider.GetRequiredService<AlbumViewModel>();
+        viewModel.Album = e.Album;
+        Albums.Add(viewModel);
+        
+        ApplySortMode(SortMode);
+    }
+
+    private void AlbumUpdated(AlbumUpdatedEvent e)
+    {
+        var existingAlbum = Albums.Single(x => x.Album.Id == e.Album.Id);
+        existingAlbum.Album = e.Album;
+    }
+    
+    private void AlbumRemoved(AlbumRemovedEvent e)
+    {
+        var existingAlbum = Albums.Single(x => x.Album.Id == e.AlbumId);
+        Albums.Remove(existingAlbum);
     }
 
     private void MediaFileScanned(MediaEngineFileScannedEvent e)

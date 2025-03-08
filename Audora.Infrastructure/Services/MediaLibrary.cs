@@ -4,20 +4,23 @@
 
 using Audora.Core;
 using Audora.Core.Events;
+using Audora.Core.Extensions;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Repositories;
 using Audora.Core.Services;
 using Audora.Infrastructure.Extensions;
+using Audora.ViewModels;
 
 namespace Audora.Infrastructure.Services;
 
-internal sealed class MediaLibrary(
-    IMemoryMessageBus messageBus, 
-    IAlbumRepository albumRepository, 
-    IArtworkService artworkService,
-    ISearchService searchService) : IMediaLibrary
+internal sealed class MediaLibrary : IMediaLibrary
 {
+    private readonly IMemoryMessageBus _messageBus;
+    private readonly IAlbumRepository _albumRepository;
+    private readonly IArtworkService _artworkService;
+    private readonly ISearchService _searchService;
+    
     private const int BatchRetrieveCount = 10;
     private bool _stopRequested;
     
@@ -29,6 +32,20 @@ internal sealed class MediaLibrary(
 
     public List<string> Errors { get; } = [];
 
+    public MediaLibrary(IMemoryMessageBus messageBus, 
+        IAlbumRepository albumRepository, 
+        IArtworkService artworkService,
+        ISearchService searchService)
+    {
+        _messageBus = messageBus;
+        _albumRepository = albumRepository;
+        _artworkService = artworkService;
+        _searchService = searchService;
+        
+        _messageBus.Subscribe<PlaylistAlbumAddedUpdatedEvent>(PlaylistAlbumAddedUpdated);
+        _messageBus.Subscribe<PlaylistAlbumRemovedEvent>(PlaylistAlbumRemoved);
+    }
+    
     public void GetAlbumsFromDb()
     {
         Task.Run(async () =>
@@ -38,12 +55,12 @@ internal sealed class MediaLibrary(
             var counter = 0;
             var retrievedBatch = new List<Album>();
 
-            await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable())
+            await foreach (var album in _albumRepository.GetAllAlbumsAsyncEnumerable())
             {
                 if (counter > 0 && counter % BatchRetrieveCount == 0)
                 {
                     AddAndPublishAlbums(retrievedBatch);
-                    searchService.AddAlbumsToSearchIndex(retrievedBatch);
+                    _searchService.AddAlbumsToSearchIndex(retrievedBatch);
 
                     counter = 0;
                     retrievedBatch = [];
@@ -56,7 +73,7 @@ internal sealed class MediaLibrary(
             if (retrievedBatch.Count > 0)
             {
                 AddAndPublishAlbums(retrievedBatch);
-                searchService.AddAlbumsToSearchIndex(retrievedBatch);
+                _searchService.AddAlbumsToSearchIndex(retrievedBatch);
             }
 
             State = ScannerState.Idle;
@@ -72,15 +89,15 @@ internal sealed class MediaLibrary(
 
         if (string.IsNullOrEmpty(searchTerms))
         {
-            messageBus.Publish(new AlbumsAddedUpdatedEvent(Albums, true));
+            _messageBus.Publish(new AlbumsAddedEvent(Albums));
             return;
         }
 
-        var albumIds = searchService.SearchAlbums(searchTerms);
+        var albumIds = _searchService.SearchAlbums(searchTerms);
         if (albumIds.Count > 0)
         {
-            messageBus.Publish(new AlbumsAddedUpdatedEvent(
-                Albums.Where(a => albumIds.Contains(a.Id)).ToList(), true));
+            _messageBus.Publish(new AlbumsAddedEvent(
+                Albums.Where(a => albumIds.Contains(a.Id)).ToList()));
         }
     }
 
@@ -103,10 +120,10 @@ internal sealed class MediaLibrary(
         Task.Run(async () =>
         {
             await ScanDirectory(DirectoryPath);
-            messageBus.Publish(new MediaEngineFileScannedEvent(null));
+            _messageBus.Publish(new MediaEngineFileScannedEvent(null));
 
             State = ScannerState.RetrievingArtwork;
-            await artworkService.RetrieveAllArtwork();
+            await _artworkService.RetrieveAllArtwork();
 
             State = ScannerState.Idle;
         });
@@ -178,13 +195,13 @@ internal sealed class MediaLibrary(
         {
             if (fileInfo.Directory is not null)
             {
-                artworkService.AddArtworkPath(fileInfo.Directory.FullName, fileInfo.FullName);
+                _artworkService.AddArtworkPath(fileInfo.Directory.FullName, fileInfo.FullName);
             }
 
             return;
         }
 
-        messageBus.Publish(new MediaEngineFileScannedEvent(filePath));
+        _messageBus.Publish(new MediaEngineFileScannedEvent(filePath));
 
         var albumName = "Unknown";
         var artistName = "Unknown";
@@ -222,7 +239,7 @@ internal sealed class MediaLibrary(
 
         var added = false;
 
-        var album = await albumRepository.FindAlbumByNameAsync(albumName);
+        var album = await _albumRepository.FindAlbumByNameAsync(albumName);
         if (album is null)
         {
             album = new Album(
@@ -244,12 +261,12 @@ internal sealed class MediaLibrary(
             album.Tracks.Add(track);
         }
 
-        await albumRepository.AddOrUpdateAlbumAsync(album);
+        await _albumRepository.AddOrUpdateAlbumAsync(album);
 
         if (added)
         {
             AddAndPublishAlbums(album);
-            searchService.AddAlbumsToSearchIndex(album);
+            _searchService.AddAlbumsToSearchIndex(album);
         }
     }
     
@@ -263,6 +280,37 @@ internal sealed class MediaLibrary(
             }
         }
         
-        messageBus.Publish(new AlbumsAddedUpdatedEvent(albums, true));
+        _messageBus.Publish(new AlbumsAddedEvent(albums));
+    }
+
+    private void PlaylistAlbumAddedUpdated(PlaylistAlbumAddedUpdatedEvent e)
+    {
+        var existingAlbum = Albums.SingleOrDefault(x => x.Id == e.Playlist.PlaylistAlbumId);
+        if (existingAlbum is null)
+        {
+            var album = e.Playlist.ConvertToAlbum();
+            Albums.Add(album);
+            
+            _searchService.AddAlbumsToSearchIndex(album);
+            
+            _messageBus.Publish(new AlbumAddedEvent(album));
+        }
+        else
+        {
+            existingAlbum = e.Playlist.ConvertToAlbum();
+            _messageBus.Publish(new AlbumUpdatedEvent(existingAlbum));
+        }
+    }
+
+    private void PlaylistAlbumRemoved(PlaylistAlbumRemovedEvent e)
+    {
+        var existingAlbum = Albums.SingleOrDefault(x => x.Id == e.PlaylistAlbumId);
+        if (existingAlbum is not null)
+        {
+            Albums.Remove(existingAlbum);
+            _searchService.RemoveAlbumsFromSearchIndex(existingAlbum);
+        }
+        
+        _messageBus.Publish(new AlbumRemovedEvent(e.PlaylistAlbumId));
     }
 }

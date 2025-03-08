@@ -20,6 +20,12 @@ public sealed class Album
         DirectoryPath = directoryPath;
     }
 
+    public Album(AlbumId albumId, string name)
+    {
+        Id = albumId;
+        Name = name;
+    }
+
     // Required for EF core
     private Album()
     {
