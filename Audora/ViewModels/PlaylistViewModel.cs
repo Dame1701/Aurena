@@ -68,6 +68,25 @@ public class PlaylistViewModel : ReactiveObject
         Tracks = tracks;
     }
 
+    public void ReorderTrack(TrackViewModel track, TrackViewModel targetTrack)
+    {
+        var tracksList = _tracks.Items.ToList();
+
+        var oldIndex = tracksList.IndexOf(track);
+        var newIndex = tracksList.IndexOf(targetTrack);
+
+        if (oldIndex == -1 || newIndex == -1 || oldIndex == newIndex)
+        {
+            return;
+        }
+
+        tracksList.RemoveAt(oldIndex);
+        tracksList.Insert(newIndex, track);
+
+        _tracks.Clear();
+        _tracks.AddRange(tracksList);
+    }
+    
     public void AddTrack(Track track)
     {
         var trackVm = new TrackViewModel(track, DeleteTrackCommand);
