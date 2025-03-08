@@ -3,6 +3,7 @@
   <component name="AvaloniaProject">
     <option name="projectPerEditor">
       <map>
+        <entry key="Audora/App.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/Album.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/AlbumList.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/AlbumTrackListSwitcher.axaml" value="Audora/Audora.csproj" />
