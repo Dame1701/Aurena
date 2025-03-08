@@ -120,7 +120,6 @@ public class PlayerTransportViewModel : ReactiveObject
     private void TrackPositionChanged(MediaEngineTrackPositionChangedEvent e)
     {
         this.RaisePropertyChanged(nameof(Position));
-
         UpdateTrackPlayedDuration(e.Position, e.Duration);
     }
 
