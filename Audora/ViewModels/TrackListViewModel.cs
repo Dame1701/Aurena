@@ -18,13 +18,14 @@ public class TrackListViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IAlbumPlayService _albumPlayService;
-    
+
     public ICommand BackToAlbumsCommand { get; }
 
     public ICommand ItemDoubleClickedCommand { get; }
 
     // TODO make it so we enable the controls for playback but we don't actually change the album or track until the play button is pressed
     private TrackViewModel? _selectedTrack;
+
     public TrackViewModel? SelectedTrack
     {
         get => _selectedTrack;
@@ -44,7 +45,7 @@ public class TrackListViewModel : ReactiveObject
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
 
         _albumPlayService = albumPlayService;
-        
+
         BackToAlbumsCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create(ItemDoubleClicked);
     }
@@ -53,7 +54,7 @@ public class TrackListViewModel : ReactiveObject
     {
         _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Albums));
     }
-    
+
     private void ItemDoubleClicked()
     {
         if (SelectedAlbum is null || SelectedTrack is null)
@@ -61,8 +62,7 @@ public class TrackListViewModel : ReactiveObject
             return;
         }
         
-        _messageBus.Publish(new MediaEngineAlbumChangedEvent(SelectedAlbum));
-        _messageBus.Publish(new TrackChangedEvent(SelectedTrack.Track));
+        _messageBus.Publish(new MediaEngineAlbumTrackChangedEvent(SelectedAlbum, SelectedTrack.Track));
     }
 
     private void AlbumChanged(MediaBrowserAlbumChangedEvent e)
@@ -76,9 +76,9 @@ public class TrackListViewModel : ReactiveObject
                 .OrderBy(t => t.Index)
                 .Select(t => new TrackViewModel(t)));
         }
-        
+
         TrackChanged(new TrackChangedEvent(_albumPlayService.SelectedTrack));
-        
+
         this.RaisePropertyChanged(nameof(SelectedAlbum));
     }
 

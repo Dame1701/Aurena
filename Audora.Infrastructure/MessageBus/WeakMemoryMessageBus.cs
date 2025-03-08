@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using System.Reflection;
 using Audora.Core.MessageBus;
 using Audora.Core.MessageBus.Serializers;
@@ -10,19 +11,18 @@ namespace Audora.Infrastructure.MessageBus;
 
 public class WeakMemoryMessageBus : IMemoryMessageBus
 {
-    private readonly Dictionary<Type, List<WeakAction>> _handlers = new();
+    private readonly ConcurrentDictionary<Type, List<WeakAction>> _handlers = new();
     private readonly MessagePackSerializer _serializer = new();
-    
+
     public void Subscribe<T>(Action<T> handler)
     {
         var eventType = typeof(T);
-        if (!_handlers.TryGetValue(eventType, out var eventHandlers))
-        {
-            eventHandlers = [];
-            _handlers[eventType] = eventHandlers;
-        }
 
-        eventHandlers.Add(new WeakAction(handler));
+        _handlers.AddOrUpdate(eventType, _ => [new WeakAction(handler)], (_, existingHandlers) =>
+        {
+            existingHandlers.Add(new WeakAction(handler));
+            return existingHandlers;
+        });
     }
 
     public void Publish<T>(T domainEvent) where T : class
@@ -41,7 +41,7 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
         var serialisedDomainEvent = _serializer.Serialize(domainEvent);
         foreach (var weakAction in eventHandlers)
         {
-            _ = Task.Run(() =>
+            ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
                 {
@@ -55,7 +55,7 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
             });
         }
     }
-    
+
     private class WeakAction(Delegate action)
     {
         private readonly WeakReference _target = new(action.Target);
