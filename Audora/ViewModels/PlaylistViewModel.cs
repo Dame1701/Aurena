@@ -3,10 +3,10 @@
 // --------------------------------------------------------------
 
 using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive.Linq;
+using System.Windows.Input;
 using Audora.Core.Models;
 using DynamicData;
 using ReactiveUI;
@@ -22,6 +22,8 @@ public class PlaylistViewModel : ReactiveObject
         get;
     }
 
+    public ICommand DeleteTrackCommand { get; }
+    
     public string Name => Playlist.Name;
 
     public ReadOnlyObservableCollection<TrackViewModel> Tracks { get; private set; }
@@ -30,7 +32,9 @@ public class PlaylistViewModel : ReactiveObject
     {
         Playlist = playlist;
         
-        _tracks.AddRange(playlist.Tracks.Select(x => new TrackViewModel(x)));
+        DeleteTrackCommand = ReactiveCommand.Create<TrackViewModel>(DeleteTrack);
+        
+        _tracks.AddRange(playlist.Tracks.Select(x => new TrackViewModel(x, DeleteTrackCommand)));
         
         var tracksObservable = _tracks.Connect()
             .ObserveOn(RxApp.MainThreadScheduler);
@@ -57,8 +61,6 @@ public class PlaylistViewModel : ReactiveObject
                             }
                             break;
                         }
-                        default:
-                            throw new Exception($"[BUG] {change.Reason} not implemented");
                     }
                 }
             });
@@ -66,17 +68,13 @@ public class PlaylistViewModel : ReactiveObject
         Tracks = tracks;
     }
 
-    public void AddTrack(TrackViewModel track)
+    public void AddTrack(Track track)
     {
-        _tracks.Add(track);
-    }
-
-    public void AddTracks(IEnumerable<TrackViewModel> tracks)
-    {
-        _tracks.AddRange(tracks);
+        var trackVm = new TrackViewModel(track, DeleteTrackCommand);
+        _tracks.Add(trackVm);
     }
     
-    public void RemoveTrack(TrackViewModel track)
+    private void DeleteTrack(TrackViewModel track)
     {
         _tracks.Remove(track);
     }

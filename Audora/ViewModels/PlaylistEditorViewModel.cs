@@ -45,7 +45,7 @@ public class PlaylistEditorViewModel : ReactiveObject
         DeletePlaylistCommand = ReactiveCommand.Create(DeletePlaylist);
     }
 
-    public void AddTrackToPlaylist(TrackViewModel track)
+    public void AddTrackToPlaylist(Track track)
     {
         SelectedPlaylist?.AddTrack(track);
     }
@@ -54,6 +54,9 @@ public class PlaylistEditorViewModel : ReactiveObject
     {
         var playlist = new PlaylistViewModel(new Playlist("New Playlist"));
         Playlists.Add(playlist);
+        
+        SelectedPlaylist = playlist;
+        this.RaisePropertyChanged(nameof(SelectedPlaylist));
     }
 
     private void CopyPlaylist()

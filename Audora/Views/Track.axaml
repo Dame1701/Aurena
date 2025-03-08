@@ -4,9 +4,10 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Audora.ViewModels"
              xmlns:vc="using:Audora.ValueConverters"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:DataType="vm:TrackViewModel"
-             x:Class="Audora.Views.Track" 
+             x:Class="Audora.Views.Track"
              Background="Transparent"
              PointerPressed="OnPointerPressed">
     <UserControl.Resources>
@@ -14,10 +15,10 @@
     </UserControl.Resources>
     <Border Margin="10,0,10,0"
             Padding="0,10,0,10"
-            BorderBrush="#333333" 
-            BorderThickness="0,0,0,1" 
+            BorderBrush="#333333"
+            BorderThickness="0,0,0,1"
             VerticalAlignment="Stretch">
-        <Grid ColumnDefinitions="Auto,*,auto">
+        <Grid ColumnDefinitions="Auto,*,auto,auto">
             <TextBlock Grid.Column="0"
                        FontSize="13"
                        FontFamily="{StaticResource SpaceMono-Bold}"
@@ -41,6 +42,18 @@
                 Margin="10,0,0,0"
                 VerticalAlignment="Center"
                 Text="{Binding Track.Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
+            <Border Grid.Column="3" Margin="5,0,0,0" IsVisible="{Binding ShowDeleteButton}">
+                <Button Background="Transparent"
+                        Width="30"
+                        Height="30"
+                        Foreground="#666666"
+                        HorizontalAlignment="Left"
+                        Margin="0,0,2,0"
+                        Command="{Binding DeleteTrackCommand}"
+                        CommandParameter="{Binding}">
+                    <mi:MaterialIcon Width="25" Height="25" Kind="Delete" />
+                </Button>
+            </Border>
         </Grid>
     </Border>
 </UserControl>

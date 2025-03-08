@@ -28,7 +28,7 @@ public partial class PlaylistTrackList : UserControl
         if (sender is ListBox targetListBox && e.Data.Get(nameof(TrackViewModel)) is TrackViewModel track)
         {
             var playlistEditorViewModel = targetListBox.DataContext as PlaylistEditorViewModel;
-            playlistEditorViewModel?.AddTrackToPlaylist(track);
+            playlistEditorViewModel?.AddTrackToPlaylist(track.Track);
         }
     }
 }
