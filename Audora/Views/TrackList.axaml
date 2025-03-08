@@ -14,10 +14,6 @@
         <valueConverters:UriToImageConverter x:Key="UriToImageConverter" />
         <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
     </UserControl.Resources>
-    <Design.DataContext>
-        <!-- Sets the DataContext for the previewer in the IDE only-->
-        <vm:TrackListViewModel />
-    </Design.DataContext>
     <Grid RowDefinitions="Auto,*" ColumnDefinitions="35, *">
         <Button Grid.Column="0"
                 Grid.Row="0"

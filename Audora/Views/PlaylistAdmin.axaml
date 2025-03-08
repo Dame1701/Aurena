@@ -9,10 +9,6 @@
              x:Class="Audora.Views.PlaylistAdmin"
              x:DataType="vm:PlaylistEditorViewModel"
              Background="#0b0b0b">
-    <Design.DataContext>
-        <!-- Sets the DataContext for the previewer in the IDE only-->
-        <vm:PlaylistEditorViewModel />
-    </Design.DataContext>
     <Grid RowDefinitions="*, Auto">
         <ListBox Grid.Row="0"
                  ItemsSource="{Binding Playlists}"

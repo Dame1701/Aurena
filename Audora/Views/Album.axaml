@@ -14,10 +14,6 @@
     <Button.Resources>
         <vc:UriToImageConverter x:Key="UriToImageConverter" />
     </Button.Resources>
-    <Design.DataContext>
-        <!-- Sets the DataContext for the previewer in the IDE only-->
-        <vm:AlbumViewModel />
-    </Design.DataContext>
     <Border>
         <Grid>
             <Grid.RowDefinitions>

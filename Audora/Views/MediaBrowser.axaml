@@ -7,10 +7,6 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.Views.MediaBrowser"
              x:DataType="vm:MediaBrowserViewModel">
-    <Design.DataContext>
-        <!-- Sets the DataContext for the previewer in the IDE only-->
-        <vm:MediaBrowserViewModel />
-    </Design.DataContext>
     <Grid ColumnDefinitions="Auto, 5, *">
         <v:PlaylistEditor Grid.Column="0"
                           Margin="0,0,10,0"

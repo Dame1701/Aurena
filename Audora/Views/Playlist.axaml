@@ -6,10 +6,6 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.Views.Playlist"
              x:DataType="vm:PlaylistViewModel">
-    <Design.DataContext>
-        <!-- Sets the DataContext for the previewer in the IDE only-->
-        <vm:AlbumViewModel />
-    </Design.DataContext>
     <Border Margin="10,0,10,0"
             Padding="0,10,0,10"
             BorderBrush="#333333"

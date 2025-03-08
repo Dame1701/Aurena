@@ -1,9 +1,9 @@
 <Window xmlns="https://github.com/avaloniaui"
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:vm="using:Audora.ViewModels"
-        xmlns:v="using:Audora.Views"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Audora.ViewModels"
+        xmlns:v="using:Audora.Views"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="Audora.Views.MainWindow"
         x:DataType="vm:MainWindowViewModel"
@@ -12,16 +12,12 @@
         Height="768"
         Icon="/Assets/audora.ico"
         Title="Audora">
-    <Design.DataContext>
-        <!-- Sets the DataContext for the previewer in the IDE only-->
-        <vm:MainWindowViewModel />
-    </Design.DataContext>
     <Grid ColumnDefinitions="*" RowDefinitions="Auto,*">
         <Border Grid.Row="0" Margin="4,12,4,4">
             <v:PlayerTransport DataContext="{Binding PlayerTransportViewModel}" />
         </Border>
-        <v:MediaBrowser 
-            Grid.Row="1" 
+        <v:MediaBrowser
+            Grid.Row="1"
             Margin="10"
             DataContext="{Binding MediaBrowserViewModel}">
         </v:MediaBrowser>
