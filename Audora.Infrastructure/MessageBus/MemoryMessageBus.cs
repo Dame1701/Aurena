@@ -34,7 +34,7 @@ public class MemoryMessageBus : IMemoryMessageBus
         
         foreach (var action in eventHandlers)
         {
-            _ = Task.Run(() =>
+            ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
                 {
