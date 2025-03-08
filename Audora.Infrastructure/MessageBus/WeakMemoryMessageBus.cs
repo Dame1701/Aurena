@@ -41,7 +41,18 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
         var serialisedDomainEvent = _serializer.Serialize(domainEvent);
         foreach (var weakAction in eventHandlers)
         {
-            weakAction.Invoke(_serializer.Deserialize<T>(serialisedDomainEvent));
+            _ = Task.Run(() =>
+            {
+                try
+                {
+                    var deserializedEvent = _serializer.Deserialize<T>(serialisedDomainEvent);
+                    weakAction.Invoke(deserializedEvent);
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error invoking handler: {ex}");
+                }
+            });
         }
     }
     

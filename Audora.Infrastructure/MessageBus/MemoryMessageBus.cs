@@ -31,13 +31,24 @@ public class MemoryMessageBus : IMemoryMessageBus
         }
         
         var serialisedDomainEvent = _serializer.Serialize(domainEvent);
+        
         foreach (var action in eventHandlers)
         {
-            var message = _serializer.Deserialize<T>(serialisedDomainEvent);
-            if (message is not null)
+            _ = Task.Run(() =>
             {
-                action.Invoke(message);
-            }
+                try
+                {
+                    var message = _serializer.Deserialize<T>(serialisedDomainEvent);
+                    if (message is not null)
+                    {
+                        action.Invoke(message);
+                    }
+                }
+                catch (Exception ex)
+                {
+                    Console.WriteLine($"Error invoking handler: {ex}");
+                }
+            });
         }
     }
 }
