@@ -10,7 +10,7 @@ using Audora.Infrastructure.MessageBus;
 using Audora.Infrastructure.Services;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Audora.Core;
+using Audora.Core.Serializers;
 
 namespace Audora.Infrastructure;
 
@@ -32,6 +32,7 @@ public static class ServiceCollectionExtensions
     {
         services
             .AddSingleton<IMemoryMessageBus, WeakMemoryMessageBus>()
+            .AddSingleton<IMessageSerializer<byte[]>, MessagePackSerializer>()
             .AddSingleton<IAlbumRepository, AlbumRepository>()
             .AddSingleton<IArtworkService, ArtworkService>()
             .AddSingleton<IMediaPlayerEngine, MediaPlayerEngine>()

@@ -2,11 +2,13 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Audora.Core.MessageBus.Serializers;
+namespace Audora.Core.Serializers;
 
-public interface IMessageBusSerializer<TIntermediaryType>
+public interface IMessageSerializer<TIntermediaryType>
 {
     public TIntermediaryType Serialize<T>(T obj);
     
     public T? Deserialize<T>(TIntermediaryType data);
+
+    T Clone<T>(T obj);
 }

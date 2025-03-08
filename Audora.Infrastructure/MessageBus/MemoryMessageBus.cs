@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Core.MessageBus;
-using Audora.Core.MessageBus.Serializers;
+using Audora.Core.Serializers;
 
 namespace Audora.Infrastructure.MessageBus;
 

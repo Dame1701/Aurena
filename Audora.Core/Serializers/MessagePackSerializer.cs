@@ -4,9 +4,9 @@
 
 using MessagePack;
 
-namespace Audora.Core.MessageBus.Serializers;
+namespace Audora.Core.Serializers;
 
-public class MessagePackSerializer : IMessageBusSerializer<byte[]>
+public class MessagePackSerializer : IMessageSerializer<byte[]>
 {
     private static readonly MessagePackSerializerOptions Options = MessagePackSerializerOptions.Standard
         .WithResolver(MessagePack.Resolvers.CompositeResolver.Create(
@@ -22,5 +22,11 @@ public class MessagePackSerializer : IMessageBusSerializer<byte[]>
     public T Deserialize<T>(byte[] data)
     {
         return global::MessagePack.MessagePackSerializer.Deserialize<T>(data, Options);
+    }
+
+    public T Clone<T>(T obj)
+    {
+        var bytes = Serialize(obj);
+        return Deserialize<T>(bytes);
     }
 }

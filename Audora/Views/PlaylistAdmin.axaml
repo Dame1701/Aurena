@@ -16,6 +16,7 @@
     <Grid RowDefinitions="*, Auto">
         <ListBox Grid.Row="0"
                  ItemsSource="{Binding Playlists}"
+                 SelectedItem="{Binding SelectedPlaylist}"
                  Background="Transparent">
             <ListBox.Styles>
                 <Style Selector="ListBoxItem">
@@ -24,7 +25,7 @@
             </ListBox.Styles>
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                    <v:Track></v:Track>
+                    <v:Playlist></v:Playlist>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>

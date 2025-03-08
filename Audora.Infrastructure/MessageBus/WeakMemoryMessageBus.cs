@@ -5,14 +5,13 @@
 using System.Collections.Concurrent;
 using System.Reflection;
 using Audora.Core.MessageBus;
-using Audora.Core.MessageBus.Serializers;
+using Audora.Core.Serializers;
 
 namespace Audora.Infrastructure.MessageBus;
 
-public class WeakMemoryMessageBus : IMemoryMessageBus
+public class WeakMemoryMessageBus(IMessageSerializer<byte[]> serializer) : IMemoryMessageBus
 {
     private readonly ConcurrentDictionary<Type, List<WeakAction>> _handlers = new();
-    private readonly MessagePackSerializer _serializer = new();
 
     public void Subscribe<T>(Action<T> handler)
     {
@@ -38,14 +37,14 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
             return;
         }
 
-        var serialisedDomainEvent = _serializer.Serialize(domainEvent);
+        var serialisedDomainEvent = serializer.Serialize(domainEvent);
         foreach (var weakAction in eventHandlers)
         {
             ThreadPool.QueueUserWorkItem(_ =>
             {
                 try
                 {
-                    var deserializedEvent = _serializer.Deserialize<T>(serialisedDomainEvent);
+                    var deserializedEvent = serializer.Deserialize<T>(serialisedDomainEvent);
                     weakAction.Invoke(deserializedEvent);
                 }
                 catch (Exception ex)

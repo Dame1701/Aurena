@@ -10,7 +10,16 @@
         <!-- Sets the DataContext for the previewer in the IDE only-->
         <vm:AlbumViewModel />
     </Design.DataContext>
-    <Grid>
-        <TextBlock Text="{Binding Name}" ></TextBlock>
-    </Grid>
+    <Border Margin="10,0,10,0"
+            Padding="0,10,0,10"
+            BorderBrush="#333333"
+            BorderThickness="0,0,0,1"
+            VerticalAlignment="Stretch">
+        <Grid>
+            <TextBlock FontSize="13"
+                       Foreground="#eeeeee"
+                       Text="{Binding Name}">
+            </TextBlock>
+        </Grid>
+    </Border>
 </UserControl>
