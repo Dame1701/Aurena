@@ -4,9 +4,8 @@
 
 using System;
 using Avalonia.Data.Converters;
-using Avalonia.Media.Imaging;
 using System.Globalization;
-using System.IO;
+using Audora.Cache;
 
 namespace Audora.ValueConverters;
 
@@ -22,11 +21,7 @@ public class UriToImageConverter : IValueConverter
         try
         {
             var uri = new Uri(path).LocalPath;
-            if (File.Exists(uri))
-            {
-                using var stream = File.OpenRead(uri); 
-                return new Bitmap(stream);
-            }
+            return ImageCache.AddImageToCache(uri);
         }
         catch (Exception ex)
         {

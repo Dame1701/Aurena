@@ -37,7 +37,7 @@
                     CornerRadius="5"
                     ClipToBounds="True">
                 <c:RecyclingImage Source="{Binding ArtworkPath, Converter={StaticResource UriToImageConverter}}"
-                                  Stretch="UniformToFill" />
+                                  ImageUri="{Binding ArtworkPath}" Stretch="UniformToFill" />
             </Border>
             <Grid x:Name="AlbumInfoGrid" Grid.Row="1" Margin="0,5,0,0">
                 <Grid.RowDefinitions>

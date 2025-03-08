@@ -2,19 +2,25 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Cache;
 using Avalonia.Controls;
-using Avalonia.Media.Imaging;
 using Avalonia;
 
 namespace Audora.Controls;
 
 public class RecyclingImage : Image
 {
-    private Bitmap? _currentBitmap;
+    public static readonly StyledProperty<string?> ImageUriProperty =
+        AvaloniaProperty.Register<RecyclingImage, string?>(nameof(ImageUri));
+
+    public string? ImageUri
+    {
+        get => GetValue(ImageUriProperty);
+        set => SetValue(ImageUriProperty, value);
+    }
 
     public RecyclingImage()
     {
-        DataContextChanged += OnDataContextChanged;
         PropertyChanged += OnSourceChanged;
     }
 
@@ -25,23 +31,9 @@ public class RecyclingImage : Image
             return;
         }
 
-        if (_currentBitmap is not null)
+        if (ImageUri is not null)
         {
-            _currentBitmap.Dispose();
-            _currentBitmap = null;
+            ImageCache.RemoveImageFromCache(ImageUri);
         }
-
-        _currentBitmap = e.NewValue as Bitmap;
-    }
-
-    private void OnDataContextChanged(object? sender, System.EventArgs e)
-    {
-        if (_currentBitmap is null)
-        {
-            return;
-        }
-
-        _currentBitmap.Dispose();
-        _currentBitmap = null;
     }
 }
