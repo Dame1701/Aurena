@@ -7,26 +7,16 @@ using Avalonia.Data.Converters;
 using Avalonia.Media.Imaging;
 using System.Globalization;
 using System.IO;
-using Audora.Infrastructure.Cache;
-using Audora.Extensions;
 
 namespace Audora.ValueConverters;
 
 public class UriToImageConverter : IValueConverter
 {
-    private static readonly ImageCache Cache = new(100);
-    
     public object? Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is not string path)
         {
             return null;
-        }
-
-        var bitmap = Cache.Get(path);
-        if (bitmap is not null)
-        {
-            return bitmap.CopyFast();
         }
         
         try
@@ -35,14 +25,12 @@ public class UriToImageConverter : IValueConverter
             if (File.Exists(uri))
             {
                 using var stream = File.OpenRead(uri); 
-                bitmap = new Bitmap(stream);
-                Cache.Add(path, bitmap);
-                return bitmap.CopyFast();
+                return new Bitmap(stream);
             }
         }
-        catch (Exception)
+        catch (Exception ex)
         {
-            return null;
+            Console.WriteLine(ex.Message);
         }
 
         return null;
