@@ -2,29 +2,23 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Audora.Core.Models;
 using Audora.Core.Serializers;
-using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
 
 namespace Audora.ViewModels;
 
 public class PlaylistEditorViewModel : ReactiveObject
 {
-    private readonly IServiceProvider _serviceProvider;
     private readonly IMessageSerializer<byte[]> _serializer;
 
     private PlaylistViewModel? _selectedPlaylist;
     
     public ObservableCollection<PlaylistViewModel> Playlists { get; } = [];
 
-    public ObservableCollection<TrackViewModel> PlaylistTracks =>
-        SelectedPlaylist is not null 
-            ? SelectedPlaylist.Tracks 
-            : [];
+    public ReadOnlyObservableCollection<TrackViewModel>? PlaylistTracks => SelectedPlaylist?.Tracks;
 
     public PlaylistViewModel? SelectedPlaylist
     {
@@ -42,9 +36,8 @@ public class PlaylistEditorViewModel : ReactiveObject
 
     public ICommand DeletePlaylistCommand { get; }
 
-    public PlaylistEditorViewModel(IServiceProvider serviceProvider, IMessageSerializer<byte[]> serializer)
+    public PlaylistEditorViewModel(IMessageSerializer<byte[]> serializer)
     {
-        _serviceProvider = serviceProvider;
         _serializer = serializer;
 
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
@@ -54,25 +47,25 @@ public class PlaylistEditorViewModel : ReactiveObject
 
     public void AddTrackToPlaylist(TrackViewModel track)
     {
-        SelectedPlaylist?.Tracks.Add(track);
+        SelectedPlaylist?.AddTrack(track);
     }
 
     private void NewPlaylist()
     {
-        var playlist = _serviceProvider.GetRequiredService<PlaylistViewModel>();
-        playlist.Playlist = new Playlist("New Playlist");
+        var playlist = new PlaylistViewModel(new Playlist("New Playlist"));
         Playlists.Add(playlist);
     }
 
     private void CopyPlaylist()
     {
-        if (SelectedPlaylist != null)
+        if (SelectedPlaylist == null)
         {
-            var playlist = _serviceProvider.GetRequiredService<PlaylistViewModel>();
-            playlist.Playlist = _serializer.Clone(SelectedPlaylist.Playlist);
-            playlist.Playlist.Name = $"{SelectedPlaylist.Name} (copy)";
-            Playlists.Add(playlist);
+            return;
         }
+
+        var playlist = _serializer.Clone(SelectedPlaylist.Playlist);
+        playlist.Name = $"{SelectedPlaylist.Name} (copy)";
+        Playlists.Add(new PlaylistViewModel(playlist));
     }
 
     private void DeletePlaylist()

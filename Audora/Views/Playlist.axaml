@@ -3,6 +3,7 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Audora.ViewModels"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.Views.Playlist"
              x:DataType="vm:PlaylistViewModel">
@@ -11,8 +12,12 @@
             BorderBrush="#333333"
             BorderThickness="0,0,0,1"
             VerticalAlignment="Stretch">
-        <Grid>
-            <TextBlock FontSize="13"
+        <Grid ColumnDefinitions="Auto, *">
+            <mi:MaterialIcon Grid.Column="0" Foreground="#888888" Width="25" Height="25" Kind="PlaylistMusic" />
+            <TextBlock Grid.Column="1"
+                       VerticalAlignment="Center"
+                       Margin="10,0,0,0"
+                       FontSize="13"
                        Foreground="#eeeeee"
                        Text="{Binding Name}">
             </TextBlock>

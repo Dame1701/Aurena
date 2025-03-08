@@ -35,7 +35,7 @@
                             HorizontalAlignment="Left"
                             Margin="0,0,2,0"
                             Command="{Binding NewPlaylistCommand}">
-                        <mi:MaterialIcon Width="25" Height="25" Kind="MusicNoteAdd" />
+                        <mi:MaterialIcon Width="25" Height="25" Kind="PlaylistPlus" />
                     </Button>
                     <Button Background="Transparent"
                             Width="35"
