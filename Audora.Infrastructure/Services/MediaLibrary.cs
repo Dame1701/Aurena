@@ -297,8 +297,11 @@ internal sealed class MediaLibrary : IMediaLibrary
         }
         else
         {
-            existingAlbum = e.Playlist.ConvertToAlbum();
-            _messageBus.Publish(new AlbumUpdatedEvent(existingAlbum));
+            Albums.Remove(existingAlbum);
+            var updatedAlbum = e.Playlist.ConvertToAlbum();
+            Albums.Add(updatedAlbum);
+            
+            _messageBus.Publish(new AlbumUpdatedEvent(updatedAlbum));
         }
     }
 

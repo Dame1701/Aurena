@@ -20,6 +20,7 @@ public class PlaylistViewModel : ReactiveObject
     public Playlist Playlist
     {
         get;
+        private set;
     }
 
     public ICommand DeleteTrackCommand { get; }
@@ -112,6 +113,11 @@ public class PlaylistViewModel : ReactiveObject
         
         _tracks.Clear();
         _tracks.AddRange(tracksList);
+
+        Playlist = new Playlist(Playlist.Name)
+        {
+            Tracks = tracksList.Select(x => x.Track).ToList()
+        };
     }
     
     private void DeleteTrack(TrackViewModel track)

@@ -59,7 +59,7 @@ public class PlaylistEditorViewModel : ReactiveObject
     {
         if (SelectedPlaylist is null)
         {
-            throw new Exception("[BUG] SelectedPlaylist is null");
+            return;
         }
         
         SelectedPlaylist.AddTrack(track, targetTrackVm);
