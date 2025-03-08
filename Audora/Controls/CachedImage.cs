@@ -8,10 +8,10 @@ using Avalonia;
 
 namespace Audora.Controls;
 
-public class RecyclingImage : Image
+public class CachedImage : Image
 {
     public static readonly StyledProperty<string?> ImageUriProperty =
-        AvaloniaProperty.Register<RecyclingImage, string?>(nameof(ImageUri));
+        AvaloniaProperty.Register<CachedImage, string?>(nameof(ImageUri));
 
     public string? ImageUri
     {
@@ -19,7 +19,7 @@ public class RecyclingImage : Image
         set => SetValue(ImageUriProperty, value);
     }
 
-    public RecyclingImage()
+    public CachedImage()
     {
         PropertyChanged += OnSourceChanged;
     }
