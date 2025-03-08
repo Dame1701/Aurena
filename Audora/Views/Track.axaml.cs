@@ -6,6 +6,7 @@ using System.Threading.Tasks;
 using Audora.ViewModels;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.VisualTree;
 
 namespace Audora.Views;
 
@@ -25,12 +26,15 @@ public partial class Track : UserControl
     {
         if (sender is UserControl userControl)
         {
-            if (userControl.DataContext is not TrackViewModel draggedItem)
+            var parentListBox = userControl.FindAncestorOfType<ListBox>();
+            
+            if (parentListBox is null || userControl.DataContext is not TrackViewModel draggedItem)
             {
                 return;
             }
             
             var data = new DataObject();
+            data.Set("Source", parentListBox);
             data.Set(nameof(TrackViewModel), draggedItem);
             
             await DragDrop.DoDragDrop(e, data, DragDropEffects.Move);

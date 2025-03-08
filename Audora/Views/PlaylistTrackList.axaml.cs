@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.ViewModels;
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 
@@ -14,7 +15,7 @@ public partial class PlaylistTrackList : UserControl
     {
         InitializeComponent();
     }
-    
+
     private void OnDragOver(object? sender, DragEventArgs e)
     {
         if (!e.Data.Contains(nameof(TrackViewModel)))
@@ -23,12 +24,42 @@ public partial class PlaylistTrackList : UserControl
         }
     }
 
+
     private void OnDrop(object? sender, DragEventArgs e)
     {
-        if (sender is ListBox targetListBox && e.Data.Get(nameof(TrackViewModel)) is TrackViewModel track)
+        var source = e.Data.Get("Source") as ListBox;
+        var target = sender as ListBox;
+        var trackVm = e.Data.Get(nameof(TrackViewModel)) as TrackViewModel;
+
+        if (source is null || target is null || trackVm is null)
         {
-            var playlistEditorViewModel = targetListBox.DataContext as PlaylistEditorViewModel;
-            playlistEditorViewModel?.AddTrackToPlaylist(track.Track);
+            return;
         }
+
+        if (source == target)
+        {
+            // Dropped onto self - Reorder items in the ViewModel
+            if (target.DataContext is PlaylistEditorViewModel playlistEditorViewModel)
+            {
+                var position = e.GetPosition(target);
+                var targetItem = GetItemAtPosition(target, position);
+
+                if (targetItem is TrackViewModel targetTrackVm && targetTrackVm != trackVm)
+                {
+                    playlistEditorViewModel.ReorderTrack(trackVm, targetTrackVm);
+                }
+            }
+        }
+        else
+        {
+            var playlistEditorViewModel = target.DataContext as PlaylistEditorViewModel;
+            playlistEditorViewModel?.AddTrackToPlaylist(trackVm.Track);
+        }
+    }
+
+    private static object? GetItemAtPosition(ListBox listBox, Point position)
+    {
+        var element = listBox.InputHitTest(position) as Control;
+        return element?.DataContext;
     }
 }

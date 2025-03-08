@@ -50,6 +50,22 @@ public class PlaylistEditorViewModel : ReactiveObject
         SelectedPlaylist?.AddTrack(track);
     }
 
+    public void ReorderTrack(TrackViewModel track, TrackViewModel targetTrack)
+    {
+        if (PlaylistTracks is null)
+        {
+            return;
+        }
+
+        var oldIndex = PlaylistTracks.IndexOf(track);
+        var newIndex = PlaylistTracks.IndexOf(targetTrack);
+
+        if (oldIndex != -1 && newIndex != -1 && oldIndex != newIndex)
+        {
+            //PlaylistTracks.Move(oldIndex, newIndex);
+        }
+    }
+    
     private void NewPlaylist()
     {
         var playlist = new PlaylistViewModel(new Playlist("New Playlist"));

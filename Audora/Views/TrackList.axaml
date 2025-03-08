@@ -12,7 +12,6 @@
              x:DataType="vm:TrackListViewModel">
     <UserControl.Resources>
         <valueConverters:UriToImageConverter x:Key="UriToImageConverter" />
-        <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
     </UserControl.Resources>
     <Grid RowDefinitions="Auto,*" ColumnDefinitions="35, *">
         <Button Grid.Column="0"
