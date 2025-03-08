@@ -23,8 +23,7 @@ public partial class PlaylistTrackList : UserControl
             e.DragEffects = DragDropEffects.None;
         }
     }
-
-
+    
     private void OnDrop(object? sender, DragEventArgs e)
     {
         var source = e.Data.Get("Source") as ListBox;
@@ -48,7 +47,12 @@ public partial class PlaylistTrackList : UserControl
                 {
                     playlistEditorViewModel.ReorderTrack(trackVm, targetTrackVm);
                 }
+                else
+                {
+                    playlistEditorViewModel.ReorderTrack(trackVm);
+                }
             }
+          
         }
         else
         {

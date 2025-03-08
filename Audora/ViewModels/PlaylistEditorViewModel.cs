@@ -50,7 +50,7 @@ public class PlaylistEditorViewModel : ReactiveObject
         SelectedPlaylist?.AddTrack(track, targetTrackVm);
     }
 
-    public void ReorderTrack(TrackViewModel track, TrackViewModel targetTrack)
+    public void ReorderTrack(TrackViewModel track, TrackViewModel? targetTrack = null)
     {
         SelectedPlaylist?.ReorderTrack(track, targetTrack);
     }
