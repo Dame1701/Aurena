@@ -8,17 +8,11 @@ using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class TrackViewModel : ReactiveObject
+public class TrackViewModel(Track track, ICommand? deleteTrackCommand = null) : ReactiveObject
 {
-    public Track Track { get; }
+    public Track Track { get; } = track;
 
     public bool ShowDeleteButton => DeleteTrackCommand != null;
     
-    public ICommand? DeleteTrackCommand { get; }
-
-    public TrackViewModel(Track track, ICommand? deleteTrackCommand = null)
-    {
-        Track = track;
-        DeleteTrackCommand = deleteTrackCommand;
-    }
+    public ICommand? DeleteTrackCommand { get; } = deleteTrackCommand;
 }
