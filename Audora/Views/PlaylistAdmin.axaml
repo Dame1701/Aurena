@@ -10,7 +10,13 @@
              x:DataType="vm:PlaylistEditorViewModel"
              Background="#0b0b0b">
     <Grid RowDefinitions="*, Auto">
+        <mi:MaterialIcon 
+            Grid.Row="0" 
+            Width="Nan"
+            Height="Nan" 
+            Foreground="#0f0f0f" Kind="PlaylistMusic" />
         <ListBox Grid.Row="0"
+                 ZIndex="1"
                  ItemsSource="{Binding Playlists}"
                  SelectedItem="{Binding SelectedPlaylist}"
                  Background="Transparent">

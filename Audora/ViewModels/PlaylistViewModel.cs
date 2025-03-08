@@ -75,7 +75,6 @@ public class PlaylistViewModel : ReactiveObject
         if (targetTrackVm != null)
         {
             var targetIndex = Tracks.IndexOf(targetTrackVm);
-            
             if (targetIndex >= 0)
             {
                 _tracks.Insert(targetIndex, trackVm); 
