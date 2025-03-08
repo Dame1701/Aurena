@@ -64,7 +64,9 @@ public class PlayerTransportViewModel : ReactiveObject
         get => _albumPlayService.Position;
         set => _albumPlayService.Position = value;
     }
-    
+
+    public bool ShowTrackPlayInfo => _albumPlayService.PlayingAlbum is not null;
+
     private void PlayPause()
     {
         switch (State)
@@ -111,6 +113,7 @@ public class PlayerTransportViewModel : ReactiveObject
         
         AlbumTrackName = $"{_albumPlayService.PlayingAlbum?.Name} - {e.NewTrack.Name}";
         this.RaisePropertyChanged(nameof(AlbumTrackName));
+        this.RaisePropertyChanged(nameof(ShowTrackPlayInfo));
 
         _albumPlayService.Play();
         

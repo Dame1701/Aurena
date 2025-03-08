@@ -78,6 +78,7 @@
                     HorizontalAlignment="Left"
                     Foreground="#AAAAAA"
                     Background="Transparent"
+                    IsVisible="{Binding ShowTrackPlayInfo}"
                     Command="{Binding BackToAlbumCommand}"
                     Content="{Binding AlbumTrackName}">
             </Button>
