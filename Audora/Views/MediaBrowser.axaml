@@ -2,29 +2,28 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:views="clr-namespace:Audora.Views"
-             xmlns:viewModels="clr-namespace:Audora.ViewModels"
+             xmlns:v="clr-namespace:Audora.Views"
+             xmlns:vm="clr-namespace:Audora.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.Views.MediaBrowser"
-             x:DataType="viewModels:MediaBrowserViewModel">
+             x:DataType="vm:MediaBrowserViewModel">
     <Design.DataContext>
         <!-- Sets the DataContext for the previewer in the IDE only-->
-        <viewModels:MediaBrowserViewModel />
+        <vm:MediaBrowserViewModel />
     </Design.DataContext>
     <Grid ColumnDefinitions="Auto, 5, *">
-        <views:PlaylistEditor
-            Grid.Column="0"
-            Margin="0,0,10,0"
-            MinWidth="50"
-            DataContext="{Binding PlaylistEditorViewModel}">
-        </views:PlaylistEditor>
+        <v:PlaylistEditor Grid.Column="0"
+                          Margin="0,0,10,0"
+                          MinWidth="50"
+                          DataContext="{Binding PlaylistEditorViewModel}">
+        </v:PlaylistEditor>
         <GridSplitter Background="#333333" Grid.Column="1"></GridSplitter>
         <Grid Grid.Column="2" Margin="10,0,0,0" MinWidth="200">
             <Grid IsVisible="{Binding ShowAlbums}">
-                <views:AlbumList DataContext="{Binding AlbumListViewModel}" />
+                <v:AlbumList DataContext="{Binding AlbumListViewModel}" />
             </Grid>
             <Grid IsVisible="{Binding ShowTracks}">
-                <views:TrackList DataContext="{Binding Path=TrackListViewModel}" />
+                <v:TrackList DataContext="{Binding Path=TrackListViewModel}" />
             </Grid>
         </Grid>
     </Grid>

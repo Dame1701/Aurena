@@ -11,12 +11,16 @@
         <!-- Sets the DataContext for the previewer in the IDE only-->
         <vm:PlaylistEditorViewModel />
     </Design.DataContext>
-    <ListBox
-        Background="#0b0b0b"
-        ItemsSource="{Binding PlaylistTracks}"
-        DragDrop.AllowDrop="True"
-        DragDrop.DragOver="OnDragOver"
-        DragDrop.Drop="OnDrop">
+    <ListBox Background="#0b0b0b"
+             ItemsSource="{Binding PlaylistTracks}"
+             DragDrop.AllowDrop="True"
+             DragDrop.DragOver="OnDragOver"
+             DragDrop.Drop="OnDrop">
+        <ListBox.Styles>
+            <Style Selector="ListBoxItem">
+                <Setter Property="Padding" Value="0" />
+            </Style>
+        </ListBox.Styles>
         <ListBox.ItemTemplate>
             <DataTemplate>
                 <v:Track></v:Track>

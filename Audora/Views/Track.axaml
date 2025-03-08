@@ -12,7 +12,11 @@
     <UserControl.Resources>
         <vc:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
     </UserControl.Resources>
-    <Border Margin="0,0,10,0" BorderBrush="#333333" BorderThickness="0,0,0,1" VerticalAlignment="Stretch">
+    <Border Margin="10,0,10,0"
+            Padding="0,10,0,10"
+            BorderBrush="#333333" 
+            BorderThickness="0,0,0,1" 
+            VerticalAlignment="Stretch">
         <Grid ColumnDefinitions="Auto,*,auto">
             <TextBlock Grid.Column="0"
                        FontSize="13"
