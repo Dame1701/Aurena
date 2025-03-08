@@ -67,6 +67,11 @@ public class TrackListViewModel : ReactiveObject
 
     private void AlbumChanged(MediaBrowserAlbumChangedEvent e)
     {
+        if (e.Album is not null && e.Album.Id == SelectedAlbum?.Id)
+        {
+            return;
+        }
+
         SelectedAlbum = e.Album;
         Tracks.Clear();
 

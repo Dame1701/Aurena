@@ -52,8 +52,7 @@ internal class AlbumPlayService : IAlbumPlayService
     {
         _messageBus = messageBus;
         _playerEngine = playerEngine;
-
-        //_messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
+        
         _messageBus.Subscribe<MediaEngineAlbumTrackChangedEvent>(MediaAlbumTrackChanged);
         _messageBus.Subscribe<MediaEngineTrackPlaybackFinishedEvent>(TrackFinished);
     }
@@ -170,17 +169,6 @@ internal class AlbumPlayService : IAlbumPlayService
         LoadTrack(e.Track);
         
         _messageBus.Publish(new TrackChangedEvent(e.Track));
-    }
-
-    private void TrackChanged(TrackChangedEvent e)
-    {
-        if (e.NewTrack is null)
-        {
-            return;
-        }
-
-        SelectedTrack = _tracks.FirstOrDefault(t => t.Id == e.NewTrack?.Id);
-        LoadTrack(e.NewTrack);
     }
 
     private void LoadTrack(Track track)
