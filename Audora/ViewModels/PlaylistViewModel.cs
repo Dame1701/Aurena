@@ -68,6 +68,24 @@ public class PlaylistViewModel : ReactiveObject
         Tracks = tracks;
     }
 
+    public void AddTrack(Track track, TrackViewModel? targetTrackVm = null)
+    {
+        var trackVm = new TrackViewModel(track, DeleteTrackCommand);
+
+        if (targetTrackVm != null)
+        {
+            var targetIndex = Tracks.IndexOf(targetTrackVm);
+            if (targetIndex >= 0)
+            {
+                _tracks.Insert(targetIndex + 1, trackVm); 
+            }
+        }
+        else
+        {
+            _tracks.Add(trackVm);
+        }
+    }
+    
     public void ReorderTrack(TrackViewModel track, TrackViewModel targetTrack)
     {
         var tracksList = _tracks.Items.ToList();
@@ -85,12 +103,6 @@ public class PlaylistViewModel : ReactiveObject
 
         _tracks.Clear();
         _tracks.AddRange(tracksList);
-    }
-    
-    public void AddTrack(Track track)
-    {
-        var trackVm = new TrackViewModel(track, DeleteTrackCommand);
-        _tracks.Add(trackVm);
     }
     
     private void DeleteTrack(TrackViewModel track)

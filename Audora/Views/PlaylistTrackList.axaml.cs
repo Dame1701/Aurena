@@ -52,8 +52,23 @@ public partial class PlaylistTrackList : UserControl
         }
         else
         {
-            var playlistEditorViewModel = target.DataContext as PlaylistEditorViewModel;
-            playlistEditorViewModel?.AddTrackToPlaylist(trackVm.Track);
+            // Dropped onto another playlist or area - Add new track
+            if (target.DataContext is PlaylistEditorViewModel playlistEditorViewModel)
+            {
+                var position = e.GetPosition(target);
+                var targetItem = GetItemAtPosition(target, position);
+
+                if (targetItem is TrackViewModel targetTrackVm)
+                {
+                    // Insert the new track at the appropriate position
+                    playlistEditorViewModel.AddTrackToPlaylist(trackVm.Track, targetTrackVm);
+                }
+                else
+                {
+                    // Add the track to the end if no target is found
+                    playlistEditorViewModel.AddTrackToPlaylist(trackVm.Track);
+                }
+            }
         }
     }
 

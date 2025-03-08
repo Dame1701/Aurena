@@ -44,10 +44,10 @@ public class PlaylistEditorViewModel : ReactiveObject
         CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
         DeletePlaylistCommand = ReactiveCommand.Create(DeletePlaylist);
     }
-
-    public void AddTrackToPlaylist(Track track)
+    
+    public void AddTrackToPlaylist(Track track, TrackViewModel? targetTrackVm = null)
     {
-        SelectedPlaylist?.AddTrack(track);
+        SelectedPlaylist?.AddTrack(track, targetTrackVm);
     }
 
     public void ReorderTrack(TrackViewModel track, TrackViewModel targetTrack)
