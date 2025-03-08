@@ -14,25 +14,25 @@ namespace Audora.Infrastructure.Services;
 internal sealed class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
 {
     private readonly IMemoryMessageBus _messageBus;
-    
+
     private readonly LibVLC _libVlc;
     private readonly MediaPlayer _mediaPlayer;
     private Media? _media;
-    
+
     private Track? _currentTrack;
 
     public MediaPlayerEngine(IMemoryMessageBus messageBus)
     {
         _messageBus = messageBus;
-        
+
         LibVLCSharp.Shared.Core.Initialize();
-        
+
         _libVlc = new LibVLC(enableDebugLogs: false);
         if (_libVlc is null)
         {
             throw new Exception("[BUG] LibVLC is not initialized");
         }
-        
+
         _mediaPlayer = new MediaPlayer(_libVlc);
         _mediaPlayer.PositionChanged += RaisePositionChanged;
         _mediaPlayer.Playing += RaiseStateChanged;
@@ -40,7 +40,7 @@ internal sealed class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
         _mediaPlayer.Paused += RaiseStateChanged;
         _mediaPlayer.EndReached += EndReached;
     }
-    
+
     public PlayerState State
     {
         get
@@ -67,7 +67,7 @@ internal sealed class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
         {
             return;
         }
-        
+
         _media?.Dispose();
         _media = new Media(_libVlc, new Uri(_currentTrack.FilePath));
         _mediaPlayer.Media = _media;
@@ -80,15 +80,18 @@ internal sealed class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
             return;
         }
 
-        _messageBus.Publish(new MediaEngineTrackPositionChangedEvent(
-            _currentTrack.Id, 
-            args.Position * 100,
-            _currentTrack.Duration));
+        Task.Run(() =>
+        {
+            _messageBus.Publish(new MediaEngineTrackPositionChangedEvent(
+                _currentTrack.Id,
+                args.Position * 100,
+                _currentTrack.Duration));
+        });
     }
 
     private void RaiseStateChanged(object? sender, EventArgs value)
     {
-        _messageBus.Publish(new MediaPlayerStateChangedEvent(State));
+        Task.Run(() => { _messageBus.Publish(new MediaPlayerStateChangedEvent(State)); });
     }
 
     private void EndReached(object? sender, EventArgs e)
@@ -98,10 +101,7 @@ internal sealed class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
             return;
         }
 
-        Task.Run(() =>
-        {
-            _messageBus.Publish(new MediaEngineTrackPlaybackFinishedEvent(_currentTrack.Id));
-        });
+        Task.Run(() => { _messageBus.Publish(new MediaEngineTrackPlaybackFinishedEvent(_currentTrack.Id)); });
     }
 
     public void Play()
@@ -130,7 +130,7 @@ internal sealed class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
         _mediaPlayer.Paused -= RaiseStateChanged;
         _mediaPlayer.EndReached -= EndReached;
         _mediaPlayer.Dispose();
-        
+
         _media?.Dispose();
         _libVlc.Dispose();
     }

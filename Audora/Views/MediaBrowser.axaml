@@ -14,7 +14,7 @@
     <Grid ColumnDefinitions="Auto, 5, *">
         <v:PlaylistEditor Grid.Column="0"
                           Margin="0,0,10,0"
-                          MinWidth="50"
+                          MinWidth="100"
                           DataContext="{Binding PlaylistEditorViewModel}">
         </v:PlaylistEditor>
         <GridSplitter Background="#333333" Grid.Column="1"></GridSplitter>

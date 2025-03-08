@@ -5,8 +5,8 @@
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Audora.Core.Models;
 using ReactiveUI;
-using Models_Album = Audora.Core.Models.Album;
 
 namespace Audora.ViewModels;
 
@@ -14,9 +14,13 @@ public class AlbumViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
     
-    public required Models_Album Album { get; set; }
+    public required Album Album { get; set; }
 
     public string? ArtworkPath => Album.ArtworkPath;
+
+    public string Name => Album.Name;
+    
+    public string Artist => Album.Artist;
     
     public ICommand AlbumSelectedCommand { get; }
     

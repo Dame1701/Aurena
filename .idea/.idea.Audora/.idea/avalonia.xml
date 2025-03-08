@@ -9,6 +9,7 @@
         <entry key="Audora/Views/MainWindow.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaBrowser.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/PlayerTransport.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora/Views/Playlist.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/PlaylistAdmin.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/PlaylistEditor.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/PlaylistTrackList.axaml" value="Audora/Audora.csproj" />

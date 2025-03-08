@@ -12,8 +12,8 @@
         <vm:PlaylistEditorViewModel />
     </Design.DataContext>
     <Grid RowDefinitions="*,5,*">
-        <v:PlaylistAdmin Grid.Row="0"></v:PlaylistAdmin>
+        <v:PlaylistAdmin Grid.Row="0" Margin="0,0,0,10"></v:PlaylistAdmin>
         <GridSplitter Grid.Row="1" Background="#333333"></GridSplitter>
-        <v:PlaylistTrackList Grid.Row="2"></v:PlaylistTrackList>
+        <v:PlaylistTrackList Grid.Row="2" Margin="0,10,0,0"></v:PlaylistTrackList>
     </Grid>
 </UserControl>

@@ -6,13 +6,14 @@
              xmlns:vm="using:Audora.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.Views.PlaylistTrackList"
-             x:DataType="vm:PlaylistEditorViewModel">
+             x:DataType="vm:PlaylistEditorViewModel"
+             Background="#0b0b0b">
     <Design.DataContext>
         <!-- Sets the DataContext for the previewer in the IDE only-->
         <vm:PlaylistEditorViewModel />
     </Design.DataContext>
-    <ListBox Background="#0b0b0b"
-             ItemsSource="{Binding PlaylistTracks}"
+    <ListBox ItemsSource="{Binding PlaylistTracks}"
+             Background="Transparent"
              DragDrop.AllowDrop="True"
              DragDrop.DragOver="OnDragOver"
              DragDrop.Drop="OnDrop">
