@@ -1,7 +1,6 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
-using System.Linq;
 using Avalonia.Media.Imaging;
 using System.Threading;
 
@@ -9,27 +8,32 @@ namespace Audora.Cache;
 
 public static class ImageCache
 {
-    private const int MaxCacheSize = 200;
     private static readonly Dictionary<string, ImageRefCount> ImageCacheStore = new();
+    private static readonly LinkedList<string> AccessOrder = []; 
     private static readonly ReaderWriterLockSlim CacheLock = new();
+    private const int MaxCacheSize = 10;
 
     public static Bitmap? AddImageToCache(string uri)
     {
-        CacheLock.EnterReadLock();
+        CacheLock.EnterUpgradeableReadLock();
         try
         {
             if (ImageCacheStore.TryGetValue(uri, out var imageRefCount))
             {
                 Interlocked.Increment(ref imageRefCount.RefCount);
+                MoveToMostRecentlyUsed(uri);
                 return imageRefCount.Image;
             }
         }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
+        }
         finally
         {
-            CacheLock.ExitReadLock();
+            CacheLock.ExitUpgradeableReadLock();
         }
 
-        // Need to create a new entry, acquire write lock
         CacheLock.EnterWriteLock();
         try
         {
@@ -39,15 +43,24 @@ public static class ImageCache
                 {
                     using var stream = File.OpenRead(uri);
                     var image = new Bitmap(stream);
+
+                    EnsureCacheLimit();
+
                     ImageCacheStore[uri] = new ImageRefCount { Image = image, RefCount = 1 };
+                    AccessOrder.AddLast(uri);
                     return image;
                 }
             }
             else
             {
                 Interlocked.Increment(ref imageRefCount.RefCount);
+                MoveToMostRecentlyUsed(uri);
                 return imageRefCount.Image;
             }
+        }
+        catch (Exception ex)
+        {
+            Console.WriteLine(ex);
         }
         finally
         {
@@ -64,31 +77,7 @@ public static class ImageCache
         {
             if (ImageCacheStore.TryGetValue(path, out var imageRefCount))
             {
-                if (imageRefCount.RefCount > 0)
-                {
-                    Interlocked.Decrement(ref imageRefCount.RefCount);
-                }
-            }
-            
-            if (ImageCacheStore.Count > MaxCacheSize)
-            {
-                var itemsToDelete = ImageCacheStore
-                    .Where(x => 
-                        x.Value.RefCount == 0 && 
-                        DateTimeOffset.Now - x.Value.TimeCreated > TimeSpan.FromSeconds(10))
-                    .ToArray();
-
-                if (itemsToDelete.Length > 0)
-                {
-                    for (var a = 0; a < itemsToDelete.Length; a++)
-                    {
-                        itemsToDelete[a].Value.Image?.Dispose();
-                        itemsToDelete[a].Value.Image = null;
-
-                        ImageCacheStore.Remove(itemsToDelete[a].Key);
-                        GC.Collect();
-                    }
-                }
+                Interlocked.Decrement(ref imageRefCount.RefCount);
             }
         }
         finally
@@ -96,12 +85,37 @@ public static class ImageCache
             CacheLock.ExitWriteLock();
         }
     }
+
+    private static void EnsureCacheLimit()
+    {
+        while (ImageCacheStore.Count >= MaxCacheSize)
+        {
+            if (AccessOrder.Count > 0)
+            {
+                var oldestUri = AccessOrder.First?.Value;
+                AccessOrder.RemoveFirst();
+
+                if (oldestUri is not null)
+                {
+                    if (ImageCacheStore.TryGetValue(oldestUri, out var imageRefCount) && imageRefCount.RefCount == 0)
+                    {
+                        imageRefCount.Image?.Dispose();
+                        ImageCacheStore.Remove(oldestUri);
+                    }
+                }
+            }
+        }
+    }
+
+    private static void MoveToMostRecentlyUsed(string uri)
+    {
+        AccessOrder.Remove(uri);
+        AccessOrder.AddLast(uri);
+    }
 }
 
 public class ImageRefCount
 {
-    public Bitmap? Image { get; set; }
-    
+    public Bitmap? Image { get; init; }
     public int RefCount;
-    public DateTimeOffset TimeCreated { get; set; } = DateTimeOffset.Now;
 }
