@@ -12,7 +12,7 @@ public static class ImageCache
     private static readonly ConcurrentDictionary<string, ImageRefCount> ImageCacheStore = new();
     private static readonly LinkedList<string> AccessOrder = [];
     private static readonly ReaderWriterLockSlim CacheLock = new();
-    private static int _currentCacheSize = 0;
+    private static int _currentCacheSize;
     private static readonly int MaxCacheSize = 200; 
     
     public static Bitmap? AddImageToCache(string uri)
