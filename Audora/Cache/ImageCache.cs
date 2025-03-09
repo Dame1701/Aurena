@@ -1,18 +1,20 @@
-using System;
+using System.Collections.Concurrent;
 using System.Collections.Generic;
 using System.IO;
-using Avalonia.Media.Imaging;
 using System.Threading;
+using System.Threading.Tasks;
+using Avalonia.Media.Imaging;
 
 namespace Audora.Cache;
 
 public static class ImageCache
 {
-    private static readonly Dictionary<string, ImageRefCount> ImageCacheStore = new();
-    private static readonly LinkedList<string> AccessOrder = []; 
+    private static readonly ConcurrentDictionary<string, ImageRefCount> ImageCacheStore = new();
+    private static readonly LinkedList<string> AccessOrder = [];
     private static readonly ReaderWriterLockSlim CacheLock = new();
-    private const int MaxCacheSize = 10;
-
+    private static int _currentCacheSize = 0;
+    private static readonly int MaxCacheSize = 200; 
+    
     public static Bitmap? AddImageToCache(string uri)
     {
         CacheLock.EnterUpgradeableReadLock();
@@ -25,10 +27,6 @@ public static class ImageCache
                 return imageRefCount.Image;
             }
         }
-        catch (Exception ex)
-        {
-            Console.WriteLine(ex);
-        }
         finally
         {
             CacheLock.ExitUpgradeableReadLock();
@@ -37,30 +35,18 @@ public static class ImageCache
         CacheLock.EnterWriteLock();
         try
         {
-            if (!ImageCacheStore.TryGetValue(uri, out var imageRefCount))
+            if (!ImageCacheStore.ContainsKey(uri) && File.Exists(uri))
             {
-                if (File.Exists(uri))
-                {
-                    using var stream = File.OpenRead(uri);
-                    var image = new Bitmap(stream);
+                using var stream = File.OpenRead(uri);
+                var image = new Bitmap(stream);
 
-                    EnsureCacheLimit();
+                EnsureCacheLimitAsync(); // Run cleanup in the background
 
-                    ImageCacheStore[uri] = new ImageRefCount { Image = image, RefCount = 1 };
-                    AccessOrder.AddLast(uri);
-                    return image;
-                }
+                ImageCacheStore[uri] = new ImageRefCount { Image = image, RefCount = 1 };
+                AccessOrder.AddLast(uri);
+                Interlocked.Increment(ref _currentCacheSize);
+                return image;
             }
-            else
-            {
-                Interlocked.Increment(ref imageRefCount.RefCount);
-                MoveToMostRecentlyUsed(uri);
-                return imageRefCount.Image;
-            }
-        }
-        catch (Exception ex)
-        {
-            Console.WriteLine(ex);
         }
         finally
         {
@@ -86,31 +72,47 @@ public static class ImageCache
         }
     }
 
-    private static void EnsureCacheLimit()
+    private static void EnsureCacheLimitAsync()
     {
-        while (ImageCacheStore.Count >= MaxCacheSize)
+        Task.Run(() =>
         {
-            if (AccessOrder.Count > 0)
+            CacheLock.EnterWriteLock();
+            try
             {
-                var oldestUri = AccessOrder.First?.Value;
-                AccessOrder.RemoveFirst();
-
-                if (oldestUri is not null)
+                while (_currentCacheSize >= MaxCacheSize && AccessOrder.Count > 0)
                 {
-                    if (ImageCacheStore.TryGetValue(oldestUri, out var imageRefCount) && imageRefCount.RefCount == 0)
+                    var oldestUri = AccessOrder.First?.Value;
+                    AccessOrder.RemoveFirst();
+
+                    if (oldestUri is not null &&
+                        ImageCacheStore.TryGetValue(oldestUri, out var imageRefCount) &&
+                        imageRefCount.RefCount == 0)
                     {
                         imageRefCount.Image?.Dispose();
-                        ImageCacheStore.Remove(oldestUri);
+                        ImageCacheStore.TryRemove(oldestUri, out _);
+                        Interlocked.Decrement(ref _currentCacheSize);
                     }
                 }
             }
-        }
+            finally
+            {
+                CacheLock.ExitWriteLock();
+            }
+        });
     }
 
     private static void MoveToMostRecentlyUsed(string uri)
     {
-        AccessOrder.Remove(uri);
-        AccessOrder.AddLast(uri);
+        CacheLock.EnterWriteLock();
+        try
+        {
+            AccessOrder.Remove(uri);
+            AccessOrder.AddLast(uri);
+        }
+        finally
+        {
+            CacheLock.ExitWriteLock();
+        }
     }
 }
 
