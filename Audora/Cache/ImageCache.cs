@@ -1,6 +1,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using Avalonia.Media.Imaging;
 using System.Threading;
 
@@ -79,7 +80,7 @@ public static class ImageCache
         {
             _evictionTimer.Dispose();
 
-            var keys = ImageCacheStore.Keys;
+            var keys = ImageCacheStore.Keys.ToArray();
             foreach (var key in keys)
             {
                 var referencedImage = ImageCacheStore[key];
@@ -92,9 +93,10 @@ public static class ImageCache
                 referencedImage.Image.Dispose();
             }
 
-            if (keys.Count > 0)
+            if (keys.Length > 0)
             {
                 GC.Collect();
+                GC.WaitForPendingFinalizers();
             }
         }
         finally
