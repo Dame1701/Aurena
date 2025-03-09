@@ -1,61 +1,83 @@
-using System;
+using System.Collections.Generic;
 using System.IO;
-using System.Linq;
-using System.Runtime.Caching;
 using Avalonia.Media.Imaging;
+using System.Threading;
 
-namespace Audora.Cache
+namespace Audora.Cache;
+
+public static class ImageCache
 {
-    public static class ImageCache
+    private static readonly Dictionary<string, ImageRefCount> ImageCacheStore = new();
+    private static readonly ReaderWriterLockSlim CacheLock = new();
+
+    public static Bitmap? AddImageToCache(string uri)
     {
-        private static readonly MemoryCache Cache = MemoryCache.Default;
-        private static readonly CacheItemPolicy CachePolicy = new()
+        CacheLock.EnterReadLock();
+        try
         {
-            SlidingExpiration = TimeSpan.FromMinutes(1)
-        };
-        private static readonly int MaxCacheSize = 200;
-
-        public static Bitmap? AddImageToCache(string uri)
-        {
-            if (Cache.Contains(uri))
+            if (ImageCacheStore.TryGetValue(uri, out var imageRefCount))
             {
-                return Cache.Get(uri) as Bitmap;
-            }
-
-            if (File.Exists(uri))
-            {
-                using var stream = File.OpenRead(uri);
-                var image = new Bitmap(stream);
-
-                EnsureCacheLimit();
-
-                Cache.Set(uri, image, CachePolicy);
-                return image;
-            }
-
-            return null;
-        }
-
-        public static void RemoveImageFromCache(string uri)
-        {
-            if (Cache.Contains(uri))
-            {
-                var image = Cache.Remove(uri) as Bitmap;
-                image?.Dispose(); // Ensure unmanaged resources are freed
+                Interlocked.Increment(ref imageRefCount.RefCount);
+                return imageRefCount.Image;
             }
         }
-
-        private static void EnsureCacheLimit()
+        finally
         {
-            while (Cache.GetCount() >= MaxCacheSize)
+            CacheLock.ExitReadLock();
+        }
+
+        // Need to create a new entry, acquire write lock
+        CacheLock.EnterWriteLock();
+        try
+        {
+            if (!ImageCacheStore.TryGetValue(uri, out var imageRefCount))
             {
-                // Select a key to evict (MemoryCache handles eviction automatically, but this ensures proactive control)
-                var oldestItem = Cache.Select(item => item.Key).FirstOrDefault();
-                if (oldestItem is not null)
+                if (File.Exists(uri))
                 {
-                    RemoveImageFromCache(oldestItem);
+                    using var stream = File.OpenRead(uri);
+                    var image = new Bitmap(stream);
+                    ImageCacheStore[uri] = new ImageRefCount { Image = image, RefCount = 1 };
+                    return image;
+                }
+            }
+            else
+            {
+                Interlocked.Increment(ref imageRefCount.RefCount);
+                return imageRefCount.Image;
+            }
+        }
+        finally
+        {
+            CacheLock.ExitWriteLock();
+        }
+
+        return null;
+    }
+
+    public static void RemoveImageFromCache(string path)
+    {
+        CacheLock.EnterWriteLock();
+        try
+        {
+            if (ImageCacheStore.TryGetValue(path, out var imageRefCount))
+            {
+                if (Interlocked.Decrement(ref imageRefCount.RefCount) == 0)
+                {
+                    imageRefCount.Image?.Dispose();
+                    imageRefCount.Image = null;
+                    ImageCacheStore.Remove(path);
                 }
             }
         }
+        finally
+        {
+            CacheLock.ExitWriteLock();
+        }
     }
+}
+
+public class ImageRefCount
+{
+    public Bitmap? Image { get; set; }
+    public int RefCount;
 }
