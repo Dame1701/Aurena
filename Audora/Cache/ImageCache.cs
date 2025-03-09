@@ -79,7 +79,8 @@ public static class ImageCache
         try
         {
             _evictionTimer.Dispose();
-
+            bool clearedCache = false;
+            
             var keys = ImageCacheStore.Keys.ToArray();
             foreach (var key in keys)
             {
@@ -89,11 +90,12 @@ public static class ImageCache
                     continue;
                 }
 
+                clearedCache = true;
                 ImageCacheStore.Remove(key);
                 referencedImage.Image.Dispose();
             }
 
-            if (keys.Length > 0)
+            if (clearedCache)
             {
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
