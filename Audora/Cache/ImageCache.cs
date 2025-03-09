@@ -1,3 +1,4 @@
+using System;
 using System.Collections.Generic;
 using System.IO;
 using Avalonia.Media.Imaging;
@@ -7,43 +8,43 @@ namespace Audora.Cache;
 
 public static class ImageCache
 {
-    private static readonly Dictionary<string, ImageRefCount> ImageCacheStore = new();
+    private static readonly Dictionary<string, ReferencedImage> ImageCacheStore = new();
     private static readonly ReaderWriterLockSlim CacheLock = new();
+    private static Timer _evictionTimer = new(RemoveUnusedEntries, null, TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
 
     public static Bitmap? AddImageToCache(string uri)
     {
         CacheLock.EnterReadLock();
         try
         {
-            if (ImageCacheStore.TryGetValue(uri, out var imageRefCount))
+            if (ImageCacheStore.TryGetValue(uri, out var referencedImage))
             {
-                Interlocked.Increment(ref imageRefCount.RefCount);
-                return imageRefCount.Image;
+                Interlocked.Increment(ref referencedImage.ReferenceCount);
+                return referencedImage.Image;
             }
         }
         finally
         {
             CacheLock.ExitReadLock();
         }
-
-        // Need to create a new entry, acquire write lock
+        
         CacheLock.EnterWriteLock();
         try
         {
-            if (!ImageCacheStore.TryGetValue(uri, out var imageRefCount))
+            if (!ImageCacheStore.TryGetValue(uri, out var referencedImage))
             {
                 if (File.Exists(uri))
                 {
                     using var stream = File.OpenRead(uri);
                     var image = new Bitmap(stream);
-                    ImageCacheStore[uri] = new ImageRefCount { Image = image, RefCount = 1 };
+                    ImageCacheStore[uri] = new ReferencedImage(image);
                     return image;
                 }
             }
             else
             {
-                Interlocked.Increment(ref imageRefCount.RefCount);
-                return imageRefCount.Image;
+                Interlocked.Increment(ref referencedImage.ReferenceCount);
+                return referencedImage.Image;
             }
         }
         finally
@@ -59,14 +60,9 @@ public static class ImageCache
         CacheLock.EnterWriteLock();
         try
         {
-            if (ImageCacheStore.TryGetValue(path, out var imageRefCount))
+            if (ImageCacheStore.TryGetValue(path, out var referencedImage))
             {
-                if (Interlocked.Decrement(ref imageRefCount.RefCount) == 0)
-                {
-                    imageRefCount.Image?.Dispose();
-                    imageRefCount.Image = null;
-                    ImageCacheStore.Remove(path);
-                }
+                Interlocked.Decrement(ref referencedImage.ReferenceCount);
             }
         }
         finally
@@ -74,10 +70,44 @@ public static class ImageCache
             CacheLock.ExitWriteLock();
         }
     }
+
+    private static void RemoveUnusedEntries(object? state)
+    {
+        CacheLock.EnterWriteLock();
+
+        try
+        {
+            _evictionTimer.Dispose();
+
+            var keys = ImageCacheStore.Keys;
+            foreach (var key in keys)
+            {
+                var referencedImage = ImageCacheStore[key];
+                if (referencedImage.ReferenceCount > 0)
+                {
+                    continue;
+                }
+
+                ImageCacheStore.Remove(key);
+                referencedImage.Image.Dispose();
+            }
+
+            if (keys.Count > 0)
+            {
+                GC.Collect();
+            }
+        }
+        finally
+        {
+            CacheLock.ExitWriteLock();
+            _evictionTimer = new Timer(RemoveUnusedEntries, null, TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
+        }
+    }
+    
+    private class ReferencedImage(Bitmap image)
+    {
+        public Bitmap Image { get; } = image;
+        public int ReferenceCount = 1;
+    }
 }
 
-public class ImageRefCount
-{
-    public Bitmap? Image { get; set; }
-    public int RefCount;
-}
