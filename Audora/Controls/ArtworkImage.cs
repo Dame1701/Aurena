@@ -1,23 +1,48 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
+using System;
 using Audora.Cache;
 using Audora.Core.TypedIds;
-using Avalonia.Controls;
 using Avalonia;
+using Avalonia.Automation;
+using Avalonia.Automation.Peers;
+using Avalonia.Controls;
+using Avalonia.Controls.Automation.Peers;
+using Avalonia.Media;
+using Avalonia.Metadata;
 
 namespace Audora.Controls;
 
-public class ArtworkImage : Image
-{
+public class ArtworkImage : Control, IDisposable
+{ 
+    private static IAlbumArtworkCacheService? _albumArtworkCacheService;
+    
     public static readonly StyledProperty<AlbumId> AlbumIdProperty =
         AvaloniaProperty.Register<ArtworkImage, AlbumId>(nameof(AlbumId));
 
     public static readonly StyledProperty<IAlbumArtworkCacheService> AlbumArtworkCacheProperty =
         AvaloniaProperty.Register<ArtworkImage, IAlbumArtworkCacheService>(nameof(AlbumArtworkCache));
+    
+    public static readonly StyledProperty<IImage?> SourceProperty =
+        AvaloniaProperty.Register<ArtworkImage, IImage?>(nameof(Source));
 
-    private static IAlbumArtworkCacheService? _albumArtworkCacheService;
+    public static readonly StyledProperty<Stretch> StretchProperty =
+        AvaloniaProperty.Register<ArtworkImage, Stretch>(nameof(Stretch), Stretch.Uniform);
+
+    public static readonly StyledProperty<StretchDirection> StretchDirectionProperty =
+        AvaloniaProperty.Register<ArtworkImage, StretchDirection>(
+            nameof(StretchDirection),
+            StretchDirection.Both);
+
+    static ArtworkImage()
+    {
+        AffectsRender<ArtworkImage>(SourceProperty, StretchProperty, StretchDirectionProperty);
+        AffectsMeasure<ArtworkImage>(SourceProperty, StretchProperty, StretchDirectionProperty);
+        AutomationProperties.ControlTypeOverrideProperty.OverrideDefaultValue<ArtworkImage>(AutomationControlType.Image);
+    }
+
+    public ArtworkImage()
+    {
+        PropertyChanged += OnPropertyChanged;
+    }
     
     public IAlbumArtworkCacheService AlbumArtworkCache
     {
@@ -30,12 +55,96 @@ public class ArtworkImage : Image
         get => GetValue(AlbumIdProperty);
         set => SetValue(AlbumIdProperty, value);
     }
-
-    public ArtworkImage()
+    
+    [Content]
+    public IImage? Source
     {
-        PropertyChanged += OnPropertyChanged;
+        get => GetValue(SourceProperty);
+        set => SetValue(SourceProperty, value);
     }
 
+    public Stretch Stretch
+    {
+        get => GetValue(StretchProperty);
+        set => SetValue(StretchProperty, value);
+    }
+
+    public StretchDirection StretchDirection
+    {
+        get => GetValue(StretchDirectionProperty);
+        set => SetValue(StretchDirectionProperty, value);
+    }
+    
+    protected override bool BypassFlowDirectionPolicies => true;
+
+    public sealed override void Render(DrawingContext context)
+    {
+        var source = Source;
+
+        if (source != null && Bounds is { Width: > 0, Height: > 0 })
+        {
+            var viewPort = new Rect(Bounds.Size);
+            var sourceSize = source.Size;
+
+            var scale = Stretch.CalculateScaling(Bounds.Size, sourceSize, StretchDirection);
+            var scaledSize = sourceSize * scale;
+            var destRect = viewPort
+                .CenterRect(new Rect(scaledSize))
+                .Intersect(viewPort);
+            var sourceRect = new Rect(sourceSize)
+                .CenterRect(new Rect(destRect.Size / scale));
+
+            context.DrawImage(source, sourceRect, destRect);
+        }
+    }
+
+    protected override Size MeasureOverride(Size availableSize)
+    {
+        var source = Source;
+        
+        try
+        {
+            var result = new Size();
+
+            if (source != null)
+            {
+                result = Stretch.CalculateSize(availableSize, source.Size, StretchDirection);
+            }
+
+            return result;
+        }
+        catch
+        {
+            return base.MeasureOverride(availableSize);
+        }
+    }
+
+    protected override Size ArrangeOverride(Size finalSize)
+    {
+        var source = Source;
+
+        try
+        {
+            if (source != null)
+            {
+                var sourceSize = source.Size;
+                var result = Stretch.CalculateSize(finalSize, sourceSize);
+                return result;
+            }
+        }
+        catch
+        {
+            return base.ArrangeOverride(finalSize);
+        }
+        
+        return base.ArrangeOverride(finalSize);
+    }
+
+    protected override AutomationPeer OnCreateAutomationPeer()
+    {
+        return new ImageAutomationPeer(this);
+    }
+    
     private void OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property == AlbumArtworkCacheProperty)
@@ -69,5 +178,10 @@ public class ArtworkImage : Image
                 _albumArtworkCacheService?.ReleaseImage(oldAlbumId);
             }
         }
+    }
+    
+    public void Dispose()
+    {
+        PropertyChanged -= OnPropertyChanged;
     }
 }
