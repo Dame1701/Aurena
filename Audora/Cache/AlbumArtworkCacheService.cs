@@ -21,10 +21,6 @@ public interface IAlbumArtworkCacheService
 public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 {
     private readonly ConcurrentDictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
-    
-    private int _createdImageCount;
-    private int _disposedImageCount;
-    
     private readonly IMediaLibrary _mediaLibrary;
     private Timer _evictionTimer;
 
@@ -33,7 +29,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
         _evictionTimer = new Timer(RemoveUnusedEntries, null, TimeSpan.FromSeconds(10), Timeout.InfiniteTimeSpan);
         _mediaLibrary = mediaLibrary;
     }
-    
+
     public IImage? GetArtworkImage(AlbumId albumId)
     {
         if (_artworkCacheStore.TryGetValue(albumId, out var albumArtworkImage))
@@ -46,18 +42,19 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
         if (album is not null && File.Exists(album.ArtworkPath))
         {
             var bitmap = BitmapUtilities.CreateFromFile(album.ArtworkPath);
-            if (bitmap is not null)
+            if (bitmap is null)
             {
-                var newArtwork = new AlbumArtworkImage(bitmap);
-                if (_artworkCacheStore.TryAdd(albumId, newArtwork))
-                {
-                    Interlocked.Increment(ref _createdImageCount);
-                    return newArtwork.Image;
-                }
-                
-                newArtwork.Dispose();
-                return _artworkCacheStore[albumId].Image;
+                return null;
             }
+
+            var newArtwork = new AlbumArtworkImage(bitmap);
+            if (_artworkCacheStore.TryAdd(albumId, newArtwork))
+            {
+                return newArtwork.Image;
+            }
+
+            newArtwork.Dispose();
+            return null;
         }
 
         return null;
@@ -73,11 +70,6 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 
     private void RemoveUnusedEntries(object? state)
     {
-        Debug.WriteLine($"Created {_createdImageCount} images");
-
-        _disposedImageCount = 0;
-        _createdImageCount = 0;
-        
         try
         {
             _evictionTimer.Dispose();
@@ -88,17 +80,9 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
                     if (_artworkCacheStore.TryRemove(key, out referencedImage))
                     {
                         referencedImage.Dispose();
-                        _disposedImageCount++;
                     }
                 }
             }
-
-            if (_disposedImageCount == 0)
-            {
-                return;
-            }
-            Debug.WriteLine($"Disposed of {_disposedImageCount} images");
-            
         }
         catch (Exception ex)
         {
@@ -118,7 +102,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
         public int ReferenceCount => _referenceCount;
 
         public void IncrementReferences() => Interlocked.Increment(ref _referenceCount);
-        public void DecrementReferences() => Interlocked.Decrement(ref _referenceCount);
+        public void DecrementReferences() => Interlocked.Exchange(ref _referenceCount, Math.Max(0, _referenceCount - 1));
 
         public void Dispose() => artworkImage.Dispose();
     }
