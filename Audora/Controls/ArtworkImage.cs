@@ -72,18 +72,25 @@ public class ArtworkImage : Control, IDisposable
 
         if (source != null && Bounds is { Width: > 0, Height: > 0 })
         {
-            var viewPort = new Rect(Bounds.Size);
-            var sourceSize = source.Size;
+            try
+            {
+                var viewPort = new Rect(Bounds.Size);
+                var sourceSize = source.Size;
 
-            var scale = Stretch.CalculateScaling(Bounds.Size, sourceSize, StretchDirection);
-            var scaledSize = sourceSize * scale;
-            var destRect = viewPort
-                .CenterRect(new Rect(scaledSize))
-                .Intersect(viewPort);
-            var sourceRect = new Rect(sourceSize)
-                .CenterRect(new Rect(destRect.Size / scale));
+                var scale = Stretch.CalculateScaling(Bounds.Size, sourceSize, StretchDirection);
+                var scaledSize = sourceSize * scale;
+                var destRect = viewPort
+                    .CenterRect(new Rect(scaledSize))
+                    .Intersect(viewPort);
+                var sourceRect = new Rect(sourceSize)
+                    .CenterRect(new Rect(destRect.Size / scale));
 
-            context.DrawImage(source, sourceRect, destRect);
+                context.DrawImage(source, sourceRect, destRect);
+            }
+            catch
+            {
+                Source = null;
+            }
         }
     }
 
@@ -104,7 +111,8 @@ public class ArtworkImage : Control, IDisposable
         }
         catch
         {
-            return base.MeasureOverride(availableSize);
+            Source = null;
+            return new Size();
         }
     }
 
@@ -123,10 +131,11 @@ public class ArtworkImage : Control, IDisposable
         }
         catch
         {
-            return base.ArrangeOverride(finalSize);
+            Source = null;
+            return new Size();
         }
         
-        return base.ArrangeOverride(finalSize);
+        return new Size();
     }
 
     protected override AutomationPeer OnCreateAutomationPeer()
