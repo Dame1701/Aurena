@@ -23,6 +23,8 @@ public interface IAlbumArtworkCacheService
 
 public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 {
+    private readonly TimeSpan _evictionPeriod = TimeSpan.FromSeconds(5);
+    
     private readonly ConcurrentDictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
     private readonly IMediaLibrary _mediaLibrary;
     private readonly ISubject<Unit> _evictionTrigger;
@@ -32,9 +34,10 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
     public AlbumArtworkCacheService(IMediaLibrary mediaLibrary)
     {
         _mediaLibrary = mediaLibrary;
+        
         _evictionTrigger = Subject.Synchronize(new Subject<Unit>());
         _evictionTrigger
-            .Throttle(TimeSpan.FromSeconds(5))
+            .Throttle(_evictionPeriod)
             .Subscribe(_ => RemoveUnusedEntries());
     }
 
