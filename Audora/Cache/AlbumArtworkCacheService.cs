@@ -25,14 +25,13 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 {
     private readonly ConcurrentDictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
     private readonly IMediaLibrary _mediaLibrary;
-
     private readonly ISubject<Unit> _evictionTrigger;
-    private readonly Lock _syncRoot = new();
+
+    private readonly ReaderWriterLockSlim _lock = new ReaderWriterLockSlim();
 
     public AlbumArtworkCacheService(IMediaLibrary mediaLibrary)
     {
         _mediaLibrary = mediaLibrary;
-        
         _evictionTrigger = Subject.Synchronize(new Subject<Unit>());
         _evictionTrigger
             .Throttle(TimeSpan.FromSeconds(5))
@@ -41,95 +40,121 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 
     public IImage? GetArtworkImage(AlbumId albumId)
     {
-        lock (_syncRoot)
+        _lock.EnterUpgradeableReadLock();
+        try
         {
             if (_artworkCacheStore.TryGetValue(albumId, out var albumArtworkImage))
             {
+                // Attempt to increment safely.
                 if (albumArtworkImage.TryIncrementReferences())
                 {
                     return albumArtworkImage.Image;
                 }
                 else
                 {
-                    _artworkCacheStore.TryRemove(albumId, out _);
+                    // Upgrade to write lock to remove an invalid/disposed entry.
+                    _lock.EnterWriteLock();
+                    try
+                    {
+                        _artworkCacheStore.TryRemove(albumId, out _);
+                    }
+                    finally
+                    {
+                        _lock.ExitWriteLock();
+                    }
                 }
             }
 
-            // Attempt to load the artwork.
             var album = _mediaLibrary.GetAlbum(albumId);
             if (album is not null && File.Exists(album.ArtworkPath))
             {
                 var bitmap = BitmapUtilities.CreateFromFile(album.ArtworkPath);
                 if (bitmap is null)
-                {
                     return null;
-                }
 
                 var newArtwork = new AlbumArtworkImage(bitmap);
-                if (_artworkCacheStore.TryAdd(albumId, newArtwork))
+                _lock.EnterWriteLock();
+                try
                 {
-                    _evictionTrigger.OnNext(Unit.Default);
-                    return newArtwork.Image;
+                    if (_artworkCacheStore.TryAdd(albumId, newArtwork))
+                    {
+                        _evictionTrigger.OnNext(Unit.Default);
+                        return newArtwork.Image;
+                    }
+                    else
+                    {
+                        newArtwork.Dispose();
+                        if (_artworkCacheStore.TryGetValue(albumId, out var existingArtwork)
+                            && existingArtwork.TryIncrementReferences())
+                        {
+                            return existingArtwork.Image;
+                        }
+                    }
                 }
-
-                newArtwork.Dispose();
-                if (_artworkCacheStore.TryGetValue(albumId, out var existingArtwork) &&
-                    existingArtwork.TryIncrementReferences())
+                finally
                 {
-                    return existingArtwork.Image;
+                    _lock.ExitWriteLock();
                 }
             }
 
             return null;
         }
+        finally
+        {
+            _lock.ExitUpgradeableReadLock();
+        }
     }
 
     public void ReleaseImage(AlbumId albumId)
     {
-        lock (_syncRoot)
+        _lock.EnterReadLock();
+        try
         {
             if (_artworkCacheStore.TryGetValue(albumId, out var albumArtworkImage))
             {
                 albumArtworkImage.DecrementReferences();
             }
         }
+        finally
+        {
+            _lock.ExitReadLock();
+        }
     }
 
     private void RemoveUnusedEntries()
     {
-        lock (_syncRoot)
+        _lock.EnterWriteLock();
+        try
         {
-            try
+            foreach (var key in _artworkCacheStore.Keys)
             {
-                foreach (var key in _artworkCacheStore.Keys)
+                if (_artworkCacheStore.TryGetValue(key, out var referencedImage) &&
+                    referencedImage.ReferenceCount == 0)
                 {
-                    if (_artworkCacheStore.TryGetValue(key, out var referencedImage) &&
-                        referencedImage.ReferenceCount == 0)
+                    if (_artworkCacheStore.TryRemove(
+                            new KeyValuePair<AlbumId, AlbumArtworkImage>(key, referencedImage)))
                     {
-                        if (_artworkCacheStore.TryRemove(
-                                new KeyValuePair<AlbumId, AlbumArtworkImage>(key, referencedImage)))
-                        {
-                            referencedImage.Dispose();
-                        }
+                        referencedImage.Dispose();
                     }
                 }
             }
-            catch (Exception ex)
-            {
-                Debug.WriteLine($"AlbumArtworkCacheService.RemoveUnusedEntries() Exception: {ex}");
-            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"AlbumArtworkCacheService.RemoveUnusedEntries() Exception: {ex}");
+        }
+        finally
+        {
+            _lock.ExitWriteLock();
         }
     }
 
     private class AlbumArtworkImage(Bitmap artworkImage) : IDisposable
     {
         public IImage Image { get; } = artworkImage;
-
         private int _referenceCount = 1;
         public int ReferenceCount => _referenceCount;
-        
         private bool _disposed;
-
         private readonly Lock _instanceLock = new();
 
         public bool TryIncrementReferences()
@@ -138,7 +163,6 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
             {
                 if (_disposed)
                     return false;
-
                 Interlocked.Increment(ref _referenceCount);
                 return true;
             }
