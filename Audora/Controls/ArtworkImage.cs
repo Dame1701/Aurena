@@ -101,7 +101,7 @@ public class ArtworkImage : Control, IDisposable
         try
         {
             var result = new Size();
-
+            
             if (source != null)
             {
                 result = Stretch.CalculateSize(availableSize, source.Size, StretchDirection);
