@@ -10,47 +10,50 @@ namespace Audora.Cache;
 public static class ImageCache
 {
     private static readonly Dictionary<string, ReferencedImage> ImageCacheStore = new();
+    
     private static readonly ReaderWriterLockSlim CacheLock = new();
-    private static Timer _evictionTimer = new(RemoveUnusedEntries, null, TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
+    
+    private static readonly Timer EvictionTimer = 
+        new(RemoveUnusedEntries, null, TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
 
     public static Bitmap? AddImageToCache(string uri)
     {
-        CacheLock.EnterReadLock();
+        CacheLock.EnterUpgradeableReadLock(); // Start with an upgradeable read lock
         try
         {
             if (ImageCacheStore.TryGetValue(uri, out var referencedImage))
             {
-                Interlocked.Increment(ref referencedImage.ReferenceCount);
+                referencedImage.IncrementReferences();
                 return referencedImage.Image;
             }
-        }
-        finally
-        {
-            CacheLock.ExitReadLock();
-        }
-        
-        CacheLock.EnterWriteLock();
-        try
-        {
-            if (!ImageCacheStore.TryGetValue(uri, out var referencedImage))
+            
+            CacheLock.EnterWriteLock();
+            try
             {
-                if (File.Exists(uri))
+                if (!ImageCacheStore.TryGetValue(uri, out referencedImage))
                 {
-                    using var stream = File.OpenRead(uri);
-                    var image = new Bitmap(stream);
-                    ImageCacheStore[uri] = new ReferencedImage(image);
-                    return image;
+                    if (File.Exists(uri))
+                    {
+                        using var stream = File.OpenRead(uri);
+                        var image = new Bitmap(stream);
+                        ImageCacheStore[uri] = new ReferencedImage(image);
+                        return image;
+                    }
+                }
+                else
+                {
+                    referencedImage.IncrementReferences();
+                    return referencedImage.Image;
                 }
             }
-            else
+            finally
             {
-                Interlocked.Increment(ref referencedImage.ReferenceCount);
-                return referencedImage.Image;
+                CacheLock.ExitWriteLock();
             }
         }
         finally
         {
-            CacheLock.ExitWriteLock();
+            CacheLock.ExitUpgradeableReadLock();
         }
 
         return null;
@@ -63,7 +66,7 @@ public static class ImageCache
         {
             if (ImageCacheStore.TryGetValue(path, out var referencedImage))
             {
-                Interlocked.Decrement(ref referencedImage.ReferenceCount);
+                referencedImage.DecrementReferences();
             }
         }
         finally
@@ -78,8 +81,8 @@ public static class ImageCache
 
         try
         {
-            _evictionTimer.Dispose();
-            bool clearedCache = false;
+            EvictionTimer.Change(Timeout.Infinite, Timeout.Infinite);
+            var clearedCache = false;
             
             var keys = ImageCacheStore.Keys.ToArray();
             foreach (var key in keys)
@@ -92,26 +95,38 @@ public static class ImageCache
 
                 clearedCache = true;
                 ImageCacheStore.Remove(key);
-                referencedImage.Image.Dispose();
+                referencedImage.Dispose();
             }
 
             if (clearedCache)
             {
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
+                GC.Collect();
             }
         }
         finally
-        {
+        {  
+            EvictionTimer.Change(TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
             CacheLock.ExitWriteLock();
-            _evictionTimer = new Timer(RemoveUnusedEntries, null, TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
         }
     }
     
-    private class ReferencedImage(Bitmap image)
+    private class ReferencedImage(Bitmap image) : IDisposable
     {
         public Bitmap Image { get; } = image;
-        public int ReferenceCount = 1;
+
+        private int _referenceCount = 1;
+        
+        public int ReferenceCount => _referenceCount;
+
+        public void IncrementReferences() => Interlocked.Increment(ref _referenceCount);
+        public void DecrementReferences() => Interlocked.Decrement(ref _referenceCount);
+        
+        public void Dispose()
+        {
+            Image.Dispose();
+        }
     }
 }
 
