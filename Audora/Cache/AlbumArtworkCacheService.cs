@@ -3,6 +3,9 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reactive;
+using System.Reactive.Linq;
+using System.Reactive.Subjects;
 using Avalonia.Media.Imaging;
 using System.Threading;
 using Audora.Core.Services;
@@ -22,12 +25,15 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 {
     private readonly ConcurrentDictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
     private readonly IMediaLibrary _mediaLibrary;
-    private Timer _evictionTimer;
+    private readonly Subject<Unit> _evictionTrigger = new();
 
     public AlbumArtworkCacheService(IMediaLibrary mediaLibrary)
     {
-        _evictionTimer = new Timer(RemoveUnusedEntries, null, TimeSpan.FromSeconds(10), Timeout.InfiniteTimeSpan);
         _mediaLibrary = mediaLibrary;
+        
+        _evictionTrigger
+            .Throttle(TimeSpan.FromSeconds(5))
+            .Subscribe(_ => RemoveUnusedEntries());
     }
 
     public IImage? GetArtworkImage(AlbumId albumId)
@@ -47,6 +53,8 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
                 return null;
             }
 
+            _evictionTrigger.OnNext(Unit.Default);
+            
             var newArtwork = new AlbumArtworkImage(bitmap);
             if (_artworkCacheStore.TryAdd(albumId, newArtwork))
             {
@@ -68,11 +76,10 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
         }
     }
 
-    private void RemoveUnusedEntries(object? state)
+    private void RemoveUnusedEntries()
     {
         try
         {
-            _evictionTimer.Dispose();
             foreach (var key in _artworkCacheStore.Keys.ToArray())
             {
                 if (_artworkCacheStore.TryGetValue(key, out var referencedImage) && referencedImage.ReferenceCount == 0)
@@ -87,10 +94,6 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
         catch (Exception ex)
         {
             Debug.WriteLine($"AlbumArtworkCacheService.RemoveUnusedEntries() Exception: {ex}");
-        }
-        finally
-        {
-            _evictionTimer = new Timer(RemoveUnusedEntries, null, TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
         }
     }
     
