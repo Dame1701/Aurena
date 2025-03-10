@@ -13,7 +13,7 @@
     <UserControl.Resources>
         <vc:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
     </UserControl.Resources>
-    <Border Margin="10,0,10,0"
+    <Border Margin="10,0,20,0"
             Padding="0,10,0,10"
             BorderBrush="#333333"
             BorderThickness="0,0,0,1"

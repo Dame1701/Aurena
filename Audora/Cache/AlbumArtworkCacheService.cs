@@ -15,216 +15,200 @@ using Audora.Utilities;
 
 namespace Audora.Cache;
 
-    public interface IAlbumArtworkCacheService
+public interface IAlbumArtworkCacheService
+{
+    IImage? GetArtworkImage(AlbumId albumId);
+    void ReleaseImage(AlbumId albumId);
+}
+
+public class AlbumArtworkCacheService : IAlbumArtworkCacheService
+{
+    private readonly TimeSpan _evictionPeriod = TimeSpan.FromMinutes(5);
+
+    private readonly ConcurrentDictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
+    private readonly IMediaLibrary _mediaLibrary;
+    private readonly ISubject<Unit> _evictionTrigger;
+    private readonly ReaderWriterLockSlim _lock = new();
+
+    public AlbumArtworkCacheService(IMediaLibrary mediaLibrary)
     {
-        IImage? GetArtworkImage(AlbumId albumId);
-        void ReleaseImage(AlbumId albumId);
+        _mediaLibrary = mediaLibrary;
+        
+        _evictionTrigger = Subject.Synchronize(new Subject<Unit>());
+        _evictionTrigger
+            .Throttle(_evictionPeriod)
+            .Subscribe(_ => RemoveUnusedEntries());
     }
 
-    public class AlbumArtworkCacheService : IAlbumArtworkCacheService
+    public IImage? GetArtworkImage(AlbumId albumId)
     {
-        private readonly TimeSpan _evictionPeriod = TimeSpan.FromMinutes(5);
-
-        private readonly ConcurrentDictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
-        private readonly IMediaLibrary _mediaLibrary;
-        private readonly ISubject<Unit> _evictionTrigger;
-        private readonly ReaderWriterLockSlim _lock = new();
-
-        public AlbumArtworkCacheService(IMediaLibrary mediaLibrary)
+        _lock.EnterUpgradeableReadLock();
+        try
         {
-            _mediaLibrary = mediaLibrary;
-
-            // Wrap the subject with synchronization.
-            _evictionTrigger = Subject.Synchronize(new Subject<Unit>());
-            _evictionTrigger
-                .Throttle(_evictionPeriod)
-                .Subscribe(_ => RemoveUnusedEntries());
-        }
-
-        public IImage? GetArtworkImage(AlbumId albumId)
-        {
-            _lock.EnterUpgradeableReadLock();
-            try
+            if (_artworkCacheStore.TryGetValue(albumId, out var albumArtworkImage))
             {
-                // Check if the artwork is in the cache.
-                if (_artworkCacheStore.TryGetValue(albumId, out var albumArtworkImage))
+                if (albumArtworkImage.TryIncrementReferences())
                 {
-                    if (albumArtworkImage.TryIncrementReferences())
+                    if (albumArtworkImage.IsDisposed)
                     {
-                        if (albumArtworkImage.IsDisposed)
-                        {
-                            // Handle disposed entry gracefully.
-                            albumArtworkImage.DecrementReferences();
-                            return null;
-                        }
-                        return albumArtworkImage.Image;
-                    }
-                    else
-                    {
-                        // Clean up invalid entry under a write lock.
-                        _lock.EnterWriteLock();
-                        try
-                        {
-                            _artworkCacheStore.TryRemove(albumId, out _);
-                        }
-                        finally
-                        {
-                            _lock.ExitWriteLock();
-                        }
-                    }
-                }
-
-                // Load and cache the album artwork if not already cached.
-                var album = _mediaLibrary.GetAlbum(albumId);
-                if (album is not null && File.Exists(album.ArtworkPath))
-                {
-                    var bitmap = BitmapUtilities.CreateFromFile(album.ArtworkPath);
-                    if (bitmap is null)
+                        albumArtworkImage.DecrementReferences();
                         return null;
+                    }
 
-                    var newArtwork = new AlbumArtworkImage(bitmap);
+                    return albumArtworkImage.Image;
+                }
+                else
+                {
                     _lock.EnterWriteLock();
                     try
                     {
-                        if (_artworkCacheStore.TryAdd(albumId, newArtwork))
-                        {
-                            _evictionTrigger.OnNext(Unit.Default);
-                            return newArtwork.Image;
-                        }
-                        else
-                        {
-                            newArtwork.Dispose();
-                            if (_artworkCacheStore.TryGetValue(albumId, out var existingArtwork) &&
-                                existingArtwork.TryIncrementReferences())
-                            {
-                                return existingArtwork.Image;
-                            }
-                        }
+                        _artworkCacheStore.TryRemove(albumId, out _);
                     }
                     finally
                     {
                         _lock.ExitWriteLock();
                     }
                 }
-
-                return null;
             }
-            finally
+            
+            var album = _mediaLibrary.GetAlbum(albumId);
+            if (album is not null && File.Exists(album.ArtworkPath))
             {
-                _lock.ExitUpgradeableReadLock();
-            }
-        }
+                var bitmap = BitmapUtilities.CreateFromFile(album.ArtworkPath);
+                if (bitmap is null)
+                    return null;
 
-        public void ReleaseImage(AlbumId albumId)
-        {
-            _lock.EnterReadLock();
-            try
-            {
-                if (_artworkCacheStore.TryGetValue(albumId, out var albumArtworkImage))
+                var newArtwork = new AlbumArtworkImage(bitmap);
+                _lock.EnterWriteLock();
+                try
                 {
-                    albumArtworkImage.DecrementReferences();
-                }
-            }
-            finally
-            {
-                _lock.ExitReadLock();
-            }
-        }
-
-        private void RemoveUnusedEntries()
-        {
-            _lock.EnterWriteLock();
-            try
-            {
-                foreach (var key in _artworkCacheStore.Keys)
-                {
-                    if (_artworkCacheStore.TryGetValue(key, out var referencedImage) &&
-                        referencedImage.ReferenceCount == 0)
+                    if (_artworkCacheStore.TryAdd(albumId, newArtwork))
                     {
-                        if (_artworkCacheStore.TryRemove(new KeyValuePair<AlbumId, AlbumArtworkImage>(key, referencedImage)))
+                        _evictionTrigger.OnNext(Unit.Default);
+                        return newArtwork.Image;
+                    }
+                    else
+                    {
+                        newArtwork.Dispose();
+                        if (_artworkCacheStore.TryGetValue(albumId, out var existingArtwork) &&
+                            existingArtwork.TryIncrementReferences())
                         {
-                            referencedImage.Dispose();
+                            return existingArtwork.Image;
                         }
                     }
                 }
+                finally
+                {
+                    _lock.ExitWriteLock();
+                }
             }
-            catch (Exception ex)
+
+            return null;
+        }
+        finally
+        {
+            _lock.ExitUpgradeableReadLock();
+        }
+    }
+
+    public void ReleaseImage(AlbumId albumId)
+    {
+        _lock.EnterReadLock();
+        try
+        {
+            if (_artworkCacheStore.TryGetValue(albumId, out var albumArtworkImage))
             {
-                Debug.WriteLine($"AlbumArtworkCacheService.RemoveUnusedEntries() Exception: {ex}");
-            }
-            finally
-            {
-                _lock.ExitWriteLock();
+                albumArtworkImage.DecrementReferences();
             }
         }
-
-        /// <summary>
-        /// Encapsulates album artwork with reference counting and disposal logic.
-        /// </summary>
-        private class AlbumArtworkImage(Bitmap artworkImage) : IDisposable
+        finally
         {
-            public IImage Image { get; } = artworkImage ?? throw new ArgumentNullException(nameof(artworkImage));
-            private int _referenceCount = 1;
-            public int ReferenceCount => _referenceCount;
-            private bool _disposed;
-            private readonly Lock _instanceLock = new();
+            _lock.ExitReadLock();
+        }
+    }
 
-            /// <summary>
-            /// Attempts to increment the reference count if the object is not disposed.
-            /// </summary>
-            public bool TryIncrementReferences()
+    private void RemoveUnusedEntries()
+    {
+        _lock.EnterWriteLock();
+        try
+        {
+            foreach (var key in _artworkCacheStore.Keys)
             {
-                lock (_instanceLock)
+                if (_artworkCacheStore.TryGetValue(key, out var referencedImage) &&
+                    referencedImage.ReferenceCount == 0)
                 {
-                    if (_disposed)
-                        return false;
-
-                    Interlocked.Increment(ref _referenceCount);
-                    return true;
-                }
-            }
-
-            /// <summary>
-            /// Decrements the reference count.
-            /// </summary>
-            public void DecrementReferences()
-            {
-                lock (_instanceLock)
-                {
-                    if (_disposed)
-                        return; // Ignore decrement if already disposed.
-                }
-
-                Interlocked.Decrement(ref _referenceCount);
-            }
-
-            /// <summary>
-            /// Safely disposes the artwork image.
-            /// </summary>
-            public void Dispose()
-            {
-                lock (_instanceLock)
-                {
-                    if (!_disposed)
+                    if (_artworkCacheStore.TryRemove(
+                            new KeyValuePair<AlbumId, AlbumArtworkImage>(key, referencedImage)))
                     {
-                        _disposed = true;
-                        (Image as Bitmap)?.Dispose();
+                        referencedImage.Dispose();
                     }
                 }
             }
-
-            /// <summary>
-            /// Exposes whether the object has been disposed.
-            /// </summary>
-            public bool IsDisposed
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"AlbumArtworkCacheService.RemoveUnusedEntries() Exception: {ex}");
+        }
+        finally
+        {
+            _lock.ExitWriteLock();
+        }
+    }
+    
+    private class AlbumArtworkImage(Bitmap artworkImage) : IDisposable
+    {
+        public IImage Image { get; } = artworkImage ?? throw new ArgumentNullException(nameof(artworkImage));
+        private int _referenceCount = 1;
+        public int ReferenceCount => _referenceCount;
+        private bool _disposed;
+        private readonly Lock _instanceLock = new();
+        
+        public bool TryIncrementReferences()
+        {
+            lock (_instanceLock)
             {
-                get
+                if (_disposed)
+                    return false;
+
+                Interlocked.Increment(ref _referenceCount);
+                return true;
+            }
+        }
+        
+        public void DecrementReferences()
+        {
+            lock (_instanceLock)
+            {
+                if (_disposed)
                 {
-                    lock (_instanceLock)
-                    {
-                        return _disposed;
-                    }
+                    return;
+                }
+            }
+
+            Interlocked.Decrement(ref _referenceCount);
+        }
+        
+        public void Dispose()
+        {
+            lock (_instanceLock)
+            {
+                if (!_disposed)
+                {
+                    _disposed = true;
+                    (Image as Bitmap)?.Dispose();
+                }
+            }
+        }
+        
+        public bool IsDisposed
+        {
+            get
+            {
+                lock (_instanceLock)
+                {
+                    return _disposed;
                 }
             }
         }
     }
+}
