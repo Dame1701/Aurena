@@ -23,6 +23,9 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
     private readonly Dictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
     private readonly ReaderWriterLockSlim _cacheLock = new();
 
+    private int _createdImageCount;
+    private int _disposedImageCount;
+    
     private readonly IMediaLibrary _mediaLibrary;
     
     private Timer _evictionTimer;
@@ -58,6 +61,8 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
                             {
                                 using var stream = File.OpenRead(album.ArtworkPath);
                                 _artworkCacheStore[albumId] = new AlbumArtworkImage(new Bitmap(stream));
+                                
+                                _createdImageCount++;
                                 
                                 return _artworkCacheStore[albumId].Image;
                             }
@@ -110,12 +115,15 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
     private void RemoveUnusedEntries(object? state)
     {
         _cacheLock.EnterWriteLock();
-
+        Debug.WriteLine($"Created {_createdImageCount} images");
+        
+        _disposedImageCount = 0;
+        _createdImageCount = 0;
+        
         try
         {
             _evictionTimer.Dispose();
-            var clearedCount = 0;
-
+            
             var keys = _artworkCacheStore.Keys.ToArray();
             foreach (var key in keys)
             {
@@ -126,13 +134,13 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
                 }
 
                 referencedImage.Dispose();
-                clearedCount++;
+                _disposedImageCount++;
                 _artworkCacheStore.Remove(key);
             }
 
-            if (clearedCount > 0)
+            if (_disposedImageCount > 0)
             {
-                Debug.WriteLine($"Disposed of {clearedCount} cached images");
+                Debug.WriteLine($"Disposed of {_disposedImageCount} images");
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
             }
