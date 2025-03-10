@@ -13,8 +13,7 @@ public static class ImageCache
     
     private static readonly ReaderWriterLockSlim CacheLock = new();
     
-    private static readonly Timer EvictionTimer = 
-        new(RemoveUnusedEntries, null, TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
+    private static Timer _evictionTimer = new(RemoveUnusedEntries, null, TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
 
     public static Bitmap? AddImageToCache(string uri)
     {
@@ -81,7 +80,7 @@ public static class ImageCache
 
         try
         {
-            EvictionTimer.Change(Timeout.Infinite, Timeout.Infinite);
+            _evictionTimer.Dispose();
             var clearedCache = false;
             
             var keys = ImageCacheStore.Keys.ToArray();
@@ -102,12 +101,11 @@ public static class ImageCache
             {
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
-                GC.Collect();
             }
         }
         finally
         {  
-            EvictionTimer.Change(TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
+            _evictionTimer = new Timer(RemoveUnusedEntries, null, TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
             CacheLock.ExitWriteLock();
         }
     }
