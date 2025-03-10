@@ -5,7 +5,6 @@ using System.IO;
 using System.Linq;
 using Avalonia.Media.Imaging;
 using System.Threading;
-using Audora.Core.Models;
 using Audora.Core.Services;
 using Audora.Core.TypedIds;
 
@@ -58,7 +57,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
                             {
                                 using var stream = File.OpenRead(album.ArtworkPath);
                                 var image = new Bitmap(stream);
-                                _artworkCacheStore[albumId] = new AlbumArtworkImage(album, image);
+                                _artworkCacheStore[albumId] = new AlbumArtworkImage(image);
                                 return image;
                             }
                         }
@@ -114,8 +113,8 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
         try
         {
             _evictionTimer.Dispose();
-            var clearedCache = false;
-            
+            var clearedCount = 0;
+
             var keys = _artworkCacheStore.Keys.ToArray();
             foreach (var key in keys)
             {
@@ -125,15 +124,20 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
                     continue;
                 }
 
-                clearedCache = true;
-                //_artworkCacheStore.Remove(key);
+                referencedImage.Dispose();
+                clearedCount++;
+                _artworkCacheStore.Remove(key);
             }
 
-            if (clearedCache)
+            if (clearedCount > 0)
             {
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
             }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine($"AlbumArtworkCacheService.RemoveUnusedEntries() Exception: {ex}");
         }
         finally
         {  
@@ -142,11 +146,9 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
         }
     }
     
-    private class AlbumArtworkImage(Album album, Bitmap artworkImage)
+    private class AlbumArtworkImage(Bitmap artworkImage) : IDisposable
     {
-        public Album Album { get; } = album;
-        
-        public Bitmap? Image { get; } = artworkImage;
+        public Bitmap Image => artworkImage;
 
         private int _referenceCount = 1;
         
@@ -154,6 +156,11 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 
         public void IncrementReferences() => Interlocked.Increment(ref _referenceCount);
         public void DecrementReferences() => Interlocked.Decrement(ref _referenceCount);
+
+        public void Dispose()
+        {
+            artworkImage.Dispose();
+        }
     }
 }
 

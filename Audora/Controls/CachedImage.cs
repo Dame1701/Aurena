@@ -6,7 +6,6 @@ using Audora.Cache;
 using Audora.Core.TypedIds;
 using Avalonia.Controls;
 using Avalonia;
-using Avalonia.Threading;
 
 namespace Audora.Controls;
 
@@ -18,6 +17,8 @@ public class CachedImage : Image
     public static readonly StyledProperty<IAlbumArtworkCacheService> AlbumArtworkCacheProperty =
         AvaloniaProperty.Register<CachedImage, IAlbumArtworkCacheService>(nameof(AlbumArtworkCache));
 
+    private static IAlbumArtworkCacheService? _albumArtworkCacheService = null;
+    
     public IAlbumArtworkCacheService AlbumArtworkCache
     {
         get => GetValue(AlbumArtworkCacheProperty);
@@ -37,6 +38,17 @@ public class CachedImage : Image
 
     private void OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
+        if (e.Property == AlbumArtworkCacheProperty)
+        {
+            if (_albumArtworkCacheService is null)
+            {
+                if (e.NewValue is not null)
+                {
+                    _albumArtworkCacheService = (IAlbumArtworkCacheService)e.NewValue;
+                }
+            }
+        }
+        
         if (e.Property != AlbumIdProperty)
         {
             return;
@@ -46,15 +58,15 @@ public class CachedImage : Image
         {
             if (newAlbumId != AlbumId.Empty)
             {
-                Source = AlbumArtworkCache.GetArtworkImage(newAlbumId);
+                Source = _albumArtworkCacheService?.GetArtworkImage(newAlbumId);
             }
         }
-
+        
         if (e.OldValue is AlbumId oldAlbumId)
         {
             if (oldAlbumId != AlbumId.Empty)
             {
-                //AlbumArtworkCache.ReleaseImage(oldAlbumId);
+                _albumArtworkCacheService?.ReleaseImage(oldAlbumId);
             }
         }
     }
