@@ -23,7 +23,7 @@ namespace Audora.Cache;
 
     public class AlbumArtworkCacheService : IAlbumArtworkCacheService
     {
-        private readonly TimeSpan _evictionPeriod = TimeSpan.FromSeconds(5);
+        private readonly TimeSpan _evictionPeriod = TimeSpan.FromMinutes(5);
 
         private readonly ConcurrentDictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
         private readonly IMediaLibrary _mediaLibrary;

@@ -35,7 +35,7 @@ public class AlbumViewModel : ReactiveObject
     
     public string Artist => Album.Artist;
     
-    public AlbumIdAndService AlbumIdAndService { get; }
+    public AlbumIdAndService AlbumIdAndService { get; private set; }
     
     public ICommand AlbumSelectedCommand { get; }
     
@@ -54,7 +54,8 @@ public class AlbumViewModel : ReactiveObject
 
     public void ArtworkUpdated()
     {
-        this.RaisePropertyChanged(nameof(ArtworkPath));
+        AlbumIdAndService = new AlbumIdAndService(AlbumArtworkCache) { AlbumId = Album.Id };
+        this.RaisePropertyChanged(nameof(AlbumIdAndService));
     }
     
     private void AlbumSelected()
@@ -65,7 +66,7 @@ public class AlbumViewModel : ReactiveObject
 
     private void GetArtwork()
     {
-        _messageBus.Publish(new AlbumArtworkRequestEvent(Album));
+        _messageBus.Publish(new AlbumArtworkRequestEvent(Album.Id));
     }
 }
 
