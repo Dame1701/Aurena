@@ -32,7 +32,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 
     public AlbumArtworkCacheService(IMediaLibrary mediaLibrary)
     {
-        _evictionTimer = new Timer(RemoveUnusedEntries, null, TimeSpan.FromSeconds(5), Timeout.InfiniteTimeSpan);
+        _evictionTimer = new Timer(RemoveUnusedEntries, null, TimeSpan.FromSeconds(10), Timeout.InfiniteTimeSpan);
         _mediaLibrary = mediaLibrary;
     }
     
@@ -60,9 +60,14 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
                             if (File.Exists(album.ArtworkPath))
                             {
                                 var bytes = File.ReadAllBytes(album.ArtworkPath);
-                                using var ms = new MemoryStream(bytes);
-                                _artworkCacheStore[albumId] = new AlbumArtworkImage(new Bitmap(ms));
-                                
+
+                                Bitmap? bitmap;
+                                using (var ms = new MemoryStream(bytes))
+                                {
+                                    bitmap = new Bitmap(ms);
+                                }
+                 
+                                _artworkCacheStore[albumId] = new AlbumArtworkImage(bitmap);
                                 _createdImageCount++;
                                 
                                 return _artworkCacheStore[albumId].Image;
@@ -142,8 +147,6 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
             if (_disposedImageCount > 0)
             {
                 Debug.WriteLine($"Disposed of {_disposedImageCount} images");
-                GC.Collect();
-                GC.WaitForPendingFinalizers();
             }
         }
         catch (Exception ex)
