@@ -27,7 +27,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
     private readonly IMediaLibrary _mediaLibrary;
     private readonly ISubject<Unit> _evictionTrigger;
 
-    private readonly ReaderWriterLockSlim _lock = new ReaderWriterLockSlim();
+    private readonly ReaderWriterLockSlim _lock = new();
 
     public AlbumArtworkCacheService(IMediaLibrary mediaLibrary)
     {
@@ -45,14 +45,12 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
         {
             if (_artworkCacheStore.TryGetValue(albumId, out var albumArtworkImage))
             {
-                // Attempt to increment safely.
                 if (albumArtworkImage.TryIncrementReferences())
                 {
                     return albumArtworkImage.Image;
                 }
                 else
                 {
-                    // Upgrade to write lock to remove an invalid/disposed entry.
                     _lock.EnterWriteLock();
                     try
                     {
@@ -84,8 +82,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
                     else
                     {
                         newArtwork.Dispose();
-                        if (_artworkCacheStore.TryGetValue(albumId, out var existingArtwork)
-                            && existingArtwork.TryIncrementReferences())
+                        if (_artworkCacheStore.TryGetValue(albumId, out var existingArtwork) && existingArtwork.TryIncrementReferences())
                         {
                             return existingArtwork.Image;
                         }
@@ -128,11 +125,9 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
         {
             foreach (var key in _artworkCacheStore.Keys)
             {
-                if (_artworkCacheStore.TryGetValue(key, out var referencedImage) &&
-                    referencedImage.ReferenceCount == 0)
+                if (_artworkCacheStore.TryGetValue(key, out var referencedImage) && referencedImage.ReferenceCount == 0)
                 {
-                    if (_artworkCacheStore.TryRemove(
-                            new KeyValuePair<AlbumId, AlbumArtworkImage>(key, referencedImage)))
+                    if (_artworkCacheStore.TryRemove(new KeyValuePair<AlbumId, AlbumArtworkImage>(key, referencedImage)))
                     {
                         referencedImage.Dispose();
                     }
