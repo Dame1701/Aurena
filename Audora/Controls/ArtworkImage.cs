@@ -1,6 +1,6 @@
 using System;
-using Audora.Cache;
 using Audora.Core.TypedIds;
+using Audora.ViewModels;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
@@ -13,13 +13,8 @@ namespace Audora.Controls;
 
 public class ArtworkImage : Control, IDisposable
 { 
-    private static IAlbumArtworkCacheService? _albumArtworkCacheService;
-    
-    public static readonly StyledProperty<AlbumId> AlbumIdProperty =
-        AvaloniaProperty.Register<ArtworkImage, AlbumId>(nameof(AlbumId));
-
-    public static readonly StyledProperty<IAlbumArtworkCacheService> AlbumArtworkCacheProperty =
-        AvaloniaProperty.Register<ArtworkImage, IAlbumArtworkCacheService>(nameof(AlbumArtworkCache));
+    public static readonly StyledProperty<AlbumIdAndService> AlbumIdAndServiceProperty =
+        AvaloniaProperty.Register<ArtworkImage, AlbumIdAndService>(nameof(AlbumIdAndService));
     
     public static readonly StyledProperty<IImage?> SourceProperty =
         AvaloniaProperty.Register<ArtworkImage, IImage?>(nameof(Source));
@@ -44,16 +39,10 @@ public class ArtworkImage : Control, IDisposable
         PropertyChanged += OnPropertyChanged;
     }
     
-    public IAlbumArtworkCacheService AlbumArtworkCache
+    public AlbumIdAndService AlbumIdAndService
     {
-        get => GetValue(AlbumArtworkCacheProperty);
-        set => SetValue(AlbumArtworkCacheProperty, value);
-    }
-
-    public AlbumId AlbumId
-    {
-        get => GetValue(AlbumIdProperty);
-        set => SetValue(AlbumIdProperty, value);
+        get => GetValue(AlbumIdAndServiceProperty);
+        set => SetValue(AlbumIdAndServiceProperty, value);
     }
     
     [Content]
@@ -147,35 +136,24 @@ public class ArtworkImage : Control, IDisposable
     
     private void OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
-        if (e.Property == AlbumArtworkCacheProperty)
-        {
-            if (_albumArtworkCacheService is null)
-            {
-                if (e.NewValue is not null)
-                {
-                    _albumArtworkCacheService = (IAlbumArtworkCacheService)e.NewValue;
-                }
-            }
-        }
-        
-        if (e.Property != AlbumIdProperty)
+        if (e.Property != AlbumIdAndServiceProperty)
         {
             return;
         }
-
-        if (e.NewValue is AlbumId newAlbumId)
+        
+        if (e.NewValue is AlbumIdAndService newAlbumIdAndService)
         {
-            if (newAlbumId != AlbumId.Empty)
+            if (newAlbumIdAndService.AlbumId != AlbumId.Empty)
             {
-                Source = _albumArtworkCacheService?.GetArtworkImage(newAlbumId);
+                Source = newAlbumIdAndService.AlbumArtworkCacheService.GetArtworkImage(newAlbumIdAndService.AlbumId);
             }
         }
         
-        if (e.OldValue is AlbumId oldAlbumId)
+        if (e.OldValue is AlbumIdAndService oldAlbumIdAndService)
         {
-            if (oldAlbumId != AlbumId.Empty)
+            if (oldAlbumIdAndService.AlbumId != AlbumId.Empty)
             {
-                _albumArtworkCacheService?.ReleaseImage(oldAlbumId);
+                oldAlbumIdAndService.AlbumArtworkCacheService.ReleaseImage(oldAlbumIdAndService.AlbumId);
             }
         }
     }

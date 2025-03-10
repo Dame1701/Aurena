@@ -7,6 +7,7 @@ using Audora.Cache;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
+using Audora.Core.TypedIds;
 using ReactiveUI;
 
 namespace Audora.ViewModels;
@@ -17,7 +18,16 @@ public class AlbumViewModel : ReactiveObject
 
     public IAlbumArtworkCacheService AlbumArtworkCache { get; }
 
-    public required Album Album { get; set; }
+    private Album _album;
+    public required Album Album
+    {
+        get => _album;
+        set
+        {
+            _album = value;
+            AlbumIdAndService.AlbumId = _album.Id;
+        }
+    }
 
     public string? ArtworkPath => Album.ArtworkPath;
 
@@ -25,12 +35,16 @@ public class AlbumViewModel : ReactiveObject
     
     public string Artist => Album.Artist;
     
+    public AlbumIdAndService AlbumIdAndService { get; }
+    
     public ICommand AlbumSelectedCommand { get; }
     
     public ICommand GetArtworkCommand { get; }
     
     public AlbumViewModel(IAlbumArtworkCacheService albumArtworkCache, IMemoryMessageBus messageBus)
     {
+        AlbumIdAndService = new AlbumIdAndService(albumArtworkCache);
+        
         AlbumArtworkCache = albumArtworkCache;
         _messageBus = messageBus;
 
@@ -53,4 +67,11 @@ public class AlbumViewModel : ReactiveObject
     {
         _messageBus.Publish(new AlbumArtworkRequestEvent(Album));
     }
+}
+
+public class AlbumIdAndService(IAlbumArtworkCacheService albumArtworkCache)
+{
+    public IAlbumArtworkCacheService AlbumArtworkCacheService { get; } = albumArtworkCache;
+
+    public AlbumId AlbumId { get; set; } = AlbumId.Empty;
 }

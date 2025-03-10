@@ -33,8 +33,7 @@
                     CornerRadius="5"
                     ClipToBounds="True">
                 <c:ArtworkImage 
-                    AlbumArtworkCache="{Binding AlbumArtworkCache}" 
-                    AlbumId="{Binding Album.Id}" 
+                    AlbumIdAndService="{Binding AlbumIdAndService}" 
                     Stretch="UniformToFill" />
             </Border>
             <Grid x:Name="AlbumInfoGrid" Grid.Row="1" Margin="0,5,0,0">

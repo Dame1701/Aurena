@@ -1,5 +1,5 @@
 using System;
-using System.Collections.Generic;
+using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
@@ -7,6 +7,7 @@ using Avalonia.Media.Imaging;
 using System.Threading;
 using Audora.Core.Services;
 using Audora.Core.TypedIds;
+using Audora.Utilities;
 using Avalonia.Media;
 
 namespace Audora.Cache;
@@ -20,9 +21,9 @@ public interface IAlbumArtworkCacheService
 
 public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 {
-    private readonly Dictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
+    private readonly ConcurrentDictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
     private readonly ReaderWriterLockSlim _cacheLock = new();
-
+    
     private int _createdImageCount;
     private int _disposedImageCount;
     
@@ -59,18 +60,16 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
                         {
                             if (File.Exists(album.ArtworkPath))
                             {
-                                var bytes = File.ReadAllBytes(album.ArtworkPath);
-
-                                Bitmap? bitmap;
-                                using (var ms = new MemoryStream(bytes))
+                                var bitmap = BitmapUtilities.CreateFromFile(album.ArtworkPath);
+                                if (bitmap is not null)
                                 {
-                                    bitmap = new Bitmap(ms);
+                                    _artworkCacheStore[albumId] =
+                                        new AlbumArtworkImage(bitmap);
+                                    
+                                    _createdImageCount++;
+
+                                    return _artworkCacheStore[albumId].Image;
                                 }
-                 
-                                _artworkCacheStore[albumId] = new AlbumArtworkImage(bitmap);
-                                _createdImageCount++;
-                                
-                                return _artworkCacheStore[albumId].Image;
                             }
                         }
                     }
@@ -139,13 +138,17 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
                     continue;
                 }
 
-                referencedImage.Dispose();
-                _disposedImageCount++;
-                _artworkCacheStore.Remove(key);
+                if (_artworkCacheStore.TryRemove(key, out referencedImage))
+                { 
+                    referencedImage.Dispose();
+                    _disposedImageCount++;
+                }
             }
 
             if (_disposedImageCount > 0)
             {
+                GC.Collect();
+                GC.WaitForPendingFinalizers();
                 Debug.WriteLine($"Disposed of {_disposedImageCount} images");
             }
         }
