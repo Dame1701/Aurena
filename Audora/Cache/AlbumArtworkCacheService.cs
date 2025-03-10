@@ -59,8 +59,9 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
                         {
                             if (File.Exists(album.ArtworkPath))
                             {
-                                using var stream = File.OpenRead(album.ArtworkPath);
-                                _artworkCacheStore[albumId] = new AlbumArtworkImage(new Bitmap(stream));
+                                var bytes = File.ReadAllBytes(album.ArtworkPath);
+                                using var ms = new MemoryStream(bytes);
+                                _artworkCacheStore[albumId] = new AlbumArtworkImage(new Bitmap(ms));
                                 
                                 _createdImageCount++;
                                 
