@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Cache;
 using Audora.Services;
 using Audora.ViewModels;
 using Avalonia.Threading;
@@ -19,6 +20,7 @@ public static class ServiceCollectionExtensions
     
     public static void AddViewModels(this IServiceCollection services)
     {
+        services.AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>();
         services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<PlayerTransportViewModel>();
         services.AddSingleton<MediaBrowserViewModel>();

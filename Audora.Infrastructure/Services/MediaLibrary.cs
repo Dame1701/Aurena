@@ -9,6 +9,7 @@ using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Repositories;
 using Audora.Core.Services;
+using Audora.Core.TypedIds;
 using Audora.Infrastructure.Extensions;
 using Audora.ViewModels;
 
@@ -44,6 +45,11 @@ internal sealed class MediaLibrary : IMediaLibrary
         
         _messageBus.Subscribe<PlaylistAlbumAddedUpdatedEvent>(PlaylistAlbumAddedUpdated);
         _messageBus.Subscribe<PlaylistAlbumRemovedEvent>(PlaylistAlbumRemoved);
+    }
+
+    public Album? GetAlbum(AlbumId albumId)
+    {
+        return Albums.SingleOrDefault(x => x.Id == albumId);
     }
     
     public void GetAlbumsFromDb()

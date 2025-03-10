@@ -1,11 +1,8 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
 using System;
 using Avalonia.Data.Converters;
+using Avalonia.Media.Imaging;
 using System.Globalization;
-using Audora.Cache;
+using System.IO;
 
 namespace Audora.ValueConverters;
 
@@ -17,18 +14,16 @@ public class UriToImageConverter : IValueConverter
         {
             return null;
         }
-        
+
         try
         {
-            var uri = new Uri(path).LocalPath;
-            return ImageCache.AddImageToCache(uri);
+            using var stream = File.OpenRead(path);
+            return new Bitmap(stream);
         }
-        catch (Exception ex)
+        catch (Exception)
         {
-            Console.WriteLine(ex.Message);
+            return null;
         }
-
-        return null;
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)

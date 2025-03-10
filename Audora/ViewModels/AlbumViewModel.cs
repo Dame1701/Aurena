@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
+using Audora.Cache;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
@@ -13,7 +14,9 @@ namespace Audora.ViewModels;
 public class AlbumViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
-    
+
+    public IAlbumArtworkCacheService AlbumArtworkCache { get; }
+
     public required Album Album { get; set; }
 
     public string? ArtworkPath => Album.ArtworkPath;
@@ -26,8 +29,9 @@ public class AlbumViewModel : ReactiveObject
     
     public ICommand GetArtworkCommand { get; }
     
-    public AlbumViewModel(IMemoryMessageBus messageBus)
+    public AlbumViewModel(IAlbumArtworkCacheService albumArtworkCache, IMemoryMessageBus messageBus)
     {
+        AlbumArtworkCache = albumArtworkCache;
         _messageBus = messageBus;
 
         AlbumSelectedCommand = ReactiveCommand.Create(AlbumSelected);
