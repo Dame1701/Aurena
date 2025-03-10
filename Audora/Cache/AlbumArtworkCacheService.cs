@@ -7,12 +7,13 @@ using Avalonia.Media.Imaging;
 using System.Threading;
 using Audora.Core.Services;
 using Audora.Core.TypedIds;
+using Avalonia.Media;
 
 namespace Audora.Cache;
 
 public interface IAlbumArtworkCacheService
 {
-    Bitmap? GetArtworkImage(AlbumId albumId);
+    IImage? GetArtworkImage(AlbumId albumId);
 
     void ReleaseImage(AlbumId albumId);
 }
@@ -32,7 +33,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
         _mediaLibrary = mediaLibrary;
     }
     
-    public Bitmap? GetArtworkImage(AlbumId albumId)
+    public IImage? GetArtworkImage(AlbumId albumId)
     {
         _cacheLock.EnterUpgradeableReadLock();
         try
@@ -56,9 +57,9 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
                             if (File.Exists(album.ArtworkPath))
                             {
                                 using var stream = File.OpenRead(album.ArtworkPath);
-                                var image = new Bitmap(stream);
-                                _artworkCacheStore[albumId] = new AlbumArtworkImage(image);
-                                return image;
+                                _artworkCacheStore[albumId] = new AlbumArtworkImage(new Bitmap(stream));
+                                
+                                return _artworkCacheStore[albumId].Image;
                             }
                         }
                     }
@@ -131,6 +132,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 
             if (clearedCount > 0)
             {
+                Debug.WriteLine($"Disposed of {clearedCount} cached images");
                 GC.Collect();
                 GC.WaitForPendingFinalizers();
             }
@@ -148,7 +150,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
     
     private class AlbumArtworkImage(Bitmap artworkImage) : IDisposable
     {
-        public Bitmap Image => artworkImage;
+        public IImage Image => artworkImage;
 
         private int _referenceCount = 1;
         

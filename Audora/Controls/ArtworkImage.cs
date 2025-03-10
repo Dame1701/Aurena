@@ -9,15 +9,15 @@ using Avalonia;
 
 namespace Audora.Controls;
 
-public class CachedImage : Image
+public class ArtworkImage : Image
 {
     public static readonly StyledProperty<AlbumId> AlbumIdProperty =
-        AvaloniaProperty.Register<CachedImage, AlbumId>(nameof(AlbumId));
+        AvaloniaProperty.Register<ArtworkImage, AlbumId>(nameof(AlbumId));
 
     public static readonly StyledProperty<IAlbumArtworkCacheService> AlbumArtworkCacheProperty =
-        AvaloniaProperty.Register<CachedImage, IAlbumArtworkCacheService>(nameof(AlbumArtworkCache));
+        AvaloniaProperty.Register<ArtworkImage, IAlbumArtworkCacheService>(nameof(AlbumArtworkCache));
 
-    private static IAlbumArtworkCacheService? _albumArtworkCacheService = null;
+    private static IAlbumArtworkCacheService? _albumArtworkCacheService;
     
     public IAlbumArtworkCacheService AlbumArtworkCache
     {
@@ -31,7 +31,7 @@ public class CachedImage : Image
         set => SetValue(AlbumIdProperty, value);
     }
 
-    public CachedImage()
+    public ArtworkImage()
     {
         PropertyChanged += OnPropertyChanged;
     }

@@ -32,7 +32,7 @@
                     Background="#222222"
                     CornerRadius="5"
                     ClipToBounds="True">
-                <c:CachedImage 
+                <c:ArtworkImage 
                     AlbumArtworkCache="{Binding AlbumArtworkCache}" 
                     AlbumId="{Binding Album.Id}" 
                     Stretch="UniformToFill" />
