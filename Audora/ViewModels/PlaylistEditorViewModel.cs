@@ -65,7 +65,15 @@ public class PlaylistEditorViewModel : ReactiveObject
     {
         if (SelectedPlaylist is null)
         {
-            return;
+            if (Playlists.Count == 0)
+            {
+                NewPlaylist();
+                SelectedPlaylist = Playlists[0];
+            }
+            else
+            {
+                return;
+            }
         }
         
         SelectedPlaylist.AddTrack(track, targetTrackVm);
