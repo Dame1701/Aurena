@@ -65,12 +65,12 @@ public partial class PlaylistTrackList : UserControl
                 if (targetItem is TrackViewModel targetTrackVm)
                 {
                     // Insert the new track at the appropriate position
-                    playlistEditorViewModel.AddTrackToPlaylist(trackVm.Track, targetTrackVm);
+                    playlistEditorViewModel.AddTrack(trackVm.Track, targetTrackVm);
                 }
                 else
                 {
                     // Add the track to the end if no target is found
-                    playlistEditorViewModel.AddTrackToPlaylist(trackVm.Track);
+                    playlistEditorViewModel.AddTrack(trackVm.Track);
                 }
             }
         }

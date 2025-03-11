@@ -41,9 +41,7 @@ public class PlaylistEditorViewModel : ReactiveObject
 
     public ICommand DeletePlaylistCommand { get; }
 
-    private ICommand _deleteTrackCommand;
-    
-    //DeleteTrackCommand = ReactiveCommand.Create<TrackViewModel>(DeleteTrack);
+    private readonly ICommand _deleteTrackCommand;
     
     public PlaylistEditorViewModel(
         IMemoryMessageBus messageBus,
@@ -56,53 +54,9 @@ public class PlaylistEditorViewModel : ReactiveObject
         CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
         DeletePlaylistCommand = ReactiveCommand.Create(RemovePlaylist);
         
-        _deleteTrackCommand = ReactiveCommand.Create<TrackViewModel>(DeleteFromPlaylist);
+        _deleteTrackCommand = ReactiveCommand.Create<TrackViewModel>(DeleteTrack);
         
         _messageBus.Subscribe<AlbumRemovedEvent>(PlaylistAlbumRemoved);
-    }
-    
-    public void AddTrackToPlaylist(Track track, TrackViewModel? targetTrackVm = null)
-    {
-        if (SelectedPlaylist is null)
-        {
-            if (Playlists.Count == 0)
-            {
-                NewPlaylist();
-                SelectedPlaylist = Playlists[0];
-            }
-            else
-            {
-                return;
-            }
-        }
-        
-        SelectedPlaylist.AddTrack(track, targetTrackVm);
-        
-        _messageBus.Publish(new PlaylistAlbumAddedUpdatedEvent(SelectedPlaylist.Playlist));
-    }
-
-    private void DeleteFromPlaylist(TrackViewModel track)
-    {
-        if (SelectedPlaylist is null)
-        {
-            return;
-        }
-        
-        SelectedPlaylist.DeleteTrack(track);
-        
-        _messageBus.Publish(new PlaylistAlbumAddedUpdatedEvent(SelectedPlaylist.Playlist));
-    }
-    
-    public void ReorderTrack(TrackViewModel track, TrackViewModel? targetTrack = null)
-    {
-        if (SelectedPlaylist is null)
-        {
-            throw new Exception("[BUG] SelectedPlaylist is null");
-        }
-        
-        SelectedPlaylist.ReorderTrack(track, targetTrack);
-        
-        _messageBus.Publish(new PlaylistAlbumAddedUpdatedEvent(SelectedPlaylist.Playlist));
     }
     
     private void NewPlaylist()
@@ -145,7 +99,51 @@ public class PlaylistEditorViewModel : ReactiveObject
         // TODO are you sure dialog
         _messageBus.Publish(new PlaylistAlbumRemovedEvent(SelectedPlaylist.Playlist.PlaylistAlbumId));
     }
+    
+    public void AddTrack(Track track, TrackViewModel? targetTrackVm = null)
+    {
+        if (SelectedPlaylist is null)
+        {
+            if (Playlists.Count == 0)
+            {
+                NewPlaylist();
+                SelectedPlaylist = Playlists[0];
+            }
+            else
+            {
+                return;
+            }
+        }
+        
+        SelectedPlaylist.AddTrack(track, targetTrackVm);
+        
+        _messageBus.Publish(new PlaylistAlbumAddedUpdatedEvent(SelectedPlaylist.Playlist));
+    }
 
+    private void DeleteTrack(TrackViewModel track)
+    {
+        if (SelectedPlaylist is null)
+        {
+            return;
+        }
+        
+        SelectedPlaylist.DeleteTrack(track);
+        
+        _messageBus.Publish(new PlaylistAlbumAddedUpdatedEvent(SelectedPlaylist.Playlist));
+    }
+    
+    public void ReorderTrack(TrackViewModel track, TrackViewModel? targetTrack = null)
+    {
+        if (SelectedPlaylist is null)
+        {
+            throw new Exception("[BUG] SelectedPlaylist is null");
+        }
+        
+        SelectedPlaylist.ReorderTrack(track, targetTrack);
+        
+        _messageBus.Publish(new PlaylistAlbumAddedUpdatedEvent(SelectedPlaylist.Playlist));
+    }
+    
     private void PlaylistAlbumRemoved(AlbumRemovedEvent e)
     {
         var playListToRemove = Playlists.Single(x => x.Playlist.PlaylistAlbumId == e.AlbumId);
