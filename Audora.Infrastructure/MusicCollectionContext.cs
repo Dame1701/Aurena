@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Audora.Infrastructure.Converters;
 using Audora.Infrastructure.EntityConfiguration;
@@ -19,6 +20,7 @@ public class MusicCollectionContext : DbContext
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new AlbumEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new PlaylistEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackEntityConfiguration());
     }
 

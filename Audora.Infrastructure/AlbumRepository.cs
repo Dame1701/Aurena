@@ -13,7 +13,7 @@ internal class AlbumRepository : IAlbumRepository
 {
     private readonly DbContext _context;
     private readonly DbSet<Album> _dbSet;
-    
+
     public AlbumRepository(DbContext context)
     {
         _context = context;
@@ -21,13 +21,37 @@ internal class AlbumRepository : IAlbumRepository
         _dbSet = context.Set<Album>();
     }
 
-    public async Task AddOrUpdateAlbumAsync(Album album)
+    public async Task AddOrUpdateAsync(Album album)
     {
-        var entry = _dbSet.Entry(album);
-        if (entry.State == EntityState.Detached)
+        var existingAlbum = await _dbSet
+            .Include(a => a.Tracks)
+            .FirstOrDefaultAsync(a => a.Id == album.Id);
+
+        if (existingAlbum == null)
         {
             await _dbSet.AddAsync(album);
         }
+        else
+        {
+            _context.Entry(existingAlbum).CurrentValues.SetValues(album);
+
+            foreach (var track in album.Tracks)
+            {
+
+                var existingTrack = existingAlbum.Tracks.First(t => t.Id == track.Id);
+                _context.Entry(existingTrack).CurrentValues.SetValues(track);
+            }
+
+            var tracksToRemove = existingAlbum.Tracks
+                .Where(t => album.Tracks.All(nt => nt.Id != t.Id))
+                .ToList();
+
+            foreach (var track in tracksToRemove)
+            {
+                _context.Remove(track);
+            }
+        }
+
         await _context.SaveChangesAsync();
     }
 
@@ -40,7 +64,7 @@ internal class AlbumRepository : IAlbumRepository
     {
         return await _dbSet.Include(a => a.Tracks).ToListAsync();
     }
-    
+
     public async IAsyncEnumerable<Album> GetAllAlbumsAsyncEnumerable()
     {
         await foreach (var entity in _dbSet
@@ -58,14 +82,15 @@ internal class AlbumRepository : IAlbumRepository
             .Include(a => a.Tracks)
             .SingleOrDefaultAsync(a => a.Name == name);
     }
-    
-    public async Task DeleteAlbumAsync(Guid id)
+
+    public async Task DeleteAlbumAsync(AlbumId id)
     {
         var album = await _dbSet.FindAsync(id);
         if (album == null)
         {
             return;
         }
+
         _dbSet.Remove(album);
         await _context.SaveChangesAsync();
     }

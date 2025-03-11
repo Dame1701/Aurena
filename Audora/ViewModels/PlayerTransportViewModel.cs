@@ -95,7 +95,7 @@ public class PlayerTransportViewModel : ReactiveObject
     private void BackToAlbum()
     {
         _messageBus.Publish(new MediaBrowserAlbumChangedEvent(_albumPlayService.PlayingAlbum));
-        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Track));
+        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
     }
 
     private void MediaPlayerStateChanged(MediaPlayerStateChangedEvent e)

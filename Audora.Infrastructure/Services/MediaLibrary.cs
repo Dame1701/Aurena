@@ -4,14 +4,12 @@
 
 using Audora.Core;
 using Audora.Core.Events;
-using Audora.Core.Extensions;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Repositories;
 using Audora.Core.Services;
 using Audora.Core.TypedIds;
 using Audora.Infrastructure.Extensions;
-using Audora.ViewModels;
 
 namespace Audora.Infrastructure.Services;
 
@@ -19,6 +17,7 @@ internal sealed class MediaLibrary : IMediaLibrary
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IAlbumRepository _albumRepository;
+    private readonly IPlaylistRepository _playlistRepository;
     private readonly IArtworkService _artworkService;
     private readonly ISearchService _searchService;
     
@@ -26,6 +25,8 @@ internal sealed class MediaLibrary : IMediaLibrary
     private bool _stopRequested;
     
     public List<Album> Albums { get; } = [];
+    
+    public List<Playlist> Playlists { get; } = [];
 
     public string DirectoryPath { get; set; } = string.Empty;
 
@@ -34,12 +35,14 @@ internal sealed class MediaLibrary : IMediaLibrary
     public List<string> Errors { get; } = [];
 
     public MediaLibrary(IMemoryMessageBus messageBus, 
-        IAlbumRepository albumRepository, 
+        IAlbumRepository albumRepository,
+        IPlaylistRepository playlistRepository,
         IArtworkService artworkService,
         ISearchService searchService)
     {
         _messageBus = messageBus;
         _albumRepository = albumRepository;
+        _playlistRepository = playlistRepository;
         _artworkService = artworkService;
         _searchService = searchService;
         
@@ -267,7 +270,7 @@ internal sealed class MediaLibrary : IMediaLibrary
             album.Tracks.Add(track);
         }
 
-        await _albumRepository.AddOrUpdateAlbumAsync(album);
+        await _albumRepository.AddOrUpdateAsync(album);
 
         if (added)
         {
@@ -291,35 +294,48 @@ internal sealed class MediaLibrary : IMediaLibrary
 
     private void PlaylistAlbumAddedUpdated(PlaylistAlbumAddedUpdatedEvent e)
     {
-        var existingAlbum = Albums.SingleOrDefault(x => x.Id == e.Playlist.PlaylistAlbumId);
-        if (existingAlbum is null)
+        /*
+        Task.Run(async () =>
         {
-            var album = e.Playlist.ConvertToAlbum();
-            Albums.Add(album);
-            
-            _searchService.AddAlbumsToSearchIndex(album);
-            
-            _messageBus.Publish(new AlbumAddedEvent(album));
-        }
-        else
-        {
-            Albums.Remove(existingAlbum);
-            var updatedAlbum = e.Playlist.ConvertToAlbum();
-            Albums.Add(updatedAlbum);
-            
-            _messageBus.Publish(new AlbumUpdatedEvent(updatedAlbum));
-        }
+            var existingAlbum = await _albumRepository.GetAlbumByIdAsync(e.Playlist.PlaylistAlbumId);
+
+            if (existingAlbum is null)
+            {
+                var newAlbum = e.Playlist.ConvertToAlbum();
+                await _albumRepository.AddOrUpdateAsync(newAlbum);
+                _searchService.AddAlbumsToSearchIndex(newAlbum);
+                Albums.Add(newAlbum);
+
+                _messageBus.Publish(new AlbumAddedEvent(newAlbum));
+            }
+            else
+            {
+                var updatedAlbum = e.Playlist.ConvertToAlbum();
+                await _albumRepository.AddOrUpdateAsync(updatedAlbum);
+
+                Albums.Remove(existingAlbum);
+                
+                Albums.Add(updatedAlbum);
+
+                _messageBus.Publish(new AlbumUpdatedEvent(updatedAlbum));
+            }
+        });
+        */
     }
 
     private void PlaylistAlbumRemoved(PlaylistAlbumRemovedEvent e)
     {
+        /*
         var existingAlbum = Albums.SingleOrDefault(x => x.Id == e.PlaylistAlbumId);
         if (existingAlbum is not null)
         {
             Albums.Remove(existingAlbum);
             _searchService.RemoveAlbumsFromSearchIndex(existingAlbum);
+            
+            _playlistRepository.AddOrUpdateAsync(existingAlbum);
         }
         
         _messageBus.Publish(new AlbumRemovedEvent(e.PlaylistAlbumId));
+        */
     }
 }

@@ -16,7 +16,10 @@
         <GridSplitter Background="#333333" Grid.Column="1"></GridSplitter>
         <Grid Grid.Column="2" Margin="10,0,0,0" MinWidth="200">
             <Grid IsVisible="{Binding ShowAlbums}">
-                <v:AlbumList DataContext="{Binding AlbumListViewModel}" />
+                <v:MediaCollectionList DataContext="{Binding AlbumListViewModel}" />
+            </Grid>
+            <Grid IsVisible="{Binding ShowPlaylists}">
+                <v:MediaCollectionList DataContext="{Binding PlaylistListViewModel}" />
             </Grid>
             <Grid IsVisible="{Binding ShowTracks}">
                 <v:TrackList DataContext="{Binding Path=TrackListViewModel}" />

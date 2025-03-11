@@ -25,6 +25,10 @@
     <ItemGroup>
       <ProjectReference Include="..\Audora.CodeGeneration\Audora.CodeGeneration.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer" />
     </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Extensions\" />
+    </ItemGroup>
     
     <PropertyGroup>
         <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>

@@ -8,8 +8,8 @@
              xmlns:vc="using:Audora.ValueConverters"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Audora.Views.AlbumList"
-             x:DataType="vm:AlbumListViewModel">
+             x:Class="Audora.Views.MediaCollectionList"
+             x:DataType="vm:IMediaListViewModel">
     <UserControl.Resources>
         <vc:AlbumListSortModeToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />
     </UserControl.Resources>

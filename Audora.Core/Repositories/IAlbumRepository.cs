@@ -9,7 +9,7 @@ namespace Audora.Core.Repositories;
 
 public interface IAlbumRepository
 {
-    Task AddOrUpdateAlbumAsync(Album album);
+    Task AddOrUpdateAsync(Album album);
     
     Task<Album?> GetAlbumByIdAsync(AlbumId id);
     Task<List<Album>> GetAllAlbumsAsync();
@@ -17,5 +17,5 @@ public interface IAlbumRepository
     
     Task<Album?> FindAlbumByNameAsync(string name);
     
-    Task DeleteAlbumAsync(Guid id);
+    Task DeleteAlbumAsync(AlbumId id);
 }

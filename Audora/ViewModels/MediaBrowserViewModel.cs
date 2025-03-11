@@ -15,17 +15,22 @@ public class MediaBrowserViewModel : ReactiveObject
     public MediaBrowserViewModel(
         IMemoryMessageBus messageBus,
         AlbumListViewModel albumListViewModel,
+        PlaylistListViewModel playlistListViewModel,
         TrackListViewModel trackListViewModel,
         PlaylistEditorViewModel playlistEditorViewModel)
     {
         messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
 
         AlbumListViewModel = albumListViewModel;
+        PlaylistListViewModel = playlistListViewModel;
         TrackListViewModel = trackListViewModel;
+        
         PlaylistEditorViewModel = playlistEditorViewModel;
     }
     
     public AlbumListViewModel AlbumListViewModel { get; }
+    
+    public PlaylistListViewModel PlaylistListViewModel { get; }
 
     public TrackListViewModel TrackListViewModel { get; }
 
@@ -33,13 +38,16 @@ public class MediaBrowserViewModel : ReactiveObject
     
     public bool ShowAlbums => _currentViewType == MediaBrowserViewType.Albums;
 
-    public bool ShowTracks => _currentViewType == MediaBrowserViewType.Track;
+    public bool ShowPlaylists => _currentViewType == MediaBrowserViewType.Playlists;
+    
+    public bool ShowTracks => _currentViewType == MediaBrowserViewType.Tracks;
 
     private void AlbumViewChanged(MediaBrowserViewChangedEvent args)
     {
-        _currentViewType = args.ViewTypeType;
+        _currentViewType = args.ViewType;
 
         this.RaisePropertyChanged(nameof(ShowAlbums));
+        this.RaisePropertyChanged(nameof(ShowPlaylists));
         this.RaisePropertyChanged(nameof(ShowTracks));
     }
 }

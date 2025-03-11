@@ -51,7 +51,7 @@ internal sealed class ArtworkService : IArtworkService
             if (_artworkPaths.TryGetValue(album.DirectoryPath, out var path))
             {
                 album.ArtworkPath = path;
-                await _albumRepository.AddOrUpdateAlbumAsync(album);
+                await _albumRepository.AddOrUpdateAsync(album);
             }
             else
             {
@@ -62,7 +62,7 @@ internal sealed class ArtworkService : IArtworkService
                 if (await GetArtwork(album))
                 {
                     album.ArtworkPath = path;
-                    await _albumRepository.AddOrUpdateAlbumAsync(album);
+                    await _albumRepository.AddOrUpdateAsync(album);
 
                     _messageBus.Publish(new AlbumArtworkUpdatedEvent(album.Id));
                 }
@@ -98,7 +98,7 @@ internal sealed class ArtworkService : IArtworkService
                 if (File.Exists(path))
                 {
                     album.ArtworkPath = path;
-                    await _albumRepository.AddOrUpdateAlbumAsync(album);
+                    await _albumRepository.AddOrUpdateAsync(album);
 
                     _messageBus.Publish(new AlbumArtworkUpdatedEvent(album.Id));
                     return;
@@ -114,7 +114,7 @@ internal sealed class ArtworkService : IArtworkService
             if (result)
             {
                 album.ArtworkPath = path;
-                await _albumRepository.AddOrUpdateAlbumAsync(album);
+                await _albumRepository.AddOrUpdateAsync(album);
 
                 _messageBus.Publish(new AlbumArtworkUpdatedEvent(album.Id));
             }

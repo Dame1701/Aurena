@@ -13,8 +13,6 @@ public sealed class Playlist
     public Playlist(string name)
     {
         Id = PlaylistId.Generate();
-        PlaylistAlbumId = AlbumId.Generate();
-        
         Name = name;
     }
 
@@ -25,13 +23,9 @@ public sealed class Playlist
     
     public PlaylistId Id { get; init; }
     
-    public AlbumId PlaylistAlbumId { get; init; }
-    
     public string Name { get; set; }
     
     public List<Track> Tracks { get; init; } = [];
-    
-    public string? ArtworkPath { get; set; }
 
     public void UpdateTracks(IEnumerable<Track> tracks)
     {

@@ -4,7 +4,6 @@
 
 using System;
 using System.Collections.ObjectModel;
-using System.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -66,8 +65,6 @@ public class PlaylistEditorViewModel : ReactiveObject
         
         SelectedPlaylist = playlistVm;
         this.RaisePropertyChanged(nameof(SelectedPlaylist));
-
-        _messageBus.Publish(new PlaylistAlbumAddedUpdatedEvent(SelectedPlaylist.Playlist));
     }
 
     private void CopyPlaylist()
@@ -97,7 +94,7 @@ public class PlaylistEditorViewModel : ReactiveObject
         }
         
         // TODO are you sure dialog
-        _messageBus.Publish(new PlaylistAlbumRemovedEvent(SelectedPlaylist.Playlist.PlaylistAlbumId));
+        //_messageBus.Publish(new PlaylistAlbumRemovedEvent(SelectedPlaylist.Playlist.PlaylistAlbumId));
     }
     
     public void AddTrack(Track track, TrackViewModel? targetTrackVm = null)
@@ -146,7 +143,7 @@ public class PlaylistEditorViewModel : ReactiveObject
     
     private void PlaylistAlbumRemoved(AlbumRemovedEvent e)
     {
-        var playListToRemove = Playlists.Single(x => x.Playlist.PlaylistAlbumId == e.AlbumId);
-        Playlists.Remove(playListToRemove);
+        //var playListToRemove = Playlists.Single(x => x.Playlist.PlaylistAlbumId == e.AlbumId);
+        //Playlists.Remove(playListToRemove);
     }
 }

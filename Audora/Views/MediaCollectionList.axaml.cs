@@ -8,9 +8,9 @@ using Avalonia.Controls;
 
 namespace Audora.Views;
 
-public partial class AlbumList : UserControl
+public partial class MediaCollectionList : UserControl
 {
-    public AlbumList()
+    public MediaCollectionList()
     {
         InitializeComponent();
     }
