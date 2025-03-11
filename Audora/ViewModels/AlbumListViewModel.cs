@@ -28,6 +28,8 @@ public class AlbumListViewModel : ReactiveObject, IMediaListViewModel
     private readonly IMediaLibrary _mediaLibrary;
     private readonly IServiceProvider _serviceProvider;
 
+    public string ViewName => "Albums";
+    
     public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;
     
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];

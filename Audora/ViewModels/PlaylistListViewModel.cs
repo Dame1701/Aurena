@@ -11,9 +11,7 @@ using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Services;
-using Avalonia.Threading;
 using DynamicData;
-using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
 
 namespace Audora.ViewModels;
@@ -28,6 +26,8 @@ public class PlaylistListViewModel : ReactiveObject, IMediaListViewModel
     private readonly IMediaLibrary _mediaLibrary;
     private readonly IServiceProvider _serviceProvider;
 
+    public string ViewName => "Playlists";
+    
     public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;
     
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
@@ -53,18 +53,9 @@ public class PlaylistListViewModel : ReactiveObject, IMediaListViewModel
         _mediaLibrary = mediaLibrary;
 
         _messageBus = messageBus;
-        _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded);
-        _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded);
-        _messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated);
-        _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
         
-        _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
-        _messageBus.Subscribe<AlbumArtworkUpdatedEvent>(AlbumArtworkUpdated);
-
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
-
-        ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
-
+        
         this.WhenAnyValue(x => x.SearchText)
             .Throttle(TimeSpan.FromMilliseconds(300))
             .DistinctUntilChanged()
@@ -72,36 +63,17 @@ public class PlaylistListViewModel : ReactiveObject, IMediaListViewModel
             .Subscribe(PerformSearch);
     }
 
-    public void GetAlbumsFromDb()
+    public void GetPlaylistsFromDb()
     {
         _mediaLibrary.GetAlbumsFromDb();
     }
 
-    private void AlbumsAdded(AlbumsAddedEvent e)
+    private void PlaylistsAdded(AlbumsAddedEvent e)
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
-        {
-            Albums.AddRange(e.Albums.Select(a =>
-            {
-                var viewModel = _serviceProvider.GetRequiredService<AlbumViewModel>();
-                viewModel.Album = a;
-                return viewModel;
-            }));
-
-            ApplySortMode(SortMode);
-        });
+       
     }
-
-    private void AlbumAdded(AlbumAddedEvent e)
-    {
-        var viewModel = _serviceProvider.GetRequiredService<AlbumViewModel>();
-        viewModel.Album = e.Album;
-        Albums.Add(viewModel);
-        
-        ApplySortMode(SortMode);
-    }
-
-    private void AlbumUpdated(AlbumUpdatedEvent e)
+    
+    private void PlaylistUpdated(AlbumUpdatedEvent e)
     {
         var existingAlbum = Albums.Single(x => x.Album.Id == e.Album.Id);
         existingAlbum.Album = e.Album;
@@ -109,18 +81,12 @@ public class PlaylistListViewModel : ReactiveObject, IMediaListViewModel
         _messageBus.Publish(new MediaBrowserAlbumUpdatedEvent(e.Album));
     }
     
-    private void AlbumRemoved(AlbumRemovedEvent e)
+    private void PlaylistRemoved(AlbumRemovedEvent e)
     {
         var existingAlbum = Albums.Single(x => x.Album.Id == e.AlbumId);
         Albums.Remove(existingAlbum);
     }
-
-    private void MediaFileScanned(MediaEngineFileScannedEvent e)
-    {
-        SearchInfo = e.FilePath;
-        this.RaisePropertyChanged(nameof(SearchInfo));
-    }
-
+    
     private void ApplySortMode(AlbumListSortMode sortMode)
     {
         switch (sortMode)
@@ -187,13 +153,6 @@ public class PlaylistListViewModel : ReactiveObject, IMediaListViewModel
     {
         var sortedAlbums = Albums.OrderBy(a => a.Album.Year).ToList();
         UpdateAlbumList(sortedAlbums);
-    }
-
-    private void ScanForMedia()
-    {
-        _mediaLibrary.DirectoryPath = "/home/damien/Music";
-        //_mediaLibrary.DirectoryPath = "/Users/damien/Music/Music/Media.localized/Music";
-        _mediaLibrary.Scan();
     }
 
     private void UpdateAlbumList(List<AlbumViewModel> albums)

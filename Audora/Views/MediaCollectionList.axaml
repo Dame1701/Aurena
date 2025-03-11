@@ -21,7 +21,7 @@
                        VerticalAlignment="Center"
                        Foreground="#DDDDDD"
                        HorizontalAlignment="Center"
-                       Text="Albums">
+                       Text="{Binding ViewName}">
             </TextBlock>
             <Grid Grid.Column="1" ColumnDefinitions="Auto, *" HorizontalAlignment="Right" Width="300">
                 <mi:MaterialIcon Grid.Column="0" Foreground="#555555" Margin="0,0,2,0" Width="30" Height="30"

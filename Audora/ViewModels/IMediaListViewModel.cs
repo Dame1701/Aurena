@@ -9,6 +9,8 @@ namespace Audora.ViewModels;
 
 public interface IMediaListViewModel
 {
+    string ViewName { get; }
+    
     AlbumListSortMode SortMode { get; set; }
     
     ObservableCollection<AlbumViewModel> Albums { get; }
