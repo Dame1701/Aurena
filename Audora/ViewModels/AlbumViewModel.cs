@@ -48,7 +48,7 @@ public class AlbumViewModel : ReactiveObject
         
         AlbumArtworkCache = albumArtworkCache;
         _messageBus = messageBus;
-
+        
         AlbumSelectedCommand = ReactiveCommand.Create(AlbumSelected);
         GetArtworkCommand = ReactiveCommand.Create(GetArtwork);
     }

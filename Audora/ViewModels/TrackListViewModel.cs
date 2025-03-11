@@ -42,6 +42,7 @@ public class TrackListViewModel : ReactiveObject
     {
         _messageBus = messageBus;
         _messageBus.Subscribe<MediaBrowserAlbumChangedEvent>(AlbumChanged);
+        _messageBus.Subscribe<MediaBrowserAlbumUpdatedEvent>(AlbumUpdated);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
 
         _albumPlayService = albumPlayService;
@@ -85,6 +86,20 @@ public class TrackListViewModel : ReactiveObject
         TrackChanged(new TrackChangedEvent(_albumPlayService.SelectedTrack));
 
         this.RaisePropertyChanged(nameof(SelectedAlbum));
+    }
+
+    private void AlbumUpdated(MediaBrowserAlbumUpdatedEvent e)
+    {
+        if (e.Album.Id != SelectedAlbum?.Id)
+        {
+            return;
+        }
+
+        Tracks.Clear();
+
+        Tracks.AddRange(e.Album.Tracks
+            .OrderBy(t => t.Index)
+            .Select(t => new TrackViewModel(t)));
     }
 
     private void TrackChanged(TrackChangedEvent e)

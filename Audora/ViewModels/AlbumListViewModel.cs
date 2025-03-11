@@ -23,6 +23,8 @@ public class AlbumListViewModel : ReactiveObject
     private readonly string[] _articles = ["The ", "A ", "An "];
 
     private string _searchText = string.Empty;
+    
+    private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaLibrary _mediaLibrary;
     private readonly IServiceProvider _serviceProvider;
 
@@ -50,13 +52,14 @@ public class AlbumListViewModel : ReactiveObject
         _serviceProvider = serviceProvider;
         _mediaLibrary = mediaLibrary;
 
-        messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded);
-        messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded);
-        messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated);
-        messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
+        _messageBus = messageBus;
+        _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded);
+        _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded);
+        _messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated);
+        _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
         
-        messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
-        messageBus.Subscribe<AlbumArtworkUpdatedEvent>(AlbumArtworkUpdated);
+        _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
+        _messageBus.Subscribe<AlbumArtworkUpdatedEvent>(AlbumArtworkUpdated);
 
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
 
@@ -102,6 +105,8 @@ public class AlbumListViewModel : ReactiveObject
     {
         var existingAlbum = Albums.Single(x => x.Album.Id == e.Album.Id);
         existingAlbum.Album = e.Album;
+        
+        _messageBus.Publish(new MediaBrowserAlbumUpdatedEvent(e.Album));
     }
     
     private void AlbumRemoved(AlbumRemovedEvent e)
