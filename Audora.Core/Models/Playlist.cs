@@ -32,4 +32,10 @@ public sealed class Playlist
     public List<Track> Tracks { get; init; } = [];
     
     public string? ArtworkPath { get; set; }
+
+    public void UpdateTracks(IEnumerable<Track> tracks)
+    {
+        Tracks.Clear();
+        Tracks.AddRange(tracks);
+    }
 }

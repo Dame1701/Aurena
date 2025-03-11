@@ -26,6 +26,7 @@ public class AlbumViewModel : ReactiveObject
         {
             _album = value;
             AlbumIdAndService.AlbumId = _album.Id;
+            this.RaisePropertyChanged();
         }
     }
 

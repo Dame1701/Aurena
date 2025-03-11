@@ -41,6 +41,10 @@ public class PlaylistEditorViewModel : ReactiveObject
 
     public ICommand DeletePlaylistCommand { get; }
 
+    private ICommand _deleteTrackCommand;
+    
+    //DeleteTrackCommand = ReactiveCommand.Create<TrackViewModel>(DeleteTrack);
+    
     public PlaylistEditorViewModel(
         IMemoryMessageBus messageBus,
         IMessageSerializer<byte[]> serializer)
@@ -51,6 +55,8 @@ public class PlaylistEditorViewModel : ReactiveObject
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
         CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
         DeletePlaylistCommand = ReactiveCommand.Create(RemovePlaylist);
+        
+        _deleteTrackCommand = ReactiveCommand.Create<TrackViewModel>(DeleteFromPlaylist);
         
         _messageBus.Subscribe<AlbumRemovedEvent>(PlaylistAlbumRemoved);
     }
@@ -67,6 +73,18 @@ public class PlaylistEditorViewModel : ReactiveObject
         _messageBus.Publish(new PlaylistAlbumAddedUpdatedEvent(SelectedPlaylist.Playlist));
     }
 
+    private void DeleteFromPlaylist(TrackViewModel track)
+    {
+        if (SelectedPlaylist is null)
+        {
+            return;
+        }
+        
+        SelectedPlaylist.DeleteTrack(track);
+        
+        _messageBus.Publish(new PlaylistAlbumAddedUpdatedEvent(SelectedPlaylist.Playlist));
+    }
+    
     public void ReorderTrack(TrackViewModel track, TrackViewModel? targetTrack = null)
     {
         if (SelectedPlaylist is null)
@@ -81,7 +99,7 @@ public class PlaylistEditorViewModel : ReactiveObject
     
     private void NewPlaylist()
     {
-        var playlistVm = new PlaylistViewModel(new Playlist("New Playlist"));
+        var playlistVm = new PlaylistViewModel(_deleteTrackCommand, new Playlist("New Playlist"));
         Playlists.Add(playlistVm);
         
         SelectedPlaylist = playlistVm;
@@ -100,7 +118,7 @@ public class PlaylistEditorViewModel : ReactiveObject
         var playlist = _serializer.Clone(SelectedPlaylist.Playlist);
         playlist.Name = $"{SelectedPlaylist.Name} (copy)";
         
-        var playlistVm = new PlaylistViewModel(playlist);
+        var playlistVm = new PlaylistViewModel(_deleteTrackCommand, playlist);
         Playlists.Add(playlistVm);
         
         SelectedPlaylist = playlistVm;
