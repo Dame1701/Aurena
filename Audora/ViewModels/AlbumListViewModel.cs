@@ -21,8 +21,6 @@ namespace Audora.ViewModels;
 public class AlbumListViewModel : ReactiveObject, IMediaListViewModel
 {
     private readonly string[] _articles = ["The ", "A ", "An "];
-
-    private string _searchText = string.Empty;
     
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaLibrary _mediaLibrary;
@@ -33,14 +31,8 @@ public class AlbumListViewModel : ReactiveObject, IMediaListViewModel
     public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;
     
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
-
-    public string SearchText
-    {
-        get => _searchText;
-        set => this.RaiseAndSetIfChanged(ref _searchText, value);
-    }
-
-    public string? SearchInfo { get; private set; }
+    
+    public string? OperationInfo { get; private set; }
 
     public ICommand ChangeSortModeCommand { get; }
 
@@ -66,19 +58,19 @@ public class AlbumListViewModel : ReactiveObject, IMediaListViewModel
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
 
         ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
-
-        this.WhenAnyValue(x => x.SearchText)
-            .Throttle(TimeSpan.FromMilliseconds(300))
-            .DistinctUntilChanged()
-            .ObserveOn(RxApp.MainThreadScheduler)
-            .Subscribe(PerformSearch);
     }
 
-    public void GetAlbumsFromDb()
+    public void GetItemsFromDb()
     {
         _mediaLibrary.GetAlbumsFromDb();
     }
 
+    public void PerformSearch(string query)
+    {
+        Albums.Clear();
+        _mediaLibrary.SearchAlbums(query);
+    }
+    
     private void AlbumsAdded(AlbumsAddedEvent e)
     {
         Dispatcher.UIThread.InvokeAsync(() =>
@@ -119,8 +111,8 @@ public class AlbumListViewModel : ReactiveObject, IMediaListViewModel
 
     private void MediaFileScanned(MediaEngineFileScannedEvent e)
     {
-        SearchInfo = e.FilePath;
-        this.RaisePropertyChanged(nameof(SearchInfo));
+        OperationInfo = e.FilePath;
+        this.RaisePropertyChanged(nameof(OperationInfo));
     }
 
     private void ApplySortMode(AlbumListSortMode sortMode)
@@ -209,11 +201,5 @@ public class AlbumListViewModel : ReactiveObject, IMediaListViewModel
     {
         var albumToUpdate = Albums.FirstOrDefault(a => a.Album.Id == e.AlbumId);
         albumToUpdate?.ArtworkUpdated();
-    }
-
-    private void PerformSearch(string query)
-    {
-        Albums.Clear();
-        _mediaLibrary.SearchAlbums(query);
     }
 }

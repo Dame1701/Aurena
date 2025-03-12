@@ -15,11 +15,13 @@ public interface IMediaListViewModel
     
     ObservableCollection<AlbumViewModel> Albums { get; }
     
-    string SearchText { get; set; }
-    
-    string? SearchInfo { get; }
+    string? OperationInfo { get; }
 
     public ICommand ChangeSortModeCommand { get; }
 
     public ICommand ScanForMediaCommand { get; }
+
+    public void GetItemsFromDb();
+    
+    public void PerformSearch(string query);
 }

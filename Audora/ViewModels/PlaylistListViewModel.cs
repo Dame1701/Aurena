@@ -6,7 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -38,7 +37,7 @@ public class PlaylistListViewModel : ReactiveObject, IMediaListViewModel
         set => this.RaiseAndSetIfChanged(ref _searchText, value);
     }
 
-    public string? SearchInfo { get; private set; }
+    public string? OperationInfo { get; private set; }
 
     public ICommand ChangeSortModeCommand { get; }
 
@@ -55,15 +54,15 @@ public class PlaylistListViewModel : ReactiveObject, IMediaListViewModel
         _messageBus = messageBus;
         
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
-        
-        this.WhenAnyValue(x => x.SearchText)
-            .Throttle(TimeSpan.FromMilliseconds(300))
-            .DistinctUntilChanged()
-            .ObserveOn(RxApp.MainThreadScheduler)
-            .Subscribe(PerformSearch);
     }
 
-    public void GetPlaylistsFromDb()
+    public void PerformSearch(string query)
+    {
+        Albums.Clear();
+        _mediaLibrary.SearchAlbums(query);
+    }
+    
+    public void GetItemsFromDb()
     {
         _mediaLibrary.GetAlbumsFromDb();
     }
@@ -160,17 +159,5 @@ public class PlaylistListViewModel : ReactiveObject, IMediaListViewModel
         Albums.Clear();
         Albums.AddRange(albums);
         this.RaisePropertyChanged(nameof(Albums));
-    }
-
-    private void AlbumArtworkUpdated(AlbumArtworkUpdatedEvent e)
-    {
-        var albumToUpdate = Albums.FirstOrDefault(a => a.Album.Id == e.AlbumId);
-        albumToUpdate?.ArtworkUpdated();
-    }
-
-    private void PerformSearch(string query)
-    {
-        Albums.Clear();
-        _mediaLibrary.SearchAlbums(query);
     }
 }

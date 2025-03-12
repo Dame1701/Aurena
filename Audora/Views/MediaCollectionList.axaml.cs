@@ -17,9 +17,9 @@ public partial class MediaCollectionList : UserControl
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        if (DataContext is AlbumListViewModel vm)
+        if (DataContext is IMediaListViewModel vm)
         {
-            vm.GetAlbumsFromDb();
+            vm.GetItemsFromDb();
         }
 
         base.OnAttachedToVisualTree(e);

@@ -14,24 +14,7 @@
         <vc:AlbumListSortModeToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />
     </UserControl.Resources>
     <Grid RowDefinitions="Auto,*,Auto">
-        <Grid Grid.Row="0" Margin="0,0,0,5" ColumnDefinitions="Auto,*">
-            <TextBlock Grid.Column="0"
-                       Grid.ColumnSpan="2"
-                       FontSize="16"
-                       VerticalAlignment="Center"
-                       Foreground="#DDDDDD"
-                       HorizontalAlignment="Center"
-                       Text="{Binding ViewName}">
-            </TextBlock>
-            <Grid Grid.Column="1" ColumnDefinitions="Auto, *" HorizontalAlignment="Right" Width="300">
-                <mi:MaterialIcon Grid.Column="0" Foreground="#555555" Margin="0,0,2,0" Width="30" Height="30"
-                                 Kind="Search" />
-                <TextBox Grid.Column="1"
-                         HorizontalAlignment="Stretch"
-                         VerticalAlignment="Center"
-                         Text="{Binding SearchText}" />
-            </Grid>
-        </Grid>
+        
         <ScrollViewer x:Name="ScrollViewer"
                       Grid.Row="1"
                       HorizontalScrollBarVisibility="Disabled"
@@ -59,7 +42,7 @@
                         Command="{Binding ScanForMediaCommand}">
                     <mi:MaterialIcon Width="25" Height="25" Kind="DatabaseSearch" />
                 </Button>
-                <TextBlock VerticalAlignment="Center" Text="{Binding SearchInfo}" />
+                <TextBlock VerticalAlignment="Center" Text="{Binding OperationInfo}" />
             </StackPanel>
             <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal">
                 <c:ToggleRadioButton Background="Transparent"
