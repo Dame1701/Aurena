@@ -11,7 +11,7 @@
              x:Class="Audora.Views.MediaPanel"
              x:DataType="vm:IMediaPanelViewModel">
     <UserControl.Resources>
-        <vc:AlbumListSortModeToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />
+        <vc:AlbumListSortModeEnumToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />
     </UserControl.Resources>
     <Grid RowDefinitions="Auto,*,Auto">
         <ScrollViewer x:Name="ScrollViewer"

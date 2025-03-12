@@ -6,7 +6,7 @@ namespace Audora.ViewModels;
 
 public enum MediaPanel
 {
-    Album = 1,
-    Podcast = 2,
-    Playlist = 3
+    Albums = 1,
+    Podcasts = 2,
+    Playlists = 3
 }

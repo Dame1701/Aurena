@@ -4,6 +4,7 @@
 
 using System;
 using System.Reactive.Linq;
+using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using ReactiveUI;
@@ -12,7 +13,9 @@ namespace Audora.ViewModels;
 
 public class MediaPanelsViewModel : ReactiveObject
 {
-    public MediaPanel SelectedMediaPanel { get; set; } = MediaPanel.Album;
+    public MediaPanel SelectedMediaPanel { get; set; } = MediaPanel.Albums;
+    
+    public ICommand ChangeMediaPanelCommand { get; }
     
     private MediaBrowserViewType _currentMediaCollection = MediaBrowserViewType.MediaPanels;
  
@@ -34,6 +37,8 @@ public class MediaPanelsViewModel : ReactiveObject
         TrackListViewModel = trackListViewModel;
         
         PlaylistEditorViewModel = playlistEditorViewModel;
+        
+        ChangeMediaPanelCommand = ReactiveCommand.Create<MediaPanel>(ChangeSelectedMediaPanel);
         
         this.WhenAnyValue(x => x.SearchText)
             .Throttle(TimeSpan.FromMilliseconds(300))
@@ -83,5 +88,23 @@ public class MediaPanelsViewModel : ReactiveObject
     private void PerformSearch(string searchText)
     {
         _selectedMediaCollection?.PerformSearch(searchText);
+    }
+    
+    private void ChangeSelectedMediaPanel(MediaPanel mediaPanel)
+    {
+        switch (mediaPanel)
+        {
+            case MediaPanel.Albums:
+                break;
+            case MediaPanel.Podcasts:
+                break;
+            case MediaPanel.Playlists:
+                break;
+            default:
+                throw new ArgumentOutOfRangeException(nameof(mediaPanel), mediaPanel, null);
+        }
+        
+        SelectedMediaPanel = mediaPanel;
+        this.RaisePropertyChanged(nameof(SelectedMediaPanel));
     }
 }
