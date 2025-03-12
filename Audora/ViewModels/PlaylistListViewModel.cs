@@ -23,7 +23,6 @@ public class PlaylistListViewModel : ReactiveObject, IMediaListViewModel
     
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaLibrary _mediaLibrary;
-    private readonly IServiceProvider _serviceProvider;
 
     public string ViewName => "Playlists";
     
@@ -45,10 +44,8 @@ public class PlaylistListViewModel : ReactiveObject, IMediaListViewModel
     
     public PlaylistListViewModel(
         IMemoryMessageBus messageBus,
-        IMediaLibrary mediaLibrary,
-        IServiceProvider serviceProvider)
+        IMediaLibrary mediaLibrary)
     {
-        _serviceProvider = serviceProvider;
         _mediaLibrary = mediaLibrary;
 
         _messageBus = messageBus;
