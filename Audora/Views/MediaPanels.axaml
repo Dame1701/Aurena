@@ -31,7 +31,7 @@
                                                  Foreground="#666666"
                                                  HorizontalAlignment="Left"
                                                  Margin="0,0,2,0"
-                                                 Command="{Binding ChangeSelectedMediaPanel}"
+                                                 Command="{Binding ChangeMediaPanelCommand}"
                                                  CommandParameter="{x:Static vm:MediaPanel.Albums}"
                                                  IsChecked="{Binding SelectedMediaPanel, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter=Albums, Mode=TwoWay}">
                                 <mi:MaterialIcon Width="25" Height="25" Kind="Album" />
@@ -42,7 +42,7 @@
                                                  Foreground="#666666"
                                                  HorizontalAlignment="Left"
                                                  Margin="0,0,2,0"
-                                                 Command="{Binding ChangeSelectedMediaPanel}"
+                                                 Command="{Binding ChangeMediaPanelCommand}"
                                                  CommandParameter="{x:Static vm:MediaPanel.Podcasts}"
                                                  IsChecked="{Binding SelectedMediaPanel, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter=Podcasts, Mode=TwoWay}">
                                 <mi:MaterialIcon Width="25" Height="25" Kind="Podcast" />
@@ -53,7 +53,7 @@
                                                  Foreground="#666666"
                                                  HorizontalAlignment="Left"
                                                  Margin="0,0,2,0"
-                                                 Command="{Binding ChangeSelectedMediaPanel}"
+                                                 Command="{Binding ChangeMediaPanelCommand}"
                                                  CommandParameter="{x:Static vm:MediaPanel.Playlists}"
                                                  IsChecked="{Binding SelectedMediaPanel, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter=Playlists, Mode=TwoWay}">
                                 <mi:MaterialIcon Width="25" Height="25" Kind="PlaylistMusic" />
