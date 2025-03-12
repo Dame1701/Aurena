@@ -12,23 +12,23 @@ namespace Audora.ViewModels;
 
 public class MediaBrowserViewModel : ReactiveObject
 {
-    private MediaBrowserViewType _currentViewType = MediaBrowserViewType.Albums;
+    private MediaBrowserViewType _currentMediaCollection = MediaBrowserViewType.MediaCollections;
  
     private string _searchText = string.Empty;
 
-    private IMediaListViewModel? _selectedMediaList;
+    private IMediaPanelViewModel? _selectedMediaCollection;
     
     public MediaBrowserViewModel(
         IMemoryMessageBus messageBus,
-        AlbumListViewModel albumListViewModel,
-        PlaylistListViewModel playlistListViewModel,
+        AlbumPanelViewModel albumPanelViewModel,
+        PlaylistPanelViewModel playlistPanelViewModel,
         TrackListViewModel trackListViewModel,
         PlaylistEditorViewModel playlistEditorViewModel)
     {
         messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
 
-        AlbumListViewModel = albumListViewModel;
-        PlaylistListViewModel = playlistListViewModel;
+        AlbumPanelViewModel = albumPanelViewModel;
+        PlaylistPanelViewModel = playlistPanelViewModel;
         TrackListViewModel = trackListViewModel;
         
         PlaylistEditorViewModel = playlistEditorViewModel;
@@ -39,7 +39,7 @@ public class MediaBrowserViewModel : ReactiveObject
             .ObserveOn(RxApp.MainThreadScheduler)
             .Subscribe(PerformSearch);
         
-        messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Albums));
+        messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaCollections));
     }
     
     public string SearchText
@@ -48,35 +48,31 @@ public class MediaBrowserViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _searchText, value);
     }
     
-    public string? ViewName => _selectedMediaList?.ViewName;
+    public string? ViewName => _selectedMediaCollection?.ViewName;
     
-    public AlbumListViewModel AlbumListViewModel { get; }
+    public AlbumPanelViewModel AlbumPanelViewModel { get; }
     
-    public PlaylistListViewModel PlaylistListViewModel { get; }
+    public PlaylistPanelViewModel PlaylistPanelViewModel { get; }
 
     public TrackListViewModel TrackListViewModel { get; }
 
     public PlaylistEditorViewModel PlaylistEditorViewModel { get; }
     
-    public bool ShowAlbums => _currentViewType == MediaBrowserViewType.Albums;
-
-    public bool ShowPlaylists => _currentViewType == MediaBrowserViewType.Playlists;
+    public bool ShowMediaCollections => _currentMediaCollection == MediaBrowserViewType.MediaCollections;
     
-    public bool ShowTracks => _currentViewType == MediaBrowserViewType.Tracks;
+    public bool ShowTracks => _currentMediaCollection == MediaBrowserViewType.Tracks;
 
     private void AlbumViewChanged(MediaBrowserViewChangedEvent args)
     {
-        _currentViewType = args.ViewType;
+        _currentMediaCollection = args.ViewType;
 
-        _selectedMediaList = _currentViewType switch
+        _selectedMediaCollection = _currentMediaCollection switch
         {
-            MediaBrowserViewType.Albums => AlbumListViewModel,
-            MediaBrowserViewType.Playlists => PlaylistListViewModel,
+            MediaBrowserViewType.MediaCollections => AlbumPanelViewModel,
             _ => null
         };
 
-        this.RaisePropertyChanged(nameof(ShowAlbums));
-        this.RaisePropertyChanged(nameof(ShowPlaylists));
+        this.RaisePropertyChanged(nameof(ShowMediaCollections));
         this.RaisePropertyChanged(nameof(ShowTracks));
         
         this.RaisePropertyChanged(nameof(ViewName));
@@ -84,6 +80,6 @@ public class MediaBrowserViewModel : ReactiveObject
 
     private void PerformSearch(string searchText)
     {
-        _selectedMediaList?.PerformSearch(searchText);
+        _selectedMediaCollection?.PerformSearch(searchText);
     }
 }

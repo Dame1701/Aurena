@@ -7,7 +7,7 @@ using System.Windows.Input;
 
 namespace Audora.ViewModels;
 
-public interface IMediaListViewModel
+public interface IMediaPanelViewModel
 {
     string ViewName { get; }
     

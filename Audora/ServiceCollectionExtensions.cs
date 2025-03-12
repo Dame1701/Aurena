@@ -24,8 +24,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<PlayerTransportViewModel>();
         services.AddSingleton<MediaBrowserViewModel>();
-        services.AddSingleton<AlbumListViewModel>();
-        services.AddSingleton<PlaylistListViewModel>();
+        services.AddSingleton<AlbumPanelViewModel>();
+        services.AddSingleton<PlaylistPanelViewModel>();
         services.AddSingleton<TrackListViewModel>();
         services.AddSingleton<PlaylistEditorViewModel>();
         services.AddTransient<AlbumViewModel>();
