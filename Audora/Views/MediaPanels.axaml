@@ -76,10 +76,12 @@
                                      Text="{Binding SearchText}" />
                         </Grid>
                     </Grid>
-                    <Border Grid.Row="1" IsVisible="True">
+                    <Border Grid.Row="1"
+                            IsVisible="{Binding SelectedMediaPanel, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static vm:MediaPanel.Albums},Mode=TwoWay}">
                         <v:MediaPanel DataContext="{Binding AlbumPanelViewModel}" />
                     </Border>
-                    <Border Grid.Row="1" IsVisible="False">
+                    <Border Grid.Row="1"
+                            IsVisible="{Binding SelectedMediaPanel, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static vm:MediaPanel.Playlists}, Mode=TwoWay}">
                         <v:MediaPanel DataContext="{Binding PlaylistPanelViewModel}" />
                     </Border>
                 </Grid>

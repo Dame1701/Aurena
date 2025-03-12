@@ -9,10 +9,11 @@ public abstract class EnumToBoolConverter<TEnum> : IValueConverter where TEnum :
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is TEnum enumValue && parameter is string param)
+        if (value is TEnum enumValue && parameter is TEnum param)
         {
-            return enumValue.ToString() == param;
+            return enumValue.Equals(param);
         }
+        
         return false;
     }
 

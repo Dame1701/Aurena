@@ -13,15 +13,15 @@ namespace Audora.ViewModels;
 
 public class MediaPanelsViewModel : ReactiveObject
 {
+    private IMediaPanelViewModel? _selectedMediaPanelViewModel;
+    
+    private MediaBrowserViewType _selectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
+    
+    private string _searchText = string.Empty;
+    
     public MediaPanel SelectedMediaPanel { get; set; } = MediaPanel.Albums;
     
     public ICommand ChangeMediaPanelCommand { get; }
-    
-    private MediaBrowserViewType _currentMediaCollection = MediaBrowserViewType.MediaPanels;
- 
-    private string _searchText = string.Empty;
-
-    private IMediaPanelViewModel? _selectedMediaCollection;
     
     public MediaPanelsViewModel(
         IMemoryMessageBus messageBus,
@@ -55,7 +55,7 @@ public class MediaPanelsViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _searchText, value);
     }
     
-    public string? ViewName => _selectedMediaCollection?.ViewName;
+    public string? ViewName => _selectedMediaPanelViewModel?.ViewName;
     
     public AlbumPanelViewModel AlbumPanelViewModel { get; }
     
@@ -65,20 +65,14 @@ public class MediaPanelsViewModel : ReactiveObject
 
     public PlaylistEditorViewModel PlaylistEditorViewModel { get; }
     
-    public bool ShowMediaPanels => _currentMediaCollection == MediaBrowserViewType.MediaPanels;
+    public bool ShowMediaPanels => _selectedMediaBrowserView == MediaBrowserViewType.MediaPanels;
     
-    public bool ShowTracks => _currentMediaCollection == MediaBrowserViewType.Tracks;
+    public bool ShowTracks => _selectedMediaBrowserView == MediaBrowserViewType.Tracks;
 
     private void AlbumViewChanged(MediaBrowserViewChangedEvent args)
     {
-        _currentMediaCollection = args.ViewType;
-
-        _selectedMediaCollection = _currentMediaCollection switch
-        {
-            MediaBrowserViewType.MediaPanels => AlbumPanelViewModel,
-            _ => null
-        };
-
+        _selectedMediaBrowserView = args.ViewType;
+        
         this.RaisePropertyChanged(nameof(ShowMediaPanels));
         this.RaisePropertyChanged(nameof(ShowTracks));
         
@@ -87,7 +81,7 @@ public class MediaPanelsViewModel : ReactiveObject
 
     private void PerformSearch(string searchText)
     {
-        _selectedMediaCollection?.PerformSearch(searchText);
+        _selectedMediaPanelViewModel?.PerformSearch(searchText);
     }
     
     private void ChangeSelectedMediaPanel(MediaPanel mediaPanel)
@@ -95,16 +89,18 @@ public class MediaPanelsViewModel : ReactiveObject
         switch (mediaPanel)
         {
             case MediaPanel.Albums:
+                _selectedMediaPanelViewModel = AlbumPanelViewModel;
                 break;
             case MediaPanel.Podcasts:
                 break;
             case MediaPanel.Playlists:
+                _selectedMediaPanelViewModel = PlaylistPanelViewModel;
                 break;
             default:
                 throw new ArgumentOutOfRangeException(nameof(mediaPanel), mediaPanel, null);
         }
         
-        SelectedMediaPanel = mediaPanel;
+        this.RaisePropertyChanged(nameof(ViewName));
         this.RaisePropertyChanged(nameof(SelectedMediaPanel));
     }
 }
