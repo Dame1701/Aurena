@@ -14,7 +14,6 @@
         <vc:AlbumListSortModeToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />
     </UserControl.Resources>
     <Grid RowDefinitions="Auto,*,Auto">
-        
         <ScrollViewer x:Name="ScrollViewer"
                       Grid.Row="1"
                       HorizontalScrollBarVisibility="Disabled"

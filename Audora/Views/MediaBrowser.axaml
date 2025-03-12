@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="using:Audora.Controls"
              xmlns:v="clr-namespace:Audora.Views"
              xmlns:vm="clr-namespace:Audora.ViewModels"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
@@ -9,42 +10,71 @@
              x:Class="Audora.Views.MediaBrowser"
              x:DataType="vm:MediaBrowserViewModel">
     <Grid RowDefinitions="Auto, *">
-        <Grid Grid.Row="0" Margin="0,0,0,5" ColumnDefinitions="Auto,*">
-            <TextBlock Grid.Column="0"
-                       Grid.ColumnSpan="2"
-                       FontSize="16"
-                       VerticalAlignment="Center"
-                       Foreground="#DDDDDD"
-                       HorizontalAlignment="Center"
-                       Text="{Binding ViewName}">
-            </TextBlock>
-            <Grid Grid.Column="1" ColumnDefinitions="Auto, *" HorizontalAlignment="Right" Width="300">
-                <mi:MaterialIcon Grid.Column="0" Foreground="#555555" Margin="0,0,2,0" Width="30" Height="30"
-                                 Kind="Search" />
-                <TextBox Grid.Column="1"
-                         HorizontalAlignment="Stretch"
-                         VerticalAlignment="Center"
-                         Text="{Binding SearchText}" />
+        <Grid Grid.Row="1" ColumnDefinitions="Auto, 5, *">
+            <v:PlaylistEditor Grid.Column="0"
+                              Margin="0,0,10,0"
+                              MinWidth="200"
+                              DataContext="{Binding PlaylistEditorViewModel}">
+            </v:PlaylistEditor>
+            <GridSplitter Background="#333333" Grid.Column="1"></GridSplitter>
+
+            <Grid Grid.Column="2" RowDefinitions="Auto, *" MinWidth="200">
+                <Grid Grid.Row="0" Margin="10,0,0,0">
+                    <Grid Grid.Row="0" Margin="0,0,0,5" ColumnDefinitions="Auto,*,Auto">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal">
+                            <c:ToggleRadioButton Background="Transparent"
+                                                 Width="35"
+                                                 Height="35"
+                                                 Foreground="#666666"
+                                                 HorizontalAlignment="Left"
+                                                 Margin="0,0,2,0">
+                                <mi:MaterialIcon Width="25" Height="25" Kind="Album" />
+                            </c:ToggleRadioButton>
+                            <c:ToggleRadioButton Background="Transparent"
+                                                 Width="35"
+                                                 Height="35"
+                                                 Foreground="#666666"
+                                                 HorizontalAlignment="Left"
+                                                 Margin="0,0,2,0">
+                                <mi:MaterialIcon Width="25" Height="25" Kind="Podcast" />
+                            </c:ToggleRadioButton>
+                            <c:ToggleRadioButton Background="Transparent"
+                                                 Width="35"
+                                                 Height="35"
+                                                 Foreground="#666666"
+                                                 HorizontalAlignment="Left"
+                                                 Margin="0,0,2,0">
+                                <mi:MaterialIcon Width="25" Height="25" Kind="PlaylistMusic" />
+                            </c:ToggleRadioButton>
+                        </StackPanel>
+                        <TextBlock Grid.Column="1"
+                                   FontSize="16"
+                                   VerticalAlignment="Center"
+                                   Foreground="#DDDDDD"
+                                   HorizontalAlignment="Center"
+                                   Text="{Binding ViewName}">
+                        </TextBlock>
+                        <Grid Grid.Column="1" ColumnDefinitions="Auto, *" HorizontalAlignment="Right" Width="300">
+                            <mi:MaterialIcon Grid.Column="0" Foreground="#555555" Margin="0,0,2,0" Width="30"
+                                             Height="30"
+                                             Kind="Search" />
+                            <TextBox Grid.Column="1"
+                                     HorizontalAlignment="Stretch"
+                                     VerticalAlignment="Center"
+                                     Text="{Binding SearchText}" />
+                        </Grid>
+                    </Grid>
+                </Grid>
+                <Grid Grid.Row="1" IsVisible="{Binding ShowAlbums}">
+                    <v:MediaCollectionList DataContext="{Binding AlbumListViewModel}" />
+                </Grid>
+                <Grid Grid.Row="1" IsVisible="{Binding ShowPlaylists}">
+                    <v:MediaCollectionList DataContext="{Binding PlaylistListViewModel}" />
+                </Grid>
+                <Grid Grid.Row="1" IsVisible="{Binding ShowTracks}">
+                    <v:TrackList DataContext="{Binding Path=TrackListViewModel}" />
+                </Grid>
             </Grid>
         </Grid>
-    <Grid Grid.Row="1" ColumnDefinitions="Auto, 5, *">
-        <v:PlaylistEditor Grid.Column="0"
-                          Margin="0,0,10,0"
-                          MinWidth="200"
-                          DataContext="{Binding PlaylistEditorViewModel}">
-        </v:PlaylistEditor>
-        <GridSplitter Background="#333333" Grid.Column="1"></GridSplitter>
-        <Grid Grid.Column="2" Margin="10,0,0,0" MinWidth="200">
-            <Grid IsVisible="{Binding ShowAlbums}">
-                <v:MediaCollectionList DataContext="{Binding AlbumListViewModel}" />
-            </Grid>
-            <Grid IsVisible="{Binding ShowPlaylists}">
-                <v:MediaCollectionList DataContext="{Binding PlaylistListViewModel}" />
-            </Grid>
-            <Grid IsVisible="{Binding ShowTracks}">
-                <v:TrackList DataContext="{Binding Path=TrackListViewModel}" />
-            </Grid>
-        </Grid>
-    </Grid>
     </Grid>
 </UserControl>
