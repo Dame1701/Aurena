@@ -11,6 +11,8 @@ public interface IMediaPanelViewModel
 {
     string ViewName { get; }
     
+    MediaPanel MediaPanelType { get; }
+    
     AlbumListSortMode SortMode { get; set; }
     
     ObservableCollection<AlbumViewModel> Albums { get; }

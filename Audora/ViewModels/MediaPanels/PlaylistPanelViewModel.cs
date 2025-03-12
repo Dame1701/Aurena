@@ -26,6 +26,8 @@ public class PlaylistPanelViewModel : ReactiveObject, IMediaPanelViewModel
 
     public string ViewName => "Playlists";
     
+    public MediaPanel MediaPanelType => MediaPanel.Playlists;
+
     public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;
     
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
