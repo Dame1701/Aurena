@@ -14,8 +14,9 @@ namespace Audora.ViewModels;
 
 public class MediaPanelsViewModel : ReactiveObject
 {
-    private readonly Dictionary<MediaPanel, IMediaPanelViewModel> _mediaPanels = new();
+    private readonly Dictionary<MediaPanel, IMediaPanelViewModel> _availableMediaPanels = new();
     private IMediaPanelViewModel _selectedMediaPanel;
+    
     private MediaBrowserViewType _selectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
     
     private string _searchText = string.Empty;
@@ -25,7 +26,7 @@ public class MediaPanelsViewModel : ReactiveObject
         get => _selectedMediaPanel.MediaPanelType;
         set
         {
-            _selectedMediaPanel = _mediaPanels[value];
+            _selectedMediaPanel = _availableMediaPanels[value];
             ChangeSelectedMediaPanel(value);
         }
     }
@@ -34,19 +35,23 @@ public class MediaPanelsViewModel : ReactiveObject
     
     public MediaPanelsViewModel(
         IMemoryMessageBus messageBus,
-        AlbumPanelViewModel albumPanelViewModel,
-        PlaylistPanelViewModel playlistPanelViewModel,
+        AlbumsPanelViewModel albumsPanelViewModel,
+        PodcastsPanelViewModel podcastsPanelViewModel,
+        PlaylistsPanelViewModel playlistsPanelViewModel,
         TrackListViewModel trackListViewModel,
         PlaylistEditorViewModel playlistEditorViewModel)
     {
-        
         messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
-
-        _mediaPanels.Add(MediaPanel.Albums, albumPanelViewModel);
-        _mediaPanels.Add(MediaPanel.Playlists, playlistPanelViewModel);
         
-        AlbumPanelViewModel = albumPanelViewModel;
-        PlaylistPanelViewModel = playlistPanelViewModel;
+        _availableMediaPanels.Add(MediaPanel.Albums, albumsPanelViewModel);
+        _availableMediaPanels.Add(MediaPanel.Podcasts, podcastsPanelViewModel);
+        _availableMediaPanels.Add(MediaPanel.Playlists, playlistsPanelViewModel);
+        
+        SelectedMediaPanel = MediaPanel.Albums;
+        _selectedMediaPanel = _availableMediaPanels[SelectedMediaPanel];
+        
+        AlbumsPanelViewModel = albumsPanelViewModel;
+        PlaylistsPanelViewModel = playlistsPanelViewModel;
         TrackListViewModel = trackListViewModel;
         
         PlaylistEditorViewModel = playlistEditorViewModel;
@@ -60,8 +65,6 @@ public class MediaPanelsViewModel : ReactiveObject
             .Subscribe(PerformSearch);
         
         messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
-
-        SelectedMediaPanel = MediaPanel.Albums;
     }
     
     public string SearchText
@@ -70,11 +73,11 @@ public class MediaPanelsViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _searchText, value);
     }
     
-    public string ViewName => _mediaPanels[SelectedMediaPanel].ViewName;
+    public string ViewName => _availableMediaPanels[SelectedMediaPanel].ViewName;
     
-    public AlbumPanelViewModel AlbumPanelViewModel { get; }
+    public AlbumsPanelViewModel AlbumsPanelViewModel { get; }
     
-    public PlaylistPanelViewModel PlaylistPanelViewModel { get; }
+    public PlaylistsPanelViewModel PlaylistsPanelViewModel { get; }
 
     public TrackListViewModel TrackListViewModel { get; }
 
@@ -96,7 +99,7 @@ public class MediaPanelsViewModel : ReactiveObject
 
     private void PerformSearch(string searchText)
     {
-        _mediaPanels[SelectedMediaPanel].PerformSearch(searchText);
+        _availableMediaPanels[SelectedMediaPanel].PerformSearch(searchText);
     }
     
     private void ChangeSelectedMediaPanel(MediaPanel mediaPanel)

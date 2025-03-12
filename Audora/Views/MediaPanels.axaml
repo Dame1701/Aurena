@@ -78,11 +78,11 @@
                     </Grid>
                     <Border Grid.Row="1"
                             IsVisible="{Binding SelectedMediaPanel, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static vm:MediaPanel.Albums}, Mode=TwoWay}">
-                        <v:MediaPanel DataContext="{Binding AlbumPanelViewModel}" />
+                        <v:MediaPanel DataContext="{Binding AlbumsPanelViewModel}" />
                     </Border>
                     <Border Grid.Row="1"
                             IsVisible="{Binding SelectedMediaPanel, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static vm:MediaPanel.Playlists}, Mode=TwoWay}">
-                        <v:MediaPanel DataContext="{Binding PlaylistPanelViewModel}" />
+                        <v:MediaPanel DataContext="{Binding PlaylistsPanelViewModel}" />
                     </Border>
                 </Grid>
                 <Border Grid.Row="0" IsVisible="{Binding ShowTracks}">

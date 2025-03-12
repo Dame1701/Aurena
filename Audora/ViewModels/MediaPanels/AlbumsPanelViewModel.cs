@@ -18,7 +18,7 @@ using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class AlbumPanelViewModel : ReactiveObject, IMediaPanelViewModel
+public class AlbumsPanelViewModel : ReactiveObject, IMediaPanelViewModel
 {
     private readonly string[] _articles = ["The ", "A ", "An "];
     
@@ -40,7 +40,7 @@ public class AlbumPanelViewModel : ReactiveObject, IMediaPanelViewModel
 
     public ICommand ScanForMediaCommand { get; }
     
-    public AlbumPanelViewModel(
+    public AlbumsPanelViewModel(
         IMemoryMessageBus messageBus,
         IMediaLibrary mediaLibrary,
         IServiceProvider serviceProvider)
