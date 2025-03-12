@@ -29,7 +29,7 @@ public static class ServiceCollectionExtensions
         services.AddTransient<AlbumViewModel>();
     }
 
-    public static void AddMediaPanels(this IServiceCollection services)
+    public static void AddMediaPlugins(this IServiceCollection services)
     {
         services.AddSingleton<IMediaPluginViewModel, AlbumsPluginViewModel>();
         services.AddSingleton<IMediaPluginViewModel, PodcastsPluginViewModel>();

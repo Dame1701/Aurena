@@ -28,7 +28,7 @@ public partial class App : Application
         collection.AddServices();
         collection.AddUiServices();
         collection.AddViewModels();
-        collection.AddMediaPanels();
+        collection.AddMediaPlugins();
         
         var services = collection.BuildServiceProvider();
         
