@@ -10,15 +10,17 @@ using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class MediaBrowserViewModel : ReactiveObject
+public class MediaPanelsViewModel : ReactiveObject
 {
-    private MediaBrowserViewType _currentMediaCollection = MediaBrowserViewType.MediaCollections;
+    public MediaPanel SelectedMediaPanel { get; set; } = MediaPanel.Album;
+    
+    private MediaBrowserViewType _currentMediaCollection = MediaBrowserViewType.MediaPanels;
  
     private string _searchText = string.Empty;
 
     private IMediaPanelViewModel? _selectedMediaCollection;
     
-    public MediaBrowserViewModel(
+    public MediaPanelsViewModel(
         IMemoryMessageBus messageBus,
         AlbumPanelViewModel albumPanelViewModel,
         PlaylistPanelViewModel playlistPanelViewModel,
@@ -39,7 +41,7 @@ public class MediaBrowserViewModel : ReactiveObject
             .ObserveOn(RxApp.MainThreadScheduler)
             .Subscribe(PerformSearch);
         
-        messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaCollections));
+        messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
     }
     
     public string SearchText
@@ -58,7 +60,7 @@ public class MediaBrowserViewModel : ReactiveObject
 
     public PlaylistEditorViewModel PlaylistEditorViewModel { get; }
     
-    public bool ShowMediaCollections => _currentMediaCollection == MediaBrowserViewType.MediaCollections;
+    public bool ShowMediaPanels => _currentMediaCollection == MediaBrowserViewType.MediaPanels;
     
     public bool ShowTracks => _currentMediaCollection == MediaBrowserViewType.Tracks;
 
@@ -68,11 +70,11 @@ public class MediaBrowserViewModel : ReactiveObject
 
         _selectedMediaCollection = _currentMediaCollection switch
         {
-            MediaBrowserViewType.MediaCollections => AlbumPanelViewModel,
+            MediaBrowserViewType.MediaPanels => AlbumPanelViewModel,
             _ => null
         };
 
-        this.RaisePropertyChanged(nameof(ShowMediaCollections));
+        this.RaisePropertyChanged(nameof(ShowMediaPanels));
         this.RaisePropertyChanged(nameof(ShowTracks));
         
         this.RaisePropertyChanged(nameof(ViewName));

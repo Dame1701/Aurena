@@ -6,6 +6,6 @@ namespace Audora.Core.Events;
 
 public enum MediaBrowserViewType
 {
-    MediaCollections = 1,
+    MediaPanels = 1,
     Tracks = 2
 }

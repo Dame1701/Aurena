@@ -53,7 +53,7 @@ public class TrackListViewModel : ReactiveObject
 
     private void BackToAlbums()
     {
-        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaCollections));
+        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
     }
 
     private void ItemDoubleClicked()

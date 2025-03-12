@@ -6,9 +6,9 @@ using Avalonia.Controls;
 
 namespace Audora.Views;
 
-public partial class MediaBrowser : UserControl
+public partial class MediaPanels : UserControl
 {
-    public MediaBrowser()
+    public MediaPanels()
     {
         InitializeComponent();
     }

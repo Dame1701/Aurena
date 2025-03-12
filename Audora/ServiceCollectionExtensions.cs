@@ -23,7 +23,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>();
         services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<PlayerTransportViewModel>();
-        services.AddSingleton<MediaBrowserViewModel>();
+        services.AddSingleton<MediaPanelsViewModel>();
         services.AddSingleton<AlbumPanelViewModel>();
         services.AddSingleton<PlaylistPanelViewModel>();
         services.AddSingleton<TrackListViewModel>();
