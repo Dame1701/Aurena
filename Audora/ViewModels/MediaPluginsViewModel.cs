@@ -12,51 +12,50 @@ using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class MediaPanelsViewModel : ReactiveObject
+public class MediaPluginsViewModel : ReactiveObject
 {
-    private readonly Dictionary<MediaPanel, IMediaPanelViewModel> _availableMediaPanels = new();
-    private IMediaPanelViewModel _selectedMediaPanel;
+    private readonly Dictionary<MediaPlugin, IMediaPluginViewModel> _availableMediaPanels = new();
+    private IMediaPluginViewModel _selectedMediaPlugin;
     
     private MediaBrowserViewType _selectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
     
     private string _searchText = string.Empty;
 
-    public MediaPanel SelectedMediaPanel
+    public MediaPlugin SelectedMediaPlugin
     {
-        get => _selectedMediaPanel.MediaPanelType;
+        get => _selectedMediaPlugin.MediaPluginType;
         set
         {
-            _selectedMediaPanel = _availableMediaPanels[value];
+            _selectedMediaPlugin = _availableMediaPanels[value];
             ChangeSelectedMediaPanel(value);
         }
     }
     
     public ICommand ChangeMediaPanelCommand { get; }
     
-    public MediaPanelsViewModel(
+    public MediaPluginsViewModel(
         IMemoryMessageBus messageBus,
-        AlbumsPanelViewModel albumsPanelViewModel,
-        PodcastsPanelViewModel podcastsPanelViewModel,
-        PlaylistsPanelViewModel playlistsPanelViewModel,
+        IEnumerable<IMediaPluginViewModel> mediaPanels,
         TrackListViewModel trackListViewModel,
         PlaylistEditorViewModel playlistEditorViewModel)
     {
         messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
+
+        foreach (var mediaPanel in mediaPanels)
+        {
+            _availableMediaPanels.Add(mediaPanel.MediaPluginType, mediaPanel);
+        }
         
-        _availableMediaPanels.Add(MediaPanel.Albums, albumsPanelViewModel);
-        _availableMediaPanels.Add(MediaPanel.Podcasts, podcastsPanelViewModel);
-        _availableMediaPanels.Add(MediaPanel.Playlists, playlistsPanelViewModel);
+        SelectedMediaPlugin = MediaPlugin.Album;
+        _selectedMediaPlugin = _availableMediaPanels[SelectedMediaPlugin];
         
-        SelectedMediaPanel = MediaPanel.Albums;
-        _selectedMediaPanel = _availableMediaPanels[SelectedMediaPanel];
-        
-        AlbumsPanelViewModel = albumsPanelViewModel;
-        PlaylistsPanelViewModel = playlistsPanelViewModel;
+        AlbumsPluginViewModel = (AlbumsPluginViewModel)_availableMediaPanels[MediaPlugin.Album];
+        PlaylistsPluginViewModel = (PlaylistsPluginViewModel)_availableMediaPanels[MediaPlugin.Playlist];
         TrackListViewModel = trackListViewModel;
         
         PlaylistEditorViewModel = playlistEditorViewModel;
         
-        ChangeMediaPanelCommand = ReactiveCommand.Create<MediaPanel>(ChangeSelectedMediaPanel);
+        ChangeMediaPanelCommand = ReactiveCommand.Create<MediaPlugin>(ChangeSelectedMediaPanel);
         
         this.WhenAnyValue(x => x.SearchText)
             .Throttle(TimeSpan.FromMilliseconds(300))
@@ -73,11 +72,11 @@ public class MediaPanelsViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _searchText, value);
     }
     
-    public string ViewName => _availableMediaPanels[SelectedMediaPanel].ViewName;
+    public string ViewName => _availableMediaPanels[SelectedMediaPlugin].ViewName;
     
-    public AlbumsPanelViewModel AlbumsPanelViewModel { get; }
+    public AlbumsPluginViewModel AlbumsPluginViewModel { get; }
     
-    public PlaylistsPanelViewModel PlaylistsPanelViewModel { get; }
+    public PlaylistsPluginViewModel PlaylistsPluginViewModel { get; }
 
     public TrackListViewModel TrackListViewModel { get; }
 
@@ -99,12 +98,12 @@ public class MediaPanelsViewModel : ReactiveObject
 
     private void PerformSearch(string searchText)
     {
-        _availableMediaPanels[SelectedMediaPanel].PerformSearch(searchText);
+        _availableMediaPanels[SelectedMediaPlugin].PerformSearch(searchText);
     }
     
-    private void ChangeSelectedMediaPanel(MediaPanel mediaPanel)
+    private void ChangeSelectedMediaPanel(MediaPlugin mediaPlugin)
     {
         this.RaisePropertyChanged(nameof(ViewName));
-        this.RaisePropertyChanged(nameof(SelectedMediaPanel));
+        this.RaisePropertyChanged(nameof(SelectedMediaPlugin));
     }
 }

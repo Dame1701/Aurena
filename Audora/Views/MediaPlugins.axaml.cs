@@ -2,11 +2,14 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Audora.ViewModels;
+using Avalonia.Controls;
 
-public enum MediaPanel
+namespace Audora.Views;
+
+public partial class MediaPlugins : UserControl
 {
-    Albums = 1,
-    Podcasts = 2,
-    Playlists = 3
+    public MediaPlugins()
+    {
+        InitializeComponent();
+    }
 }

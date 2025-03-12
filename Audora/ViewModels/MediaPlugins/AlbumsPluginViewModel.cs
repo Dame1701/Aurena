@@ -6,7 +6,6 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -18,7 +17,7 @@ using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class AlbumsPanelViewModel : ReactiveObject, IMediaPanelViewModel
+public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
 {
     private readonly string[] _articles = ["The ", "A ", "An "];
     
@@ -28,7 +27,7 @@ public class AlbumsPanelViewModel : ReactiveObject, IMediaPanelViewModel
 
     public string ViewName => "Albums";
 
-    public MediaPanel MediaPanelType => MediaPanel.Albums;
+    public MediaPlugin MediaPluginType => MediaPlugin.Album;
 
     public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;
     
@@ -40,7 +39,7 @@ public class AlbumsPanelViewModel : ReactiveObject, IMediaPanelViewModel
 
     public ICommand ScanForMediaCommand { get; }
     
-    public AlbumsPanelViewModel(
+    public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
         IMediaLibrary mediaLibrary,
         IServiceProvider serviceProvider)

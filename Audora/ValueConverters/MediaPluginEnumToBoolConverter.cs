@@ -2,14 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Avalonia.Controls;
+using Audora.ViewModels;
 
-namespace Audora.Views;
+namespace Audora.ValueConverters;
 
-public partial class MediaPanels : UserControl
-{
-    public MediaPanels()
-    {
-        InitializeComponent();
-    }
-}
+public class MediaPluginEnumToBoolConverter : EnumToBoolConverter<MediaPlugin>;

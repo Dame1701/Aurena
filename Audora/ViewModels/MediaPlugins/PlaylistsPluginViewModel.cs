@@ -15,7 +15,7 @@ using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class PlaylistsPanelViewModel : ReactiveObject, IMediaPanelViewModel
+public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
 {
     private readonly string[] _articles = ["The ", "A ", "An "];
 
@@ -26,7 +26,7 @@ public class PlaylistsPanelViewModel : ReactiveObject, IMediaPanelViewModel
 
     public string ViewName => "Playlists";
     
-    public MediaPanel MediaPanelType => MediaPanel.Playlists;
+    public MediaPlugin MediaPluginType => MediaPlugin.Playlist;
 
     public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;
     
@@ -44,7 +44,7 @@ public class PlaylistsPanelViewModel : ReactiveObject, IMediaPanelViewModel
 
     public ICommand ScanForMediaCommand { get; }
     
-    public PlaylistsPanelViewModel(
+    public PlaylistsPluginViewModel(
         IMemoryMessageBus messageBus,
         IMediaLibrary mediaLibrary)
     {

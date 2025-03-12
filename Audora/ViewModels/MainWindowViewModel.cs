@@ -8,9 +8,9 @@ namespace Audora.ViewModels;
 
 public class MainWindowViewModel(
     PlayerTransportViewModel playerTransportViewModel, 
-    MediaPanelsViewModel mediaPanelsViewModel) : ReactiveObject
+    MediaPluginsViewModel mediaPluginsViewModel) : ReactiveObject
 {
     public PlayerTransportViewModel PlayerTransportViewModel { get; } = playerTransportViewModel;
     
-    public MediaPanelsViewModel MediaPanelsViewModel { get; } = mediaPanelsViewModel;
+    public MediaPluginsViewModel MediaPluginsViewModel { get; } = mediaPluginsViewModel;
 }

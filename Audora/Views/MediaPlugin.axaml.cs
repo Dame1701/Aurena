@@ -8,16 +8,16 @@ using Avalonia.Controls;
 
 namespace Audora.Views;
 
-public partial class MediaPanel : UserControl
+public partial class MediaPlugin : UserControl
 {
-    public MediaPanel()
+    public MediaPlugin()
     {
         InitializeComponent();
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        if (DataContext is IMediaPanelViewModel vm)
+        if (DataContext is IMediaPluginViewModel vm)
         {
             vm.GetItemsFromDb();
         }

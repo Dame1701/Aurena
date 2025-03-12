@@ -23,12 +23,16 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>();
         services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<PlayerTransportViewModel>();
-        services.AddSingleton<MediaPanelsViewModel>();
-        services.AddSingleton<AlbumsPanelViewModel>();
-        services.AddSingleton<PodcastsPanelViewModel>();
-        services.AddSingleton<PlaylistsPanelViewModel>();
+        services.AddSingleton<MediaPluginsViewModel>();
         services.AddSingleton<TrackListViewModel>();
         services.AddSingleton<PlaylistEditorViewModel>();
         services.AddTransient<AlbumViewModel>();
+    }
+
+    public static void AddMediaPanels(this IServiceCollection services)
+    {
+        services.AddSingleton<IMediaPluginViewModel, AlbumsPluginViewModel>();
+        services.AddSingleton<IMediaPluginViewModel, PodcastsPluginViewModel>();
+        services.AddSingleton<IMediaPluginViewModel, PlaylistsPluginViewModel>();
     }
 }

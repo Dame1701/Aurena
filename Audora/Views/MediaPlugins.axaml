@@ -8,10 +8,10 @@
              xmlns:vm="clr-namespace:Audora.ViewModels"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Audora.Views.MediaPanels"
-             x:DataType="vm:MediaPanelsViewModel">
+             x:Class="Audora.Views.MediaPlugins"
+             x:DataType="vm:MediaPluginsViewModel">
     <UserControl.Resources>
-        <vc:MediaPanelEnumToBoolConverter x:Key="MediaPanelEnumToBoolConverter" />
+        <vc:MediaPluginEnumToBoolConverter x:Key="MediaPanelEnumToBoolConverter" />
     </UserControl.Resources>
     <Grid RowDefinitions="Auto, *">
         <Grid Grid.Row="1" ColumnDefinitions="Auto, 5, *">
@@ -32,8 +32,8 @@
                                                  HorizontalAlignment="Left"
                                                  Margin="0,0,2,0"
                                                  Command="{Binding ChangeMediaPanelCommand}"
-                                                 CommandParameter="{x:Static vm:MediaPanel.Albums}"
-                                                 IsChecked="{Binding SelectedMediaPanel, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static vm:MediaPanel.Albums}, Mode=TwoWay}">
+                                                 CommandParameter="{x:Static vm:MediaPlugin.Album}"
+                                                 IsChecked="{Binding SelectedMediaPlugin, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static vm:MediaPlugin.Album}, Mode=TwoWay}">
                                 <mi:MaterialIcon Width="25" Height="25" Kind="Album" />
                             </c:ToggleRadioButton>
                             <c:ToggleRadioButton Background="Transparent"
@@ -43,8 +43,8 @@
                                                  HorizontalAlignment="Left"
                                                  Margin="0,0,2,0"
                                                  Command="{Binding ChangeMediaPanelCommand}"
-                                                 CommandParameter="{x:Static vm:MediaPanel.Podcasts}"
-                                                 IsChecked="{Binding SelectedMediaPanel, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static vm:MediaPanel.Podcasts}, Mode=TwoWay}">
+                                                 CommandParameter="{x:Static vm:MediaPlugin.Podcast}"
+                                                 IsChecked="{Binding SelectedMediaPlugin, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static vm:MediaPlugin.Podcast}, Mode=TwoWay}">
                                 <mi:MaterialIcon Width="25" Height="25" Kind="Podcast" />
                             </c:ToggleRadioButton>
                             <c:ToggleRadioButton Background="Transparent"
@@ -54,8 +54,8 @@
                                                  HorizontalAlignment="Left"
                                                  Margin="0,0,2,0"
                                                  Command="{Binding ChangeMediaPanelCommand}"
-                                                 CommandParameter="{x:Static vm:MediaPanel.Playlists}"
-                                                 IsChecked="{Binding SelectedMediaPanel, Converter={StaticResource  MediaPanelEnumToBoolConverter},ConverterParameter={x:Static vm:MediaPanel.Playlists}, Mode=TwoWay}">
+                                                 CommandParameter="{x:Static vm:MediaPlugin.Playlist}"
+                                                 IsChecked="{Binding SelectedMediaPlugin, Converter={StaticResource  MediaPanelEnumToBoolConverter},ConverterParameter={x:Static vm:MediaPlugin.Playlist}, Mode=TwoWay}">
                                 <mi:MaterialIcon Width="25" Height="25" Kind="PlaylistMusic" />
                             </c:ToggleRadioButton>
                         </StackPanel>
@@ -77,12 +77,12 @@
                         </Grid>
                     </Grid>
                     <Border Grid.Row="1"
-                            IsVisible="{Binding SelectedMediaPanel, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static vm:MediaPanel.Albums}, Mode=TwoWay}">
-                        <v:MediaPanel DataContext="{Binding AlbumsPanelViewModel}" />
+                            IsVisible="{Binding SelectedMediaPlugin, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static vm:MediaPlugin.Album}, Mode=TwoWay}">
+                        <v:MediaPlugin DataContext="{Binding AlbumsPluginViewModel}" />
                     </Border>
                     <Border Grid.Row="1"
-                            IsVisible="{Binding SelectedMediaPanel, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static vm:MediaPanel.Playlists}, Mode=TwoWay}">
-                        <v:MediaPanel DataContext="{Binding PlaylistsPanelViewModel}" />
+                            IsVisible="{Binding SelectedMediaPlugin, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static vm:MediaPlugin.Playlist}, Mode=TwoWay}">
+                        <v:MediaPlugin DataContext="{Binding PlaylistsPluginViewModel}" />
                     </Border>
                 </Grid>
                 <Border Grid.Row="0" IsVisible="{Binding ShowTracks}">

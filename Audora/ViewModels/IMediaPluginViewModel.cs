@@ -7,11 +7,11 @@ using System.Windows.Input;
 
 namespace Audora.ViewModels;
 
-public interface IMediaPanelViewModel
+public interface IMediaPluginViewModel
 {
     string ViewName { get; }
     
-    MediaPanel MediaPanelType { get; }
+    MediaPlugin MediaPluginType { get; }
     
     AlbumListSortMode SortMode { get; set; }
     
