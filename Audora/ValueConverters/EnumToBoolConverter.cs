@@ -19,9 +19,9 @@ public abstract class EnumToBoolConverter<TEnum> : IValueConverter where TEnum :
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is true && parameter is string param && Enum.TryParse<TEnum>(param, out var result))
+        if (value is true && parameter is TEnum)
         {
-            return result;
+            return parameter;
         }
 
         return BindingValue<TEnum>.Unset;

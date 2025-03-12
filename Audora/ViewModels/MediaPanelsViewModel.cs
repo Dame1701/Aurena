@@ -17,9 +17,19 @@ public class MediaPanelsViewModel : ReactiveObject
     
     private MediaBrowserViewType _selectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
     
-    private string _searchText = string.Empty;
+    private MediaPanel _selectedMediaPanel;
     
-    public MediaPanel SelectedMediaPanel { get; set; } = MediaPanel.Albums;
+    private string _searchText = string.Empty;
+
+    public MediaPanel SelectedMediaPanel
+    {
+        get => _selectedMediaPanel;
+        set
+        {
+            _selectedMediaPanel = value;
+            ChangeSelectedMediaPanel(value);
+        }
+    }
     
     public ICommand ChangeMediaPanelCommand { get; }
     
@@ -47,6 +57,8 @@ public class MediaPanelsViewModel : ReactiveObject
             .Subscribe(PerformSearch);
         
         messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
+
+        SelectedMediaPanel = MediaPanel.Albums;
     }
     
     public string SearchText

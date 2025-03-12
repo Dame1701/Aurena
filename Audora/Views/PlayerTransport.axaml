@@ -57,7 +57,7 @@
                           Foreground="#666666"
                           HorizontalAlignment="Right"
                           VerticalAlignment="Center"
-                          IsChecked="{Binding TrackPlayMode, Converter={StaticResource  TrackPlayModeToBoolConverter}, ConverterParameter=Shuffle, Mode=TwoWay}">
+                          IsChecked="{Binding TrackPlayMode, Converter={StaticResource TrackPlayModeToBoolConverter}, ConverterParameter={x:Static vm:TrackPlayMode.Shuffle}, Mode=TwoWay}">
                 <mi:MaterialIcon Width="30" Height="30" Kind="ShuffleVariant" />
             </ToggleButton>
             <ToggleButton Background="Transparent"
@@ -67,7 +67,7 @@
                           Foreground="#666666"
                           HorizontalAlignment="Right"
                           VerticalAlignment="Center"
-                          IsChecked="{Binding TrackPlayMode, Converter={StaticResource  TrackPlayModeToBoolConverter}, ConverterParameter=Repeat, Mode=TwoWay}">
+                          IsChecked="{Binding TrackPlayMode, Converter={StaticResource  TrackPlayModeToBoolConverter}, ConverterParameter={x:Static vm:TrackPlayMode.Repeat}, Mode=TwoWay}">
                 <mi:MaterialIcon Width="30" Height="30" Kind="RepeatVariant" />
             </ToggleButton>
         </StackPanel>
