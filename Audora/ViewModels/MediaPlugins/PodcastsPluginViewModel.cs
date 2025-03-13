@@ -89,7 +89,7 @@ public class PodcastsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     
     private void PodcastRemoved(AlbumRemovedEvent e)
     {
-        var existingAlbum = Albums.Single(x => x.Album.Id == e.AlbumId);
+        var existingAlbum = Albums.Single(x => x.Album.Id == e.Id);
         Albums.Remove(existingAlbum);
     }
     

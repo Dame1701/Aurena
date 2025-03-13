@@ -9,4 +9,4 @@ using MessagePack;
 namespace Audora.ViewModels;
 
 [MessagePackObject(keyAsPropertyName: true)]
-public sealed record AlbumRemovedEvent(AlbumId AlbumId) : AppEvent;
+public sealed record AlbumRemovedEvent(AlbumId Id) : AppEvent;

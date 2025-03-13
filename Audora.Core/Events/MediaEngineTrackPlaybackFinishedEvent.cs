@@ -8,4 +8,4 @@ using MessagePack;
 namespace Audora.Core.Events;
 
 [MessagePackObject(keyAsPropertyName: true)]
-public sealed record MediaEngineTrackPlaybackFinishedEvent(TrackId TrackId) : AppEvent;
+public sealed record MediaEngineTrackPlaybackFinishedEvent(TrackId Id) : AppEvent;

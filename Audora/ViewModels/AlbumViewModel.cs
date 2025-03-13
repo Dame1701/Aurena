@@ -42,6 +42,8 @@ public class AlbumViewModel : ReactiveObject
     
     public ICommand GetArtworkCommand { get; }
     
+    public ICommand RescanAlbumCommand { get; }
+    
     public AlbumViewModel(IAlbumArtworkCacheService albumArtworkCache, IMemoryMessageBus messageBus)
     {
         AlbumIdAndService = new AlbumIdAndService(albumArtworkCache);
@@ -51,6 +53,7 @@ public class AlbumViewModel : ReactiveObject
         
         AlbumSelectedCommand = ReactiveCommand.Create(AlbumSelected);
         GetArtworkCommand = ReactiveCommand.Create(GetArtwork);
+        RescanAlbumCommand = ReactiveCommand.Create(RescanAlbum);
     }
 
     public void ArtworkUpdated()
@@ -68,6 +71,11 @@ public class AlbumViewModel : ReactiveObject
     private void GetArtwork()
     {
         _messageBus.Publish(new AlbumArtworkRequestEvent(Album.Id));
+    }
+    
+    private void RescanAlbum()
+    {
+        _messageBus.Publish(new RescanAlbumRequestEvent(Album.Id));
     }
 }
 

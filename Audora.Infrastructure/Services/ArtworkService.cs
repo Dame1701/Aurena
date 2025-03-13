@@ -81,7 +81,7 @@ internal sealed class ArtworkService : IArtworkService
     {
         Task.Run(async () =>
         {
-            var album = await _albumRepository.GetAlbumByIdAsync(e.AlbumId);
+            var album = await _albumRepository.GetAlbumByIdAsync(e.Id);
             if (album is null)
             {
                 return;

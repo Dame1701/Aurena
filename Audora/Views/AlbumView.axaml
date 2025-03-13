@@ -4,6 +4,7 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:c="using:Audora.Controls"
         xmlns:vm="using:Audora.ViewModels"
+        xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         Margin="8"
         Width="{Binding CalculatedWidth, RelativeSource={RelativeSource Self}}"
@@ -23,7 +24,16 @@
                     Click="Button_OnClick">
                 <Button.ContextMenu>
                     <ContextMenu x:Name="AlbumContextMenu">
-                        <MenuItem Header="Get album artwork" Command="{Binding GetArtworkCommand}" />
+                        <MenuItem Header="Get album artwork" Command="{Binding GetArtworkCommand}">
+                            <MenuItem.Icon>
+                                <mi:MaterialIcon Kind="Palette"></mi:MaterialIcon>
+                            </MenuItem.Icon>
+                        </MenuItem>
+                        <MenuItem Header="Rescan album" Command="{Binding RescanAlbumCommand}">
+                            <MenuItem.Icon>
+                                <mi:MaterialIcon Kind="BarcodeScan"></mi:MaterialIcon>
+                            </MenuItem.Icon>
+                        </MenuItem>
                     </ContextMenu>
                 </Button.ContextMenu>
                 <TextBlock>...</TextBlock>

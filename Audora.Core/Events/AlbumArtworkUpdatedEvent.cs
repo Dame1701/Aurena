@@ -8,4 +8,4 @@ using MessagePack;
 namespace Audora.Core.Events;
 
 [MessagePackObject(keyAsPropertyName: true)]
-public sealed record AlbumArtworkUpdatedEvent(AlbumId AlbumId) : AppEvent;
+public sealed record AlbumArtworkUpdatedEvent(AlbumId Id) : AppEvent;

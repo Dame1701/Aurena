@@ -113,7 +113,7 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     
     private void AlbumRemoved(AlbumRemovedEvent e)
     {
-        var existingAlbum = Albums.Single(x => x.Album.Id == e.AlbumId);
+        var existingAlbum = Albums.Single(x => x.Album.Id == e.Id);
         Albums.Remove(existingAlbum);
     }
 
@@ -207,7 +207,7 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
 
     private void AlbumArtworkUpdated(AlbumArtworkUpdatedEvent e)
     {
-        var albumToUpdate = Albums.FirstOrDefault(a => a.Album.Id == e.AlbumId);
+        var albumToUpdate = Albums.FirstOrDefault(a => a.Album.Id == e.Id);
         albumToUpdate?.ArtworkUpdated();
     }
 }

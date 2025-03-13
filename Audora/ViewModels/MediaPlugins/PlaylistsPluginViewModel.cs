@@ -88,7 +88,7 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     
     private void PlaylistRemoved(AlbumRemovedEvent e)
     {
-        var existingAlbum = Albums.Single(x => x.Album.Id == e.AlbumId);
+        var existingAlbum = Albums.Single(x => x.Album.Id == e.Id);
         Albums.Remove(existingAlbum);
     }
     

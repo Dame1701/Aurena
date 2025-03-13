@@ -48,6 +48,8 @@ internal sealed class MediaLibrary : IMediaLibrary
         
         _messageBus.Subscribe<PlaylistAlbumAddedUpdatedEvent>(PlaylistAlbumAddedUpdated);
         _messageBus.Subscribe<PlaylistAlbumRemovedEvent>(PlaylistAlbumRemoved);
+        
+        _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum);
     }
 
     public Album? GetAlbum(AlbumId albumId)
@@ -292,6 +294,11 @@ internal sealed class MediaLibrary : IMediaLibrary
         _messageBus.Publish(new AlbumsAddedEvent(albums));
     }
 
+    private void RescanAlbum(RescanAlbumRequestEvent e)
+    {
+        
+    }
+    
     private void PlaylistAlbumAddedUpdated(PlaylistAlbumAddedUpdatedEvent e)
     {
         /*
