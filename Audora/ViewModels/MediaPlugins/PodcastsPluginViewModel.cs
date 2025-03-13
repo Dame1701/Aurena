@@ -59,7 +59,7 @@ public class PodcastsPluginViewModel : ReactiveObject, IMediaPluginViewModel
         
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
         
-        View = new PodcastsPlugin();
+        View = new PodcastsPluginView();
         View.DataContext = this;
     }
 

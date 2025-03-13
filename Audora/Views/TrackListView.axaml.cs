@@ -6,9 +6,9 @@ using Avalonia.Controls;
 
 namespace Audora.Views;
 
-public partial class MainWindow : Window
+public partial class TrackListView : UserControl
 {
-    public MainWindow()
+    public TrackListView()
     {
         InitializeComponent();
     }

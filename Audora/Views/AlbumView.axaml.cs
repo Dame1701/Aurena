@@ -8,7 +8,7 @@ using Avalonia.Interactivity;
 
 namespace Audora.Views;
 
-public partial class Album : Button
+public partial class AlbumView : Button
 {
     public double MinimumItemWidth { get; set; } = 200;
 
@@ -16,10 +16,10 @@ public partial class Album : Button
     private const double ScrollBarWidth = 18;
     
     public static readonly StyledProperty<double> CalculatedWidthProperty =
-        AvaloniaProperty.Register<Album, double>(nameof(CalculatedWidth), 100);
+        AvaloniaProperty.Register<AlbumView, double>(nameof(CalculatedWidth), 100);
 
     public static readonly StyledProperty<double> CalculatedHeightProperty =
-        AvaloniaProperty.Register<Album, double>(nameof(CalculatedHeight), 100);
+        AvaloniaProperty.Register<AlbumView, double>(nameof(CalculatedHeight), 100);
 
     public double CalculatedWidth
     {
@@ -33,7 +33,7 @@ public partial class Album : Button
         set => SetValue(CalculatedHeightProperty, value);
     }
 
-    public Album()
+    public AlbumView()
     {
         InitializeComponent();
     }

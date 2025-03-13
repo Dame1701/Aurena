@@ -6,7 +6,7 @@
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:v="using:Audora.Views"
              xmlns:vm="using:Audora.ViewModels"
-             x:Class="Audora.Views.PlaylistAdmin"
+             x:Class="Audora.Views.PlaylistAdminView"
              x:DataType="vm:PlaylistEditorViewModel"
              Background="#0b0b0b">
     <Grid RowDefinitions="*, Auto">
@@ -27,7 +27,7 @@
             </ListBox.Styles>
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                    <v:Playlist></v:Playlist>
+                    <v:PlaylistView></v:PlaylistView>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>

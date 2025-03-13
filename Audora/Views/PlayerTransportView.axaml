@@ -6,7 +6,7 @@
              xmlns:vc="using:Audora.ValueConverters"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Audora.Views.PlayerTransport"
+             x:Class="Audora.Views.PlayerTransportView"
              x:DataType="vm:PlayerTransportViewModel"
              IsEnabled="{Binding IsEnabled }">
     <UserControl.Resources>

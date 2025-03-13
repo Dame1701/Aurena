@@ -57,7 +57,7 @@
     </ItemGroup>
     
     <ItemGroup>
-      <Compile Update="Views\MediaPlugins\MediaPlugins.axaml.cs">
+      <Compile Update="Views\MediaPlugins\MediaPluginsView.axaml.cs">
         <DependentUpon>MediaPlugins.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>

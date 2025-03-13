@@ -5,7 +5,7 @@
         xmlns:vm="using:Audora.ViewModels"
         xmlns:v="using:Audora.Views"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-        x:Class="Audora.Views.MainWindow"
+        x:Class="Audora.Views.MainWindowView"
         x:DataType="vm:MainWindowViewModel"
         Background="#111111"
         Width="1440"
@@ -14,12 +14,12 @@
         Title="Audora">
     <Grid ColumnDefinitions="*" RowDefinitions="Auto,*">
         <Border Grid.Row="0" Margin="10,12,10,4">
-            <v:PlayerTransport DataContext="{Binding PlayerTransportViewModel}" />
+            <v:PlayerTransportView DataContext="{Binding PlayerTransportViewModel}" />
         </Border>
-        <v:MediaPlugins
+        <v:MediaPluginsView
             Grid.Row="1"
             Margin="10"
             DataContext="{Binding MediaPluginsViewModel}">
-        </v:MediaPlugins>
+        </v:MediaPluginsView>
     </Grid>
 </Window>

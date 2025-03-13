@@ -6,9 +6,9 @@ using Avalonia.Controls;
 
 namespace Audora.Views;
 
-public partial class PlayerTransport : UserControl
+public partial class PodcastsPluginView : UserControl
 {
-    public PlayerTransport()
+    public PodcastsPluginView()
     {
         InitializeComponent();
     }

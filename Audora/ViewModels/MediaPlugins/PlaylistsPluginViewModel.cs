@@ -58,7 +58,7 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
         
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
 
-        View = new PlaylistsPlugin();
+        View = new PlaylistsPluginView();
         View.DataContext = this;
     }
 

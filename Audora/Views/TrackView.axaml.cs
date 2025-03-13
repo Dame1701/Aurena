@@ -10,9 +10,9 @@ using Avalonia.VisualTree;
 
 namespace Audora.Views;
 
-public partial class Track : UserControl
+public partial class TrackView : UserControl
 {
-    public Track()
+    public TrackView()
     {
         InitializeComponent();
     }

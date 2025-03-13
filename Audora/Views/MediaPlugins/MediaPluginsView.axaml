@@ -8,18 +8,18 @@
              xmlns:vm="clr-namespace:Audora.ViewModels"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Audora.Views.MediaPlugins"
+             x:Class="Audora.Views.MediaPluginsView"
              x:DataType="vm:MediaPluginsViewModel">
     <UserControl.Resources>
         <vc:MediaPluginEnumToBoolConverter x:Key="MediaPanelEnumToBoolConverter" />
     </UserControl.Resources>
     <Grid RowDefinitions="Auto, *">
         <Grid Grid.Row="1" ColumnDefinitions="Auto, 5, *">
-            <v:PlaylistEditor Grid.Column="0"
+            <v:PlaylistEditorView Grid.Column="0"
                               Margin="0,0,10,0"
                               MinWidth="200"
                               DataContext="{Binding PlaylistEditorViewModel}">
-            </v:PlaylistEditor>
+            </v:PlaylistEditorView>
             <GridSplitter Background="#333333" Grid.Column="1"></GridSplitter>
             <Grid Grid.Column="2" Margin="10,0,0,0">
                 <Grid Grid.Row="0" RowDefinitions="Auto, *" MinWidth="200" IsVisible="{Binding ShowMediaPanels}">
@@ -79,7 +79,7 @@
                     <ContentPresenter Grid.Row="1" Content="{Binding View}"></ContentPresenter>
                 </Grid>
                 <Border Grid.Row="0" IsVisible="{Binding ShowTracks}">
-                    <v:TrackList DataContext="{Binding Path=TrackListViewModel}" />
+                    <v:TrackListView DataContext="{Binding Path=TrackListViewModel}" />
                 </Border>
             </Grid>
         </Grid>

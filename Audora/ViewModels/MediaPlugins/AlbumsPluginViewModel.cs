@@ -64,7 +64,7 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
 
         ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
         
-        View = new AlbumsPlugin();
+        View = new AlbumsPluginView();
         View.DataContext = this;
     }
 

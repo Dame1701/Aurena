@@ -8,11 +8,11 @@ using Avalonia.Controls;
 
 namespace Audora.Views;
 
-public partial class AlbumsPlugin : UserControl
+public partial class AlbumsPluginView : UserControl
 {
     private bool _firstLoad = true;
     
-    public AlbumsPlugin()
+    public AlbumsPluginView()
     {
         InitializeComponent();
     }

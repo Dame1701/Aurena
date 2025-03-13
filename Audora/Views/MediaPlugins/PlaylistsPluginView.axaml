@@ -8,7 +8,7 @@
              xmlns:vc="using:Audora.ValueConverters"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Audora.Views.PlaylistsPlugin"
+             x:Class="Audora.Views.PlaylistsPluginView"
              x:DataType="vm:PlaylistsPluginViewModel">
     <UserControl.Resources>
         <vc:AlbumListSortModeEnumToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />
@@ -25,7 +25,7 @@
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate>
-                        <v:Album MinimumItemWidth="200" Command="{Binding AlbumSelectedCommand}" />
+                        <v:AlbumView MinimumItemWidth="200" Command="{Binding AlbumSelectedCommand}" />
                     </DataTemplate>
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>
