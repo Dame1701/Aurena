@@ -296,7 +296,15 @@ internal sealed class MediaLibrary : IMediaLibrary
 
     private void RescanAlbum(RescanAlbumRequestEvent e)
     {
-        
+        var albumToRescan = Albums.Single(a => a.Id == e.Id);
+
+        Task.Run(async () =>
+        {
+            var album = Albums.Single(a => a.Id == e.Id);
+            await ScanDirectory(album.DirectoryPath);
+            
+            _messageBus.Publish(new AlbumUpdatedEvent(albumToRescan));
+        });
     }
     
     private void PlaylistAlbumAddedUpdated(PlaylistAlbumAddedUpdatedEvent e)

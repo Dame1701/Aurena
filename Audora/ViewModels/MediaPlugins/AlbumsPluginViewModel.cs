@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -37,8 +38,25 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
     
-    public string? OperationInfo { get; private set; }
+    private string _operationInfo;
+    public string OperationInfo
+    {
+        get => _operationInfo;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _operationInfo, value);
+            ShowOperationInfoMessage = !string.IsNullOrEmpty(value);
+        }
+    }
 
+    private bool _showOperationInfoMessage;
+
+    public bool ShowOperationInfoMessage
+    {
+        get => _showOperationInfoMessage;
+        private set => this.RaiseAndSetIfChanged(ref _showOperationInfoMessage, value);
+    }
+    
     public ICommand ChangeSortModeCommand { get; }
 
     public ICommand ScanForMediaCommand { get; }
@@ -66,6 +84,11 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
         
         View = new AlbumsPluginView();
         View.DataContext = this;
+        
+        this.WhenAnyValue(x => x.OperationInfo)
+            .Where(msg => !string.IsNullOrEmpty(msg))
+            .Throttle(TimeSpan.FromSeconds(0.1))
+            .Subscribe(_ => ShowOperationInfoMessage = false);
     }
 
     public void GetItemsFromDb()
