@@ -10,6 +10,8 @@ using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Services;
+using Audora.Views;
+using Avalonia.Controls;
 using DynamicData;
 using ReactiveUI;
 
@@ -25,6 +27,8 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     private readonly IMediaLibrary _mediaLibrary;
 
     public string ViewName => "Playlists";
+    
+    public UserControl View { get; }
     
     public MediaPlugin MediaPluginType => MediaPlugin.Playlist;
 
@@ -53,6 +57,9 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
         _messageBus = messageBus;
         
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
+
+        View = new PlaylistsPlugin();
+        View.DataContext = this;
     }
 
     public void PerformSearch(string query)

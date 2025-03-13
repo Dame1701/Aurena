@@ -55,4 +55,11 @@
       <ProjectReference Include="..\Audora.Core\Audora.Core.csproj" />
       <ProjectReference Include="..\Audora.Infrastructure\Audora.Infrastructure.csproj" />
     </ItemGroup>
+    
+    <ItemGroup>
+      <Compile Update="Views\MediaPlugins\MediaPlugins.axaml.cs">
+        <DependentUpon>MediaPlugins.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+    </ItemGroup>
 </Project>

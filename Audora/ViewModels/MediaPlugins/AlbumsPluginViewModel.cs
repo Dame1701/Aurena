@@ -10,6 +10,8 @@ using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Services;
+using Audora.Views;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using DynamicData;
 using Microsoft.Extensions.DependencyInjection;
@@ -26,6 +28,8 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     private readonly IServiceProvider _serviceProvider;
 
     public string ViewName => "Albums";
+    
+    public UserControl View { get; }
 
     public MediaPlugin MediaPluginType => MediaPlugin.Album;
 
@@ -59,6 +63,9 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
 
         ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
+        
+        View = new AlbumsPlugin();
+        View.DataContext = this;
     }
 
     public void GetItemsFromDb()

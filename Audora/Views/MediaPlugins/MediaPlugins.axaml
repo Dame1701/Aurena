@@ -76,14 +76,7 @@
                                      Text="{Binding SearchText}" />
                         </Grid>
                     </Grid>
-                    <Border Grid.Row="1"
-                            IsVisible="{Binding SelectedMediaPlugin, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static vm:MediaPlugin.Album}, Mode=TwoWay}">
-                        <v:MediaPlugin DataContext="{Binding AlbumsPluginViewModel}" />
-                    </Border>
-                    <Border Grid.Row="1"
-                            IsVisible="{Binding SelectedMediaPlugin, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static vm:MediaPlugin.Playlist}, Mode=TwoWay}">
-                        <v:MediaPlugin DataContext="{Binding PlaylistsPluginViewModel}" />
-                    </Border>
+                    <ContentPresenter Grid.Row="1" Content="{Binding View}"></ContentPresenter>
                 </Grid>
                 <Border Grid.Row="0" IsVisible="{Binding ShowTracks}">
                     <v:TrackList DataContext="{Binding Path=TrackListViewModel}" />

@@ -8,18 +8,25 @@ using Avalonia.Controls;
 
 namespace Audora.Views;
 
-public partial class MediaPlugin : UserControl
+public partial class AlbumsPlugin : UserControl
 {
-    public MediaPlugin()
+    private bool _firstLoad = true;
+    
+    public AlbumsPlugin()
     {
         InitializeComponent();
     }
-
+    
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        if (DataContext is IMediaPluginViewModel vm)
+        if (_firstLoad)
         {
-            vm.GetItemsFromDb();
+            _firstLoad = false;
+            
+            if (DataContext is AlbumsPluginViewModel vm)
+            {
+                vm.GetItemsFromDb();
+            }
         }
 
         base.OnAttachedToVisualTree(e);

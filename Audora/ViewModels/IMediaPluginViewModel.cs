@@ -4,12 +4,15 @@
 
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using Avalonia.Controls;
 
 namespace Audora.ViewModels;
 
 public interface IMediaPluginViewModel
 {
     string ViewName { get; }
+    
+    UserControl View { get; }
     
     MediaPlugin MediaPluginType { get; }
     
