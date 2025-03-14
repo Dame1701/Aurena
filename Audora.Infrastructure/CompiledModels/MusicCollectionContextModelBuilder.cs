@@ -11,18 +11,21 @@ namespace Audora.Infrastructure.CompiledModels
     public partial class MusicCollectionContextModel
     {
         private MusicCollectionContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("1d602d3f-626f-47fe-b0a8-85b111aa477c"), entityTypeCount: 2)
+            : base(skipDetectChanges: false, modelId: new Guid("93fe1712-5dc9-4dfe-b2bb-6f19b37560c2"), entityTypeCount: 3)
         {
         }
 
         partial void Initialize()
         {
             var album = AlbumEntityType.Create(this);
+            var playlist = PlaylistEntityType.Create(this);
             var track = TrackEntityType.Create(this);
 
             TrackEntityType.CreateForeignKey1(track, album);
+            TrackEntityType.CreateForeignKey2(track, playlist);
 
             AlbumEntityType.CreateAnnotations(album);
+            PlaylistEntityType.CreateAnnotations(playlist);
             TrackEntityType.CreateAnnotations(track);
 
             AddAnnotation("ProductVersion", "9.0.2");

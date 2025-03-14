@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Audora.Infrastructure.Converters;
 using Audora.Infrastructure.EntityConfiguration;
@@ -29,6 +28,9 @@ public class MusicCollectionContext : DbContext
         configurationBuilder
             .Properties<AlbumId>()
             .HaveConversion<AlbumIdValueConverter>();
+        configurationBuilder
+            .Properties<PlaylistId>()
+            .HaveConversion<PlaylistIdValueConverter>();
         configurationBuilder
             .Properties<TrackId>()
             .HaveConversion<TrackIdValueConverter>();
