@@ -71,9 +71,9 @@ namespace Audora.Infrastructure.CompiledModels
 
             var playlistId = runtimeEntityType.AddProperty(
                 "PlaylistId",
-                typeof(PlaylistId),
+                typeof(PlaylistId?),
+                nullable: true,
                 valueConverter: new PlaylistIdValueConverter());
-            playlistId.SetSentinelFromProviderValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
             var key = runtimeEntityType.AddKey(
                 new[] { id });
@@ -110,9 +110,7 @@ namespace Audora.Infrastructure.CompiledModels
         {
             var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("PlaylistId") },
                 principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-                principalEntityType,
-                deleteBehavior: DeleteBehavior.Cascade,
-                required: true);
+                principalEntityType);
 
             var tracks = principalEntityType.AddNavigation("Tracks",
                 runtimeForeignKey,

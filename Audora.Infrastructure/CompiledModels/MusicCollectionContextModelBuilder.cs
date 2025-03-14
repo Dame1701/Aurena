@@ -11,7 +11,7 @@ namespace Audora.Infrastructure.CompiledModels
     public partial class MusicCollectionContextModel
     {
         private MusicCollectionContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("93fe1712-5dc9-4dfe-b2bb-6f19b37560c2"), entityTypeCount: 3)
+            : base(skipDetectChanges: false, modelId: new Guid("dc33a479-30f2-48af-9ac4-7cc8c30a905d"), entityTypeCount: 3)
         {
         }
 
