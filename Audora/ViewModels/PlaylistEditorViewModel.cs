@@ -60,11 +60,12 @@ public class PlaylistEditorViewModel : ReactiveObject
     
     private void NewPlaylist()
     {
-        var playlistVm = new PlaylistViewModel(_deleteTrackCommand, new Playlist("New Playlist"));
-        Playlists.Add(playlistVm);
+        var playlistVm = CreatePlaylist();
         
         SelectedPlaylist = playlistVm;
         this.RaisePropertyChanged(nameof(SelectedPlaylist));
+        
+        _messageBus.Publish(new AddPlaylistEvent(SelectedPlaylist.Playlist));
     }
 
     private void CopyPlaylist()
@@ -83,7 +84,7 @@ public class PlaylistEditorViewModel : ReactiveObject
         SelectedPlaylist = playlistVm;
         this.RaisePropertyChanged(nameof(SelectedPlaylist));
         
-        _messageBus.Publish(new PlaylistAlbumAddedUpdatedEvent(SelectedPlaylist.Playlist));
+        _messageBus.Publish(new AddPlaylistEvent(SelectedPlaylist.Playlist));
     }
 
     private void RemovePlaylist()
@@ -99,12 +100,15 @@ public class PlaylistEditorViewModel : ReactiveObject
     
     public void AddTrack(Track track, TrackViewModel? targetTrackVm = null)
     {
+        bool newPlaylistCreated = false;
+        
         if (SelectedPlaylist is null)
         {
             if (Playlists.Count == 0)
             {
-                NewPlaylist();
-                SelectedPlaylist = Playlists[0];
+                var playlistVm = CreatePlaylist();
+                SelectedPlaylist = playlistVm;
+                newPlaylistCreated = true;
             }
             else
             {
@@ -113,8 +117,15 @@ public class PlaylistEditorViewModel : ReactiveObject
         }
         
         SelectedPlaylist.AddTrack(track, targetTrackVm);
-        
-        _messageBus.Publish(new PlaylistAlbumAddedUpdatedEvent(SelectedPlaylist.Playlist));
+
+        if (newPlaylistCreated)
+        {
+            _messageBus.Publish(new AddPlaylistEvent(SelectedPlaylist.Playlist));
+        }
+        else
+        {
+            _messageBus.Publish(new UpdatePlaylistEvent(SelectedPlaylist.Playlist));
+        }
     }
 
     private void DeleteTrack(TrackViewModel track)
@@ -126,7 +137,7 @@ public class PlaylistEditorViewModel : ReactiveObject
         
         SelectedPlaylist.DeleteTrack(track);
         
-        _messageBus.Publish(new PlaylistAlbumAddedUpdatedEvent(SelectedPlaylist.Playlist));
+        _messageBus.Publish(new PlaylistAddedEvent(SelectedPlaylist.Playlist));
     }
     
     public void ReorderTrack(TrackViewModel track, TrackViewModel? targetTrack = null)
@@ -138,12 +149,20 @@ public class PlaylistEditorViewModel : ReactiveObject
         
         SelectedPlaylist.ReorderTrack(track, targetTrack);
         
-        _messageBus.Publish(new PlaylistAlbumAddedUpdatedEvent(SelectedPlaylist.Playlist));
+        _messageBus.Publish(new PlaylistAddedEvent(SelectedPlaylist.Playlist));
     }
     
     private void PlaylistAlbumRemoved(AlbumRemovedEvent e)
     {
         //var playListToRemove = Playlists.Single(x => x.Playlist.PlaylistAlbumId == e.AlbumId);
         //Playlists.Remove(playListToRemove);
+    }
+
+    private PlaylistViewModel CreatePlaylist()
+    {
+        var playlistVm = new PlaylistViewModel(_deleteTrackCommand, new Playlist("New Playlist"));
+        Playlists.Add(playlistVm);
+
+        return playlistVm;
     }
 }

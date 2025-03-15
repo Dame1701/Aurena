@@ -2,10 +2,10 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.TypedIds;
+using Audora.Core.Models;
 using MessagePack;
 
 namespace Audora.Core.Events;
 
 [MessagePackObject(keyAsPropertyName: true)]
-public sealed record PlaylistAlbumRemovedEvent(AlbumId PlaylistAlbumId) : AppEvent;
+public sealed record PlaylistUpdatedEvent(Playlist Playlist) : AppEvent;
