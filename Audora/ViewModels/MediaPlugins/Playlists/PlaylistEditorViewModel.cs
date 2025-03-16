@@ -30,6 +30,7 @@ public class PlaylistEditorViewModel : ReactiveObject
         set
         {
             _selectedPlaylist = value;
+            this.RaisePropertyChanged();
         }
     }
 
@@ -103,7 +104,8 @@ public class PlaylistEditorViewModel : ReactiveObject
 
         if (SelectedPlaylist?.Playlist.Id == playlistToUpdate?.Playlist.Id)
         {
-            SelectedPlaylist?.Playlist.UpdateTracks(e.Playlist.Tracks);
+            SelectedPlaylist?.UpdatePlaylist(e.Playlist);
+            //SelectedPlaylist?.Playlist.UpdateTracks(e.Playlist.Tracks);
             //this.RaisePropertyChanged(nameof(SelectedPlaylist));
             //this.RaisePropertyChanged(nameof(SelectedPlaylistTracks));
         }
@@ -170,9 +172,12 @@ public class PlaylistEditorViewModel : ReactiveObject
             return;
         }
         
-        SelectedPlaylist.DeleteTrack(track);
-        
-        _messageBus.Publish(new PlaylistUpdatedEvent(SelectedPlaylist.Playlist));
+        var updatedPlaylist = SelectedPlaylist.Playlist;
+        updatedPlaylist.Tracks.Remove(track.Track);
+
+        //SelectedPlaylist.DeleteTrack(track);
+
+        //_messageBus.Publish(new PlaylistUpdatedEvent(SelectedPlaylist.Playlist));
     }
     
     public void ReorderTrack(TrackViewModel track, TrackViewModel? targetTrack = null)
@@ -182,7 +187,7 @@ public class PlaylistEditorViewModel : ReactiveObject
             throw new Exception("[BUG] SelectedPlaylist is null");
         }
         
-        SelectedPlaylist.ReorderTrack(track, targetTrack);
+        //SelectedPlaylist.ReorderTrack(track, targetTrack);
         
         _messageBus.Publish(new PlaylistUpdatedEvent(SelectedPlaylist.Playlist));
     }

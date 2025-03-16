@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
@@ -52,6 +53,15 @@ public class PlaylistViewModel : ReactiveObject
         }
     }
     
+    public void UpdatePlaylist(Playlist updatedPlaylist)
+    {
+        _playlist = updatedPlaylist;
+        
+        Tracks.Clear();
+        Tracks.AddRange(_playlist.Tracks.Select(x => new TrackViewModel(x)));
+    }
+    
+    /*
     public void AddTrack(Track track, TrackViewModel? targetTrackVm = null)
     {
         var trackVm = new TrackViewModel(track, DeleteTrackCommand);
@@ -68,7 +78,6 @@ public class PlaylistViewModel : ReactiveObject
         {
             Tracks.Add(trackVm);
         }
-      
     }
 
     public void DeleteTrack(TrackViewModel track)
@@ -104,7 +113,7 @@ public class PlaylistViewModel : ReactiveObject
         Tracks.AddRange(tracksList);
         Playlist.UpdateTracks(Tracks.Select(x => x.Track));
     }
-    
+    */
     private void PlaylistSelected()
     {
         _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(Playlist));

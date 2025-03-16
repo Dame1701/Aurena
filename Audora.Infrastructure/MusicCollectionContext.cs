@@ -21,6 +21,7 @@ public class MusicCollectionContext : DbContext
         modelBuilder.ApplyConfiguration(new AlbumEntityConfiguration());
         modelBuilder.ApplyConfiguration(new PlaylistEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new PlaylistTrackEntityConfiguration());
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -34,5 +35,8 @@ public class MusicCollectionContext : DbContext
         configurationBuilder
             .Properties<TrackId>()
             .HaveConversion<TrackIdValueConverter>();
+        configurationBuilder
+            .Properties<PlaylistTrackId>()
+            .HaveConversion<PlaylistTrackIdValueConverter>();
     }
 }

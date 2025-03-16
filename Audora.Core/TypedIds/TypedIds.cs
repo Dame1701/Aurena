@@ -11,6 +11,7 @@ internal static class TypedIdPrefixes
     public const string Album = "al-";
     public const string Playlist = "pl-";
     public const string Track = "tr-";
+    public const string PlaylistTrack = "pt-";
 }
 
 [PrefixedGuidId(TypedIdPrefixes.Album), ExcludeFromCodeCoverage]
@@ -25,5 +26,10 @@ public readonly partial struct PlaylistId
 
 [PrefixedGuidId(TypedIdPrefixes.Track), ExcludeFromCodeCoverage]
 public readonly partial struct TrackId
+{
+}
+
+[PrefixedGuidId(TypedIdPrefixes.PlaylistTrack), ExcludeFromCodeCoverage]
+public readonly partial struct PlaylistTrackId
 {
 }
