@@ -18,14 +18,14 @@
                       Grid.Row="1"
                       HorizontalScrollBarVisibility="Disabled"
                       VerticalScrollBarVisibility="Auto">
-            <ItemsRepeater Margin="5" ItemsSource="{Binding Albums}" HorizontalAlignment="Stretch">
+            <ItemsRepeater Margin="5" ItemsSource="{Binding Podcasts}" HorizontalAlignment="Stretch">
                 <ItemsRepeater.Layout>
                     <WrapLayout
                         Orientation="Horizontal" />
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate>
-                        <v:AlbumView MinimumItemWidth="200" Command="{Binding AlbumSelectedCommand}" />
+                        <v:AlbumView MinimumItemWidth="200" Command="{Binding PodcastSelectedCommand}" />
                     </DataTemplate>
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>

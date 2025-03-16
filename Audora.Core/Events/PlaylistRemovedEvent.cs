@@ -8,4 +8,4 @@ using MessagePack;
 namespace Audora.Core.Events;
 
 [MessagePackObject(keyAsPropertyName: true)]
-public sealed record PlaylistRemovedEvent(PlaylistId PlaylistId) : AppEvent;
+public sealed record PlaylistRemovedEvent(PlaylistId Id) : AppEvent;

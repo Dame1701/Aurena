@@ -244,10 +244,7 @@ internal sealed class MediaLibrary : IMediaLibrary
             track.Duration = mediaFileMetadata.Properties.Duration;
         }
 
-        if (track.Name is null)
-        {
-            track.Name = fileInfo.Name.Replace(fileInfo.Extension, string.Empty);
-        }
+        track.Name ??= fileInfo.Name.Replace(fileInfo.Extension, string.Empty);
 
         var added = false;
 

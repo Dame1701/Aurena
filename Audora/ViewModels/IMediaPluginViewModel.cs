@@ -18,8 +18,6 @@ public interface IMediaPluginViewModel
     
     AlbumListSortMode SortMode { get; set; }
     
-    ObservableCollection<AlbumViewModel> Albums { get; }
-    
     string? OperationInfo { get; }
 
     public ICommand ChangeSortModeCommand { get; }

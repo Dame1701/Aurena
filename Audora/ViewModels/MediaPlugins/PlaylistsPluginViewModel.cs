@@ -12,15 +12,12 @@ using Audora.Core.MessageBus;
 using Audora.Core.Services;
 using Audora.Views;
 using Avalonia.Controls;
-using DynamicData;
 using ReactiveUI;
 
 namespace Audora.ViewModels;
 
 public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
 {
-    private readonly string[] _articles = ["The ", "A ", "An "];
-
     private string _searchText = string.Empty;
     
     private readonly IMemoryMessageBus _messageBus;
@@ -33,8 +30,8 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     public MediaPlugin MediaPluginType => MediaPlugin.Playlist;
 
     public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;
-    
-    public ObservableCollection<AlbumViewModel> Albums { get; } = [];
+
+    public ObservableCollection<PlaylistViewModel> Playlists { get; } = [];
 
     public string SearchText
     {
@@ -55,6 +52,10 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
         _mediaLibrary = mediaLibrary;
 
         _messageBus = messageBus;
+        _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
+        _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
+        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
+        _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
         
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
 
@@ -64,7 +65,7 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
 
     public void PerformSearch(string query)
     {
-        Albums.Clear();
+        Playlists.Clear();
         _mediaLibrary.SearchAlbums(query);
     }
     
@@ -73,23 +74,28 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
         _mediaLibrary.GetAlbumsFromDb();
     }
 
-    private void PlaylistsAdded(AlbumsAddedEvent e)
+    private void PlaylistsAdded(PlaylistsAddedEvent e)
     {
        
     }
-    
-    private void PlaylistUpdated(AlbumUpdatedEvent e)
+
+    private void PlaylistAdded(PlaylistAddedEvent e)
     {
-        var existingAlbum = Albums.Single(x => x.Album.Id == e.Album.Id);
-        existingAlbum.Album = e.Album;
         
-        _messageBus.Publish(new MediaBrowserAlbumUpdatedEvent(e.Album));
     }
     
-    private void PlaylistRemoved(AlbumRemovedEvent e)
+    private void PlaylistUpdated(PlaylistUpdatedEvent e)
     {
-        var existingAlbum = Albums.Single(x => x.Album.Id == e.Id);
-        Albums.Remove(existingAlbum);
+        var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Playlist.Id);
+        existingPlaylist.Playlist = e.Playlist;
+        
+        //_messageBus.Publish(new MediaBrowserAlbumUpdatedEvent(e.Album));
+    }
+    
+    private void PlaylistRemoved(PlaylistRemovedEvent e)
+    {
+        var existingAlbum = Playlists.Single(x => x.Playlist.Id == e.Id);
+        Playlists.Remove(existingAlbum);
     }
     
     private void ApplySortMode(AlbumListSortMode sortMode)
@@ -118,36 +124,12 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     
     private void SortByAlbum()
     {
-        var sortedAlbums = Albums
-            .OrderBy(a =>
-            {
-                var name = a.Album.Name;
-                var article =
-                    _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
-                return article != null ? name[article.Length..] : name;
-            })
-            .ThenBy(a => a.Album.Year)
-            .ThenBy(a => a.Album.Disc)
-            .ToList();
-
-        UpdateAlbumList(sortedAlbums);
+        
     }
 
     private void SortByArtist()
     {
-        var sortedAlbums = Albums
-            .OrderBy(a =>
-            {
-                var name = a.Album.Artist;
-                var article =
-                    _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
-                return article != null ? name[article.Length..] : name;
-            })
-            .ThenBy(a => a.Album.Year)
-            .ThenBy(a => a.Album.Disc)
-            .ToList();
-
-        UpdateAlbumList(sortedAlbums);
+        
     }
 
     private void SortByDateAdded()
@@ -156,14 +138,11 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
 
     private void SortByYear()
     {
-        var sortedAlbums = Albums.OrderBy(a => a.Album.Year).ToList();
-        UpdateAlbumList(sortedAlbums);
+        
     }
 
     private void UpdateAlbumList(List<AlbumViewModel> albums)
     {
-        Albums.Clear();
-        Albums.AddRange(albums);
-        this.RaisePropertyChanged(nameof(Albums));
+        
     }
 }

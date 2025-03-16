@@ -7,7 +7,6 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Windows.Input;
-using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using DynamicData;
 using ReactiveUI;
@@ -18,12 +17,19 @@ public class PlaylistViewModel : ReactiveObject
 {
     private readonly SourceList<TrackViewModel> _tracks = new();
 
+    private Playlist _playlist;
     public Playlist Playlist
     {
-        get;
-        private set;
+        get => _playlist;
+        set
+        {
+            _playlist = value;
+            this.RaisePropertyChanged();
+        }
     }
-
+    
+    public ICommand PlaylistSelectedCommand { get; }
+    
     public ICommand DeleteTrackCommand { get; }
     
     public string Name => Playlist.Name;
@@ -35,6 +41,8 @@ public class PlaylistViewModel : ReactiveObject
         Playlist = playlist;
         
         DeleteTrackCommand = deleteTrackCommand;
+        
+        PlaylistSelectedCommand = ReactiveCommand.Create(PlaylistSelected);
         
         _tracks.AddRange(playlist.Tracks.Select(x => new TrackViewModel(x, DeleteTrackCommand)));
         
@@ -120,5 +128,9 @@ public class PlaylistViewModel : ReactiveObject
         _tracks.Clear();
         _tracks.AddRange(tracksList);
         Playlist.UpdateTracks(_tracks.Items.Select(x => x.Track));
+    }
+    
+    private void PlaylistSelected()
+    {
     }
 }
