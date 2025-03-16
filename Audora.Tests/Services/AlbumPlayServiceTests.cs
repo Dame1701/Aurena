@@ -1,17 +1,13 @@
-using Audora.Core.Events;
 using Audora.Core.MessageBus;
-using Audora.Core.Models;
 using Audora.Core.Services;
-using Audora.Core.TypedIds;
 using Audora.Services;
-using NSubstitute;
 
 namespace Audora.Tests.Services;
 
 public class AlbumPlayServiceTests
 {
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IMediaLibrary _mediaLibrary;
+    private readonly IAlbumMediaLibrary _albumMediaLibrary;
     private readonly AlbumPlayService _albumPlayService;
 
     /*

@@ -9,17 +9,22 @@
         <entry key="Audora/Views/AlbumTrackListSwitcher.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/AlbumView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MainWindow.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora/Views/MainWindowView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaBrowser.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaCollectionList.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaPanel.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaPanels.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaPlugin.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaPlugins.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora/Views/MediaPlugins/AlbumView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaPlugins/AlbumsPlugin.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaPlugins/AlbumsPluginView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora/Views/MediaPlugins/PlaylistView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaPlugins/PlaylistsPlugin.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora/Views/MediaPlugins/PlaylistsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaPlugins/PodcastsPlugin.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/PlayerTransport.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora/Views/PlayerTransportView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/Playlist.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/PlaylistAdmin.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/PlaylistEditor.axaml" value="Audora/Audora.csproj" />

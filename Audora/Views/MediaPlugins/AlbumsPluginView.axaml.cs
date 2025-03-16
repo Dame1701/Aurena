@@ -25,7 +25,7 @@ public partial class AlbumsPluginView : UserControl
             
             if (DataContext is AlbumsPluginViewModel vm)
             {
-                vm.GetItemsFromDb();
+                vm.GetAlbumsFromDb();
             }
         }
 

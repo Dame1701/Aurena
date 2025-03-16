@@ -24,12 +24,12 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 {
     private readonly TimeSpan _evictionPeriod = TimeSpan.FromMinutes(5);
     private readonly Dictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
-    private readonly IMediaLibrary _mediaLibrary;
+    private readonly IAlbumMediaLibrary _albumMediaLibrary;
     private readonly Subject<Unit> _evictionTrigger = new();
     
-    public AlbumArtworkCacheService(IMediaLibrary mediaLibrary)
+    public AlbumArtworkCacheService(IAlbumMediaLibrary albumMediaLibrary)
     {
-        _mediaLibrary = mediaLibrary;
+        _albumMediaLibrary = albumMediaLibrary;
         
        _evictionTrigger
             .Throttle(_evictionPeriod)
@@ -46,7 +46,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
             return albumArtworkImage.Image;
         }
 
-        var album = _mediaLibrary.GetAlbum(albumId);
+        var album = _albumMediaLibrary.GetAlbum(albumId);
         if (album is not null && File.Exists(album.ArtworkPath))
         {
             var bitmap = BitmapUtilities.CreateFromFile(album.ArtworkPath);

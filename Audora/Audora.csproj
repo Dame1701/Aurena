@@ -61,5 +61,33 @@
         <DependentUpon>MediaPlugins.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
+      <Compile Update="Views\MediaPlugins\PlaylistAdminView.axaml.cs">
+        <DependentUpon>PlaylistAdminView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Views\MediaPlugins\PlaylistTrackListView.axaml.cs">
+        <DependentUpon>PlaylistTrackListView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Views\MediaPlugins\PlaylistEditorView.axaml.cs">
+        <DependentUpon>PlaylistEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Views\MediaPlugins\AlbumView.axaml.cs">
+        <DependentUpon>AlbumView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Views\MediaPlugins\PlaylistView.axaml.cs">
+        <DependentUpon>PlaylistView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Views\MediaPlugins\TrackListView.axaml.cs">
+        <DependentUpon>TrackListView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Views\MediaPlugins\TrackView.axaml.cs">
+        <DependentUpon>TrackView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
     </ItemGroup>
 </Project>

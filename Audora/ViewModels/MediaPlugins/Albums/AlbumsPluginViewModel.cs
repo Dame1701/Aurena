@@ -25,7 +25,7 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     private readonly string[] _articles = ["The ", "A ", "An "];
     
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IMediaLibrary _mediaLibrary;
+    private readonly IAlbumMediaLibrary _albumMediaLibrary;
     private readonly IServiceProvider _serviceProvider;
 
     public string ViewName => "Albums";
@@ -63,11 +63,11 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
-        IMediaLibrary mediaLibrary,
+        IAlbumMediaLibrary albumMediaLibrary,
         IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
-        _mediaLibrary = mediaLibrary;
+        _albumMediaLibrary = albumMediaLibrary;
 
         _messageBus = messageBus;
         _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded);
@@ -91,15 +91,15 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
             .Subscribe(_ => ShowOperationInfoMessage = false);
     }
 
-    public void GetItemsFromDb()
+    public void GetAlbumsFromDb()
     {
-        _mediaLibrary.GetAlbumsFromDb();
+        _albumMediaLibrary.GetAlbumsFromDb();
     }
 
     public void PerformSearch(string query)
     {
         Albums.Clear();
-        _mediaLibrary.SearchAlbums(query);
+        _albumMediaLibrary.SearchAlbums(query);
     }
     
     private void AlbumsAdded(AlbumsAddedEvent e)
@@ -216,9 +216,9 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
 
     private void ScanForMedia()
     {
-        //_mediaLibrary.DirectoryPath = "/home/damien/Music";
-        _mediaLibrary.DirectoryPath = "/Users/damien/Music/Music/Media.localized/Music";
-        _mediaLibrary.Scan();
+        _albumMediaLibrary.DirectoryPath = "/home/damien/Music";
+        //_mediaLibrary.DirectoryPath = "/Users/damien/Music/Music/Media.localized/Music";
+        _albumMediaLibrary.Scan();
     }
 
     private void UpdateAlbumList(List<AlbumViewModel> albums)

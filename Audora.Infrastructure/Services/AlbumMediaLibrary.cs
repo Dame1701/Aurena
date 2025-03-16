@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Diagnostics;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -13,11 +14,10 @@ using Audora.Infrastructure.Extensions;
 
 namespace Audora.Infrastructure.Services;
 
-internal sealed class MediaLibrary : IMediaLibrary
+internal sealed class AlbumMediaLibrary : IAlbumMediaLibrary
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IAlbumRepository _albumRepository;
-    private readonly IPlaylistRepository _playlistRepository;
     private readonly IArtworkService _artworkService;
     private readonly ISearchService _searchService;
 
@@ -26,36 +26,28 @@ internal sealed class MediaLibrary : IMediaLibrary
 
     public List<Album> Albums { get; } = [];
 
-    public List<Playlist> Playlists { get; } = [];
-
     public string DirectoryPath { get; set; } = string.Empty;
 
     public ScannerState State { get; set; } = ScannerState.Idle;
 
     public List<string> Errors { get; } = [];
 
-    public MediaLibrary(IMemoryMessageBus messageBus,
+    public AlbumMediaLibrary(IMemoryMessageBus messageBus,
         IAlbumRepository albumRepository,
-        IPlaylistRepository playlistRepository,
         IArtworkService artworkService,
         ISearchService searchService)
     {
         _messageBus = messageBus;
         _albumRepository = albumRepository;
-        _playlistRepository = playlistRepository;
         _artworkService = artworkService;
         _searchService = searchService;
-
-        _messageBus.Subscribe<AddPlaylistEvent>(AddPlaylist);
-        _messageBus.Subscribe<UpdatePlaylistEvent>(UpdatePlaylist);
-        _messageBus.Subscribe<RemovePlaylistEvent>(RemovePlaylist);
-
+        
         _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum);
     }
 
-    public Album? GetAlbum(AlbumId albumId)
+    public Album? GetAlbum(AlbumId id)
     {
-        return Albums.SingleOrDefault(x => x.Id == albumId);
+        return Albums.SingleOrDefault(x => x.Id == id);
     }
 
     public void GetAlbumsFromDb()
@@ -67,25 +59,32 @@ internal sealed class MediaLibrary : IMediaLibrary
             var counter = 0;
             var retrievedBatch = new List<Album>();
 
-            await foreach (var album in _albumRepository.GetAllAlbumsAsyncEnumerable())
+            try
             {
-                if (counter > 0 && counter % BatchRetrieveCount == 0)
+                await foreach (var album in _albumRepository.GetAllAlbumsAsyncEnumerable())
+                {
+                    if (counter > 0 && counter % BatchRetrieveCount == 0)
+                    {
+                        AddAndPublishAlbums(retrievedBatch);
+                        _searchService.AddAlbumsToSearchIndex(retrievedBatch);
+
+                        counter = 0;
+                        retrievedBatch = [];
+                    }
+
+                    retrievedBatch.Add(album);
+                    counter++;
+                }
+
+                if (retrievedBatch.Count > 0)
                 {
                     AddAndPublishAlbums(retrievedBatch);
                     _searchService.AddAlbumsToSearchIndex(retrievedBatch);
-
-                    counter = 0;
-                    retrievedBatch = [];
                 }
-
-                retrievedBatch.Add(album);
-                counter++;
             }
-
-            if (retrievedBatch.Count > 0)
+            catch (Exception ex)
             {
-                AddAndPublishAlbums(retrievedBatch);
-                _searchService.AddAlbumsToSearchIndex(retrievedBatch);
+                Debug.WriteLine(ex);
             }
 
             State = ScannerState.Idle;
@@ -302,47 +301,6 @@ internal sealed class MediaLibrary : IMediaLibrary
             await ScanDirectory(album.DirectoryPath);
 
             _messageBus.Publish(new AlbumUpdatedEvent(albumToRescan));
-        });
-    }
-
-    private void AddPlaylist(AddPlaylistEvent e)
-    {
-        Task.Run(async () =>
-        {
-            await _playlistRepository.AddOrUpdateAsync(e.Playlist);
-            Playlists.Add(e.Playlist);
-
-            _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
-        });
-    }
-
-    private void UpdatePlaylist(UpdatePlaylistEvent e)
-    {
-        Task.Run(async () =>
-        {
-            var existingPlaylist = await _playlistRepository.GetPlaylistByIdAsync(e.Playlist.Id);
-            if (existingPlaylist is null)
-            {
-                await _playlistRepository.AddOrUpdateAsync(e.Playlist);
-                Playlists.Add(e.Playlist);
-
-                _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
-            }
-        });
-    }
-
-    private void RemovePlaylist(RemovePlaylistEvent e)
-    {
-        Task.Run(async () =>
-        {
-            var existingPlaylist = Playlists.SingleOrDefault(x => x.Id == e.Id);
-            if (existingPlaylist is not null)
-            {
-                await _playlistRepository.DeletePlaylistAsync(e.Id);
-                Playlists.Remove(existingPlaylist);
-                
-                _messageBus.Publish(new PlaylistRemovedEvent(e.Id));
-            }
         });
     }
 }

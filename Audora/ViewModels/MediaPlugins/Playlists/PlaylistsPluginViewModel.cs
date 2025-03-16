@@ -21,7 +21,7 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     private string _searchText = string.Empty;
     
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IMediaLibrary _mediaLibrary;
+    private readonly IPlaylistMediaLibrary _playlistMediaLibrary;
 
     public string ViewName => "Playlists";
     
@@ -47,9 +47,9 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     
     public PlaylistsPluginViewModel(
         IMemoryMessageBus messageBus,
-        IMediaLibrary mediaLibrary)
+        IPlaylistMediaLibrary playlistMediaLibrary)
     {
-        _mediaLibrary = mediaLibrary;
+        _playlistMediaLibrary = playlistMediaLibrary;
 
         _messageBus = messageBus;
         _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
@@ -65,13 +65,11 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
 
     public void PerformSearch(string query)
     {
-        Playlists.Clear();
-        _mediaLibrary.SearchAlbums(query);
     }
     
-    public void GetItemsFromDb()
+    public void GetPlaylistsFromDb()
     {
-        _mediaLibrary.GetAlbumsFromDb();
+        _playlistMediaLibrary.GetPlaylistsFromDb();
     }
 
     private void PlaylistsAdded(PlaylistsAddedEvent e)

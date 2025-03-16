@@ -7,7 +7,6 @@ using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
-using Audora.Core.Services;
 using Audora.Views;
 using Avalonia.Controls;
 using ReactiveUI;
@@ -20,7 +19,6 @@ public class PodcastsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     
     private readonly IMemoryMessageBus _messageBus;
     
-    private readonly IMediaLibrary _mediaLibrary;
 
     public string ViewName => "Podcasts";
     
@@ -45,11 +43,8 @@ public class PodcastsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     public ICommand ScanForMediaCommand { get; }
     
     public PodcastsPluginViewModel(
-        IMemoryMessageBus messageBus,
-        IMediaLibrary mediaLibrary)
+        IMemoryMessageBus messageBus)
     {
-        _mediaLibrary = mediaLibrary;
-
         _messageBus = messageBus;
         
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
@@ -60,12 +55,12 @@ public class PodcastsPluginViewModel : ReactiveObject, IMediaPluginViewModel
 
     public void PerformSearch(string query)
     {
-        _mediaLibrary.SearchAlbums(query);
+        
     }
     
-    public void GetItemsFromDb()
+    public void GetPodcastsFromDb()
     {
-        _mediaLibrary.GetAlbumsFromDb();
+        
     }
 
     private void PodcastsAdded(AlbumsAddedEvent e)

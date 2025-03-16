@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -38,7 +39,7 @@ public class PlaylistEditorViewModel : ReactiveObject
 
     public ICommand CopyPlaylistCommand { get; }
 
-    public ICommand DeletePlaylistCommand { get; }
+    public ICommand RemovePlaylistCommand { get; }
 
     private readonly ICommand _deleteTrackCommand;
     
@@ -51,23 +52,21 @@ public class PlaylistEditorViewModel : ReactiveObject
 
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
         CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
-        DeletePlaylistCommand = ReactiveCommand.Create(RemovePlaylist);
+        RemovePlaylistCommand = ReactiveCommand.Create(RemovePlaylist);
         
         _deleteTrackCommand = ReactiveCommand.Create<TrackViewModel>(DeleteTrack);
         
-        _messageBus.Subscribe<AlbumRemovedEvent>(PlaylistAlbumRemoved);
+        _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
+        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
+        _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
     }
     
     private void NewPlaylist()
     {
-        var playlistVm = CreatePlaylist();
-        
-        SelectedPlaylist = playlistVm;
-        this.RaisePropertyChanged(nameof(SelectedPlaylist));
-        
-        _messageBus.Publish(new AddPlaylistEvent(SelectedPlaylist.Playlist));
+        var playlist = new Playlist("New Playlist");
+        _messageBus.Publish(new AddPlaylistEvent(playlist));
     }
-
+    
     private void CopyPlaylist()
     {
         if (SelectedPlaylist == null)
@@ -75,39 +74,62 @@ public class PlaylistEditorViewModel : ReactiveObject
             return;
         }
 
-        var playlist = _serializer.Clone(SelectedPlaylist.Playlist);
-        playlist.Name = $"{SelectedPlaylist.Name} (copy)";
+        var copiedPlaylist = _serializer.Clone(SelectedPlaylist.Playlist);
+        copiedPlaylist.Name = $"{SelectedPlaylist.Name} (copy)";
         
-        var playlistVm = new PlaylistViewModel(_deleteTrackCommand, playlist);
+        _messageBus.Publish(new AddPlaylistEvent(copiedPlaylist));
+    }
+    
+    private void PlaylistAdded(PlaylistAddedEvent e)
+    {
+        var playlistVm = new PlaylistViewModel(_deleteTrackCommand, e.Playlist);
         Playlists.Add(playlistVm);
         
         SelectedPlaylist = playlistVm;
         this.RaisePropertyChanged(nameof(SelectedPlaylist));
-        
-        _messageBus.Publish(new AddPlaylistEvent(SelectedPlaylist.Playlist));
     }
 
+    private void PlaylistUpdated(PlaylistUpdatedEvent e)
+    {
+        var updatedPlaylist = Playlists.FirstOrDefault(x => x.Playlist.Id == e.Playlist.Id);
+        if (updatedPlaylist is not null)
+        {
+            updatedPlaylist.Playlist = e.Playlist;
+            
+        }
+    }
+    
     private void RemovePlaylist()
     {
         if (SelectedPlaylist is null)
         {
-            throw new Exception("[BUG] SelectedPlaylist is null");
+            return;
         }
         
         // TODO are you sure dialog
-        //_messageBus.Publish(new PlaylistAlbumRemovedEvent(SelectedPlaylist.Playlist.PlaylistAlbumId));
+        _messageBus.Publish(new RemovePlaylistEvent(SelectedPlaylist.Playlist.Id));
+    }
+
+    private void PlaylistRemoved(PlaylistRemovedEvent e)
+    {
+        var removedPlaylist = Playlists.SingleOrDefault(p => p.Playlist.Id == e.Id);
+        if (removedPlaylist is not null)
+        {
+            Playlists.Remove(removedPlaylist);
+        }
     }
     
     public void AddTrack(Track track, TrackViewModel? targetTrackVm = null)
     {
+        Playlist playlist;
+        
         bool newPlaylistCreated = false;
         
         if (SelectedPlaylist is null)
         {
             if (Playlists.Count == 0)
             {
-                var playlistVm = CreatePlaylist();
-                SelectedPlaylist = playlistVm;
+                playlist = new Playlist("New Playlist");
                 newPlaylistCreated = true;
             }
             else
@@ -115,16 +137,20 @@ public class PlaylistEditorViewModel : ReactiveObject
                 return;
             }
         }
+        else
+        {
+            playlist = SelectedPlaylist.Playlist;
+        }
         
-        SelectedPlaylist.AddTrack(track, targetTrackVm);
+        playlist.Tracks.Add(track);
 
         if (newPlaylistCreated)
         {
-            _messageBus.Publish(new AddPlaylistEvent(SelectedPlaylist.Playlist));
+            _messageBus.Publish(new AddPlaylistEvent(playlist));
         }
         else
         {
-            _messageBus.Publish(new UpdatePlaylistEvent(SelectedPlaylist.Playlist));
+            _messageBus.Publish(new UpdatePlaylistEvent(playlist));
         }
     }
 
@@ -150,19 +176,5 @@ public class PlaylistEditorViewModel : ReactiveObject
         SelectedPlaylist.ReorderTrack(track, targetTrack);
         
         _messageBus.Publish(new PlaylistAddedEvent(SelectedPlaylist.Playlist));
-    }
-    
-    private void PlaylistAlbumRemoved(AlbumRemovedEvent e)
-    {
-        //var playListToRemove = Playlists.Single(x => x.Playlist.PlaylistAlbumId == e.AlbumId);
-        //Playlists.Remove(playListToRemove);
-    }
-
-    private PlaylistViewModel CreatePlaylist()
-    {
-        var playlistVm = new PlaylistViewModel(_deleteTrackCommand, new Playlist("New Playlist"));
-        Playlists.Add(playlistVm);
-
-        return playlistVm;
     }
 }

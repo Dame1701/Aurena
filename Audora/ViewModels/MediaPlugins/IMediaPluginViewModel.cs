@@ -23,8 +23,6 @@ public interface IMediaPluginViewModel
     public ICommand ChangeSortModeCommand { get; }
 
     public ICommand ScanForMediaCommand { get; }
-
-    public void GetItemsFromDb();
     
     public void PerformSearch(string query);
 }

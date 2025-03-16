@@ -37,7 +37,6 @@ internal class AlbumRepository : IAlbumRepository
 
             foreach (var track in album.Tracks)
             {
-
                 var existingTrack = existingAlbum.Tracks.First(t => t.Id == track.Id);
                 _context.Entry(existingTrack).CurrentValues.SetValues(track);
             }
