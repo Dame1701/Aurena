@@ -153,7 +153,7 @@ public class PlaylistEditorViewModel : ReactiveObject
             playlist = SelectedPlaylist.Playlist;
         }
         
-        playlist.Tracks.Add(track);
+        playlist.PlaylistTracks.Add(new PlaylistTrack(track));
 
         if (newPlaylistCreated)
         {

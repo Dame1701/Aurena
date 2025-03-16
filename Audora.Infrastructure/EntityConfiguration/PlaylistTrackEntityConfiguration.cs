@@ -14,5 +14,10 @@ internal class PlaylistTrackEntityConfiguration : IEntityTypeConfiguration<Playl
     {
         builder.HasKey(a => a.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
+
+        builder
+            .HasOne(pt => pt.Track)
+            .WithMany()
+            .IsRequired();
     }
 }

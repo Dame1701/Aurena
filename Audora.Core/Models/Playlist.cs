@@ -26,16 +26,18 @@ public sealed class Playlist : ITrackCollection
     public PlaylistId Id { get; init; }
     
     public string Name { get; set; }
-    
-    public string Artist { get; set; }
-    
-    public List<Track> Tracks { get; init; } = [];
 
-    public string? ArtworkPath { get; set; }
-    
-    public void UpdateTracks(IEnumerable<Track> tracks)
+    public string Artist { get; set; } = string.Empty;
+
+    public List<Track> Tracks
     {
-        Tracks.Clear();
-        Tracks.AddRange(tracks);
+        get
+        {
+            return PlaylistTracks.Select(x => x.Track).ToList();
+        }
     }
+    
+    public List<PlaylistTrack> PlaylistTracks { get; init; } = [];
+    
+    public string? ArtworkPath { get; set; }
 }

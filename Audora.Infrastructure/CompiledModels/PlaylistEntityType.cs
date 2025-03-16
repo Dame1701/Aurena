@@ -21,7 +21,7 @@ namespace Audora.Infrastructure.CompiledModels
                 "Audora.Core.Models.Playlist",
                 typeof(Playlist),
                 baseEntityType,
-                propertyCount: 2,
+                propertyCount: 4,
                 navigationCount: 1,
                 keyCount: 1);
 
@@ -33,6 +33,19 @@ namespace Audora.Infrastructure.CompiledModels
                 afterSaveBehavior: PropertySaveBehavior.Throw,
                 valueConverter: new PlaylistIdValueConverter());
             id.SetSentinelFromProviderValue(new Guid("00000000-0000-0000-0000-000000000000"));
+
+            var artist = runtimeEntityType.AddProperty(
+                "Artist",
+                typeof(string),
+                propertyInfo: typeof(Playlist).GetProperty("Artist", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Playlist).GetField("<Artist>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+            var artworkPath = runtimeEntityType.AddProperty(
+                "ArtworkPath",
+                typeof(string),
+                propertyInfo: typeof(Playlist).GetProperty("ArtworkPath", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Playlist).GetField("<ArtworkPath>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
 
             var name = runtimeEntityType.AddProperty(
                 "Name",

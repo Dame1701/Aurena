@@ -23,19 +23,19 @@ internal class PlaylistRepository : IPlaylistRepository
     
     public async Task AddOrUpdateAsync(Playlist playlist)
     {
-        var existingAPlaylist = await _dbSet
-            .Include(a => a.Tracks)
+        var existingPlaylist = await _dbSet
+            .Include(a => a.PlaylistTracks)
             .FirstOrDefaultAsync(a => a.Id == playlist.Id);
 
-        if (existingAPlaylist == null)
+        if (existingPlaylist == null)
         {
-            foreach (var track in playlist.Tracks.ToList())
+            foreach (var playlistTrack in playlist.PlaylistTracks.ToList())
             {
-                var existingTrack = await _context.Set<Track>().FindAsync(track.Id);
+                var existingTrack = await _context.Set<PlaylistTrack>().FindAsync(playlistTrack.Id);
                 if (existingTrack != null)
                 {
-                    playlist.Tracks.Remove(track);
-                    playlist.Tracks.Add(existingTrack);
+                    playlist.PlaylistTracks.Remove(playlistTrack);
+                    playlist.PlaylistTracks.Add(existingTrack);
                 }
             }
 
@@ -43,23 +43,23 @@ internal class PlaylistRepository : IPlaylistRepository
         }
         else
         {
-            _context.Entry(existingAPlaylist).CurrentValues.SetValues(playlist);
+            _context.Entry(existingPlaylist).CurrentValues.SetValues(playlist);
 
-            var existingTrackIds = existingAPlaylist.Tracks.Select(t => t.Id).ToHashSet();
+            var existingTrackIds = existingPlaylist.PlaylistTracks.Select(t => t.Id).ToHashSet();
 
-            foreach (var track in playlist.Tracks)
+            foreach (var playlistTrack in playlist.PlaylistTracks)
             {
-                if (existingTrackIds.Contains(track.Id))
+                if (existingTrackIds.Contains(playlistTrack.Id))
                 {
-                    var existingTrack = existingAPlaylist.Tracks.First(t => t.Id == track.Id);
-                    _context.Entry(existingTrack).CurrentValues.SetValues(track);
+                    var existingTrack = existingPlaylist.PlaylistTracks.First(t => t.Id == playlistTrack.Id);
+                    _context.Entry(existingTrack).CurrentValues.SetValues(playlistTrack);
                 }
                 else
                 {
-                    var dbTrack = await _context.Set<Track>().FindAsync(track.Id);
+                    var dbTrack = await _context.Set<PlaylistTrack>().FindAsync(playlistTrack.Id);
                     if (dbTrack != null)
                     {
-                        existingAPlaylist.Tracks.Add(dbTrack);
+                        existingPlaylist.PlaylistTracks.Add(dbTrack);
                     }
                 }
             }
@@ -81,8 +81,8 @@ internal class PlaylistRepository : IPlaylistRepository
     public async IAsyncEnumerable<Playlist> GetAllPlaylistsAsyncEnumerable()
     {
         await foreach (var entity in _dbSet
-                           .Include(a => a.Tracks)
-                           .OrderBy(e => e.Name)
+                           .Include(x => x.PlaylistTracks)
+                           .OrderBy(x => x.Name)
                            .AsAsyncEnumerable())
         {
             yield return entity;

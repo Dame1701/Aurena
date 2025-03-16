@@ -23,9 +23,9 @@ namespace Audora.Infrastructure.CompiledModels
                 "Audora.Core.Models.Track",
                 typeof(Track),
                 baseEntityType,
-                propertyCount: 7,
-                foreignKeyCount: 2,
-                unnamedIndexCount: 2,
+                propertyCount: 6,
+                foreignKeyCount: 1,
+                unnamedIndexCount: 1,
                 keyCount: 1);
 
             var id = runtimeEntityType.AddProperty(
@@ -69,21 +69,12 @@ namespace Audora.Infrastructure.CompiledModels
                 propertyInfo: typeof(Track).GetProperty("Name", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(Track).GetField("<Name>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
-            var playlistId = runtimeEntityType.AddProperty(
-                "PlaylistId",
-                typeof(PlaylistId?),
-                nullable: true,
-                valueConverter: new PlaylistIdValueConverter());
-
             var key = runtimeEntityType.AddKey(
                 new[] { id });
             runtimeEntityType.SetPrimaryKey(key);
 
             var index0 = runtimeEntityType.AddIndex(
                 new[] { albumId });
-
-            var index1 = runtimeEntityType.AddIndex(
-                new[] { playlistId });
 
             return runtimeEntityType;
         }
@@ -102,22 +93,6 @@ namespace Audora.Infrastructure.CompiledModels
                 typeof(List<Track>),
                 propertyInfo: typeof(Album).GetProperty("Tracks", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(Album).GetField("<Tracks>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
-
-            return runtimeForeignKey;
-        }
-
-        public static RuntimeForeignKey CreateForeignKey2(RuntimeEntityType declaringEntityType, RuntimeEntityType principalEntityType)
-        {
-            var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("PlaylistId") },
-                principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-                principalEntityType);
-
-            var tracks = principalEntityType.AddNavigation("Tracks",
-                runtimeForeignKey,
-                onDependent: false,
-                typeof(List<Track>),
-                propertyInfo: typeof(Playlist).GetProperty("Tracks", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                fieldInfo: typeof(Playlist).GetField("<Tracks>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
             return runtimeForeignKey;
         }

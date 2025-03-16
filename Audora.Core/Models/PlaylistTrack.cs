@@ -22,14 +22,6 @@ public sealed class PlaylistTrack
     }
     
     public PlaylistTrackId Id { get; init; }
-
-    public string Name => Track.Name;
     
-    public Track Track { get; }
-    
-    public int Index { get; set; }
-
-    public TimeSpan Duration => Track.Duration;
-    
-    public string FilePath => Track.FilePath;
+    public Track Track { get; init; }
 }
