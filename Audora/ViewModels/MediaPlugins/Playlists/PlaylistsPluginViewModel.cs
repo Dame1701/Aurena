@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
@@ -12,6 +11,9 @@ using Audora.Core.MessageBus;
 using Audora.Core.Services;
 using Audora.Views;
 using Avalonia.Controls;
+using Avalonia.Threading;
+using DynamicData;
+using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
 
 namespace Audora.ViewModels;
@@ -22,7 +24,8 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     
     private readonly IMemoryMessageBus _messageBus;
     private readonly IPlaylistMediaLibrary _playlistMediaLibrary;
-
+    private readonly IServiceProvider _serviceProvider;
+    
     public string ViewName => "Playlists";
     
     public UserControl View { get; }
@@ -40,15 +43,16 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     }
 
     public string? OperationInfo { get; private set; }
-
     public ICommand ChangeSortModeCommand { get; }
-
     public ICommand ScanForMediaCommand { get; }
-    
+
     public PlaylistsPluginViewModel(
         IMemoryMessageBus messageBus,
-        IPlaylistMediaLibrary playlistMediaLibrary)
+        IPlaylistMediaLibrary playlistMediaLibrary,
+        IServiceProvider serviceProvider)
     {
+        _serviceProvider = serviceProvider;
+        
         _playlistMediaLibrary = playlistMediaLibrary;
 
         _messageBus = messageBus;
@@ -57,8 +61,11 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
         _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
         
+        
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
 
+        ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
+        
         View = new PlaylistsPluginView();
         View.DataContext = this;
     }
@@ -71,10 +78,18 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     {
         _playlistMediaLibrary.GetPlaylistsFromDb();
     }
-
+    
     private void PlaylistsAdded(PlaylistsAddedEvent e)
     {
-       
+        Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            Playlists.AddRange(e.Playlists.Select(a =>
+            {
+                var viewModel = _serviceProvider.GetRequiredService<PlaylistViewModel>();
+                viewModel.Playlist = a;
+                return viewModel;
+            }));
+        });
     }
 
     private void PlaylistAdded(PlaylistAddedEvent e)
@@ -86,8 +101,6 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     {
         var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Playlist.Id);
         existingPlaylist.Playlist = e.Playlist;
-        
-        //_messageBus.Publish(new MediaBrowserAlbumUpdatedEvent(e.Album));
     }
     
     private void PlaylistRemoved(PlaylistRemovedEvent e)
@@ -95,51 +108,13 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
         var existingAlbum = Playlists.Single(x => x.Playlist.Id == e.Id);
         Playlists.Remove(existingAlbum);
     }
-    
+
     private void ApplySortMode(AlbumListSortMode sortMode)
     {
-        switch (sortMode)
-        {
-            case AlbumListSortMode.Album:
-                SortByAlbum();
-                break;
-            case AlbumListSortMode.Artist:
-                SortByArtist();
-                break;
-            case AlbumListSortMode.Year:
-                SortByYear();
-                break;
-            case AlbumListSortMode.DateAdded:
-                SortByDateAdded();
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(sortMode), sortMode, null);
-        }
-        
-        SortMode = sortMode;
-        this.RaisePropertyChanged(nameof(SortMode));
-    }
-    
-    private void SortByAlbum()
-    {
         
     }
 
-    private void SortByArtist()
-    {
-        
-    }
-
-    private void SortByDateAdded()
-    {
-    }
-
-    private void SortByYear()
-    {
-        
-    }
-
-    private void UpdateAlbumList(List<AlbumViewModel> albums)
+    private void ScanForMedia()
     {
         
     }

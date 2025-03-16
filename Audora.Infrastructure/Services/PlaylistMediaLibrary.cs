@@ -47,7 +47,7 @@ internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
 
             try
             {
-                await foreach (var album in _playlistRepository.GetAllPlaylistsAsyncEnumerable())
+                await foreach (var playlist in _playlistRepository.GetAllPlaylistsAsyncEnumerable())
                 {
                     if (counter > 0 && counter % BatchRetrieveCount == 0)
                     {
@@ -57,7 +57,7 @@ internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
                         retrievedBatch = [];
                     }
 
-                    retrievedBatch.Add(album);
+                    retrievedBatch.Add(playlist);
                     counter++;
                 }
 
@@ -116,7 +116,7 @@ internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
     
     private void AddAndPublishPlaylists(params List<Playlist> playlists)
     {
-        foreach (var playlist in Playlists)
+        foreach (var playlist in Playlists.ToList())
         {
             if (!Playlists.Contains(playlist))
             {

@@ -280,7 +280,7 @@ internal sealed class AlbumMediaLibrary : IAlbumMediaLibrary
 
     private void AddAndPublishAlbums(params List<Album> albums)
     {
-        foreach (var album in albums)
+        foreach (var album in albums.ToList())
         {
             if (!Albums.Contains(album))
             {

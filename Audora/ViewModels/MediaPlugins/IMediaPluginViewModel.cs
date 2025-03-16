@@ -16,8 +16,7 @@ public interface IMediaPluginViewModel
     
     MediaPlugin MediaPluginType { get; }
     
-    AlbumListSortMode SortMode { get; set; }
-    
+   
     string? OperationInfo { get; }
 
     public ICommand ChangeSortModeCommand { get; }
