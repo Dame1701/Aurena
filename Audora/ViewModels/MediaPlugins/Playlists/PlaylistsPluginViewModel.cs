@@ -7,6 +7,7 @@ using System.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Audora.Core.Models;
 using Audora.Core.Services;
 using Audora.Views;
 using Avalonia.Controls;
@@ -86,13 +87,13 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
 
     private void PlaylistAdded(PlaylistAddedEvent e)
     {
-        
+        Playlists.Add(new PlaylistViewModel(_messageBus, null, e.Playlist));
     }
     
     private void PlaylistUpdated(PlaylistUpdatedEvent e)
     {
-        var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Playlist.Id);
-        existingPlaylist.Playlist = e.Playlist;
+        //var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Playlist.Id);
+        //existingPlaylist.Playlist = e.Playlist;
     }
     
     private void PlaylistRemoved(PlaylistRemovedEvent e)

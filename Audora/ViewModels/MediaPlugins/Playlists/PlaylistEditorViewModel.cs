@@ -84,7 +84,7 @@ public class PlaylistEditorViewModel : ReactiveObject
     
     private void PlaylistsAdded(PlaylistsAddedEvent e)
     {
-        Playlists.AddRange(e.Playlists.Select(x => new PlaylistViewModel(_messageBus, null, x)));
+        Playlists.AddRange(e.Playlists.Select(x => new PlaylistViewModel(_messageBus, _deleteTrackCommand, x)));
     }
     
     private void PlaylistAdded(PlaylistAddedEvent e)
@@ -110,6 +110,15 @@ public class PlaylistEditorViewModel : ReactiveObject
         }
     }
     
+    private void PlaylistRemoved(PlaylistRemovedEvent e)
+    {
+        var removedPlaylist = Playlists.SingleOrDefault(p => p.Playlist.Id == e.Id);
+        if (removedPlaylist is not null)
+        {
+            Playlists.Remove(removedPlaylist);
+        }
+    }
+    
     private void RemovePlaylist()
     {
         if (SelectedPlaylist is null)
@@ -119,15 +128,6 @@ public class PlaylistEditorViewModel : ReactiveObject
         
         // TODO are you sure dialog
         _messageBus.Publish(new RemovePlaylistEvent(SelectedPlaylist.Playlist.Id));
-    }
-
-    private void PlaylistRemoved(PlaylistRemovedEvent e)
-    {
-        var removedPlaylist = Playlists.SingleOrDefault(p => p.Playlist.Id == e.Id);
-        if (removedPlaylist is not null)
-        {
-            Playlists.Remove(removedPlaylist);
-        }
     }
     
     public void AddTrack(Track track, TrackViewModel? targetTrackVm = null)
@@ -173,7 +173,7 @@ public class PlaylistEditorViewModel : ReactiveObject
         
         SelectedPlaylist.DeleteTrack(track);
         
-        _messageBus.Publish(new PlaylistAddedEvent(SelectedPlaylist.Playlist));
+        _messageBus.Publish(new PlaylistUpdatedEvent(SelectedPlaylist.Playlist));
     }
     
     public void ReorderTrack(TrackViewModel track, TrackViewModel? targetTrack = null)
@@ -185,6 +185,6 @@ public class PlaylistEditorViewModel : ReactiveObject
         
         SelectedPlaylist.ReorderTrack(track, targetTrack);
         
-        _messageBus.Publish(new PlaylistAddedEvent(SelectedPlaylist.Playlist));
+        _messageBus.Publish(new PlaylistUpdatedEvent(SelectedPlaylist.Playlist));
     }
 }
