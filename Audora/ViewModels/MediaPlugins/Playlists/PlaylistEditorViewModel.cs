@@ -133,8 +133,7 @@ public class PlaylistEditorViewModel : ReactiveObject
     public void AddTrack(Track track, TrackViewModel? targetTrackVm = null)
     {
         Playlist playlist;
-        
-        bool newPlaylistCreated = false;
+        var newPlaylistCreated = false;
         
         if (SelectedPlaylist is null)
         {

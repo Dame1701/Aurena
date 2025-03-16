@@ -31,18 +31,6 @@
             </ItemsRepeater>
         </ScrollViewer>
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
-            <StackPanel Grid.Column="0" HorizontalAlignment="Left" Orientation="Horizontal">
-                <Button Background="Transparent"
-                        Width="35"
-                        Height="35"
-                        Foreground="#666666"
-                        HorizontalAlignment="Left"
-                        Margin="0,0,2,0"
-                        Command="{Binding ScanForMediaCommand}">
-                    <mi:MaterialIcon Width="25" Height="25" Kind="DatabaseSearch" />
-                </Button>
-                <TextBlock VerticalAlignment="Center" Text="{Binding OperationInfo}" />
-            </StackPanel>
             <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal">
                 <c:ToggleRadioButton Background="Transparent"
                                      Width="35"

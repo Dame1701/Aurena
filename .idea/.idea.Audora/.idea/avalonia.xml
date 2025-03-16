@@ -21,10 +21,12 @@
         <entry key="Audora/Views/MediaPlugins/AlbumsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaPlugins/PlaylistAdminView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaPlugins/PlaylistEditorView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora/Views/MediaPlugins/PlaylistTrackListView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaPlugins/PlaylistView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaPlugins/PlaylistsPlugin.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaPlugins/PlaylistsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaPlugins/PodcastsPlugin.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora/Views/MediaPlugins/PodcastsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/MediaPlugins/TrackListView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/PlayerTransport.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/PlayerTransportView.axaml" value="Audora/Audora.csproj" />
