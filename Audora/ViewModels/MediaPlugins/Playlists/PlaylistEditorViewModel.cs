@@ -23,16 +23,13 @@ public class PlaylistEditorViewModel : ReactiveObject
     private PlaylistViewModel? _selectedPlaylist;
     
     public ObservableCollection<PlaylistViewModel> Playlists { get; } = [];
-
-    public ReadOnlyObservableCollection<TrackViewModel>? PlaylistTracks => SelectedPlaylist?.Tracks;
-
+    
     public PlaylistViewModel? SelectedPlaylist
     {
         get => _selectedPlaylist;
         set
         {
             _selectedPlaylist = value;
-            this.RaisePropertyChanged(nameof(PlaylistTracks));
         }
     }
 
@@ -106,7 +103,9 @@ public class PlaylistEditorViewModel : ReactiveObject
 
         if (SelectedPlaylist?.Playlist.Id == playlistToUpdate?.Playlist.Id)
         {
-            this.RaisePropertyChanged(nameof(SelectedPlaylist));
+            SelectedPlaylist?.Playlist.UpdateTracks(e.Playlist.Tracks);
+            //this.RaisePropertyChanged(nameof(SelectedPlaylist));
+            //this.RaisePropertyChanged(nameof(SelectedPlaylistTracks));
         }
     }
     

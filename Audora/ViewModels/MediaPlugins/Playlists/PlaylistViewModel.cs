@@ -2,10 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -18,8 +16,6 @@ namespace Audora.ViewModels;
 public class PlaylistViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
-    
-    private readonly SourceList<TrackViewModel> _tracks = new();
 
     private Playlist _playlist;
     public Playlist Playlist
@@ -38,7 +34,7 @@ public class PlaylistViewModel : ReactiveObject
     
     public string Name => Playlist.Name;
 
-    public ReadOnlyObservableCollection<TrackViewModel> Tracks { get; private set; }
+    public ObservableCollection<TrackViewModel> Tracks { get; } = [];
 
     public PlaylistViewModel(IMemoryMessageBus messageBus, ICommand? deleteTrackCommand, Playlist playlist)
     {
@@ -49,39 +45,11 @@ public class PlaylistViewModel : ReactiveObject
         DeleteTrackCommand = deleteTrackCommand;
         
         PlaylistSelectedCommand = ReactiveCommand.Create(PlaylistSelected);
-        
-        _tracks.AddRange(playlist.Tracks.Select(x => new TrackViewModel(x, DeleteTrackCommand)));
-        
-        var tracksObservable = _tracks.Connect()
-            .ObserveOn(RxApp.MainThreadScheduler);
-        
-        tracksObservable
-            .Bind(out var tracks)
-            .Subscribe(changeSet =>
-            {
-                foreach (var change in changeSet)
-                {
-                    switch (change.Reason)
-                    {
-                        case ListChangeReason.Add:
-                        {
-                            Playlist.Tracks.Add(change.Item.Current.Track);
-                            break;
-                        }
-                        case ListChangeReason.Remove:
-                        {
-                            var removedTrack = Playlist.Tracks.FirstOrDefault(t => t.Id == change.Item.Current.Track.Id);
-                            if (removedTrack != null)
-                            {
-                                Playlist.Tracks.Remove(removedTrack);
-                            }
-                            break;
-                        }
-                    }
-                }
-            });
 
-        Tracks = tracks;
+        foreach (var track in Playlist.Tracks)
+        {
+            Tracks.Add(new TrackViewModel(track, deleteTrackCommand));
+        }
     }
     
     public void AddTrack(Track track, TrackViewModel? targetTrackVm = null)
@@ -93,23 +61,24 @@ public class PlaylistViewModel : ReactiveObject
             var targetIndex = Tracks.IndexOf(targetTrackVm);
             if (targetIndex >= 0)
             {
-                _tracks.Insert(targetIndex, trackVm); 
+                Tracks.Insert(targetIndex, trackVm); 
             }
         }
         else
         {
-            _tracks.Add(trackVm);
+            Tracks.Add(trackVm);
         }
+      
     }
 
     public void DeleteTrack(TrackViewModel track)
     {
-        _tracks.Remove(track);
+       Tracks.Remove(track);
     }
     
     public void ReorderTrack(TrackViewModel trackVm, TrackViewModel? targetTrackVm = null)
     {
-        var tracksList = _tracks.Items.ToList();
+        var tracksList = Tracks.ToList();
 
         if (targetTrackVm is not null)
         {
@@ -131,9 +100,9 @@ public class PlaylistViewModel : ReactiveObject
             tracksList.Insert(tracksList.Count, trackVm);
         }
         
-        _tracks.Clear();
-        _tracks.AddRange(tracksList);
-        Playlist.UpdateTracks(_tracks.Items.Select(x => x.Track));
+        Tracks.Clear();
+        Tracks.AddRange(tracksList);
+        Playlist.UpdateTracks(Tracks.Select(x => x.Track));
     }
     
     private void PlaylistSelected()
