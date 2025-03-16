@@ -9,8 +9,6 @@ namespace Audora.Core.Services;
 
 public interface IAlbumMediaLibrary
 {
-    List<Album> Albums { get; }
-    
     string DirectoryPath { get; set; }
 
     Album? GetAlbum(AlbumId id);

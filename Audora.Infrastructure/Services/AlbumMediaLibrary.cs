@@ -24,7 +24,7 @@ internal sealed class AlbumMediaLibrary : IAlbumMediaLibrary
     private const int BatchRetrieveCount = 10;
     private bool _stopRequested;
 
-    public List<Album> Albums { get; } = [];
+    private Dictionary<AlbumId, Album> Albums { get; } = [];
 
     public string DirectoryPath { get; set; } = string.Empty;
 
@@ -45,9 +45,9 @@ internal sealed class AlbumMediaLibrary : IAlbumMediaLibrary
         _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum);
     }
 
-    public Album? GetAlbum(AlbumId id)
+    public Album GetAlbum(AlbumId id)
     {
-        return Albums.SingleOrDefault(x => x.Id == id);
+        return Albums[id];
     }
 
     public void GetAlbumsFromDb()
@@ -100,15 +100,24 @@ internal sealed class AlbumMediaLibrary : IAlbumMediaLibrary
 
         if (string.IsNullOrEmpty(searchTerms))
         {
-            _messageBus.Publish(new AlbumsAddedEvent(Albums));
+            _messageBus.Publish(new AlbumsAddedEvent(Albums.Values.ToList()));
             return;
         }
 
         var albumIds = _searchService.SearchAlbums(searchTerms);
         if (albumIds.Count > 0)
         {
-            _messageBus.Publish(new AlbumsAddedEvent(
-                Albums.Where(a => albumIds.Contains(a.Id)).ToList()));
+            var albums = new List<Album>();
+            
+            foreach (var albumId in albumIds)
+            {
+                if (Albums.TryGetValue(albumId, out var value))
+                {
+                    albums.Add(value);
+                }
+            }
+            
+            _messageBus.Publish(new AlbumsAddedEvent(albums));
         }
     }
 
@@ -280,12 +289,9 @@ internal sealed class AlbumMediaLibrary : IAlbumMediaLibrary
 
     private void AddAndPublishAlbums(params List<Album> albums)
     {
-        foreach (var album in albums.ToList())
+        foreach (var album in albums)
         {
-            if (!Albums.Contains(album))
-            {
-                Albums.Add(album);
-            }
+            Albums.TryAdd(album.Id, album);
         }
 
         _messageBus.Publish(new AlbumsAddedEvent(albums));
@@ -293,13 +299,10 @@ internal sealed class AlbumMediaLibrary : IAlbumMediaLibrary
 
     private void RescanAlbum(RescanAlbumRequestEvent e)
     {
-        var albumToRescan = Albums.Single(a => a.Id == e.Id);
-
+        var albumToRescan = Albums[e.Id];
         Task.Run(async () =>
         {
-            var album = Albums.Single(a => a.Id == e.Id);
-            await ScanDirectory(album.DirectoryPath);
-
+            await ScanDirectory(albumToRescan.DirectoryPath);
             _messageBus.Publish(new AlbumUpdatedEvent(albumToRescan));
         });
     }

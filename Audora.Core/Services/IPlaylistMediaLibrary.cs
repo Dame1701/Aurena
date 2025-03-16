@@ -9,8 +9,6 @@ namespace Audora.Core.Services;
 
 public interface IPlaylistMediaLibrary
 {
-    List<Playlist> Playlists { get; }
-
     Playlist? GetPlaylist(PlaylistId id);
     
     void GetPlaylistsFromDb();

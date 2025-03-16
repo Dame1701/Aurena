@@ -98,11 +98,15 @@ public class PlaylistEditorViewModel : ReactiveObject
 
     private void PlaylistUpdated(PlaylistUpdatedEvent e)
     {
-        var updatedPlaylist = Playlists.FirstOrDefault(x => x.Playlist.Id == e.Playlist.Id);
-        if (updatedPlaylist is not null)
+        var playlistToUpdate = Playlists.FirstOrDefault(x => x.Playlist.Id == e.Playlist.Id);
+        if (playlistToUpdate is not null)
         {
-            updatedPlaylist.Playlist = e.Playlist;
-            
+            playlistToUpdate.Playlist = e.Playlist;
+        }
+
+        if (SelectedPlaylist?.Playlist.Id == playlistToUpdate?.Playlist.Id)
+        {
+            this.RaisePropertyChanged(nameof(SelectedPlaylist));
         }
     }
     

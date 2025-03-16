@@ -18,12 +18,11 @@ internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
     private readonly IPlaylistRepository _playlistRepository;
 
     private const int BatchRetrieveCount = 10;
-    
-    public List<Playlist> Playlists { get; } = [];
+
+    private Dictionary<PlaylistId, Playlist> Playlists { get; } = [];
 
     public PlaylistMediaLibrary(IMemoryMessageBus messageBus,
-        IPlaylistRepository playlistRepository,
-        ISearchService searchService)
+        IPlaylistRepository playlistRepository)
     {
         _messageBus = messageBus;
         _playlistRepository = playlistRepository;
@@ -33,9 +32,9 @@ internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
         _messageBus.Subscribe<RemovePlaylistEvent>(RemovePlaylist);
     }
 
-    public Playlist? GetPlaylist(PlaylistId id)
+    public Playlist GetPlaylist(PlaylistId id)
     {
-        return Playlists.SingleOrDefault(x => x.Id == id);
+        return Playlists[id];
     }
 
     public void GetPlaylistsFromDb()
@@ -52,7 +51,7 @@ internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
                     if (counter > 0 && counter % BatchRetrieveCount == 0)
                     {
                         AddAndPublishPlaylists(retrievedBatch);
-                        
+
                         counter = 0;
                         retrievedBatch = [];
                     }
@@ -72,13 +71,13 @@ internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
             }
         });
     }
-    
+
     private void AddPlaylist(AddPlaylistEvent e)
     {
         Task.Run(async () =>
         {
             await _playlistRepository.AddOrUpdateAsync(e.Playlist);
-            Playlists.Add(e.Playlist);
+            Playlists.Add(e.Playlist.Id, e.Playlist);
 
             _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
         });
@@ -89,11 +88,17 @@ internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
         Task.Run(async () =>
         {
             var existingPlaylist = await _playlistRepository.GetPlaylistByIdAsync(e.Playlist.Id);
-            if (existingPlaylist is null)
-            {
-                await _playlistRepository.AddOrUpdateAsync(e.Playlist);
-                Playlists.Add(e.Playlist);
 
+            await _playlistRepository.AddOrUpdateAsync(e.Playlist);
+
+            if (existingPlaylist is not null)
+            {
+                Playlists[existingPlaylist.Id] = e.Playlist;
+                _messageBus.Publish(new PlaylistUpdatedEvent(e.Playlist));
+            }
+            else
+            {
+                Playlists.Add(e.Playlist.Id, e.Playlist);
                 _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
             }
         });
@@ -103,25 +108,17 @@ internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
     {
         Task.Run(async () =>
         {
-            var existingPlaylist = Playlists.SingleOrDefault(x => x.Id == e.Id);
-            if (existingPlaylist is not null)
-            {
-                await _playlistRepository.DeletePlaylistAsync(e.Id);
-                Playlists.Remove(existingPlaylist);
-                
-                _messageBus.Publish(new PlaylistRemovedEvent(e.Id));
-            }
+            await _playlistRepository.DeletePlaylistAsync(e.Id);
+            Playlists.Remove(e.Id);
+            _messageBus.Publish(new PlaylistRemovedEvent(e.Id));
         });
     }
-    
+
     private void AddAndPublishPlaylists(params List<Playlist> playlists)
     {
-        foreach (var playlist in Playlists.ToList())
+        foreach (var playlist in playlists)
         {
-            if (!Playlists.Contains(playlist))
-            {
-                Playlists.Add(playlist);
-            }
+            Playlists.TryAdd(playlist.Id, playlist);
         }
 
         _messageBus.Publish(new PlaylistsAddedEvent(playlists));
