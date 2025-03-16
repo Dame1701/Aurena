@@ -30,13 +30,13 @@ public class PlaylistViewModel : ReactiveObject
     
     public ICommand PlaylistSelectedCommand { get; }
     
-    public ICommand DeleteTrackCommand { get; }
+    public ICommand? DeleteTrackCommand { get; }
     
     public string Name => Playlist.Name;
 
     public ReadOnlyObservableCollection<TrackViewModel> Tracks { get; private set; }
 
-    public PlaylistViewModel(ICommand deleteTrackCommand, Playlist playlist)
+    public PlaylistViewModel(ICommand? deleteTrackCommand, Playlist playlist)
     {
         Playlist = playlist;
         

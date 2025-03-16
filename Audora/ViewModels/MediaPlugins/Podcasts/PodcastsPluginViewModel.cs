@@ -101,7 +101,7 @@ public class PodcastsPluginViewModel : ReactiveObject, IMediaPluginViewModel
         
     }
 
-    private void UpdateAlbumList(List<AlbumViewModel> albums)
+    private void UpdatePodcastList(List<PodcastViewModel> podcasts)
     {
        
     }

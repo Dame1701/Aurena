@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
@@ -13,7 +12,6 @@ using Audora.Views;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using DynamicData;
-using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
 
 namespace Audora.ViewModels;
@@ -24,7 +22,6 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     
     private readonly IMemoryMessageBus _messageBus;
     private readonly IPlaylistMediaLibrary _playlistMediaLibrary;
-    private readonly IServiceProvider _serviceProvider;
     
     public string ViewName => "Playlists";
     
@@ -48,11 +45,8 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
 
     public PlaylistsPluginViewModel(
         IMemoryMessageBus messageBus,
-        IPlaylistMediaLibrary playlistMediaLibrary,
-        IServiceProvider serviceProvider)
+        IPlaylistMediaLibrary playlistMediaLibrary)
     {
-        _serviceProvider = serviceProvider;
-        
         _playlistMediaLibrary = playlistMediaLibrary;
 
         _messageBus = messageBus;
@@ -60,7 +54,6 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
         _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
         _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
-        
         
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
 
@@ -85,8 +78,7 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
         {
             Playlists.AddRange(e.Playlists.Select(a =>
             {
-                var viewModel = _serviceProvider.GetRequiredService<PlaylistViewModel>();
-                viewModel.Playlist = a;
+                var viewModel = new PlaylistViewModel(null, a);
                 return viewModel;
             }));
         });
@@ -105,8 +97,8 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     
     private void PlaylistRemoved(PlaylistRemovedEvent e)
     {
-        var existingAlbum = Playlists.Single(x => x.Playlist.Id == e.Id);
-        Playlists.Remove(existingAlbum);
+        var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Id);
+        Playlists.Remove(existingPlaylist);
     }
 
     private void ApplySortMode(AlbumListSortMode sortMode)

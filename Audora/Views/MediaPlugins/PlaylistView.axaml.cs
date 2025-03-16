@@ -2,14 +2,83 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Avalonia;
 using Avalonia.Controls;
 
 namespace Audora.Views;
 
-public partial class PlaylistView : UserControl
+public partial class PlaylistView : Button
 {
+    public double MinimumItemWidth { get; set; } = 200;
+
+    // TODO find a way to get the scrollbar width programatically
+    private const double ScrollBarWidth = 18;
+    
+    public static readonly StyledProperty<double> CalculatedWidthProperty =
+        AvaloniaProperty.Register<AlbumView, double>(nameof(CalculatedWidth), 100);
+
+    public static readonly StyledProperty<double> CalculatedHeightProperty =
+        AvaloniaProperty.Register<AlbumView, double>(nameof(CalculatedHeight), 100);
+
+    public double CalculatedWidth
+    {
+        get => GetValue(CalculatedWidthProperty);
+        set => SetValue(CalculatedWidthProperty, value);
+    }
+
+    public double CalculatedHeight
+    {
+        get => GetValue(CalculatedHeightProperty);
+        set => SetValue(CalculatedHeightProperty, value);
+    }
+
     public PlaylistView()
     {
         InitializeComponent();
+    }
+
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (Parent is ItemsRepeater itemsRepeater)
+        {
+            CalculateSize(itemsRepeater);
+            
+            itemsRepeater.SizeChanged += (_, _) =>
+            {
+                CalculateSize(itemsRepeater);
+            };
+        }
+        
+        base.OnAttachedToVisualTree(e);
+    }
+
+    private void CalculateSize(ItemsRepeater itemsRepeater)
+    {
+        var actualRepeaterWidth = 
+            itemsRepeater.Bounds.Width - (itemsRepeater.Margin.Left + itemsRepeater.Margin.Right);
+
+        // Margin per item
+        var actualMinimumItemWidth = MinimumItemWidth + Margin.Left + Margin.Right;
+
+        // Calculate how many items at the MinimumSize we can get on one row and round down to nearest int
+        var numberOnEachRow = (int)(actualRepeaterWidth / actualMinimumItemWidth); // > 0 
+        if (numberOnEachRow == 0)
+        {
+            numberOnEachRow = 1;
+        }
+
+        // Calculate the remainder per item to fill the space
+        var remainderPerItemToFillSpace =
+            (actualRepeaterWidth - numberOnEachRow * actualMinimumItemWidth) / numberOnEachRow;
+
+        // New size is remainder plus the minimum size
+        CalculatedWidth = actualMinimumItemWidth + remainderPerItemToFillSpace - ScrollBarWidth;
+
+        var albumInfoHeight =
+            PlaylistInfoGrid.Bounds.Height +
+            PlaylistInfoGrid.Margin.Top +
+            PlaylistInfoGrid.Margin.Bottom;
+
+        CalculatedHeight = CalculatedWidth + albumInfoHeight;
     }
 }

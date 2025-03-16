@@ -1,26 +1,35 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:vm="using:Audora.ViewModels"
-             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Audora.Views.PlaylistView"
-             x:DataType="vm:PlaylistViewModel">
-    <Border Margin="10,0,10,0"
-            Padding="0,10,0,10"
-            BorderBrush="#333333"
-            BorderThickness="0,0,0,1"
-            VerticalAlignment="Stretch">
-        <Grid ColumnDefinitions="Auto, *">
-            <mi:MaterialIcon Grid.Column="0" Foreground="#888888" Width="25" Height="25" Kind="PlaylistMusic" />
-            <TextBlock Grid.Column="1"
-                       VerticalAlignment="Center"
-                       Margin="10,0,0,0"
-                       FontSize="13"
-                       Foreground="#eeeeee"
-                       Text="{Binding Name}">
-            </TextBlock>
+<Button xmlns="https://github.com/avaloniaui"
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:vm="using:Audora.ViewModels"
+        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+        Margin="8"
+        Width="{Binding CalculatedWidth, RelativeSource={RelativeSource Self}}"
+        Height="{Binding CalculatedHeight, RelativeSource={RelativeSource Self}}"
+        x:Class="Audora.Views.PlaylistView"
+        x:DataType="vm:PlaylistViewModel">
+    <Border>
+        <Grid>
+            <Grid.RowDefinitions>
+                <RowDefinition Height="*"></RowDefinition>
+                <RowDefinition Height="Auto"></RowDefinition>
+            </Grid.RowDefinitions>
+            <Border Grid.Row="0"
+                    Background="#222222"
+                    CornerRadius="5"
+                    ClipToBounds="True">
+            </Border>
+            <Grid x:Name="PlaylistInfoGrid" Grid.Row="1" Margin="0,5,0,0">
+                <Grid.RowDefinitions>
+                    <RowDefinition Height="Auto"></RowDefinition>
+                    <RowDefinition Height="Auto"></RowDefinition>
+                </Grid.RowDefinitions>
+                <TextBlock Grid.Row="0"
+                           FontWeight="Bold"
+                           Foreground="#EEEEEE"
+                           Text="{Binding Name}" />
+            </Grid>
         </Grid>
     </Border>
-</UserControl>
+</Button>
