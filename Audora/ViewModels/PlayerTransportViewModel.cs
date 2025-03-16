@@ -65,7 +65,7 @@ public class PlayerTransportViewModel : ReactiveObject
         set => _albumPlayService.Position = value;
     }
 
-    public bool ShowTrackPlayInfo => _albumPlayService.PlayingAlbum is not null;
+    public bool ShowTrackPlayInfo => _albumPlayService.PlayingTrackCollection is not null;
 
     private void PlayPause()
     {
@@ -94,7 +94,7 @@ public class PlayerTransportViewModel : ReactiveObject
     
     private void BackToAlbum()
     {
-        _messageBus.Publish(new MediaBrowserAlbumChangedEvent(_albumPlayService.PlayingAlbum));
+        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(_albumPlayService.PlayingTrackCollection));
         _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
     }
 
@@ -111,7 +111,7 @@ public class PlayerTransportViewModel : ReactiveObject
             return;
         }
         
-        AlbumTrackName = $"{_albumPlayService.PlayingAlbum?.Name} - {e.NewTrack.Name}";
+        AlbumTrackName = $"{_albumPlayService.PlayingTrackCollection?.Name} - {e.NewTrack.Name}";
         this.RaisePropertyChanged(nameof(AlbumTrackName));
         this.RaisePropertyChanged(nameof(ShowTrackPlayInfo));
 

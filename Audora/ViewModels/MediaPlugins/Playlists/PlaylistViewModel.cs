@@ -7,6 +7,8 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Windows.Input;
+using Audora.Core.Events;
+using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using DynamicData;
 using ReactiveUI;
@@ -15,6 +17,8 @@ namespace Audora.ViewModels;
 
 public class PlaylistViewModel : ReactiveObject
 {
+    private readonly IMemoryMessageBus _messageBus;
+    
     private readonly SourceList<TrackViewModel> _tracks = new();
 
     private Playlist _playlist;
@@ -36,8 +40,10 @@ public class PlaylistViewModel : ReactiveObject
 
     public ReadOnlyObservableCollection<TrackViewModel> Tracks { get; private set; }
 
-    public PlaylistViewModel(ICommand? deleteTrackCommand, Playlist playlist)
+    public PlaylistViewModel(IMemoryMessageBus messageBus, ICommand? deleteTrackCommand, Playlist playlist)
     {
+        _messageBus = messageBus;
+        
         Playlist = playlist;
         
         DeleteTrackCommand = deleteTrackCommand;
@@ -77,7 +83,7 @@ public class PlaylistViewModel : ReactiveObject
 
         Tracks = tracks;
     }
-
+    
     public void AddTrack(Track track, TrackViewModel? targetTrackVm = null)
     {
         var trackVm = new TrackViewModel(track, DeleteTrackCommand);
@@ -132,5 +138,7 @@ public class PlaylistViewModel : ReactiveObject
     
     private void PlaylistSelected()
     {
+        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(Playlist));
+        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
     }
 }

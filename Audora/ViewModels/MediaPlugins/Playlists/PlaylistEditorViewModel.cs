@@ -10,6 +10,7 @@ using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Serializers;
+using DynamicData;
 using ReactiveUI;
 
 namespace Audora.ViewModels;
@@ -56,6 +57,7 @@ public class PlaylistEditorViewModel : ReactiveObject
         
         _deleteTrackCommand = ReactiveCommand.Create<TrackViewModel>(DeleteTrack);
         
+        _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
         _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
         _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
@@ -80,9 +82,14 @@ public class PlaylistEditorViewModel : ReactiveObject
         _messageBus.Publish(new AddPlaylistEvent(copiedPlaylist));
     }
     
+    private void PlaylistsAdded(PlaylistsAddedEvent e)
+    {
+        Playlists.AddRange(e.Playlists.Select(x => new PlaylistViewModel(_messageBus, null, x)));
+    }
+    
     private void PlaylistAdded(PlaylistAddedEvent e)
     {
-        var playlistVm = new PlaylistViewModel(_deleteTrackCommand, e.Playlist);
+        var playlistVm = new PlaylistViewModel(_messageBus, _deleteTrackCommand, e.Playlist);
         Playlists.Add(playlistVm);
         
         SelectedPlaylist = playlistVm;

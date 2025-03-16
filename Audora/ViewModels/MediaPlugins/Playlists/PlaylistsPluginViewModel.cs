@@ -78,7 +78,7 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
         {
             Playlists.AddRange(e.Playlists.Select(a =>
             {
-                var viewModel = new PlaylistViewModel(null, a);
+                var viewModel = new PlaylistViewModel(_messageBus, null, a);
                 return viewModel;
             }));
         });

@@ -32,7 +32,7 @@ public class TrackListViewModel : ReactiveObject
         set => _selectedTrack = value;
     }
 
-    public Album? SelectedAlbum { get; private set; }
+    public ITrackCollection? SelectedTrackCollection { get; private set; }
 
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
 
@@ -41,7 +41,6 @@ public class TrackListViewModel : ReactiveObject
         IAlbumPlayService albumPlayService)
     {
         _messageBus = messageBus;
-        _messageBus.Subscribe<MediaBrowserAlbumChangedEvent>(AlbumChanged);
         _messageBus.Subscribe<MediaBrowserAlbumUpdatedEvent>(AlbumUpdated);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
 
@@ -58,38 +57,39 @@ public class TrackListViewModel : ReactiveObject
 
     private void ItemDoubleClicked()
     {
-        if (SelectedAlbum is null || SelectedTrack is null)
+        if (SelectedTrackCollection is null || SelectedTrack is null)
         {
             return;
         }
         
-        _messageBus.Publish(new MediaEngineAlbumTrackChangedEvent(SelectedAlbum, SelectedTrack.Track));
+        _messageBus.Publish(new MediaEngineTrackChangedEvent(SelectedTrackCollection, SelectedTrack.Track));
     }
 
-    private void AlbumChanged(MediaBrowserAlbumChangedEvent e)
+    private void AlbumChanged(MediaBrowserTrackCollectionChangedEvent e)
     {
-        if (e.Album is not null && e.Album.Id == SelectedAlbum?.Id)
-        {
-            return;
-        }
+        //if (e.Album is not null && e.Album.Id == SelectedAlbum?.Id)
+        //{
+        //    return;
+        //}
 
-        SelectedAlbum = e.Album;
+        SelectedTrackCollection = e.TrackCollection;
         Tracks.Clear();
 
-        if (SelectedAlbum is not null)
+        if (SelectedTrackCollection is not null)
         {
-            Tracks.AddRange(SelectedAlbum.Tracks
+            Tracks.AddRange(SelectedTrackCollection.Tracks
                 .OrderBy(t => t.Index)
                 .Select(t => new TrackViewModel(t)));
         }
 
         TrackChanged(new TrackChangedEvent(_albumPlayService.SelectedTrack));
 
-        this.RaisePropertyChanged(nameof(SelectedAlbum));
+        this.RaisePropertyChanged(nameof(SelectedTrackCollection));
     }
 
     private void AlbumUpdated(MediaBrowserAlbumUpdatedEvent e)
     {
+        /*
         if (e.Album.Id != SelectedAlbum?.Id)
         {
             return;
@@ -100,8 +100,9 @@ public class TrackListViewModel : ReactiveObject
         Tracks.AddRange(e.Album.Tracks
             .OrderBy(t => t.Index)
             .Select(t => new TrackViewModel(t)));
+            */
     }
-
+    
     private void TrackChanged(TrackChangedEvent e)
     {
         SelectedTrack = Tracks.FirstOrDefault(t => t.Track.Id == e.NewTrack?.Id);

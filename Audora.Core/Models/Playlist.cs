@@ -8,7 +8,7 @@ using MessagePack;
 namespace Audora.Core.Models;
 
 [MessagePackObject(keyAsPropertyName: true)]
-public sealed class Playlist
+public sealed class Playlist : ITrackCollection
 {
     public Playlist(string name)
     {
@@ -20,13 +20,19 @@ public sealed class Playlist
     private Playlist()
     {
     }
+
+    public Guid CollectionId => (Guid)Id;
     
     public PlaylistId Id { get; init; }
     
     public string Name { get; set; }
     
+    public string Artist { get; set; }
+    
     public List<Track> Tracks { get; init; } = [];
 
+    public string? ArtworkPath { get; set; }
+    
     public void UpdateTracks(IEnumerable<Track> tracks)
     {
         Tracks.Clear();

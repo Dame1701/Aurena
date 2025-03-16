@@ -142,8 +142,11 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
 
     private void MediaFileScanned(MediaEngineFileScannedEvent e)
     {
-        OperationInfo = e.FilePath;
-        this.RaisePropertyChanged(nameof(OperationInfo));
+        if (e.FilePath is not null)
+        {
+            OperationInfo = e.FilePath;
+            this.RaisePropertyChanged(nameof(OperationInfo));
+        }
     }
 
     private void ApplySortMode(AlbumListSortMode sortMode)

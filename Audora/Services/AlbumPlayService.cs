@@ -16,7 +16,7 @@ namespace Audora.Services;
 
 public interface IAlbumPlayService
 {
-    public Album? PlayingAlbum { get; }
+    public ITrackCollection? PlayingTrackCollection { get; }
 
     public Track? SelectedTrack { get; }
 
@@ -53,7 +53,7 @@ internal class AlbumPlayService : IAlbumPlayService
         _messageBus = messageBus;
         _playerEngine = playerEngine;
         
-        _messageBus.Subscribe<MediaEngineAlbumTrackChangedEvent>(MediaAlbumTrackChanged);
+        _messageBus.Subscribe<MediaEngineTrackChangedEvent>(MediaTrackChanged);
         _messageBus.Subscribe<MediaEngineTrackPlaybackFinishedEvent>(TrackFinished);
     }
 
@@ -65,7 +65,7 @@ internal class AlbumPlayService : IAlbumPlayService
         set => _playerEngine.Position = value;
     }
 
-    public Album? PlayingAlbum { get; private set; }
+    public ITrackCollection? PlayingTrackCollection { get; private set; }
 
     public void Play()
     {
@@ -96,9 +96,9 @@ internal class AlbumPlayService : IAlbumPlayService
             index--;
         }
 
-        if (PlayingAlbum is not null)
+        if (PlayingTrackCollection is not null)
         {
-            _messageBus.Publish(new MediaEngineAlbumTrackChangedEvent(PlayingAlbum, _tracks[index]));
+            _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, _tracks[index]));
         }
     }
 
@@ -121,9 +121,9 @@ internal class AlbumPlayService : IAlbumPlayService
             index++;
         }
 
-        if (PlayingAlbum is not null)
+        if (PlayingTrackCollection is not null)
         {
-            _messageBus.Publish(new MediaEngineAlbumTrackChangedEvent(PlayingAlbum, _tracks[index]));
+            _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, _tracks[index]));
         }
     }
 
@@ -141,9 +141,9 @@ internal class AlbumPlayService : IAlbumPlayService
         }
 
         var index = _shuffleQueue.Dequeue();
-        if (PlayingAlbum is not null)
+        if (PlayingTrackCollection is not null)
         {
-            _messageBus.Publish(new MediaEngineAlbumTrackChangedEvent(PlayingAlbum, _tracks[index]));
+            _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, _tracks[index]));
         }
     }
 
@@ -154,13 +154,13 @@ internal class AlbumPlayService : IAlbumPlayService
         _messageBus.Publish(new TrackChangedEvent(SelectedTrack));
     }
 
-    private void MediaAlbumTrackChanged(MediaEngineAlbumTrackChangedEvent e)
+    private void MediaTrackChanged(MediaEngineTrackChangedEvent e)
     {
-        if (e.Album.Id != PlayingAlbum?.Id)
+        if (e.TrackCollection.CollectionId != PlayingTrackCollection?.CollectionId)
         {
-            PlayingAlbum = e.Album;
+            PlayingTrackCollection = e.TrackCollection;
             _tracks.Clear();
-            _tracks.AddRange(PlayingAlbum.Tracks.OrderBy(t => t.Index));
+            _tracks.AddRange(PlayingTrackCollection.Tracks.OrderBy(t => t.Index));
         }
 
         Position = 0;

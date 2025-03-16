@@ -8,4 +8,4 @@ using MessagePack;
 namespace Audora.Core.Events;
 
 [MessagePackObject(keyAsPropertyName: true)]
-public sealed record MediaEngineAlbumTrackChangedEvent(Album Album, Track Track) : AppEvent;
+public sealed record MediaBrowserTrackCollectionChangedEvent(ITrackCollection? TrackCollection) : AppEvent;

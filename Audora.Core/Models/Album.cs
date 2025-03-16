@@ -8,7 +8,7 @@ using MessagePack;
 namespace Audora.Core.Models;
 
 [MessagePackObject(keyAsPropertyName: true)]
-public sealed class Album
+public sealed class Album : ITrackCollection
 {
     public Album(string name, string artist, uint disc, uint year, string directoryPath)
     {
@@ -30,6 +30,8 @@ public sealed class Album
     private Album()
     {
     }
+    
+    public Guid CollectionId => (Guid)Id;
     
     public AlbumId Id { get; init; }
     public string Name { get; set; }
