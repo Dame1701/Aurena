@@ -8,6 +8,7 @@ using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
+using Audora.Utilities;
 using ReactiveUI;
 
 namespace Audora.ViewModels;
@@ -44,6 +45,8 @@ public class AlbumViewModel : ReactiveObject
     
     public ICommand RescanAlbumCommand { get; }
     
+    public ICommand RevealLocationCommand { get; }
+    
     public AlbumViewModel(IAlbumArtworkCacheService albumArtworkCache, IMemoryMessageBus messageBus)
     {
         AlbumArtworkCache = albumArtworkCache;
@@ -54,6 +57,7 @@ public class AlbumViewModel : ReactiveObject
         AlbumSelectedCommand = ReactiveCommand.Create(AlbumSelected);
         GetArtworkCommand = ReactiveCommand.Create(GetArtwork);
         RescanAlbumCommand = ReactiveCommand.Create(RescanAlbum);
+        RevealLocationCommand = ReactiveCommand.Create(RevealLocation);
     }
 
     public void ArtworkUpdated()
@@ -76,6 +80,11 @@ public class AlbumViewModel : ReactiveObject
     private void RescanAlbum()
     {
         _messageBus.Publish(new RescanAlbumRequestEvent(Album.Id));
+    }
+
+    private void RevealLocation()
+    {
+        FileUtilities.OpenFolder(Album.DirectoryPath);
     }
 }
 
