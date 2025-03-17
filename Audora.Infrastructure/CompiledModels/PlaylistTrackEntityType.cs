@@ -67,7 +67,8 @@ namespace Audora.Infrastructure.CompiledModels
         {
             var runtimeForeignKey = declaringEntityType.AddForeignKey(new[] { declaringEntityType.FindProperty("PlaylistId") },
                 principalEntityType.FindKey(new[] { principalEntityType.FindProperty("Id") }),
-                principalEntityType);
+                principalEntityType,
+                deleteBehavior: DeleteBehavior.Cascade);
 
             var playlistTracks = principalEntityType.AddNavigation("PlaylistTracks",
                 runtimeForeignKey,

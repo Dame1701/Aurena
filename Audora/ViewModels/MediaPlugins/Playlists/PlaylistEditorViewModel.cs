@@ -74,6 +74,7 @@ public class PlaylistEditorViewModel : ReactiveObject
             return;
         }
 
+        // TODO no good this will replicate the IDs we need new ids
         var copiedPlaylist = _serializer.Clone(SelectedPlaylist.Playlist);
         copiedPlaylist.Name = $"{SelectedPlaylist.Name} (copy)";
         

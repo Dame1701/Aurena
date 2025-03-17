@@ -42,7 +42,7 @@ internal class PlaylistRepository : IPlaylistRepository
                     _context.Attach(trackToUse);
                 }
 
-                playlistTracks.Add(new PlaylistTrack(trackToUse));
+                playlistTracks.Add(playlistTrack);
             }
 
             var newPlaylist = new Playlist(playlist.Name)
