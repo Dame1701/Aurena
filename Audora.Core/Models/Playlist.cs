@@ -22,9 +22,9 @@ public sealed class Playlist : ITrackCollection
     }
 
     public Guid CollectionId => (Guid)Id;
-    
+
     public PlaylistId Id { get; init; }
-    
+
     public string Name { get; set; }
 
     public string Artist { get; set; } = string.Empty;
@@ -33,11 +33,19 @@ public sealed class Playlist : ITrackCollection
     {
         get
         {
-            return PlaylistTracks.Select(x => x.Track).ToList();
+            return PlaylistTracks.Select(x =>
+                    new Track(x.Track.FilePath)
+                    {
+                        Id = x.Track.Id,
+                        Name = x.Track.Name,
+                        Index = x.Track.Index,
+                        Duration = x.Track.Duration
+                    })
+                .ToList();
         }
     }
-    
+
     public List<PlaylistTrack> PlaylistTracks { get; init; } = [];
-    
+
     public string? ArtworkPath { get; set; }
 }
