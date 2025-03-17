@@ -78,7 +78,7 @@ internal class PlaylistRepository : IPlaylistRepository
                         _context.Attach(attachedTrack);
                     }
 
-                    updatedPlaylistTracks.Add(new PlaylistTrack(attachedTrack));
+                    updatedPlaylistTracks.Add(new PlaylistTrack(attachedTrack) { Id = playlistTrack.Id });
                 }
             }
 
