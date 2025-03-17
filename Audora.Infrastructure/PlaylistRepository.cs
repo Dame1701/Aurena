@@ -29,13 +29,11 @@ internal class PlaylistRepository : IPlaylistRepository
 
         if (existingPlaylist == null)
         {
-            foreach (var playlistTrack in playlist.PlaylistTracks.ToList())
+            foreach (var playlistTrack in playlist.PlaylistTracks)
             {
-                var existingTrack = await _context.Set<PlaylistTrack>().FindAsync(playlistTrack.Id);
-                if (existingTrack != null)
+                if (!_context.Entry(playlistTrack.Track).State.HasFlag(EntityState.Unchanged))
                 {
-                    playlist.PlaylistTracks.Remove(playlistTrack);
-                    playlist.PlaylistTracks.Add(existingTrack);
+                    _context.Entry(playlistTrack.Track).State = EntityState.Unchanged;
                 }
             }
 
@@ -45,37 +43,52 @@ internal class PlaylistRepository : IPlaylistRepository
         {
             _context.Entry(existingPlaylist).CurrentValues.SetValues(playlist);
 
-            var existingTrackIds = existingPlaylist.PlaylistTracks.Select(t => t.Id).ToHashSet();
-
+            var existingTracksMap = existingPlaylist.PlaylistTracks.ToDictionary(t => t.Id);
             foreach (var playlistTrack in playlist.PlaylistTracks)
             {
-                if (existingTrackIds.Contains(playlistTrack.Id))
+                if (existingTracksMap.TryGetValue(playlistTrack.Id, out var existingTrack))
                 {
-                    var existingTrack = existingPlaylist.PlaylistTracks.First(t => t.Id == playlistTrack.Id);
                     _context.Entry(existingTrack).CurrentValues.SetValues(playlistTrack);
                 }
                 else
                 {
-                    var dbTrack = await _context.Set<PlaylistTrack>().FindAsync(playlistTrack.Id);
-                    if (dbTrack != null)
+                    if (!_context.Entry(playlistTrack.Track).State.HasFlag(EntityState.Unchanged))
                     {
-                        existingPlaylist.PlaylistTracks.Add(dbTrack);
+                        _context.Entry(playlistTrack.Track).State = EntityState.Unchanged;
                     }
+                    
+                    existingPlaylist.PlaylistTracks.Add(playlistTrack);
                 }
+            }
+
+            var tracksToRemove = existingPlaylist.PlaylistTracks
+                .Where(t => playlist.PlaylistTracks.All(nt => nt.Id != t.Id))
+                .ToList();
+
+            foreach (var track in tracksToRemove)
+            {
+                _context.Remove(track);
             }
         }
 
         await _context.SaveChangesAsync();
     }
+
     
     public async Task<Playlist?> GetPlaylistByIdAsync(PlaylistId id)
     {
-        return await _dbSet.Include(a => a.Tracks).FirstOrDefaultAsync(a => a.Id == id);
+        return await _dbSet
+            .Include(x => x.PlaylistTracks)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.Id == id);
     }
 
     public async Task<List<Playlist>> GetAllPlaylistsAsync()
     {
-        return await _dbSet.Include(a => a.Tracks).ToListAsync();
+        return await _dbSet
+            .Include(x => x.PlaylistTracks)
+            .AsNoTracking()
+            .ToListAsync();
     }
 
     public async IAsyncEnumerable<Playlist> GetAllPlaylistsAsyncEnumerable()
@@ -83,6 +96,7 @@ internal class PlaylistRepository : IPlaylistRepository
         await foreach (var entity in _dbSet
                            .Include(x => x.PlaylistTracks)
                            .OrderBy(x => x.Name)
+                           .AsNoTracking()
                            .AsAsyncEnumerable())
         {
             yield return entity;
@@ -92,8 +106,9 @@ internal class PlaylistRepository : IPlaylistRepository
     public async Task<Playlist?> FindPlaylistByNameAsync(string name)
     {
         return await _dbSet
-            .Include(a => a.Tracks)
-            .SingleOrDefaultAsync(a => a.Name == name);
+            .Include(x => x.PlaylistTracks)
+            .AsNoTracking()
+            .SingleOrDefaultAsync(x => x.Name == name);
     }
 
     public async Task DeletePlaylistAsync(PlaylistId id)

@@ -69,6 +69,7 @@ internal class AlbumRepository : IAlbumRepository
         await foreach (var entity in _dbSet
                            .Include(a => a.Tracks)
                            .OrderBy(e => e.Name)
+                           .AsNoTracking()
                            .AsAsyncEnumerable())
         {
             yield return entity;
