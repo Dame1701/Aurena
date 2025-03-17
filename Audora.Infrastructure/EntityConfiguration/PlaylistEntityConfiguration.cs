@@ -17,6 +17,9 @@ internal class PlaylistEntityConfiguration : IEntityTypeConfiguration<Playlist>
 
         builder.Ignore(x => x.Tracks);
 
-        builder.HasMany(x => x.PlaylistTracks).WithOne().IsRequired(false);
+        builder.HasMany(x => x.PlaylistTracks)
+            .WithOne()
+            .IsRequired(false)
+            .OnDelete(DeleteBehavior.Cascade);
     }
 }

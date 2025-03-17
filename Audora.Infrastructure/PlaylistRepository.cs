@@ -20,60 +20,74 @@ internal class PlaylistRepository : IPlaylistRepository
         _context.Database.EnsureCreated();
         _dbSet = context.Set<Playlist>();
     }
-    
+
     public async Task AddOrUpdateAsync(Playlist playlist)
     {
-        var existingPlaylist = await _dbSet
+        var playlistToUpdate = await _dbSet
             .Include(a => a.PlaylistTracks)
+            .ThenInclude(pt => pt.Track)
             .FirstOrDefaultAsync(a => a.Id == playlist.Id);
 
-        if (existingPlaylist == null)
+        if (playlistToUpdate == null)
         {
+            var playlistTracks = new List<PlaylistTrack>();
+
             foreach (var playlistTrack in playlist.PlaylistTracks)
             {
-                if (!_context.Entry(playlistTrack.Track).State.HasFlag(EntityState.Unchanged))
+                var trackedTrack = _context.Set<Track>().Local.FirstOrDefault(t => t.Id == playlistTrack.Track.Id);
+                var trackToUse = trackedTrack ?? playlistTrack.Track;
+
+                if (trackedTrack == null)
                 {
-                    _context.Entry(playlistTrack.Track).State = EntityState.Unchanged;
+                    _context.Attach(trackToUse);
                 }
+
+                playlistTracks.Add(new PlaylistTrack(trackToUse));
             }
 
-            await _dbSet.AddAsync(playlist);
+            var newPlaylist = new Playlist(playlist.Name)
+            {
+                Id = playlist.Id,
+                Artist = playlist.Artist,
+                ArtworkPath = playlist.ArtworkPath,
+                PlaylistTracks = playlistTracks
+            };
+
+            await _dbSet.AddAsync(newPlaylist);
         }
         else
         {
-            _context.Entry(existingPlaylist).CurrentValues.SetValues(playlist);
+            _context.Entry(playlistToUpdate).CurrentValues.SetValues(playlist);
 
-            var existingTracksMap = existingPlaylist.PlaylistTracks.ToDictionary(t => t.Id);
+            var existingTracksMap = playlistToUpdate.PlaylistTracks.ToDictionary(t => t.Id);
+            var updatedPlaylistTracks = new List<PlaylistTrack>();
+
             foreach (var playlistTrack in playlist.PlaylistTracks)
             {
                 if (existingTracksMap.TryGetValue(playlistTrack.Id, out var existingTrack))
                 {
-                    _context.Entry(existingTrack).CurrentValues.SetValues(playlistTrack);
+                    updatedPlaylistTracks.Add(existingTrack);
                 }
                 else
                 {
-                    if (!_context.Entry(playlistTrack.Track).State.HasFlag(EntityState.Unchanged))
+                    var trackedTrack = _context.Set<Track>().Local.FirstOrDefault(t => t.Id == playlistTrack.Track.Id);
+                    var attachedTrack = trackedTrack ?? playlistTrack.Track;
+
+                    if (trackedTrack == null)
                     {
-                        _context.Entry(playlistTrack.Track).State = EntityState.Unchanged;
+                        _context.Attach(attachedTrack);
                     }
-                    
-                    existingPlaylist.PlaylistTracks.Add(playlistTrack);
+
+                    updatedPlaylistTracks.Add(new PlaylistTrack(attachedTrack));
                 }
             }
 
-            var tracksToRemove = existingPlaylist.PlaylistTracks
-                .Where(t => playlist.PlaylistTracks.All(nt => nt.Id != t.Id))
-                .ToList();
-
-            foreach (var track in tracksToRemove)
-            {
-                _context.Remove(track);
-            }
+            playlistToUpdate.PlaylistTracks.Clear();
+            playlistToUpdate.PlaylistTracks.AddRange(updatedPlaylistTracks);
         }
 
         await _context.SaveChangesAsync();
     }
-
     
     public async Task<Playlist?> GetPlaylistByIdAsync(PlaylistId id)
     {
