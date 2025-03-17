@@ -93,6 +93,7 @@ internal class PlaylistRepository : IPlaylistRepository
     {
         return await _dbSet
             .Include(x => x.PlaylistTracks)
+            .ThenInclude(pt => pt.Track)
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.Id == id);
     }
@@ -101,6 +102,7 @@ internal class PlaylistRepository : IPlaylistRepository
     {
         return await _dbSet
             .Include(x => x.PlaylistTracks)
+            .ThenInclude(pt => pt.Track)
             .AsNoTracking()
             .ToListAsync();
     }
@@ -109,6 +111,7 @@ internal class PlaylistRepository : IPlaylistRepository
     {
         await foreach (var entity in _dbSet
                            .Include(x => x.PlaylistTracks)
+                           .ThenInclude(pt => pt.Track)
                            .OrderBy(x => x.Name)
                            .AsNoTracking()
                            .AsAsyncEnumerable())
@@ -121,6 +124,7 @@ internal class PlaylistRepository : IPlaylistRepository
     {
         return await _dbSet
             .Include(x => x.PlaylistTracks)
+            .ThenInclude(pt => pt.Track)
             .AsNoTracking()
             .SingleOrDefaultAsync(x => x.Name == name);
     }
