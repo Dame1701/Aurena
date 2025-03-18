@@ -99,7 +99,7 @@ internal sealed class SearchService : ISearchService
             var fields = new List<Field>
             {
                 new StringField("AlbumId", album.Id.ToString(), Field.Store.YES),
-                new TextField("Name", album.Name, Field.Store.YES),
+                new TextField("Name", album.Name, Field.Store.YES)
             };
 
             if (!string.IsNullOrEmpty(album.Artist))

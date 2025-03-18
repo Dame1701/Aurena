@@ -22,7 +22,7 @@ public static class ServiceCollectionExtensions
             .AddDbContext<MusicCollectionContext>()
             .AddSingleton(new JsonSerializerOptions
             {
-                PropertyNameCaseInsensitive = true,
+                PropertyNameCaseInsensitive = true
             })
             .AddHttpClient()
             .AddScoped<DbContext>(sp => sp.GetRequiredService<MusicCollectionContext>());

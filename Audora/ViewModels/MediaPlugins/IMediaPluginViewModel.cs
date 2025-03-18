@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Avalonia.Controls;
 
@@ -15,7 +14,6 @@ public interface IMediaPluginViewModel
     UserControl View { get; }
     
     MediaPlugin MediaPluginType { get; }
-    
    
     string? OperationInfo { get; }
 
