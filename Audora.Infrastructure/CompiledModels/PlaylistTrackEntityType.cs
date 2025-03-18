@@ -23,7 +23,7 @@ namespace Audora.Infrastructure.CompiledModels
                 "Audora.Core.Models.PlaylistTrack",
                 typeof(PlaylistTrack),
                 baseEntityType,
-                propertyCount: 3,
+                propertyCount: 4,
                 navigationCount: 1,
                 foreignKeyCount: 2,
                 unnamedIndexCount: 2,
@@ -37,6 +37,13 @@ namespace Audora.Infrastructure.CompiledModels
                 afterSaveBehavior: PropertySaveBehavior.Throw,
                 valueConverter: new PlaylistTrackIdValueConverter());
             id.SetSentinelFromProviderValue(new Guid("00000000-0000-0000-0000-000000000000"));
+
+            var index = runtimeEntityType.AddProperty(
+                "Index",
+                typeof(int),
+                propertyInfo: typeof(PlaylistTrack).GetProperty("Index", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(PlaylistTrack).GetField("<Index>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                sentinel: 0);
 
             var playlistId = runtimeEntityType.AddProperty(
                 "PlaylistId",
@@ -54,10 +61,10 @@ namespace Audora.Infrastructure.CompiledModels
                 new[] { id });
             runtimeEntityType.SetPrimaryKey(key);
 
-            var index = runtimeEntityType.AddIndex(
+            var index0 = runtimeEntityType.AddIndex(
                 new[] { playlistId });
 
-            var index0 = runtimeEntityType.AddIndex(
+            var index1 = runtimeEntityType.AddIndex(
                 new[] { trackId });
 
             return runtimeEntityType;

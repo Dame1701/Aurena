@@ -14,6 +14,9 @@ internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Album>
     {
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
+        
+        builder.Ignore(x => x.OrderedTracks);
+        
         builder.HasMany(x => x.Tracks).WithOne().IsRequired();
     }
 }
