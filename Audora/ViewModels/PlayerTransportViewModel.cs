@@ -106,18 +106,19 @@ public class PlayerTransportViewModel : ReactiveObject
 
     private void TrackChanged(TrackChangedEvent e)
     {
-        if (e.NewTrack is null)
+        var track = _albumPlayService.GetTrackFromIndex(e.TrackIndex);
+        if (track is null)
         {
             return;
         }
         
-        AlbumTrackName = $"{_albumPlayService.PlayingTrackCollection?.Name} - {e.NewTrack.Name}";
+        AlbumTrackName = $"{_albumPlayService.PlayingTrackCollection?.Name} - {track.Name}";
         this.RaisePropertyChanged(nameof(AlbumTrackName));
         this.RaisePropertyChanged(nameof(ShowTrackPlayInfo));
 
         _albumPlayService.Play();
         
-        UpdateTrackPlayedDuration(0, e.NewTrack.Duration);
+        UpdateTrackPlayedDuration(0, track.Duration);
     }
     
     private void TrackPositionChanged(MediaEngineTrackPositionChangedEvent e)

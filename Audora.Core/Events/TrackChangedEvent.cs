@@ -8,4 +8,4 @@ using MessagePack;
 namespace Audora.Core.Events;
 
 [MessagePackObject(keyAsPropertyName: true)]
-public sealed record TrackChangedEvent(Track? NewTrack) : AppEvent;
+public sealed record TrackChangedEvent(int TrackIndex) : AppEvent;

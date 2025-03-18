@@ -23,8 +23,8 @@ public class TrackListViewModel : ReactiveObject
 
     public ICommand ItemDoubleClickedCommand { get; }
 
-    public int SelectedTrackIndex => _albumPlayService.PlayingTrackIndex;
-
+    public int SelectedTrackIndex { get; set; }
+    
     public ITrackCollection? SelectedTrackCollection { get; private set; }
 
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
@@ -77,7 +77,7 @@ public class TrackListViewModel : ReactiveObject
                 .Select(t => new TrackViewModel(t)));
         }
 
-        TrackChanged(new TrackChangedEvent(_albumPlayService.PlayingTrack));
+        TrackChanged(new TrackChangedEvent(_albumPlayService.PlayingTrackIndex));
 
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
     }
