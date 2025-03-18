@@ -100,7 +100,7 @@ public class TrackListViewModel : ReactiveObject
     
     private void TrackChanged(TrackChangedEvent e)
     {
-        //SelectedTrack = Tracks.FirstOrDefault(t => t.Track.Id == e.NewTrack?.Id);
-        //this.RaisePropertyChanged(nameof(SelectedTrack));
+        SelectedTrackIndex = e.TrackIndex;
+        this.RaisePropertyChanged(nameof(SelectedTrackIndex));
     }
 }
