@@ -33,15 +33,7 @@ public sealed class Playlist : ITrackCollection
     {
         get
         {
-            return PlaylistTracks.Select(x =>
-                    new Track(x.Track.FilePath)
-                    {
-                        Id = x.Track.Id,
-                        Name = x.Track.Name,
-                        Index = x.Track.Index,
-                        Duration = x.Track.Duration
-                    })
-                .ToList();
+            return PlaylistTracks.Select(x => x.Track).ToList();
         }
     }
 

@@ -45,7 +45,7 @@
                      Background="#0b0b0b"
                      Margin="0,8,0,0"
                      ItemsSource="{Binding Tracks}"
-                     SelectedItem="{Binding SelectedTrack, Mode=TwoWay}"
+                     SelectedIndex="{Binding SelectedTrackIndex, Mode=TwoWay}"
                      behaviors:DoubleClickedBehavior.Command="{Binding ItemDoubleClickedCommand}">
                 <ListBox.Styles>
                     <Style Selector="ListBoxItem">

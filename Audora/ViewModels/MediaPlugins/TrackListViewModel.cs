@@ -23,14 +23,7 @@ public class TrackListViewModel : ReactiveObject
 
     public ICommand ItemDoubleClickedCommand { get; }
 
-    // TODO make it so we enable the controls for playback but we don't actually change the album or track until the play button is pressed
-    private TrackViewModel? _selectedTrack;
-
-    public TrackViewModel? SelectedTrack
-    {
-        get => _selectedTrack;
-        set => _selectedTrack = value;
-    }
+    public int SelectedTrackIndex => _albumPlayService.PlayingTrackIndex;
 
     public ITrackCollection? SelectedTrackCollection { get; private set; }
 
@@ -59,12 +52,12 @@ public class TrackListViewModel : ReactiveObject
 
     private void ItemDoubleClicked()
     {
-        if (SelectedTrackCollection is null || SelectedTrack is null)
+        if (SelectedTrackCollection is null)
         {
             return;
         }
         
-        _messageBus.Publish(new MediaEngineTrackChangedEvent(SelectedTrackCollection, SelectedTrack.Track));
+        _messageBus.Publish(new MediaEngineTrackChangedEvent(SelectedTrackCollection, SelectedTrackIndex));
     }
 
     private void TrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
@@ -84,7 +77,7 @@ public class TrackListViewModel : ReactiveObject
                 .Select(t => new TrackViewModel(t)));
         }
 
-        TrackChanged(new TrackChangedEvent(_albumPlayService.SelectedTrack));
+        TrackChanged(new TrackChangedEvent(_albumPlayService.PlayingTrack));
 
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
     }
@@ -107,7 +100,7 @@ public class TrackListViewModel : ReactiveObject
     
     private void TrackChanged(TrackChangedEvent e)
     {
-        SelectedTrack = Tracks.FirstOrDefault(t => t.Track.Id == e.NewTrack?.Id);
-        this.RaisePropertyChanged(nameof(SelectedTrack));
+        //SelectedTrack = Tracks.FirstOrDefault(t => t.Track.Id == e.NewTrack?.Id);
+        //this.RaisePropertyChanged(nameof(SelectedTrack));
     }
 }

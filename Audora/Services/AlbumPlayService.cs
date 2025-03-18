@@ -18,8 +18,10 @@ public interface IAlbumPlayService
 {
     public ITrackCollection? PlayingTrackCollection { get; }
 
-    public Track? SelectedTrack { get; }
+    public int PlayingTrackIndex { get; }
 
+    public Track? PlayingTrack { get; }
+    
     public TrackPlayMode TrackPlayMode { get; set; }
 
     public PlayerState State { get; }
@@ -43,10 +45,32 @@ internal class AlbumPlayService : IAlbumPlayService
     private readonly List<Track> _tracks = [];
     private readonly Random _random = new((int)DateTime.Now.Ticks);
     private Queue<int> _shuffleQueue = new();
-
+    
     public TrackPlayMode TrackPlayMode { get; set; }
 
-    public Track? SelectedTrack { get; private set; }
+    public Track? PlayingTrack
+    {
+        get
+        {
+            if (_tracks.Count == 0)
+            {
+                return null;
+            }
+
+            if (PlayingTrackIndex < _tracks.Count)
+            {
+                return _tracks[PlayingTrackIndex];
+            }
+
+            return null;
+        }
+
+    }
+    
+    public int PlayingTrackIndex
+    {
+        get; private set;
+    }
 
     public AlbumPlayService(IMemoryMessageBus messageBus, IMediaPlayerEngine playerEngine)
     {
@@ -80,50 +104,38 @@ internal class AlbumPlayService : IAlbumPlayService
     public void SkipPreviousTrack()
     {
         Position = 0;
-
-        if (SelectedTrack is null)
+        
+        if (PlayingTrackIndex == 0)
         {
-            return;
-        }
-
-        var index = _tracks.IndexOf(SelectedTrack);
-        if (index == 0)
-        {
-            index = _tracks.Count - 1;
+            PlayingTrackIndex = _tracks.Count - 1;
         }
         else
         {
-            index--;
+            PlayingTrackIndex--;
         }
-
+        
         if (PlayingTrackCollection is not null)
         {
-            _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, _tracks[index]));
+            _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, PlayingTrackIndex));
         }
     }
 
     public void SkipNextTrack()
     {
         Position = 0;
-
-        if (SelectedTrack is null)
+        
+        if (PlayingTrackIndex == _tracks.Count - 1)
         {
-            return;
-        }
-
-        var index = _tracks.IndexOf(SelectedTrack);
-        if (index == _tracks.Count - 1)
-        {
-            index = 0;
+            PlayingTrackIndex = 0;
         }
         else
         {
-            index++;
+            PlayingTrackIndex++;
         }
 
         if (PlayingTrackCollection is not null)
         {
-            _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, _tracks[index]));
+            _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, PlayingTrackIndex));
         }
     }
 
@@ -140,10 +152,10 @@ internal class AlbumPlayService : IAlbumPlayService
             _shuffleQueue = new Queue<int>(indices);
         }
 
-        var index = _shuffleQueue.Dequeue();
+        PlayingTrackIndex = _shuffleQueue.Dequeue();
         if (PlayingTrackCollection is not null)
         {
-            _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, _tracks[index]));
+            _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, PlayingTrackIndex));
         }
     }
 
@@ -151,24 +163,23 @@ internal class AlbumPlayService : IAlbumPlayService
     {
         Position = 0;
 
-        _messageBus.Publish(new TrackChangedEvent(SelectedTrack));
+        _messageBus.Publish(new TrackChangedEvent(_tracks[PlayingTrackIndex]));
     }
 
     private void MediaTrackChanged(MediaEngineTrackChangedEvent e)
     {
         if (e.TrackCollection.CollectionId != PlayingTrackCollection?.CollectionId)
         {
+            PlayingTrackIndex = 0;
             PlayingTrackCollection = e.TrackCollection;
             _tracks.Clear();
             _tracks.AddRange(PlayingTrackCollection.Tracks.OrderBy(t => t.Index));
         }
 
         Position = 0;
-
-        SelectedTrack = _tracks.FirstOrDefault(t => t.Id == e.Track.Id);
-        LoadTrack(e.Track);
+        LoadTrack(_tracks[PlayingTrackIndex]);
         
-        _messageBus.Publish(new TrackChangedEvent(e.Track));
+        _messageBus.Publish(new TrackChangedEvent(_tracks[PlayingTrackIndex]));
     }
 
     private void LoadTrack(Track track)
