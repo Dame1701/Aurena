@@ -184,17 +184,19 @@ internal class AlbumPlayService : IAlbumPlayService
 
     private void MediaTrackChanged(MediaEngineTrackChangedEvent e)
     {
+        if (e.TrackIndex < 0)
+        {
+            return;
+        }
+        
+        PlayingTrackIndex = e.TrackIndex;
+        
         if (e.TrackCollection.CollectionId != PlayingTrackCollection?.CollectionId)
         {
-            PlayingTrackIndex = 0;
             PlayingTrackCollection = e.TrackCollection;
             PlayingTrackCollection.Tracks.Sort();
         }
-        else
-        {
-            PlayingTrackIndex = e.TrackIndex;
-        }
-
+        
         Position = 0;
         LoadTrack(PlayingTrackCollection.Tracks[PlayingTrackIndex]);
         

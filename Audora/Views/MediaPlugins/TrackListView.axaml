@@ -46,7 +46,8 @@
                      Margin="0,8,0,0"
                      ItemsSource="{Binding Tracks}"
                      SelectedIndex="{Binding SelectedTrackIndex, Mode=TwoWay}"
-                     behaviors:DoubleClickedBehavior.Command="{Binding ItemDoubleClickedCommand}">
+                     behaviors:DoubleClickedBehavior.Command="{Binding ItemDoubleClickedCommand}"
+                     behaviors:DoubleClickedBehavior.CommandParameter="{Binding SelectedTrackIndex}">
                 <ListBox.Styles>
                     <Style Selector="ListBoxItem">
                         <Setter Property="Padding" Value="0" />

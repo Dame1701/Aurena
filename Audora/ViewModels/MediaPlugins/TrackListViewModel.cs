@@ -4,6 +4,7 @@
 
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Reactive;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -18,13 +19,30 @@ public class TrackListViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IAlbumPlayService _albumPlayService;
+    private int _selectedTrackIndex;
 
     public ICommand BackToAlbumsCommand { get; }
 
     public ICommand ItemDoubleClickedCommand { get; }
 
-    public int SelectedTrackIndex { get; set; }
-    
+    public int SelectedTrackIndex
+    {
+        get
+        {
+            if (_albumPlayService.PlayingTrackCollection is not null && SelectedTrackCollection?.CollectionId != _albumPlayService.PlayingTrackCollection.CollectionId)
+            {
+                return -1;
+            }
+
+            return _selectedTrackIndex;
+        }
+        set
+        {
+            _selectedTrackIndex = value;
+            this.RaisePropertyChanged();
+        }
+    }
+
     public ITrackCollection? SelectedTrackCollection { get; private set; }
 
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
@@ -34,14 +52,14 @@ public class TrackListViewModel : ReactiveObject
         IAlbumPlayService albumPlayService)
     {
         _messageBus = messageBus;
-        
+
         _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
 
         _albumPlayService = albumPlayService;
 
         BackToAlbumsCommand = ReactiveCommand.Create(BackToAlbums);
-        ItemDoubleClickedCommand = ReactiveCommand.Create(ItemDoubleClicked);
+        ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
     }
 
     private void BackToAlbums()
@@ -49,14 +67,14 @@ public class TrackListViewModel : ReactiveObject
         _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
     }
 
-    private void ItemDoubleClicked()
+    private void ItemDoubleClicked(int selectedTrackIndex)
     {
         if (SelectedTrackCollection is null)
         {
             return;
         }
-        
-        _messageBus.Publish(new MediaEngineTrackChangedEvent(SelectedTrackCollection, SelectedTrackIndex));
+
+        _messageBus.Publish(new MediaEngineTrackChangedEvent(SelectedTrackCollection, selectedTrackIndex));
     }
 
     private void TrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
@@ -80,10 +98,9 @@ public class TrackListViewModel : ReactiveObject
 
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
     }
-    
+
     private void TrackChanged(TrackChangedEvent e)
     {
         SelectedTrackIndex = e.TrackIndex;
-        this.RaisePropertyChanged(nameof(SelectedTrackIndex));
     }
 }
