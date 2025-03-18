@@ -83,9 +83,9 @@ internal class AlbumPlayService : IAlbumPlayService
             return null;
         }
         
-        if (index < PlayingTrackCollection.Tracks.Count)
+        if (index < PlayingTrackCollection.OrderedTracks.Count)
         {
-            return PlayingTrackCollection.Tracks[index];
+            return PlayingTrackCollection.OrderedTracks[index];
         }
 
         return null;
@@ -113,7 +113,7 @@ internal class AlbumPlayService : IAlbumPlayService
         
         if (PlayingTrackIndex == 0)
         {
-            newPlayingTrackIndex = PlayingTrackCollection.Tracks.Count - 1;
+            newPlayingTrackIndex = PlayingTrackCollection.OrderedTracks.Count - 1;
         }
         else
         {
@@ -136,7 +136,7 @@ internal class AlbumPlayService : IAlbumPlayService
         Position = 0;
         int newPlayingTrackIndex;
         
-        if (PlayingTrackIndex == PlayingTrackCollection.Tracks.Count - 1)
+        if (PlayingTrackIndex == PlayingTrackCollection.OrderedTracks.Count - 1)
         {
             newPlayingTrackIndex = 0;
         }
@@ -162,7 +162,7 @@ internal class AlbumPlayService : IAlbumPlayService
 
         if (_shuffleQueue.Count == 0)
         {
-            var indices = Enumerable.Range(0, PlayingTrackCollection.Tracks.Count)
+            var indices = Enumerable.Range(0, PlayingTrackCollection.OrderedTracks.Count)
                 .OrderBy(_ => _random.Next())
                 .ToList();
 
@@ -194,11 +194,10 @@ internal class AlbumPlayService : IAlbumPlayService
         if (e.TrackCollection.CollectionId != PlayingTrackCollection?.CollectionId)
         {
             PlayingTrackCollection = e.TrackCollection;
-            PlayingTrackCollection.Tracks.Sort();
         }
         
         Position = 0;
-        LoadTrack(PlayingTrackCollection.Tracks[PlayingTrackIndex]);
+        LoadTrack(PlayingTrackCollection.OrderedTracks[PlayingTrackIndex]);
         
         _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
     }

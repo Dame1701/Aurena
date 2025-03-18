@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
@@ -47,7 +46,7 @@ public class PlaylistViewModel : ReactiveObject
         
         PlaylistSelectedCommand = ReactiveCommand.Create(PlaylistSelected);
 
-        foreach (var track in Playlist.Tracks)
+        foreach (var track in Playlist.OrderedTracks)
         {
             Tracks.Add(new TrackViewModel(track, deleteTrackCommand));
         }
@@ -58,7 +57,7 @@ public class PlaylistViewModel : ReactiveObject
         _playlist = updatedPlaylist;
         
         Tracks.Clear();
-        Tracks.AddRange(_playlist.Tracks.Select(x => new TrackViewModel(x)));
+        Tracks.AddRange(_playlist.OrderedTracks.Select(x => new TrackViewModel(x)));
     }
     
     /*

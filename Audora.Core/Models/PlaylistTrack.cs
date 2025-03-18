@@ -24,4 +24,6 @@ public sealed class PlaylistTrack
     public PlaylistTrackId Id { get; init; }
     
     public Track Track { get; init; }
+    
+    public int Index { get; set; }
 }

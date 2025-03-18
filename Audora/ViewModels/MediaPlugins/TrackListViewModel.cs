@@ -94,9 +94,7 @@ public class TrackListViewModel : ReactiveObject
 
         if (SelectedTrackCollection is not null)
         {
-            Tracks.AddRange(SelectedTrackCollection.Tracks
-                .OrderBy(t => t.Index)
-                .Select(t => new TrackViewModel(t)));
+            Tracks.AddRange(SelectedTrackCollection.OrderedTracks.Select(t => new TrackViewModel(t)));
         }
 
         TrackChanged(new TrackChangedEvent(_albumPlayService.PlayingTrackIndex));

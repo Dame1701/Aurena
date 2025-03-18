@@ -174,7 +174,7 @@ public class PlaylistEditorViewModel : ReactiveObject
         }
         
         var updatedPlaylist = SelectedPlaylist.Playlist;
-        updatedPlaylist.Tracks.Remove(track.Track);
+        updatedPlaylist.OrderedTracks.Remove(track.Track);
 
         //SelectedPlaylist.DeleteTrack(track);
 

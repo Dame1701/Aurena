@@ -42,10 +42,21 @@ public sealed class Album : ITrackCollection
     public uint Disc { get; set; }
     
     public List<Track> Tracks { get; init; } = [];
+    
     public string DirectoryPath { get; set; }
     
     public string? ArtworkPath { get; set; }
 
+    public List<Track> OrderedTracks
+    {
+        get
+        {
+            return Tracks
+                .OrderBy(x => x.Index)
+                .ToList();
+        }
+    }
+    
     public string GenerateArtworkPath()
     {
         return FileTypes.CreateArtworkFilename(DirectoryPath);

@@ -28,15 +28,18 @@ public sealed class Playlist : ITrackCollection
     public string Name { get; set; }
 
     public string Artist { get; set; } = string.Empty;
-
-    public List<Track> Tracks
+    
+    public List<Track> OrderedTracks
     {
         get
         {
-            return PlaylistTracks.Select(x => x.Track).ToList();
+            return PlaylistTracks
+                .OrderBy(x => x.Index)
+                .Select(x => x.Track)
+                .ToList();
         }
     }
-
+    
     public List<PlaylistTrack> PlaylistTracks { get; init; } = [];
 
     public string? ArtworkPath { get; set; }

@@ -18,5 +18,5 @@ public interface ITrackCollection
     
     string ArtworkPath { get; }
 
-    List<Track> Tracks { get; }
+    List<Track> OrderedTracks { get; }
 }

@@ -15,7 +15,7 @@ internal class PlaylistEntityConfiguration : IEntityTypeConfiguration<Playlist>
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
 
-        builder.Ignore(x => x.Tracks);
+        builder.Ignore(x => x.OrderedTracks);
 
         builder.HasMany(x => x.PlaylistTracks)
             .WithOne()
