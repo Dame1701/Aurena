@@ -4,7 +4,6 @@
 
 using System.Collections.ObjectModel;
 using System.Linq;
-using System.Reactive;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -29,15 +28,21 @@ public class TrackListViewModel : ReactiveObject
     {
         get
         {
-            if (_albumPlayService.PlayingTrackCollection is not null && SelectedTrackCollection?.CollectionId != _albumPlayService.PlayingTrackCollection.CollectionId)
+            if (_albumPlayService.PlayingTrackCollection is not null &&
+                SelectedTrackCollection?.CollectionId != _albumPlayService.PlayingTrackCollection.CollectionId)
             {
-                return -1;
+                return _selectedTrackIndex;
             }
 
             return _selectedTrackIndex;
         }
         set
         {
+            if (_selectedTrackIndex == value)
+            {
+                return;
+            }
+
             _selectedTrackIndex = value;
             this.RaisePropertyChanged();
         }
