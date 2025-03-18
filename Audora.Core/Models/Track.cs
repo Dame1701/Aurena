@@ -8,7 +8,7 @@ using MessagePack;
 namespace Audora.Core.Models;
 
 [MessagePackObject(keyAsPropertyName: true)]
-public sealed class Track
+public sealed class Track : IComparable<Track>
 {
     public Track(string filePath)
     {
@@ -30,4 +30,13 @@ public sealed class Track
     public TimeSpan Duration { get; set; }
     
     public string FilePath { get; set; }
+    public int CompareTo(Track? other)
+    {
+        if (other == null)
+        {
+            return 1;
+        }
+
+        return Index.CompareTo(other.Index); 
+    }
 }

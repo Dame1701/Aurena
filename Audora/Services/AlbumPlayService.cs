@@ -188,6 +188,7 @@ internal class AlbumPlayService : IAlbumPlayService
         {
             PlayingTrackIndex = 0;
             PlayingTrackCollection = e.TrackCollection;
+            PlayingTrackCollection.Tracks.Sort();
         }
         else
         {
