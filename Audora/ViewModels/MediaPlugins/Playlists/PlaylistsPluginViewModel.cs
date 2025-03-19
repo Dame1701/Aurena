@@ -94,8 +94,8 @@ public class PlaylistsPluginViewModel : ReactiveObject, IPlaylistMediaPluginView
     
     private void PlaylistUpdated(PlaylistUpdatedEvent e)
     {
-        //var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Playlist.Id);
-        //existingPlaylist.Playlist = e.Playlist;
+        var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Playlist.Id);
+        existingPlaylist.Playlist = e.Playlist;
     }
     
     private void PlaylistRemoved(PlaylistRemovedEvent e)

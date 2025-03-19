@@ -70,7 +70,7 @@ public class WeakMemoryMessageBusTests
         }
 
         await Task.WhenAll(tasks);
-        await Task.Delay(1000); // Ensure all async tasks complete
+        await Task.Delay(1000);
 
         // Assert
         Assert.Equal(TotalExpectedCount, eventCount);
