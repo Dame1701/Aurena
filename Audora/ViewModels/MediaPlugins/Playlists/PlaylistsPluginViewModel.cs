@@ -2,13 +2,14 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
-using Audora.Core.Services;
+using Audora.Core.Models;
 using Audora.Views;
 using Avalonia.Controls;
 using Avalonia.Threading;
@@ -17,7 +18,7 @@ using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
+public class PlaylistsPluginViewModel : ReactiveObject, IPlaylistMediaPluginViewModel
 {
     private string _searchText = string.Empty;
     
@@ -65,7 +66,15 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     
     public void GetPlaylistsFromDb()
     {
-        //_messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
+        _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
+    }
+    
+    public ITrackCollection GetItem(Guid id)
+    {
+        return Playlists
+            .Where(x => x.Playlist.CollectionId == id)
+            .Select(x => x.Playlist)
+            .Single();
     }
 
     private void PlaylistsAdded(PlaylistsAddedEvent e)

@@ -16,7 +16,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Audora.Infrastructure.Services;
 
-internal sealed class AlbumMediaLibrary : IAlbumMediaLibrary
+internal sealed class AlbumMediaLibrary : IMediaLibrary
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _serviceScopeFactory;

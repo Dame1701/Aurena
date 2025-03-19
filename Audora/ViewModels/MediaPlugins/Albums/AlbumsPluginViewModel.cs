@@ -11,6 +11,7 @@ using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
+using Audora.Core.Models;
 using Audora.Views;
 using Avalonia.Controls;
 using Avalonia.Threading;
@@ -20,7 +21,7 @@ using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
+public class AlbumsPluginViewModel : ReactiveObject, IAlbumMediaPluginViewModel
 {
     private readonly string[] _articles = ["The ", "A ", "An "];
     
@@ -93,6 +94,14 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
     }
 
+    public ITrackCollection GetItem(Guid id)
+    {
+        return Albums
+            .Where(x => x.Album.CollectionId == id)
+            .Select(x => x.Album)
+            .Single();
+    }
+    
     public void PerformSearch(string searchterms)
     {
         Albums.Clear();

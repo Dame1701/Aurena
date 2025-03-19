@@ -37,11 +37,8 @@ public static class ServiceCollectionExtensions
             .AddScoped<IPlaylistRepository, PlaylistRepository>()
             .AddSingleton<IArtworkService, ArtworkService>()
             .AddSingleton<IMediaPlayerEngine, DummyMediaPlayerEngine>()
-            .AddSingleton<IAlbumMediaLibrary, AlbumMediaLibrary>()
-            .AddSingleton<IPlaylistMediaLibrary, PlaylistMediaLibrary>()
+            .AddSingleton<IMediaLibrary, AlbumMediaLibrary>()
+            .AddSingleton<IMediaLibrary, PlaylistMediaLibrary>()
             .AddSingleton<ISearchService, SearchService>();
-        
-        services.AddSingleton<IMediaLibrary>(sp => sp.GetRequiredService<IAlbumMediaLibrary>());
-        services.AddSingleton<IMediaLibrary>(sp => sp.GetRequiredService<IPlaylistMediaLibrary>());
     }
 }

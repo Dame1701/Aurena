@@ -2,18 +2,20 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Audora.Core.Models;
 using Audora.Views;
 using Avalonia.Controls;
 using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class PodcastsPluginViewModel : ReactiveObject, IMediaPluginViewModel
+public class PodcastsPluginViewModel : ReactiveObject, IPodcastsPluginViewModel
 {
     private string _searchText = string.Empty;
     
@@ -23,7 +25,12 @@ public class PodcastsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     public string ViewName => "Podcasts";
     
     public UserControl View { get; }
-    
+
+    public ITrackCollection GetItem(Guid id)
+    {
+        throw new NotImplementedException();
+    }
+
     public MediaPlugin MediaPluginType => MediaPlugin.Podcast;
 
     public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;

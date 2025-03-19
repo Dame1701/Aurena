@@ -14,7 +14,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Audora.Infrastructure.Services;
 
-internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
+internal sealed class PlaylistMediaLibrary : IMediaLibrary
 {
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly IMemoryMessageBus _messageBus;
