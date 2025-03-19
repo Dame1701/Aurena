@@ -45,7 +45,7 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
         _serviceScopeFactory = serviceScopeFactory;
 
         _messageBus = messageBus;
-        _messageBus.Subscribe<MediaLibraryRequestItemsEvent>(RequestItems);
+        _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
         _messageBus.Subscribe<MediaLibraryScanItemsEvent>(ScanItems);
         _messageBus.Subscribe<MediaLibrarySearchItemsEvent>(SearchItems);
 
@@ -108,56 +108,53 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
             State = ScannerState.Idle;
         });
     }
-    
-    private void RequestItems(MediaLibraryRequestItemsEvent e)
+
+    private async Task RequestItemsAsync(MediaLibraryRequestItemsEvent e)
     {
         if (e.Id != Id)
         {
             return;
         }
         
-        Task.Run(async () =>
+        State = ScannerState.LoadingAlbumsFromDb;
+
+        var counter = 0;
+        var retrievedBatch = new List<Album>();
+
+        try
         {
-            State = ScannerState.LoadingAlbumsFromDb;
+            using var scope = _serviceScopeFactory.CreateScope();
+            var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
 
-            var counter = 0;
-            var retrievedBatch = new List<Album>();
-
-            try
+            await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable())
             {
-                using var scope = _serviceScopeFactory.CreateScope();
-                var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-                
-                await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable())
-                {
-                    if (counter > 0 && counter % BatchRetrieveCount == 0)
-                    {
-                        AddAndPublishAlbums(retrievedBatch);
-                        _searchService.AddAlbumsToSearchIndex(retrievedBatch);
-
-                        counter = 0;
-                        retrievedBatch = [];
-                    }
-
-                    retrievedBatch.Add(album);
-                    counter++;
-                }
-
-                if (retrievedBatch.Count > 0)
+                if (counter > 0 && counter % BatchRetrieveCount == 0)
                 {
                     AddAndPublishAlbums(retrievedBatch);
                     _searchService.AddAlbumsToSearchIndex(retrievedBatch);
+
+                    counter = 0;
+                    retrievedBatch = [];
                 }
-            }
-            catch (Exception ex)
-            {
-                Debug.WriteLine(ex);
+
+                retrievedBatch.Add(album);
+                counter++;
             }
 
-            State = ScannerState.Idle;
-        });
+            if (retrievedBatch.Count > 0)
+            {
+                AddAndPublishAlbums(retrievedBatch);
+                _searchService.AddAlbumsToSearchIndex(retrievedBatch);
+            }
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex);
+        }
+
+        State = ScannerState.Idle;
     }
-    
+
     private void SearchItems(MediaLibrarySearchItemsEvent e)
     {
         if (e.Id != Id)

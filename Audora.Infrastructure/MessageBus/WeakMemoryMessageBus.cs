@@ -1,7 +1,3 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
 using System.Collections.Concurrent;
 using System.Reflection;
 using Audora.Core.MessageBus;
@@ -16,7 +12,16 @@ public class WeakMemoryMessageBus(IMessageSerializer<byte[]> serializer) : IMemo
     public void Subscribe<T>(Action<T> handler)
     {
         var eventType = typeof(T);
+        _handlers.AddOrUpdate(eventType, _ => [new WeakAction(handler)], (_, existingHandlers) =>
+        {
+            existingHandlers.Add(new WeakAction(handler));
+            return existingHandlers;
+        });
+    }
 
+    public void SubscribeAsync<T>(Func<T, Task> handler)
+    {
+        var eventType = typeof(T);
         _handlers.AddOrUpdate(eventType, _ => [new WeakAction(handler)], (_, existingHandlers) =>
         {
             existingHandlers.Add(new WeakAction(handler));
@@ -32,33 +37,56 @@ public class WeakMemoryMessageBus(IMessageSerializer<byte[]> serializer) : IMemo
         }
 
         eventHandlers.RemoveAll(handler => !handler.IsAlive);
-        if (eventHandlers.Count <= 0)
+        if (eventHandlers.Count == 0)
         {
             return;
         }
 
-        var serialisedDomainEvent = serializer.Serialize(domainEvent);
-        foreach (var weakAction in eventHandlers)
+        var serializedDomainEvent = serializer.Serialize(domainEvent);
+        var deserializedEvent = serializer.Deserialize<T>(serializedDomainEvent);
+
+        foreach (var handler in eventHandlers)
         {
-            ThreadPool.QueueUserWorkItem(_ =>
+            if (handler.IsAsync)
+            {
+                _ = Task.Run(async () =>
+                {
+                    try
+                    {
+                        await handler.InvokeAsync(deserializedEvent);
+                    }
+                    catch (Exception ex)
+                    {
+                        Console.WriteLine($"Error invoking async handler: {ex}");
+                    }
+                });
+            }
+            else
             {
                 try
                 {
-                    var deserializedEvent = serializer.Deserialize<T>(serialisedDomainEvent);
-                    weakAction.Invoke(deserializedEvent);
+                    handler.Invoke(deserializedEvent);
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Error invoking handler: {ex}");
+                    Console.WriteLine($"Error invoking sync handler: {ex}");
                 }
-            });
+            }
         }
     }
-
-    private class WeakAction(Delegate action)
+    
+    private class WeakAction
     {
-        private readonly WeakReference _target = new(action.Target);
-        private readonly MethodInfo _method = action.Method;
+        private readonly WeakReference _target;
+        private readonly MethodInfo _method;
+        public bool IsAsync { get; }
+
+        public WeakAction(Delegate action)
+        {
+            _target = new WeakReference(action.Target);
+            _method = action.Method;
+            IsAsync = _method.ReturnType == typeof(Task);
+        }
 
         public void Invoke(object? parameter)
         {
@@ -69,6 +97,22 @@ public class WeakMemoryMessageBus(IMessageSerializer<byte[]> serializer) : IMemo
             }
 
             _method.Invoke(target, [parameter]);
+        }
+
+        public async Task InvokeAsync(object? parameter)
+        {
+            var target = _target.Target;
+            if (target == null && !_method.IsStatic)
+            {
+                return;
+            }
+
+            var result = _method.Invoke(target, [parameter]);
+
+            if (IsAsync && result is Task task)
+            {
+                await task;
+            }
         }
 
         public bool IsAlive => _target.IsAlive || _method.IsStatic;

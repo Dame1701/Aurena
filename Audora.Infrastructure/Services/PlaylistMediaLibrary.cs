@@ -31,7 +31,7 @@ internal sealed class PlaylistMediaLibrary : IMediaLibrary
         _serviceScopeFactory = serviceScopeFactory;
         
         _messageBus = messageBus;
-        _messageBus.Subscribe<MediaLibraryRequestItemsEvent>(RequestItems);
+        _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
         _messageBus.Subscribe<AddPlaylistEvent>(AddPlaylist);
         _messageBus.Subscribe<UpdatePlaylistEvent>(UpdatePlaylist);
         _messageBus.Subscribe<RemovePlaylistEvent>(RemovePlaylist);
@@ -44,49 +44,46 @@ internal sealed class PlaylistMediaLibrary : IMediaLibrary
 
     // TODO if multiple calls are made, cancel the previous and start again.
     // Might be able to do this with RX.....
-    private void RequestItems(MediaLibraryRequestItemsEvent e)
+    private async Task RequestItemsAsync(MediaLibraryRequestItemsEvent e)
     {
         if (e.Id != Id)
         {
             return;
         }
         
-        Task.Run(async () =>
+        using var scope = _serviceScopeFactory.CreateScope();
+        var playlistRepository = scope.ServiceProvider.GetRequiredService<IPlaylistRepository>();
+
+        var counter = 0;
+        var retrievedBatch = new List<Playlist>();
+
+        try
         {
-            using var scope = _serviceScopeFactory.CreateScope();
-            var playlistRepository = scope.ServiceProvider.GetRequiredService<IPlaylistRepository>();
-            
-            var counter = 0;
-            var retrievedBatch = new List<Playlist>();
-
-            try
+            await foreach (var playlist in playlistRepository.GetAllPlaylistsAsyncEnumerable())
             {
-                await foreach (var playlist in playlistRepository.GetAllPlaylistsAsyncEnumerable())
-                {
-                    if (counter > 0 && counter % BatchRetrieveCount == 0)
-                    {
-                        AddAndPublishPlaylists(retrievedBatch);
-
-                        counter = 0;
-                        retrievedBatch = [];
-                    }
-
-                    retrievedBatch.Add(playlist);
-                    counter++;
-                }
-
-                if (retrievedBatch.Count > 0)
+                if (counter > 0 && counter % BatchRetrieveCount == 0)
                 {
                     AddAndPublishPlaylists(retrievedBatch);
+
+                    counter = 0;
+                    retrievedBatch = [];
                 }
+
+                retrievedBatch.Add(playlist);
+                counter++;
             }
-            catch (Exception ex)
+
+            if (retrievedBatch.Count > 0)
             {
-                Debug.WriteLine(ex);
+                AddAndPublishPlaylists(retrievedBatch);
             }
-        });
+        }
+        catch (Exception ex)
+        {
+            Debug.WriteLine(ex);
+        }
     }
-    
+
     private void AddPlaylist(AddPlaylistEvent e)
     {
         Task.Run(async () =>
