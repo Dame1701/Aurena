@@ -17,16 +17,16 @@ using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class PlaylistEditorViewModel : ReactiveObject
+public class PlaylistLibraryManagerViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMessageSerializer<byte[]> _serializer;
 
-    private PlaylistViewModel? _selectedPlaylist;
+    private PlaylistEditViewModel? _selectedPlaylist;
     
-    public ObservableCollection<PlaylistViewModel> Playlists { get; } = [];
+    public ObservableCollection<PlaylistEditViewModel> Playlists { get; } = [];
     
-    public PlaylistViewModel? SelectedPlaylist
+    public PlaylistEditViewModel? SelectedPlaylist
     {
         get => _selectedPlaylist;
         set
@@ -44,7 +44,7 @@ public class PlaylistEditorViewModel : ReactiveObject
 
     private readonly ICommand _deleteTrackCommand;
     
-    public PlaylistEditorViewModel(
+    public PlaylistLibraryManagerViewModel(
         IMemoryMessageBus messageBus,
         IMessageSerializer<byte[]> serializer)
     {
@@ -93,14 +93,14 @@ public class PlaylistEditorViewModel : ReactiveObject
         Dispatcher.UIThread.InvokeAsync(() =>
         {
             Playlists.AddRange(e.Playlists
-                .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
-                .Select(a => new PlaylistViewModel(_messageBus, a)));
+                .Where(x => Playlists.All(p => p.Playlist.Id != x.Id))
+                .Select(x => new PlaylistEditViewModel(x)));
         });
     }
     
     private void PlaylistAdded(PlaylistAddedEvent e)
     {
-        var playlistVm = new PlaylistViewModel(_messageBus, e.Playlist);
+        var playlistVm = new PlaylistEditViewModel(e.Playlist);
         Playlists.Add(playlistVm);
         
         SelectedPlaylist = playlistVm;
@@ -117,7 +117,7 @@ public class PlaylistEditorViewModel : ReactiveObject
 
         if (SelectedPlaylist?.Playlist.Id == playlistToUpdate?.Playlist.Id)
         {
-            SelectedPlaylist?.UpdatePlaylist(e.Playlist);
+            //SelectedPlaylist?.UpdatePlaylist(e.Playlist);
         }
     }
     

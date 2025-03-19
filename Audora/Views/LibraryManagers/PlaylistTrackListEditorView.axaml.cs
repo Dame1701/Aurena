@@ -38,7 +38,7 @@ public partial class PlaylistTrackListEditorView : UserControl
         if (source == target)
         {
             // Dropped onto self - Reorder items in the ViewModel
-            if (target.DataContext is PlaylistEditorViewModel playlistEditorViewModel)
+            if (target.DataContext is PlaylistLibraryManagerViewModel playlistEditorViewModel)
             {
                 var position = e.GetPosition(target);
                 var targetItem = GetItemAtPosition(target, position);
@@ -57,7 +57,7 @@ public partial class PlaylistTrackListEditorView : UserControl
         else
         {
             // Dropped onto another playlist or area - Add new track
-            if (target.DataContext is PlaylistEditorViewModel playlistEditorViewModel)
+            if (target.DataContext is PlaylistLibraryManagerViewModel playlistEditorViewModel)
             {
                 var position = e.GetPosition(target);
                 var targetItem = GetItemAtPosition(target, position);

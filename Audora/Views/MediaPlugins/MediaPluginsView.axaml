@@ -18,7 +18,7 @@
             <v:PlaylistsLibraryManagerView Grid.Column="0"
                               Margin="0,0,10,0"
                               MinWidth="50"
-                              DataContext="{Binding PlaylistEditorViewModel}">
+                              DataContext="{Binding PlaylistLibraryManagerViewModel}">
             </v:PlaylistsLibraryManagerView>
             <GridSplitter Background="#333333" Grid.Column="1"></GridSplitter>
             <Grid Grid.Column="2" Margin="10,0,0,0">

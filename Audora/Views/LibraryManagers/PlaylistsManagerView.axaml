@@ -6,7 +6,7 @@
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:vm="using:Audora.ViewModels"
              x:Class="Audora.Views.PlaylistsManagerView"
-             x:DataType="vm:PlaylistEditorViewModel"
+             x:DataType="vm:PlaylistLibraryManagerViewModel"
              Background="#0b0b0b">
     <Grid RowDefinitions="*, Auto">
         <mi:MaterialIcon

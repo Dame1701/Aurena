@@ -23,7 +23,7 @@ public partial class PlaylistsLibraryManagerView : UserControl
         {
             _firstLoad = false;
             
-            if (DataContext is PlaylistEditorViewModel vm)
+            if (DataContext is PlaylistLibraryManagerViewModel vm)
             {
                 vm.GetPlaylistsFromDb();
             }

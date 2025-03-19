@@ -40,7 +40,7 @@ public class MediaPluginsViewModel : ReactiveObject
         IMemoryMessageBus messageBus,
         IEnumerable<IMediaPluginViewModel> mediaPanels,
         TrackListViewModel trackListViewModel,
-        PlaylistEditorViewModel playlistEditorViewModel)
+        PlaylistLibraryManagerViewModel playlistLibraryManagerViewModel)
     {
         messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
 
@@ -52,7 +52,7 @@ public class MediaPluginsViewModel : ReactiveObject
         SelectedMediaPlugin = MediaPlugin.Album;
         
         TrackListViewModel = trackListViewModel;
-        PlaylistEditorViewModel = playlistEditorViewModel;
+        PlaylistLibraryManagerViewModel = playlistLibraryManagerViewModel;
         
         ChangeMediaPanelCommand = ReactiveCommand.Create<MediaPlugin>(ChangeSelectedMediaPanel);
         
@@ -77,7 +77,7 @@ public class MediaPluginsViewModel : ReactiveObject
     
     public TrackListViewModel TrackListViewModel { get; }
 
-    public PlaylistEditorViewModel PlaylistEditorViewModel { get; }
+    public PlaylistLibraryManagerViewModel PlaylistLibraryManagerViewModel { get; }
     
     public bool ShowMediaPanels => _selectedMediaBrowserView == MediaBrowserViewType.MediaPanels;
     
