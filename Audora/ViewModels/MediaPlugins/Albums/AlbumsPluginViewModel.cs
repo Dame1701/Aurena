@@ -21,7 +21,7 @@ using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class AlbumsPluginViewModel : ReactiveObject, IAlbumMediaPluginViewModel
+public class AlbumsPluginViewModel : ReactiveObject, IAlbumPluginViewModel
 {
     private readonly string[] _articles = ["The ", "A ", "An "];
     

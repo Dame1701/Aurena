@@ -24,10 +24,10 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 {
     private readonly TimeSpan _evictionPeriod = TimeSpan.FromMinutes(5);
     private readonly Dictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
-    private readonly IAlbumMediaPluginViewModel _albumsVm;
+    private readonly IAlbumPluginViewModel _albumsVm;
     private readonly Subject<Unit> _evictionTrigger = new();
     
-    public AlbumArtworkCacheService(IAlbumMediaPluginViewModel albumsVm)
+    public AlbumArtworkCacheService(IAlbumPluginViewModel albumsVm)
     {
         _albumsVm = albumsVm;
         

@@ -18,7 +18,7 @@ using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class PlaylistsPluginViewModel : ReactiveObject, IPlaylistMediaPluginViewModel
+public class PlaylistsPluginViewModel : ReactiveObject, IPlaylistPluginViewModel
 {
     private string _searchText = string.Empty;
     

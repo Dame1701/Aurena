@@ -31,12 +31,12 @@ public static class ServiceCollectionExtensions
 
     public static void AddMediaPlugins(this IServiceCollection services)
     {
-        services.AddSingleton<IAlbumMediaPluginViewModel, AlbumsPluginViewModel>();
+        services.AddSingleton<IAlbumPluginViewModel, AlbumsPluginViewModel>();
         services.AddSingleton<IPodcastsPluginViewModel, PodcastsPluginViewModel>();
-        services.AddSingleton<IPlaylistMediaPluginViewModel, PlaylistsPluginViewModel>();
+        services.AddSingleton<IPlaylistPluginViewModel, PlaylistsPluginViewModel>();
         
-        services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<IAlbumMediaPluginViewModel>());
+        services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<IAlbumPluginViewModel>());
         services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<IPodcastsPluginViewModel>());
-        services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<IPlaylistMediaPluginViewModel>());
+        services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<IPlaylistPluginViewModel>());
     }
 }
