@@ -1,4 +1,3 @@
-using System.Collections.Concurrent;
 using Audora.Core.Serializers;
 using Audora.Infrastructure.MessageBus;
 
@@ -6,74 +5,30 @@ namespace Audora.Tests.MessageBus;
 
 public class WeakMemoryMessageBusTests
 {
+    private const int NumberOfThreads = 1000;
+    private const int EventsPerThread = 1000;
+    private const int TotalExpectedCount = NumberOfThreads * EventsPerThread;
+    
     [Fact]
     public async Task Publish_WhenSubscribe_ShouldHandleConcurrentPublishersCorrectly()
     {
         // Arrange
         var messageBus = new WeakMemoryMessageBus(new MockMessageSerializer());
         var eventCount = 0;
-        var eventLock = new object();
-        const int numberOfThreads = 100;
-        const int eventsPerThread = 100;
-        var totalExpectedCount = numberOfThreads * eventsPerThread;
-        
+
         messageBus.Subscribe<TestEvent>(_ =>
         {
-            lock (eventLock)
-            {
-                eventCount++;
-            }
+            Interlocked.Increment(ref eventCount);
         });
 
         // Act
-        var tasks = new ConcurrentBag<Task>();
-        for (var i = 0; i < numberOfThreads; i++)
-        {
-            var threadindex = i;
-            tasks.Add(Task.Run(() =>
-            {
-                for (var eventIndex = 0; eventIndex < eventsPerThread; eventIndex++)
-                {
-                    messageBus.Publish(new TestEvent { Data = $"Event {threadindex}-{eventIndex}" });
-                }
-            }));
-        }
-
-        await Task.WhenAll(tasks);
-
-        // Assert
-        Assert.Equal(totalExpectedCount, eventCount);
-    }
-    
-    [Fact]
-    public async Task Publish_WhenSubscribeAsync_ShouldHandleConcurrentPublishersCorrectly()
-    {
-        // Arrange
-        var messageBus = new WeakMemoryMessageBus(new MockMessageSerializer());
-        var eventCount = 0;
-        var eventLock = new object();
-        const int numberOfThreads = 100;
-        const int eventsPerThread = 100;
-        var totalExpectedCount = numberOfThreads * eventsPerThread;
-        
-        messageBus.SubscribeAsync<TestEvent>(_ =>
-        {
-            lock (eventLock)
-            {
-                eventCount++;
-            }
-            
-            return Task.CompletedTask;
-        });
-
-        // Act
-        var tasks = new ConcurrentBag<Task>();
-        for (var i = 0; i < numberOfThreads; i++)
+        var tasks = new List<Task>();
+        for (var i = 0; i < NumberOfThreads; i++)
         {
             var threadIndex = i;
             tasks.Add(Task.Run(() =>
             {
-                for (var eventIndex = 0; eventIndex < eventsPerThread; eventIndex++)
+                for (var eventIndex = 0; eventIndex < EventsPerThread; eventIndex++)
                 {
                     messageBus.Publish(new TestEvent { Data = $"Event {threadIndex}-{eventIndex}" });
                 }
@@ -81,9 +36,44 @@ public class WeakMemoryMessageBusTests
         }
 
         await Task.WhenAll(tasks);
+        await Task.Delay(1000);
 
         // Assert
-        Assert.Equal(totalExpectedCount, eventCount);
+        Assert.Equal(TotalExpectedCount, eventCount);
+    }
+
+    [Fact]
+    public async Task Publish_WhenSubscribeAsync_ShouldHandleConcurrentPublishersCorrectly()
+    {
+        // Arrange
+        var messageBus = new WeakMemoryMessageBus(new MockMessageSerializer());
+        var eventCount = 0;
+        
+        messageBus.SubscribeAsync<TestEvent>(async _ =>
+        {
+            Interlocked.Increment(ref eventCount);
+            await Task.Yield();
+        });
+
+        // Act
+        var tasks = new List<Task>();
+        for (var i = 0; i < NumberOfThreads; i++)
+        {
+            var threadIndex = i;
+            tasks.Add(Task.Run(() =>
+            {
+                for (var eventIndex = 0; eventIndex < EventsPerThread; eventIndex++)
+                {
+                    messageBus.Publish(new TestEvent { Data = $"Event {threadIndex}-{eventIndex}" });
+                }
+            }));
+        }
+
+        await Task.WhenAll(tasks);
+        await Task.Delay(1000); // Ensure all async tasks complete
+
+        // Assert
+        Assert.Equal(TotalExpectedCount, eventCount);
     }
 
     private class TestEvent

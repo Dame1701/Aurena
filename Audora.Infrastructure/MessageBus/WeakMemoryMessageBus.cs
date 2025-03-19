@@ -36,7 +36,10 @@ public class WeakMemoryMessageBus(IMessageSerializer<byte[]> serializer) : IMemo
             return;
         }
 
-        var aliveHandlers = eventHandlers.Where(handler => handler.IsAlive).ToList();
+        var aliveHandlers = eventHandlers.ToList()
+            .Where(handler => handler.IsAlive)
+            .ToList();
+
         if (aliveHandlers.Count == 0)
         {
             return;
@@ -112,7 +115,7 @@ public class WeakMemoryMessageBus(IMessageSerializer<byte[]> serializer) : IMemo
                 await task.ConfigureAwait(false);
             }
         }
-        
+
         public bool IsAlive => _target == null || _target.IsAlive;
     }
 }
