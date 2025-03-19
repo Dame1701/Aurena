@@ -31,11 +31,17 @@ public class WeakMemoryMessageBus(IMessageSerializer<byte[]> serializer) : IMemo
 
     public void Publish<T>(T domainEvent) where T : class
     {
-        if (!_handlers.TryGetValue(typeof(T), out var eventHandlers)) return;
+        if (!_handlers.TryGetValue(typeof(T), out var eventHandlers))
+        {
+            return;
+        }
 
         var aliveHandlers = eventHandlers.Where(handler => handler.IsAlive).ToList();
-        if (aliveHandlers.Count == 0) return;
-        
+        if (aliveHandlers.Count == 0)
+        {
+            return;
+        }
+
         T? deserializedEvent;
         try
         {
@@ -92,21 +98,21 @@ public class WeakMemoryMessageBus(IMessageSerializer<byte[]> serializer) : IMemo
             }
 
             var instance = _target?.Target;
-            
-            // Prevent invocation on a GC'd object
+
             if (!_method.IsStatic && instance == null)
             {
                 return;
             }
-            
+
             var result = _method.Invoke(_method.IsStatic ? null : instance, [parameter]);
 
             if (IsAsync && result is Task task)
             {
+                await Task.Yield();
                 await task.ConfigureAwait(false);
             }
         }
-
+        
         public bool IsAlive => _target == null || _target.IsAlive;
     }
 }
