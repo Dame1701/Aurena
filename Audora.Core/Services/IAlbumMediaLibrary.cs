@@ -7,17 +7,11 @@ using Audora.Core.TypedIds;
 
 namespace Audora.Core.Services;
 
-public interface IAlbumMediaLibrary
+public interface IAlbumMediaLibrary  : IMediaLibrary
 {
-    string DirectoryPath { get; set; }
+    string DirectoryPath { get; }
 
     Album? GetAlbum(AlbumId id);
     
-    void GetAlbumsFromDb();
-
-    void SearchAlbums(string searchTerms);
-    
-    void Scan();
-
     void Stop();
 }

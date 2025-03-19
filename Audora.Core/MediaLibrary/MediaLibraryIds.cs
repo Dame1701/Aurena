@@ -1,0 +1,10 @@
+using Audora.Core.TypedIds;
+
+namespace Audora.Core.MediaLibrary;
+
+public static class MediaLibraryIds
+{
+    public static readonly MediaLibraryId PlaylistMediaLibraryId = MediaLibraryId.Parse("ml-eb08e3ff-78df-42e5-995c-fdcdb95e92d3");
+    
+    public static readonly MediaLibraryId AlbumMediaLibraryId = MediaLibraryId.Parse("ml-89927a9a-301c-44d5-851f-a9f0871b0385");
+}

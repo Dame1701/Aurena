@@ -2,14 +2,33 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.ViewModels;
+using Avalonia;
 using Avalonia.Controls;
 
 namespace Audora.Views;
 
 public partial class PlaylistEditorView : UserControl
 {
+    private bool _firstLoad = true;
+    
     public PlaylistEditorView()
     {
         InitializeComponent();
+    }
+    
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (_firstLoad)
+        {
+            _firstLoad = false;
+            
+            if (DataContext is PlaylistEditorViewModel vm)
+            {
+                vm.GetPlaylistsFromDb();
+            }
+        }
+
+        base.OnAttachedToVisualTree(e);
     }
 }

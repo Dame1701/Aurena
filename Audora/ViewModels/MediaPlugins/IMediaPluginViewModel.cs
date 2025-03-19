@@ -21,5 +21,5 @@ public interface IMediaPluginViewModel
 
     public ICommand ScanForMediaCommand { get; }
     
-    public void PerformSearch(string query);
+    public void PerformSearch(string searchterms);
 }

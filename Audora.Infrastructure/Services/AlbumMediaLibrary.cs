@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using Audora.Core;
 using Audora.Core.Events;
+using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Repositories;
@@ -24,9 +25,11 @@ internal sealed class AlbumMediaLibrary : IAlbumMediaLibrary
     private const int BatchRetrieveCount = 10;
     private bool _stopRequested;
 
+    public MediaLibraryId Id => MediaLibraryIds.AlbumMediaLibraryId;
+    
     private Dictionary<AlbumId, Album> Albums { get; } = [];
 
-    public string DirectoryPath { get; set; } = string.Empty;
+    public string DirectoryPath { get; private set; } = string.Empty;
 
     public ScannerState State { get; set; } = ScannerState.Idle;
 
@@ -42,6 +45,10 @@ internal sealed class AlbumMediaLibrary : IAlbumMediaLibrary
         _artworkService = artworkService;
         _searchService = searchService;
         
+        _messageBus.Subscribe<MediaLibraryRequestItemsEvent>(RequestItems);
+        _messageBus.Subscribe<MediaLibraryScanItemsEvent>(ScanItems);
+        _messageBus.Subscribe<MediaLibrarySearchItemsEvent>(SearchItems);
+        
         _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum);
     }
 
@@ -49,9 +56,60 @@ internal sealed class AlbumMediaLibrary : IAlbumMediaLibrary
     {
         return Albums[id];
     }
-
-    public void GetAlbumsFromDb()
+    
+    public void Stop()
     {
+        if (_stopRequested)
+        {
+            return;
+        }
+
+        _stopRequested = true;
+        State = ScannerState.Stopping;
+    }
+
+    private void ScanItems(MediaLibraryScanItemsEvent e)
+    {
+        if (e.Id != Id)
+        {
+            return;
+        }
+        
+        DirectoryPath = e.Path;
+        
+        if (State != ScannerState.Idle)
+        {
+            return;
+        }
+
+        _stopRequested = false;
+        Errors.Clear();
+
+        if (!Directory.Exists(DirectoryPath))
+        {
+            Errors.Add($"Could not find {DirectoryPath}");
+            return;
+        }
+
+        Task.Run(async () =>
+        {
+            await ScanDirectory(DirectoryPath);
+            _messageBus.Publish(new MediaEngineFileScannedEvent(null));
+
+            State = ScannerState.RetrievingArtwork;
+            await _artworkService.RetrieveAllArtwork();
+
+            State = ScannerState.Idle;
+        });
+    }
+    
+    private void RequestItems(MediaLibraryRequestItemsEvent e)
+    {
+        if (e.Id != Id)
+        {
+            return;
+        }
+        
         Task.Run(async () =>
         {
             State = ScannerState.LoadingAlbumsFromDb;
@@ -90,21 +148,26 @@ internal sealed class AlbumMediaLibrary : IAlbumMediaLibrary
             State = ScannerState.Idle;
         });
     }
-
-    public void SearchAlbums(string searchTerms)
+    
+    private void SearchItems(MediaLibrarySearchItemsEvent e)
     {
+        if (e.Id != Id)
+        {
+            return;
+        }
+        
         if (State != ScannerState.Idle)
         {
             return;
         }
 
-        if (string.IsNullOrEmpty(searchTerms))
+        if (string.IsNullOrEmpty(e.SearchTerms))
         {
             _messageBus.Publish(new AlbumsAddedEvent(Albums.Values.ToList()));
             return;
         }
 
-        var albumIds = _searchService.SearchAlbums(searchTerms);
+        var albumIds = _searchService.SearchAlbums(e.SearchTerms);
         if (albumIds.Count > 0)
         {
             var albums = new List<Album>();
@@ -120,46 +183,7 @@ internal sealed class AlbumMediaLibrary : IAlbumMediaLibrary
             _messageBus.Publish(new AlbumsAddedEvent(albums));
         }
     }
-
-    public void Scan()
-    {
-        if (State != ScannerState.Idle)
-        {
-            return;
-        }
-
-        _stopRequested = false;
-        Errors.Clear();
-
-        if (!Directory.Exists(DirectoryPath))
-        {
-            Errors.Add($"Could not find {DirectoryPath}");
-            return;
-        }
-
-        Task.Run(async () =>
-        {
-            await ScanDirectory(DirectoryPath);
-            _messageBus.Publish(new MediaEngineFileScannedEvent(null));
-
-            State = ScannerState.RetrievingArtwork;
-            await _artworkService.RetrieveAllArtwork();
-
-            State = ScannerState.Idle;
-        });
-    }
-
-    public void Stop()
-    {
-        if (_stopRequested)
-        {
-            return;
-        }
-
-        _stopRequested = true;
-        State = ScannerState.Stopping;
-    }
-
+    
     private async Task ScanDirectory(string path)
     {
         if (_stopRequested)

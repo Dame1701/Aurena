@@ -53,7 +53,7 @@ public class PodcastsPluginViewModel : ReactiveObject, IMediaPluginViewModel
         View.DataContext = this;
     }
 
-    public void PerformSearch(string query)
+    public void PerformSearch(string searchterms)
     {
         
     }

@@ -9,8 +9,8 @@ using System.Linq;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
+using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
-using Audora.Core.Services;
 using Audora.Views;
 using Avalonia.Controls;
 using Avalonia.Threading;
@@ -25,7 +25,6 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     private readonly string[] _articles = ["The ", "A ", "An "];
     
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IAlbumMediaLibrary _albumMediaLibrary;
     private readonly IServiceProvider _serviceProvider;
 
     public string ViewName => "Albums";
@@ -63,12 +62,10 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
-        IAlbumMediaLibrary albumMediaLibrary,
         IServiceProvider serviceProvider)
     {
         _serviceProvider = serviceProvider;
-        _albumMediaLibrary = albumMediaLibrary;
-
+        
         _messageBus = messageBus;
         _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded);
         _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded);
@@ -93,13 +90,13 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
 
     public void GetAlbumsFromDb()
     {
-        _albumMediaLibrary.GetAlbumsFromDb();
+        _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
     }
 
-    public void PerformSearch(string query)
+    public void PerformSearch(string searchterms)
     {
         Albums.Clear();
-        _albumMediaLibrary.SearchAlbums(query);
+        _messageBus.Publish(new MediaLibrarySearchItemsEvent(MediaLibraryIds.AlbumMediaLibraryId, searchterms));
     }
     
     private void AlbumsAdded(AlbumsAddedEvent e)
@@ -219,9 +216,10 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel
 
     private void ScanForMedia()
     {
-        _albumMediaLibrary.DirectoryPath = "/home/damien/Music";
-        //_mediaLibrary.DirectoryPath = "/Users/damien/Music/Music/Media.localized/Music";
-        _albumMediaLibrary.Scan();
+        //_albumMediaLibrary.DirectoryPath = "/home/damien/Music";
+        var path =  "/Users/damien/Music/Music/Media.localized/Music";
+        //  var path =  "/home/damien/Music";
+        _messageBus.Publish(new MediaLibraryScanItemsEvent(MediaLibraryIds.AlbumMediaLibraryId, path));
     }
 
     private void UpdateAlbumList(List<AlbumViewModel> albums)

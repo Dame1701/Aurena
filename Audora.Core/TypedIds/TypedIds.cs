@@ -8,10 +8,16 @@ namespace Audora.Core.TypedIds;
 
 internal static class TypedIdPrefixes
 {
+    public const string MediaLibrary = "ml-";
     public const string Album = "al-";
     public const string Playlist = "pl-";
     public const string Track = "tr-";
     public const string PlaylistTrack = "pt-";
+}
+
+[PrefixedGuidId(TypedIdPrefixes.MediaLibrary), ExcludeFromCodeCoverage]
+public readonly partial struct MediaLibraryId
+{
 }
 
 [PrefixedGuidId(TypedIdPrefixes.Album), ExcludeFromCodeCoverage]

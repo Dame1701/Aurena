@@ -7,9 +7,7 @@ using Audora.Core.TypedIds;
 
 namespace Audora.Core.Services;
 
-public interface IPlaylistMediaLibrary
+public interface IPlaylistMediaLibrary : IMediaLibrary
 {
     Playlist? GetPlaylist(PlaylistId id);
-    
-    void GetPlaylistsFromDb();
 }

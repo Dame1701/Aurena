@@ -7,9 +7,11 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
+using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Serializers;
+using Avalonia.Threading;
 using DynamicData;
 using ReactiveUI;
 
@@ -61,6 +63,11 @@ public class PlaylistEditorViewModel : ReactiveObject
         _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
     }
     
+    public void GetPlaylistsFromDb()
+    {
+        _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
+    }
+    
     private void NewPlaylist()
     {
         var playlist = new Playlist("New Playlist");
@@ -83,7 +90,12 @@ public class PlaylistEditorViewModel : ReactiveObject
     
     private void PlaylistsAdded(PlaylistsAddedEvent e)
     {
-        Playlists.AddRange(e.Playlists.Select(x => new PlaylistViewModel(_messageBus, _deleteTrackCommand, x)));
+        Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            Playlists.AddRange(e.Playlists
+                .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
+                .Select(a => new PlaylistViewModel(_messageBus, null, a)));
+        });
     }
     
     private void PlaylistAdded(PlaylistAddedEvent e)

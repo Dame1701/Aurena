@@ -4,6 +4,7 @@
 
 using System.Diagnostics;
 using Audora.Core.Events;
+using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Repositories;
@@ -19,6 +20,8 @@ internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
 
     private const int BatchRetrieveCount = 10;
 
+    public MediaLibraryId Id => MediaLibraryIds.PlaylistMediaLibraryId;
+    
     private Dictionary<PlaylistId, Playlist> Playlists { get; } = [];
 
     public PlaylistMediaLibrary(IMemoryMessageBus messageBus,
@@ -27,6 +30,7 @@ internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
         _messageBus = messageBus;
         _playlistRepository = playlistRepository;
 
+        _messageBus.Subscribe<MediaLibraryRequestItemsEvent>(RequestItems);
         _messageBus.Subscribe<AddPlaylistEvent>(AddPlaylist);
         _messageBus.Subscribe<UpdatePlaylistEvent>(UpdatePlaylist);
         _messageBus.Subscribe<RemovePlaylistEvent>(RemovePlaylist);
@@ -37,8 +41,15 @@ internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
         return Playlists[id];
     }
 
-    public void GetPlaylistsFromDb()
+    // TODO if multiple calls are made, cancel the previous and start again.
+    // Might be able to do this with RX.....
+    private void RequestItems(MediaLibraryRequestItemsEvent e)
     {
+        if (e.Id != Id)
+        {
+            return;
+        }
+        
         Task.Run(async () =>
         {
             var counter = 0;
@@ -71,7 +82,7 @@ internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
             }
         });
     }
-
+    
     private void AddPlaylist(AddPlaylistEvent e)
     {
         Task.Run(async () =>

@@ -6,8 +6,8 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
+using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
-using Audora.Core.Models;
 using Audora.Core.Services;
 using Audora.Views;
 using Avalonia.Controls;
@@ -22,7 +22,6 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     private string _searchText = string.Empty;
     
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IPlaylistMediaLibrary _playlistMediaLibrary;
     
     public string ViewName => "Playlists";
     
@@ -44,12 +43,8 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
     public ICommand ChangeSortModeCommand { get; }
     public ICommand ScanForMediaCommand { get; }
 
-    public PlaylistsPluginViewModel(
-        IMemoryMessageBus messageBus,
-        IPlaylistMediaLibrary playlistMediaLibrary)
+    public PlaylistsPluginViewModel(IMemoryMessageBus messageBus)
     {
-        _playlistMediaLibrary = playlistMediaLibrary;
-
         _messageBus = messageBus;
         _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
         _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
@@ -64,24 +59,22 @@ public class PlaylistsPluginViewModel : ReactiveObject, IMediaPluginViewModel
         View.DataContext = this;
     }
 
-    public void PerformSearch(string query)
+    public void PerformSearch(string searchterms)
     {
     }
     
     public void GetPlaylistsFromDb()
     {
-        _playlistMediaLibrary.GetPlaylistsFromDb();
+        //_messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
     }
-    
+
     private void PlaylistsAdded(PlaylistsAddedEvent e)
     {
         Dispatcher.UIThread.InvokeAsync(() =>
         {
-            Playlists.AddRange(e.Playlists.Select(a =>
-            {
-                var viewModel = new PlaylistViewModel(_messageBus, null, a);
-                return viewModel;
-            }));
+            Playlists.AddRange(e.Playlists
+                .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
+                .Select(a => new PlaylistViewModel(_messageBus, null, a)));
         });
     }
 

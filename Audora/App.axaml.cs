@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Data.Core.Plugins;
 using System.Linq;
+using Audora.Core.Services;
 using Audora.ViewModels;
 using Audora.Views;
 using Avalonia.Markup.Xaml;
@@ -31,6 +32,8 @@ public partial class App : Application
         collection.AddMediaPlugins();
         
         var services = collection.BuildServiceProvider();
+
+        var mediaLibraries = services.GetServices<IMediaLibrary>();
         
         var vm = services.GetRequiredService<MainWindowViewModel>();
         
