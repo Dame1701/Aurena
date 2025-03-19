@@ -5,7 +5,7 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:vm="using:Audora.ViewModels"
-             x:Class="Audora.Views.PlaylistAdminView"
+             x:Class="Audora.Views.PlaylistsManagerView"
              x:DataType="vm:PlaylistEditorViewModel"
              Background="#0b0b0b">
     <Grid RowDefinitions="*, Auto">

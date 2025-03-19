@@ -9,7 +9,7 @@ using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class PlaylistTrackViewModel(Track track, ICommand deleteTrackCommand) : ReactiveObject
+public class PlaylistTrackEditViewModel(Track track, ICommand deleteTrackCommand) : ReactiveObject
 {
     public string Name => Track.Name;
     

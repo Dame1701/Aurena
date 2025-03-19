@@ -6,9 +6,9 @@ using Avalonia.Controls;
 
 namespace Audora.Views;
 
-public partial class PlaylistAdminView : UserControl
+public partial class PlaylistsManagerView : UserControl
 {
-    public PlaylistAdminView()
+    public PlaylistsManagerView()
     {
         InitializeComponent();
     }

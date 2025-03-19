@@ -6,9 +6,9 @@
              xmlns:vm="using:Audora.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:DataType="vm:PlaylistEditorViewModel"
-             x:Class="Audora.Views.PlaylistEditorView">
+             x:Class="Audora.Views.PlaylistsLibraryManagerView">
     <Grid RowDefinitions="*,5,*">
-        <v:PlaylistAdminView Grid.Row="0" Margin="0,0,0,10"></v:PlaylistAdminView>
+        <v:PlaylistsManagerView Grid.Row="0" Margin="0,0,0,10"></v:PlaylistsManagerView>
         <GridSplitter Grid.Row="1" Background="#333333"></GridSplitter>
         <v:PlaylistTrackListEditorView Grid.Row="2" Margin="0,10,0,0"></v:PlaylistTrackListEditorView>
     </Grid>

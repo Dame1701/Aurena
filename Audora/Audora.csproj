@@ -93,7 +93,7 @@
         <DependentUpon>PlaylistAdminView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="Views\Editors\PlaylistEditorView.axaml.cs">
+      <Compile Update="Views\Editors\PlaylistsLibraryManagerView.axaml.cs">
         <DependentUpon>PlaylistEditorView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
