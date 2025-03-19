@@ -89,5 +89,9 @@
         <DependentUpon>TrackView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
+      <Compile Update="Views\MediaPlugins\PlaylistTrackView.axaml.cs">
+        <DependentUpon>PlaylistTrackView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
     </ItemGroup>
 </Project>

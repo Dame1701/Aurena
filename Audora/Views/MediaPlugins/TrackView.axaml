@@ -4,7 +4,6 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:vm="using:Audora.ViewModels"
              xmlns:vc="using:Audora.ValueConverters"
-             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:DataType="vm:TrackViewModel"
              x:Class="Audora.Views.TrackView"
@@ -42,18 +41,6 @@
                 Margin="10,0,0,0"
                 VerticalAlignment="Center"
                 Text="{Binding Track.Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
-            <Border Grid.Column="3" Margin="5,0,0,0" IsVisible="{Binding ShowDeleteButton}">
-                <Button Background="Transparent"
-                        Width="30"
-                        Height="30"
-                        Foreground="#666666"
-                        HorizontalAlignment="Left"
-                        Margin="0,0,2,0"
-                        Command="{Binding DeleteTrackCommand}"
-                        CommandParameter="{Binding}">
-                    <mi:MaterialIcon Width="25" Height="25" Kind="Delete" />
-                </Button>
-            </Border>
         </Grid>
     </Border>
 </UserControl>

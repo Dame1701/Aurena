@@ -30,13 +30,13 @@ public class PlaylistViewModel : ReactiveObject
     
     public ICommand PlaylistSelectedCommand { get; }
     
-    public ICommand? DeleteTrackCommand { get; }
+    public ICommand DeleteTrackCommand { get; }
     
     public string Name => Playlist.Name;
 
-    public ObservableCollection<TrackViewModel> Tracks { get; } = [];
+    public ObservableCollection<PlaylistTrackViewModel> Tracks { get; } = [];
 
-    public PlaylistViewModel(IMemoryMessageBus messageBus, ICommand? deleteTrackCommand, Playlist playlist)
+    public PlaylistViewModel(IMemoryMessageBus messageBus, ICommand deleteTrackCommand, Playlist playlist)
     {
         _messageBus = messageBus;
         
@@ -48,7 +48,7 @@ public class PlaylistViewModel : ReactiveObject
 
         foreach (var track in Playlist.OrderedTracks)
         {
-            Tracks.Add(new TrackViewModel(track, deleteTrackCommand));
+            Tracks.Add(new PlaylistTrackViewModel(track, deleteTrackCommand));
         }
     }
     
@@ -57,7 +57,7 @@ public class PlaylistViewModel : ReactiveObject
         _playlist = updatedPlaylist;
         
         Tracks.Clear();
-        Tracks.AddRange(_playlist.OrderedTracks.Select(x => new TrackViewModel(x)));
+        Tracks.AddRange(_playlist.OrderedTracks.Select(x => new PlaylistTrackViewModel(x, DeleteTrackCommand)));
     }
     
     /*
@@ -78,20 +78,22 @@ public class PlaylistViewModel : ReactiveObject
             Tracks.Add(trackVm);
         }
     }
-
+*/
+    /*
     public void DeleteTrack(TrackViewModel track)
     {
        Tracks.Remove(track);
     }
-    
+    */
     public void ReorderTrack(TrackViewModel trackVm, TrackViewModel? targetTrackVm = null)
     {
-        var tracksList = Tracks.ToList();
+        /*
+        var tracksList = Playlist.OrderedTracks.ToList();
 
         if (targetTrackVm is not null)
         {
-            var oldIndex = tracksList.IndexOf(trackVm);
-            var newIndex = tracksList.IndexOf(targetTrackVm);
+            var oldIndex = tracksList.IndexOf(trackVm.Track);
+            var newIndex = tracksList.IndexOf(targetTrackVm.Track);
 
             if (oldIndex == -1 || newIndex == -1 || oldIndex == newIndex)
             {
@@ -108,11 +110,13 @@ public class PlaylistViewModel : ReactiveObject
             tracksList.Insert(tracksList.Count, trackVm);
         }
         
-        Tracks.Clear();
-        Tracks.AddRange(tracksList);
-        Playlist.UpdateTracks(Tracks.Select(x => x.Track));
+        
+        
+        
+        //Playlist.UpdateTracks(Tracks.Select(x => x.Track));
+        */
     }
-    */
+    
     private void PlaylistSelected()
     {
         _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(Playlist));
