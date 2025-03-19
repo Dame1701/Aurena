@@ -33,7 +33,7 @@ public class PlaylistViewModel : ReactiveObject
     {
         _messageBus = messageBus;
         
-        Playlist = playlist;
+        _playlist = playlist;
         PlaylistSelectedCommand = ReactiveCommand.Create(PlaylistSelected);
     }
     
