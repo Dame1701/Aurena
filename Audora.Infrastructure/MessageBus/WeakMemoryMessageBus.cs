@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics;
 using System.Reflection;
 using Audora.Core.MessageBus;
 using Audora.Core.Serializers;
@@ -57,7 +58,7 @@ public class WeakMemoryMessageBus(IMessageSerializer<byte[]> serializer) : IMemo
         }
         catch (Exception ex)
         {
-            Console.WriteLine($"[ERROR] Serialization/Deserialization failed: {ex}");
+            Debug.WriteLine($"[ERROR] Serialization/Deserialization failed: {ex}");
             return;
         }
 
@@ -71,7 +72,7 @@ public class WeakMemoryMessageBus(IMessageSerializer<byte[]> serializer) : IMemo
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"[ERROR] Handler execution failed: {ex}");
+                    Debug.WriteLine($"[ERROR] Handler execution failed: {ex}");
                 }
             });
         }

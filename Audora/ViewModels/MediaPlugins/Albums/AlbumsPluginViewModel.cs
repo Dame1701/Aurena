@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Windows.Input;
@@ -16,7 +17,6 @@ using Audora.Views;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using DynamicData;
-using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
 
 namespace Audora.ViewModels;
@@ -24,21 +24,22 @@ namespace Audora.ViewModels;
 public class AlbumsPluginViewModel : ReactiveObject, IAlbumPluginViewModel
 {
     private readonly string[] _articles = ["The ", "A ", "An "];
-    
+
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceProvider _serviceProvider;
 
     public string ViewName => "Albums";
-    
+
     public UserControl View { get; }
 
     public MediaPlugin MediaPluginType => MediaPlugin.Album;
 
     public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;
-    
+
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
-    
-    private string _operationInfo;
+
+    private string _operationInfo = string.Empty;
+
     public string OperationInfo
     {
         get => _operationInfo;
@@ -56,33 +57,33 @@ public class AlbumsPluginViewModel : ReactiveObject, IAlbumPluginViewModel
         get => _showOperationInfoMessage;
         private set => this.RaiseAndSetIfChanged(ref _showOperationInfoMessage, value);
     }
-    
+
     public ICommand ChangeSortModeCommand { get; }
 
     public ICommand ScanForMediaCommand { get; }
-    
+
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
         IServiceProvider serviceProvider)
     {
-        _serviceProvider = serviceProvider;
-        
         _messageBus = messageBus;
         _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded);
         _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded);
         _messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated);
         _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
-        
+
         _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
         _messageBus.Subscribe<AlbumArtworkUpdatedEvent>(AlbumArtworkUpdated);
 
+        _serviceProvider = serviceProvider;
+        
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
 
         ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
-        
+
         View = new AlbumsPluginView();
         View.DataContext = this;
-        
+
         this.WhenAnyValue(x => x.OperationInfo)
             .Where(msg => !string.IsNullOrEmpty(msg))
             .Throttle(TimeSpan.FromSeconds(0.1))
@@ -101,49 +102,81 @@ public class AlbumsPluginViewModel : ReactiveObject, IAlbumPluginViewModel
             .Select(x => x.Album)
             .Single();
     }
-    
+
     public void PerformSearch(string searchterms)
     {
         Albums.Clear();
         _messageBus.Publish(new MediaLibrarySearchItemsEvent(MediaLibraryIds.AlbumMediaLibraryId, searchterms));
     }
-    
+
     private void AlbumsAdded(AlbumsAddedEvent e)
     {
         Dispatcher.UIThread.InvokeAsync(() =>
         {
-            Albums.AddRange(e.Albums.Select(a =>
+            try
             {
-                var viewModel = _serviceProvider.GetRequiredService<AlbumViewModel>();
-                viewModel.Album = a;
-                return viewModel;
-            }));
-
+                Albums.AddRange(e.Albums
+                    .Where(a => Albums.All(p => p.Album.Id != a.Id))
+                    .Select(a => new AlbumViewModel(_serviceProvider, _messageBus, a)));
+            }
+            catch (Exception exception)
+            {
+                Debug.WriteLine(exception);
+            }
+            
             ApplySortMode(SortMode);
         });
     }
 
     private void AlbumAdded(AlbumAddedEvent e)
     {
-        var viewModel = _serviceProvider.GetRequiredService<AlbumViewModel>();
-        viewModel.Album = e.Album;
-        Albums.Add(viewModel);
-        
-        ApplySortMode(SortMode);
+        Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            try
+            {
+                Albums.Add(new AlbumViewModel(_serviceProvider, _messageBus, e.Album));
+            }
+            catch (Exception exception)
+            {
+                Debug.WriteLine(exception);
+            }
+            
+            ApplySortMode(SortMode);
+        });
     }
 
     private void AlbumUpdated(AlbumUpdatedEvent e)
     {
-        var existingAlbum = Albums.Single(x => x.Album.Id == e.Album.Id);
-        existingAlbum.Album = e.Album;
-        
-        _messageBus.Publish(new MediaBrowserAlbumUpdatedEvent(e.Album));
+        Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            try
+            {
+                var existingAlbum = Albums.Single(x => x.Album.Id == e.Album.Id);
+                existingAlbum.Album = e.Album;
+
+                _messageBus.Publish(new MediaBrowserAlbumUpdatedEvent(e.Album));
+            }
+            catch (Exception exception)
+            {
+                Debug.WriteLine(exception);
+            }
+        });
     }
-    
+
     private void AlbumRemoved(AlbumRemovedEvent e)
     {
-        var existingAlbum = Albums.Single(x => x.Album.Id == e.Id);
-        Albums.Remove(existingAlbum);
+        Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            try
+            {
+                var existingAlbum = Albums.Single(x => x.Album.Id == e.Id);
+                Albums.Remove(existingAlbum);
+            }
+            catch (Exception exception)
+            {
+                Debug.WriteLine(exception);
+            }
+        });
     }
 
     private void MediaFileScanned(MediaEngineFileScannedEvent e)
@@ -174,11 +207,11 @@ public class AlbumsPluginViewModel : ReactiveObject, IAlbumPluginViewModel
             default:
                 throw new ArgumentOutOfRangeException(nameof(sortMode), sortMode, null);
         }
-        
+
         SortMode = sortMode;
         this.RaisePropertyChanged(nameof(SortMode));
     }
-    
+
     private void SortByAlbum()
     {
         var sortedAlbums = Albums
@@ -226,7 +259,7 @@ public class AlbumsPluginViewModel : ReactiveObject, IAlbumPluginViewModel
     private void ScanForMedia()
     {
         //_albumMediaLibrary.DirectoryPath = "/home/damien/Music";
-        var path =  "/Users/damien/Music/Music/Media.localized/Music";
+        var path = "/Users/damien/Music/Music/Media.localized/Music";
         //  var path =  "/home/damien/Music";
         _messageBus.Publish(new MediaLibraryScanItemsEvent(MediaLibraryIds.AlbumMediaLibraryId, path));
     }

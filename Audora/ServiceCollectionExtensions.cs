@@ -26,7 +26,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<MediaPluginsViewModel>();
         services.AddSingleton<TrackListViewModel>();
         services.AddSingleton<PlaylistEditorViewModel>();
-        services.AddTransient<AlbumViewModel>();
     }
 
     public static void AddMediaPlugins(this IServiceCollection services)

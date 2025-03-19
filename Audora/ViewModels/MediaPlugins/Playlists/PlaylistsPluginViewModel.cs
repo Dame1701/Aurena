@@ -4,6 +4,7 @@
 
 using System;
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
@@ -21,13 +22,13 @@ namespace Audora.ViewModels;
 public class PlaylistsPluginViewModel : ReactiveObject, IPlaylistPluginViewModel
 {
     private string _searchText = string.Empty;
-    
+
     private readonly IMemoryMessageBus _messageBus;
-    
+
     public string ViewName => "Playlists";
-    
+
     public UserControl View { get; }
-    
+
     public MediaPlugin MediaPluginType => MediaPlugin.Playlist;
 
     public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;
@@ -51,11 +52,11 @@ public class PlaylistsPluginViewModel : ReactiveObject, IPlaylistPluginViewModel
         _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
         _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
-        
+
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
 
         ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
-        
+
         View = new PlaylistsPluginView();
         View.DataContext = this;
     }
@@ -63,12 +64,12 @@ public class PlaylistsPluginViewModel : ReactiveObject, IPlaylistPluginViewModel
     public void PerformSearch(string searchterms)
     {
     }
-    
+
     public void GetPlaylistsFromDb()
     {
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
     }
-    
+
     public ITrackCollection GetItem(Guid id)
     {
         return Playlists
@@ -81,36 +82,71 @@ public class PlaylistsPluginViewModel : ReactiveObject, IPlaylistPluginViewModel
     {
         Dispatcher.UIThread.InvokeAsync(() =>
         {
-            Playlists.AddRange(e.Playlists
-                .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
-                .Select(a => new PlaylistViewModel(_messageBus, a)));
+            try
+            {
+                Playlists.AddRange(e.Playlists
+                    .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
+                    .Select(a => new PlaylistViewModel(_messageBus, a)));
+            }
+            catch (Exception exception)
+            {
+                Debug.WriteLine(exception);
+            }
         });
     }
 
     private void PlaylistAdded(PlaylistAddedEvent e)
     {
-        Playlists.Add(new PlaylistViewModel(_messageBus, e.Playlist));
+        Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            try
+            {
+                Playlists.Add(new PlaylistViewModel(_messageBus, e.Playlist));
+            }
+            catch (Exception exception)
+            {
+                Debug.WriteLine(exception);
+            }
+        });
     }
-    
+
     private void PlaylistUpdated(PlaylistUpdatedEvent e)
     {
-        var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Playlist.Id);
-        existingPlaylist.Playlist = e.Playlist;
+        Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            try
+            {
+                var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Playlist.Id);
+                existingPlaylist.Playlist = e.Playlist;
+            }
+            catch (Exception exception)
+            {
+                Debug.WriteLine(exception);
+            }
+        });
     }
-    
+
     private void PlaylistRemoved(PlaylistRemovedEvent e)
     {
-        var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Id);
-        Playlists.Remove(existingPlaylist);
+        Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            try
+            {
+                var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Id);
+                Playlists.Remove(existingPlaylist);
+            }
+            catch (Exception exception)
+            {
+                Debug.WriteLine(exception);
+            }
+        });
     }
 
     private void ApplySortMode(AlbumListSortMode sortMode)
     {
-        
     }
 
     private void ScanForMedia()
     {
-        
     }
 }

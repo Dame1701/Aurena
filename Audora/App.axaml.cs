@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Data.Core.Plugins;
 using System.Linq;
+using Audora.Cache;
 using Audora.Core.Services;
 using Audora.ViewModels;
 using Audora.Views;
@@ -33,7 +34,9 @@ public partial class App : Application
         
         var services = collection.BuildServiceProvider();
 
-        var mediaLibraries = services.GetServices<IMediaLibrary>();
+        // Initialise services - must be a better way....
+        _ = services.GetServices<IMediaLibrary>();
+        _ = services.GetService<IAlbumArtworkCacheService>();
         
         var vm = services.GetRequiredService<MainWindowViewModel>();
         
