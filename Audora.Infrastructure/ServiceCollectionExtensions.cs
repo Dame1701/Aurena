@@ -24,6 +24,7 @@ public static class ServiceCollectionExtensions
             {
                 PropertyNameCaseInsensitive = true
             })
+            .AddHttpClient()
             .AddScoped<DbContext>(sp => sp.GetRequiredService<MusicCollectionContext>());
     }
 

@@ -10,26 +10,27 @@ using Audora.Core.Models;
 using Audora.Core.Repositories;
 using Audora.Core.Services;
 using Audora.Core.TypedIds;
+using Microsoft.Extensions.DependencyInjection;
 
 namespace Audora.Infrastructure.Services;
 
 internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
 {
+    private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IPlaylistRepository _playlistRepository;
-
     private const int BatchRetrieveCount = 10;
 
     public MediaLibraryId Id => MediaLibraryIds.PlaylistMediaLibraryId;
     
     private Dictionary<PlaylistId, Playlist> Playlists { get; } = [];
 
-    public PlaylistMediaLibrary(IMemoryMessageBus messageBus,
-        IPlaylistRepository playlistRepository)
+    public PlaylistMediaLibrary(
+        IServiceScopeFactory serviceScopeFactory,
+        IMemoryMessageBus messageBus)
     {
+        _serviceScopeFactory = serviceScopeFactory;
+        
         _messageBus = messageBus;
-        _playlistRepository = playlistRepository;
-
         _messageBus.Subscribe<MediaLibraryRequestItemsEvent>(RequestItems);
         _messageBus.Subscribe<AddPlaylistEvent>(AddPlaylist);
         _messageBus.Subscribe<UpdatePlaylistEvent>(UpdatePlaylist);
@@ -52,12 +53,15 @@ internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
         
         Task.Run(async () =>
         {
+            using var scope = _serviceScopeFactory.CreateScope();
+            var playlistRepository = scope.ServiceProvider.GetRequiredService<IPlaylistRepository>();
+            
             var counter = 0;
             var retrievedBatch = new List<Playlist>();
 
             try
             {
-                await foreach (var playlist in _playlistRepository.GetAllPlaylistsAsyncEnumerable())
+                await foreach (var playlist in playlistRepository.GetAllPlaylistsAsyncEnumerable())
                 {
                     if (counter > 0 && counter % BatchRetrieveCount == 0)
                     {
@@ -87,7 +91,10 @@ internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
     {
         Task.Run(async () =>
         {
-            await _playlistRepository.AddOrUpdateAsync(e.Playlist);
+            using var scope = _serviceScopeFactory.CreateScope();
+            var playlistRepository = scope.ServiceProvider.GetRequiredService<IPlaylistRepository>();
+            
+            await playlistRepository.AddOrUpdateAsync(e.Playlist);
             Playlists.Add(e.Playlist.Id, e.Playlist);
 
             _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
@@ -98,9 +105,12 @@ internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
     {
         Task.Run(async () =>
         {
-            var existingPlaylist = await _playlistRepository.GetPlaylistByIdAsync(e.Playlist.Id);
+            using var scope = _serviceScopeFactory.CreateScope();
+            var playlistRepository = scope.ServiceProvider.GetRequiredService<IPlaylistRepository>();
+            
+            var existingPlaylist = await playlistRepository.GetPlaylistByIdAsync(e.Playlist.Id);
 
-            await _playlistRepository.AddOrUpdateAsync(e.Playlist);
+            await playlistRepository.AddOrUpdateAsync(e.Playlist);
 
             if (existingPlaylist is not null)
             {
@@ -119,7 +129,10 @@ internal sealed class PlaylistMediaLibrary : IPlaylistMediaLibrary
     {
         Task.Run(async () =>
         {
-            await _playlistRepository.DeletePlaylistAsync(e.Id);
+            using var scope = _serviceScopeFactory.CreateScope();
+            var playlistRepository = scope.ServiceProvider.GetRequiredService<IPlaylistRepository>();
+
+            await playlistRepository.DeletePlaylistAsync(e.Id);
             Playlists.Remove(e.Id);
             _messageBus.Publish(new PlaylistRemovedEvent(e.Id));
         });
