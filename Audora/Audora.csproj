@@ -61,26 +61,6 @@
         <DependentUpon>MediaPlugins.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="Views\MediaPlugins\PlaylistAdminView.axaml.cs">
-        <DependentUpon>PlaylistAdminView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Views\MediaPlugins\PlaylistTrackListEditorView.axaml.cs">
-        <DependentUpon>PlaylistTrackListView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Views\MediaPlugins\PlaylistEditorView.axaml.cs">
-        <DependentUpon>PlaylistEditorView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Views\MediaPlugins\AlbumView.axaml.cs">
-        <DependentUpon>AlbumView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Views\MediaPlugins\PlaylistView.axaml.cs">
-        <DependentUpon>PlaylistView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
       <Compile Update="Views\MediaPlugins\TrackListView.axaml.cs">
         <DependentUpon>TrackListView.axaml</DependentUpon>
         <SubType>Code</SubType>
@@ -89,7 +69,39 @@
         <DependentUpon>TrackView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="Views\MediaPlugins\PlaylistTrackView.axaml.cs">
+      <Compile Update="Views\MediaPlugins\Albums\AlbumsPluginView.axaml.cs">
+        <DependentUpon>AlbumsPluginView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Views\MediaPlugins\Albums\AlbumView.axaml.cs">
+        <DependentUpon>AlbumView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Views\MediaPlugins\Playlists\PlaylistView.axaml.cs">
+        <DependentUpon>PlaylistView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Views\MediaPlugins\Playlists\PlaylistsPluginView.axaml.cs">
+        <DependentUpon>PlaylistsPluginView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Views\MediaPlugins\Podcasts\PodcastsPluginView.axaml.cs">
+        <DependentUpon>PodcastsPluginView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Views\Editors\PlaylistAdminView.axaml.cs">
+        <DependentUpon>PlaylistAdminView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Views\Editors\PlaylistEditorView.axaml.cs">
+        <DependentUpon>PlaylistEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Views\Editors\PlaylistTrackListEditorView.axaml.cs">
+        <DependentUpon>PlaylistTrackListEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Views\Editors\PlaylistTrackView.axaml.cs">
         <DependentUpon>PlaylistTrackView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
