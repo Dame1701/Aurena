@@ -33,7 +33,7 @@
                 FontSize="13"
                 Foreground="#eeeeee"
                 VerticalAlignment="Center"
-                Text="{Binding Track.Name}" />
+                Text="{Binding Name}" />
             <TextBlock
                 Grid.Column="2"
                 FontSize="13"
@@ -41,7 +41,7 @@
                 Foreground="#888888"
                 Margin="10,0,0,0"
                 VerticalAlignment="Center"
-                Text="{Binding Track.Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
+                Text="{Binding Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
             <Border Grid.Column="3" Margin="5,0,0,0">
                 <Button Background="Transparent"
                         Width="30"

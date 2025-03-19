@@ -27,7 +27,7 @@
             </ListBox.Styles>
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                    <v:TrackView></v:TrackView>
+                    <v:PlaylistTrackView></v:PlaylistTrackView>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>

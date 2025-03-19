@@ -94,7 +94,7 @@ public class PlaylistEditorViewModel : ReactiveObject
         {
             Playlists.AddRange(e.Playlists
                 .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
-                .Select(a => new PlaylistViewModel(_messageBus, null, a)));
+                .Select(a => new PlaylistViewModel(_messageBus, _deleteTrackCommand, a)));
         });
     }
     
