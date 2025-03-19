@@ -9,9 +9,9 @@ using Avalonia.Input;
 
 namespace Audora.Views;
 
-public partial class PlaylistTrackListView : UserControl
+public partial class PlaylistTrackListEditorView : UserControl
 {
-    public PlaylistTrackListView()
+    public PlaylistTrackListEditorView()
     {
         InitializeComponent();
     }

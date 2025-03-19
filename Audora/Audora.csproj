@@ -65,7 +65,7 @@
         <DependentUpon>PlaylistAdminView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="Views\MediaPlugins\PlaylistTrackListView.axaml.cs">
+      <Compile Update="Views\MediaPlugins\PlaylistTrackListEditorView.axaml.cs">
         <DependentUpon>PlaylistTrackListView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>

@@ -10,6 +10,6 @@
     <Grid RowDefinitions="*,5,*">
         <v:PlaylistAdminView Grid.Row="0" Margin="0,0,0,10"></v:PlaylistAdminView>
         <GridSplitter Grid.Row="1" Background="#333333"></GridSplitter>
-        <v:PlaylistTrackListView Grid.Row="2" Margin="0,10,0,0"></v:PlaylistTrackListView>
+        <v:PlaylistTrackListEditorView Grid.Row="2" Margin="0,10,0,0"></v:PlaylistTrackListEditorView>
     </Grid>
 </UserControl>
