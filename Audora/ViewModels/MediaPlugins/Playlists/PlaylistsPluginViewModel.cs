@@ -83,13 +83,13 @@ public class PlaylistsPluginViewModel : ReactiveObject, IPlaylistPluginViewModel
         {
             Playlists.AddRange(e.Playlists
                 .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
-                .Select(a => new PlaylistViewModel(_messageBus, null, a)));
+                .Select(a => new PlaylistViewModel(_messageBus, a)));
         });
     }
 
     private void PlaylistAdded(PlaylistAddedEvent e)
     {
-        Playlists.Add(new PlaylistViewModel(_messageBus, null, e.Playlist));
+        Playlists.Add(new PlaylistViewModel(_messageBus, e.Playlist));
     }
     
     private void PlaylistUpdated(PlaylistUpdatedEvent e)

@@ -94,13 +94,13 @@ public class PlaylistEditorViewModel : ReactiveObject
         {
             Playlists.AddRange(e.Playlists
                 .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
-                .Select(a => new PlaylistViewModel(_messageBus, _deleteTrackCommand, a)));
+                .Select(a => new PlaylistViewModel(_messageBus, a)));
         });
     }
     
     private void PlaylistAdded(PlaylistAddedEvent e)
     {
-        var playlistVm = new PlaylistViewModel(_messageBus, _deleteTrackCommand, e.Playlist);
+        var playlistVm = new PlaylistViewModel(_messageBus, e.Playlist);
         Playlists.Add(playlistVm);
         
         SelectedPlaylist = playlistVm;
@@ -192,8 +192,6 @@ public class PlaylistEditorViewModel : ReactiveObject
         {
             throw new Exception("[BUG] SelectedPlaylist is null");
         }
-        
-        SelectedPlaylist.ReorderTrack(track, targetTrack);
         
         _messageBus.Publish(new PlaylistUpdatedEvent(SelectedPlaylist.Playlist));
     }
