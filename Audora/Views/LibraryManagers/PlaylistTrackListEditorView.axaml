@@ -15,7 +15,7 @@
             Width="Nan"
             Height="Nan"
             Foreground="#0f0f0f" Kind="Music" />
-        <ListBox Grid.Row="0" ItemsSource="{Binding Playlist.PlaylistTracks}"
+        <ListBox Grid.Row="0" ItemsSource="{Binding PlaylistTracks}"
                  Background="Transparent"
                  DragDrop.AllowDrop="True"
                  DragDrop.DragOver="OnDragOver"

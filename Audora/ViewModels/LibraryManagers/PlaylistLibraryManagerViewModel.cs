@@ -82,7 +82,7 @@ public class PlaylistLibraryManagerViewModel : ReactiveObject
         }
 
         // TODO no good this will replicate the IDs we need new ids
-        var copiedPlaylist = _serializer.Clone(SelectedPlaylist.Playlist);
+        var copiedPlaylist = SelectedPlaylist.Clone(_serializer);
         copiedPlaylist.Name = $"{SelectedPlaylist.Name} (copy)";
         
         _messageBus.Publish(new AddPlaylistEvent(copiedPlaylist));
@@ -93,7 +93,7 @@ public class PlaylistLibraryManagerViewModel : ReactiveObject
         Dispatcher.UIThread.InvokeAsync(() =>
         {
             Playlists.AddRange(e.Playlists
-                .Where(x => Playlists.All(p => p.Playlist.Id != x.Id))
+                .Where(x => Playlists.All(p => p.Id != x.Id))
                 .Select(x => new PlaylistEditViewModel(x)));
         });
     }
@@ -109,13 +109,10 @@ public class PlaylistLibraryManagerViewModel : ReactiveObject
 
     private void PlaylistUpdated(PlaylistUpdatedEvent e)
     {
-        var playlistToUpdate = Playlists.FirstOrDefault(x => x.Playlist.Id == e.Playlist.Id);
-        if (playlistToUpdate is not null)
-        {
-            playlistToUpdate.Playlist = e.Playlist;
-        }
+        var playlistToUpdate = Playlists.FirstOrDefault(x => x.Id == e.Playlist.Id);
+        playlistToUpdate?.Update(e.Playlist);
 
-        if (SelectedPlaylist?.Playlist.Id == playlistToUpdate?.Playlist.Id)
+        if (SelectedPlaylist?.Id == playlistToUpdate?.Id)
         {
             //SelectedPlaylist?.UpdatePlaylist(e.Playlist);
         }
@@ -123,7 +120,7 @@ public class PlaylistLibraryManagerViewModel : ReactiveObject
     
     private void PlaylistRemoved(PlaylistRemovedEvent e)
     {
-        var removedPlaylist = Playlists.SingleOrDefault(p => p.Playlist.Id == e.Id);
+        var removedPlaylist = Playlists.SingleOrDefault(p => p.Id == e.Id);
         if (removedPlaylist is not null)
         {
             Playlists.Remove(removedPlaylist);
@@ -138,11 +135,12 @@ public class PlaylistLibraryManagerViewModel : ReactiveObject
         }
         
         // TODO are you sure dialog
-        _messageBus.Publish(new RemovePlaylistEvent(SelectedPlaylist.Playlist.Id));
+        _messageBus.Publish(new RemovePlaylistEvent(SelectedPlaylist.Id));
     }
     
     public void AddTrack(Track track, TrackViewModel? targetTrackVm = null)
     {
+        /*
         Playlist playlist;
         var newPlaylistCreated = false;
         
@@ -173,6 +171,7 @@ public class PlaylistLibraryManagerViewModel : ReactiveObject
         {
             _messageBus.Publish(new UpdatePlaylistEvent(playlist));
         }
+        */
     }
 
     private void DeleteTrack(TrackViewModel track)
@@ -182,8 +181,8 @@ public class PlaylistLibraryManagerViewModel : ReactiveObject
             return;
         }
         
-        var updatedPlaylist = SelectedPlaylist.Playlist;
-        updatedPlaylist.OrderedTracks.Remove(track.Track);
+        //var updatedPlaylist = SelectedPlaylist.Playlist;
+        //updatedPlaylist.OrderedTracks.Remove(track.Track);
     }
     
     public void ReorderTrack(TrackViewModel track, TrackViewModel? targetTrack = null)
@@ -193,6 +192,6 @@ public class PlaylistLibraryManagerViewModel : ReactiveObject
             throw new Exception("[BUG] SelectedPlaylist is null");
         }
         
-        _messageBus.Publish(new PlaylistUpdatedEvent(SelectedPlaylist.Playlist));
+        //_messageBus.Publish(new PlaylistUpdatedEvent(SelectedPlaylist.Playlist));
     }
 }

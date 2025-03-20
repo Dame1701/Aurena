@@ -9,13 +9,15 @@ using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class PlaylistTrackEditViewModel(Track track, ICommand deleteTrackCommand) : ReactiveObject
+public class PlaylistTrackEditViewModel(PlaylistTrack playlistTrack, ICommand deleteTrackCommand) : ReactiveObject
 {
-    public string Name => Track.Name;
+    public string Name => PlaylistTrack.Track.Name;
     
-    public TimeSpan Duration => Track.Duration;
+    public TimeSpan Duration => PlaylistTrack.Track.Duration;
     
-    public Track Track { get; } = track;
+    public int Index => PlaylistTrack.Track.Index;
+    
+    public PlaylistTrack PlaylistTrack { get; } = playlistTrack;
     
     public ICommand DeleteTrackCommand { get; } = deleteTrackCommand;
 }
