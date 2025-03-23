@@ -33,7 +33,7 @@ internal sealed class ArtworkService : IArtworkService
         _jsonSerializerOptions = jsonSerializerOptions;
 
         _messageBus = messageBus;
-        _messageBus.Subscribe<AlbumArtworkRequestEvent>(AlbumArtworkRequest);
+        _messageBus.SubscribeAsync<AlbumArtworkRequestEvent>(AlbumArtworkRequest);
 
         _albumRepository = albumRepository;
     }
@@ -77,48 +77,45 @@ internal sealed class ArtworkService : IArtworkService
         return await GetArtworkFromITunes(album.Name, album.Artist, album.GenerateArtworkPath());
     }
 
-    private void AlbumArtworkRequest(AlbumArtworkRequestEvent e)
+    private async Task AlbumArtworkRequest(AlbumArtworkRequestEvent e)
     {
-        Task.Run(async () =>
+        var album = await _albumRepository.GetAlbumByIdAsync(e.Id);
+        if (album is null)
         {
-            var album = await _albumRepository.GetAlbumByIdAsync(e.Id);
-            if (album is null)
-            {
-                return;
-            }
+            return;
+        }
 
-            var path = album.ArtworkPath;
-            if (string.IsNullOrEmpty(album.ArtworkPath))
-            {
-                path = album.GenerateArtworkPath();
-            }
-            
-            if (!string.IsNullOrWhiteSpace(path))
-            {
-                if (File.Exists(path))
-                {
-                    album.ArtworkPath = path;
-                    await _albumRepository.AddOrUpdateAsync(album);
-
-                    _messageBus.Publish(new AlbumArtworkUpdatedEvent(album.Id));
-                    return;
-                }
-            }
-
+        var path = album.ArtworkPath;
+        if (string.IsNullOrEmpty(album.ArtworkPath))
+        {
             path = album.GenerateArtworkPath();
-            var result = await GetArtworkFromITunes(
-                album.Name,
-                album.Artist,
-                path);
+        }
 
-            if (result)
+        if (!string.IsNullOrWhiteSpace(path))
+        {
+            if (File.Exists(path))
             {
                 album.ArtworkPath = path;
                 await _albumRepository.AddOrUpdateAsync(album);
 
                 _messageBus.Publish(new AlbumArtworkUpdatedEvent(album.Id));
+                return;
             }
-        });
+        }
+
+        path = album.GenerateArtworkPath();
+        var result = await GetArtworkFromITunes(
+            album.Name,
+            album.Artist,
+            path);
+
+        if (result)
+        {
+            album.ArtworkPath = path;
+            await _albumRepository.AddOrUpdateAsync(album);
+
+            _messageBus.Publish(new AlbumArtworkUpdatedEvent(album.Id));
+        }
     }
 
     private async Task<bool> GetArtworkFromITunes(string albumName, string artist, string outputFilename)

@@ -1,0 +1,4 @@
+Ubunto
+======
+
+sudo apt install libvlc-dev

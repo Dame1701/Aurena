@@ -130,8 +130,8 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
             {
                 if (counter > 0 && counter % BatchRetrieveCount == 0)
                 {
-                    AddAndPublishAlbums(retrievedBatch);
                     _searchService.AddAlbumsToSearchIndex(retrievedBatch);
+                    _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch));
 
                     counter = 0;
                     retrievedBatch = [];
@@ -143,8 +143,12 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
 
             if (retrievedBatch.Count > 0)
             {
-                AddAndPublishAlbums(retrievedBatch);
+                foreach (var album in retrievedBatch)
+                {
+                    Albums.TryAdd(album.Id, album);
+                }
                 _searchService.AddAlbumsToSearchIndex(retrievedBatch);
+                _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch));
             }
         }
         catch (Exception ex)
@@ -312,19 +316,12 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
 
         if (added)
         {
-            AddAndPublishAlbums(album);
-            _searchService.AddAlbumsToSearchIndex(album);
+            _messageBus.Publish(new AlbumAddedEvent(album));
         }
-    }
-
-    private void AddAndPublishAlbums(params List<Album> albums)
-    {
-        foreach (var album in albums)
+        else
         {
-            Albums.TryAdd(album.Id, album);
+            _messageBus.Publish(new AlbumUpdatedEvent(album));
         }
-
-        _messageBus.Publish(new AlbumsAddedEvent(albums));
     }
 
     private void RescanAlbum(RescanAlbumRequestEvent e)
