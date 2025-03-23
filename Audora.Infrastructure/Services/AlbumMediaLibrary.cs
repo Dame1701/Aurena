@@ -300,6 +300,12 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
                 year,
                 fileInfo.Directory != null ? fileInfo.Directory.FullName : "Unknown");
 
+            var artworkPath = album.GenerateArtworkPath();
+            if (File.Exists(artworkPath))
+            {
+                album.ArtworkPath = album.GenerateArtworkPath();
+            }
+
             added = true;
         }
 
