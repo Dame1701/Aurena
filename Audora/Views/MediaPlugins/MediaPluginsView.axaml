@@ -14,14 +14,50 @@
         <vc:MediaPluginEnumToBoolConverter x:Key="MediaPanelEnumToBoolConverter" />
     </UserControl.Resources>
     <Grid RowDefinitions="Auto, *">
-        <Grid Grid.Row="1" ColumnDefinitions="Auto, 5, *">
-            <v:PlaylistsLibraryManagerView Grid.Column="0"
-                              Margin="0,0,10,0"
-                              MinWidth="50"
-                              DataContext="{Binding PlaylistLibraryManagerViewModel}">
+        <Grid Grid.Row="1" ColumnDefinitions="Auto, Auto, 5, *">
+            <Border Grid.Column="0" Padding="5,0,5,0">
+                <StackPanel Orientation="Vertical">
+                    <c:ToggleRadioButton Background="Transparent"
+                                         Width="35"
+                                         Height="35"
+                                         Foreground="#666666"
+                                         HorizontalAlignment="Left"
+                                         Margin="0,0,2,0">
+                        <mi:MaterialIcon Width="25" Height="25" Kind="PlaylistEdit" />
+                    </c:ToggleRadioButton>
+                    <c:ToggleRadioButton Background="Transparent"
+                                         Width="35"
+                                         Height="35"
+                                         Foreground="#666666"
+                                         HorizontalAlignment="Left"
+                                         Margin="0,0,2,0">
+                        <mi:MaterialIcon Width="25" Height="25" Kind="Harddisk" />
+                    </c:ToggleRadioButton>
+                    <c:ToggleRadioButton Background="Transparent"
+                                         Width="35"
+                                         Height="35"
+                                         Foreground="#666666"
+                                         HorizontalAlignment="Left"
+                                         Margin="0,0,2,0">
+                        <mi:MaterialIcon Width="25" Height="25" Kind="EqualiserVertical" />
+                    </c:ToggleRadioButton>
+                    <c:ToggleRadioButton Background="Transparent"
+                                         Width="35"
+                                         Height="35"
+                                         Foreground="#666666"
+                                         HorizontalAlignment="Left"
+                                         Margin="0,0,2,0">
+                        <mi:MaterialIcon Width="25" Height="25" Kind="Cog" />
+                    </c:ToggleRadioButton>
+                </StackPanel>
+            </Border>
+            <v:PlaylistsLibraryManagerView Grid.Column="1"
+                                           Margin="0,0,10,0"
+                                           MinWidth="50"
+                                           DataContext="{Binding PlaylistLibraryManagerViewModel}">
             </v:PlaylistsLibraryManagerView>
-            <GridSplitter Background="#333333" Grid.Column="1"></GridSplitter>
-            <Grid Grid.Column="2" Margin="10,0,0,0">
+            <GridSplitter Background="#333333" Grid.Column="2"></GridSplitter>
+            <Grid Grid.Column="3" Margin="10,0,0,0">
                 <Grid Grid.Row="0" RowDefinitions="Auto, *" MinWidth="200" IsVisible="{Binding ShowMediaPanels}">
                     <Grid Grid.Row="0" Margin="0,0,0,5" ColumnDefinitions="Auto,*,Auto">
                         <StackPanel Grid.Column="0" Orientation="Horizontal">

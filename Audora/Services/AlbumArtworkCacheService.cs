@@ -22,7 +22,7 @@ public interface IAlbumArtworkCacheService
 
 public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 {
-    private readonly TimeSpan _evictionPeriod = TimeSpan.FromMinutes(5);
+    private readonly TimeSpan _evictionPeriod = TimeSpan.FromMinutes(1);
     private readonly Dictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
     private readonly IAlbumPluginViewModel _albumsVm;
     private readonly Subject<Unit> _evictionTrigger = new();
