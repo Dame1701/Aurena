@@ -73,7 +73,6 @@ public class AlbumsPluginViewModel : ReactiveObject, IAlbumPluginViewModel
         _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
 
         _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
-        _messageBus.Subscribe<AlbumArtworkUpdatedEvent>(AlbumArtworkUpdated);
 
         _serviceProvider = serviceProvider;
         
@@ -153,7 +152,12 @@ public class AlbumsPluginViewModel : ReactiveObject, IAlbumPluginViewModel
             {
                 var existingAlbum = Albums.Single(x => x.Album.Id == e.Album.Id);
                 existingAlbum.Album = e.Album;
-
+                
+                if (existingAlbum.ArtworkPath is not null)
+                {
+                    existingAlbum.ArtworkUpdated();
+                }
+                
                 _messageBus.Publish(new MediaBrowserAlbumUpdatedEvent(e.Album));
             }
             catch (Exception exception)
@@ -269,11 +273,5 @@ public class AlbumsPluginViewModel : ReactiveObject, IAlbumPluginViewModel
         Albums.Clear();
         Albums.AddRange(albums);
         this.RaisePropertyChanged(nameof(Albums));
-    }
-
-    private void AlbumArtworkUpdated(AlbumArtworkUpdatedEvent e)
-    {
-        var albumToUpdate = Albums.FirstOrDefault(a => a.Album.Id == e.Id);
-        albumToUpdate?.ArtworkUpdated();
     }
 }
