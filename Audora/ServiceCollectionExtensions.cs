@@ -25,7 +25,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<PlayerTransportViewModel>();
         services.AddSingleton<MediaPluginsViewModel>();
         services.AddSingleton<TrackListViewModel>();
-        services.AddSingleton<PlaylistsEditorViewModel>();
     }
 
     public static void AddMediaPlugins(this IServiceCollection services)
@@ -37,5 +36,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<IAlbumPluginViewModel>());
         services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<IPodcastsPluginViewModel>());
         services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<IPlaylistPluginViewModel>());
+        
+        
+        services.AddSingleton<IPlaylistEditorViewModel, PlaylistsEditorViewModel>();
+        
+        services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<IPlaylistEditorViewModel>());
     }
 }

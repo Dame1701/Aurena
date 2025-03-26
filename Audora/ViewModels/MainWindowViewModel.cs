@@ -8,18 +8,31 @@ using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class MainWindowViewModel(
-    PlayerTransportViewModel playerTransportViewModel, 
-    PlaylistsEditorViewModel playlistEditorViewModel,
-    MediaPluginsViewModel mediaPluginsViewModel) : ReactiveObject
+public class MainWindowViewModel : ReactiveObject
 {
-    private readonly Dictionary<MediaPlugin, IMediaPluginViewModel> _availableEditors = new();
+    private readonly Dictionary<Editor, IEditorViewModel> _availableEditors = new();
     
-    public PlayerTransportViewModel PlayerTransportViewModel { get; } = playerTransportViewModel;
+    private Editor _selectedEditor;
     
-    public UserControl SelectedEditorView { get; }
+    public MainWindowViewModel(
+        PlayerTransportViewModel playerTransportViewModel, 
+        MediaPluginsViewModel mediaPluginsViewModel,
+        IEnumerable<IEditorViewModel> editors)
+    {
+        PlayerTransportViewModel = playerTransportViewModel;
+        MediaPluginsViewModel = mediaPluginsViewModel;
+        
+        foreach (var editor in editors)
+        {
+            _availableEditors.Add(editor.EditorType, editor);
+        }
+
+        _selectedEditor = Editor.Playlists;
+    }
     
-    public PlaylistsEditorViewModel PlaylistsEditorViewModel { get; } = playlistEditorViewModel;
-    
-    public MediaPluginsViewModel MediaPluginsViewModel { get; } = mediaPluginsViewModel;
+    public PlayerTransportViewModel PlayerTransportViewModel { get; }
+
+    public UserControl SelectedEditorView => _availableEditors[_selectedEditor].View;
+
+    public MediaPluginsViewModel MediaPluginsViewModel { get; }
 }

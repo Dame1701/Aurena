@@ -19,7 +19,7 @@ using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class PlaylistsEditorViewModel : ReactiveObject, IEditorViewModel
+public class PlaylistsEditorViewModel : ReactiveObject, IPlaylistEditorViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMessageSerializer<byte[]> _serializer;
@@ -200,5 +200,6 @@ public class PlaylistsEditorViewModel : ReactiveObject, IEditorViewModel
         //_messageBus.Publish(new PlaylistUpdatedEvent(SelectedPlaylist.Playlist));
     }
 
+    public Editor EditorType => Editor.Playlists;
     public UserControl View { get; }
 }
