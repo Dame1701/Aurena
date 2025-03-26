@@ -23,7 +23,7 @@
                                          Foreground="#666666"
                                          HorizontalAlignment="Left"
                                          Margin="0,0,2,0"
-                                         Command="{Binding ChangeMediaPanelCommand}"
+                                         Command="{Binding ChangeMediaPluginCommand}"
                                          CommandParameter="{x:Static vm:MediaPlugin.Album}"
                                          IsChecked="{Binding SelectedMediaPlugin, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static vm:MediaPlugin.Album}, Mode=TwoWay}">
                         <mi:MaterialIcon Width="25" Height="25" Kind="Album" />
@@ -34,7 +34,7 @@
                                          Foreground="#666666"
                                          HorizontalAlignment="Left"
                                          Margin="0,0,2,0"
-                                         Command="{Binding ChangeMediaPanelCommand}"
+                                         Command="{Binding ChangeMediaPluginCommand}"
                                          CommandParameter="{x:Static vm:MediaPlugin.Podcast}"
                                          IsChecked="{Binding SelectedMediaPlugin, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static vm:MediaPlugin.Podcast}, Mode=TwoWay}">
                         <mi:MaterialIcon Width="25" Height="25" Kind="Podcast" />
@@ -45,7 +45,7 @@
                                          Foreground="#666666"
                                          HorizontalAlignment="Left"
                                          Margin="0,0,2,0"
-                                         Command="{Binding ChangeMediaPanelCommand}"
+                                         Command="{Binding ChangeMediaPluginCommand}"
                                          CommandParameter="{x:Static vm:MediaPlugin.Playlist}"
                                          IsChecked="{Binding SelectedMediaPlugin, Converter={StaticResource  MediaPanelEnumToBoolConverter},ConverterParameter={x:Static vm:MediaPlugin.Playlist}, Mode=TwoWay}">
                         <mi:MaterialIcon Width="25" Height="25" Kind="PlaylistMusic" />

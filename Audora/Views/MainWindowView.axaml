@@ -6,6 +6,7 @@
         xmlns:v="using:Audora.Views"
         xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
         xmlns:c="using:Audora.Controls"
+        xmlns:vc="clr-namespace:Audora.ValueConverters"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="Audora.Views.MainWindowView"
         x:DataType="vm:MainWindowViewModel"
@@ -14,6 +15,9 @@
         Height="768"
         Icon="/Assets/audora.ico"
         Title="Audora">
+    <Window.Resources>
+        <vc:EditorEnumToBoolConverter x:Key="EditorEnumToBoolConverter" />
+    </Window.Resources>
     <Grid ColumnDefinitions="*" RowDefinitions="Auto,*">
         <Border Grid.Row="0" Margin="10,12,10,4">
             <v:PlayerTransportView DataContext="{Binding PlayerTransportViewModel}" />
@@ -27,7 +31,10 @@
                                              Height="35"
                                              Foreground="#666666"
                                              HorizontalAlignment="Left"
-                                             Margin="0,0,2,0">
+                                             Margin="0,0,2,0"
+                                             Command="{Binding ChangeEditorCommand}"
+                                             CommandParameter="{x:Static vm:Editor.Playlists}"
+                                             IsChecked="{Binding SelectedEditor, Converter={StaticResource  EditorEnumToBoolConverter}, ConverterParameter={x:Static vm:Editor.Playlists}, Mode=TwoWay}">
                             <mi:MaterialIcon Width="25" Height="25" Kind="PlaylistEdit" />
                         </c:ToggleRadioButton>
                         <c:ToggleRadioButton Background="Transparent"
@@ -35,7 +42,10 @@
                                              Height="35"
                                              Foreground="#666666"
                                              HorizontalAlignment="Left"
-                                             Margin="0,0,2,0">
+                                             Margin="0,0,2,0"
+                                             Command="{Binding ChangeEditorCommand}"
+                                             CommandParameter="{x:Static vm:Editor.MediaPools}"
+                                             IsChecked="{Binding SelectedEditor, Converter={StaticResource  EditorEnumToBoolConverter}, ConverterParameter={x:Static vm:Editor.MediaPools}, Mode=TwoWay}">
                             <mi:MaterialIcon Width="25" Height="25" Kind="Harddisk" />
                         </c:ToggleRadioButton>
                         <c:ToggleRadioButton Background="Transparent"
@@ -43,7 +53,10 @@
                                              Height="35"
                                              Foreground="#666666"
                                              HorizontalAlignment="Left"
-                                             Margin="0,0,2,0">
+                                             Margin="0,0,2,0"
+                                             Command="{Binding ChangeEditorCommand}"
+                                             CommandParameter="{x:Static vm:Editor.AudioProcessing}"
+                                             IsChecked="{Binding SelectedEditor, Converter={StaticResource  EditorEnumToBoolConverter}, ConverterParameter={x:Static vm:Editor.AudioProcessing}, Mode=TwoWay}">
                             <mi:MaterialIcon Width="25" Height="25" Kind="EqualiserVertical" />
                         </c:ToggleRadioButton>
                         <c:ToggleRadioButton Background="Transparent"
@@ -51,7 +64,10 @@
                                              Height="35"
                                              Foreground="#666666"
                                              HorizontalAlignment="Left"
-                                             Margin="0,0,2,0">
+                                             Margin="0,0,2,0"
+                                             Command="{Binding ChangeEditorCommand}"
+                                             CommandParameter="{x:Static vm:Editor.Settings}"
+                                             IsChecked="{Binding SelectedEditor, Converter={StaticResource  EditorEnumToBoolConverter}, ConverterParameter={x:Static vm:Editor.Settings}, Mode=TwoWay}">
                             <mi:MaterialIcon Width="25" Height="25" Kind="Cog" />
                         </c:ToggleRadioButton>
                     </StackPanel>

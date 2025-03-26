@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.Generic;
+using System.Windows.Input;
 using Avalonia.Controls;
 using ReactiveUI;
 
@@ -14,11 +15,25 @@ public class MainWindowViewModel : ReactiveObject
     
     private Editor _selectedEditor;
     
+    public ICommand ChangeEditorCommand { get; }
+    
+    public Editor SelectedEditor
+    {
+        get => _selectedEditor;
+        set
+        {
+            _selectedEditor = value;
+            this.RaisePropertyChanged(nameof(SelectedEditorView));
+        }
+    }
+    
     public MainWindowViewModel(
         PlayerTransportViewModel playerTransportViewModel, 
         MediaPluginsViewModel mediaPluginsViewModel,
         IEnumerable<IEditorViewModel> editors)
     {
+        ChangeEditorCommand = ReactiveCommand.Create<Editor>(ChangeSelectedEditor);
+        
         PlayerTransportViewModel = playerTransportViewModel;
         MediaPluginsViewModel = mediaPluginsViewModel;
         
@@ -35,4 +50,9 @@ public class MainWindowViewModel : ReactiveObject
     public UserControl SelectedEditorView => _availableEditors[_selectedEditor].View;
 
     public MediaPluginsViewModel MediaPluginsViewModel { get; }
+    
+    private void ChangeSelectedEditor(Editor editor)
+    {
+        SelectedEditor = editor;
+    }
 }

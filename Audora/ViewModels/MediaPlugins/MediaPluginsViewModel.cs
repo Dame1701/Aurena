@@ -34,7 +34,7 @@ public class MediaPluginsViewModel : ReactiveObject
         }
     }
     
-    public ICommand ChangeMediaPanelCommand { get; }
+    public ICommand ChangeMediaPluginCommand { get; }
     
     public MediaPluginsViewModel(
         IMemoryMessageBus messageBus,
@@ -52,7 +52,7 @@ public class MediaPluginsViewModel : ReactiveObject
         
         TrackListViewModel = trackListViewModel;
         
-        ChangeMediaPanelCommand = ReactiveCommand.Create<MediaPlugin>(ChangeSelectedMediaPanel);
+        ChangeMediaPluginCommand = ReactiveCommand.Create<MediaPlugin>(ChangeSelectedMediaPlugin);
         
         this.WhenAnyValue(x => x.SearchText)
             .Throttle(TimeSpan.FromMilliseconds(300))
@@ -92,7 +92,7 @@ public class MediaPluginsViewModel : ReactiveObject
         _availableMediaPlugins[SelectedMediaPlugin].PerformSearch(searchText);
     }
     
-    private void ChangeSelectedMediaPanel(MediaPlugin mediaPlugin)
+    private void ChangeSelectedMediaPlugin(MediaPlugin mediaPlugin)
     {
         SelectedMediaPlugin = mediaPlugin;
     }
