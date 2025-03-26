@@ -128,6 +128,8 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
 
             await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable())
             {
+                Albums.TryAdd(album.Id, album);
+                
                 if (counter > 0 && counter % BatchRetrieveCount == 0)
                 {
                     _searchService.AddAlbumsToSearchIndex(retrievedBatch);

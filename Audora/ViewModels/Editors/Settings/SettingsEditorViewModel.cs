@@ -10,7 +10,7 @@ public class SettingsEditorViewModel : ISettingdEditorViewModel
 
     public SettingsEditorViewModel()
     {
-        View = new AudioProcessingEditorView();
+        View = new SettingsEditorView();
         View.DataContext = this;
     }
 }
