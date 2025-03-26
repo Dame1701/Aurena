@@ -38,18 +38,18 @@ public partial class PlaylistTrackListEditorView : UserControl
         if (source == target)
         {
             // Dropped onto self - Reorder items in the ViewModel
-            if (target.DataContext is PlaylistLibraryManagerViewModel playlistEditorViewModel)
+            if (target.DataContext is PlaylistsEditorViewModel playlistsEditorViewModel)
             {
                 var position = e.GetPosition(target);
                 var targetItem = GetItemAtPosition(target, position);
 
                 if (targetItem is TrackViewModel targetTrackVm && targetTrackVm != trackVm)
                 {
-                    playlistEditorViewModel.ReorderTrack(trackVm, targetTrackVm);
+                    playlistsEditorViewModel.ReorderTrack(trackVm, targetTrackVm);
                 }
                 else
                 {
-                    playlistEditorViewModel.ReorderTrack(trackVm);
+                    playlistsEditorViewModel.ReorderTrack(trackVm);
                 }
             }
           
@@ -57,7 +57,7 @@ public partial class PlaylistTrackListEditorView : UserControl
         else
         {
             // Dropped onto another playlist or area - Add new track
-            if (target.DataContext is PlaylistLibraryManagerViewModel playlistEditorViewModel)
+            if (target.DataContext is PlaylistsEditorViewModel playlistsEditorViewModel)
             {
                 var position = e.GetPosition(target);
                 var targetItem = GetItemAtPosition(target, position);
@@ -65,12 +65,12 @@ public partial class PlaylistTrackListEditorView : UserControl
                 if (targetItem is TrackViewModel targetTrackVm)
                 {
                     // Insert the new track at the appropriate position
-                    playlistEditorViewModel.AddTrack(trackVm.Track, targetTrackVm);
+                    playlistsEditorViewModel.AddTrack(trackVm.Track, targetTrackVm);
                 }
                 else
                 {
                     // Add the track to the end if no target is found
-                    playlistEditorViewModel.AddTrack(trackVm.Track);
+                    playlistsEditorViewModel.AddTrack(trackVm.Track);
                 }
             }
         }

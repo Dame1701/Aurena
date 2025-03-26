@@ -29,8 +29,8 @@ public class MediaPluginsViewModel : ReactiveObject
         {
             _selectedMediaPlugin = value;
             
-            this.RaisePropertyChanged(nameof(MediaPluginViewName));
-            this.RaisePropertyChanged(nameof(MediaPluginView));
+            this.RaisePropertyChanged(nameof(SelectedMediaPluginViewName));
+            this.RaisePropertyChanged(nameof(SelectedMediaPluginView));
         }
     }
     
@@ -69,9 +69,9 @@ public class MediaPluginsViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _searchText, value);
     }
     
-    public string MediaPluginViewName => _availableMediaPlugins[SelectedMediaPlugin].ViewName;
+    public string SelectedMediaPluginViewName => _availableMediaPlugins[SelectedMediaPlugin].ViewName;
     
-    public UserControl MediaPluginView => _availableMediaPlugins[SelectedMediaPlugin].View;
+    public UserControl SelectedMediaPluginView => _availableMediaPlugins[SelectedMediaPlugin].View;
     
     public TrackListViewModel TrackListViewModel { get; }
     

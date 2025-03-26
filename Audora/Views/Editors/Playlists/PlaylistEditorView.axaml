@@ -5,8 +5,8 @@
              xmlns:v="using:Audora.Views"
              xmlns:vm="using:Audora.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:DataType="vm:PlaylistLibraryManagerViewModel"
-             x:Class="Audora.Views.PlaylistsLibraryManagerView">
+             x:DataType="vm:PlaylistsEditorViewModel"
+             x:Class="Audora.Views.PlaylistsEditorView">
     <Grid RowDefinitions="*,5,*">
         <v:PlaylistsManagerView Grid.Row="0" Margin="0,0,0,10"></v:PlaylistsManagerView>
         <GridSplitter Grid.Row="1" Background="#333333"></GridSplitter>

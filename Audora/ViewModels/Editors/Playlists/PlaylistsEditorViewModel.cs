@@ -11,13 +11,15 @@ using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Serializers;
+using Audora.Views;
+using Avalonia.Controls;
 using Avalonia.Threading;
 using DynamicData;
 using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class PlaylistLibraryManagerViewModel : ReactiveObject
+public class PlaylistsEditorViewModel : ReactiveObject, IEditorViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMessageSerializer<byte[]> _serializer;
@@ -44,10 +46,13 @@ public class PlaylistLibraryManagerViewModel : ReactiveObject
 
     private readonly ICommand _deleteTrackCommand;
     
-    public PlaylistLibraryManagerViewModel(
+    public PlaylistsEditorViewModel(
         IMemoryMessageBus messageBus,
         IMessageSerializer<byte[]> serializer)
     {
+        View = new PlaylistsEditorView();
+        View.DataContext = this;
+        
         _messageBus = messageBus;
         _serializer = serializer;
 
@@ -194,4 +199,6 @@ public class PlaylistLibraryManagerViewModel : ReactiveObject
         
         //_messageBus.Publish(new PlaylistUpdatedEvent(SelectedPlaylist.Playlist));
     }
+
+    public UserControl View { get; }
 }

@@ -57,9 +57,9 @@
                     </StackPanel>
                 </Border>
                 <Border Grid.Column="1" Padding="0,0,5,0">
-                    <v:PlaylistsLibraryManagerView
-                        DataContext="{Binding PlaylistLibraryManagerViewModel}">
-                    </v:PlaylistsLibraryManagerView>
+                    <v:PlaylistsEditorView
+                        DataContext="{Binding PlaylistsEditorViewModel}">
+                    </v:PlaylistsEditorView>
                 </Border>
             </Grid>
             <GridSplitter Grid.Column="1" Background="#333333"></GridSplitter>

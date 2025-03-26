@@ -97,13 +97,15 @@
         <DependentUpon>PlaylistEditorView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="Views\Editors\PlaylistTrackListEditorView.axaml.cs">
-        <DependentUpon>PlaylistTrackListEditorView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
       <Compile Update="Views\Editors\PlaylistTrackView.axaml.cs">
         <DependentUpon>PlaylistTrackView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
+    </ItemGroup>
+    
+    <ItemGroup>
+      <Folder Include="ViewModels\Editors\AudioProcessing\" />
+      <Folder Include="ViewModels\Editors\MediaPools\" />
+      <Folder Include="ViewModels\Editors\Settings\" />
     </ItemGroup>
 </Project>

@@ -8,11 +8,11 @@ using Avalonia.Controls;
 
 namespace Audora.Views;
 
-public partial class PlaylistsLibraryManagerView : UserControl
+public partial class PlaylistsEditorView : UserControl
 {
     private bool _firstLoad = true;
     
-    public PlaylistsLibraryManagerView()
+    public PlaylistsEditorView()
     {
         InitializeComponent();
     }
@@ -23,7 +23,7 @@ public partial class PlaylistsLibraryManagerView : UserControl
         {
             _firstLoad = false;
             
-            if (DataContext is PlaylistLibraryManagerViewModel vm)
+            if (DataContext is PlaylistsEditorViewModel vm)
             {
                 vm.GetPlaylistsFromDb();
             }

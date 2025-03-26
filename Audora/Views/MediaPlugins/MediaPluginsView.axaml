@@ -56,7 +56,7 @@
                            VerticalAlignment="Center"
                            Foreground="#DDDDDD"
                            HorizontalAlignment="Center"
-                           Text="{Binding MediaPluginViewName}">
+                           Text="{Binding SelectedMediaPluginViewName}">
                 </TextBlock>
                 <Grid Grid.Column="2" ColumnDefinitions="Auto, *" HorizontalAlignment="Right" Width="300">
                     <mi:MaterialIcon Grid.Column="0" Foreground="#555555" Margin="0,0,2,0" Width="30"
@@ -68,7 +68,7 @@
                              Text="{Binding SearchText}" />
                 </Grid>
             </Grid>
-            <ContentPresenter Grid.Row="1" Content="{Binding MediaPluginView}"></ContentPresenter>
+            <ContentPresenter Grid.Row="1" Content="{Binding SelectedMediaPluginView}"></ContentPresenter>
         </Grid>
         <Border Grid.Row="0" IsVisible="{Binding ShowTracks}">
             <v:TrackListView DataContext="{Binding Path=TrackListViewModel}" />
