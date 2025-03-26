@@ -29,8 +29,8 @@ public class MediaPluginsViewModel : ReactiveObject
         {
             _selectedMediaPlugin = value;
             
-            this.RaisePropertyChanged(nameof(ViewName));
-            this.RaisePropertyChanged(nameof(View));
+            this.RaisePropertyChanged(nameof(MediaPluginViewName));
+            this.RaisePropertyChanged(nameof(MediaPluginView));
         }
     }
     
@@ -39,8 +39,7 @@ public class MediaPluginsViewModel : ReactiveObject
     public MediaPluginsViewModel(
         IMemoryMessageBus messageBus,
         IEnumerable<IMediaPluginViewModel> mediaPanels,
-        TrackListViewModel trackListViewModel,
-        PlaylistLibraryManagerViewModel playlistLibraryManagerViewModel)
+        TrackListViewModel trackListViewModel)
     {
         messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
 
@@ -52,7 +51,6 @@ public class MediaPluginsViewModel : ReactiveObject
         SelectedMediaPlugin = MediaPlugin.Album;
         
         TrackListViewModel = trackListViewModel;
-        PlaylistLibraryManagerViewModel = playlistLibraryManagerViewModel;
         
         ChangeMediaPanelCommand = ReactiveCommand.Create<MediaPlugin>(ChangeSelectedMediaPanel);
         
@@ -71,13 +69,11 @@ public class MediaPluginsViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _searchText, value);
     }
     
-    public string ViewName => _availableMediaPlugins[SelectedMediaPlugin].ViewName;
+    public string MediaPluginViewName => _availableMediaPlugins[SelectedMediaPlugin].ViewName;
     
-    public UserControl View => _availableMediaPlugins[SelectedMediaPlugin].View;
+    public UserControl MediaPluginView => _availableMediaPlugins[SelectedMediaPlugin].View;
     
     public TrackListViewModel TrackListViewModel { get; }
-
-    public PlaylistLibraryManagerViewModel PlaylistLibraryManagerViewModel { get; }
     
     public bool ShowMediaPanels => _selectedMediaBrowserView == MediaBrowserViewType.MediaPanels;
     

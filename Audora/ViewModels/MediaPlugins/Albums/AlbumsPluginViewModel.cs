@@ -263,8 +263,8 @@ public class AlbumsPluginViewModel : ReactiveObject, IAlbumPluginViewModel
     private void ScanForMedia()
     {
         //_albumMediaLibrary.DirectoryPath = "/home/damien/Music";
-        //var path = "/Users/damien/Music/Music/Media.localized/Music";
-        var path = "/home/damien/Music";
+        var path = "/Users/damien/Music/Music/Media.localized/Music";
+        //var path = "/home/damien/Music";
         _messageBus.Publish(new MediaLibraryScanItemsEvent(MediaLibraryIds.AlbumMediaLibraryId, path));
     }
 

@@ -4,6 +4,8 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:vm="using:Audora.ViewModels"
         xmlns:v="using:Audora.Views"
+        xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+        xmlns:c="using:Audora.Controls"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="Audora.Views.MainWindowView"
         x:DataType="vm:MainWindowViewModel"
@@ -16,10 +18,55 @@
         <Border Grid.Row="0" Margin="10,12,10,4">
             <v:PlayerTransportView DataContext="{Binding PlayerTransportViewModel}" />
         </Border>
-        <v:MediaPluginsView
-            Grid.Row="1"
-            Margin="10"
-            DataContext="{Binding MediaPluginsViewModel}">
-        </v:MediaPluginsView>
+        <Grid Grid.Row="1" ColumnDefinitions="Auto,5,*">
+            <Grid Grid.Column="0" ColumnDefinitions="Auto,*">
+                <Border Grid.Column="0" Padding="5,0,5,0">
+                    <StackPanel Orientation="Vertical">
+                        <c:ToggleRadioButton Background="Transparent"
+                                             Width="35"
+                                             Height="35"
+                                             Foreground="#666666"
+                                             HorizontalAlignment="Left"
+                                             Margin="0,0,2,0">
+                            <mi:MaterialIcon Width="25" Height="25" Kind="PlaylistEdit" />
+                        </c:ToggleRadioButton>
+                        <c:ToggleRadioButton Background="Transparent"
+                                             Width="35"
+                                             Height="35"
+                                             Foreground="#666666"
+                                             HorizontalAlignment="Left"
+                                             Margin="0,0,2,0">
+                            <mi:MaterialIcon Width="25" Height="25" Kind="Harddisk" />
+                        </c:ToggleRadioButton>
+                        <c:ToggleRadioButton Background="Transparent"
+                                             Width="35"
+                                             Height="35"
+                                             Foreground="#666666"
+                                             HorizontalAlignment="Left"
+                                             Margin="0,0,2,0">
+                            <mi:MaterialIcon Width="25" Height="25" Kind="EqualiserVertical" />
+                        </c:ToggleRadioButton>
+                        <c:ToggleRadioButton Background="Transparent"
+                                             Width="35"
+                                             Height="35"
+                                             Foreground="#666666"
+                                             HorizontalAlignment="Left"
+                                             Margin="0,0,2,0">
+                            <mi:MaterialIcon Width="25" Height="25" Kind="Cog" />
+                        </c:ToggleRadioButton>
+                    </StackPanel>
+                </Border>
+                <Border Grid.Column="1" Padding="0,0,5,0">
+                    <v:PlaylistsLibraryManagerView
+                        DataContext="{Binding PlaylistLibraryManagerViewModel}">
+                    </v:PlaylistsLibraryManagerView>
+                </Border>
+            </Grid>
+            <GridSplitter Grid.Column="1" Background="#333333"></GridSplitter>
+            <v:MediaPluginsView Grid.Column="2"
+                                Margin="10"
+                                DataContext="{Binding MediaPluginsViewModel}">
+            </v:MediaPluginsView>
+        </Grid>
     </Grid>
 </Window>
