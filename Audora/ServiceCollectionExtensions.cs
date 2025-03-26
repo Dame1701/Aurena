@@ -5,6 +5,7 @@
 using Audora.Cache;
 using Audora.Services;
 using Audora.ViewModels;
+using Audora.ViewModels.MediaPools;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -38,8 +39,14 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<IPlaylistPluginViewModel>());
         
         
+        services.AddSingleton<IAudioProcessingEditorViewModel, AudioProcessingEditorViewModel>();
+        services.AddSingleton<IMediaPoolsEditorViewModel, MediaPoolsEditorViewModel>();
         services.AddSingleton<IPlaylistEditorViewModel, PlaylistsEditorViewModel>();
+        services.AddSingleton<ISettingdEditorViewModel, SettingsEditorViewModel>();
         
+        services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<IAudioProcessingEditorViewModel>());
+        services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<IMediaPoolsEditorViewModel>());
         services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<IPlaylistEditorViewModel>());
+        services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<ISettingdEditorViewModel>());
     }
 }
