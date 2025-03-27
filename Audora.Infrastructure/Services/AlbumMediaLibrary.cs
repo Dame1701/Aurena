@@ -128,10 +128,9 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
 
             await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable())
             {
-                Albums.TryAdd(album.Id, album);
-                
                 if (counter > 0 && counter % BatchRetrieveCount == 0)
                 {
+                    AddAlbums(retrievedBatch);
                     _searchService.AddAlbumsToSearchIndex(retrievedBatch);
                     _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch));
 
@@ -145,10 +144,7 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
 
             if (retrievedBatch.Count > 0)
             {
-                foreach (var album in retrievedBatch)
-                {
-                    Albums.TryAdd(album.Id, album);
-                }
+                AddAlbums(retrievedBatch);
                 _searchService.AddAlbumsToSearchIndex(retrievedBatch);
                 _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch));
             }
@@ -343,5 +339,13 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
             await ScanDirectory(albumRepository, albumToRescan.DirectoryPath);
             _messageBus.Publish(new AlbumUpdatedEvent(albumToRescan));
         });
+    }
+
+    private void AddAlbums(params IEnumerable<Album> albums)
+    {
+        foreach (var album in albums)
+        {
+            Albums.Add(album.Id, album);
+        }
     }
 }
