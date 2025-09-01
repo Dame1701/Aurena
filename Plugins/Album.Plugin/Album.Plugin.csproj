@@ -7,15 +7,6 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
     </PropertyGroup>
-
-    <!-- Optional: include content files or folders -->
-    <ItemGroup>
-        <Folder Include="ValueConverters\"/>
-        <Compile Update="Views\AlbumsPluginView.axaml.cs">
-            <DependentUpon>AlbumsPluginView.axaml</DependentUpon>
-            <SubType>Code</SubType>
-        </Compile>
-    </ItemGroup>
     
     <ItemGroup>
         <PackageReference Include="Avalonia" Version="11.2.1"/>
