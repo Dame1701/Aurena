@@ -1,0 +1,45 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Compile Update="Views\AlbumsPluginView.axaml.cs">
+            <DependentUpon>AlbumsPluginView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia" Version="11.2.1"/>
+        <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="11.1.5"/>
+        <PackageReference Include="Avalonia.ReactiveUI" Version="11.2.1"/>
+        <PackageReference Include="ReactiveUI" Version="20.4.1"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Audora.Controls\Audora.Controls.csproj"/>
+        <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj"/>
+        <ProjectReference Include="..\..\Audora.AudioEngine\Audora.AudioEngine.csproj"/>
+    </ItemGroup>
+
+    <Target Name="CopyPluginAfterBuild" AfterTargets="Build">
+        <PropertyGroup>
+            <PluginsDir>$(SolutionDir)Audora/bin/$(Configuration)/$(TargetFramework)/Plugins</PluginsDir>
+        </PropertyGroup>
+        
+        <MakeDir Directories="$(PluginsDir)\$(AssemblyName)"/>
+        
+        <Copy SourceFiles="@(IntermediateAssembly);@(ReferenceCopyLocalPaths)"
+              DestinationFolder="$(PluginsDir)\$(AssemblyName)"
+              SkipUnchangedFiles="true"/>
+        
+        <Copy SourceFiles="@(BuiltProjectOutputGroupOutput)"
+              DestinationFolder="$(PluginsDir)\$(AssemblyName)"
+              SkipUnchangedFiles="true"/>
+    </Target>
+
+</Project>

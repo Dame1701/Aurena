@@ -1,0 +1,33 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\..\Audora.Controls\Audora.Controls.csproj" />
+        <ProjectReference Include="..\..\Audora.AudioEngine\Audora.AudioEngine.csproj"/>
+        <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="11.1.5"/>
+        <ProjectReference Include="..\..\Audora.Controls\Audora.Controls.csproj"/>
+        <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj"/>
+    </ItemGroup>
+
+    <Target Name="CopyPluginAfterBuild" AfterTargets="Build">
+        <PropertyGroup>
+            <PluginsDir>$(SolutionDir)Audora/bin/$(Configuration)/$(TargetFramework)/Plugins</PluginsDir>
+        </PropertyGroup>
+
+        <MakeDir Directories="$(PluginsDir)\$(AssemblyName)"/>
+
+        <Copy SourceFiles="@(IntermediateAssembly);@(ReferenceCopyLocalPaths)"
+              DestinationFolder="$(PluginsDir)\$(AssemblyName)"
+              SkipUnchangedFiles="true"/>
+
+        <Copy SourceFiles="@(BuiltProjectOutputGroupOutput)"
+              DestinationFolder="$(PluginsDir)\$(AssemblyName)"
+              SkipUnchangedFiles="true"/>
+    </Target>
+
+</Project>

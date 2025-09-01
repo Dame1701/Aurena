@@ -52,12 +52,12 @@
     </ItemGroup>
     
     <ItemGroup>
-      <ProjectReference Include="..\Album.Plugin\Album.Plugin.csproj" />
       <ProjectReference Include="..\Audora.Controls\Audora.Controls.csproj" />
       <ProjectReference Include="..\Audora.Core\Audora.Core.csproj" />
       <ProjectReference Include="..\Audora.Infrastructure\Audora.Infrastructure.csproj" />
       <ProjectReference Include="..\Audora.AudioEngine\Audora.AudioEngine.csproj" />
-      <ProjectReference Include="..\Podcast.Plugin\Podcast.Plugin.csproj" />
+      <ProjectReference Include="..\Plugins\Album.Plugin\Album.Plugin.csproj" />
+      <ProjectReference Include="..\Plugins\Podcast.Plugin\Podcast.Plugin.csproj" />
     </ItemGroup>
     
     <ItemGroup>

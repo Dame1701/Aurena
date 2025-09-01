@@ -2,9 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.Services;
-using Album.Plugin.ViewModels;
-using Audora.Controls;
 using Audora.ViewModels;
 using Audora.ViewModels.MediaPools;
 using Avalonia.Threading;
@@ -22,7 +19,6 @@ public static class ServiceCollectionExtensions
     
     public static void AddViewModels(this IServiceCollection services)
     {
-        services.AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>();
         services.AddSingleton<MainWindowViewModel>();
         services.AddSingleton<PlayerTransportViewModel>();
         services.AddSingleton<MediaPluginsViewModel>();
@@ -31,14 +27,11 @@ public static class ServiceCollectionExtensions
 
     public static void AddMediaPlugins(this IServiceCollection services)
     {
-        services.AddSingleton<IAlbumPluginViewModel, AlbumsPluginViewModel>();
         services.AddSingleton<IPodcastsPluginViewModel, PodcastsPluginViewModel>();
         services.AddSingleton<IPlaylistPluginViewModel, PlaylistsPluginViewModel>();
         
-        services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<IAlbumPluginViewModel>());
         services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<IPodcastsPluginViewModel>());
         services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<IPlaylistPluginViewModel>());
-        
         
         services.AddSingleton<IAudioProcessingEditorViewModel, AudioProcessingEditorViewModel>();
         services.AddSingleton<IMediaPoolsEditorViewModel, MediaPoolsEditorViewModel>();

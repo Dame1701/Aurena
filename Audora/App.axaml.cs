@@ -14,6 +14,7 @@ using Audora.Views;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using Audora.Infrastructure;
+using Audora.Plugins;
 
 namespace Audora;
 
@@ -33,6 +34,12 @@ public partial class App : Application
         collection.AddUiServices();
         collection.AddViewModels();
         collection.AddMediaPlugins();
+        
+        // Plugins
+        var pluginManager = new PluginManager();
+        pluginManager.Scan();
+        
+        Album.Plugin.ServiceCollectionExtensions.AddPluginServices(collection);
         
         var services = collection.BuildServiceProvider();
 
