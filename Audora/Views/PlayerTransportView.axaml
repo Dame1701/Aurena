@@ -5,12 +5,13 @@
              xmlns:vm="using:Audora.ViewModels"
              xmlns:vc="using:Audora.ValueConverters"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:valueConverters="clr-namespace:Album.Plugin.ValueConverters;assembly=Album.Plugin"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.Views.PlayerTransportView"
              x:DataType="vm:PlayerTransportViewModel"
              IsEnabled="{Binding IsEnabled }">
     <UserControl.Resources>
-        <vc:TrackPlayModeToBoolConverter x:Key="TrackPlayModeToBoolConverter" />
+        <valueConverters:TrackPlayModeToBoolConverter x:Key="TrackPlayModeToBoolConverter" />
         <vc:PlayerStateToIconConverter x:Key="PlayerStateToIconConverter" />
     </UserControl.Resources>
     <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto, Auto, *">

@@ -7,7 +7,7 @@ using System.Windows.Input;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
-using Audora.Services;
+using Audora.AudioEngine;
 using Audora.Extensions;
 using ReactiveUI;
 
@@ -15,20 +15,20 @@ namespace Audora.ViewModels;
 
 public class PlayerTransportViewModel : ReactiveObject
 {
-    private readonly IAlbumPlayService _albumPlayService;
+    private readonly IAudioPlayService _audioPlayService;
     private readonly IMemoryMessageBus _messageBus;
     
     public TrackPlayMode TrackPlayMode
     {
-        get => _albumPlayService.TrackPlayMode;
+        get => _audioPlayService.TrackPlayMode;
         set
         {
-            _albumPlayService.TrackPlayMode = value;
+            _audioPlayService.TrackPlayMode = value;
             this.RaisePropertyChanged();
         }
     }
 
-    public bool IsEnabled => _albumPlayService.State != PlayerState.NoMedia;
+    public bool IsEnabled => _audioPlayService.State != PlayerState.NoMedia;
     
     public string? AlbumTrackName { get; private set; }
 
@@ -42,9 +42,9 @@ public class PlayerTransportViewModel : ReactiveObject
     
     public ICommand BackToAlbumCommand { get; }
 
-    public PlayerTransportViewModel(IMemoryMessageBus messageBus, IAlbumPlayService albumPlayService)
+    public PlayerTransportViewModel(IMemoryMessageBus messageBus, IAudioPlayService audioPlayService)
     {
-        _albumPlayService = albumPlayService;
+        _audioPlayService = audioPlayService;
 
         _messageBus = messageBus;
         _messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(TrackPositionChanged);
@@ -57,25 +57,25 @@ public class PlayerTransportViewModel : ReactiveObject
         BackToAlbumCommand = ReactiveCommand.Create(BackToAlbum);
     }
 
-    public PlayerState State => _albumPlayService.State;
+    public PlayerState State => _audioPlayService.State;
 
     public float Position
     {
-        get => _albumPlayService.Position;
-        set => _albumPlayService.Position = value;
+        get => _audioPlayService.Position;
+        set => _audioPlayService.Position = value;
     }
 
-    public bool ShowTrackPlayInfo => _albumPlayService.PlayingTrackCollection is not null;
+    public bool ShowTrackPlayInfo => _audioPlayService.PlayingTrackCollection is not null;
 
     private void PlayPause()
     {
         switch (State)
         {
             case PlayerState.Paused:
-                _albumPlayService.Play();
+                _audioPlayService.Play();
                 return;
             case PlayerState.Playing:
-                _albumPlayService.Pause();
+                _audioPlayService.Pause();
                 break;
             default:
                 throw new ArgumentOutOfRangeException();
@@ -84,17 +84,17 @@ public class PlayerTransportViewModel : ReactiveObject
 
     private void SkipPrevious()
     {
-        _albumPlayService.SkipPreviousTrack();
+        _audioPlayService.SkipPreviousTrack();
     }
 
     private void SkipNext()
     {
-        _albumPlayService.SkipNextTrack();
+        _audioPlayService.SkipNextTrack();
     }
     
     private void BackToAlbum()
     {
-        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(_albumPlayService.PlayingTrackCollection));
+        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(_audioPlayService.PlayingTrackCollection));
         _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
     }
 
@@ -106,17 +106,17 @@ public class PlayerTransportViewModel : ReactiveObject
 
     private void TrackChanged(TrackChangedEvent e)
     {
-        var track = _albumPlayService.GetTrackFromIndex(e.TrackIndex);
+        var track = _audioPlayService.GetTrackFromIndex(e.TrackIndex);
         if (track is null)
         {
             return;
         }
         
-        AlbumTrackName = $"{_albumPlayService.PlayingTrackCollection?.Name} - {track.Name}";
+        AlbumTrackName = $"{_audioPlayService.PlayingTrackCollection?.Name} - {track.Name}";
         this.RaisePropertyChanged(nameof(AlbumTrackName));
         this.RaisePropertyChanged(nameof(ShowTrackPlayInfo));
 
-        _albumPlayService.Play();
+        _audioPlayService.Play();
         
         UpdateTrackPlayedDuration(0, track.Duration);
     }

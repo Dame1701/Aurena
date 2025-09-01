@@ -8,7 +8,7 @@ using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
-using Audora.Services;
+using Audora.AudioEngine;
 using DynamicData;
 using ReactiveUI;
 
@@ -17,7 +17,7 @@ namespace Audora.ViewModels;
 public class TrackListViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IAlbumPlayService _albumPlayService;
+    private readonly IAudioPlayService _audioPlayService;
     private int _selectedTrackIndex;
 
     public ICommand BackToAlbumsCommand { get; }
@@ -28,8 +28,8 @@ public class TrackListViewModel : ReactiveObject
     {
         get
         {
-            if (_albumPlayService.PlayingTrackCollection is not null &&
-                SelectedTrackCollection?.CollectionId != _albumPlayService.PlayingTrackCollection.CollectionId)
+            if (_audioPlayService.PlayingTrackCollection is not null &&
+                SelectedTrackCollection?.CollectionId != _audioPlayService.PlayingTrackCollection.CollectionId)
             {
                 return _selectedTrackIndex;
             }
@@ -54,14 +54,14 @@ public class TrackListViewModel : ReactiveObject
 
     public TrackListViewModel(
         IMemoryMessageBus messageBus,
-        IAlbumPlayService albumPlayService)
+        IAudioPlayService audioPlayService)
     {
         _messageBus = messageBus;
 
         _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
 
-        _albumPlayService = albumPlayService;
+        _audioPlayService = audioPlayService;
 
         BackToAlbumsCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
@@ -97,7 +97,7 @@ public class TrackListViewModel : ReactiveObject
             Tracks.AddRange(SelectedTrackCollection.OrderedTracks.Select(t => new TrackViewModel(t)));
         }
 
-        TrackChanged(new TrackChangedEvent(_albumPlayService.PlayingTrackIndex));
+        TrackChanged(new TrackChangedEvent(_audioPlayService.PlayingTrackIndex));
 
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
     }

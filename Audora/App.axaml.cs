@@ -6,6 +6,7 @@ using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Data.Core.Plugins;
 using System.Linq;
+using Audora.AudioEngine;
 using Audora.Cache;
 using Audora.Core.Services;
 using Audora.ViewModels;
@@ -28,6 +29,7 @@ public partial class App : Application
         var collection = new ServiceCollection();
         collection.AddInfrastructure();
         collection.AddServices();
+        collection.AddAudioEngineServices();
         collection.AddUiServices();
         collection.AddViewModels();
         collection.AddMediaPlugins();

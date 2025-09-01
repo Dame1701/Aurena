@@ -11,7 +11,7 @@ using Audora.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
 
-namespace Audora.ViewModels;
+namespace Album.Plugin.ViewModels;
 
 public class AlbumViewModel : ReactiveObject
 {
@@ -19,8 +19,8 @@ public class AlbumViewModel : ReactiveObject
 
     private readonly IAlbumArtworkCacheService _albumArtworkCache;
 
-    private Core.Models.Album _album;
-    public Core.Models.Album Album
+    private Audora.Core.Models.Album _album;
+    public Audora.Core.Models.Album Album
     {
         get => _album;
         set
@@ -49,7 +49,7 @@ public class AlbumViewModel : ReactiveObject
     public AlbumViewModel(
         IServiceProvider serviceProvider, 
         IMemoryMessageBus messageBus,
-        Core.Models.Album album)
+        Audora.Core.Models.Album album)
     {
         _albumArtworkCache = serviceProvider.GetRequiredService<IAlbumArtworkCacheService>();
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, album.Id);

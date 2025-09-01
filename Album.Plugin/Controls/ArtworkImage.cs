@@ -1,5 +1,5 @@
+using Album.Plugin.ViewModels;
 using Audora.Core.TypedIds;
-using Audora.ViewModels;
 using Avalonia;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
@@ -8,7 +8,7 @@ using Avalonia.Controls.Automation.Peers;
 using Avalonia.Media;
 using Avalonia.Metadata;
 
-namespace Audora.Controls;
+namespace Album.Plugin.Controls;
 
 public class ArtworkImage : Control, IDisposable
 { 

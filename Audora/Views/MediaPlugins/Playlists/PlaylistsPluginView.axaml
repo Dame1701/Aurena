@@ -5,13 +5,13 @@
              xmlns:c="using:Audora.Controls"
              xmlns:vm="using:Audora.ViewModels"
              xmlns:v="using:Audora.Views"
-             xmlns:vc="using:Audora.ValueConverters"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:valueConverters="clr-namespace:Album.Plugin.ValueConverters;assembly=Album.Plugin"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.Views.PlaylistsPluginView"
              x:DataType="vm:PlaylistsPluginViewModel">
     <UserControl.Resources>
-        <vc:AlbumListSortModeEnumToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />
+        <valueConverters:AlbumListSortModeEnumToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />
     </UserControl.Resources>
     <Grid RowDefinitions="Auto,*,Auto">
         <ScrollViewer x:Name="ScrollViewer"

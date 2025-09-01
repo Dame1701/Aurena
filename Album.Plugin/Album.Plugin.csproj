@@ -27,7 +27,7 @@
     <ItemGroup>
       <ProjectReference Include="..\Audora.Controls\Audora.Controls.csproj" />
       <ProjectReference Include="..\Audora.Core\Audora.Core.csproj" />
-      <ProjectReference Include="..\Audora.Services\Audora.Services.csproj" />
+      <ProjectReference Include="..\Audora.AudioEngine\Audora.AudioEngine.csproj" />
     </ItemGroup>
 
 </Project>

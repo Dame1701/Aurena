@@ -6,17 +6,18 @@ using System.Collections.ObjectModel;
 using System.Diagnostics;
 using System.Reactive.Linq;
 using System.Windows.Input;
+using Album.Plugin.Views;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
-using Audora.Views;
+using Audora.ViewModels;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using DynamicData;
 using ReactiveUI;
 
-namespace Audora.ViewModels;
+namespace Album.Plugin.ViewModels;
 
 public class AlbumsPluginViewModel : ReactiveObject, IAlbumPluginViewModel
 {

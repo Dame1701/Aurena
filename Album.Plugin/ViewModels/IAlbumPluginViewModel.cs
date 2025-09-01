@@ -1,4 +1,6 @@
-namespace Audora.ViewModels;
+using Audora.ViewModels;
+
+namespace Album.Plugin.ViewModels;
 
 // Simply required so the correct one can be picked when there are multiple 
 public interface IAlbumPluginViewModel : IMediaPluginViewModel;

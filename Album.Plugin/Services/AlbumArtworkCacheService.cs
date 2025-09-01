@@ -2,14 +2,15 @@ using System.Diagnostics;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
+using Album.Plugin.ViewModels;
+using Audora.Cache;
 using Audora.Core.TypedIds;
 using Audora.Utilities;
-using Audora.ViewModels;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.ReactiveUI;
 
-namespace Audora.Cache;
+namespace Album.Plugin.Services;
 
 public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 {

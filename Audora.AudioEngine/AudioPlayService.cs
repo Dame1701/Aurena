@@ -2,9 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
-using System.Collections.Generic;
-using System.Linq;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -12,9 +9,9 @@ using Audora.Core.Models;
 using Audora.Core.Services;
 using Audora.ViewModels;
 
-namespace Audora.Services;
+namespace Audora.AudioEngine;
 
-public interface IAlbumPlayService
+public interface IAudioPlayService
 {
     public ITrackCollection? PlayingTrackCollection { get; }
     
@@ -37,7 +34,7 @@ public interface IAlbumPlayService
     public void SkipNextTrack();
 }
 
-public class AlbumPlayService : IAlbumPlayService
+internal class AudioPlayService : IAudioPlayService
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaPlayerEngine _playerEngine;
@@ -52,7 +49,7 @@ public class AlbumPlayService : IAlbumPlayService
         get; private set;
     }
 
-    public AlbumPlayService(IMemoryMessageBus messageBus, IMediaPlayerEngine playerEngine)
+    public AudioPlayService(IMemoryMessageBus messageBus, IMediaPlayerEngine playerEngine)
     {
         _messageBus = messageBus;
         _playerEngine = playerEngine;

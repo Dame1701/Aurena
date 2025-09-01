@@ -7,11 +7,13 @@
              xmlns:v="using:Audora.Views"
              xmlns:vc="using:Audora.ValueConverters"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:viewModels="clr-namespace:Album.Plugin.ViewModels"
+             xmlns:valueConverters="clr-namespace:Album.Plugin.ValueConverters"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Audora.Views.AlbumsPluginView"
-             x:DataType="vm:AlbumsPluginViewModel">
+             x:Class="Album.Plugin.Views.AlbumsPluginView"
+             x:DataType="viewModels:AlbumsPluginViewModel">
     <UserControl.Resources>
-        <vc:AlbumListSortModeEnumToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />
+        <valueConverters:AlbumListSortModeEnumToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />
         <vc:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
     </UserControl.Resources>
     <Grid RowDefinitions="Auto,*,Auto">

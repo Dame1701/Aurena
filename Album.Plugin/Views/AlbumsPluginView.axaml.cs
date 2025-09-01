@@ -2,11 +2,11 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.ViewModels;
+using Album.Plugin.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
 
-namespace Audora.Views;
+namespace Album.Plugin.Views;
 
 public partial class AlbumsPluginView : UserControl
 {

@@ -1,10 +1,9 @@
 using Audora.Core.MessageBus;
 using Audora.Core.Services;
-using Audora.Services;
 
 namespace Audora.Tests.Services;
 
-public class AlbumPlayServiceTests
+public class AudioPlayServiceTests
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaLibrary _mediaLibrary;

@@ -20,7 +20,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playlist.Plugin", "Playlist
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Audora.Controls", "Audora.Controls\Audora.Controls.csproj", "{26752DC3-B4F9-4522-9363-97CE56C922CF}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Audora.Services", "Audora.Services\Audora.Services.csproj", "{86857C4D-38A8-44C0-8EC4-DAD15B579080}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Audora.AudioEngine", "Audora.AudioEngine\Audora.AudioEngine.csproj", "{86857C4D-38A8-44C0-8EC4-DAD15B579080}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
