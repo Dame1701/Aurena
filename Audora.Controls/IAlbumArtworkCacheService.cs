@@ -5,7 +5,7 @@
 using Audora.Core.TypedIds;
 using Avalonia.Media;
 
-namespace Audora.Cache;
+namespace Audora.Controls;
 
 public interface IAlbumArtworkCacheService
 {

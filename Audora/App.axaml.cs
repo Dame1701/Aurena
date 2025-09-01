@@ -7,7 +7,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Data.Core.Plugins;
 using System.Linq;
 using Audora.AudioEngine;
-using Audora.Cache;
+using Audora.Controls;
 using Audora.Core.Services;
 using Audora.ViewModels;
 using Audora.Views;

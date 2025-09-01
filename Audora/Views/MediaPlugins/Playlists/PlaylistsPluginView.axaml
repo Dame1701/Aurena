@@ -6,7 +6,7 @@
              xmlns:vm="using:Audora.ViewModels"
              xmlns:v="using:Audora.Views"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             xmlns:valueConverters="clr-namespace:Album.Plugin.ValueConverters;assembly=Album.Plugin"
+             xmlns:valueConverters="clr-namespace:Audora.Controls.ValueConverters;assembly=Audora.Controls"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.Views.PlaylistsPluginView"
              x:DataType="vm:PlaylistsPluginViewModel">

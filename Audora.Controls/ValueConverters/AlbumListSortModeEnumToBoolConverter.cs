@@ -1,6 +1,5 @@
-using Audora.ValueConverters;
 using Audora.ViewModels;
 
-namespace Album.Plugin.ValueConverters;
+namespace Audora.Controls.ValueConverters;
 
 public class AlbumListSortModeEnumToBoolConverter : EnumToBoolConverter<AlbumListSortMode>;

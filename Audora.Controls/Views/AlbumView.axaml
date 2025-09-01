@@ -9,7 +9,7 @@
         Margin="8"
         Width="{Binding CalculatedWidth, RelativeSource={RelativeSource Self}}"
         Height="{Binding CalculatedHeight, RelativeSource={RelativeSource Self}}"
-        x:Class="Audora.Views.AlbumView"
+        x:Class="Audora.Controls.Views.AlbumView"
         x:DataType="viewModels:AlbumViewModel">
     <Border>
         <Grid>

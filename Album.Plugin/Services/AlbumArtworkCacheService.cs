@@ -3,7 +3,7 @@ using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using Album.Plugin.ViewModels;
-using Audora.Cache;
+using Audora.Controls;
 using Audora.Core.TypedIds;
 using Audora.Utilities;
 using Avalonia.Media;

@@ -2,11 +2,10 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using System.Globalization;
 using Avalonia.Data.Converters;
 
-namespace Audora.ValueConverters;
+namespace Audora.Controls.ValueConverters;
 
 public class BooleanToOpacityConverter : IValueConverter
 {

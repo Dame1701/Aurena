@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Audora.Cache;
+using Audora.Controls;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;

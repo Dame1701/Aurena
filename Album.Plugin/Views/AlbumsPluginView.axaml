@@ -4,17 +4,16 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:c="using:Audora.Controls"
              xmlns:vm="using:Audora.ViewModels"
-             xmlns:v="using:Audora.Views"
-             xmlns:vc="using:Audora.ValueConverters"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:viewModels="clr-namespace:Album.Plugin.ViewModels"
-             xmlns:valueConverters="clr-namespace:Album.Plugin.ValueConverters"
+             xmlns:valueConverters="clr-namespace:Audora.Controls.ValueConverters;assembly=Audora.Controls"
+             xmlns:views="clr-namespace:Audora.Controls.Views;assembly=Audora.Controls"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Album.Plugin.Views.AlbumsPluginView"
              x:DataType="viewModels:AlbumsPluginViewModel">
     <UserControl.Resources>
         <valueConverters:AlbumListSortModeEnumToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />
-        <vc:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
+        <valueConverters:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
     </UserControl.Resources>
     <Grid RowDefinitions="Auto,*,Auto">
         <ScrollViewer x:Name="ScrollViewer"
@@ -28,7 +27,7 @@
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate>
-                        <v:AlbumView MinimumItemWidth="200" Command="{Binding AlbumSelectedCommand}" />
+                        <views:AlbumView MinimumItemWidth="200" Command="{Binding AlbumSelectedCommand}" />
                     </DataTemplate>
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>

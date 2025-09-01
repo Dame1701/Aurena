@@ -4,7 +4,7 @@
 
 using Album.Plugin.Services;
 using Album.Plugin.ViewModels;
-using Audora.Cache;
+using Audora.Controls;
 using Audora.ViewModels;
 using Audora.ViewModels.MediaPools;
 using Avalonia.Threading;

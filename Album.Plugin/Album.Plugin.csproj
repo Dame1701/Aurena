@@ -11,10 +11,6 @@
         <DependentUpon>AlbumsPluginView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="Views\AlbumView.axaml.cs">
-        <DependentUpon>AlbumView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
     </ItemGroup>
 
     <ItemGroup>

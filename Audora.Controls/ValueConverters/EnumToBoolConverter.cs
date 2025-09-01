@@ -1,9 +1,8 @@
-using System;
 using System.Globalization;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
 
-namespace Audora.ValueConverters;
+namespace Audora.Controls.ValueConverters;
 
 public abstract class EnumToBoolConverter<TEnum> : IValueConverter where TEnum : struct, Enum
 {
