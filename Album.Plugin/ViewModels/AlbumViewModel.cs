@@ -2,12 +2,10 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using System.Windows.Input;
 using Audora.Cache;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
-using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Audora.Utilities;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,8 +19,8 @@ public class AlbumViewModel : ReactiveObject
 
     private readonly IAlbumArtworkCacheService _albumArtworkCache;
 
-    private Album _album;
-    public Album Album
+    private Core.Models.Album _album;
+    public Core.Models.Album Album
     {
         get => _album;
         set
@@ -51,7 +49,7 @@ public class AlbumViewModel : ReactiveObject
     public AlbumViewModel(
         IServiceProvider serviceProvider, 
         IMemoryMessageBus messageBus,
-        Album album)
+        Core.Models.Album album)
     {
         _albumArtworkCache = serviceProvider.GetRequiredService<IAlbumArtworkCacheService>();
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, album.Id);

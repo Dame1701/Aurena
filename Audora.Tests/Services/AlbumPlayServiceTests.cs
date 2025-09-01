@@ -8,7 +8,7 @@ public class AlbumPlayServiceTests
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaLibrary _mediaLibrary;
-    private readonly AlbumPlayService _albumPlayService;
+    //private readonly AlbumPlayService _albumPlayService;
 
     /*
     public AlbumPlayServiceTests()

@@ -2,11 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
-using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Linq;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
@@ -263,8 +260,8 @@ public class AlbumsPluginViewModel : ReactiveObject, IAlbumPluginViewModel
     private void ScanForMedia()
     {
         //_albumMediaLibrary.DirectoryPath = "/home/damien/Music";
-        var path = "/Users/damien/Music/Music/Media.localized/Music";
-        //var path = "/home/damien/Music";
+        //var path = "/Users/damien/Music/Music/Media.localized/Music";
+        var path = "/home/damien/Music";
         _messageBus.Publish(new MediaLibraryScanItemsEvent(MediaLibraryIds.AlbumMediaLibraryId, path));
     }
 

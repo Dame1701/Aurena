@@ -52,8 +52,11 @@
     </ItemGroup>
     
     <ItemGroup>
+      <ProjectReference Include="..\Album.Plugin\Album.Plugin.csproj" />
+      <ProjectReference Include="..\Audora.Controls\Audora.Controls.csproj" />
       <ProjectReference Include="..\Audora.Core\Audora.Core.csproj" />
       <ProjectReference Include="..\Audora.Infrastructure\Audora.Infrastructure.csproj" />
+      <ProjectReference Include="..\Audora.Services\Audora.Services.csproj" />
     </ItemGroup>
     
     <ItemGroup>
@@ -67,14 +70,6 @@
       </Compile>
       <Compile Update="Views\MediaPlugins\TrackView.axaml.cs">
         <DependentUpon>TrackView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Views\MediaPlugins\Albums\AlbumsPluginView.axaml.cs">
-        <DependentUpon>AlbumsPluginView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Views\MediaPlugins\Albums\AlbumView.axaml.cs">
-        <DependentUpon>AlbumView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
       <Compile Update="Views\MediaPlugins\Playlists\PlaylistView.axaml.cs">
@@ -113,5 +108,9 @@
         <DependentUpon>MediaPoolsEditorView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
+    </ItemGroup>
+    
+    <ItemGroup>
+      <Folder Include="Controls\" />
     </ItemGroup>
 </Project>

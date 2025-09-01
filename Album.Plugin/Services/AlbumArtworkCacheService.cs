@@ -1,24 +1,15 @@
-using System;
-using System.Collections.Generic;
 using System.Diagnostics;
-using System.IO;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
-using Avalonia.Media.Imaging;
-using Avalonia.Media;
 using Audora.Core.TypedIds;
 using Audora.Utilities;
 using Audora.ViewModels;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
 using Avalonia.ReactiveUI;
 
 namespace Audora.Cache;
-
-public interface IAlbumArtworkCacheService
-{
-    IImage? GetArtworkImage(AlbumId albumId);
-    void ReleaseImage(AlbumId albumId);
-}
 
 public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 {

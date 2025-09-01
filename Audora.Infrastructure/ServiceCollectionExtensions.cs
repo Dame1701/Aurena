@@ -36,7 +36,7 @@ public static class ServiceCollectionExtensions
             .AddScoped<IAlbumRepository, AlbumRepository>()
             .AddScoped<IPlaylistRepository, PlaylistRepository>()
             .AddSingleton<IArtworkService, ArtworkService>()
-            .AddSingleton<IMediaPlayerEngine, DummyMediaPlayerEngine>()
+            .AddSingleton<IMediaPlayerEngine, VlcMediaPlayerEngine>()
             .AddSingleton<IMediaLibrary, AlbumMediaLibrary>()
             .AddSingleton<IMediaLibrary, PlaylistMediaLibrary>()
             .AddSingleton<ISearchService, SearchService>();

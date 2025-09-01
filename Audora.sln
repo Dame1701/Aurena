@@ -10,6 +10,18 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Audora.CodeGeneration", "Au
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Audora.Tests", "Audora.Tests\Audora.Tests.csproj", "{19FBD217-4CF6-4DD6-9DB4-212B1A8119C5}"
 EndProject
+Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "Plugins", "Plugins", "{3850229F-79EA-4AA3-8120-6CF8EE7B4CE8}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Podcast.Plugin", "Podcast.Plugin\Podcast.Plugin.csproj", "{BE34753D-219F-4B20-B2F5-A295621223C1}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Album.Plugin", "Album.Plugin\Album.Plugin.csproj", "{A02BD15F-91AC-4138-8063-20D083BAB86D}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playlist.Plugin", "Playlist.Plugin\Playlist.Plugin.csproj", "{A8E57FB0-E101-4120-94CD-0E929205FC15}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Audora.Controls", "Audora.Controls\Audora.Controls.csproj", "{26752DC3-B4F9-4522-9363-97CE56C922CF}"
+EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Audora.Services", "Audora.Services\Audora.Services.csproj", "{86857C4D-38A8-44C0-8EC4-DAD15B579080}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -36,5 +48,30 @@ Global
 		{19FBD217-4CF6-4DD6-9DB4-212B1A8119C5}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{19FBD217-4CF6-4DD6-9DB4-212B1A8119C5}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{19FBD217-4CF6-4DD6-9DB4-212B1A8119C5}.Release|Any CPU.Build.0 = Release|Any CPU
+		{BE34753D-219F-4B20-B2F5-A295621223C1}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{BE34753D-219F-4B20-B2F5-A295621223C1}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{BE34753D-219F-4B20-B2F5-A295621223C1}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{BE34753D-219F-4B20-B2F5-A295621223C1}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A02BD15F-91AC-4138-8063-20D083BAB86D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A02BD15F-91AC-4138-8063-20D083BAB86D}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A02BD15F-91AC-4138-8063-20D083BAB86D}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A02BD15F-91AC-4138-8063-20D083BAB86D}.Release|Any CPU.Build.0 = Release|Any CPU
+		{A8E57FB0-E101-4120-94CD-0E929205FC15}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{A8E57FB0-E101-4120-94CD-0E929205FC15}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{A8E57FB0-E101-4120-94CD-0E929205FC15}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{A8E57FB0-E101-4120-94CD-0E929205FC15}.Release|Any CPU.Build.0 = Release|Any CPU
+		{26752DC3-B4F9-4522-9363-97CE56C922CF}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{26752DC3-B4F9-4522-9363-97CE56C922CF}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{26752DC3-B4F9-4522-9363-97CE56C922CF}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{26752DC3-B4F9-4522-9363-97CE56C922CF}.Release|Any CPU.Build.0 = Release|Any CPU
+		{86857C4D-38A8-44C0-8EC4-DAD15B579080}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{86857C4D-38A8-44C0-8EC4-DAD15B579080}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{86857C4D-38A8-44C0-8EC4-DAD15B579080}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{86857C4D-38A8-44C0-8EC4-DAD15B579080}.Release|Any CPU.Build.0 = Release|Any CPU
+	EndGlobalSection
+	GlobalSection(NestedProjects) = preSolution
+		{BE34753D-219F-4B20-B2F5-A295621223C1} = {3850229F-79EA-4AA3-8120-6CF8EE7B4CE8}
+		{A02BD15F-91AC-4138-8063-20D083BAB86D} = {3850229F-79EA-4AA3-8120-6CF8EE7B4CE8}
+		{A8E57FB0-E101-4120-94CD-0E929205FC15} = {3850229F-79EA-4AA3-8120-6CF8EE7B4CE8}
 	EndGlobalSection
 EndGlobal

@@ -11,7 +11,7 @@ using LibVLCSharp.Shared;
 
 namespace Audora.Infrastructure.Services;
 
-internal sealed class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
+internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 {
     private readonly IMemoryMessageBus _messageBus;
 
@@ -21,7 +21,7 @@ internal sealed class MediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
     private Track? _currentTrack;
 
-    public MediaPlayerEngine(IMemoryMessageBus messageBus)
+    public VlcMediaPlayerEngine(IMemoryMessageBus messageBus)
     {
         _messageBus = messageBus;
 

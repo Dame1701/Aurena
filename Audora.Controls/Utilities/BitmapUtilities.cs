@@ -2,14 +2,12 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
-using System.IO;
 using Avalonia;
 using Avalonia.Media.Imaging;
 
 namespace Audora.Utilities;
 
-internal static class BitmapUtilities
+public static class BitmapUtilities
 {
     public static Bitmap? CreateFromFile(string filename)
     {

@@ -37,7 +37,7 @@ public interface IAlbumPlayService
     public void SkipNextTrack();
 }
 
-internal class AlbumPlayService : IAlbumPlayService
+public class AlbumPlayService : IAlbumPlayService
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaPlayerEngine _playerEngine;
