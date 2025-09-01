@@ -2,6 +2,7 @@
 
     <PropertyGroup>
         <TargetFramework>net9.0</TargetFramework>
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
     </PropertyGroup>
@@ -14,20 +15,24 @@
         <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj"/>
     </ItemGroup>
 
+    <!-- Post-build step: copy plugin DLL + all dependencies into app's Plugins folder -->
     <Target Name="CopyPluginAfterBuild" AfterTargets="Build">
         <PropertyGroup>
             <PluginsDir>$(SolutionDir)Audora/bin/$(Configuration)/$(TargetFramework)/Plugins</PluginsDir>
+            <PluginOutputDir>$(OutputPath)</PluginOutputDir>
         </PropertyGroup>
 
-        <MakeDir Directories="$(PluginsDir)\$(AssemblyName)"/>
+        <!-- Ensure plugin folder exists -->
+        <MakeDir Directories="$(PluginsDir)\$(AssemblyName)" />
 
-        <Copy SourceFiles="@(IntermediateAssembly);@(ReferenceCopyLocalPaths)"
-              DestinationFolder="$(PluginsDir)\$(AssemblyName)"
-              SkipUnchangedFiles="true"/>
+        <!-- Copy everything from plugin output (DLLs, NuGet packages, PDBs, configs, etc.) -->
+        <ItemGroup>
+            <AllPluginFiles Include="$(PluginOutputDir)**\*.*" />
+        </ItemGroup>
 
-        <Copy SourceFiles="@(BuiltProjectOutputGroupOutput)"
+        <Copy SourceFiles="@(AllPluginFiles)"
               DestinationFolder="$(PluginsDir)\$(AssemblyName)"
-              SkipUnchangedFiles="true"/>
+              SkipUnchangedFiles="true" />
     </Target>
 
 </Project>
