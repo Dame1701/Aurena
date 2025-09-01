@@ -10,9 +10,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin;
 
-public static class ServiceCollectionExtensions
+public static class Startup
 {
-    public static void AddPluginServices(ServiceCollection services)
+    public static void RegisterPluginServices(ServiceCollection services)
     {
         services.AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>();
         services.AddSingleton<IAlbumPluginViewModel, AlbumsPluginViewModel>();

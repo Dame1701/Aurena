@@ -37,9 +37,9 @@ public partial class App : Application
         
         // Plugins
         var pluginManager = new PluginManager();
-        pluginManager.Scan();
+        pluginManager.ScanAndRegister("Plugins", collection);
         
-        Album.Plugin.ServiceCollectionExtensions.AddPluginServices(collection);
+        //Album.Plugin.Startup.RegisterPluginServices(collection);
         
         var services = collection.BuildServiceProvider();
 
