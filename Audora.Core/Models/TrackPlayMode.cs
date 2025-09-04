@@ -1,4 +1,4 @@
-namespace Audora.ViewModels;
+namespace Audora.Core.Models;
 
 public enum TrackPlayMode
 {

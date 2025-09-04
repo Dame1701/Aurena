@@ -8,6 +8,7 @@ using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.AudioEngine;
+using Audora.Core.Models;
 using Audora.Extensions;
 using ReactiveUI;
 

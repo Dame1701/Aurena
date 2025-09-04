@@ -3,13 +3,14 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:c="using:Audora.Controls"
-             xmlns:vm="using:Audora.ViewModels"
+             xmlns:core="using:Audora.Core.Models"
              xmlns:v="using:Audora.Views"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:valueConverters="clr-namespace:Audora.Controls.ValueConverters;assembly=Audora.Controls"
+             xmlns:viewModels="clr-namespace:Audora.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.Views.PlaylistsPluginView"
-             x:DataType="vm:PlaylistsPluginViewModel">
+             x:DataType="viewModels:PlaylistsPluginViewModel">
     <UserControl.Resources>
         <valueConverters:AlbumListSortModeEnumToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />
     </UserControl.Resources>
@@ -39,8 +40,8 @@
                                      HorizontalAlignment="Left"
                                      Margin="0,0,2,0"
                                      Command="{Binding ChangeSortModeCommand}"
-                                     CommandParameter="{x:Static vm:AlbumListSortMode.Artist}"
-                                     IsChecked="{Binding SortMode, Converter={StaticResource  AlbumListSortModeToBoolConverter}, ConverterParameter={x:Static vm:AlbumListSortMode.Artist}, Mode=TwoWay}">
+                                     CommandParameter="{x:Static core:AlbumListSortMode.Artist}"
+                                     IsChecked="{Binding SortMode, Converter={StaticResource  AlbumListSortModeToBoolConverter}, ConverterParameter={x:Static core:AlbumListSortMode.Artist}, Mode=TwoWay}">
                     <mi:MaterialIcon Width="25" Height="25" Kind="AccountMusic" />
                 </c:ToggleRadioButton>
                 <c:ToggleRadioButton Background="Transparent"
@@ -50,8 +51,8 @@
                                      HorizontalAlignment="Left"
                                      Margin="0,0,2,0"
                                      Command="{Binding ChangeSortModeCommand}"
-                                     CommandParameter="{x:Static vm:AlbumListSortMode.Album}"
-                                     IsChecked="{Binding SortMode, Converter={StaticResource  AlbumListSortModeToBoolConverter}, ConverterParameter={x:Static vm:AlbumListSortMode.Album}, Mode=TwoWay}">
+                                     CommandParameter="{x:Static core:AlbumListSortMode.Album}"
+                                     IsChecked="{Binding SortMode, Converter={StaticResource  AlbumListSortModeToBoolConverter}, ConverterParameter={x:Static core:AlbumListSortMode.Album}, Mode=TwoWay}">
                     <mi:MaterialIcon Width="25" Height="25" Kind="Album" />
                 </c:ToggleRadioButton>
                 <c:ToggleRadioButton Background="Transparent"
@@ -61,8 +62,8 @@
                                      HorizontalAlignment="Left"
                                      Margin="0,0,2,0"
                                      Command="{Binding ChangeSortModeCommand}"
-                                     CommandParameter="{x:Static vm:AlbumListSortMode.Year}"
-                                     IsChecked="{Binding SortMode, Converter={StaticResource  AlbumListSortModeToBoolConverter}, ConverterParameter={x:Static vm:AlbumListSortMode.Year}, Mode=TwoWay}">
+                                     CommandParameter="{x:Static core:AlbumListSortMode.Year}"
+                                     IsChecked="{Binding SortMode, Converter={StaticResource  AlbumListSortModeToBoolConverter}, ConverterParameter={x:Static core:AlbumListSortMode.Year}, Mode=TwoWay}">
                     <mi:MaterialIcon Width="25" Height="25" Kind="CalendarRange" />
                 </c:ToggleRadioButton>
                 <c:ToggleRadioButton Background="Transparent"
@@ -72,8 +73,8 @@
                                      HorizontalAlignment="Left"
                                      Margin="0,0,2,0"
                                      Command="{Binding ChangeSortModeCommand}"
-                                     CommandParameter="{x:Static vm:AlbumListSortMode.DateAdded}"
-                                     IsChecked="{Binding SortMode, Converter={StaticResource  AlbumListSortModeToBoolConverter}, ConverterParameter={x:Static vm:AlbumListSortMode.DateAdded}, Mode=TwoWay}">
+                                     CommandParameter="{x:Static core:AlbumListSortMode.DateAdded}"
+                                     IsChecked="{Binding SortMode, Converter={StaticResource  AlbumListSortModeToBoolConverter}, ConverterParameter={x:Static core:AlbumListSortMode.DateAdded}, Mode=TwoWay}">
                     <mi:MaterialIcon Width="25" Height="25" Kind="NewBox" />
                 </c:ToggleRadioButton>
             </StackPanel>

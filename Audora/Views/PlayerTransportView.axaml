@@ -6,6 +6,7 @@
              xmlns:vc="using:Audora.ValueConverters"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:valueConverters="clr-namespace:Audora.Controls.ValueConverters;assembly=Audora.Controls"
+             xmlns:models="clr-namespace:Audora.Core.Models;assembly=Audora.Core"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.Views.PlayerTransportView"
              x:DataType="vm:PlayerTransportViewModel"
@@ -58,7 +59,7 @@
                           Foreground="#666666"
                           HorizontalAlignment="Right"
                           VerticalAlignment="Center"
-                          IsChecked="{Binding TrackPlayMode, Converter={StaticResource TrackPlayModeToBoolConverter}, ConverterParameter={x:Static vm:TrackPlayMode.Shuffle}, Mode=TwoWay}">
+                          IsChecked="{Binding TrackPlayMode, Converter={StaticResource TrackPlayModeToBoolConverter}, ConverterParameter={x:Static models:TrackPlayMode.Shuffle}, Mode=TwoWay}">
                 <mi:MaterialIcon Width="30" Height="30" Kind="ShuffleVariant" />
             </ToggleButton>
             <ToggleButton Background="Transparent"
@@ -68,7 +69,7 @@
                           Foreground="#666666"
                           HorizontalAlignment="Right"
                           VerticalAlignment="Center"
-                          IsChecked="{Binding TrackPlayMode, Converter={StaticResource  TrackPlayModeToBoolConverter}, ConverterParameter={x:Static vm:TrackPlayMode.Repeat}, Mode=TwoWay}">
+                          IsChecked="{Binding TrackPlayMode, Converter={StaticResource  TrackPlayModeToBoolConverter}, ConverterParameter={x:Static models:TrackPlayMode.Repeat}, Mode=TwoWay}">
                 <mi:MaterialIcon Width="30" Height="30" Kind="RepeatVariant" />
             </ToggleButton>
         </StackPanel>

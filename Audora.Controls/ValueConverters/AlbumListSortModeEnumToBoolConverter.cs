@@ -1,4 +1,4 @@
-using Audora.ViewModels;
+using Audora.Core.Models;
 
 namespace Audora.Controls.ValueConverters;
 
