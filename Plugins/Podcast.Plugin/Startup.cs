@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.ViewModels;
+using Audora.Controls.MediaPlugins;
 using Microsoft.Extensions.DependencyInjection;
 using Podcast.Plugin.ViewModels;
 

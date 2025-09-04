@@ -1,4 +1,4 @@
-using Audora.ViewModels;
+using Audora.Controls.MediaPlugins;
 
 namespace Podcast.Plugin.ViewModels;
 

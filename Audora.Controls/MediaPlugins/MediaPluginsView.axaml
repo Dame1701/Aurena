@@ -1,0 +1,75 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:c="using:Audora.Controls"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:mediaPlugins="clr-namespace:Audora.Controls.MediaPlugins"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:Class="Audora.Controls.MediaPlugins.MediaPluginsView"
+             x:DataType="mediaPlugins:MediaPluginsViewModel">
+    <UserControl.Resources>
+        <mediaPlugins:MediaPluginEnumToBoolConverter x:Key="MediaPanelEnumToBoolConverter" />
+    </UserControl.Resources>
+    <Grid>
+        <Grid Grid.Row="0" RowDefinitions="Auto, *" MinWidth="200" IsVisible="{Binding ShowMediaPanels}">
+            <Grid Grid.Row="0" Margin="0,0,0,5" ColumnDefinitions="Auto,*,Auto">
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <c:ToggleRadioButton Background="Transparent"
+                                         Width="35"
+                                         Height="35"
+                                         Foreground="#666666"
+                                         HorizontalAlignment="Left"
+                                         Margin="0,0,2,0"
+                                         Command="{Binding ChangeMediaPluginCommand}"
+                                         CommandParameter="{x:Static mediaPlugins:MediaPlugin.Album}"
+                                         IsChecked="{Binding SelectedMediaPlugin, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static mediaPlugins:MediaPlugin.Album}, Mode=TwoWay}">
+                        <mi:MaterialIcon Width="25" Height="25" Kind="Album" />
+                    </c:ToggleRadioButton>
+                    <c:ToggleRadioButton Background="Transparent"
+                                         Width="35"
+                                         Height="35"
+                                         Foreground="#666666"
+                                         HorizontalAlignment="Left"
+                                         Margin="0,0,2,0"
+                                         Command="{Binding ChangeMediaPluginCommand}"
+                                         CommandParameter="{x:Static mediaPlugins:MediaPlugin.Podcast}"
+                                         IsChecked="{Binding SelectedMediaPlugin, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static mediaPlugins:MediaPlugin.Podcast}, Mode=TwoWay}">
+                        <mi:MaterialIcon Width="25" Height="25" Kind="Podcast" />
+                    </c:ToggleRadioButton>
+                    <c:ToggleRadioButton Background="Transparent"
+                                         Width="35"
+                                         Height="35"
+                                         Foreground="#666666"
+                                         HorizontalAlignment="Left"
+                                         Margin="0,0,2,0"
+                                         Command="{Binding ChangeMediaPluginCommand}"
+                                         CommandParameter="{x:Static mediaPlugins:MediaPlugin.Playlist}"
+                                         IsChecked="{Binding SelectedMediaPlugin, Converter={StaticResource  MediaPanelEnumToBoolConverter},ConverterParameter={x:Static mediaPlugins:MediaPlugin.Playlist}, Mode=TwoWay}">
+                        <mi:MaterialIcon Width="25" Height="25" Kind="PlaylistMusic" />
+                    </c:ToggleRadioButton>
+                </StackPanel>
+                <TextBlock Grid.Column="1"
+                           FontSize="16"
+                           VerticalAlignment="Center"
+                           Foreground="#DDDDDD"
+                           HorizontalAlignment="Center"
+                           Text="{Binding SelectedMediaPluginViewName}">
+                </TextBlock>
+                <Grid Grid.Column="2" ColumnDefinitions="Auto, *" HorizontalAlignment="Right" Width="300">
+                    <mi:MaterialIcon Grid.Column="0" Foreground="#555555" Margin="0,0,2,0" Width="30"
+                                     Height="30"
+                                     Kind="Search" />
+                    <TextBox Grid.Column="1"
+                             HorizontalAlignment="Stretch"
+                             VerticalAlignment="Center"
+                             Text="{Binding SearchText}" />
+                </Grid>
+            </Grid>
+            <ContentPresenter Grid.Row="1" Content="{Binding SelectedMediaPluginView}"></ContentPresenter>
+        </Grid>
+        <Border Grid.Row="0" IsVisible="{Binding ShowTracks}">
+            <c:TrackListView DataContext="{Binding Path=TrackListViewModel}" />
+        </Border>
+    </Grid>
+</UserControl>

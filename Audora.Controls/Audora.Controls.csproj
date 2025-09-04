@@ -15,7 +15,43 @@
     </ItemGroup>
 
     <ItemGroup>
+        <ProjectReference Include="..\Audora.AudioEngine\Audora.AudioEngine.csproj" />
         <ProjectReference Include="..\Audora.Core\Audora.Core.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+      <AdditionalFiles Include="Editors\Playlists\PlaylistsEditorView.axaml" />
+      <AdditionalFiles Include="Editors\Playlists\PlaylistsEditor\PlaylistsEditorView.axaml" />
+      <AdditionalFiles Include="Editors\Playlists\PlaylistsManagerView.axaml" />
+      <AdditionalFiles Include="Editors\Playlists\PlaylistsManager\PlaylistsManagerView.axaml" />
+      <AdditionalFiles Include="Editors\Playlists\PlaylistTrackEditor\PlaylistTrackListEditorView.axaml" />
+      <AdditionalFiles Include="Editors\Playlists\PlaylistTrackEditView.axaml" />
+      <AdditionalFiles Include="Editors\Playlists\PlaylistTrackEdit\PlaylistTrackEditView.axaml" />
+      <AdditionalFiles Include="Editors\Playlists\PlaylistTrackListEditorView.axaml" />
+      <AdditionalFiles Include="MediaPlugins\MediaPluginsView.axaml" />
+      <AdditionalFiles Include="MediaPlugins\Playlists\PlaylistsPluginView.axaml" />
+      <AdditionalFiles Include="MediaPlugins\Playlists\PlaylistView.axaml" />
+      <AdditionalFiles Include="PlayerTransport\PlayerTransportView.axaml" />
+      <AdditionalFiles Include="TrackList\TrackListView.axaml" />
+      <AdditionalFiles Include="Track\TrackView.axaml" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="ViewModels\" />
+      <Folder Include="Views\" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Compile Update="Album\AlbumView.axaml.cs">
+        <DependentUpon>AlbumView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+    </ItemGroup>
+
+    <ItemGroup>
+      <Reference Include="CommunityToolkit.Mvvm">
+        <HintPath>..\..\..\..\.nuget\packages\communitytoolkit.mvvm\8.2.1\lib\net6.0\CommunityToolkit.Mvvm.dll</HintPath>
+      </Reference>
     </ItemGroup>
 
 </Project>

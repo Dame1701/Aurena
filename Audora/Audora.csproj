@@ -59,26 +59,6 @@
     </ItemGroup>
     
     <ItemGroup>
-      <Compile Update="Views\MediaPlugins\MediaPluginsView.axaml.cs">
-        <DependentUpon>MediaPlugins.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Views\MediaPlugins\TrackListView.axaml.cs">
-        <DependentUpon>TrackListView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Views\MediaPlugins\TrackView.axaml.cs">
-        <DependentUpon>TrackView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Views\MediaPlugins\Playlists\PlaylistView.axaml.cs">
-        <DependentUpon>PlaylistView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Views\MediaPlugins\Playlists\PlaylistsPluginView.axaml.cs">
-        <DependentUpon>PlaylistsPluginView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
       <Compile Update="Views\Editors\PlaylistAdminView.axaml.cs">
         <DependentUpon>PlaylistAdminView.axaml</DependentUpon>
         <SubType>Code</SubType>
@@ -95,18 +75,49 @@
         <DependentUpon>PlaylistsEditorView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="Views\Editors\MediaPools\MediaPoolsEditorView.axaml.cs">
-        <DependentUpon>AudioProcessingEditorView.axaml</DependentUpon>
+      <Compile Update="Controls\MediaPlugins\MediaPluginsView.axaml.cs">
+        <DependentUpon>MediaPluginsView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="Views\Editors\Settings\SettingsEditorView.axaml.cs">
-        <DependentUpon>MediaPoolsEditorView.axaml</DependentUpon>
+      <Compile Update="Controls\MediaPlugins\Playlists\PlaylistsPluginView.axaml.cs">
+        <DependentUpon>PlaylistsPluginView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Controls\MediaPlugins\Playlists\PlaylistView.axaml.cs">
+        <DependentUpon>PlaylistView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Controls\Editors\Playlists\PlaylistsEditor\PlaylistsEditorView.axaml.cs">
+        <DependentUpon>PlaylistsEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Controls\Editors\Playlists\PlaylistsManager\PlaylistsManagerView.axaml.cs">
+        <DependentUpon>PlaylistsManagerView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Controls\Editors\Playlists\PlaylistTrackEditor\PlaylistTrackEditView.axaml.cs">
+        <DependentUpon>PlaylistTrackEditView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Controls\Editors\Playlists\PlaylistTrackEditorView\PlaylistTrackListEditorView.axaml.cs">
+        <DependentUpon>PlaylistTrackListEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="MainWindowView.axaml.cs">
+        <DependentUpon>MainWindowView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
     </ItemGroup>
     
     <ItemGroup>
       <Folder Include="Controls\" />
-      <Folder Include="ViewModels\MediaPlugins\Podcasts\" />
+      <Folder Include="ValueConverters\" />
+    </ItemGroup>
+    
+    <ItemGroup>
+      <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistsEditorView.axaml" />
+      <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistsManagerView.axaml" />
+      <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistTrackEditView.axaml" />
+      <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistTrackListEditorView.axaml" />
     </ItemGroup>
 </Project>

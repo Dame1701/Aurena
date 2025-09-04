@@ -1,0 +1,60 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:vc="using:Audora.ValueConverters"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:editors="clr-namespace:Audora.Controls.Editors"
+             xmlns:valueConverters="clr-namespace:Audora.Controls.ValueConverters"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:DataType="editors:PlaylistTrackEditViewModel"
+             x:Class="Audora.Controls.Editors.PlaylistTrackEditView"
+             Background="Transparent"
+             PointerPressed="OnPointerPressed">
+    <UserControl.Resources>
+        <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
+    </UserControl.Resources>
+    <Border Margin="10,0,20,0"
+            Padding="0,10,0,10"
+            BorderBrush="#333333"
+            BorderThickness="0,0,0,1"
+            VerticalAlignment="Stretch">
+        <Grid ColumnDefinitions="Auto,*,auto,auto">
+            <TextBlock Grid.Column="0"
+                       FontSize="13"
+                       FontFamily="{StaticResource SpaceMono-Bold}"
+                       Width="16"
+                       TextAlignment="Right"
+                       Foreground="#888888"
+                       Margin="0,0,10,0"
+                       VerticalAlignment="Center"
+                       Text="{Binding Index}" />
+            <TextBlock
+                Grid.Column="1"
+                FontSize="13"
+                Foreground="#eeeeee"
+                VerticalAlignment="Center"
+                Text="{Binding Name}" />
+            <TextBlock
+                Grid.Column="2"
+                FontSize="13"
+                FontFamily="{StaticResource SpaceMono-Bold}"
+                Foreground="#888888"
+                Margin="10,0,0,0"
+                VerticalAlignment="Center"
+                Text="{Binding Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
+            <Border Grid.Column="3" Margin="5,0,0,0">
+                <Button Background="Transparent"
+                        Width="30"
+                        Height="30"
+                        Foreground="#666666"
+                        HorizontalAlignment="Left"
+                        Margin="0,0,2,0"
+                        Command="{Binding DeleteTrackCommand}"
+                        CommandParameter="{Binding}">
+                    <mi:MaterialIcon Width="25" Height="25" Kind="Delete" />
+                </Button>
+            </Border>
+        </Grid>
+    </Border>
+</UserControl>

@@ -4,6 +4,7 @@
 
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using Audora.Controls.MediaPlugins;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;

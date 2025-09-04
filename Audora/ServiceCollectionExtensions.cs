@@ -2,8 +2,10 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Controls;
+using Audora.Controls.Editors;
+using Audora.Controls.MediaPlugins;
 using Audora.ViewModels;
-using Audora.ViewModels.MediaPools;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 

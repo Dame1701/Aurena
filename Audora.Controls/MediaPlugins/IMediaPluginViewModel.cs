@@ -7,7 +7,7 @@ using System.Windows.Input;
 using Audora.Core.Models;
 using Avalonia.Controls;
 
-namespace Audora.ViewModels;
+namespace Audora.Controls.MediaPlugins;
 
 public interface IMediaPluginViewModel
 {

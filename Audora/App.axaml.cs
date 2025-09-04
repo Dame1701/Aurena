@@ -9,8 +9,6 @@ using System.Linq;
 using Audora.AudioEngine;
 using Audora.Controls;
 using Audora.Core.Services;
-using Audora.ViewModels;
-using Audora.Views;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using Audora.Infrastructure;
