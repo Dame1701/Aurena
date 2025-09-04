@@ -4,6 +4,7 @@
 
 using Audora.ViewModels;
 using Microsoft.Extensions.DependencyInjection;
+using Podcast.Plugin.ViewModels;
 
 namespace Podcast.Plugin;
 

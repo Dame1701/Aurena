@@ -4,7 +4,7 @@
 
 using Avalonia.Controls;
 
-namespace Audora.Views;
+namespace Podcast.Plugin.Views;
 
 public partial class PodcastsPluginView : UserControl
 {

@@ -7,11 +7,12 @@ using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
-using Audora.Views;
+using Audora.ViewModels;
 using Avalonia.Controls;
+using Podcast.Plugin.Views;
 using ReactiveUI;
 
-namespace Audora.ViewModels;
+namespace Podcast.Plugin.ViewModels;
 
 public class PodcastsPluginViewModel : ReactiveObject, IPodcastsPluginViewModel
 {
