@@ -5,11 +5,14 @@
 using System.Windows.Input;
 using Audora.Core.Models;
 using Avalonia.Controls;
+using Material.Icons;
 
 namespace Audora.Controls.MediaPlugins;
 
 public interface IMediaPluginViewModel
 {
+    MaterialIconKind Icon { get; }
+    
     string ViewName { get; }
     
     UserControl View { get; }

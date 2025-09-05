@@ -9,46 +9,34 @@
              x:Class="Audora.Controls.MediaPlugins.MediaPluginsView"
              x:DataType="mediaPlugins:MediaPluginsViewModel">
     <UserControl.Resources>
-        <mediaPlugins:MediaPluginEnumToBoolConverter x:Key="MediaPanelEnumToBoolConverter" />
+        <mediaPlugins:MediaPluginToBoolConverter x:Key="MediaPluginToBoolConverter" />
     </UserControl.Resources>
     <Grid>
         <Grid Grid.Row="0" RowDefinitions="Auto, *" MinWidth="200" IsVisible="{Binding ShowMediaPanels}">
             <Grid Grid.Row="0" Margin="0,0,0,5" ColumnDefinitions="Auto,*,Auto">
-                <StackPanel Grid.Column="0" Orientation="Horizontal">
-                    <c:ToggleRadioButton Background="Transparent"
-                                         Width="35"
-                                         Height="35"
-                                         Foreground="#666666"
-                                         HorizontalAlignment="Left"
-                                         Margin="0,0,2,0"
-                                         Command="{Binding ChangeMediaPluginCommand}"
-                                         CommandParameter="{x:Static mediaPlugins:MediaPlugin.Album}"
-                                         IsChecked="{Binding SelectedMediaPlugin, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static mediaPlugins:MediaPlugin.Album}, Mode=TwoWay}">
-                        <mi:MaterialIcon Width="25" Height="25" Kind="Album" />
-                    </c:ToggleRadioButton>
-                    <c:ToggleRadioButton Background="Transparent"
-                                         Width="35"
-                                         Height="35"
-                                         Foreground="#666666"
-                                         HorizontalAlignment="Left"
-                                         Margin="0,0,2,0"
-                                         Command="{Binding ChangeMediaPluginCommand}"
-                                         CommandParameter="{x:Static mediaPlugins:MediaPlugin.Podcast}"
-                                         IsChecked="{Binding SelectedMediaPlugin, Converter={StaticResource  MediaPanelEnumToBoolConverter}, ConverterParameter={x:Static mediaPlugins:MediaPlugin.Podcast}, Mode=TwoWay}">
-                        <mi:MaterialIcon Width="25" Height="25" Kind="Podcast" />
-                    </c:ToggleRadioButton>
-                    <c:ToggleRadioButton Background="Transparent"
-                                         Width="35"
-                                         Height="35"
-                                         Foreground="#666666"
-                                         HorizontalAlignment="Left"
-                                         Margin="0,0,2,0"
-                                         Command="{Binding ChangeMediaPluginCommand}"
-                                         CommandParameter="{x:Static mediaPlugins:MediaPlugin.Playlist}"
-                                         IsChecked="{Binding SelectedMediaPlugin, Converter={StaticResource  MediaPanelEnumToBoolConverter},ConverterParameter={x:Static mediaPlugins:MediaPlugin.Playlist}, Mode=TwoWay}">
-                        <mi:MaterialIcon Width="25" Height="25" Kind="PlaylistMusic" />
-                    </c:ToggleRadioButton>
-                </StackPanel>
+                <ItemsControl Grid.Column="0" ItemsSource="{CompiledBinding  AvailablePlugins}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="mediaPlugins:IMediaPluginViewModel">
+                            <c:ToggleRadioButton
+                                Background="Transparent"
+                                Width="35"
+                                Height="35"
+                                Foreground="#666666"
+                                HorizontalAlignment="Left"
+                                Margin="0,0,2,0"
+                                Command="{CompiledBinding $parent[UserControl].((mediaPlugins:MediaPluginsViewModel)DataContext).ChangeMediaPluginCommand, FallbackValue={x:Null}}"
+                                CommandParameter="{CompiledBinding}"
+                                IsChecked="{CompiledBinding $parent[UserControl].((mediaPlugins:MediaPluginsViewModel)DataContext).SelectedMediaPlugin, Converter={StaticResource MediaPluginToBoolConverter}, ConverterParameter={CompiledBinding}, Mode=TwoWay, FallbackValue=False}">
+                                <mi:MaterialIcon Width="25" Height="25" Kind="{CompiledBinding Icon}" />
+                            </c:ToggleRadioButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
                 <TextBlock Grid.Column="1"
                            FontSize="16"
                            VerticalAlignment="Center"

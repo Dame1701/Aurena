@@ -10,6 +10,7 @@ using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.ViewModels;
 using Avalonia.Controls;
+using Material.Icons;
 using Podcast.Plugin.Views;
 using ReactiveUI;
 
@@ -20,8 +21,9 @@ public class PodcastsPluginViewModel : ReactiveObject, IPodcastsPluginViewModel
     private string _searchText = string.Empty;
     
     private readonly IMemoryMessageBus _messageBus;
-    
 
+    public MaterialIconKind Icon => MaterialIconKind.Podcast;
+    
     public string ViewName => "Podcasts";
     
     public UserControl View { get; }

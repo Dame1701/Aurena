@@ -2,19 +2,17 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
-using Audora.ViewModels;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using DynamicData;
+using Material.Icons;
 using ReactiveUI;
 
 namespace Audora.Controls.MediaPlugins;
@@ -25,6 +23,8 @@ public class PlaylistsPluginViewModel : ReactiveObject, IPlaylistPluginViewModel
 
     private readonly IMemoryMessageBus _messageBus;
 
+    public MaterialIconKind Icon => MaterialIconKind.PlaylistMusic;
+    
     public string ViewName => "Playlists";
 
     public UserControl View { get; }

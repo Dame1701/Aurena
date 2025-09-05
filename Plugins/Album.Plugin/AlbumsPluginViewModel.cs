@@ -17,6 +17,7 @@ using Audora.ViewModels;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using DynamicData;
+using Material.Icons;
 using ReactiveUI;
 
 namespace Album.Plugin;
@@ -28,6 +29,8 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel, ITra
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceProvider _serviceProvider;
 
+    public MaterialIconKind Icon => MaterialIconKind.Album;
+    
     public string ViewName => "Albums";
 
     public UserControl View { get; }
