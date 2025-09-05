@@ -4,6 +4,7 @@
 
 using System.Globalization;
 using Avalonia;
+using Avalonia.Data;
 using Avalonia.Data.Converters;
 
 namespace Audora.Controls.MediaPlugins;
@@ -26,7 +27,7 @@ public class MediaPluginToBoolConverter : IValueConverter
         {
             return parameter;
         }
-
-        return AvaloniaProperty.UnsetValue;
+        
+        return BindingValue<IMediaPluginViewModel>.Unset;
     }
 }

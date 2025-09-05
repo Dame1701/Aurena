@@ -101,5 +101,4 @@ public class MediaPluginsViewModel : ReactiveObject
     {
         SelectedMediaPlugin = mediaPlugin;
     }
-
 }
