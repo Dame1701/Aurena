@@ -31,8 +31,10 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel, ITra
 
     public MaterialIconKind Icon => MaterialIconKind.Album;
     
-    public string ViewName => "Albums";
+    public string FriendlyName => "Albums";
 
+    public string PluginName => "Albums";
+    
     public UserControl View { get; }
 
     public MediaPlugin MediaPluginType => MediaPlugin.Album;

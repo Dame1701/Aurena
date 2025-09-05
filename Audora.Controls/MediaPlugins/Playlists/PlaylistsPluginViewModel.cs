@@ -25,8 +25,10 @@ public class PlaylistsPluginViewModel : ReactiveObject, IPlaylistPluginViewModel
 
     public MaterialIconKind Icon => MaterialIconKind.PlaylistMusic;
     
-    public string ViewName => "Playlists";
+    public string PluginName => "Playlists";
 
+    public string FriendlyName => "Playlists";
+    
     public UserControl View { get; }
 
     public MediaPlugin MediaPluginType => MediaPlugin.Playlist;

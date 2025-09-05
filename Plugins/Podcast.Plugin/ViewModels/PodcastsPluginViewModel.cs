@@ -23,9 +23,11 @@ public class PodcastsPluginViewModel : ReactiveObject, IPodcastsPluginViewModel
     private readonly IMemoryMessageBus _messageBus;
 
     public MaterialIconKind Icon => MaterialIconKind.Podcast;
-    
-    public string ViewName => "Podcasts";
-    
+
+    public string PluginName => "Podcasts";
+
+    public string FriendlyName => "Podcasts";
+
     public UserControl View { get; }
 
     public ITrackCollection GetItem(Guid id)

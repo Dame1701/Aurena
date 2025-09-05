@@ -30,8 +30,7 @@
                                 HorizontalAlignment="Left"
                                 Margin="0,0,2,0"
                                 Command="{CompiledBinding $parent[UserControl].((mediaPlugins:MediaPluginsViewModel)DataContext).ChangeMediaPluginCommand, FallbackValue={x:Null}}"
-                                CommandParameter="{CompiledBinding}"
-                                IsChecked="{CompiledBinding $parent[UserControl].((mediaPlugins:MediaPluginsViewModel)DataContext).SelectedMediaPlugin, Converter={StaticResource MediaPluginToBoolConverter}, ConverterParameter={CompiledBinding}, Mode=TwoWay, FallbackValue=False}">
+                                CommandParameter="{CompiledBinding}">
                                 <mi:MaterialIcon Width="25" Height="25" Kind="{CompiledBinding Icon}" />
                             </c:ToggleRadioButton>
                         </DataTemplate>
@@ -42,7 +41,7 @@
                            VerticalAlignment="Center"
                            Foreground="#DDDDDD"
                            HorizontalAlignment="Center"
-                           Text="{Binding SelectedMediaPluginViewName}">
+                           Text="{Binding SelectedPluginFriendlyName}">
                 </TextBlock>
                 <Grid Grid.Column="2" ColumnDefinitions="Auto, *" HorizontalAlignment="Right" Width="300">
                     <mi:MaterialIcon Grid.Column="0" Foreground="#555555" Margin="0,0,2,0" Width="30"

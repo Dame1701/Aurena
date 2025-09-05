@@ -9,13 +9,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Audora.Plugins;
 
-public interface IPluginManager
+internal static class PluginManager
 {
-}
-
-internal class PluginManager : IPluginManager
-{
-    public void ScanAndRegister(string pluginsDirectoryPath, IServiceCollection services)
+    public static void ScanAndRegister(string pluginsDirectoryPath, IServiceCollection services)
     {
         var pluginsDirectory = new DirectoryInfo(pluginsDirectoryPath);
         var pluginDirectories = pluginsDirectory.GetDirectories();

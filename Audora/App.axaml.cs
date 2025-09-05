@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.IO;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Data.Core.Plugins;
@@ -13,6 +14,7 @@ using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using Audora.Infrastructure;
 using Audora.Plugins;
+using Microsoft.Extensions.Configuration;
 
 namespace Audora;
 
@@ -25,6 +27,11 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        var configuration = new ConfigurationBuilder()
+            .SetBasePath(Directory.GetCurrentDirectory())
+            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+            .Build();
+        
         var collection = new ServiceCollection();
         collection.AddInfrastructure();
         collection.AddServices();
@@ -33,11 +40,10 @@ public partial class App : Application
         collection.AddViewModels();
         collection.AddMediaPlugins();
         
-        // Plugins
-        var pluginManager = new PluginManager();
-        pluginManager.ScanAndRegister("Plugins", collection);
+        collection.AddSingleton<IConfiguration>(configuration);
         
-        //Album.Plugin.Startup.RegisterPluginServices(collection);
+        // Plugins
+        PluginManager.ScanAndRegister("Plugins", collection);
         
         var services = collection.BuildServiceProvider();
 

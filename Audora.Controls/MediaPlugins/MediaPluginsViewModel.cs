@@ -8,6 +8,7 @@ using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Avalonia.Controls;
+using Microsoft.Extensions.Configuration;
 using ReactiveUI;
 
 namespace Audora.Controls.MediaPlugins;
@@ -29,7 +30,7 @@ public class MediaPluginsViewModel : ReactiveObject
         {
             _selectedMediaPlugin = value;
             
-            this.RaisePropertyChanged(nameof(SelectedMediaPluginViewName));
+            this.RaisePropertyChanged(nameof(SelectedPluginFriendlyName));
             this.RaisePropertyChanged(nameof(SelectedMediaPluginView));
         }
     }
@@ -37,25 +38,45 @@ public class MediaPluginsViewModel : ReactiveObject
     public ICommand ChangeMediaPluginCommand { get; }
     
     public MediaPluginsViewModel(
+        IConfiguration configuration,
         IMemoryMessageBus messageBus,
         IEnumerable<IMediaPluginViewModel> mediaPlugins,
         TrackListViewModel trackListViewModel)
     {
         messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
-
-        AvailablePlugins = new ObservableCollection<IMediaPluginViewModel>(mediaPlugins);
-        if (AvailablePlugins.Count > 0)
+        var plugins = mediaPlugins.ToList();
+        
+        AvailablePlugins = [];
+        
+        var pluginTabOrder = configuration["PluginTabOrder"];
+        if (pluginTabOrder is not null)
         {
-            SelectedMediaPlugin = AvailablePlugins[2];
+            foreach (var pluginName in pluginTabOrder.Split(','))
+            {
+                var pluginToAdd = plugins.FirstOrDefault(mp => mp.PluginName == pluginName);
+                if (pluginToAdd is null)
+                {
+                    continue;
+                }
+
+                AvailablePlugins.Add(pluginToAdd);
+                plugins.Remove(pluginToAdd);
+            }
         }
 
-        //SelectedMediaPlugin = MediaPlugin.Album;
+        foreach (var plugin in plugins)
+        {
+            AvailablePlugins.Add(plugin);
+        }
+        
+        if (AvailablePlugins.Count > 0)
+        {
+            SelectedMediaPlugin = AvailablePlugins[0];
+        }
         
         TrackListViewModel = trackListViewModel;
         
-        
         ChangeMediaPluginCommand = ReactiveCommand.Create<IMediaPluginViewModel>(ChangeSelectedMediaPlugin);
-        
         
         this.WhenAnyValue(x => x.SearchText)
             .Throttle(TimeSpan.FromMilliseconds(300))
@@ -73,7 +94,7 @@ public class MediaPluginsViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _searchText, value);
     }
     
-    public string SelectedMediaPluginViewName => SelectedMediaPlugin !=null ? SelectedMediaPlugin.ViewName : string.Empty;
+    public string SelectedPluginFriendlyName => SelectedMediaPlugin !=null ? SelectedMediaPlugin.FriendlyName : string.Empty;
 
     public UserControl SelectedMediaPluginView => SelectedMediaPlugin !=null ? SelectedMediaPlugin.View : new UserControl();
     

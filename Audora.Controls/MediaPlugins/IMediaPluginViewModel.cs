@@ -13,8 +13,10 @@ public interface IMediaPluginViewModel
 {
     MaterialIconKind Icon { get; }
     
-    string ViewName { get; }
-    
+    string FriendlyName { get; }
+
+    string PluginName { get; }
+
     UserControl View { get; }
 
     ITrackCollection GetItem(Guid id);

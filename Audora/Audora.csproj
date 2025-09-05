@@ -45,8 +45,13 @@
         <PackageReference Include="CommunityToolkit.Mvvm" Version="8.2.1"/>
         <PackageReference Include="LibVLCSharp" Version="3.9.2" />
         <PackageReference Include="Material.Icons.Avalonia" Version="2.2.0" />
+        <PackageReference Include="Microsoft.Extensions.Configuration" Version="9.0.8" />
+        <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="9.0.8" />
+        <PackageReference Include="Microsoft.Extensions.Configuration.FileExtensions" Version="9.0.8" />
+        <PackageReference Include="Microsoft.Extensions.Configuration.Json" Version="9.0.8" />
         <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="9.0.2" />
         <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.2" />
+        <PackageReference Include="Microsoft.Extensions.Options.ConfigurationExtensions" Version="9.0.8" />
         <PackageReference Include="System.Runtime.Caching" Version="9.0.2" />
         <PackageReference Include="TagLibSharp" Version="2.3.0" />
     </ItemGroup>
@@ -119,5 +124,11 @@
       <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistsManagerView.axaml" />
       <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistTrackEditView.axaml" />
       <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistTrackListEditorView.axaml" />
+    </ItemGroup>
+    
+    <ItemGroup>
+      <None Update="appsettings.json">
+        <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
+      </None>
     </ItemGroup>
 </Project>

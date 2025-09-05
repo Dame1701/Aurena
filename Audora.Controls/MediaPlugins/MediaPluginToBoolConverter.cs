@@ -13,9 +13,9 @@ public class MediaPluginToBoolConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is IMediaPluginViewModel enumValue && parameter is IMediaPluginViewModel param)
+        if (value is IMediaPluginViewModel pluginInstance && parameter is IMediaPluginViewModel param)
         {
-            return enumValue.Equals(param);
+            return pluginInstance.Equals(param);
         }
         
         return false;
