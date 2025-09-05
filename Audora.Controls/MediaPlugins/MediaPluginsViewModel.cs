@@ -30,6 +30,7 @@ public class MediaPluginsViewModel : ReactiveObject
         {
             _selectedMediaPlugin = value;
             
+            this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(SelectedPluginFriendlyName));
             this.RaisePropertyChanged(nameof(SelectedMediaPluginView));
         }

@@ -29,6 +29,7 @@
                                 Foreground="#666666"
                                 HorizontalAlignment="Left"
                                 Margin="0,0,2,0"
+                                IsChecked="{CompiledBinding $parent[UserControl].((mediaPlugins:MediaPluginsViewModel)DataContext).SelectedMediaPlugin, Converter={StaticResource  MediaPluginToBoolConverter}, ConverterParameter={CompiledBinding}, Mode=TwoWay}"
                                 Command="{CompiledBinding $parent[UserControl].((mediaPlugins:MediaPluginsViewModel)DataContext).ChangeMediaPluginCommand, FallbackValue={x:Null}}"
                                 CommandParameter="{CompiledBinding}">
                                 <mi:MaterialIcon Width="25" Height="25" Kind="{CompiledBinding Icon}" />
@@ -36,21 +37,24 @@
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock Grid.Column="1"
-                           FontSize="16"
-                           VerticalAlignment="Center"
-                           Foreground="#DDDDDD"
-                           HorizontalAlignment="Center"
-                           Text="{Binding SelectedPluginFriendlyName}">
+                <TextBlock
+                    Grid.Column="1"
+                    FontSize="16"
+                    VerticalAlignment="Center"
+                    Foreground="#DDDDDD"
+                    HorizontalAlignment="Center"
+                    Text="{Binding SelectedPluginFriendlyName}">
                 </TextBlock>
                 <Grid Grid.Column="2" ColumnDefinitions="Auto, *" HorizontalAlignment="Right" Width="300">
-                    <mi:MaterialIcon Grid.Column="0" Foreground="#555555" Margin="0,0,2,0" Width="30"
-                                     Height="30"
-                                     Kind="Search" />
-                    <TextBox Grid.Column="1"
-                             HorizontalAlignment="Stretch"
-                             VerticalAlignment="Center"
-                             Text="{Binding SearchText}" />
+                    <mi:MaterialIcon
+                        Grid.Column="0" Foreground="#555555" Margin="0,0,2,0" Width="30"
+                        Height="30"
+                        Kind="Search" />
+                    <TextBox
+                        Grid.Column="1"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Center"
+                        Text="{Binding SearchText}" />
                 </Grid>
             </Grid>
             <ContentPresenter Grid.Row="1" Content="{Binding SelectedMediaPluginView}"></ContentPresenter>
