@@ -28,6 +28,6 @@ public class MediaPluginToBoolConverter : IValueConverter
             return parameter;
         }
         
-        return BindingValue<IMediaPluginViewModel>.Unset;
+        return AvaloniaProperty.UnsetValue;
     }
 }

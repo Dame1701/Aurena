@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -13,7 +14,7 @@ namespace Audora.Controls.MediaPlugins;
 
 public class MediaPluginsViewModel : ReactiveObject
 {
-    private IMediaPluginViewModel _selectedMediaPlugin;
+    private IMediaPluginViewModel? _selectedMediaPlugin;
     
     private MediaBrowserViewType _selectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
     
@@ -21,8 +22,7 @@ public class MediaPluginsViewModel : ReactiveObject
     
     public ObservableCollection<IMediaPluginViewModel> AvailablePlugins { get; init; }
     
-    
-    public IMediaPluginViewModel SelectedMediaPlugin
+    public IMediaPluginViewModel? SelectedMediaPlugin
     {
         get => _selectedMediaPlugin;
         set
@@ -46,7 +46,7 @@ public class MediaPluginsViewModel : ReactiveObject
         AvailablePlugins = new ObservableCollection<IMediaPluginViewModel>(mediaPlugins);
         if (AvailablePlugins.Count > 0)
         {
-            SelectedMediaPlugin = AvailablePlugins[0];
+            SelectedMediaPlugin = AvailablePlugins[2];
         }
 
         //SelectedMediaPlugin = MediaPlugin.Album;
@@ -56,13 +56,13 @@ public class MediaPluginsViewModel : ReactiveObject
         
         ChangeMediaPluginCommand = ReactiveCommand.Create<IMediaPluginViewModel>(ChangeSelectedMediaPlugin);
         
-        /*
+        
         this.WhenAnyValue(x => x.SearchText)
             .Throttle(TimeSpan.FromMilliseconds(300))
             .DistinctUntilChanged()
             .ObserveOn(RxApp.MainThreadScheduler)
             .Subscribe(PerformSearch);
-            */
+            
         
         messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
     }
@@ -73,9 +73,9 @@ public class MediaPluginsViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _searchText, value);
     }
     
-    public string SelectedMediaPluginViewName => SelectedMediaPlugin.ViewName;
-    
-    public UserControl SelectedMediaPluginView => SelectedMediaPlugin.View;
+    public string SelectedMediaPluginViewName => SelectedMediaPlugin !=null ? SelectedMediaPlugin.ViewName : string.Empty;
+
+    public UserControl SelectedMediaPluginView => SelectedMediaPlugin !=null ? SelectedMediaPlugin.View : new UserControl();
     
     public TrackListViewModel TrackListViewModel { get; }
     
@@ -91,12 +91,12 @@ public class MediaPluginsViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(ShowTracks));
     }
 
-    /*
+
     private void PerformSearch(string searchText)
-    {
-        _availableMediaPlugins[SelectedMediaPlugin].PerformSearch(searchText);
+    { 
+        SelectedMediaPlugin?.PerformSearch(searchText);
     }
-    */
+    
     private void ChangeSelectedMediaPlugin(IMediaPluginViewModel mediaPlugin)
     {
         SelectedMediaPlugin = mediaPlugin;
