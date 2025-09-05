@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using System.Windows.Input;
 using Audora.Core.Models;
 using Avalonia.Controls;
@@ -25,5 +24,5 @@ public interface IMediaPluginViewModel
 
     public ICommand ScanForMediaCommand { get; }
     
-    public void PerformSearch(string searchterms);
+    public void PerformSearch(string searchTerms);
 }

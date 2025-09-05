@@ -19,6 +19,13 @@
         <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj"/>
         <ProjectReference Include="..\..\Audora.AudioEngine\Audora.AudioEngine.csproj"/>
     </ItemGroup>
+    
+    <ItemGroup>
+      <Compile Update="AlbumsPluginView.axaml.cs">
+        <DependentUpon>AlbumsPluginView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+    </ItemGroup>
 
     <!-- Post-build step: copy plugin DLL + all dependencies into app's Plugins folder -->
     <Target Name="CopyPluginAfterBuild" AfterTargets="Build">

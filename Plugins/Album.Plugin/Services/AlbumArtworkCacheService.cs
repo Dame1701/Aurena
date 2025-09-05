@@ -2,8 +2,8 @@ using System.Diagnostics;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
-using Album.Plugin.ViewModels;
 using Audora.Controls;
+using Audora.Core;
 using Audora.Core.TypedIds;
 using Audora.Utilities;
 using Avalonia.Media;
@@ -16,12 +16,12 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 {
     private readonly TimeSpan _evictionPeriod = TimeSpan.FromMinutes(1);
     private readonly Dictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
-    private readonly IAlbumPluginViewModel _albumsVm;
+    private readonly ITrackStore _trackStore;
     private readonly Subject<Unit> _evictionTrigger = new();
     
-    public AlbumArtworkCacheService(IAlbumPluginViewModel albumsVm)
+    public AlbumArtworkCacheService(ITrackStore albumsVm)
     {
-        _albumsVm = albumsVm;
+        _trackStore = albumsVm;
         
        _evictionTrigger
             .Throttle(_evictionPeriod)
@@ -38,7 +38,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
             return albumArtworkImage.Image;
         }
 
-        var album = _albumsVm.GetItem((Guid)albumId);
+        var album = _trackStore.GetItem((Guid)albumId);
         if (File.Exists(album.ArtworkPath))
         {
             var bitmap = BitmapUtilities.CreateFromFile(album.ArtworkPath);

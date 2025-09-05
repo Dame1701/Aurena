@@ -20,6 +20,7 @@
     </ItemGroup>
 
     <ItemGroup>
+      <AdditionalFiles Include="Common\Album\AlbumView.axaml" />
       <AdditionalFiles Include="Editors\Playlists\PlaylistsEditorView.axaml" />
       <AdditionalFiles Include="Editors\Playlists\PlaylistsEditor\PlaylistsEditorView.axaml" />
       <AdditionalFiles Include="Editors\Playlists\PlaylistsManagerView.axaml" />
@@ -32,13 +33,6 @@
       <AdditionalFiles Include="MediaPlugins\Playlists\PlaylistsPluginView.axaml" />
       <AdditionalFiles Include="MediaPlugins\Playlists\PlaylistView.axaml" />
       <AdditionalFiles Include="PlayerTransport\PlayerTransportView.axaml" />
-      <AdditionalFiles Include="TrackList\TrackListView.axaml" />
-      <AdditionalFiles Include="Track\TrackView.axaml" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <Folder Include="ViewModels\" />
-      <Folder Include="Views\" />
     </ItemGroup>
 
     <ItemGroup>

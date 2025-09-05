@@ -2,11 +2,10 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.ViewModels;
 using Avalonia;
 using Avalonia.Controls;
 
-namespace Album.Plugin.Views;
+namespace Album.Plugin;
 
 public partial class AlbumsPluginView : UserControl
 {

@@ -4,7 +4,6 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:c="using:Audora.Controls"
              xmlns:core="using:Audora.Core.Models"
-             xmlns:v="using:Audora.Views"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:valueConverters="clr-namespace:Audora.Controls.ValueConverters;assembly=Audora.Controls"
              xmlns:mediaPlugins="clr-namespace:Audora.Controls.MediaPlugins"

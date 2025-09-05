@@ -3,9 +3,9 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Services;
-using Album.Plugin.ViewModels;
 using Audora.Controls;
 using Audora.Controls.MediaPlugins;
+using Audora.Core;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin;
@@ -14,8 +14,10 @@ public static class Startup
 {
     public static void RegisterPluginServices(ServiceCollection services)
     {
+        services.AddSingleton<AlbumsPluginViewModel>();
+        services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>());
+        services.AddSingleton<ITrackStore>(sp => sp.GetRequiredService<AlbumsPluginViewModel>());
+        
         services.AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>();
-        services.AddSingleton<IAlbumPluginViewModel, AlbumsPluginViewModel>();
-        services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<IAlbumPluginViewModel>());
     }
 }

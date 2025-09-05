@@ -7,8 +7,8 @@ using System.Diagnostics;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Album.Controls;
-using Album.Plugin.Views;
 using Audora.Controls.MediaPlugins;
+using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
@@ -19,9 +19,9 @@ using Avalonia.Threading;
 using DynamicData;
 using ReactiveUI;
 
-namespace Album.Plugin.ViewModels;
+namespace Album.Plugin;
 
-public class AlbumsPluginViewModel : ReactiveObject, IAlbumPluginViewModel
+public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel, ITrackStore
 {
     private readonly string[] _articles = ["The ", "A ", "An "];
 

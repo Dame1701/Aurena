@@ -5,12 +5,11 @@
              xmlns:c="using:Audora.Controls"
              xmlns:core="using:Audora.Core.Models"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             xmlns:viewModels="clr-namespace:Album.Plugin.ViewModels"
              xmlns:valueConverters="clr-namespace:Audora.Controls.ValueConverters;assembly=Audora.Controls"
-             xmlns:views="clr-namespace:Audora.Controls.Views;assembly=Audora.Controls"
+             xmlns:plugin="clr-namespace:Album.Plugin"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Album.Plugin.Views.AlbumsPluginView"
-             x:DataType="viewModels:AlbumsPluginViewModel">
+             x:Class="Album.Plugin.AlbumsPluginView"
+             x:DataType="plugin:AlbumsPluginViewModel">
     <UserControl.Resources>
         <valueConverters:AlbumListSortModeEnumToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />
         <valueConverters:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
