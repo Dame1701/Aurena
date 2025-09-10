@@ -1,0 +1,14 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Audora.Core\Audora.Core.csproj"/>
+        <PackageReference Include="Avalonia.ReactiveUI" Version="11.2.1"/>
+    </ItemGroup>
+
+</Project>
