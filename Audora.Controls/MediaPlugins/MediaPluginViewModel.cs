@@ -114,30 +114,4 @@ public abstract class MediaPluginViewModel : ReactiveObject, IMediaPluginViewMod
                 throw new ArgumentOutOfRangeException(nameof(SortMode), SortMode, null);
         }
     }
-
-    public override bool Equals(object? obj)
-    {
-        if (ReferenceEquals(this, obj))
-        {
-            return true;
-        }
-
-        if (obj is not MediaPluginViewModel other)
-        {
-            return false;
-        }
-
-        return string.Equals(PluginName, other.PluginName, StringComparison.OrdinalIgnoreCase);
-    }
-
-    public override int GetHashCode()
-    {
-        return StringComparer.OrdinalIgnoreCase.GetHashCode(PluginName);
-    }
-
-    public static bool operator ==(MediaPluginViewModel? left, MediaPluginViewModel? right) =>
-        Equals(left, right);
-
-    public static bool operator !=(MediaPluginViewModel? left, MediaPluginViewModel? right) =>
-        !Equals(left, right);
 }

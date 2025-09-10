@@ -22,21 +22,7 @@ public class MediaPluginsViewModel : ReactiveObject
     private string _searchText = string.Empty;
 
     public ObservableCollection<IMediaPluginViewModel> AvailablePlugins { get; init; }
-    
-    public IMediaPluginViewModel? SelectedMediaPlugin
-    {
-        get => _selectedMediaPlugin;
-        set
-        {
-            _selectedMediaPlugin = value;
-            SelectCurrentPlugin();
 
-            this.RaisePropertyChanged();
-            this.RaisePropertyChanged(nameof(SelectedPluginFriendlyName));
-            this.RaisePropertyChanged(nameof(SelectedMediaPluginView));
-        }
-    }
-    
     public ICommand ChangeMediaPluginCommand { get; }
     
     public MediaPluginsViewModel(
@@ -46,7 +32,7 @@ public class MediaPluginsViewModel : ReactiveObject
         TrackListViewModel trackListViewModel)
     {
         AvailablePlugins = SetupPlugins(mediaPlugins.ToList(), configuration["PluginTabOrder"]);
-        SelectedMediaPlugin = AvailablePlugins.FirstOrDefault();
+        SelectPlugin(AvailablePlugins.FirstOrDefault());
 
         TrackListViewModel = trackListViewModel;
         
@@ -69,9 +55,9 @@ public class MediaPluginsViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _searchText, value);
     }
     
-    public string SelectedPluginFriendlyName => SelectedMediaPlugin !=null ? SelectedMediaPlugin.FriendlyName : string.Empty;
+    public string SelectedPluginFriendlyName => _selectedMediaPlugin !=null ? _selectedMediaPlugin.FriendlyName : string.Empty;
 
-    public UserControl SelectedMediaPluginView => SelectedMediaPlugin !=null ? SelectedMediaPlugin.View : new UserControl();
+    public UserControl SelectedMediaPluginView => _selectedMediaPlugin !=null ? _selectedMediaPlugin.View : new UserControl();
     
     public TrackListViewModel TrackListViewModel { get; }
     
@@ -89,12 +75,15 @@ public class MediaPluginsViewModel : ReactiveObject
 
     private void PerformSearch(string searchText)
     { 
-        SelectedMediaPlugin?.PerformSearch(searchText);
+        _selectedMediaPlugin?.PerformSearch(searchText);
     }
     
     private void ChangeSelectedMediaPlugin(IMediaPluginViewModel mediaPlugin)
     {
-        SelectedMediaPlugin = mediaPlugin;
+        SelectPlugin(mediaPlugin);
+        
+        this.RaisePropertyChanged(nameof(SelectedPluginFriendlyName));
+        this.RaisePropertyChanged(nameof(SelectedMediaPluginView));
     }
 
     private ObservableCollection<IMediaPluginViewModel> SetupPlugins(List<IMediaPluginViewModel> plugins, string? pluginTabOrder)
@@ -124,16 +113,24 @@ public class MediaPluginsViewModel : ReactiveObject
         return sortedPlugins;
     }
 
-    private void SelectCurrentPlugin()
+    private void SelectPlugin(IMediaPluginViewModel? selectedPlugin)
     {
-        foreach (var plugin in AvailablePlugins)
+        _selectedMediaPlugin = selectedPlugin;
+
+        if (selectedPlugin is not null)
         {
-            plugin.IsSelected = false;
+            if (_selectedMediaPlugin is not null)
+            {
+                _selectedMediaPlugin.IsSelected = true;
+            }
         }
         
-        if (_selectedMediaPlugin is not null)
+        foreach (var plugin in AvailablePlugins)
         {
-            _selectedMediaPlugin.IsSelected = true;
+            if (!plugin.Equals(selectedPlugin))
+            {
+                plugin.IsSelected = false;
+            }
         }
     }
 }
