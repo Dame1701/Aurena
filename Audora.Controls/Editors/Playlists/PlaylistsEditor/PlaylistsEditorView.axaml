@@ -2,9 +2,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:viewModels="clr-namespace:Audora.ViewModels.Editors;assembly=Audora.ViewModels"
              xmlns:editors="clr-namespace:Audora.Controls.Editors"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:DataType="editors:PlaylistsEditorViewModel"
+             x:DataType="viewModels:PlaylistsEditorViewModel"
              x:Class="Audora.Controls.Editors.PlaylistsEditorView">
     <Grid RowDefinitions="*,5,*">
         <editors:PlaylistsManagerView Grid.Row="0" Margin="0,0,0,10"></editors:PlaylistsManagerView>

@@ -7,6 +7,7 @@ using System.Windows.Input;
 using Audora.Controls;
 using Audora.Controls.Editors;
 using Audora.Controls.MediaPlugins;
+using Audora.ViewModels.Editors;
 using Avalonia.Controls;
 using ReactiveUI;
 

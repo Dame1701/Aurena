@@ -2,12 +2,12 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Avalonia.Controls;
+namespace Audora.ViewModels.Editors;
 
-namespace Audora.Controls.Editors;
-
-public interface IEditorViewModel
+public enum Editor
 {
-    Editor EditorType { get; }
-    UserControl View { get; }
+    Playlists = 1,
+    MediaPools = 2,
+    AudioProcessing = 3,
+    Settings = 4
 }

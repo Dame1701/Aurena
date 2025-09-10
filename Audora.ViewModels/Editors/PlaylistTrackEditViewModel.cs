@@ -2,12 +2,11 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using System.Windows.Input;
 using Audora.Core.Models;
 using ReactiveUI;
 
-namespace Audora.Controls.Editors;
+namespace Audora.ViewModels.Editors;
 
 public class PlaylistTrackEditViewModel(PlaylistTrack playlistTrack, ICommand deleteTrackCommand) : ReactiveObject
 {

@@ -2,12 +2,12 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Audora.Controls.Editors;
+using Audora.Core.Models;
+using ReactiveUI;
 
-public enum Editor
+namespace Audora.ViewModels.Common;
+
+public class TrackViewModel(Track track) : ReactiveObject
 {
-    Playlists = 1,
-    MediaPools = 2,
-    AudioProcessing = 3,
-    Settings = 4
+    public Track Track { get; } = track;
 }

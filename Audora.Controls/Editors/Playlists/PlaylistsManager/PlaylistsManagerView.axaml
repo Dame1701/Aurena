@@ -4,7 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             xmlns:editors="clr-namespace:Audora.Controls.Editors"
+             xmlns:editors="clr-namespace:Audora.ViewModels.Editors;assembly=Audora.ViewModels"
              x:Class="Audora.Controls.Editors.PlaylistsManagerView"
              x:DataType="editors:PlaylistsEditorViewModel"
              Background="#0b0b0b">

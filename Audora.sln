@@ -20,6 +20,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Album.Plugin", "Plugins\Alb
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Podcast.Plugin", "Plugins\Podcast.Plugin\Podcast.Plugin.csproj", "{46193D0D-C1DF-4D86-A32F-C899E248E009}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Audora.ViewModels", "Audora.ViewModels\Audora.ViewModels.csproj", "{17CA4AAE-1E24-458A-A89E-BB6264C706C4}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -62,6 +64,10 @@ Global
 		{46193D0D-C1DF-4D86-A32F-C899E248E009}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{46193D0D-C1DF-4D86-A32F-C899E248E009}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{46193D0D-C1DF-4D86-A32F-C899E248E009}.Release|Any CPU.Build.0 = Release|Any CPU
+		{17CA4AAE-1E24-458A-A89E-BB6264C706C4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{17CA4AAE-1E24-458A-A89E-BB6264C706C4}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{17CA4AAE-1E24-458A-A89E-BB6264C706C4}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{17CA4AAE-1E24-458A-A89E-BB6264C706C4}.Release|Any CPU.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(NestedProjects) = preSolution
 		{EB98A1A3-6789-4F78-8350-8E9787E3660B} = {3850229F-79EA-4AA3-8120-6CF8EE7B4CE8}

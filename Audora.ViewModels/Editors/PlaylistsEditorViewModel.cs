@@ -2,22 +2,22 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using System.Collections.ObjectModel;
-using System.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Serializers;
-using Audora.ViewModels;
+using Audora.ViewModels.Common;
 using Avalonia.Controls;
 using Avalonia.Threading;
 using DynamicData;
 using ReactiveUI;
 
-namespace Audora.Controls.Editors;
+namespace Audora.ViewModels.Editors;
+
+public interface IPlaylistEditorViewModel : IEditorViewModel;
 
 public class PlaylistsEditorViewModel : ReactiveObject, IPlaylistEditorViewModel
 {
@@ -50,9 +50,6 @@ public class PlaylistsEditorViewModel : ReactiveObject, IPlaylistEditorViewModel
         IMemoryMessageBus messageBus,
         IMessageSerializer<byte[]> serializer)
     {
-        View = new PlaylistsEditorView();
-        View.DataContext = this;
-        
         _messageBus = messageBus;
         _serializer = serializer;
 

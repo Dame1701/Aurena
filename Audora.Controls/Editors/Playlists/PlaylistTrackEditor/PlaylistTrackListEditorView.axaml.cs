@@ -2,6 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.ViewModels.Common;
+using Audora.ViewModels.Editors;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;

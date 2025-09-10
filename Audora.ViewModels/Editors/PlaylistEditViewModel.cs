@@ -8,7 +8,7 @@ using Audora.Core.Serializers;
 using Audora.Core.TypedIds;
 using ReactiveUI;
 
-namespace Audora.Controls.Editors;
+namespace Audora.ViewModels.Editors;
 
 public class PlaylistEditViewModel : ReactiveObject
 {

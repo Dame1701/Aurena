@@ -2,12 +2,9 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Models;
-using ReactiveUI;
+namespace Audora.ViewModels.Editors;
 
-namespace Audora.Controls;
-
-public class TrackViewModel(Track track) : ReactiveObject
+public interface IEditorViewModel
 {
-    public Track Track { get; } = track;
+    Editor EditorType { get; }
 }
