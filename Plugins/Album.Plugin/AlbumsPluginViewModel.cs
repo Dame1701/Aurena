@@ -196,7 +196,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         var sortedAlbums = Albums.OrderBy(a => a.Album.Year).ToList();
         UpdateAlbumList(sortedAlbums);
     }
-
+    
     protected override void ScanForMedia()
     {
         //_albumMediaLibrary.DirectoryPath = "/home/damien/Music";

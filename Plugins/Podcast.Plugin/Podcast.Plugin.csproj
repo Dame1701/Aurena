@@ -32,7 +32,7 @@
 
         <Copy SourceFiles="@(AllPluginFiles)"
               DestinationFolder="$(PluginsDir)\$(AssemblyName)"
-              SkipUnchangedFiles="true" />
+              SkipUnchangedFiles="false" />
     </Target>
 
 </Project>

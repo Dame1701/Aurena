@@ -60,21 +60,21 @@ public abstract class MediaPluginViewModel : ReactiveObject, IMediaPluginViewMod
 
     public ICommand ChangeSortModeCommand { get; }
     public ICommand ScanForMediaCommand { get; }
+    
     public abstract void PerformSearch(string searchTerms);
 
     protected MediaPluginViewModel(UserControl view)
     {
-        View = view;
-        View.DataContext = this;
-
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
-
         ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
 
         this.WhenAnyValue(x => x.OperationInfo)
             .Where(msg => !string.IsNullOrEmpty(msg))
             .Throttle(TimeSpan.FromSeconds(0.1))
             .Subscribe(_ => ShowOperationInfoMessage = false);
+        
+        View = view;
+        View.DataContext = this;
     }
 
     protected abstract void ScanForMedia();
