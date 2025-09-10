@@ -29,7 +29,8 @@ public class MediaPluginsViewModel : ReactiveObject
         set
         {
             _selectedMediaPlugin = value;
-            
+            SelectCurrentPlugin();
+
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(SelectedPluginFriendlyName));
             this.RaisePropertyChanged(nameof(SelectedMediaPluginView));
@@ -121,5 +122,18 @@ public class MediaPluginsViewModel : ReactiveObject
         }
 
         return sortedPlugins;
+    }
+
+    private void SelectCurrentPlugin()
+    {
+        foreach (var plugin in AvailablePlugins)
+        {
+            plugin.IsSelected = false;
+        }
+        
+        if (_selectedMediaPlugin is not null)
+        {
+            _selectedMediaPlugin.IsSelected = true;
+        }
     }
 }

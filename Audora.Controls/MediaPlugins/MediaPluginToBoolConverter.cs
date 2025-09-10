@@ -4,6 +4,7 @@
 
 using System.Globalization;
 using Avalonia;
+using Avalonia.Data;
 using Avalonia.Data.Converters;
 
 namespace Audora.Controls.MediaPlugins;
@@ -12,7 +13,7 @@ public class MediaPluginToBoolConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is IMediaPluginViewModel pluginInstance && parameter is IMediaPluginViewModel param)
+        if (value is MediaPluginViewModel pluginInstance && parameter is MediaPluginViewModel param)
         {
             return pluginInstance.Equals(param);
         }
@@ -22,11 +23,11 @@ public class MediaPluginToBoolConverter : IValueConverter
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
-        if (value is true && parameter is IMediaPluginViewModel)
+        if (value is true && parameter is MediaPluginViewModel)
         {
             return parameter;
         }
         
-        return AvaloniaProperty.UnsetValue;
+        return BindingValue<MediaPluginViewModel>.Unset;
     }
 }

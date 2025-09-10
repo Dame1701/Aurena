@@ -17,15 +17,29 @@ public abstract class MediaPluginViewModel : ReactiveObject, IMediaPluginViewMod
     public abstract MaterialIconKind Icon { get; }
     public abstract string FriendlyName { get; }
     public abstract string PluginName { get; }
+
+    private bool _isSelected;
+
+    public bool IsSelected
+    {
+        get => _isSelected;
+        set
+        {
+            _isSelected = value;
+            this.RaisePropertyChanged();
+        }
+    }
+
     public UserControl View { get; }
 
     public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;
-    
+
     public abstract ITrackCollection GetItem(Guid id);
-    
+
     public abstract MediaPlugin MediaPluginType { get; }
-    
+
     private string _operationInfo = string.Empty;
+
     public string OperationInfo
     {
         get => _operationInfo;
@@ -35,14 +49,15 @@ public abstract class MediaPluginViewModel : ReactiveObject, IMediaPluginViewMod
             ShowOperationInfoMessage = !string.IsNullOrEmpty(value);
         }
     }
-    
+
     private bool _showOperationInfoMessage;
+
     public bool ShowOperationInfoMessage
     {
         get => _showOperationInfoMessage;
         protected set => this.RaiseAndSetIfChanged(ref _showOperationInfoMessage, value);
     }
-    
+
     public ICommand ChangeSortModeCommand { get; }
     public ICommand ScanForMediaCommand { get; }
     public abstract void PerformSearch(string searchTerms);
@@ -51,11 +66,11 @@ public abstract class MediaPluginViewModel : ReactiveObject, IMediaPluginViewMod
     {
         View = view;
         View.DataContext = this;
-        
+
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
 
         ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
-        
+
         this.WhenAnyValue(x => x.OperationInfo)
             .Where(msg => !string.IsNullOrEmpty(msg))
             .Throttle(TimeSpan.FromSeconds(0.1))
@@ -63,13 +78,13 @@ public abstract class MediaPluginViewModel : ReactiveObject, IMediaPluginViewMod
     }
 
     protected abstract void ScanForMedia();
-    
+
     protected abstract void SortByAlbum();
-    
+
     protected abstract void SortByArtist();
-    
+
     protected abstract void SortByYear();
-    
+
     protected abstract void SortByDateAdded();
 
     private void ApplySortMode(AlbumListSortMode mode)
@@ -78,7 +93,7 @@ public abstract class MediaPluginViewModel : ReactiveObject, IMediaPluginViewMod
         UpdateSort();
         this.RaisePropertyChanged(nameof(SortMode));
     }
-    
+
     protected void UpdateSort()
     {
         switch (SortMode)
@@ -99,4 +114,30 @@ public abstract class MediaPluginViewModel : ReactiveObject, IMediaPluginViewMod
                 throw new ArgumentOutOfRangeException(nameof(SortMode), SortMode, null);
         }
     }
+
+    public override bool Equals(object? obj)
+    {
+        if (ReferenceEquals(this, obj))
+        {
+            return true;
+        }
+
+        if (obj is not MediaPluginViewModel other)
+        {
+            return false;
+        }
+
+        return string.Equals(PluginName, other.PluginName, StringComparison.OrdinalIgnoreCase);
+    }
+
+    public override int GetHashCode()
+    {
+        return StringComparer.OrdinalIgnoreCase.GetHashCode(PluginName);
+    }
+
+    public static bool operator ==(MediaPluginViewModel? left, MediaPluginViewModel? right) =>
+        Equals(left, right);
+
+    public static bool operator !=(MediaPluginViewModel? left, MediaPluginViewModel? right) =>
+        !Equals(left, right);
 }

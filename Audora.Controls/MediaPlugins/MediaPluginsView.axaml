@@ -29,7 +29,7 @@
                                 Foreground="#666666"
                                 HorizontalAlignment="Left"
                                 Margin="0,0,2,0"
-                                IsChecked="{CompiledBinding $parent[UserControl].((mediaPlugins:MediaPluginsViewModel)DataContext).SelectedMediaPlugin, Converter={StaticResource  MediaPluginToBoolConverter}, ConverterParameter={CompiledBinding}, Mode=TwoWay}"
+                                IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"
                                 Command="{CompiledBinding $parent[UserControl].((mediaPlugins:MediaPluginsViewModel)DataContext).ChangeMediaPluginCommand, FallbackValue={x:Null}}"
                                 CommandParameter="{CompiledBinding}">
                                 <mi:MaterialIcon Width="25" Height="25" Kind="{CompiledBinding Icon}" />
