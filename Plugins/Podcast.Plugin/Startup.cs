@@ -12,7 +12,7 @@ public static class Startup
 {
     public static void RegisterPluginServices(ServiceCollection services)
     {
-        services.AddSingleton<IPodcastsPluginViewModel, PodcastsPluginViewModel>();
-        services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<IPodcastsPluginViewModel>());
+        services.AddSingleton<PodcastsPluginViewModel>();
+        services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<PodcastsPluginViewModel>());
     }
 }

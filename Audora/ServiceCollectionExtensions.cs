@@ -16,7 +16,6 @@ public static class ServiceCollectionExtensions
     public static void AddUiServices(this IServiceCollection services)
     {
         services.AddSingleton<IDispatcher>(Dispatcher.UIThread);
-        
     }
     
     public static void AddViewModels(this IServiceCollection services)
@@ -29,10 +28,8 @@ public static class ServiceCollectionExtensions
 
     public static void AddMediaPlugins(this IServiceCollection services)
     {
-        
-        services.AddSingleton<IPlaylistPluginViewModel, PlaylistsPluginViewModel>();
-        
-        services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<IPlaylistPluginViewModel>());
+        services.AddSingleton<PlaylistsPluginViewModel>();
+        services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<PlaylistsPluginViewModel>());
         
         services.AddSingleton<IAudioProcessingEditorViewModel, AudioProcessingEditorViewModel>();
         services.AddSingleton<IMediaPoolsEditorViewModel, MediaPoolsEditorViewModel>();

@@ -4,12 +4,10 @@
 
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
-using Avalonia.Controls;
 using Avalonia.Threading;
 using DynamicData;
 using Material.Icons;
@@ -17,24 +15,20 @@ using ReactiveUI;
 
 namespace Audora.Controls.MediaPlugins;
 
-public class PlaylistsPluginViewModel : ReactiveObject, IPlaylistPluginViewModel
+public class PlaylistsPluginViewModel : MediaPluginViewModel
 {
     private string _searchText = string.Empty;
 
     private readonly IMemoryMessageBus _messageBus;
 
-    public MaterialIconKind Icon => MaterialIconKind.PlaylistMusic;
+    public override MaterialIconKind Icon => MaterialIconKind.PlaylistMusic;
     
-    public string PluginName => "Playlists";
+    public override string PluginName => "Playlists";
 
-    public string FriendlyName => "Playlists";
+    public override string FriendlyName => "Playlists";
     
-    public UserControl View { get; }
-
-    public MediaPlugin MediaPluginType => MediaPlugin.Playlist;
-
-    public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;
-
+    public override MediaPlugin MediaPluginType => MediaPlugin.Playlist;
+    
     public ObservableCollection<PlaylistViewModel> Playlists { get; } = [];
 
     public string SearchText
@@ -42,37 +36,22 @@ public class PlaylistsPluginViewModel : ReactiveObject, IPlaylistPluginViewModel
         get => _searchText;
         set => this.RaiseAndSetIfChanged(ref _searchText, value);
     }
-
-    public string? OperationInfo { get; private set; }
-    public ICommand ChangeSortModeCommand { get; }
-    public ICommand ScanForMediaCommand { get; }
-
-    public PlaylistsPluginViewModel(IMemoryMessageBus messageBus)
+    
+    public PlaylistsPluginViewModel(IMemoryMessageBus messageBus) : base(new PlaylistsPluginView())
     {
         _messageBus = messageBus;
         _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
         _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
         _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
-
-        ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
-
-        ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
-
-        View = new PlaylistsPluginView();
-        View.DataContext = this;
     }
-
-    public void PerformSearch(string searchterms)
-    {
-    }
-
+    
     public void GetPlaylistsFromDb()
     {
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
     }
 
-    public ITrackCollection GetItem(Guid id)
+    public override ITrackCollection GetItem(Guid id)
     {
         return Playlists
             .Where(x => x.Playlist.CollectionId == id)
@@ -80,6 +59,36 @@ public class PlaylistsPluginViewModel : ReactiveObject, IPlaylistPluginViewModel
             .Single();
     }
 
+    public override void PerformSearch(string searchTerms)
+    {
+        throw new NotImplementedException();
+    }
+
+    protected override void ScanForMedia()
+    {
+        throw new NotImplementedException();
+    }
+
+    protected override void SortByAlbum()
+    {
+        throw new NotImplementedException();
+    }
+
+    protected override void SortByArtist()
+    {
+        throw new NotImplementedException();
+    }
+
+    protected override void SortByYear()
+    {
+        throw new NotImplementedException();
+    }
+
+    protected override void SortByDateAdded()
+    {
+        throw new NotImplementedException();
+    }
+    
     private void PlaylistsAdded(PlaylistsAddedEvent e)
     {
         Dispatcher.UIThread.InvokeAsync(() =>
@@ -142,13 +151,5 @@ public class PlaylistsPluginViewModel : ReactiveObject, IPlaylistPluginViewModel
                 Debug.WriteLine(exception);
             }
         });
-    }
-
-    private void ApplySortMode(AlbumListSortMode sortMode)
-    {
-    }
-
-    private void ScanForMedia()
-    {
     }
 }

@@ -4,17 +4,13 @@
 
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using System.Reactive.Linq;
-using System.Windows.Input;
 using Album.Controls;
 using Audora.Controls.MediaPlugins;
-using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.ViewModels;
-using Avalonia.Controls;
 using Avalonia.Threading;
 using DynamicData;
 using Material.Icons;
@@ -22,54 +18,26 @@ using ReactiveUI;
 
 namespace Album.Plugin;
 
-public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel, ITrackStore
+public class AlbumsPluginViewModel : MediaPluginViewModel
 {
     private readonly string[] _articles = ["The ", "A ", "An "];
 
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceProvider _serviceProvider;
 
-    public MaterialIconKind Icon => MaterialIconKind.Album;
+    public override MaterialIconKind Icon => MaterialIconKind.Album;
     
-    public string FriendlyName => "Albums";
+    public override string FriendlyName => "Albums";
 
-    public string PluginName => "Albums";
+    public override string PluginName => "Albums";
     
-    public UserControl View { get; }
-
-    public MediaPlugin MediaPluginType => MediaPlugin.Album;
-
-    public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;
+    public override MediaPlugin MediaPluginType => MediaPlugin.Album;
 
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
-
-    private string _operationInfo = string.Empty;
-
-    public string OperationInfo
-    {
-        get => _operationInfo;
-        private set
-        {
-            this.RaiseAndSetIfChanged(ref _operationInfo, value);
-            ShowOperationInfoMessage = !string.IsNullOrEmpty(value);
-        }
-    }
-
-    private bool _showOperationInfoMessage;
-
-    public bool ShowOperationInfoMessage
-    {
-        get => _showOperationInfoMessage;
-        private set => this.RaiseAndSetIfChanged(ref _showOperationInfoMessage, value);
-    }
-
-    public ICommand ChangeSortModeCommand { get; }
-
-    public ICommand ScanForMediaCommand { get; }
-
+    
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
-        IServiceProvider serviceProvider)
+        IServiceProvider serviceProvider) : base(new AlbumsPluginView())
     {
         _messageBus = messageBus;
         _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded);
@@ -80,26 +48,14 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel, ITra
         _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
 
         _serviceProvider = serviceProvider;
-        
-        ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
-
-        ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
-
-        View = new AlbumsPluginView();
-        View.DataContext = this;
-
-        this.WhenAnyValue(x => x.OperationInfo)
-            .Where(msg => !string.IsNullOrEmpty(msg))
-            .Throttle(TimeSpan.FromSeconds(0.1))
-            .Subscribe(_ => ShowOperationInfoMessage = false);
     }
-
+    
     public void GetAlbumsFromDb()
     {
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
     }
 
-    public ITrackCollection GetItem(Guid id)
+    public override ITrackCollection GetItem(Guid id)
     {
         return Albums
             .Where(x => x.Album.CollectionId == id)
@@ -107,7 +63,7 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel, ITra
             .Single();
     }
 
-    public void PerformSearch(string searchterms)
+    public override void PerformSearch(string searchterms)
     {
         Albums.Clear();
         _messageBus.Publish(new MediaLibrarySearchItemsEvent(MediaLibraryIds.AlbumMediaLibraryId, searchterms));
@@ -128,7 +84,7 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel, ITra
                 Debug.WriteLine(exception);
             }
             
-            ApplySortMode(SortMode);
+            UpdateSort();
         });
     }
 
@@ -145,7 +101,7 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel, ITra
                 Debug.WriteLine(exception);
             }
             
-            ApplySortMode(SortMode);
+            UpdateSort();
         });
     }
 
@@ -196,32 +152,8 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel, ITra
             this.RaisePropertyChanged(nameof(OperationInfo));
         }
     }
-
-    private void ApplySortMode(AlbumListSortMode sortMode)
-    {
-        switch (sortMode)
-        {
-            case AlbumListSortMode.Album:
-                SortByAlbum();
-                break;
-            case AlbumListSortMode.Artist:
-                SortByArtist();
-                break;
-            case AlbumListSortMode.Year:
-                SortByYear();
-                break;
-            case AlbumListSortMode.DateAdded:
-                SortByDateAdded();
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(sortMode), sortMode, null);
-        }
-
-        SortMode = sortMode;
-        this.RaisePropertyChanged(nameof(SortMode));
-    }
-
-    private void SortByAlbum()
+    
+    protected override void SortByAlbum()
     {
         var sortedAlbums = Albums
             .OrderBy(a =>
@@ -238,7 +170,7 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel, ITra
         UpdateAlbumList(sortedAlbums);
     }
 
-    private void SortByArtist()
+    protected override void SortByArtist()
     {
         var sortedAlbums = Albums
             .OrderBy(a =>
@@ -255,17 +187,17 @@ public class AlbumsPluginViewModel : ReactiveObject, IMediaPluginViewModel, ITra
         UpdateAlbumList(sortedAlbums);
     }
 
-    private void SortByDateAdded()
+    protected override void SortByDateAdded()
     {
     }
 
-    private void SortByYear()
+    protected override void SortByYear()
     {
         var sortedAlbums = Albums.OrderBy(a => a.Album.Year).ToList();
         UpdateAlbumList(sortedAlbums);
     }
 
-    private void ScanForMedia()
+    protected override void ScanForMedia()
     {
         //_albumMediaLibrary.DirectoryPath = "/home/damien/Music";
         //var path = "/Users/damien/Music/Music/Media.localized/Music";

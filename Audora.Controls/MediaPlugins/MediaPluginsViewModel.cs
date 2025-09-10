@@ -20,7 +20,7 @@ public class MediaPluginsViewModel : ReactiveObject
     private MediaBrowserViewType _selectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
     
     private string _searchText = string.Empty;
-    
+
     public ObservableCollection<IMediaPluginViewModel> AvailablePlugins { get; init; }
     
     public IMediaPluginViewModel? SelectedMediaPlugin
@@ -85,7 +85,6 @@ public class MediaPluginsViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(ShowMediaPanels));
         this.RaisePropertyChanged(nameof(ShowTracks));
     }
-
 
     private void PerformSearch(string searchText)
     { 
