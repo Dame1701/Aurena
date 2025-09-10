@@ -44,37 +44,9 @@ public class MediaPluginsViewModel : ReactiveObject
         IEnumerable<IMediaPluginViewModel> mediaPlugins,
         TrackListViewModel trackListViewModel)
     {
-        messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
-        var plugins = mediaPlugins.ToList();
-        
-        AvailablePlugins = [];
-        
-        var pluginTabOrder = configuration["PluginTabOrder"];
-        if (pluginTabOrder is not null)
-        {
-            foreach (var pluginName in pluginTabOrder.Split(','))
-            {
-                var pluginToAdd = plugins.FirstOrDefault(mp => mp.PluginName == pluginName);
-                if (pluginToAdd is null)
-                {
-                    continue;
-                }
+        AvailablePlugins = SetupPlugins(mediaPlugins.ToList(), configuration["PluginTabOrder"]);
+        SelectedMediaPlugin = AvailablePlugins.FirstOrDefault();
 
-                AvailablePlugins.Add(pluginToAdd);
-                plugins.Remove(pluginToAdd);
-            }
-        }
-
-        foreach (var plugin in plugins)
-        {
-            AvailablePlugins.Add(plugin);
-        }
-        
-        if (AvailablePlugins.Count > 0)
-        {
-            SelectedMediaPlugin = AvailablePlugins[0];
-        }
-        
         TrackListViewModel = trackListViewModel;
         
         ChangeMediaPluginCommand = ReactiveCommand.Create<IMediaPluginViewModel>(ChangeSelectedMediaPlugin);
@@ -84,7 +56,8 @@ public class MediaPluginsViewModel : ReactiveObject
             .DistinctUntilChanged()
             .ObserveOn(RxApp.MainThreadScheduler)
             .Subscribe(PerformSearch);
-            
+
+        messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
         
         messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
     }
@@ -122,5 +95,32 @@ public class MediaPluginsViewModel : ReactiveObject
     private void ChangeSelectedMediaPlugin(IMediaPluginViewModel mediaPlugin)
     {
         SelectedMediaPlugin = mediaPlugin;
+    }
+
+    private ObservableCollection<IMediaPluginViewModel> SetupPlugins(List<IMediaPluginViewModel> plugins, string? pluginTabOrder)
+    {
+        var sortedPlugins = new ObservableCollection<IMediaPluginViewModel>();
+        
+        if (pluginTabOrder is not null)
+        {
+            foreach (var pluginName in pluginTabOrder.Split(','))
+            {
+                var pluginToAdd = plugins.FirstOrDefault(mp => mp.PluginName == pluginName);
+                if (pluginToAdd is null)
+                {
+                    continue;
+                }
+
+                sortedPlugins.Add(pluginToAdd);
+                plugins.Remove(pluginToAdd);
+            }
+        }
+
+        foreach (var plugin in plugins)
+        {
+            sortedPlugins.Add(plugin);
+        }
+
+        return sortedPlugins;
     }
 }
