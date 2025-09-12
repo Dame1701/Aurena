@@ -38,7 +38,7 @@
                                     HorizontalAlignment="Left"
                                     Margin="0,0,2,2"
                                     IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"
-                                    Command="{CompiledBinding $parent[UserControl].((audora:MainWindowViewModel)DataContext).ChangeEditorCommand, FallbackValue={x:Null}}"
+                                    Command="{CompiledBinding $parent[Window].((audora:MainWindowViewModel)DataContext).ChangeEditorCommand, FallbackValue={x:Null}}"
                                     CommandParameter="{CompiledBinding}">
                                     <mi:MaterialIcon Width="25" Height="25" Kind="{CompiledBinding Icon}" />
                                 </c:ToggleRadioButton>
