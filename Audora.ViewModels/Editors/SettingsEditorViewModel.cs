@@ -1,3 +1,4 @@
+using Audora.Core.MessageBus;
 using Material.Icons;
 
 namespace Audora.ViewModels.Editors;
@@ -8,7 +9,7 @@ public class SettingsEditorViewModel : EditorViewModel
     public override string FriendlyName  => "Settings";
     public override string EditorName => "Settings";
     
-    public SettingsEditorViewModel()
+    public SettingsEditorViewModel(IMemoryMessageBus messageBus)
     {
     }
 }

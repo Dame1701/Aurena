@@ -6,37 +6,39 @@ using System;
 using Audora.Controls.Editors;
 using Audora.ViewModels.Editors;
 using Avalonia.Controls;
-using Avalonia.Markup.Xaml.Templates;
-using Microsoft.Extensions.DependencyInjection;
+using Avalonia.Controls.Templates;
 
 namespace Audora;
 
 public partial class MainWindowView : Window
 {
-    private readonly IServiceProvider _serviceProvider;
-
-    public MainWindowView(IServiceProvider serviceProvider)
+    public MainWindowView()
     {
-        _serviceProvider = serviceProvider;
         InitializeComponent();
         RegisterDataTemplates();
     }
     
     private void RegisterDataTemplates()
     {
-        RegisterTemplate<SettingsEditorViewModel, SettingsEditorView>();
-        RegisterTemplate<AudioProcessingEditorViewModel, AudioProcessingEditorView>();
-        RegisterTemplate<MediaPoolsEditorViewModel, MediaPoolsEditorView>();
-        RegisterTemplate<PlaylistsEditorViewModel, PlaylistsEditorView>();
+        RegisterTemplate(typeof(SettingsEditorViewModel), typeof(SettingsEditorView));
+        RegisterTemplate(typeof(AudioProcessingEditorViewModel), typeof(AudioProcessingEditorView));
+        RegisterTemplate(typeof(MediaPoolsEditorViewModel), typeof(MediaPoolsEditorView));
+        RegisterTemplate(typeof(PlaylistsEditorViewModel), typeof(PlaylistsEditorView));
     }
     
-    private void RegisterTemplate<TViewModel, TView>()
-        where TView : Control
+    private void RegisterTemplate(Type viewModelType, Type viewType)
     {
-        DataTemplates.Add(new DataTemplate
+        var template = new FuncDataTemplate(viewModelType, (vm, scope) =>
         {
-            DataType = typeof(TViewModel),
-            Build = _ => _serviceProvider.GetRequiredService<TView>()
+            if (Activator.CreateInstance(viewType) is not Control view)
+            {
+                throw new Exception($"View: {viewType.FullName} should not be null");
+            }
+            
+            view.DataContext = vm;
+            return view;
         });
+    
+        DataTemplates.Add(template);
     }
 }
