@@ -3,10 +3,9 @@
 // --------------------------------------------------------------
 
 using Audora.Controls;
-using Audora.Controls.Editors;
-using Audora.Controls.MediaPlugins;
-using Audora.ViewModels;
+using Audora.ViewModels.Common;
 using Audora.ViewModels.Editors;
+using Audora.Views.MediaPlugins;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 

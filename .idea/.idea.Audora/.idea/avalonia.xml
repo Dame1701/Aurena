@@ -25,6 +25,13 @@
         <entry key="Audora.Controls/Track/TrackView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Controls/TrackList/TrackListView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Controls/Views/AlbumView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.Views/Common/Track/TrackView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.Views/Common/TrackList/TrackListView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.Views/Editors/Playlists/PlaylistTrackEdit/PlaylistTrackEditView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.Views/MediaPlugins/MediaPluginsView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.Views/MediaPlugins/Playlists/PlaylistView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.Views/MediaPlugins/Playlists/PlaylistsPluginView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.Views/PlayerTransport/PlayerTransportView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/App.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Controls/Editors/AudioProcessing/AudioProcessingEditorView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Controls/Editors/MediaPools/MediaPoolsEditorView.axaml" value="Audora/Audora.csproj" />
