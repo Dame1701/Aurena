@@ -25,8 +25,6 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
     {
         throw new NotImplementedException();
     }
-
-    public override MediaPlugin MediaPluginType => MediaPlugin.Podcast;
     
     public ObservableCollection<PodcastViewModel> Podcasts { get; } = [];
     

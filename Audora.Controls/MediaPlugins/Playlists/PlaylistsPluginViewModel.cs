@@ -27,8 +27,6 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
 
     public override string FriendlyName => "Playlists";
     
-    public override MediaPlugin MediaPluginType => MediaPlugin.Playlist;
-    
     public ObservableCollection<PlaylistViewModel> Playlists { get; } = [];
 
     public string SearchText

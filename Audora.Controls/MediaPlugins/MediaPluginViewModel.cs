@@ -36,8 +36,6 @@ public abstract class MediaPluginViewModel : ReactiveObject, IMediaPluginViewMod
 
     public abstract ITrackCollection GetItem(Guid id);
 
-    public abstract MediaPlugin MediaPluginType { get; }
-
     private string _operationInfo = string.Empty;
 
     public string OperationInfo

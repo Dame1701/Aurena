@@ -31,7 +31,6 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     public override string PluginName => "Albums";
     
-    public override MediaPlugin MediaPluginType => MediaPlugin.Album;
 
     public ObservableCollection<AlbumViewModel> Albums { get; } = [];
     

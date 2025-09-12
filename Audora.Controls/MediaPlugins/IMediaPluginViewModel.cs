@@ -22,8 +22,6 @@ public interface IMediaPluginViewModel
     UserControl View { get; }
 
     ITrackCollection GetItem(Guid id);
-    
-    MediaPlugin MediaPluginType { get; }
    
     string? OperationInfo { get; }
 
