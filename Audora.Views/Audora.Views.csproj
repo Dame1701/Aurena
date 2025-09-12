@@ -1,0 +1,120 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia" Version="11.2.1"/>
+        <PackageReference Include="Material.Icons" Version="2.2.0"/>
+        <PackageReference Include="Material.Icons.Avalonia" Version="2.2.0"/>
+        <PackageReference Include="Avalonia.ReactiveUI" Version="11.2.1"/>
+        <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="11.1.5" />
+        <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="9.0.8" />
+    </ItemGroup>
+    
+    <ItemGroup>
+      <AvaloniaXaml Include="Common\Album\AlbumView.axaml" />
+      <AvaloniaXaml Include="Common\TrackList\TrackListView.axaml" />
+      <AvaloniaXaml Include="Common\Track\TrackView.axaml" />
+      <AvaloniaXaml Include="Editors\AudioProcessing\AudioProcessingEditorView.axaml">
+        <SubType>Designer</SubType>
+      </AvaloniaXaml>
+      <AvaloniaXaml Include="Editors\MediaPools\MediaPoolsEditorView.axaml">
+        <SubType>Designer</SubType>
+      </AvaloniaXaml>
+      <AvaloniaXaml Include="Editors\Playlists\PlaylistsEditor\PlaylistsEditorView.axaml">
+        <SubType>Designer</SubType>
+      </AvaloniaXaml>
+      <AvaloniaXaml Include="Editors\Playlists\PlaylistsManager\PlaylistsManagerView.axaml">
+        <SubType>Designer</SubType>
+      </AvaloniaXaml>
+      <AvaloniaXaml Include="Editors\Playlists\PlaylistTrackEditor\PlaylistTrackListEditorView.axaml">
+        <SubType>Designer</SubType>
+      </AvaloniaXaml>
+      <AvaloniaXaml Include="Editors\Playlists\PlaylistTrackEdit\PlaylistTrackEditView.axaml">
+        <SubType>Designer</SubType>
+      </AvaloniaXaml>
+      <AvaloniaXaml Include="Editors\Settings\SettingsEditorView.axaml">
+        <SubType>Designer</SubType>
+      </AvaloniaXaml>
+      <AvaloniaXaml Include="MediaPlugins\MediaPluginsView.axaml" />
+      <AvaloniaXaml Include="MediaPlugins\Playlists\PlaylistsPluginView.axaml" />
+      <AvaloniaXaml Include="MediaPlugins\Playlists\PlaylistView.axaml" />
+      <AvaloniaXaml Include="PlayerTransport\PlayerTransportView.axaml" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Compile Update="Editors\AudioProcessing\AudioProcessingEditorView.axaml.cs">
+        <DependentUpon>AudioProcessingEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Editors\AudioProcessing\AudioProcessingEditorView.axaml.cs">
+        <DependentUpon>AudioProcessingEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Editors\MediaPools\MediaPoolsEditorView.axaml.cs">
+        <DependentUpon>MediaPoolsEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Editors\MediaPools\MediaPoolsEditorView.axaml.cs">
+        <DependentUpon>MediaPoolsEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Editors\Playlists\PlaylistsEditor\PlaylistsEditorView.axaml.cs">
+        <DependentUpon>PlaylistsEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Editors\Playlists\PlaylistsEditor\PlaylistsEditorView.axaml.cs">
+        <DependentUpon>PlaylistsEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Editors\Playlists\PlaylistsManager\PlaylistsManagerView.axaml.cs">
+        <DependentUpon>PlaylistsManagerView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Editors\Playlists\PlaylistsManager\PlaylistsManagerView.axaml.cs">
+        <DependentUpon>PlaylistsManagerView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Editors\Playlists\PlaylistTrackEdit\PlaylistTrackEditView.axaml.cs">
+        <DependentUpon>PlaylistTrackEditView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Editors\Playlists\PlaylistTrackEdit\PlaylistTrackEditView.axaml.cs">
+        <DependentUpon>PlaylistTrackEditView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Editors\Playlists\PlaylistTrackEditor\PlaylistTrackListEditorView.axaml.cs">
+        <DependentUpon>PlaylistTrackListEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Editors\Playlists\PlaylistTrackEditor\PlaylistTrackListEditorView.axaml.cs">
+        <DependentUpon>PlaylistTrackListEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Editors\Settings\SettingsEditorView.axaml.cs">
+        <DependentUpon>SettingsEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Editors\Settings\SettingsEditorView.axaml.cs">
+        <DependentUpon>SettingsEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+    </ItemGroup>
+
+    <ItemGroup>
+      <AdditionalFiles Include="Common\TrackList\TrackListView.axaml" />
+      <AdditionalFiles Include="Common\Track\TrackView.axaml" />
+      <AdditionalFiles Include="Editors\AudioProcessing\AudioProcessingEditorView.axaml" />
+      <AdditionalFiles Include="Editors\MediaPools\MediaPoolsEditorView.axaml" />
+      <AdditionalFiles Include="Editors\Settings\SettingsEditorView.axaml" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <ProjectReference Include="..\Audora.Controls\Audora.Controls.csproj" />
+    </ItemGroup>
+
+</Project>
