@@ -6,6 +6,7 @@ using Audora.Controls;
 using Audora.Controls.Editors;
 using Audora.Controls.MediaPlugins;
 using Audora.ViewModels;
+using Audora.ViewModels.Editors;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -31,14 +32,16 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<PlaylistsPluginViewModel>();
         services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<PlaylistsPluginViewModel>());
         
-        services.AddSingleton<IAudioProcessingEditorViewModel, AudioProcessingEditorViewModel>();
-        services.AddSingleton<IMediaPoolsEditorViewModel, MediaPoolsEditorViewModel>();
-        services.AddSingleton<IPlaylistEditorViewModel, PlaylistsEditorViewModel>();
-        services.AddSingleton<ISettingdEditorViewModel, SettingsEditorViewModel>();
+        services.AddSingleton<AudioProcessingEditorViewModel>();
+        services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<AudioProcessingEditorViewModel>());
         
-        services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<IAudioProcessingEditorViewModel>());
-        services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<IMediaPoolsEditorViewModel>());
-        services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<IPlaylistEditorViewModel>());
-        services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<ISettingdEditorViewModel>());
+        services.AddSingleton<MediaPoolsEditorViewModel>();
+        services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<MediaPoolsEditorViewModel>());
+        
+        services.AddSingleton<PlaylistsEditorViewModel>();
+        services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<PlaylistsEditorViewModel>());
+        
+        services.AddSingleton<SettingsEditorViewModel>();
+        services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<SettingsEditorViewModel>());
     }
 }

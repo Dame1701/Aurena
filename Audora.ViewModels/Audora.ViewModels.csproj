@@ -11,4 +11,10 @@
         <PackageReference Include="Avalonia.ReactiveUI" Version="11.2.1"/>
     </ItemGroup>
 
+    <ItemGroup>
+      <Reference Include="Material.Icons">
+        <HintPath>..\..\..\..\.nuget\packages\material.icons\2.2.0\lib\netstandard2.0\Material.Icons.dll</HintPath>
+      </Reference>
+    </ItemGroup>
+
 </Project>

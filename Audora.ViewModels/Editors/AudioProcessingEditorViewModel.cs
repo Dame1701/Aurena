@@ -2,15 +2,18 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Material.Icons;
+
 namespace Audora.ViewModels.Editors;
 
-public interface IAudioProcessingEditorViewModel : IEditorViewModel;
-
-public class AudioProcessingEditorViewModel : IAudioProcessingEditorViewModel
+public class AudioProcessingEditorViewModel : EditorViewModel
 {
-    public Editor EditorType => Editor.AudioProcessing;
-
+    public override MaterialIconKind Icon => MaterialIconKind.EqualiserVertical;
+    public override string FriendlyName => "Audio Processing";
+    public override string EditorName =>  "AudioProcessing";
+    
     public AudioProcessingEditorViewModel()
     {
     }
+    
 }

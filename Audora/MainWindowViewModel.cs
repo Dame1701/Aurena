@@ -3,60 +3,95 @@
 // --------------------------------------------------------------
 
 using System.Collections.Generic;
+using System.Collections.ObjectModel;
+using System.Linq;
 using System.Windows.Input;
 using Audora.Controls;
-using Audora.Controls.Editors;
 using Audora.Controls.MediaPlugins;
 using Audora.ViewModels.Editors;
 using Avalonia.Controls;
+using Microsoft.Extensions.Configuration;
 using ReactiveUI;
 
 namespace Audora;
 
 public class MainWindowViewModel : ReactiveObject
 {
-    private readonly Dictionary<Editor, IEditorViewModel> _availableEditors = new();
+    private IEditorViewModel? _selectedEditor;
     
-    private Editor _selectedEditor;
+    public ObservableCollection<IEditorViewModel> AvailableEditors { get; init; }
     
     public ICommand ChangeEditorCommand { get; }
     
-    public Editor SelectedEditor
-    {
-        get => _selectedEditor;
-        set
-        {
-            _selectedEditor = value;
-            this.RaisePropertyChanged(nameof(SelectedEditorView));
-        }
-    }
-    
     public MainWindowViewModel(
+        IConfiguration configuration,
         PlayerTransportViewModel playerTransportViewModel, 
         MediaPluginsViewModel mediaPluginsViewModel,
         IEnumerable<IEditorViewModel> editors)
     {
-        ChangeEditorCommand = ReactiveCommand.Create<Editor>(ChangeSelectedEditor);
+        AvailableEditors = SetupEditors(editors.ToList(), configuration["EditorTabOrder"]);
+        SelectEditor(AvailableEditors.FirstOrDefault());
+        
+        ChangeEditorCommand = ReactiveCommand.Create<IEditorViewModel>(ChangeSelectedEditor);
         
         PlayerTransportViewModel = playerTransportViewModel;
         MediaPluginsViewModel = mediaPluginsViewModel;
-        
-        foreach (var editor in editors)
-        {
-            _availableEditors.Add(editor.EditorType, editor);
-        }
-
-        _selectedEditor = Editor.Playlists;
     }
     
     public PlayerTransportViewModel PlayerTransportViewModel { get; }
 
-    public UserControl SelectedEditorView => _availableEditors[_selectedEditor].View;
-
+    private void ChangeSelectedEditor(IEditorViewModel editor)
+    {
+        SelectEditor(editor);
+    }
+    
     public MediaPluginsViewModel MediaPluginsViewModel { get; }
     
-    private void ChangeSelectedEditor(Editor editor)
+    private ObservableCollection<IEditorViewModel> SetupEditors(List<IEditorViewModel> editors, string? editorTabOrder)
     {
-        SelectedEditor = editor;
+        var sortedEditors = new ObservableCollection<IEditorViewModel>();
+        
+        if (editorTabOrder is not null)
+        {
+            foreach (var editorName in editorTabOrder.Split(','))
+            {
+                var editorToAdd = editors.FirstOrDefault(mp => mp.EditorName == editorName);
+                if (editorToAdd is null)
+                {
+                    continue;
+                }
+
+                sortedEditors.Add(editorToAdd);
+                editors.Remove(editorToAdd);
+            }
+        }
+
+        foreach (var editor in editors)
+        {
+            sortedEditors.Add(editor);
+        }
+
+        return sortedEditors;
+    }
+
+    private void SelectEditor(IEditorViewModel? selectedEditor)
+    {
+        _selectedEditor = selectedEditor;
+
+        if (selectedEditor is not null)
+        {
+            if (_selectedEditor is not null)
+            {
+                _selectedEditor.IsSelected = true;
+            }
+        }
+        
+        foreach (var editor in AvailableEditors)
+        {
+            if (!editor.Equals(selectedEditor))
+            {
+                editor.IsSelected = false;
+            }
+        }
     }
 }

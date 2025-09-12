@@ -8,9 +8,6 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.Controls.MediaPlugins.MediaPluginsView"
              x:DataType="mediaPlugins:MediaPluginsViewModel">
-    <UserControl.Resources>
-        <mediaPlugins:MediaPluginToBoolConverter x:Key="MediaPluginToBoolConverter" />
-    </UserControl.Resources>
     <Grid>
         <Grid Grid.Row="0" RowDefinitions="Auto, *" MinWidth="200" IsVisible="{Binding ShowMediaPanels}">
             <Grid Grid.Row="0" Margin="0,0,0,5" ColumnDefinitions="Auto,*,Auto">
@@ -28,7 +25,7 @@
                                 Height="35"
                                 Foreground="#666666"
                                 HorizontalAlignment="Left"
-                                Margin="0,0,2,0"
+                                Margin="0,0,2,5"
                                 IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"
                                 Command="{CompiledBinding $parent[UserControl].((mediaPlugins:MediaPluginsViewModel)DataContext).ChangeMediaPluginCommand, FallbackValue={x:Null}}"
                                 CommandParameter="{CompiledBinding}">
@@ -43,7 +40,7 @@
                     VerticalAlignment="Center"
                     Foreground="#DDDDDD"
                     HorizontalAlignment="Center"
-                    Text="{Binding SelectedPluginFriendlyName}">
+                    Text="{CompiledBinding SelectedPluginFriendlyName}">
                 </TextBlock>
                 <Grid Grid.Column="2" ColumnDefinitions="Auto, *" HorizontalAlignment="Right" Width="300">
                     <mi:MaterialIcon
@@ -54,13 +51,13 @@
                         Grid.Column="1"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Center"
-                        Text="{Binding SearchText}" />
+                        Text="{CompiledBinding SearchText}" />
                 </Grid>
             </Grid>
-            <ContentPresenter Grid.Row="1" Content="{Binding SelectedMediaPluginView}"></ContentPresenter>
+            <ContentPresenter Grid.Row="1" Content="{CompiledBinding SelectedMediaPluginView}"></ContentPresenter>
         </Grid>
-        <Border Grid.Row="0" IsVisible="{Binding ShowTracks}">
-            <c:TrackListView DataContext="{Binding Path=TrackListViewModel}" />
+        <Border Grid.Row="0" IsVisible="{CompiledBinding ShowTracks}">
+            <c:TrackListView DataContext="{CompiledBinding Path=TrackListViewModel}" />
         </Border>
     </Grid>
 </UserControl>

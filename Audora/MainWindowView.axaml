@@ -5,8 +5,8 @@
         xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
         xmlns:c="using:Audora.Controls"
         xmlns:audora="clr-namespace:Audora"
-        xmlns:editors="clr-namespace:Audora.Controls.Editors;assembly=Audora.Controls"
         xmlns:mediaPlugins="clr-namespace:Audora.Controls.MediaPlugins;assembly=Audora.Controls"
+        xmlns:editors="clr-namespace:Audora.ViewModels.Editors;assembly=Audora.ViewModels"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="Audora.MainWindowView"
         x:DataType="audora:MainWindowViewModel"
@@ -15,9 +15,6 @@
         Height="768"
         Icon="/Assets/audora.ico"
         Title="Audora">
-    <Window.Resources>
-        <editors:EditorEnumToBoolConverter x:Key="EditorEnumToBoolConverter" />
-    </Window.Resources>
     <Grid ColumnDefinitions="*" RowDefinitions="Auto,*">
         <Border Grid.Row="0" Margin="10,12,10,4">
             <c:PlayerTransportView DataContext="{Binding PlayerTransportViewModel}" />
@@ -25,61 +22,39 @@
         <Grid Grid.Row="1" ColumnDefinitions="Auto,5,*">
             <Grid Grid.Column="0" ColumnDefinitions="Auto,*">
                 <Border Grid.Column="0" Padding="5,0,5,0">
-                    <StackPanel Orientation="Vertical">
-                        <c:ToggleRadioButton Background="Transparent"
-                                             Width="35"
-                                             Height="35"
-                                             Foreground="#666666"
-                                             HorizontalAlignment="Left"
-                                             Margin="0,0,2,0"
-                                             Command="{Binding ChangeEditorCommand}"
-                                             CommandParameter="{x:Static editors:Editor.Playlists}"
-                                             IsChecked="{Binding SelectedEditor, Converter={StaticResource  EditorEnumToBoolConverter}, ConverterParameter={x:Static editors:Editor.Playlists}, Mode=TwoWay}">
-                            <mi:MaterialIcon Width="25" Height="25" Kind="PlaylistEdit" />
-                        </c:ToggleRadioButton>
-                        <c:ToggleRadioButton Background="Transparent"
-                                             Width="35"
-                                             Height="35"
-                                             Foreground="#666666"
-                                             HorizontalAlignment="Left"
-                                             Margin="0,0,2,0"
-                                             Command="{Binding ChangeEditorCommand}"
-                                             CommandParameter="{x:Static editors:Editor.MediaPools}"
-                                             IsChecked="{Binding SelectedEditor, Converter={StaticResource  EditorEnumToBoolConverter}, ConverterParameter={x:Static editors:Editor.MediaPools}, Mode=TwoWay}">
-                            <mi:MaterialIcon Width="25" Height="25" Kind="Harddisk" />
-                        </c:ToggleRadioButton>
-                        <c:ToggleRadioButton Background="Transparent"
-                                             Width="35"
-                                             Height="35"
-                                             Foreground="#666666"
-                                             HorizontalAlignment="Left"
-                                             Margin="0,0,2,0"
-                                             Command="{Binding ChangeEditorCommand}"
-                                             CommandParameter="{x:Static editors:Editor.AudioProcessing}"
-                                             IsChecked="{Binding SelectedEditor, Converter={StaticResource  EditorEnumToBoolConverter}, ConverterParameter={x:Static editors:Editor.AudioProcessing}, Mode=TwoWay}">
-                            <mi:MaterialIcon Width="25" Height="25" Kind="EqualiserVertical" />
-                        </c:ToggleRadioButton>
-                        <c:ToggleRadioButton Background="Transparent"
-                                             Width="35"
-                                             Height="35"
-                                             Foreground="#666666"
-                                             HorizontalAlignment="Left"
-                                             Margin="0,0,2,0"
-                                             Command="{Binding ChangeEditorCommand}"
-                                             CommandParameter="{x:Static editors:Editor.Settings}"
-                                             IsChecked="{Binding SelectedEditor, Converter={StaticResource  EditorEnumToBoolConverter}, ConverterParameter={x:Static editors:Editor.Settings}, Mode=TwoWay}">
-                            <mi:MaterialIcon Width="25" Height="25" Kind="Cog" />
-                        </c:ToggleRadioButton>
-                    </StackPanel>
+                    <ItemsControl ItemsSource="{CompiledBinding  AvailableEditors}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Vertical" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="editors:IEditorViewModel">
+                                <c:ToggleRadioButton
+                                    Background="Transparent"
+                                    Width="35"
+                                    Height="35"
+                                    Foreground="#666666"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,0,2,2"
+                                    IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"
+                                    Command="{CompiledBinding $parent[UserControl].((audora:MainWindowViewModel)DataContext).ChangeEditorCommand, FallbackValue={x:Null}}"
+                                    CommandParameter="{CompiledBinding}">
+                                    <mi:MaterialIcon Width="25" Height="25" Kind="{CompiledBinding Icon}" />
+                                </c:ToggleRadioButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
                 </Border>
                 <Border Grid.Column="1" Padding="0,0,5,0">
-                    <ContentPresenter Content="{Binding SelectedEditorView}"></ContentPresenter>
+                    <!--<ContentPresenter Content="{Binding SelectedEditorView}"></ContentPresenter>-->
                 </Border>
             </Grid>
             <GridSplitter Grid.Column="1" Background="#333333"></GridSplitter>
-            <mediaPlugins:MediaPluginsView Grid.Column="2"
-                                Margin="10"
-                                DataContext="{Binding MediaPluginsViewModel}">
+            <mediaPlugins:MediaPluginsView
+                Grid.Column="2"
+                Margin="10"
+                DataContext="{Binding MediaPluginsViewModel}">
             </mediaPlugins:MediaPluginsView>
         </Grid>
     </Grid>

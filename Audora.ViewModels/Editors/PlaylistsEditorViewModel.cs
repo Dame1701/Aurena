@@ -10,21 +10,25 @@ using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Serializers;
 using Audora.ViewModels.Common;
-using Avalonia.Controls;
 using Avalonia.Threading;
 using DynamicData;
+using Material.Icons;
 using ReactiveUI;
 
 namespace Audora.ViewModels.Editors;
 
-public interface IPlaylistEditorViewModel : IEditorViewModel;
-
-public class PlaylistsEditorViewModel : ReactiveObject, IPlaylistEditorViewModel
+public class PlaylistsEditorViewModel : EditorViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMessageSerializer<byte[]> _serializer;
 
     private PlaylistEditViewModel? _selectedPlaylist;
+    
+    public override MaterialIconKind Icon =>  MaterialIconKind.PlaylistEdit;
+    
+    public override string FriendlyName => "Playlists";
+    
+    public override string EditorName =>  "Playlists";
     
     public ObservableCollection<PlaylistEditViewModel> Playlists { get; } = [];
     
@@ -196,7 +200,4 @@ public class PlaylistsEditorViewModel : ReactiveObject, IPlaylistEditorViewModel
         
         //_messageBus.Publish(new PlaylistUpdatedEvent(SelectedPlaylist.Playlist));
     }
-
-    public Editor EditorType => Editor.Playlists;
-    public UserControl View { get; }
 }
