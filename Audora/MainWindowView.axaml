@@ -47,7 +47,7 @@
                     </ItemsControl>
                 </Border>
                 <Border Grid.Column="1" Padding="0,0,5,0">
-                    <!--<ContentPresenter Content="{Binding SelectedEditorView}"></ContentPresenter>-->
+                    <ContentControl Content="{CompiledBinding SelectedEditor}" />
                 </Border>
             </Grid>
             <GridSplitter Grid.Column="1" Background="#333333"></GridSplitter>

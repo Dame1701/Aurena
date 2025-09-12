@@ -23,14 +23,10 @@
 
     <ItemGroup>
       <AdditionalFiles Include="Common\Album\AlbumView.axaml" />
-      <AdditionalFiles Include="Editors\Playlists\PlaylistsEditorView.axaml" />
       <AdditionalFiles Include="Editors\Playlists\PlaylistsEditor\PlaylistsEditorView.axaml" />
-      <AdditionalFiles Include="Editors\Playlists\PlaylistsManagerView.axaml" />
       <AdditionalFiles Include="Editors\Playlists\PlaylistsManager\PlaylistsManagerView.axaml" />
       <AdditionalFiles Include="Editors\Playlists\PlaylistTrackEditor\PlaylistTrackListEditorView.axaml" />
-      <AdditionalFiles Include="Editors\Playlists\PlaylistTrackEditView.axaml" />
       <AdditionalFiles Include="Editors\Playlists\PlaylistTrackEdit\PlaylistTrackEditView.axaml" />
-      <AdditionalFiles Include="Editors\Playlists\PlaylistTrackListEditorView.axaml" />
       <AdditionalFiles Include="MediaPlugins\MediaPluginsView.axaml" />
       <AdditionalFiles Include="MediaPlugins\Playlists\PlaylistsPluginView.axaml" />
       <AdditionalFiles Include="MediaPlugins\Playlists\PlaylistView.axaml" />

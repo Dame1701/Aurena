@@ -17,7 +17,7 @@ namespace Audora;
 
 public class MainWindowViewModel : ReactiveObject
 {
-    private IEditorViewModel? _selectedEditor;
+    public IEditorViewModel? SelectedEditor { get; private set; }
     
     public ObservableCollection<IEditorViewModel> AvailableEditors { get; init; }
     
@@ -43,6 +43,7 @@ public class MainWindowViewModel : ReactiveObject
     private void ChangeSelectedEditor(IEditorViewModel editor)
     {
         SelectEditor(editor);
+        this.RaisePropertyChanged(nameof(SelectedEditor));
     }
     
     public MediaPluginsViewModel MediaPluginsViewModel { get; }
@@ -76,13 +77,13 @@ public class MainWindowViewModel : ReactiveObject
 
     private void SelectEditor(IEditorViewModel? selectedEditor)
     {
-        _selectedEditor = selectedEditor;
+        SelectedEditor = selectedEditor;
 
         if (selectedEditor is not null)
         {
-            if (_selectedEditor is not null)
+            if (SelectedEditor is not null)
             {
-                _selectedEditor.IsSelected = true;
+                SelectedEditor.IsSelected = true;
             }
         }
         
