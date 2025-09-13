@@ -11,15 +11,15 @@ using Podcast.Plugin.Views;
 
 namespace Podcast.Plugin;
 
-public static class Startup
+public class Startup
 {
-    public static void RegisterPluginServices(ServiceCollection services)
+    public void RegisterPluginServices(ServiceCollection services)
     {
         services.AddSingleton<PodcastsPluginViewModel>();
         services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<PodcastsPluginViewModel>());
     }
     
-    public static void RegisterDataTemplates(DataTemplates globalDataTemplates)
+    public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
         globalDataTemplates.RegisterTemplate(typeof(PodcastsPluginViewModel), typeof(PodcastsPluginView));
     }

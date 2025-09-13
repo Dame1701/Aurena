@@ -12,7 +12,7 @@ public static class TypeExtensions
     {
         return type.GetMethod(
             registrationMethodInfo.Name,
-            registrationMethodInfo.Flags,
+            BindingFlags.Instance | BindingFlags.Public,
             registrationMethodInfo.Binder,
             registrationMethodInfo.Types,
             registrationMethodInfo.Modifiers);
@@ -20,7 +20,6 @@ public static class TypeExtensions
     
     public record RegistrationMethodInfo(
         string Name,
-        BindingFlags Flags,
         Binder? Binder,
         Type[] Types,
         ParameterModifier[]? Modifiers);

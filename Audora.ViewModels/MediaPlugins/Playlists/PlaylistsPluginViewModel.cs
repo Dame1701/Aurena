@@ -60,32 +60,26 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
 
     public override void PerformSearch(string searchTerms)
     {
-        throw new NotImplementedException();
     }
 
     protected override void ScanForMedia()
     {
-        throw new NotImplementedException();
     }
 
     protected override void SortByAlbum()
     {
-        throw new NotImplementedException();
     }
 
     protected override void SortByArtist()
     {
-        throw new NotImplementedException();
     }
 
     protected override void SortByYear()
     {
-        throw new NotImplementedException();
     }
 
     protected override void SortByDateAdded()
     {
-        throw new NotImplementedException();
     }
     
     private void PlaylistsAdded(PlaylistsAddedEvent e)

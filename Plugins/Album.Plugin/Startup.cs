@@ -14,9 +14,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin;
 
-public static class Startup
+public class Startup
 {
-    public static void RegisterPluginServices(ServiceCollection services)
+    public void RegisterPluginServices(ServiceCollection services)
     {
         services.AddSingleton<AlbumsPluginViewModel>();
         services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>());
@@ -25,7 +25,7 @@ public static class Startup
         services.AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>();
     }
     
-    public static void RegisterDataTemplates(DataTemplates globalDataTemplates)
+    public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
         globalDataTemplates.RegisterTemplate(typeof(AlbumsPluginViewModel), typeof(AlbumsPluginView));
     }

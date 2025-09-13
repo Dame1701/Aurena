@@ -20,13 +20,11 @@ internal static class PluginManager
     [
         new(
             Name: "RegisterPluginServices",
-            Flags: BindingFlags.Public | BindingFlags.Static,
             Binder: null,
             Types: [typeof(ServiceCollection)],
             Modifiers: null),
         new(
             Name: "RegisterDataTemplates",
-            Flags: BindingFlags.Public | BindingFlags.Static,
             Binder: null,
             Types: [typeof(DataTemplates)],
             Modifiers: null)
