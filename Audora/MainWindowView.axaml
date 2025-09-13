@@ -55,7 +55,7 @@
             <mediaPlugins:MediaPluginsView
                 Grid.Column="2"
                 Margin="10"
-                DataContext="{Binding MediaPluginsViewModel}">
+                DataContext="{CompiledBinding MediaPluginsViewModel}">
             </mediaPlugins:MediaPluginsView>
         </Grid>
     </Grid>

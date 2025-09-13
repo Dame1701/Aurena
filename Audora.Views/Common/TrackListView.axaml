@@ -19,7 +19,7 @@
                 Height="35"
                 Foreground="#CCCCCC"
                 Margin="0,0,2,0"
-                Command="{Binding BackToAlbumsCommand}">
+                Command="{CompiledBinding BackToAlbumsCommand}">
             <avalonia:MaterialIcon Width="25" Height="25" Kind="ArrowLeft" />
         </Button>
         <Grid Grid.Row="1" Grid.Column="1" Grid.RowDefinitions="Auto,*">
