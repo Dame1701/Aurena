@@ -32,9 +32,7 @@ internal static class PluginManager
 
     public static void ScanAndRegister(string pluginsDirectoryPath, IServiceCollection services, DataTemplates dataTemplates)
     {
-        var pluginsDirectory = new DirectoryInfo(pluginsDirectoryPath);
-        var pluginDirectories = pluginsDirectory.GetDirectories();
-
+        var pluginDirectories =  new DirectoryInfo(pluginsDirectoryPath).GetDirectories();
         foreach (var pluginDirectory in pluginDirectories)
         {
             var pluginAssemblyFile = new FileInfo(
@@ -47,12 +45,19 @@ internal static class PluginManager
                     var assembly = Assembly.LoadFrom(pluginAssemblyFile.FullName);
                     var startupType = assembly.GetType($"{pluginDirectory.Name}.Startup");
 
+                    if (startupType is null)
+                    {
+                        Console.WriteLine($"Failed to find Plugin startup class on plugin: '{pluginAssemblyFile}'");
+                        continue;
+                    }
+                    
+                    var startupInstance = Activator.CreateInstance(startupType);
                     foreach (var registrationMethod in RegistrationMethods)
                     {
                         var method = startupType?.GetMethodFromRegistrationInfo(registrationMethod);
                         if (method != null)
                         {
-                            method.Invoke(null, MapTypesToInstances(registrationMethod, [services, dataTemplates]));
+                            method.Invoke(startupInstance, MapTypesToInstances(registrationMethod, [services, dataTemplates]));
                         }
                         else
                         {
