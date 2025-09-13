@@ -4,17 +4,17 @@
 
 using System.Collections.ObjectModel;
 using System.Diagnostics;
-using Audora.Controls.MediaPlugins;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
+using Audora.ViewModels.MediaPlugins;
 using Avalonia.Threading;
 using DynamicData;
 using Material.Icons;
 using ReactiveUI;
 
-namespace Audora.ViewModels.MediaPlugins;
+namespace Playlist.Plugin;
 
 public class PlaylistsPluginViewModel : MediaPluginViewModel
 {

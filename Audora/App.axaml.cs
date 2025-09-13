@@ -55,9 +55,6 @@ public partial class App : Application
         
         var services = collection.BuildServiceProvider();
         
-        // Templates
-        DataTemplates.RegisterTemplate(typeof(PlaylistsPluginViewModel), typeof(PlaylistsPluginView));
-        
         // Initialise services - must be a better way....
         _ = services.GetServices<IMediaLibrary>();
         _ = services.GetService<IAlbumArtworkCacheService>();

@@ -27,9 +27,6 @@ public static class ServiceCollectionExtensions
 
     public static void AddMediaPlugins(this IServiceCollection services)
     {
-        services.AddSingleton<PlaylistsPluginViewModel>();
-        services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<PlaylistsPluginViewModel>());
-        
         services.AddSingleton<AudioProcessingEditorViewModel>();
         services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<AudioProcessingEditorViewModel>());
         

@@ -6,7 +6,7 @@ using Audora.Views.Common;
 using Avalonia;
 using Avalonia.Controls;
 
-namespace Audora.Views.MediaPlugins;
+namespace Playlist.Plugin;
 
 public partial class PlaylistView : Button
 {

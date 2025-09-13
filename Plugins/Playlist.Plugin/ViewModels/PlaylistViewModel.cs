@@ -5,17 +5,16 @@
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
-using Audora.Core.Models;
 using ReactiveUI;
 
-namespace Audora.Controls.MediaPlugins;
+namespace Playlist.Plugin;
 
 public class PlaylistViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
 
-    private Playlist _playlist;
-    public Playlist Playlist
+    private Audora.Core.Models.Playlist _playlist;
+    public Audora.Core.Models.Playlist Playlist
     {
         get => _playlist;
         set
@@ -29,7 +28,7 @@ public class PlaylistViewModel : ReactiveObject
     
     public string Name => Playlist.Name;
 
-    public PlaylistViewModel(IMemoryMessageBus messageBus, Playlist playlist)
+    public PlaylistViewModel(IMemoryMessageBus messageBus, Audora.Core.Models.Playlist playlist)
     {
         _messageBus = messageBus;
         
@@ -37,7 +36,7 @@ public class PlaylistViewModel : ReactiveObject
         PlaylistSelectedCommand = ReactiveCommand.Create(PlaylistSelected);
     }
     
-    public void UpdatePlaylist(Playlist updatedPlaylist)
+    public void UpdatePlaylist(Audora.Core.Models.Playlist updatedPlaylist)
     {
         _playlist = updatedPlaylist;
     }

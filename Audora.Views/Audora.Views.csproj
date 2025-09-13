@@ -99,9 +99,4 @@
       <UpToDateCheckInput Remove="MediaPlugins\Playlists\PlaylistView.axaml" />
     </ItemGroup>
 
-    <ItemGroup>
-      <AdditionalFiles Include="MediaPlugins\Playlists\PlaylistsPluginView.axaml" />
-      <AdditionalFiles Include="MediaPlugins\Playlists\PlaylistView.axaml" />
-    </ItemGroup>
-
 </Project>
