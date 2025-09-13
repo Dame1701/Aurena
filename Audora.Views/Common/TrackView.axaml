@@ -3,10 +3,12 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:valueConverters="clr-namespace:Audora.Controls.ValueConverters;assembly=Audora.Controls"
+             xmlns:common="clr-namespace:Audora.ViewModels.Common;assembly=Audora.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.Views.Common.TrackView"
              Background="Transparent"
-             PointerPressed="OnPointerPressed">
+             PointerPressed="OnPointerPressed"
+             x:DataType="common:TrackViewModel">
     <UserControl.Resources>
         <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
     </UserControl.Resources>
@@ -24,13 +26,13 @@
                        Foreground="#888888"
                        Margin="0,0,10,0"
                        VerticalAlignment="Center"
-                       Text="{Binding Track.Index}" />
+                       Text="{CompiledBinding Track.Index}" />
             <TextBlock
                 Grid.Column="1"
                 FontSize="13"
                 Foreground="#eeeeee"
                 VerticalAlignment="Center"
-                Text="{Binding Track.Name}" />
+                Text="{CompiledBinding Track.Name}" />
             <TextBlock
                 Grid.Column="2"
                 FontSize="13"
@@ -38,7 +40,7 @@
                 Foreground="#888888"
                 Margin="10,0,0,0"
                 VerticalAlignment="Center"
-                Text="{Binding Track.Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
+                Text="{CompiledBinding Track.Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
         </Grid>
     </Border>
 </UserControl>

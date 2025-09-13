@@ -33,7 +33,7 @@
                         Width="200"
                         Height="200">
                     <Image
-                        Source="{Binding SelectedTrackCollection.ArtworkPath, Converter={StaticResource UriToImageConverter}, TargetNullValue='No Album Selected'}"
+                        Source="{CompiledBinding SelectedTrackCollection.ArtworkPath, Converter={StaticResource UriToImageConverter}, TargetNullValue='No Album Selected'}"
                         Stretch="UniformToFill" />
                 </Border>
                 <Grid Grid.Column="1" Margin="12,0,0,0" RowDefinitions="Auto,Auto" VerticalAlignment="Bottom">

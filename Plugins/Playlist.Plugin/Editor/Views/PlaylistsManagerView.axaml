@@ -16,8 +16,8 @@
             Foreground="#0f0f0f" Kind="PlaylistMusic" />
         <ListBox Grid.Row="0"
                  ZIndex="1"
-                 ItemsSource="{Binding Playlists}"
-                 SelectedItem="{Binding SelectedPlaylist}"
+                 ItemsSource="{CompiledBinding Playlists}"
+                 SelectedItem="{CompiledBinding SelectedPlaylist}"
                  Background="Transparent">
             <ListBox.Styles>
                 <Style Selector="ListBoxItem">
@@ -36,7 +36,7 @@
                                        Margin="10,0,0,0"
                                        FontSize="13"
                                        Foreground="#eeeeee"
-                                       Text="{Binding Name}">
+                                       Text="{CompiledBinding Name}">
                             </TextBlock>
                         </Grid>
                     </Border>
@@ -52,7 +52,7 @@
                             Foreground="#666666"
                             HorizontalAlignment="Left"
                             Margin="0,0,2,0"
-                            Command="{Binding NewPlaylistCommand}">
+                            Command="{CompiledBinding NewPlaylistCommand}">
                         <mi:MaterialIcon Width="25" Height="25" Kind="PlaylistPlus" />
                     </Button>
                     <Button Background="Transparent"
@@ -61,18 +61,18 @@
                             Foreground="#666666"
                             HorizontalAlignment="Left"
                             Margin="0,0,2,0"
-                            Command="{Binding CopyPlaylistCommand}">
+                            Command="{CompiledBinding CopyPlaylistCommand}">
                         <mi:MaterialIcon Width="25" Height="25" Kind="ContentCopy" />
                     </Button>
                 </StackPanel>
-                <StackPanel Grid.Row="1" Background="#101010" HorizontalAlignment="Right" Orientation="Horizontal">
+                <StackPanel Grid.Row="0" Background="#101010" HorizontalAlignment="Right" Orientation="Horizontal">
                     <Button Background="Transparent"
                             Width="35"
                             Height="35"
                             Foreground="#666666"
                             HorizontalAlignment="Left"
                             Margin="0,0,2,0"
-                            Command="{Binding RemovePlaylistCommand}">
+                            Command="{CompiledBinding RemovePlaylistCommand}">
                         <mi:MaterialIcon Width="25" Height="25" Kind="Delete" />
                     </Button>
                 </StackPanel>

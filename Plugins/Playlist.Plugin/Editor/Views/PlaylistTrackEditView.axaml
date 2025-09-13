@@ -27,13 +27,13 @@
                        Foreground="#888888"
                        Margin="0,0,10,0"
                        VerticalAlignment="Center"
-                       Text="{Binding Index}" />
+                       Text="{CompiledBinding Index}" />
             <TextBlock
                 Grid.Column="1"
                 FontSize="13"
                 Foreground="#eeeeee"
                 VerticalAlignment="Center"
-                Text="{Binding Name}" />
+                Text="{CompiledBinding Name}" />
             <TextBlock
                 Grid.Column="2"
                 FontSize="13"
@@ -41,7 +41,7 @@
                 Foreground="#888888"
                 Margin="10,0,0,0"
                 VerticalAlignment="Center"
-                Text="{Binding Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
+                Text="{CompiledBinding Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
             <Border Grid.Column="3" Margin="5,0,0,0">
                 <Button Background="Transparent"
                         Width="30"

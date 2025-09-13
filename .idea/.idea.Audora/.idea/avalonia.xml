@@ -26,6 +26,7 @@
         <entry key="Audora.Controls/TrackList/TrackListView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Controls/Views/AlbumView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/Common/Album/AlbumView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.Views/Common/AlbumView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/Common/PlayerTransportView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/Common/Track/TrackView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/Common/TrackList/TrackListView.axaml" value="Audora/Audora.csproj" />
