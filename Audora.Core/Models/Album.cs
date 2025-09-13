@@ -27,9 +27,11 @@ public sealed class Album : ITrackCollection
     }
 
     // Required for EF core
+#pragma warning disable CS8618
     private Album()
     {
     }
+#pragma warning restore CS8618
     
     public Guid CollectionId => (Guid)Id;
     

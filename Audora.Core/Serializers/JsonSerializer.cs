@@ -16,7 +16,7 @@ public class JsonSerializer : IMessageSerializer<string>
         return System.Text.Json.JsonSerializer.Deserialize<T>(data);
     }
 
-    public T? Clone<T>(T obj)
+    public T Clone<T>(T obj)
     {
         var bytes = Serialize(obj);
         return Deserialize<T>(bytes);

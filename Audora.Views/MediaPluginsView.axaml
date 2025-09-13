@@ -5,7 +5,6 @@
              xmlns:c="using:Audora.Controls"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:common="clr-namespace:Audora.Views.Common"
-             xmlns:mediaPlugins="clr-namespace:Audora.ViewModels.MediaPlugins;assembly=Audora.ViewModels"
              xmlns:viewModels="clr-namespace:Audora.ViewModels;assembly=Audora.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.Views.MediaPluginsView"

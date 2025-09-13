@@ -17,9 +17,11 @@ public sealed class Track
     }
     
     // Required for EF core
+#pragma warning disable CS8618
     private Track()
     {
     }
+#pragma warning restore CS8618
     
     public TrackId Id { get; init; }
 

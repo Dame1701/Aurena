@@ -38,6 +38,7 @@
         <entry key="Audora.Views/MediaPlugins/MediaPluginsView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/MediaPlugins/Playlists/PlaylistView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/MediaPlugins/Playlists/PlaylistsPluginView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.Views/MediaPluginsView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/PlayerTransport/PlayerTransportView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/App.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Controls/Editors/AudioProcessing/AudioProcessingEditorView.axaml" value="Audora/Audora.csproj" />

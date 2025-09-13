@@ -17,9 +17,11 @@ public sealed class PlaylistTrack
     }
     
     // Required for EF core
+#pragma warning disable CS8618
     private PlaylistTrack()
     {
     }
+#pragma warning restore CS8618
     
     public PlaylistTrackId Id { get; init; }
     
