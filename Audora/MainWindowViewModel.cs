@@ -16,9 +16,9 @@ namespace Audora;
 
 public class MainWindowViewModel : ReactiveObject
 {
-    public IEditorViewModel? SelectedEditor { get; private set; }
+    public EditorViewModel? SelectedEditor { get; private set; }
     
-    public ObservableCollection<IEditorViewModel> AvailableEditors { get; init; }
+    public ObservableCollection<EditorViewModel> AvailableEditors { get; init; }
     
     public ICommand ChangeEditorCommand { get; }
     
@@ -26,12 +26,12 @@ public class MainWindowViewModel : ReactiveObject
         IConfiguration configuration,
         PlayerTransportViewModel playerTransportViewModel, 
         MediaPluginsViewModel mediaPluginsViewModel,
-        IEnumerable<IEditorViewModel> editors)
+        IEnumerable<EditorViewModel> editors)
     {
         AvailableEditors = SetupEditors(editors.ToList(), configuration["EditorTabOrder"]);
         SelectEditor(AvailableEditors.FirstOrDefault());
         
-        ChangeEditorCommand = ReactiveCommand.Create<IEditorViewModel>(ChangeSelectedEditor);
+        ChangeEditorCommand = ReactiveCommand.Create<EditorViewModel>(ChangeSelectedEditor);
         
         PlayerTransportViewModel = playerTransportViewModel;
         MediaPluginsViewModel = mediaPluginsViewModel;
@@ -39,7 +39,7 @@ public class MainWindowViewModel : ReactiveObject
     
     public PlayerTransportViewModel PlayerTransportViewModel { get; }
 
-    private void ChangeSelectedEditor(IEditorViewModel editor)
+    private void ChangeSelectedEditor(EditorViewModel editor)
     {
         SelectEditor(editor);
         this.RaisePropertyChanged(nameof(SelectedEditor));
@@ -47,9 +47,9 @@ public class MainWindowViewModel : ReactiveObject
     
     public MediaPluginsViewModel MediaPluginsViewModel { get; }
     
-    private ObservableCollection<IEditorViewModel> SetupEditors(List<IEditorViewModel> editors, string? editorTabOrder)
+    private ObservableCollection<EditorViewModel> SetupEditors(List<EditorViewModel> editors, string? editorTabOrder)
     {
-        var sortedEditors = new ObservableCollection<IEditorViewModel>();
+        var sortedEditors = new ObservableCollection<EditorViewModel>();
         
         if (editorTabOrder is not null)
         {
@@ -74,7 +74,7 @@ public class MainWindowViewModel : ReactiveObject
         return sortedEditors;
     }
 
-    private void SelectEditor(IEditorViewModel? selectedEditor)
+    private void SelectEditor(EditorViewModel? selectedEditor)
     {
         SelectedEditor = selectedEditor;
 

@@ -28,12 +28,12 @@ public static class ServiceCollectionExtensions
     public static void AddMediaPlugins(this IServiceCollection services)
     {
         services.AddSingleton<AudioProcessingEditorViewModel>();
-        services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<AudioProcessingEditorViewModel>());
+        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<AudioProcessingEditorViewModel>());
         
         services.AddSingleton<MediaPoolsEditorViewModel>();
-        services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<MediaPoolsEditorViewModel>());
+        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<MediaPoolsEditorViewModel>());
         
         services.AddSingleton<SettingsEditorViewModel>();
-        services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<SettingsEditorViewModel>());
+        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<SettingsEditorViewModel>());
     }
 }

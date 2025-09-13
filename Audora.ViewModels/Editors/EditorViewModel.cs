@@ -7,7 +7,7 @@ using ReactiveUI;
 
 namespace Audora.ViewModels.Editors;
 
-public abstract class EditorViewModel : ReactiveObject, IEditorViewModel
+public abstract class EditorViewModel : ReactiveObject
 {
     public abstract MaterialIconKind Icon { get; }
     

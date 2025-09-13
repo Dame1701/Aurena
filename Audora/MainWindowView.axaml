@@ -30,7 +30,7 @@
                             </ItemsPanelTemplate>
                         </ItemsControl.ItemsPanel>
                         <ItemsControl.ItemTemplate>
-                            <DataTemplate x:DataType="editors:IEditorViewModel">
+                            <DataTemplate x:DataType="editors:EditorViewModel">
                                 <c:ToggleRadioButton
                                     Background="Transparent"
                                     Width="35"

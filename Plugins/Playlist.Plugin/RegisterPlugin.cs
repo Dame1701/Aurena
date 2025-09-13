@@ -20,7 +20,7 @@ public class RegisterPlugin : IPluginRegistration
         services.AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<PlaylistsPluginViewModel>());
         
         services.AddSingleton<PlaylistsEditorViewModel>();
-        services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<PlaylistsEditorViewModel>());
+        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<PlaylistsEditorViewModel>());
     }
     
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
