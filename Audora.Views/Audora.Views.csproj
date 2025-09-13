@@ -83,8 +83,4 @@
       <UpToDateCheckInput Remove="MediaPlugins\Playlists\PlaylistView.axaml" />
     </ItemGroup>
 
-    <ItemGroup>
-      <Folder Include="Editors\Playlists\" />
-    </ItemGroup>
-
 </Project>
