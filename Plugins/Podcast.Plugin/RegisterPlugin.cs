@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Controls.Extensions;
+using Audora.Interfaces;
 using Audora.ViewModels.MediaPlugins;
 using Avalonia.Controls.Templates;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,9 +12,9 @@ using Podcast.Plugin.Views;
 
 namespace Podcast.Plugin;
 
-public class Startup
+public class RegisterPlugin : IPluginRegistration
 {
-    public void RegisterPluginServices(ServiceCollection services)
+    public void RegisterServices(ServiceCollection services)
     {
         services.AddSingleton<PodcastsPluginViewModel>();
         services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<PodcastsPluginViewModel>());

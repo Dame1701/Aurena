@@ -3,9 +3,7 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Services;
-using Audora.Controls;
 using Audora.Controls.Extensions;
-using Audora.Controls.MediaPlugins;
 using Audora.Core;
 using Audora.Interfaces;
 using Audora.ViewModels.MediaPlugins;
@@ -14,9 +12,9 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin;
 
-public class Startup
+public class RegisterPlugin : IPluginRegistration
 {
-    public void RegisterPluginServices(ServiceCollection services)
+    public void RegisterServices(ServiceCollection services)
     {
         services.AddSingleton<AlbumsPluginViewModel>();
         services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>());

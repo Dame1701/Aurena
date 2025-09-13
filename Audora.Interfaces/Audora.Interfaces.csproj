@@ -14,6 +14,9 @@
       <Reference Include="Avalonia.Base">
         <HintPath>..\..\..\..\.nuget\packages\avalonia\11.2.1\ref\net8.0\Avalonia.Base.dll</HintPath>
       </Reference>
+      <Reference Include="Avalonia.Controls">
+        <HintPath>..\..\..\..\.nuget\packages\avalonia\11.2.1\ref\net8.0\Avalonia.Controls.dll</HintPath>
+      </Reference>
     </ItemGroup>
 
 </Project>
