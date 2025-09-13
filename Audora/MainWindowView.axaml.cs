@@ -2,11 +2,10 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using Audora.Controls.Editors;
 using Audora.ViewModels.Editors;
+using Audora.Views;
 using Avalonia.Controls;
-using Avalonia.Controls.Templates;
 
 namespace Audora;
 
@@ -15,30 +14,15 @@ public partial class MainWindowView : Window
     public MainWindowView()
     {
         InitializeComponent();
-        RegisterDataTemplates();
+        
+        RegisterEditorDataTemplates();
     }
-    
-    private void RegisterDataTemplates()
+
+    private void RegisterEditorDataTemplates()
     {
-        RegisterTemplate(typeof(SettingsEditorViewModel), typeof(SettingsEditorView));
-        RegisterTemplate(typeof(AudioProcessingEditorViewModel), typeof(AudioProcessingEditorView));
-        RegisterTemplate(typeof(MediaPoolsEditorViewModel), typeof(MediaPoolsEditorView));
-        RegisterTemplate(typeof(PlaylistsEditorViewModel), typeof(PlaylistsEditorView));
-    }
-    
-    private void RegisterTemplate(Type viewModelType, Type viewType)
-    {
-        var template = new FuncDataTemplate(viewModelType, (vm, scope) =>
-        {
-            if (Activator.CreateInstance(viewType) is not Control view)
-            {
-                throw new Exception($"View: {viewType.FullName} should not be null");
-            }
-            
-            view.DataContext = vm;
-            return view;
-        });
-    
-        DataTemplates.Add(template);
+        DataTemplates.RegisterTemplate(typeof(SettingsEditorViewModel), typeof(SettingsEditorView));
+        DataTemplates.RegisterTemplate(typeof(AudioProcessingEditorViewModel), typeof(AudioProcessingEditorView));
+        DataTemplates.RegisterTemplate(typeof(MediaPoolsEditorViewModel), typeof(MediaPoolsEditorView));
+        DataTemplates.RegisterTemplate(typeof(PlaylistsEditorViewModel), typeof(PlaylistsEditorView));
     }
 }

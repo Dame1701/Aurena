@@ -7,7 +7,7 @@
              xmlns:common="clr-namespace:Audora.Views.Common"
              xmlns:mediaPlugins="clr-namespace:Audora.ViewModels.MediaPlugins;assembly=Audora.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Audora.Controls.MediaPlugins.MediaPluginsView"
+             x:Class="Audora.Views.MediaPlugins.MediaPluginsView"
              x:DataType="mediaPlugins:MediaPluginsViewModel">
     <Grid>
         <Grid Grid.Row="0" RowDefinitions="Auto, *" MinWidth="200" IsVisible="{Binding ShowMediaPanels}">
@@ -55,7 +55,7 @@
                         Text="{CompiledBinding SearchText}" />
                 </Grid>
             </Grid>
-            <ContentPresenter Grid.Row="1" Content="{CompiledBinding SelectedMediaPluginView}"></ContentPresenter>
+            <ContentControl Grid.Row="1" Content="{CompiledBinding SelectedMediaPlugin}" />
         </Grid>
         <Border Grid.Row="0" IsVisible="{CompiledBinding ShowTracks}">
             <common:TrackListView DataContext="{CompiledBinding Path=TrackListViewModel}" />

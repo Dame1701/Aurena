@@ -6,7 +6,6 @@ using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core;
 using Audora.Core.Models;
-using Avalonia.Controls;
 using Material.Icons;
 using ReactiveUI;
 
@@ -29,9 +28,7 @@ public abstract class MediaPluginViewModel : ReactiveObject, IMediaPluginViewMod
             this.RaisePropertyChanged();
         }
     }
-
-    public UserControl View { get; }
-
+    
     public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;
 
     public abstract ITrackCollection GetItem(Guid id);

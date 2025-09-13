@@ -19,8 +19,6 @@ public interface IMediaPluginViewModel
 
     bool IsSelected { get; set; }
     
-    UserControl View { get; }
-
     ITrackCollection GetItem(Guid id);
    
     string? OperationInfo { get; }

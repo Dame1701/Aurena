@@ -116,10 +116,6 @@
     </ItemGroup>
     
     <ItemGroup>
-      <Folder Include="ValueConverters\" />
-    </ItemGroup>
-    
-    <ItemGroup>
       <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistsEditorView.axaml" />
       <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistsManagerView.axaml" />
       <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistTrackEditView.axaml" />

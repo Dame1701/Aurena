@@ -8,7 +8,6 @@ using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.ViewModels.Common;
-using Avalonia.Controls;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
 
@@ -16,7 +15,7 @@ namespace Audora.ViewModels.MediaPlugins;
 
 public class MediaPluginsViewModel : ReactiveObject
 {
-    private IMediaPluginViewModel? _selectedMediaPlugin;
+    public IMediaPluginViewModel? SelectedMediaPlugin { get; private set; }
     
     private MediaBrowserViewType _selectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
     
@@ -56,9 +55,7 @@ public class MediaPluginsViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _searchText, value);
     }
     
-    public string SelectedPluginFriendlyName => _selectedMediaPlugin !=null ? _selectedMediaPlugin.FriendlyName : string.Empty;
-
-    public UserControl SelectedMediaPluginView => _selectedMediaPlugin !=null ? _selectedMediaPlugin.View : new UserControl();
+    public string SelectedPluginFriendlyName => SelectedMediaPlugin !=null ? SelectedMediaPlugin.FriendlyName : string.Empty;
     
     public TrackListViewModel TrackListViewModel { get; }
     
@@ -76,7 +73,7 @@ public class MediaPluginsViewModel : ReactiveObject
 
     private void PerformSearch(string searchText)
     { 
-        _selectedMediaPlugin?.PerformSearch(searchText);
+        SelectedMediaPlugin?.PerformSearch(searchText);
     }
     
     private void ChangeSelectedMediaPlugin(IMediaPluginViewModel mediaPlugin)
@@ -84,7 +81,7 @@ public class MediaPluginsViewModel : ReactiveObject
         SelectPlugin(mediaPlugin);
         
         this.RaisePropertyChanged(nameof(SelectedPluginFriendlyName));
-        this.RaisePropertyChanged(nameof(SelectedMediaPluginView));
+        this.RaisePropertyChanged(nameof(SelectedMediaPlugin));
     }
 
     private ObservableCollection<IMediaPluginViewModel> SetupPlugins(List<IMediaPluginViewModel> plugins, string? pluginTabOrder)
@@ -116,13 +113,13 @@ public class MediaPluginsViewModel : ReactiveObject
 
     private void SelectPlugin(IMediaPluginViewModel? selectedPlugin)
     {
-        _selectedMediaPlugin = selectedPlugin;
+        SelectedMediaPlugin = selectedPlugin;
 
         if (selectedPlugin is not null)
         {
-            if (_selectedMediaPlugin is not null)
+            if (SelectedMediaPlugin is not null)
             {
-                _selectedMediaPlugin.IsSelected = true;
+                SelectedMediaPlugin.IsSelected = true;
             }
         }
         
