@@ -94,4 +94,14 @@
       <ProjectReference Include="..\Audora.Controls\Audora.Controls.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+      <UpToDateCheckInput Remove="MediaPlugins\Playlists\PlaylistsPluginView.axaml" />
+      <UpToDateCheckInput Remove="MediaPlugins\Playlists\PlaylistView.axaml" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <AdditionalFiles Include="MediaPlugins\Playlists\PlaylistsPluginView.axaml" />
+      <AdditionalFiles Include="MediaPlugins\Playlists\PlaylistView.axaml" />
+    </ItemGroup>
+
 </Project>

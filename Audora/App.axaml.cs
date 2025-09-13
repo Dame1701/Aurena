@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System;
 using System.IO;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -14,6 +15,10 @@ using Microsoft.Extensions.DependencyInjection;
 using Audora.Infrastructure;
 using Audora.Interfaces;
 using Audora.Plugins;
+using Audora.ViewModels.MediaPlugins;
+using Audora.Views.MediaPlugins;
+using Avalonia.Controls;
+using Avalonia.Controls.Templates;
 using Microsoft.Extensions.Configuration;
 
 namespace Audora;
@@ -33,6 +38,10 @@ public partial class App : Application
             .Build();
         
         var collection = new ServiceCollection();
+        
+        // Plugins                                                                                             
+        PluginManager.ScanAndRegister("Plugins", collection);                                                  
+        
         collection.AddInfrastructure();
         collection.AddServices();
         collection.AddAudioEngineServices();
@@ -42,11 +51,11 @@ public partial class App : Application
         
         collection.AddSingleton<IConfiguration>(configuration);
         
-        // Plugins
-        PluginManager.ScanAndRegister("Plugins", collection);
-        
         var services = collection.BuildServiceProvider();
-
+        
+        // Templates                                                                        
+        RegisterTemplate(typeof(PlaylistsPluginViewModel), typeof(PlaylistsPluginView));    
+        
         // Initialise services - must be a better way....
         _ = services.GetServices<IMediaLibrary>();
         _ = services.GetService<IAlbumArtworkCacheService>();
@@ -63,8 +72,8 @@ public partial class App : Application
                 DataContext = vm
             };
         }
-
-        base.OnFrameworkInitializationCompleted();
+        
+        base.OnFrameworkInitializationCompleted();      
     }
 
     private void DisableAvaloniaDataAnnotationValidation()
@@ -78,5 +87,21 @@ public partial class App : Application
         {
             BindingPlugins.DataValidators.Remove(plugin);
         }
+    }
+    
+    private void RegisterTemplate(Type viewModelType, Type viewType)
+    {
+        var template = new FuncDataTemplate(viewModelType, (vm, scope) =>
+        {
+            if (Activator.CreateInstance(viewType) is not Control view)
+            {
+                throw new Exception($"View: {viewType.FullName} should not be null");
+            }
+
+            view.DataContext = vm;
+            return view;
+        });
+
+        DataTemplates.Add(template);
     }
 }

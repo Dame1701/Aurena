@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.ViewModels.MediaPlugins;
+using Avalonia;
 using Avalonia.Controls;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -19,6 +20,6 @@ public partial class MediaPluginsView : UserControl
     
     private void RegisterPluginDataTemplates()
     {
-        DataTemplates.RegisterTemplate(typeof(PlaylistsPluginViewModel), typeof(PlaylistsPluginView));
+       
     }
 }
