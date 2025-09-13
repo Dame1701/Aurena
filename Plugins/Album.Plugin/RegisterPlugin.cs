@@ -8,10 +8,12 @@ using Audora.Core;
 using Audora.Interfaces;
 using Audora.ViewModels;
 using Avalonia.Controls.Templates;
+using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin;
 
+[UsedImplicitly]
 public class RegisterPlugin : IPluginRegistration
 {
     public void RegisterServices(ServiceCollection services)

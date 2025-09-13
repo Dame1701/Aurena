@@ -7,11 +7,13 @@ using Audora.Interfaces;
 using Audora.ViewModels;
 using Audora.ViewModels.Editors;
 using Avalonia.Controls.Templates;
+using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Playlist.Plugin.Editor;
 
 namespace Playlist.Plugin;
 
+[UsedImplicitly]
 public class RegisterPlugin : IPluginRegistration
 {
     public void RegisterServices(ServiceCollection services)
