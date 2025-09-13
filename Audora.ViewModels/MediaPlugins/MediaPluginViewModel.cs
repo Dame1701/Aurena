@@ -70,9 +70,6 @@ public abstract class MediaPluginViewModel : ReactiveObject, IMediaPluginViewMod
             .Where(msg => !string.IsNullOrEmpty(msg))
             .Throttle(TimeSpan.FromSeconds(0.1))
             .Subscribe(_ => ShowOperationInfoMessage = false);
-        
-        //View = view;
-        //View.DataContext = this;
     }
 
     protected abstract void ScanForMedia();

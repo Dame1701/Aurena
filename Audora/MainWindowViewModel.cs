@@ -6,10 +6,9 @@ using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
-using Audora.Controls;
-using Audora.Controls.MediaPlugins;
 using Audora.ViewModels.Editors;
-using Avalonia.Controls;
+using Audora.ViewModels.MediaPlugins;
+using Audora.ViewModels.PlayerTransport;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
 

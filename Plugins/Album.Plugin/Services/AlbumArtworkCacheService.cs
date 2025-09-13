@@ -5,6 +5,7 @@ using System.Reactive.Subjects;
 using Audora.Controls;
 using Audora.Core;
 using Audora.Core.TypedIds;
+using Audora.Interfaces;
 using Audora.Utilities;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;

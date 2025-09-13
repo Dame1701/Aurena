@@ -7,6 +7,7 @@
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:valueConverters="clr-namespace:Audora.Controls.ValueConverters;assembly=Audora.Controls"
              xmlns:plugin="clr-namespace:Album.Plugin"
+             xmlns:common="clr-namespace:Audora.Views.Common;assembly=Audora.Views"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Album.Plugin.AlbumsPluginView"
              x:DataType="plugin:AlbumsPluginViewModel">
@@ -26,7 +27,7 @@
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate>
-                        <c:AlbumView MinimumItemWidth="200" Command="{CompiledBinding AlbumSelectedCommand}" />
+                        <common:AlbumView MinimumItemWidth="200" Command="{CompiledBinding AlbumSelectedCommand}" />
                     </DataTemplate>
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>

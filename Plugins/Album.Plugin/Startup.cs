@@ -6,6 +6,8 @@ using Album.Plugin.Services;
 using Audora.Controls;
 using Audora.Controls.MediaPlugins;
 using Audora.Core;
+using Audora.Interfaces;
+using Audora.ViewModels.MediaPlugins;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin;

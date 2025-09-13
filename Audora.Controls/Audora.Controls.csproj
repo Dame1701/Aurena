@@ -23,13 +23,6 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Compile Update="Album\AlbumView.axaml.cs">
-        <DependentUpon>AlbumView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-    </ItemGroup>
-
-    <ItemGroup>
       <Reference Include="CommunityToolkit.Mvvm">
         <HintPath>..\..\..\..\.nuget\packages\communitytoolkit.mvvm\8.2.1\lib\net6.0\CommunityToolkit.Mvvm.dll</HintPath>
       </Reference>

@@ -3,11 +3,10 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
-using Audora.Controls.MediaPlugins;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
+using Audora.ViewModels.MediaPlugins;
 using Material.Icons;
-using Podcast.Plugin.Views;
 
 namespace Podcast.Plugin.ViewModels;
 
@@ -28,7 +27,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
     
     public ObservableCollection<PodcastViewModel> Podcasts { get; } = [];
     
-    public PodcastsPluginViewModel(IMemoryMessageBus messageBus) : base(new PodcastsPluginView())
+    public PodcastsPluginViewModel(IMemoryMessageBus messageBus)
     {
         _messageBus = messageBus;
     }

@@ -16,9 +16,6 @@
     </ItemGroup>
     
     <ItemGroup>
-      <AvaloniaXaml Include="Common\Album\AlbumView.axaml" />
-      <AvaloniaXaml Include="Common\TrackList\TrackListView.axaml" />
-      <AvaloniaXaml Include="Common\Track\TrackView.axaml" />
       <AvaloniaXaml Include="Editors\AudioProcessing\AudioProcessingEditorView.axaml">
         <SubType>Designer</SubType>
       </AvaloniaXaml>
@@ -40,9 +37,6 @@
       <AvaloniaXaml Include="Editors\Settings\SettingsEditorView.axaml">
         <SubType>Designer</SubType>
       </AvaloniaXaml>
-      <AvaloniaXaml Include="MediaPlugins\MediaPluginsView.axaml" />
-      <AvaloniaXaml Include="MediaPlugins\Playlists\PlaylistsPluginView.axaml" />
-      <AvaloniaXaml Include="MediaPlugins\Playlists\PlaylistView.axaml" />
       <AvaloniaXaml Include="PlayerTransport\PlayerTransportView.axaml" />
     </ItemGroup>
 
@@ -103,11 +97,21 @@
         <DependentUpon>SettingsEditorView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
+      <Compile Update="Common\TrackView.axaml.cs">
+        <DependentUpon>TrackView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Common\AlbumView.axaml.cs">
+        <DependentUpon>AlbumView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Common\TrackListView.axaml.cs">
+        <DependentUpon>TrackListView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
     </ItemGroup>
 
     <ItemGroup>
-      <AdditionalFiles Include="Common\TrackList\TrackListView.axaml" />
-      <AdditionalFiles Include="Common\Track\TrackView.axaml" />
       <AdditionalFiles Include="Editors\AudioProcessing\AudioProcessingEditorView.axaml" />
       <AdditionalFiles Include="Editors\MediaPools\MediaPoolsEditorView.axaml" />
       <AdditionalFiles Include="Editors\Settings\SettingsEditorView.axaml" />

@@ -36,7 +36,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
-        IServiceProvider serviceProvider) : base(new AlbumsPluginView())
+        IServiceProvider serviceProvider)
     {
         _messageBus = messageBus;
         _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded);

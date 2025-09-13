@@ -3,14 +3,14 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-        xmlns:viewModels="clr-namespace:Album.Controls"
         xmlns:controls="clr-namespace:Audora.Controls;assembly=Audora.Controls"
+        xmlns:common="clr-namespace:Album.ViewModels.Common;assembly=Audora.ViewModels"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         Margin="8"
         Width="{Binding CalculatedWidth, RelativeSource={RelativeSource Self}}"
         Height="{Binding CalculatedHeight, RelativeSource={RelativeSource Self}}"
         x:Class="Audora.Views.Common.AlbumView"
-        x:DataType="viewModels:AlbumViewModel">
+        x:DataType="common:AlbumViewModel">
     <Border>
         <Grid>
             <Grid.RowDefinitions>

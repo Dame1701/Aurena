@@ -36,7 +36,7 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
         set => this.RaiseAndSetIfChanged(ref _searchText, value);
     }
     
-    public PlaylistsPluginViewModel(IMemoryMessageBus messageBus) : base(new PlaylistsPluginView())
+    public PlaylistsPluginViewModel(IMemoryMessageBus messageBus)
     {
         _messageBus = messageBus;
         _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);

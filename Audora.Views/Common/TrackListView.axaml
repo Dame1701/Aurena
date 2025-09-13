@@ -3,12 +3,13 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             xmlns:controls="clr-namespace:Audora.Controls"
              xmlns:valueConverters="clr-namespace:Audora.ValueConverters;assembly=Audora.Controls"
              xmlns:behaviors="clr-namespace:Audora.Controls.Behaviors;assembly=Audora.Controls"
+             xmlns:common="clr-namespace:Audora.ViewModels.Common;assembly=Audora.ViewModels"
+             xmlns:common1="clr-namespace:Audora.Views.Common"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.Views.Common.TrackListView"
-             x:DataType="controls:TrackListViewModel">
+             x:DataType="common:TrackListViewModel">
     <UserControl.Resources>
         <valueConverters:UriToImageConverter x:Key="UriToImageConverter" />
     </UserControl.Resources>
@@ -54,7 +55,7 @@
                 </ListBox.Styles>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <controls:TrackView></controls:TrackView>
+                        <common1:TrackView></common1:TrackView>
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>

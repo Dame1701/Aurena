@@ -8,11 +8,11 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Data.Core.Plugins;
 using System.Linq;
 using Audora.AudioEngine;
-using Audora.Controls;
 using Audora.Core.Services;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using Audora.Infrastructure;
+using Audora.Interfaces;
 using Audora.Plugins;
 using Microsoft.Extensions.Configuration;
 
