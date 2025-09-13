@@ -11,7 +11,7 @@ using Audora.Core.Extensions;
 using Audora.Core.Models;
 using ReactiveUI;
 
-namespace Audora.ViewModels.PlayerTransport;
+namespace Audora.ViewModels.Common;
 
 public class PlayerTransportViewModel : ReactiveObject
 {

@@ -5,7 +5,6 @@
 using Audora.ViewModels.Common;
 using Audora.ViewModels.Editors;
 using Audora.ViewModels.MediaPlugins;
-using Audora.ViewModels.PlayerTransport;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 

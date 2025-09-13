@@ -5,10 +5,10 @@
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:valueConverters="clr-namespace:Audora.Controls.ValueConverters;assembly=Audora.Controls"
              xmlns:models="clr-namespace:Audora.Core.Models;assembly=Audora.Core"
-             xmlns:playerTransport="clr-namespace:Audora.ViewModels.PlayerTransport;assembly=Audora.ViewModels"
+             xmlns:common="clr-namespace:Audora.ViewModels.Common;assembly=Audora.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.Views.Common.PlayerTransportView"
-             x:DataType="playerTransport:PlayerTransportViewModel"
+             x:DataType="common:PlayerTransportViewModel"
              IsEnabled="{Binding IsEnabled }">
     <UserControl.Resources>
         <valueConverters:TrackPlayModeToBoolConverter x:Key="TrackPlayModeToBoolConverter" />
