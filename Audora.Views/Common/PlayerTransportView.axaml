@@ -7,7 +7,7 @@
              xmlns:models="clr-namespace:Audora.Core.Models;assembly=Audora.Core"
              xmlns:playerTransport="clr-namespace:Audora.ViewModels.PlayerTransport;assembly=Audora.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Audora.Controls.PlayerTransportView"
+             x:Class="Audora.Views.Common.PlayerTransportView"
              x:DataType="playerTransport:PlayerTransportViewModel"
              IsEnabled="{Binding IsEnabled }">
     <UserControl.Resources>

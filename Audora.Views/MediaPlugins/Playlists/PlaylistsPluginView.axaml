@@ -6,10 +6,11 @@
              xmlns:core="using:Audora.Core.Models"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:valueConverters="clr-namespace:Audora.Controls.ValueConverters;assembly=Audora.Controls"
-             xmlns:mediaPlugins="clr-namespace:Audora.ViewModels.MediaPlugins;assembly=Audora.ViewModels"
+             xmlns:mediaPluginViews="clr-namespace:Audora.Views.MediaPlugins"
+             xmlns:mediaPluginViewModels="clr-namespace:Audora.ViewModels.MediaPlugins;assembly=Audora.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.Views.MediaPlugins.PlaylistsPluginView"
-             x:DataType="mediaPlugins:PlaylistsPluginViewModel">
+             x:DataType="mediaPluginViewModels:PlaylistsPluginViewModel">
     <UserControl.Resources>
         <valueConverters:AlbumListSortModeEnumToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />
     </UserControl.Resources>
@@ -25,7 +26,7 @@
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate>
-                        <mediaPlugins:PlaylistView MinimumItemWidth="200" Command="{CompiledBinding PlaylistSelectedCommand}" />
+                        <mediaPluginViews:PlaylistView MinimumItemWidth="200" Command="{CompiledBinding PlaylistSelectedCommand}" />
                     </DataTemplate>
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>

@@ -4,7 +4,7 @@
 
 using Avalonia.Controls;
 
-namespace Audora.Controls;
+namespace Audora.Views.Common;
 
 public partial class PlayerTransportView : UserControl
 {

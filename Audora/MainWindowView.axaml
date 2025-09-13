@@ -7,6 +7,7 @@
         xmlns:audora="clr-namespace:Audora"
         xmlns:editors="clr-namespace:Audora.ViewModels.Editors;assembly=Audora.ViewModels"
         xmlns:mediaPlugins="clr-namespace:Audora.Controls.MediaPlugins;assembly=Audora.Views"
+        xmlns:common="clr-namespace:Audora.Views.Common;assembly=Audora.Views"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="Audora.MainWindowView"
         x:DataType="audora:MainWindowViewModel"
@@ -17,7 +18,7 @@
         Title="Audora">
     <Grid ColumnDefinitions="*" RowDefinitions="Auto,*">
         <Border Grid.Row="0" Margin="10,12,10,4">
-            <c:PlayerTransportView DataContext="{Binding PlayerTransportViewModel}" />
+            <common:PlayerTransportView DataContext="{Binding PlayerTransportViewModel}" />
         </Border>
         <Grid Grid.Row="1" ColumnDefinitions="Auto,5,*">
             <Grid Grid.Column="0" ColumnDefinitions="Auto,*">
