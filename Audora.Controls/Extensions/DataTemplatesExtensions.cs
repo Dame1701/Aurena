@@ -5,9 +5,9 @@
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 
-namespace Audora.Views;
+namespace Audora.Controls.Extensions;
 
-public static class TemplateRegistration
+public static class DataTemplatesExtensions
 {
     public static void RegisterTemplate(this DataTemplates dataTemplates, Type viewModelType, Type viewType)
     {
@@ -17,11 +17,11 @@ public static class TemplateRegistration
             {
                 throw new Exception($"View: {viewType.FullName} should not be null");
             }
-            
+
             view.DataContext = vm;
             return view;
         });
-    
+
         dataTemplates.Add(template);
     }
 }
