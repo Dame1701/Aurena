@@ -7,7 +7,6 @@ using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Services;
-using Audora.ViewModels;
 
 namespace Audora.AudioEngine;
 
