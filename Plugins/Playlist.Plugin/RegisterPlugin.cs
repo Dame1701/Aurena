@@ -4,8 +4,8 @@
 
 using Audora.Controls.Extensions;
 using Audora.Interfaces;
+using Audora.ViewModels;
 using Audora.ViewModels.Editors;
-using Audora.ViewModels.MediaPlugins;
 using Avalonia.Controls.Templates;
 using Microsoft.Extensions.DependencyInjection;
 using Playlist.Plugin.Editor;

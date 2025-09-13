@@ -4,7 +4,7 @@
 
 using Audora.Controls.Extensions;
 using Audora.Interfaces;
-using Audora.ViewModels.MediaPlugins;
+using Audora.ViewModels;
 using Avalonia.Controls.Templates;
 using Microsoft.Extensions.DependencyInjection;
 using Podcast.Plugin.ViewModels;

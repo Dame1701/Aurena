@@ -6,7 +6,7 @@ using Album.Plugin.Services;
 using Audora.Controls.Extensions;
 using Audora.Core;
 using Audora.Interfaces;
-using Audora.ViewModels.MediaPlugins;
+using Audora.ViewModels;
 using Avalonia.Controls.Templates;
 using Microsoft.Extensions.DependencyInjection;
 

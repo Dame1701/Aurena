@@ -10,7 +10,6 @@ using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.ViewModels;
-using Audora.ViewModels.MediaPlugins;
 using Avalonia.Threading;
 using DynamicData;
 using Material.Icons;

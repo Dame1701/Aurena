@@ -9,7 +9,7 @@ using Audora.Core.Models;
 using Material.Icons;
 using ReactiveUI;
 
-namespace Audora.ViewModels.MediaPlugins;
+namespace Audora.ViewModels;
 
 public abstract class MediaPluginViewModel : ReactiveObject, ITrackStore
 {

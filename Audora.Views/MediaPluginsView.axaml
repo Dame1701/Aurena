@@ -6,9 +6,10 @@
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:common="clr-namespace:Audora.Views.Common"
              xmlns:mediaPlugins="clr-namespace:Audora.ViewModels.MediaPlugins;assembly=Audora.ViewModels"
+             xmlns:viewModels="clr-namespace:Audora.ViewModels;assembly=Audora.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Audora.Views.MediaPlugins.MediaPluginsView"
-             x:DataType="mediaPlugins:MediaPluginsViewModel">
+             x:Class="Audora.Views.MediaPluginsView"
+             x:DataType="viewModels:MediaPluginsViewModel">
     <Grid>
         <Grid Grid.Row="0" RowDefinitions="Auto, *" MinWidth="200" IsVisible="{Binding ShowMediaPanels}">
             <Grid Grid.Row="0" Margin="0,0,0,5" ColumnDefinitions="Auto,*,Auto">
@@ -19,7 +20,7 @@
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="mediaPlugins:MediaPluginViewModel">
+                        <DataTemplate x:DataType="viewModels:MediaPluginViewModel">
                             <c:ToggleRadioButton
                                 Background="Transparent"
                                 Width="35"
@@ -28,7 +29,7 @@
                                 HorizontalAlignment="Left"
                                 Margin="0,0,2,5"
                                 IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"
-                                Command="{CompiledBinding $parent[UserControl].((mediaPlugins:MediaPluginsViewModel)DataContext).ChangeMediaPluginCommand, FallbackValue={x:Null}}"
+                                Command="{CompiledBinding $parent[UserControl].((viewModels:MediaPluginsViewModel)DataContext).ChangeMediaPluginCommand, FallbackValue={x:Null}}"
                                 CommandParameter="{CompiledBinding}">
                                 <mi:MaterialIcon Width="25" Height="25" Kind="{CompiledBinding Icon}" />
                             </c:ToggleRadioButton>

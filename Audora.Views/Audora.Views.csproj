@@ -72,6 +72,10 @@
         <DependentUpon>PlayerTransportView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
+      <Compile Update="MediaPluginsView.axaml.cs">
+        <DependentUpon>MediaPluginsView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
     </ItemGroup>
 
     <ItemGroup>

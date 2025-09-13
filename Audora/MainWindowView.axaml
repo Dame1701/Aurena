@@ -7,7 +7,7 @@
         xmlns:audora="clr-namespace:Audora"
         xmlns:editors="clr-namespace:Audora.ViewModels.Editors;assembly=Audora.ViewModels"
         xmlns:common="clr-namespace:Audora.Views.Common;assembly=Audora.Views"
-        xmlns:mediaPlugins="clr-namespace:Audora.Views.MediaPlugins;assembly=Audora.Views"
+        xmlns:views="clr-namespace:Audora.Views;assembly=Audora.Views"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="Audora.MainWindowView"
         x:DataType="audora:MainWindowViewModel"
@@ -52,11 +52,11 @@
                 </Border>
             </Grid>
             <GridSplitter Grid.Column="1" Background="#333333"></GridSplitter>
-            <mediaPlugins:MediaPluginsView
+            <views:MediaPluginsView
                 Grid.Column="2"
                 Margin="10"
                 DataContext="{CompiledBinding MediaPluginsViewModel}">
-            </mediaPlugins:MediaPluginsView>
+            </views:MediaPluginsView>
         </Grid>
     </Grid>
 </Window>

@@ -2,25 +2,18 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using System.IO;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Data.Core.Plugins;
 using System.Linq;
 using Audora.AudioEngine;
-using Audora.Controls.Extensions;
 using Audora.Core.Services;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using Audora.Infrastructure;
 using Audora.Interfaces;
 using Audora.Plugins;
-using Audora.ViewModels.MediaPlugins;
-using Audora.Views;
-using Audora.Views.MediaPlugins;
-using Avalonia.Controls;
-using Avalonia.Controls.Templates;
 using Microsoft.Extensions.Configuration;
 
 namespace Audora;

@@ -11,7 +11,7 @@ using Audora.ViewModels.Common;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
 
-namespace Audora.ViewModels.MediaPlugins;
+namespace Audora.ViewModels;
 
 public class MediaPluginsViewModel : ReactiveObject
 {

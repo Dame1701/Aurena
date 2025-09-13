@@ -4,7 +4,7 @@
 
 using Avalonia.Controls;
 
-namespace Audora.Views.MediaPlugins;
+namespace Audora.Views;
 
 public partial class MediaPluginsView : UserControl
 {
