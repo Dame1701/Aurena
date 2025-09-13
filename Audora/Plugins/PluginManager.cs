@@ -5,6 +5,7 @@
 using System;
 using System.Collections.Generic;
 using System.IO;
+using System.Linq;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Audora.Core.Extensions;
@@ -31,15 +32,8 @@ internal static class PluginManager
             Modifiers: null)
     ];
 
-    public static void ScanAndRegister(string pluginsDirectoryPath, IServiceCollection services,
-        DataTemplates dataTemplates)
+    public static void ScanAndRegister(string pluginsDirectoryPath, IServiceCollection services, DataTemplates dataTemplates)
     {
-        var instanceTypeMap = new Dictionary<Type, object>
-        {
-            { typeof(IServiceCollection), services },
-            { typeof(DataTemplates), dataTemplates }
-        };
-
         var pluginsDirectory = new DirectoryInfo(pluginsDirectoryPath);
         var pluginDirectories = pluginsDirectory.GetDirectories();
 
@@ -58,12 +52,9 @@ internal static class PluginManager
                     foreach (var registrationMethod in RegistrationMethods)
                     {
                         var method = startupType?.GetMethodFromRegistrationInfo(registrationMethod);
-
                         if (method != null)
                         {
-                            var objects = new object[] { services };
-
-                            method.Invoke(null, objects);
+                            method.Invoke(null, MapTypesToInstances(registrationMethod, [services, dataTemplates]));
                         }
                         else
                         {
@@ -78,5 +69,19 @@ internal static class PluginManager
                 }
             }
         }
+    }
+
+    private static object[] MapTypesToInstances(TypeExtensions.RegistrationMethodInfo registrationMethod, object[] instances)
+    {
+        var inputPropertyTypes = registrationMethod.Types;
+        var mappedInstances = new List<object>();
+        
+        foreach (var inputPropertyType in inputPropertyTypes)
+        {
+            var matchingInstance = instances.Single(x => x.GetType() == inputPropertyType);
+            mappedInstances.Add(matchingInstance);
+        }
+        
+        return mappedInstances.ToArray();
     }
 }
