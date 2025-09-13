@@ -6,7 +6,7 @@ using System.Windows.Input;
 using Audora.Core.Models;
 using ReactiveUI;
 
-namespace Audora.ViewModels.Editors;
+namespace Playlist.Plugin.Editor;
 
 public class PlaylistTrackEditViewModel(PlaylistTrack playlistTrack, ICommand deleteTrackCommand) : ReactiveObject
 {

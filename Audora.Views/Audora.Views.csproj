@@ -68,22 +68,6 @@
         <DependentUpon>SettingsEditorView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="Editors\Playlists\PlaylistsEditorView.axaml.cs">
-        <DependentUpon>PlaylistsEditorView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Editors\Playlists\PlaylistTrackListEditorView.axaml.cs">
-        <DependentUpon>PlaylistTrackListEditorView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Editors\Playlists\PlaylistTrackEditView.axaml.cs">
-        <DependentUpon>PlaylistTrackEditView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Editors\Playlists\PlaylistsManagerView.axaml.cs">
-        <DependentUpon>PlaylistsManagerView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
       <Compile Update="Common\PlayerTransportView.axaml.cs">
         <DependentUpon>PlayerTransportView.axaml</DependentUpon>
         <SubType>Code</SubType>
@@ -97,6 +81,10 @@
     <ItemGroup>
       <UpToDateCheckInput Remove="MediaPlugins\Playlists\PlaylistsPluginView.axaml" />
       <UpToDateCheckInput Remove="MediaPlugins\Playlists\PlaylistView.axaml" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Editors\Playlists\" />
     </ItemGroup>
 
 </Project>

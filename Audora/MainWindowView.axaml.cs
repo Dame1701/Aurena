@@ -23,6 +23,5 @@ public partial class MainWindowView : Window
         DataTemplates.RegisterTemplate(typeof(SettingsEditorViewModel), typeof(SettingsEditorView));
         DataTemplates.RegisterTemplate(typeof(AudioProcessingEditorViewModel), typeof(AudioProcessingEditorView));
         DataTemplates.RegisterTemplate(typeof(MediaPoolsEditorViewModel), typeof(MediaPoolsEditorView));
-        DataTemplates.RegisterTemplate(typeof(PlaylistsEditorViewModel), typeof(PlaylistsEditorView));
     }
 }

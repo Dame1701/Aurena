@@ -33,9 +33,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<MediaPoolsEditorViewModel>();
         services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<MediaPoolsEditorViewModel>());
         
-        services.AddSingleton<PlaylistsEditorViewModel>();
-        services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<PlaylistsEditorViewModel>());
-        
         services.AddSingleton<SettingsEditorViewModel>();
         services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<SettingsEditorViewModel>());
     }

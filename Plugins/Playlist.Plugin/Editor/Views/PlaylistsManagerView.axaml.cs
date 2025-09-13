@@ -4,7 +4,7 @@
 
 using Avalonia.Controls;
 
-namespace Audora.Controls.Editors;
+namespace Playlist.Plugin.Editor;
 
 public partial class PlaylistsManagerView : UserControl
 {

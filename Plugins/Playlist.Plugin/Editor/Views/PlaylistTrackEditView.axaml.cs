@@ -7,7 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
 
-namespace Audora.Controls.Editors;
+namespace Playlist.Plugin.Editor;
 
 public partial class PlaylistTrackEditView : UserControl
 {

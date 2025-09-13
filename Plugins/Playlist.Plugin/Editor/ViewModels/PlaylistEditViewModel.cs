@@ -3,12 +3,11 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
-using Audora.Core.Models;
 using Audora.Core.Serializers;
 using Audora.Core.TypedIds;
 using ReactiveUI;
 
-namespace Audora.ViewModels.Editors;
+namespace Playlist.Plugin.Editor;
 
 public class PlaylistEditViewModel : ReactiveObject
 {
@@ -18,9 +17,9 @@ public class PlaylistEditViewModel : ReactiveObject
     
     public ObservableCollection<PlaylistTrackEditViewModel> PlaylistTracks { get; } = [];
 
-    private Playlist _playlist;
+    private Audora.Core.Models.Playlist _playlist;
 
-    public PlaylistEditViewModel(Playlist playlist)
+    public PlaylistEditViewModel(Audora.Core.Models.Playlist playlist)
     {
         _playlist = playlist;
 
@@ -30,12 +29,12 @@ public class PlaylistEditViewModel : ReactiveObject
         }
     }
 
-    public void Update(Playlist playlist)
+    public void Update(Audora.Core.Models.Playlist playlist)
     {
         _playlist = playlist;
     }
 
-    public Playlist Clone(IMessageSerializer<byte[]> serializer)
+    public Audora.Core.Models.Playlist Clone(IMessageSerializer<byte[]> serializer)
     {
         return serializer.Clone(_playlist);
     }

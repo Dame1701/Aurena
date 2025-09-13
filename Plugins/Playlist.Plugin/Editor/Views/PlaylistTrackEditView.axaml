@@ -3,11 +3,11 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             xmlns:editors="clr-namespace:Audora.ViewModels.Editors;assembly=Audora.ViewModels"
              xmlns:valueConverters="clr-namespace:Audora.Controls.ValueConverters;assembly=Audora.Controls"
+             xmlns:editor="clr-namespace:Playlist.Plugin.Editor"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:DataType="editors:PlaylistTrackEditViewModel"
-             x:Class="Audora.Controls.Editors.PlaylistTrackEditView"
+             x:DataType="editor:PlaylistTrackEditViewModel"
+             x:Class="Playlist.Plugin.Editor.PlaylistTrackEditView"
              Background="Transparent"
              PointerPressed="OnPointerPressed">
     <UserControl.Resources>

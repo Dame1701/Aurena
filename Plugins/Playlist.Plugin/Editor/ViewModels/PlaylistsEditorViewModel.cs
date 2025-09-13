@@ -10,12 +10,13 @@ using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Serializers;
 using Audora.ViewModels.Common;
+using Audora.ViewModels.Editors;
 using Avalonia.Threading;
 using DynamicData;
 using Material.Icons;
 using ReactiveUI;
 
-namespace Audora.ViewModels.Editors;
+namespace Playlist.Plugin.Editor;
 
 public class PlaylistsEditorViewModel : EditorViewModel
 {
@@ -76,7 +77,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     
     private void NewPlaylist()
     {
-        var playlist = new Playlist("New Playlist");
+        var playlist = new Audora.Core.Models.Playlist("New Playlist");
         _messageBus.Publish(new AddPlaylistEvent(playlist));
     }
     

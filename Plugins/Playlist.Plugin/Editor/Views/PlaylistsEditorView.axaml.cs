@@ -2,11 +2,11 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.ViewModels.Editors;
 using Avalonia;
 using Avalonia.Controls;
+using Playlist.Plugin.Editor;
 
-namespace Audora.Controls.Editors;
+namespace Playlist.Plugin.Editor;
 
 public partial class PlaylistsEditorView : UserControl
 {
