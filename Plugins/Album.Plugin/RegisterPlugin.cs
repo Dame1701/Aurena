@@ -17,7 +17,7 @@ public class RegisterPlugin : IPluginRegistration
     public void RegisterServices(ServiceCollection services)
     {
         services.AddSingleton<AlbumsPluginViewModel>();
-        services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>());
+        services.AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>());
         services.AddSingleton<ITrackStore>(sp => sp.GetRequiredService<AlbumsPluginViewModel>());
         
         services.AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>();

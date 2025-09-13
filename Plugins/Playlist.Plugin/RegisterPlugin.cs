@@ -17,7 +17,7 @@ public class RegisterPlugin : IPluginRegistration
     public void RegisterServices(ServiceCollection services)
     {
         services.AddSingleton<PlaylistsPluginViewModel>();
-        services.AddSingleton<IMediaPluginViewModel>(sp => sp.GetRequiredService<PlaylistsPluginViewModel>());
+        services.AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<PlaylistsPluginViewModel>());
         
         services.AddSingleton<PlaylistsEditorViewModel>();
         services.AddSingleton<IEditorViewModel>(sp => sp.GetRequiredService<PlaylistsEditorViewModel>());

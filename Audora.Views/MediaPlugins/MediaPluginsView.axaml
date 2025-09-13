@@ -19,7 +19,7 @@
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="mediaPlugins:IMediaPluginViewModel">
+                        <DataTemplate x:DataType="mediaPlugins:MediaPluginViewModel">
                             <c:ToggleRadioButton
                                 Background="Transparent"
                                 Width="35"

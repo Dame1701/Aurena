@@ -15,20 +15,20 @@ namespace Audora.ViewModels.MediaPlugins;
 
 public class MediaPluginsViewModel : ReactiveObject
 {
-    public IMediaPluginViewModel? SelectedMediaPlugin { get; private set; }
+    public MediaPluginViewModel? SelectedMediaPlugin { get; private set; }
     
     private MediaBrowserViewType _selectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
     
     private string _searchText = string.Empty;
 
-    public ObservableCollection<IMediaPluginViewModel> AvailablePlugins { get; init; }
+    public ObservableCollection<MediaPluginViewModel> AvailablePlugins { get; init; }
 
     public ICommand ChangeMediaPluginCommand { get; }
     
     public MediaPluginsViewModel(
         IConfiguration configuration,
         IMemoryMessageBus messageBus,
-        IEnumerable<IMediaPluginViewModel> mediaPlugins,
+        IEnumerable<MediaPluginViewModel> mediaPlugins,
         TrackListViewModel trackListViewModel)
     {
         AvailablePlugins = SetupPlugins(mediaPlugins.ToList(), configuration["PluginTabOrder"]);
@@ -36,7 +36,7 @@ public class MediaPluginsViewModel : ReactiveObject
 
         TrackListViewModel = trackListViewModel;
         
-        ChangeMediaPluginCommand = ReactiveCommand.Create<IMediaPluginViewModel>(ChangeSelectedMediaPlugin);
+        ChangeMediaPluginCommand = ReactiveCommand.Create<MediaPluginViewModel>(ChangeSelectedMediaPlugin);
         
         this.WhenAnyValue(x => x.SearchText)
             .Throttle(TimeSpan.FromMilliseconds(300))
@@ -76,7 +76,7 @@ public class MediaPluginsViewModel : ReactiveObject
         SelectedMediaPlugin?.PerformSearch(searchText);
     }
     
-    private void ChangeSelectedMediaPlugin(IMediaPluginViewModel mediaPlugin)
+    private void ChangeSelectedMediaPlugin(MediaPluginViewModel mediaPlugin)
     {
         SelectPlugin(mediaPlugin);
         
@@ -84,9 +84,9 @@ public class MediaPluginsViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(SelectedMediaPlugin));
     }
 
-    private ObservableCollection<IMediaPluginViewModel> SetupPlugins(List<IMediaPluginViewModel> plugins, string? pluginTabOrder)
+    private ObservableCollection<MediaPluginViewModel> SetupPlugins(List<MediaPluginViewModel> plugins, string? pluginTabOrder)
     {
-        var sortedPlugins = new ObservableCollection<IMediaPluginViewModel>();
+        var sortedPlugins = new ObservableCollection<MediaPluginViewModel>();
         
         if (pluginTabOrder is not null)
         {
@@ -111,7 +111,7 @@ public class MediaPluginsViewModel : ReactiveObject
         return sortedPlugins;
     }
 
-    private void SelectPlugin(IMediaPluginViewModel? selectedPlugin)
+    private void SelectPlugin(MediaPluginViewModel? selectedPlugin)
     {
         SelectedMediaPlugin = selectedPlugin;
 

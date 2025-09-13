@@ -11,7 +11,7 @@ using ReactiveUI;
 
 namespace Audora.ViewModels.MediaPlugins;
 
-public abstract class MediaPluginViewModel : ReactiveObject, IMediaPluginViewModel, ITrackStore
+public abstract class MediaPluginViewModel : ReactiveObject, ITrackStore
 {
     public abstract MaterialIconKind Icon { get; }
     public abstract string FriendlyName { get; }
