@@ -6,10 +6,10 @@ using System.Diagnostics;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
-using Audora.Core.Repositories;
 using Audora.Core.Services;
 using Audora.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
+using Playlist.Plugin.Repository;
 
 namespace Playlist.Plugin.Services;
 
@@ -51,7 +51,7 @@ internal sealed class PlaylistMediaLibrary : IMediaLibrary
         }
         
         using var scope = _serviceScopeFactory.CreateScope();
-        var playlistRepository = scope.ServiceProvider.GetRequiredService<IPlaylistRepository>();
+        var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
 
         var counter = 0;
         var retrievedBatch = new List<Audora.Core.Models.Playlist>();
@@ -88,7 +88,7 @@ internal sealed class PlaylistMediaLibrary : IMediaLibrary
         Task.Run(async () =>
         {
             using var scope = _serviceScopeFactory.CreateScope();
-            var playlistRepository = scope.ServiceProvider.GetRequiredService<IPlaylistRepository>();
+            var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
             
             await playlistRepository.AddOrUpdateAsync(e.Playlist);
             Playlists.Add(e.Playlist.Id, e.Playlist);
@@ -102,7 +102,7 @@ internal sealed class PlaylistMediaLibrary : IMediaLibrary
         Task.Run(async () =>
         {
             using var scope = _serviceScopeFactory.CreateScope();
-            var playlistRepository = scope.ServiceProvider.GetRequiredService<IPlaylistRepository>();
+            var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
             
             var existingPlaylist = await playlistRepository.GetPlaylistByIdAsync(e.Playlist.Id);
 
@@ -126,7 +126,7 @@ internal sealed class PlaylistMediaLibrary : IMediaLibrary
         Task.Run(async () =>
         {
             using var scope = _serviceScopeFactory.CreateScope();
-            var playlistRepository = scope.ServiceProvider.GetRequiredService<IPlaylistRepository>();
+            var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
 
             await playlistRepository.DeletePlaylistAsync(e.Id);
             Playlists.Remove(e.Id);

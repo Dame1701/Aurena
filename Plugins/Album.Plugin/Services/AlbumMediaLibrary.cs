@@ -4,12 +4,12 @@
 
 using System.Diagnostics;
 using Album.Plugin.Extensions;
+using Album.Plugin.Repository;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
-using Audora.Core.Repositories;
 using Audora.Core.Services;
 using Audora.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
@@ -97,7 +97,7 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
         Task.Run(async () =>
         {
             using var scope = _serviceScopeFactory.CreateScope();
-            var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+            var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
             
             await ScanDirectory(albumRepository, DirectoryPath);
             _messageBus.Publish(new MediaEngineFileScannedEvent(null));
@@ -124,7 +124,7 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
         try
         {
             using var scope = _serviceScopeFactory.CreateScope();
-            var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+            var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
 
             await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable())
             {
@@ -192,7 +192,7 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
         }
     }
     
-    private async Task ScanDirectory(IAlbumRepository albumRepository, string path)
+    private async Task ScanDirectory(AlbumRepository albumRepository, string path)
     {
         if (_stopRequested)
         {
@@ -234,7 +234,7 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
         }
     }
 
-    private async Task ProcessFile(IAlbumRepository albumRepository, string filePath)
+    private async Task ProcessFile(AlbumRepository albumRepository, string filePath)
     {
         if (!FileTypes.IsSupportedFile(filePath))
         {
@@ -334,7 +334,7 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
         Task.Run(async () =>
         {
             using var scope = _serviceScopeFactory.CreateScope();
-            var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+            var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
             
             await ScanDirectory(albumRepository, albumToRescan.DirectoryPath);
             _messageBus.Publish(new AlbumUpdatedEvent(albumToRescan));

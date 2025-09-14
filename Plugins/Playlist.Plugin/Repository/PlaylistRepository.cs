@@ -3,13 +3,12 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Models;
-using Audora.Core.Repositories;
 using Audora.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 
 namespace Playlist.Plugin.Repository;
 
-internal class PlaylistRepository : IPlaylistRepository
+internal class PlaylistRepository
 {
     private readonly PlaylistContext _context;
     private readonly DbSet<Audora.Core.Models.Playlist> _dbSet;

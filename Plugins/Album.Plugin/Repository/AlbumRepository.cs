@@ -2,13 +2,12 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Repositories;
 using Audora.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 
 namespace Album.Plugin.Repository;
 
-internal class AlbumRepository : IAlbumRepository
+internal class AlbumRepository
 {
     private readonly AlbumContext _context;
     private readonly DbSet<Audora.Core.Models.Album> _dbSet;

@@ -27,6 +27,9 @@ public class PlaylistContext : DbContext
             .Properties<PlaylistId>()
             .HaveConversion<PlaylistIdValueConverter>();
         configurationBuilder
+            .Properties<TrackId>()
+            .HaveConversion<TrackIdValueConverter>();
+        configurationBuilder
             .Properties<PlaylistTrackId>()
             .HaveConversion<PlaylistTrackIdValueConverter>();
     }

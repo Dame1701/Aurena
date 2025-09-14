@@ -10,22 +10,23 @@ namespace Playlist.Plugin;
 public partial class PlaylistsPluginView : UserControl
 {
     private bool _firstLoad = true;
-    
+
     public PlaylistsPluginView()
     {
         InitializeComponent();
     }
-    
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        if (_firstLoad)
+        if (!_firstLoad)
         {
-            _firstLoad = false;
-            
-            if (DataContext is PlaylistsPluginViewModel vm)
-            {
-                vm.GetPlaylistsFromDb();
-            }
+            return;
+        }
+        _firstLoad = false;
+
+        if (DataContext is PlaylistsPluginViewModel vm)
+        {
+            vm.GetPlaylistsFromDb();
         }
 
         base.OnAttachedToVisualTree(e);

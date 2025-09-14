@@ -3,9 +3,9 @@
 // --------------------------------------------------------------
 
 using System.Text.Json;
+using Album.Plugin.Repository;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
-using Audora.Core.Repositories;
 using Audora.Core.Services;
 using Audora.Core;
 
@@ -19,11 +19,11 @@ internal sealed class ArtworkService : IArtworkService
     private readonly JsonSerializerOptions _jsonSerializerOptions;
 
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IAlbumRepository _albumRepository;
+    private readonly AlbumRepository _albumRepository;
 
     public ArtworkService(HttpClient httpClient,
         JsonSerializerOptions jsonSerializerOptions,
-        IAlbumRepository albumRepository,
+        AlbumRepository albumRepository,
         IMemoryMessageBus messageBus)
     {
         _httpClient = httpClient;
