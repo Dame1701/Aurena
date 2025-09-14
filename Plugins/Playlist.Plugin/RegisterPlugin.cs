@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Controls.Extensions;
+using Audora.Core.Repositories;
 using Audora.Core.Services;
 using Audora.Interfaces;
 using Audora.ViewModels;
@@ -11,6 +12,7 @@ using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Playlist.Plugin.Editor;
+using Playlist.Plugin.Repository;
 using Playlist.Plugin.Services;
 
 namespace Playlist.Plugin;
@@ -21,6 +23,7 @@ public class RegisterPlugin : IPluginRegistration
     public void RegisterServices(ServiceCollection services)
     {
         services
+            .AddScoped<IPlaylistRepository, PlaylistRepository>()
             .AddSingleton<PlaylistsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<PlaylistsPluginViewModel>())
             .AddSingleton<IMediaLibrary, PlaylistMediaLibrary>()

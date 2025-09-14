@@ -2,9 +2,11 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Album.Plugin.Repository;
 using Album.Plugin.Services;
 using Audora.Controls.Extensions;
 using Audora.Core;
+using Audora.Core.Repositories;
 using Audora.Core.Services;
 using Audora.Interfaces;
 using Audora.ViewModels;
@@ -20,6 +22,7 @@ public class RegisterPlugin : IPluginRegistration
     public void RegisterServices(ServiceCollection services)
     {
         services
+            .AddScoped<IAlbumRepository, AlbumRepository>()
             .AddSingleton<AlbumsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())
             .AddSingleton<ITrackStore>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())

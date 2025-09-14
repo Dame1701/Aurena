@@ -2,26 +2,25 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Models;
 using Audora.Core.Repositories;
 using Audora.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 
-namespace Audora.Infrastructure;
+namespace Album.Plugin.Repository;
 
 internal class AlbumRepository : IAlbumRepository
 {
     private readonly DbContext _context;
-    private readonly DbSet<Album> _dbSet;
+    private readonly DbSet<Audora.Core.Models.Album> _dbSet;
 
     public AlbumRepository(DbContext context)
     {
         _context = context;
         _context.Database.EnsureCreated();
-        _dbSet = context.Set<Album>();
+        _dbSet = context.Set<Audora.Core.Models.Album>();
     }
 
-    public async Task AddOrUpdateAsync(Album album)
+    public async Task AddOrUpdateAsync(Audora.Core.Models.Album album)
     {
         var existingAlbum = await _dbSet
             .Include(a => a.Tracks)
@@ -54,17 +53,17 @@ internal class AlbumRepository : IAlbumRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task<Album?> GetAlbumByIdAsync(AlbumId id)
+    public async Task<Audora.Core.Models.Album?> GetAlbumByIdAsync(AlbumId id)
     {
         return await _dbSet.Include(a => a.Tracks).FirstOrDefaultAsync(a => a.Id == id);
     }
 
-    public async Task<List<Album>> GetAllAlbumsAsync()
+    public async Task<List<Audora.Core.Models.Album>> GetAllAlbumsAsync()
     {
         return await _dbSet.Include(a => a.Tracks).ToListAsync();
     }
 
-    public async IAsyncEnumerable<Album> GetAllAlbumsAsyncEnumerable()
+    public async IAsyncEnumerable<Audora.Core.Models.Album> GetAllAlbumsAsyncEnumerable()
     {
         await foreach (var entity in _dbSet
                            .Include(a => a.Tracks)
@@ -76,7 +75,7 @@ internal class AlbumRepository : IAlbumRepository
         }
     }
 
-    public async Task<Album?> FindAlbumByNameAsync(string name)
+    public async Task<Audora.Core.Models.Album?> FindAlbumByNameAsync(string name)
     {
         return await _dbSet
             .Include(a => a.Tracks)

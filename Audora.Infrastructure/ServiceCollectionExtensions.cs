@@ -33,8 +33,6 @@ public static class ServiceCollectionExtensions
         services
             .AddSingleton<IMemoryMessageBus, WeakMemoryMessageBus>()
             .AddSingleton<IMessageSerializer<byte[]>, MessagePackSerializer>()
-            .AddScoped<IAlbumRepository, AlbumRepository>()
-            .AddScoped<IPlaylistRepository, PlaylistRepository>()
             .AddSingleton<IMediaPlayerEngine, VlcMediaPlayerEngine>()
             .AddSingleton<ISearchService, SearchService>();
     }
