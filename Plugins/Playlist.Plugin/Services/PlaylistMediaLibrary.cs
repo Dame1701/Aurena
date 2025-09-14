@@ -6,13 +6,12 @@ using System.Diagnostics;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
-using Audora.Core.Models;
 using Audora.Core.Repositories;
 using Audora.Core.Services;
 using Audora.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Audora.Infrastructure.Services;
+namespace Playlist.Plugin.Services;
 
 internal sealed class PlaylistMediaLibrary : IMediaLibrary
 {
@@ -22,7 +21,7 @@ internal sealed class PlaylistMediaLibrary : IMediaLibrary
 
     public MediaLibraryId Id => MediaLibraryIds.PlaylistMediaLibraryId;
     
-    private Dictionary<PlaylistId, Playlist> Playlists { get; } = [];
+    private Dictionary<PlaylistId, Audora.Core.Models.Playlist> Playlists { get; } = [];
 
     public PlaylistMediaLibrary(
         IServiceScopeFactory serviceScopeFactory,
@@ -37,7 +36,7 @@ internal sealed class PlaylistMediaLibrary : IMediaLibrary
         _messageBus.Subscribe<RemovePlaylistEvent>(RemovePlaylist);
     }
 
-    public Playlist GetPlaylist(PlaylistId id)
+    public Audora.Core.Models.Playlist GetPlaylist(PlaylistId id)
     {
         return Playlists[id];
     }
@@ -55,7 +54,7 @@ internal sealed class PlaylistMediaLibrary : IMediaLibrary
         var playlistRepository = scope.ServiceProvider.GetRequiredService<IPlaylistRepository>();
 
         var counter = 0;
-        var retrievedBatch = new List<Playlist>();
+        var retrievedBatch = new List<Audora.Core.Models.Playlist>();
 
         try
         {
@@ -135,7 +134,7 @@ internal sealed class PlaylistMediaLibrary : IMediaLibrary
         });
     }
 
-    private void AddAndPublishPlaylists(params List<Playlist> playlists)
+    private void AddAndPublishPlaylists(params List<Audora.Core.Models.Playlist> playlists)
     {
         foreach (var playlist in playlists)
         {

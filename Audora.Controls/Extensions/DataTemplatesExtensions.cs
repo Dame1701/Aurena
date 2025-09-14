@@ -12,7 +12,7 @@ public static class DataTemplatesExtensions
 {
     private static readonly ConcurrentDictionary<Type, Control> ViewCache = new();
     
-    public static void RegisterTemplate(this DataTemplates dataTemplates, Type viewModelType, Type viewType)
+    public static DataTemplates RegisterTemplate(this DataTemplates dataTemplates, Type viewModelType, Type viewType)
     {
         var template = new FuncDataTemplate(viewModelType, (vm, scope) =>
         {
@@ -30,5 +30,6 @@ public static class DataTemplatesExtensions
         });
 
         dataTemplates.Add(template);
+        return dataTemplates;
     }
 }
