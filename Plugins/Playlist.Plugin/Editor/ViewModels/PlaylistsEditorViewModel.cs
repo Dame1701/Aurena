@@ -25,7 +25,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     private PlaylistEditViewModel? _selectedPlaylist;
     
-    public override MaterialIconKind Icon =>  MaterialIconKind.PlaylistEdit;
+    public override MaterialIconKind Icon => MaterialIconKind.PlaylistEdit;
     
     public override string FriendlyName => "Playlists";
     

@@ -8,18 +8,13 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="JetBrains.Annotations" Version="2025.2.2" />
         <ProjectReference Include="..\..\Audora.Controls\Audora.Controls.csproj" />
         <ProjectReference Include="..\..\Audora.AudioEngine\Audora.AudioEngine.csproj"/>
         <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="11.1.5"/>
         <ProjectReference Include="..\..\Audora.Controls\Audora.Controls.csproj"/>
         <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj"/>
         <ProjectReference Include="..\..\Audora.Views\Audora.Views.csproj" />
-    </ItemGroup>
-
-    <ItemGroup>
-      <Reference Include="JetBrains.Annotations">
-        <HintPath>..\..\..\..\..\.nuget\packages\jetbrains.annotations\2025.2.2\lib\netstandard2.0\JetBrains.Annotations.dll</HintPath>
-      </Reference>
     </ItemGroup>
 
     <!-- Post-build step: copy plugin DLL + all dependencies into app's Plugins folder -->

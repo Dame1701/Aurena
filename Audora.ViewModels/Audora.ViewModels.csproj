@@ -7,22 +7,17 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <PackageReference Include="Avalonia.ReactiveUI" Version="11.3.6" />
+        <PackageReference Include="CommunityToolkit.Mvvm" Version="8.4.0" />
+        <PackageReference Include="Material.Icons" Version="2.4.1" />
+        <PackageReference Include="Microsoft.Extensions.Configuration" Version="9.0.9" />
+    </ItemGroup>
+    
+    <ItemGroup>
         <ProjectReference Include="..\Audora.AudioEngine\Audora.AudioEngine.csproj" />
         <ProjectReference Include="..\Audora.Core\Audora.Core.csproj"/>
         <PackageReference Include="Avalonia.ReactiveUI" Version="11.2.1"/>
         <ProjectReference Include="..\Audora.Interfaces\Audora.Interfaces.csproj" />
     </ItemGroup>
-
-    <ItemGroup>
-      <Reference Include="Audora.Controls">
-        <HintPath>..\Audora\bin\Debug\net9.0\Audora.Controls.dll</HintPath>
-      </Reference>
-      <Reference Include="Material.Icons">
-        <HintPath>..\..\..\..\.nuget\packages\material.icons\2.2.0\lib\netstandard2.0\Material.Icons.dll</HintPath>
-      </Reference>
-      <Reference Include="Microsoft.Extensions.Configuration.Abstractions">
-        <HintPath>..\..\..\..\.nuget\packages\microsoft.extensions.configuration.abstractions\9.0.2\lib\net9.0\Microsoft.Extensions.Configuration.Abstractions.dll</HintPath>
-      </Reference>
-    </ItemGroup>
-
+    
 </Project>

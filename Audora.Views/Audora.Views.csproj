@@ -7,12 +7,12 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Avalonia" Version="11.2.1"/>
-        <PackageReference Include="Material.Icons" Version="2.2.0"/>
-        <PackageReference Include="Material.Icons.Avalonia" Version="2.2.0"/>
-        <PackageReference Include="Avalonia.ReactiveUI" Version="11.2.1"/>
+        <PackageReference Include="Avalonia" Version="11.3.6" />
+        <PackageReference Include="Material.Icons" Version="2.4.1" />
+        <PackageReference Include="Material.Icons.Avalonia" Version="2.4.1" />
+        <PackageReference Include="Avalonia.ReactiveUI" Version="11.3.6" />
         <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="11.1.5" />
-        <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="9.0.8" />
+        <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="9.0.9" />
     </ItemGroup>
 
     <ItemGroup>
