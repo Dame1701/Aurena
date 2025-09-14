@@ -22,7 +22,7 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<PodcastsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<PodcastsPluginViewModel>());
     }
-
+    
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
         globalDataTemplates.RegisterTemplate(typeof(PodcastsPluginViewModel), typeof(PodcastsPluginView));

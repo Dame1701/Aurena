@@ -6,7 +6,7 @@ namespace Audora.Tests.Services;
 public class AudioPlayServiceTests
 {
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IMediaLibrary _mediaLibrary;
+   // private readonly IMediaLibrary _mediaLibrary;
     //private readonly AlbumPlayService _albumPlayService;
 
     /*

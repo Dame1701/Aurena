@@ -10,6 +10,6 @@ namespace Audora.Interfaces;
 public interface IPluginRegistration
 {
     void RegisterServices(ServiceCollection services);
-
+    
     void RegisterDataTemplates(DataTemplates globalDataTemplates);
 }

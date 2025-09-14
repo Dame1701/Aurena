@@ -13,10 +13,11 @@ using Audora.Core.Models;
 using Audora.Core.Services;
 using Audora.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Album.Plugin.Services;
 
-internal sealed class AlbumMediaLibrary : IMediaLibrary
+internal sealed class AlbumMediaLibrary : IHostedService
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _serviceScopeFactory;
@@ -347,5 +348,15 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
         {
             Albums.Add(album.Id, album);
         }
+    }
+
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
     }
 }

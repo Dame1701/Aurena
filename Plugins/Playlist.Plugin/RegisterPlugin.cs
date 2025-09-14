@@ -26,11 +26,12 @@ public class RegisterPlugin : IPluginRegistration
             .AddScoped<PlaylistRepository>()
             .AddSingleton<PlaylistsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<PlaylistsPluginViewModel>())
-            .AddSingleton<IMediaLibrary, PlaylistMediaLibrary>()
+            .AddSingleton<PlaylistMediaLibrary>()
+            .AddHostedService<PlaylistMediaLibrary>(sp => sp.GetRequiredService<PlaylistMediaLibrary>())
             .AddSingleton<PlaylistsEditorViewModel>()
             .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<PlaylistsEditorViewModel>());
     }
-
+    
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
         globalDataTemplates

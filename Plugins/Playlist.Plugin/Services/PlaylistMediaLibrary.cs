@@ -6,14 +6,14 @@ using System.Diagnostics;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
-using Audora.Core.Services;
 using Audora.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 using Playlist.Plugin.Repository;
 
 namespace Playlist.Plugin.Services;
 
-internal sealed class PlaylistMediaLibrary : IMediaLibrary
+internal sealed class PlaylistMediaLibrary : IHostedService
 {
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly IMemoryMessageBus _messageBus;
@@ -142,5 +142,15 @@ internal sealed class PlaylistMediaLibrary : IMediaLibrary
         }
 
         _messageBus.Publish(new PlaylistsAddedEvent(playlists));
+    }
+
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
     }
 }

@@ -27,10 +27,11 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())
             .AddSingleton<ITrackStore>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())
             .AddSingleton<IArtworkService, ArtworkService>()
-            .AddSingleton<IMediaLibrary, AlbumMediaLibrary>()
+            .AddSingleton<AlbumMediaLibrary>()
+            .AddHostedService<AlbumMediaLibrary>(sp => sp.GetRequiredService<AlbumMediaLibrary>())
             .AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>();
     }
-
+    
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
         globalDataTemplates.RegisterTemplate(typeof(AlbumsPluginViewModel), typeof(AlbumsPluginView));

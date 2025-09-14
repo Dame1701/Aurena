@@ -8,13 +8,14 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Data.Core.Plugins;
 using System.Linq;
 using Audora.AudioEngine;
-using Audora.Core.Services;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using Audora.Infrastructure;
 using Audora.Interfaces;
 using Audora.Plugins;
 using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.Hosting;
+using System.Threading;
 
 namespace Audora;
 
@@ -43,13 +44,22 @@ public partial class App : Application
         
         collection.AddSingleton<IConfiguration>(configuration);
         
-        // Plugins                                                                                             
+        // Plugins   
         PluginManager.ScanAndRegister("Plugins", collection, DataTemplates);               
-        
         var services = collection.BuildServiceProvider();
+
+        var hostedServiceDescriptors = collection
+            .Where(s => s.ServiceType == typeof(IHostedService))
+            .ToList();
+    
+        // Start each hosted service manually
+        foreach (var factory in hostedServiceDescriptors)
+        {
+            var hostedService = (IHostedService)factory.ImplementationFactory!(services);
+            hostedService.StartAsync(CancellationToken.None);
+        }
         
         // Initialise services - must be a better way....
-        _ = services.GetServices<IMediaLibrary>();
         _ = services.GetService<IAlbumArtworkCacheService>();
         
         var vm = services.GetRequiredService<MainWindowViewModel>();

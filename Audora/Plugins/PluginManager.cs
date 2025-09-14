@@ -31,7 +31,9 @@ internal static class PluginManager
             Modifiers: null)
     ];
 
-    public static void ScanAndRegister(string pluginsDirectoryPath, IServiceCollection services,
+    public static void ScanAndRegister(
+        string pluginsDirectoryPath, 
+        ServiceCollection services, 
         DataTemplates dataTemplates)
     {
         var pluginDirectories = new DirectoryInfo(pluginsDirectoryPath).GetDirectories();
@@ -78,8 +80,8 @@ internal static class PluginManager
         }
     }
 
-    private static object[] MapTypesToInstances(TypeExtensions.RegistrationMethodInfo registrationMethod,
-        object[] instances)
+    private static object[] MapTypesToInstances(
+        TypeExtensions.RegistrationMethodInfo registrationMethod, object[] instances)
     {
         var inputPropertyTypes = registrationMethod.Types;
         var mappedInstances = new List<object>();
