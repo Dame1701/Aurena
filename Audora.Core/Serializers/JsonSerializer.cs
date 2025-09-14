@@ -19,6 +19,6 @@ public class JsonSerializer : IMessageSerializer<string>
     public T Clone<T>(T obj)
     {
         var bytes = Serialize(obj);
-        return Deserialize<T>(bytes);
+        return Deserialize<T>(bytes)!;
     }
 }
