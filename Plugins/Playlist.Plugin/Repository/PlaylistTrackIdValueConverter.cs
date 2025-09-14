@@ -5,6 +5,6 @@
 using Audora.Core.TypedIds;
 using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
-namespace Audora.Infrastructure.Converters;
+namespace Playlist.Plugin.Repository;
 
-public class AlbumIdValueConverter() : ValueConverter<AlbumId, Guid>(v => (Guid)v, v => (AlbumId)v);
+public class PlaylistTrackIdValueConverter() : ValueConverter<PlaylistTrackId, Guid>(v => (Guid)v, v => (PlaylistTrackId)v);

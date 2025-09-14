@@ -2,15 +2,14 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace Audora.Infrastructure.EntityConfiguration;
+namespace Album.Plugin.Repository;
 
-internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Album>
+internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Audora.Core.Models.Album>
 {
-    public void Configure(EntityTypeBuilder<Album> builder)
+    public void Configure(EntityTypeBuilder<Audora.Core.Models.Album> builder)
     {
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();

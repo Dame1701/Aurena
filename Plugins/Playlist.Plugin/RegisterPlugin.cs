@@ -23,6 +23,7 @@ public class RegisterPlugin : IPluginRegistration
     public void RegisterServices(ServiceCollection services)
     {
         services
+            .AddDbContext<PlaylistContext>()
             .AddScoped<IPlaylistRepository, PlaylistRepository>()
             .AddSingleton<PlaylistsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<PlaylistsPluginViewModel>())

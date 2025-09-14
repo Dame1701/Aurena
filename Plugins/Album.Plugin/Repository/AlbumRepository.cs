@@ -10,10 +10,10 @@ namespace Album.Plugin.Repository;
 
 internal class AlbumRepository : IAlbumRepository
 {
-    private readonly DbContext _context;
+    private readonly AlbumContext _context;
     private readonly DbSet<Audora.Core.Models.Album> _dbSet;
 
-    public AlbumRepository(DbContext context)
+    public AlbumRepository(AlbumContext context)
     {
         _context = context;
         _context.Database.EnsureCreated();

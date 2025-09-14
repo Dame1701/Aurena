@@ -3,13 +3,11 @@
 // --------------------------------------------------------------
 
 using Audora.Core.TypedIds;
-using Audora.Infrastructure.Converters;
-using Audora.Infrastructure.EntityConfiguration;
 using Microsoft.EntityFrameworkCore;
 
-namespace Audora.Infrastructure;
+namespace Playlist.Plugin.Repository;
 
-public class MusicCollectionContext : DbContext
+public class PlaylistContext : DbContext
 {
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
@@ -19,23 +17,15 @@ public class MusicCollectionContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
-        modelBuilder.ApplyConfiguration(new AlbumEntityConfiguration());
         modelBuilder.ApplyConfiguration(new PlaylistEntityConfiguration());
-        modelBuilder.ApplyConfiguration(new TrackEntityConfiguration());
         modelBuilder.ApplyConfiguration(new PlaylistTrackEntityConfiguration());
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
     {
         configurationBuilder
-            .Properties<AlbumId>()
-            .HaveConversion<AlbumIdValueConverter>();
-        configurationBuilder
             .Properties<PlaylistId>()
             .HaveConversion<PlaylistIdValueConverter>();
-        configurationBuilder
-            .Properties<TrackId>()
-            .HaveConversion<TrackIdValueConverter>();
         configurationBuilder
             .Properties<PlaylistTrackId>()
             .HaveConversion<PlaylistTrackIdValueConverter>();

@@ -6,18 +6,13 @@ using Audora.Core.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace Audora.Infrastructure.EntityConfiguration;
+namespace Album.Plugin.Repository;
 
-internal class PlaylistTrackEntityConfiguration : IEntityTypeConfiguration<PlaylistTrack>
+internal class TrackEntityConfiguration : IEntityTypeConfiguration<Track>
 {
-    public void Configure(EntityTypeBuilder<PlaylistTrack> builder)
+    public void Configure(EntityTypeBuilder<Track> builder)
     {
         builder.HasKey(a => a.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
-
-        builder
-            .HasOne(pt => pt.Track)
-            .WithMany()
-            .IsRequired();
     }
 }

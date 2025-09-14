@@ -4,11 +4,9 @@
 
 using System.Text.Json;
 using Audora.Core.MessageBus;
-using Audora.Core.Repositories;
 using Audora.Core.Services;
 using Audora.Infrastructure.MessageBus;
 using Audora.Infrastructure.Services;
-using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Audora.Core.Serializers;
 
@@ -19,13 +17,11 @@ public static class ServiceCollectionExtensions
     public static void AddInfrastructure(this IServiceCollection services)
     {
         services
-            .AddDbContext<MusicCollectionContext>()
             .AddSingleton(new JsonSerializerOptions
             {
                 PropertyNameCaseInsensitive = true
             })
-            .AddHttpClient()
-            .AddScoped<DbContext>(sp => sp.GetRequiredService<MusicCollectionContext>());
+            .AddHttpClient();
     }
 
     public static void AddServices(this IServiceCollection services)

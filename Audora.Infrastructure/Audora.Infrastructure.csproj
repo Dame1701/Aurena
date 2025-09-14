@@ -28,4 +28,10 @@
       <PackageReference Include="SQLite" Version="3.13.0" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Folder Include="CompiledModels\" />
+      <Folder Include="Converters\" />
+      <Folder Include="EntityConfiguration\" />
+    </ItemGroup>
+
 </Project>

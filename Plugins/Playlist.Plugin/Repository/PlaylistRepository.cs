@@ -11,10 +11,10 @@ namespace Playlist.Plugin.Repository;
 
 internal class PlaylistRepository : IPlaylistRepository
 {
-    private readonly DbContext _context;
+    private readonly PlaylistContext _context;
     private readonly DbSet<Audora.Core.Models.Playlist> _dbSet;
 
-    public PlaylistRepository(DbContext context)
+    public PlaylistRepository(PlaylistContext context)
     {
         _context = context;
         _context.Database.EnsureCreated();
