@@ -20,6 +20,7 @@ public class PrefixedGuidIdSourceGenerator : IIncrementalGenerator
 
         namespace %NAMESPACE%
         {
+            [MessagePackObject(keyAsPropertyName: true)]
             partial struct %NAME% : IEquatable<%NAME%>, IFormattable
             {
                 public static readonly %NAME% Empty = new(Guid.Empty);

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 
@@ -9,14 +10,20 @@ namespace Audora.Controls.Extensions;
 
 public static class DataTemplatesExtensions
 {
+    private static readonly ConcurrentDictionary<Type, Control> ViewCache = new();
+    
     public static void RegisterTemplate(this DataTemplates dataTemplates, Type viewModelType, Type viewType)
     {
         var template = new FuncDataTemplate(viewModelType, (vm, scope) =>
         {
-            if (Activator.CreateInstance(viewType) is not Control view)
+            var view = ViewCache.GetOrAdd(viewType, type =>
             {
-                throw new Exception($"View: {viewType.FullName} should not be null");
-            }
+                if (Activator.CreateInstance(type) is not Control control)
+                {
+                    throw new Exception($"View: {type.FullName} should not be null");
+                }
+                return control;
+            });
 
             view.DataContext = vm;
             return view;

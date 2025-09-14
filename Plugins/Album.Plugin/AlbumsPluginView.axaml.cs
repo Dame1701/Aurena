@@ -9,7 +9,7 @@ namespace Album.Plugin;
 
 public partial class AlbumsPluginView : UserControl
 {
-    private bool _firstLoad = true;
+    private static bool _firstLoad = true;
     
     public AlbumsPluginView()
     {
