@@ -72,7 +72,7 @@
         <DependentUpon>PlayerTransportView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="MediaPluginsView.axaml.cs">
+      <Compile Update="MediaPluginsHostView.axaml.cs">
         <DependentUpon>MediaPluginsView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>

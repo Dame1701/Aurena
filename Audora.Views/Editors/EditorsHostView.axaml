@@ -1,0 +1,41 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:editors="clr-namespace:Audora.ViewModels.Editors;assembly=Audora.ViewModels"
+             xmlns:controls="clr-namespace:Audora.Controls;assembly=Audora.Controls"
+             xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             x:DataType="editors:EditorsHostViewModel"
+             x:Class="Audora.Views.Editors.EditorsHostView">
+    <Grid ColumnDefinitions="Auto,*">
+        <Border Grid.Column="0" Padding="5,0,5,0">
+            <ItemsControl ItemsSource="{CompiledBinding  AvailableEditors}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Vertical" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="editors:EditorViewModel">
+                        <controls:ToggleRadioButton
+                            Background="Transparent"
+                            Width="35"
+                            Height="35"
+                            Foreground="#666666"
+                            HorizontalAlignment="Left"
+                            Margin="0,0,2,2"
+                            IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"
+                            Command="{CompiledBinding $parent[UserControl].((editors:EditorsHostViewModel)DataContext).ChangeEditorCommand, FallbackValue={x:Null}}"
+                            CommandParameter="{CompiledBinding}">
+                            <avalonia:MaterialIcon Width="25" Height="25" Kind="{CompiledBinding Icon}" />
+                        </controls:ToggleRadioButton>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </Border>
+        <Border Grid.Column="1" Padding="0,0,5,0">
+            <ContentControl Content="{CompiledBinding SelectedEditor}" />
+        </Border>
+    </Grid>
+</UserControl>

@@ -7,8 +7,8 @@
              xmlns:common="clr-namespace:Audora.Views.Common"
              xmlns:viewModels="clr-namespace:Audora.ViewModels;assembly=Audora.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Audora.Views.MediaPluginsView"
-             x:DataType="viewModels:MediaPluginsViewModel">
+             x:Class="Audora.Views.MediaPluginsHostView"
+             x:DataType="viewModels:MediaPluginsHostViewModel">
     <Grid>
         <Grid Grid.Row="0" RowDefinitions="Auto, *" MinWidth="200" IsVisible="{Binding ShowMediaPanels}">
             <Grid Grid.Row="0" Margin="0,0,0,5" ColumnDefinitions="Auto,*,Auto">
@@ -28,7 +28,7 @@
                                 HorizontalAlignment="Left"
                                 Margin="0,0,2,5"
                                 IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"
-                                Command="{CompiledBinding $parent[UserControl].((viewModels:MediaPluginsViewModel)DataContext).ChangeMediaPluginCommand, FallbackValue={x:Null}}"
+                                Command="{CompiledBinding $parent[UserControl].((viewModels:MediaPluginsHostViewModel)DataContext).ChangeMediaPluginCommand, FallbackValue={x:Null}}"
                                 CommandParameter="{CompiledBinding}">
                                 <mi:MaterialIcon Width="25" Height="25" Kind="{CompiledBinding Icon}" />
                             </c:ToggleRadioButton>

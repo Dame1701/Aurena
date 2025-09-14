@@ -13,7 +13,7 @@ using ReactiveUI;
 
 namespace Audora.ViewModels;
 
-public class MediaPluginsViewModel : ReactiveObject
+public class MediaPluginsHostViewModel : ReactiveObject
 {
     public MediaPluginViewModel? SelectedMediaPlugin { get; private set; }
     
@@ -25,7 +25,7 @@ public class MediaPluginsViewModel : ReactiveObject
 
     public ICommand ChangeMediaPluginCommand { get; }
     
-    public MediaPluginsViewModel(
+    public MediaPluginsHostViewModel(
         IConfiguration configuration,
         IMemoryMessageBus messageBus,
         IEnumerable<MediaPluginViewModel> mediaPlugins,
