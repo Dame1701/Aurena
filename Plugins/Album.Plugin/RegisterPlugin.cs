@@ -5,6 +5,7 @@
 using Album.Plugin.Services;
 using Audora.Controls.Extensions;
 using Audora.Core;
+using Audora.Core.Services;
 using Audora.Interfaces;
 using Audora.ViewModels;
 using Avalonia.Controls.Templates;
@@ -18,13 +19,15 @@ public class RegisterPlugin : IPluginRegistration
 {
     public void RegisterServices(ServiceCollection services)
     {
-        services.AddSingleton<AlbumsPluginViewModel>();
-        services.AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>());
-        services.AddSingleton<ITrackStore>(sp => sp.GetRequiredService<AlbumsPluginViewModel>());
-        
-        services.AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>();
+        services
+            .AddSingleton<AlbumsPluginViewModel>()
+            .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())
+            .AddSingleton<ITrackStore>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())
+            .AddSingleton<IArtworkService, ArtworkService>()
+            .AddSingleton<IMediaLibrary, AlbumMediaLibrary>()
+            .AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>();
     }
-    
+
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
         globalDataTemplates.RegisterTemplate(typeof(AlbumsPluginViewModel), typeof(AlbumsPluginView));

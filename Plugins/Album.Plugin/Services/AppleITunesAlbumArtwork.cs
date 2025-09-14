@@ -4,7 +4,7 @@
 
 using System.Text.Json.Serialization;
 
-namespace Audora.Infrastructure.Services;
+namespace Album.Plugin.Services;
 
 public class AppleITunesSearchResponseDto
 {

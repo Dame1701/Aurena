@@ -35,9 +35,7 @@ public static class ServiceCollectionExtensions
             .AddSingleton<IMessageSerializer<byte[]>, MessagePackSerializer>()
             .AddScoped<IAlbumRepository, AlbumRepository>()
             .AddScoped<IPlaylistRepository, PlaylistRepository>()
-            .AddSingleton<IArtworkService, ArtworkService>()
             .AddSingleton<IMediaPlayerEngine, VlcMediaPlayerEngine>()
-            .AddSingleton<IMediaLibrary, AlbumMediaLibrary>()
             .AddSingleton<IMediaLibrary, PlaylistMediaLibrary>()
             .AddSingleton<ISearchService, SearchService>();
     }

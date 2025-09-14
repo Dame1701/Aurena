@@ -5,12 +5,11 @@
 using System.Text.Json;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
-using Audora.Core.Models;
 using Audora.Core.Repositories;
 using Audora.Core.Services;
 using Audora.Core;
 
-namespace Audora.Infrastructure.Services;
+namespace Album.Plugin.Services;
 
 internal sealed class ArtworkService : IArtworkService
 {
@@ -72,7 +71,7 @@ internal sealed class ArtworkService : IArtworkService
         _messageBus.Publish(new MediaEngineFileScannedEvent(null));
     }
 
-    public async Task<bool> GetArtwork(Album album)
+    public async Task<bool> GetArtwork(Audora.Core.Models.Album album)
     {
         return await GetArtworkFromITunes(album.Name, album.Artist, album.GenerateArtworkPath());
     }

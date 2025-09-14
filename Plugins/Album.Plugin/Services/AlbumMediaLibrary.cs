@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Diagnostics;
+using Album.Plugin.Extensions;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
@@ -11,10 +12,9 @@ using Audora.Core.Models;
 using Audora.Core.Repositories;
 using Audora.Core.Services;
 using Audora.Core.TypedIds;
-using Audora.Infrastructure.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Audora.Infrastructure.Services;
+namespace Album.Plugin.Services;
 
 internal sealed class AlbumMediaLibrary : IMediaLibrary
 {
@@ -28,7 +28,7 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
 
     public MediaLibraryId Id => MediaLibraryIds.AlbumMediaLibraryId;
     
-    private Dictionary<AlbumId, Album> Albums { get; } = [];
+    private Dictionary<AlbumId, Audora.Core.Models.Album> Albums { get; } = [];
 
     public string DirectoryPath { get; private set; } = string.Empty;
 
@@ -55,7 +55,7 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
         _searchService = searchService;
     }
 
-    public Album GetAlbum(AlbumId id)
+    public Audora.Core.Models.Album GetAlbum(AlbumId id)
     {
         return Albums[id];
     }
@@ -119,7 +119,7 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
         State = ScannerState.LoadingAlbumsFromDb;
 
         var counter = 0;
-        var retrievedBatch = new List<Album>();
+        var retrievedBatch = new List<Audora.Core.Models.Album>();
 
         try
         {
@@ -178,7 +178,7 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
         var albumIds = _searchService.SearchAlbums(e.SearchTerms);
         if (albumIds.Count > 0)
         {
-            var albums = new List<Album>();
+            var albums = new List<Audora.Core.Models.Album>();
             
             foreach (var albumId in albumIds)
             {
@@ -291,7 +291,7 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
         var album = await albumRepository.FindAlbumByNameAsync(albumName);
         if (album is null)
         {
-            album = new Album(
+            album = new Audora.Core.Models.Album(
                 albumName,
                 artistName,
                 disc,
@@ -341,7 +341,7 @@ internal sealed class AlbumMediaLibrary : IMediaLibrary
         });
     }
 
-    private void AddAlbums(params IEnumerable<Album> albums)
+    private void AddAlbums(params IEnumerable<Audora.Core.Models.Album> albums)
     {
         foreach (var album in albums)
         {

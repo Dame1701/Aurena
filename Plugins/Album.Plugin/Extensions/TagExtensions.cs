@@ -4,7 +4,7 @@
 
 using TagLib;
 
-namespace Audora.Infrastructure.Extensions;
+namespace Album.Plugin.Extensions;
 
 internal static class TagExtensions
 {

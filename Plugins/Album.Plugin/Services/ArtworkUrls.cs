@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Audora.Infrastructure.Services;
+namespace Album.Plugin.Services;
 
 internal static class ArtworkUrls
 {
