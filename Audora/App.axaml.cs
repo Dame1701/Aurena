@@ -16,6 +16,8 @@ using Audora.Plugins;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using System.Threading;
+using System.Threading.Tasks;
+using Avalonia.Threading;
 
 namespace Audora;
 
@@ -26,7 +28,7 @@ public partial class App : Application
         AvaloniaXamlLoader.Load(this);
     }
 
-    public override async void OnFrameworkInitializationCompleted()
+    public override void OnFrameworkInitializationCompleted()
     {
         var configuration = new ConfigurationBuilder()
             .SetBasePath(Directory.GetCurrentDirectory())
@@ -46,36 +48,44 @@ public partial class App : Application
     
         // Plugins   
         PluginManager.ScanAndRegister("Plugins", collection, DataTemplates);               
-    
         var services = collection.BuildServiceProvider();
 
-        // Start hosted services
-        var hostedServiceDescriptors = collection
-            .Where(s => s.ServiceType == typeof(IHostedService))
-            .ToList();
-
-        foreach (var hostedService in hostedServiceDescriptors.Select(descriptor => (IHostedService)descriptor.ImplementationFactory!(services)))
-        {
-            await hostedService.StartAsync(CancellationToken.None);
-        }
-
-        // Initialise services
-        _ = services.GetService<IAlbumArtworkCacheService>();
-
-        var vm = services.GetRequiredService<MainWindowViewModel>();
-
-        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-        {
-            DisableAvaloniaDataAnnotationValidation();
-
-            // This runs on the UI thread already, so no Dispatcher hop needed
-            desktop.MainWindow = new MainWindowView
-            {
-                DataContext = vm
-            };
-        }
-
+        // ✅ Important: signal Avalonia that framework initialization is complete
         base.OnFrameworkInitializationCompleted();
+        
+        // Start hosted services
+        Task.Run(async () =>
+        {
+            var hostedServiceDescriptors = collection
+                .Where(s => s.ServiceType == typeof(IHostedService))
+                .ToList();
+
+            foreach (var hostedService in hostedServiceDescriptors.Select(descriptor => (IHostedService)descriptor.ImplementationFactory!(services)))
+            {
+                await hostedService.StartAsync(CancellationToken.None);
+            }
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                // Initialise services
+                _ = services.GetService<IAlbumArtworkCacheService>();
+
+                var vm = services.GetRequiredService<MainWindowViewModel>();
+
+                if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+                {
+                    DisableAvaloniaDataAnnotationValidation();
+
+                    // This runs on the UI thread already, so no Dispatcher hop needed
+                    desktop.MainWindow = new MainWindowView
+                    {
+                        DataContext = vm
+                    };
+                    
+                    desktop.MainWindow.Show();
+                }
+            });
+        });
     }
     
     private void DisableAvaloniaDataAnnotationValidation()
