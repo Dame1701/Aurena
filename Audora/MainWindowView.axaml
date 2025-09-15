@@ -4,8 +4,6 @@
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:audora="clr-namespace:Audora"
         xmlns:common="clr-namespace:Audora.Views.Common;assembly=Audora.Views"
-        xmlns:views="clr-namespace:Audora.Views;assembly=Audora.Views"
-        xmlns:editors="clr-namespace:Audora.Views.Editors;assembly=Audora.Views"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         x:Class="Audora.MainWindowView"
         x:DataType="audora:MainWindowViewModel"
@@ -19,15 +17,15 @@
             <common:PlayerTransportView DataContext="{Binding PlayerTransportViewModel}" />
         </Border>
         <Grid Grid.Row="1" ColumnDefinitions="Auto,5,*">
-            <editors:EditorsHostView 
+            <audora:EditorsHostView 
                 Grid.Column="0" 
                 DataContext="{CompiledBinding EditorsHostViewModel}"/>
             <GridSplitter Grid.Column="1" Background="#333333"></GridSplitter>
-            <views:MediaPluginsHostView
+            <audora:MediaPluginsHostView
                 Grid.Column="2"
                 Margin="10"
                 DataContext="{CompiledBinding MediaPluginsHostViewModel}">
-            </views:MediaPluginsHostView>
+            </audora:MediaPluginsHostView>
         </Grid>
     </Grid>
 </Window>

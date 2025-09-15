@@ -114,6 +114,14 @@
         <DependentUpon>MainWindowView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
+      <Compile Update="HostViews\EditorsHostView.axaml.cs">
+        <DependentUpon>EditorsHostView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Hosts\MediaPluginsHostView.axaml.cs">
+        <DependentUpon>MediaPluginsHostView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
     </ItemGroup>
     
     <ItemGroup>

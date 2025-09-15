@@ -5,9 +5,10 @@
              xmlns:editors="clr-namespace:Audora.ViewModels.Editors;assembly=Audora.ViewModels"
              xmlns:controls="clr-namespace:Audora.Controls;assembly=Audora.Controls"
              xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:audora="clr-namespace:Audora"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:DataType="editors:EditorsHostViewModel"
-             x:Class="Audora.Views.Editors.EditorsHostView">
+             x:DataType="audora:EditorsHostViewModel"
+             x:Class="Audora.EditorsHostView">
     <Grid ColumnDefinitions="Auto,*">
         <Border Grid.Column="0" Padding="5,0,5,0">
             <ItemsControl ItemsSource="{CompiledBinding  AvailableEditors}">
@@ -26,7 +27,7 @@
                             HorizontalAlignment="Left"
                             Margin="0,0,2,2"
                             IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"
-                            Command="{CompiledBinding $parent[UserControl].((editors:EditorsHostViewModel)DataContext).ChangeEditorCommand, FallbackValue={x:Null}}"
+                            Command="{CompiledBinding $parent[UserControl].((audora:EditorsHostViewModel)DataContext).ChangeEditorCommand, FallbackValue={x:Null}}"
                             CommandParameter="{CompiledBinding}">
                             <avalonia:MaterialIcon Width="25" Height="25" Kind="{CompiledBinding Icon}" />
                         </controls:ToggleRadioButton>

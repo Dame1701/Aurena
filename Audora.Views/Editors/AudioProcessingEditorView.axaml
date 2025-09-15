@@ -5,6 +5,6 @@
              xmlns:editors="clr-namespace:Audora.ViewModels.Editors;assembly=Audora.ViewModels"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:DataType="editors:AudioProcessingEditorViewModel"
-             x:Class="Audora.Controls.Editors.AudioProcessingEditorView">
+             x:Class="Audora.Views.Editors.AudioProcessingEditorView">
    <TextBlock>Audio Processing</TextBlock>
 </UserControl>

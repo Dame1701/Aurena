@@ -4,7 +4,7 @@
 
 using Avalonia.Controls;
 
-namespace Audora.Controls.Editors;
+namespace Audora.Views.Editors;
 
 public partial class SettingsEditorView : UserControl
 {

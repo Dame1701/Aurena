@@ -2,16 +2,20 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System;
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Audora.ViewModels;
 using Audora.ViewModels.Common;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
 
-namespace Audora.ViewModels;
+namespace Audora;
 
 public class MediaPluginsHostViewModel : ReactiveObject
 {

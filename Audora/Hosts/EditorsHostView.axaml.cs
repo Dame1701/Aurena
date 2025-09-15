@@ -2,12 +2,12 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Controls.Editors;
 using Audora.Controls.Extensions;
 using Audora.ViewModels.Editors;
+using Audora.Views.Editors;
 using Avalonia.Controls;
 
-namespace Audora.Views.Editors;
+namespace Audora;
 
 public partial class EditorsHostView : UserControl
 {

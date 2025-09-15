@@ -55,15 +55,12 @@ public partial class App : Application
             // Plugins   
             PluginManager.ScanAndRegister("Plugins", collection, DataTemplates);
             var services = collection.BuildServiceProvider();
-
-            // ✅ Important: signal Avalonia that framework initialization is complete
+            
             base.OnFrameworkInitializationCompleted();
 
             // Start hosted services
             Task.Run(async () =>
             {
-                await Task.Delay(2000);
-                
                 var hostedServiceDescriptors = collection
                     .Where(s => s.ServiceType == typeof(IHostedService))
                     .ToList();

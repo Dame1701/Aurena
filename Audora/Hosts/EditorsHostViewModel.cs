@@ -2,12 +2,15 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Generic;
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Windows.Input;
+using Audora.ViewModels.Editors;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
 
-namespace Audora.ViewModels.Editors;
+namespace Audora;
 
 public class EditorsHostViewModel : ReactiveObject
 {
