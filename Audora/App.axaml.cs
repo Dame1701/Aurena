@@ -30,62 +30,68 @@ public partial class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
-        var configuration = new ConfigurationBuilder()
-            .SetBasePath(Directory.GetCurrentDirectory())
-            .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
-            .Build();
-    
-        var collection = new ServiceCollection();
-    
-        collection.AddInfrastructure();
-        collection.AddServices();
-        collection.AddAudioEngineServices();
-        collection.AddUiServices();
-        collection.AddViewModels();
-        collection.AddMediaPlugins();
-    
-        collection.AddSingleton<IConfiguration>(configuration);
-    
-        // Plugins   
-        PluginManager.ScanAndRegister("Plugins", collection, DataTemplates);               
-        var services = collection.BuildServiceProvider();
-
-        // ✅ Important: signal Avalonia that framework initialization is complete
-        base.OnFrameworkInitializationCompleted();
-        
-        // Start hosted services
-        Task.Run(async () =>
+        if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            var hostedServiceDescriptors = collection
-                .Where(s => s.ServiceType == typeof(IHostedService))
-                .ToList();
+            var splash = new SplashWindow();
+            desktop.MainWindow = splash;
+            splash.Show();
 
-            foreach (var hostedService in hostedServiceDescriptors.Select(descriptor => (IHostedService)descriptor.ImplementationFactory!(services)))
+            var configuration = new ConfigurationBuilder()
+                .SetBasePath(Directory.GetCurrentDirectory())
+                .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+                .Build();
+
+            var collection = new ServiceCollection();
+
+            collection.AddInfrastructure();
+            collection.AddServices();
+            collection.AddAudioEngineServices();
+            collection.AddUiServices();
+            collection.AddViewModels();
+            collection.AddMediaPlugins();
+
+            collection.AddSingleton<IConfiguration>(configuration);
+
+            // Plugins   
+            PluginManager.ScanAndRegister("Plugins", collection, DataTemplates);
+            var services = collection.BuildServiceProvider();
+
+            // ✅ Important: signal Avalonia that framework initialization is complete
+            base.OnFrameworkInitializationCompleted();
+
+            // Start hosted services
+            Task.Run(async () =>
             {
-                await hostedService.StartAsync(CancellationToken.None);
-            }
+                var hostedServiceDescriptors = collection
+                    .Where(s => s.ServiceType == typeof(IHostedService))
+                    .ToList();
 
-            Dispatcher.UIThread.Post(() =>
-            {
-                // Initialise services
-                _ = services.GetService<IAlbumArtworkCacheService>();
-
-                var vm = services.GetRequiredService<MainWindowViewModel>();
-
-                if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
+                foreach (var hostedService in hostedServiceDescriptors.Select(descriptor =>
+                             (IHostedService)descriptor.ImplementationFactory!(services)))
                 {
+                    await hostedService.StartAsync(CancellationToken.None);
+                }
+
+                Dispatcher.UIThread.Post(() =>
+                {
+                    // Initialise services
+                    _ = services.GetService<IAlbumArtworkCacheService>();
+
+                    var vm = services.GetRequiredService<MainWindowViewModel>();
                     DisableAvaloniaDataAnnotationValidation();
 
-                    // This runs on the UI thread already, so no Dispatcher hop needed
-                    desktop.MainWindow = new MainWindowView
+                    var mainWindow = new MainWindowView
                     {
                         DataContext = vm
                     };
+
+                    desktop.MainWindow = mainWindow;
+                    mainWindow.Show();
                     
-                    desktop.MainWindow.Show();
-                }
+                    splash.Close();
+                });
             });
-        });
+        }
     }
     
     private void DisableAvaloniaDataAnnotationValidation()

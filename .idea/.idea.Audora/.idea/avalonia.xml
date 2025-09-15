@@ -61,6 +61,7 @@
         <entry key="Audora/Controls/TrackList/TrackListView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/MainWindowView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Playlists/PlaylistView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora/SplashWindow.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/Album.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/AlbumList.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/AlbumTrackListSwitcher.axaml" value="Audora/Audora.csproj" />
