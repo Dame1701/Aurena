@@ -56,18 +56,6 @@
         <DependentUpon>TrackListView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="Editors\AudioProcessingEditorView.axaml.cs">
-        <DependentUpon>AudioProcessingEditorView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Editors\MediaPoolsEditorView.axaml.cs">
-        <DependentUpon>MediaPoolsEditorView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Editors\SettingsEditorView.axaml.cs">
-        <DependentUpon>SettingsEditorView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
       <Compile Update="Common\PlayerTransportView.axaml.cs">
         <DependentUpon>PlayerTransportView.axaml</DependentUpon>
         <SubType>Code</SubType>

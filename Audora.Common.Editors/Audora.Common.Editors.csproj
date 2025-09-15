@@ -1,0 +1,43 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net9.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia" Version="11.3.6" />
+        <PackageReference Include="Material.Icons" Version="2.4.1" />
+        <PackageReference Include="Material.Icons.Avalonia" Version="2.4.1" />
+        <PackageReference Include="Avalonia.ReactiveUI" Version="11.3.6" />
+    </ItemGroup>
+    
+    <ItemGroup>
+      <Compile Update="Settings\SettingsEditorView.axaml.cs">
+        <DependentUpon>SettingsEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="MediaPools\MediaPoolsEditorView.axaml.cs">
+        <DependentUpon>MediaPoolsEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="MediaProcessing\AudioProcessingEditorView.axaml.cs">
+        <DependentUpon>AudioProcessingEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Themes\ThemesEditorView.axaml.cs">
+        <DependentUpon>ThemesEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="AudioProcessing\AudioProcessingEditorView.axaml.cs">
+        <DependentUpon>AudioProcessingEditorView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+    </ItemGroup>
+    
+    <ItemGroup>
+      <ProjectReference Include="..\Audora.ViewModels\Audora.ViewModels.csproj" />
+    </ItemGroup>
+
+</Project>

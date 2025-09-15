@@ -4,11 +4,11 @@
 
 using Avalonia.Controls;
 
-namespace Audora.Views.Editors;
+namespace Audora.Common.Editors;
 
-public partial class MediaPoolsEditorView : UserControl
+public partial class AudioProcessingEditorView : UserControl
 {
-    public MediaPoolsEditorView()
+    public AudioProcessingEditorView()
     {
         InitializeComponent();
     }

@@ -4,11 +4,11 @@
 
 using Avalonia.Controls;
 
-namespace Audora.Views.Editors;
+namespace Audora.Common.Editors;
 
-public partial class ThemesEditorView : UserControl
+public partial class SettingsEditorView : UserControl
 {
-    public ThemesEditorView()
+    public SettingsEditorView()
     {
         InitializeComponent();
     }

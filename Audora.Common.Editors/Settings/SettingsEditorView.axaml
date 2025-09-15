@@ -2,9 +2,9 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:editors="clr-namespace:Audora.ViewModels.Editors;assembly=Audora.ViewModels"
+             xmlns:editors="clr-namespace:Audora.Common.Editors"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:DataType="editors:MediaPoolsEditorViewModel"
-             x:Class="Audora.Views.Editors.MediaPoolsEditorView">
-   <TextBlock>Media Pools</TextBlock>
+             x:DataType="editors:SettingsEditorViewModel"
+             x:Class="Audora.Common.Editors.SettingsEditorView">
+   <TextBlock>Settings</TextBlock>
 </UserControl>

@@ -3,9 +3,10 @@
 // --------------------------------------------------------------
 
 using Audora.Core.MessageBus;
+using Audora.ViewModels.Editors;
 using Material.Icons;
 
-namespace Audora.ViewModels.Editors;
+namespace Audora.Common.Editors;
 
 public class ThemesEditorViewModel : EditorViewModel
 {

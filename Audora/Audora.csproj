@@ -58,6 +58,7 @@
     </ItemGroup>
     
     <ItemGroup>
+      <ProjectReference Include="..\Audora.Common.Editors\Audora.Common.Editors.csproj" />
       <ProjectReference Include="..\Audora.Controls\Audora.Controls.csproj" />
       <ProjectReference Include="..\Audora.Core\Audora.Core.csproj" />
       <ProjectReference Include="..\Audora.Infrastructure\Audora.Infrastructure.csproj" />

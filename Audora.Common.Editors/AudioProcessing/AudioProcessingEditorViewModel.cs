@@ -2,9 +2,10 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.ViewModels.Editors;
 using Material.Icons;
 
-namespace Audora.ViewModels.Editors;
+namespace Audora.Common.Editors;
 
 public class AudioProcessingEditorViewModel : EditorViewModel
 {
