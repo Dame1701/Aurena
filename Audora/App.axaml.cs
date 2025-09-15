@@ -26,58 +26,58 @@ public partial class App : Application
         AvaloniaXamlLoader.Load(this);
     }
 
-    public override void OnFrameworkInitializationCompleted()
+    public override async void OnFrameworkInitializationCompleted()
     {
         var configuration = new ConfigurationBuilder()
             .SetBasePath(Directory.GetCurrentDirectory())
             .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
             .Build();
-        
+    
         var collection = new ServiceCollection();
-        
+    
         collection.AddInfrastructure();
         collection.AddServices();
         collection.AddAudioEngineServices();
         collection.AddUiServices();
         collection.AddViewModels();
         collection.AddMediaPlugins();
-        
+    
         collection.AddSingleton<IConfiguration>(configuration);
-        
+    
         // Plugins   
         PluginManager.ScanAndRegister("Plugins", collection, DataTemplates);               
+    
         var services = collection.BuildServiceProvider();
 
+        // Start hosted services
         var hostedServiceDescriptors = collection
             .Where(s => s.ServiceType == typeof(IHostedService))
             .ToList();
-    
-        // Start each hosted service manually
-        foreach (var factory in hostedServiceDescriptors)
+
+        foreach (var hostedService in hostedServiceDescriptors.Select(descriptor => (IHostedService)descriptor.ImplementationFactory!(services)))
         {
-            var hostedService = (IHostedService)factory.ImplementationFactory!(services);
-            hostedService.StartAsync(CancellationToken.None);
+            await hostedService.StartAsync(CancellationToken.None);
         }
-        
-        // Initialise services - must be a better way....
+
+        // Initialise services
         _ = services.GetService<IAlbumArtworkCacheService>();
-        
+
         var vm = services.GetRequiredService<MainWindowViewModel>();
-        
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
-            // Avoid duplicate validations from both Avalonia and the CommunityToolkit. 
-            // More info: https://docs.avaloniaui.net/docs/guides/development-guides/data-validation#manage-validationplugins
             DisableAvaloniaDataAnnotationValidation();
+
+            // This runs on the UI thread already, so no Dispatcher hop needed
             desktop.MainWindow = new MainWindowView
             {
                 DataContext = vm
             };
         }
-        
-        base.OnFrameworkInitializationCompleted();      
-    }
 
+        base.OnFrameworkInitializationCompleted();
+    }
+    
     private void DisableAvaloniaDataAnnotationValidation()
     {
         // Get an array of plugins to remove
