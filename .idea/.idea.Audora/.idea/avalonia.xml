@@ -36,6 +36,7 @@
         <entry key="Audora.Views/Editors/EditorsHostView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/Editors/MediaPoolsEditorView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/Editors/Playlists/PlaylistTrackEdit/PlaylistTrackEditView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.Views/Editors/ThemesEditorView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/MediaPlugins/MediaPluginsView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/MediaPlugins/Playlists/PlaylistView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/MediaPlugins/Playlists/PlaylistsPluginView.axaml" value="Audora/Audora.csproj" />
