@@ -17,6 +17,13 @@
         <ProjectReference Include="..\..\Audora.Views\Audora.Views.csproj" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Compile Update="PodcastsPluginView.axaml.cs">
+        <DependentUpon>PodcastsPluginView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+    </ItemGroup>
+
     <!-- Post-build step: copy plugin DLL + all dependencies into app's Plugins folder -->
     <Target Name="CopyPluginAfterBuild" AfterTargets="Build">
         <PropertyGroup>

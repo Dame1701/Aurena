@@ -39,19 +39,19 @@
         <DependentUpon>PlaylistsPluginView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="Editor\Views\PlaylistsEditorView.axaml.cs">
+      <Compile Update="Editor\PlaylistsEditorView.axaml.cs">
         <DependentUpon>PlaylistsEditorView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="Editor\Views\PlaylistsManagerView.axaml.cs">
+      <Compile Update="Editor\PlaylistsManagerView.axaml.cs">
         <DependentUpon>PlaylistsManagerView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="Editor\Views\PlaylistTrackEditView.axaml.cs">
+      <Compile Update="Editor\PlaylistTrackEditView.axaml.cs">
         <DependentUpon>PlaylistTrackEditView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="Editor\Views\PlaylistTrackListEditorView.axaml.cs">
+      <Compile Update="Editor\PlaylistTrackListEditorView.axaml.cs">
         <DependentUpon>PlaylistTrackListEditorView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>

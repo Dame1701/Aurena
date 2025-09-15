@@ -9,7 +9,7 @@ namespace Audora.ViewModels.Editors;
 
 public class ThemesEditorViewModel : EditorViewModel
 {
-    public override MaterialIconKind Icon => MaterialIconKind.Theme;
+    public override MaterialIconKind Icon => MaterialIconKind.ThemeLightDark;
     public override string FriendlyName  => "Themes";
     public override string EditorName => "Themes";
     
