@@ -25,7 +25,7 @@ public class PlaylistEditViewModel : ReactiveObject
 
         foreach (var playlistTrack in playlist.PlaylistTracks)
         {
-            PlaylistTracks.Add(new PlaylistTrackEditViewModel(playlistTrack, null));
+            PlaylistTracks.Add(new PlaylistTrackEditViewModel(playlistTrack, null!));
         }
     }
 
