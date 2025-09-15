@@ -62,6 +62,8 @@ public partial class App : Application
             // Start hosted services
             Task.Run(async () =>
             {
+                await Task.Delay(2000);
+                
                 var hostedServiceDescriptors = collection
                     .Where(s => s.ServiceType == typeof(IHostedService))
                     .ToList();
