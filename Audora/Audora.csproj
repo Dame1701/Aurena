@@ -62,7 +62,6 @@
       <ProjectReference Include="..\Audora.Infrastructure\Audora.Infrastructure.csproj" />
       <ProjectReference Include="..\Audora.AudioEngine\Audora.AudioEngine.csproj" />
       <ProjectReference Include="..\Audora.UI\Audora.UI.csproj" />
-      <ProjectReference Include="..\Audora.Views\Audora.Views.csproj" />
     </ItemGroup>
     
     <ItemGroup>

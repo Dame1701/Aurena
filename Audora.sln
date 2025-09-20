@@ -18,10 +18,6 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Album.Plugin", "Plugins\Alb
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Podcast.Plugin", "Plugins\Podcast.Plugin\Podcast.Plugin.csproj", "{46193D0D-C1DF-4D86-A32F-C899E248E009}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Audora.ViewModels", "Audora.ViewModels\Audora.ViewModels.csproj", "{17CA4AAE-1E24-458A-A89E-BB6264C706C4}"
-EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Audora.Views", "Audora.Views\Audora.Views.csproj", "{3AA21D16-D035-4DA6-ADC5-370C89E2A20D}"
-EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Playlist.Plugin", "Plugins\Playlist.Plugin\Playlist.Plugin.csproj", "{C6B21741-6E06-41BC-99C2-96021CE00990}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Audora.UI", "Audora.UI\Audora.UI.csproj", "{7D3ACD81-71C6-4143-8AEC-612A3C19F435}"
@@ -64,14 +60,6 @@ Global
 		{46193D0D-C1DF-4D86-A32F-C899E248E009}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{46193D0D-C1DF-4D86-A32F-C899E248E009}.Release|Any CPU.ActiveCfg = Release|Any CPU
 		{46193D0D-C1DF-4D86-A32F-C899E248E009}.Release|Any CPU.Build.0 = Release|Any CPU
-		{17CA4AAE-1E24-458A-A89E-BB6264C706C4}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{17CA4AAE-1E24-458A-A89E-BB6264C706C4}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{17CA4AAE-1E24-458A-A89E-BB6264C706C4}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{17CA4AAE-1E24-458A-A89E-BB6264C706C4}.Release|Any CPU.Build.0 = Release|Any CPU
-		{3AA21D16-D035-4DA6-ADC5-370C89E2A20D}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
-		{3AA21D16-D035-4DA6-ADC5-370C89E2A20D}.Debug|Any CPU.Build.0 = Debug|Any CPU
-		{3AA21D16-D035-4DA6-ADC5-370C89E2A20D}.Release|Any CPU.ActiveCfg = Release|Any CPU
-		{3AA21D16-D035-4DA6-ADC5-370C89E2A20D}.Release|Any CPU.Build.0 = Release|Any CPU
 		{C6B21741-6E06-41BC-99C2-96021CE00990}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
 		{C6B21741-6E06-41BC-99C2-96021CE00990}.Debug|Any CPU.Build.0 = Debug|Any CPU
 		{C6B21741-6E06-41BC-99C2-96021CE00990}.Release|Any CPU.ActiveCfg = Release|Any CPU
