@@ -20,7 +20,7 @@ public partial class PlaylistTracksView : UserControl
     // ReSharper disable once UnusedMember.Local
     private void OnDragOver(object? sender, DragEventArgs e)
     {
-        if (!e.Data.Contains(nameof(TrackViewModel)))
+        if (!e.Data.Contains(nameof(TrackItemViewModel)))
         {
             e.DragEffects = DragDropEffects.None;
         }
@@ -29,35 +29,59 @@ public partial class PlaylistTracksView : UserControl
     // ReSharper disable once UnusedMember.Local
     private void OnDrop(object? sender, DragEventArgs e)
     {
-        var source = e.Data.Get("Source") as ListBox;
-        var target = sender as ListBox;
-        var trackVm = e.Data.Get(nameof(TrackViewModel)) as TrackViewModel;
-
-        if (source is null || target is null || trackVm is null)
+        if (e.Data.Get("Source") is not ListBox source || sender is not ListBox target)
         {
             return;
         }
 
         if (source == target)
         {
-            // Dropped onto self - Reorder items in the ViewModel
+            if (e.Data.Get(nameof(TrackItemViewModel)) is not TrackItemViewModel trackItemVm)
+                return;
+
             if (target.DataContext is PlaylistsEditorViewModel playlistsEditorViewModel)
             {
                 var position = e.GetPosition(target);
-                var targetItem = GetItemAtPosition(target, position);
+                var targetItem = GetItemAtPosition(target, position) as TrackItemViewModel;
 
-                if (targetItem is TrackViewModel targetTrackVm && targetTrackVm != trackVm)
+                var oldIndex = playlistsEditorViewModel.PlaylistTracks.IndexOf(trackItemVm);
+                int newIndex;
+
+                if (targetItem is null)
                 {
-                    playlistsEditorViewModel.ReorderTrack(trackVm, targetTrackVm);
+                    // Dropped in empty space → append at end
+                    newIndex = playlistsEditorViewModel.PlaylistTracks.Count;
                 }
                 else
                 {
-                    playlistsEditorViewModel.ReorderTrack(trackVm);
+                    // Insert before the target item
+                    newIndex = playlistsEditorViewModel.PlaylistTracks.IndexOf(targetItem);
                 }
+
+                if (oldIndex == newIndex || oldIndex + 1 == newIndex)
+                {
+                    // No move necessary (dropped onto itself or immediately after itself)
+                    return;
+                }
+
+                // Remove old item
+                playlistsEditorViewModel.PlaylistTracks.RemoveAt(oldIndex);
+
+                if (oldIndex < newIndex)
+                {
+                    newIndex--; // Adjust for the shift caused by removal
+                }
+
+                playlistsEditorViewModel.PlaylistTracks.Insert(newIndex, trackItemVm);
             }
         }
         else
         {
+            if (e.Data.Get(nameof(TrackViewModel)) is not TrackViewModel trackVm)
+            {
+                return;
+            }
+            
             // Dropped onto another playlist or area - Add new track
             if (target.DataContext is PlaylistsEditorViewModel playlistsEditorViewModel)
             {

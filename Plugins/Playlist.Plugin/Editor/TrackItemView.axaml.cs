@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.UI.Common;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
@@ -27,14 +26,14 @@ public partial class TrackItemView : UserControl
         {
             var parentListBox = userControl.FindAncestorOfType<ListBox>();
             
-            if (parentListBox is null || userControl.DataContext is not TrackViewModel draggedItem)
+            if (parentListBox is null || userControl.DataContext is not TrackItemViewModel draggedItem)
             {
                 return;
             }
             
             var data = new DataObject();
             data.Set("Source", parentListBox);
-            data.Set(nameof(TrackViewModel), draggedItem);
+            data.Set(nameof(TrackItemViewModel), draggedItem);
             
             await DragDrop.DoDragDrop(e, data, DragDropEffects.Move);
         }
