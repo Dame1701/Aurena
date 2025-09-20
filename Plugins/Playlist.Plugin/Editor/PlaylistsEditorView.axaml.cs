@@ -4,7 +4,6 @@
 
 using Avalonia;
 using Avalonia.Controls;
-using Playlist.Plugin.Editor;
 
 namespace Playlist.Plugin.Editor;
 
