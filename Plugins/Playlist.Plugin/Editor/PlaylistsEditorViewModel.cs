@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
@@ -22,7 +23,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMessageSerializer<byte[]> _serializer;
 
-    private PlaylistTracksViewModel? _selectedPlaylist;
+    private PlaylistViewModel? _selectedPlaylist;
     
     public override MaterialIconKind Icon => MaterialIconKind.PlaylistEdit;
     
@@ -30,9 +31,9 @@ public class PlaylistsEditorViewModel : EditorViewModel
     
     public override string EditorName =>  "Playlists";
     
-    public ObservableCollection<PlaylistTracksViewModel> Playlists { get; } = [];
+    public ObservableCollection<PlaylistViewModel> Playlists { get; } = [];
     
-    public PlaylistTracksViewModel? SelectedPlaylist
+    public PlaylistViewModel? SelectedPlaylist
     {
         get => _selectedPlaylist;
         set
@@ -103,14 +104,23 @@ public class PlaylistsEditorViewModel : EditorViewModel
     {
         Dispatcher.UIThread.InvokeAsync(() =>
         {
-            Playlists.AddRange(e.Playlists.Select(x => new PlaylistTracksViewModel(x)));
+            try
+            {
+                Playlists.AddRange(e.Playlists
+                    .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
+                    .Select(a => new PlaylistViewModel(_messageBus, a)));
+            }
+            catch (Exception exception)
+            {
+                Debug.WriteLine(exception);
+            }
         });
     }
     
     private void PlaylistAdded(PlaylistAddedEvent e)
     {
-        var playlistVm = new PlaylistTracksViewModel(e.Playlist);
-        Playlists.Add(playlistVm);
+        var playlistVm = new PlaylistViewModel(_messageBus, e.Playlist);
+        Playlists.Add(new PlaylistViewModel(_messageBus, e.Playlist));
         
         SelectedPlaylist = playlistVm;
         this.RaisePropertyChanged(nameof(SelectedPlaylist));
