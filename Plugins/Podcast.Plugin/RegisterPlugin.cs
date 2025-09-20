@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Controls.Extensions;
+using Audora.UI.Extensions;
 using Audora.UI;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
