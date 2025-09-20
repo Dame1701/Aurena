@@ -7,7 +7,7 @@
              xmlns:valueConverters="clr-namespace:Audora.Controls.ValueConverters;assembly=Audora.Controls"
              xmlns:core="clr-namespace:Audora.Core.Models;assembly=Audora.Core"
              xmlns:viewModels="clr-namespace:Podcast.Plugin.ViewModels"
-             xmlns:common="clr-namespace:Audora.Views.Common;assembly=Audora.Views"
+             xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Podcast.Plugin.Views.PodcastsPluginView"
              x:DataType="viewModels:PodcastsPluginViewModel">
@@ -26,7 +26,7 @@
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate>
-                        <common:AlbumView MinimumItemWidth="200" Command="{Binding PodcastSelectedCommand}" />
+                        <common:AlbumView MinimumItemWidth="200" />
                     </DataTemplate>
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>

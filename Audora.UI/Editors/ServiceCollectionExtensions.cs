@@ -1,0 +1,25 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Audora.UI.Editors;
+
+public static class ServiceCollectionExtensions
+{
+    public static void AddEditors(this IServiceCollection services)
+    {
+        services.AddSingleton<AudioProcessingEditorViewModel>();
+        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<AudioProcessingEditorViewModel>());
+        
+        services.AddSingleton<MediaPoolsEditorViewModel>();
+        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<MediaPoolsEditorViewModel>());
+        
+        services.AddSingleton<SettingsEditorViewModel>();
+        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<SettingsEditorViewModel>());
+        
+        services.AddSingleton<ThemesEditorViewModel>();
+        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<ThemesEditorViewModel>());
+    }
+}

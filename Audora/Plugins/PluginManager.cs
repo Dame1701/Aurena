@@ -9,7 +9,7 @@ using System.Linq;
 using System.Reflection;
 using Microsoft.Extensions.DependencyInjection;
 using Audora.Core.Extensions;
-using Audora.Interfaces;
+using Audora.UI;
 using Avalonia.Controls.Templates;
 using TypeExtensions = Audora.Core.Extensions.TypeExtensions;
 

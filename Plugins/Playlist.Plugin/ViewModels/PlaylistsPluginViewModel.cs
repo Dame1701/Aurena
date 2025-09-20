@@ -8,7 +8,7 @@ using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
-using Audora.ViewModels;
+using Audora.UI;
 using Avalonia.Threading;
 using DynamicData;
 using Material.Icons;

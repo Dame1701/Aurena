@@ -3,8 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Controls.Extensions;
-using Audora.Interfaces;
-using Audora.ViewModels;
+using Audora.UI;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;

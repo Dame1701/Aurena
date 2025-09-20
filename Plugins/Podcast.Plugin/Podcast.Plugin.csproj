@@ -9,11 +9,11 @@
 
     <ItemGroup>
         <PackageReference Include="JetBrains.Annotations" Version="2025.2.2" />
-        <ProjectReference Include="..\..\Audora.Controls\Audora.Controls.csproj" />
         <ProjectReference Include="..\..\Audora.AudioEngine\Audora.AudioEngine.csproj"/>
         <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="11.1.5"/>
         <ProjectReference Include="..\..\Audora.Controls\Audora.Controls.csproj"/>
         <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj"/>
+        <ProjectReference Include="..\..\Audora.UI\Audora.UI.csproj" />
         <ProjectReference Include="..\..\Audora.Views\Audora.Views.csproj" />
     </ItemGroup>
 

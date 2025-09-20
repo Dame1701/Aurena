@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Common.Editors;
-using Audora.Controls.Extensions;
+using Audora.UI.Editors;
+using Audora.UI.Extensions;
 using Avalonia.Controls;
 
 namespace Audora;

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Audora.AudioEngine;

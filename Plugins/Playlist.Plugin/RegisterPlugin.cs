@@ -2,11 +2,9 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Controls.Extensions;
-using Audora.Core.Services;
-using Audora.Interfaces;
-using Audora.ViewModels;
-using Audora.ViewModels.Editors;
+using Audora.UI;
+using Audora.UI.Editors;
+using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;

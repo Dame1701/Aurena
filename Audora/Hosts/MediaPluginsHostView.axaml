@@ -2,11 +2,10 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:c="using:Audora.Controls"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             xmlns:viewModels="clr-namespace:Audora.ViewModels;assembly=Audora.ViewModels"
-             xmlns:common="clr-namespace:Audora.Views.Common;assembly=Audora.Views"
+             xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
              xmlns:audora="clr-namespace:Audora"
+             xmlns:ui="clr-namespace:Audora.UI;assembly=Audora.UI"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.MediaPluginsHostView"
              x:DataType="audora:MediaPluginsHostViewModel">
@@ -20,8 +19,8 @@
                         </ItemsPanelTemplate>
                     </ItemsControl.ItemsPanel>
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="viewModels:MediaPluginViewModel">
-                            <c:ToggleRadioButton
+                        <DataTemplate x:DataType="ui:MediaPluginViewModel">
+                            <common:ToggleRadioButton
                                 Background="Transparent"
                                 Width="35"
                                 Height="35"
@@ -32,7 +31,7 @@
                                 Command="{CompiledBinding $parent[UserControl].((audora:MediaPluginsHostViewModel)DataContext).ChangeMediaPluginCommand, FallbackValue={x:Null}}"
                                 CommandParameter="{CompiledBinding}">
                                 <mi:MaterialIcon Width="25" Height="25" Kind="{CompiledBinding Icon}" />
-                            </c:ToggleRadioButton>
+                            </common:ToggleRadioButton>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>

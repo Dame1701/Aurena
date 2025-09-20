@@ -2,9 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.ViewModels;
-using Audora.ViewModels.Common;
-using Audora.ViewModels.Editors;
+using Audora.UI.Common;
 using ReactiveUI;
 
 namespace Audora;

@@ -10,8 +10,8 @@ using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
-using Audora.ViewModels;
-using Audora.ViewModels.Common;
+using Audora.UI;
+using Audora.UI.Common;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
 

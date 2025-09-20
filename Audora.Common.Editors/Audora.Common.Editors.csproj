@@ -14,10 +14,6 @@
     </ItemGroup>
     
     <ItemGroup>
-      <Compile Update="Settings\SettingsEditorView.axaml.cs">
-        <DependentUpon>SettingsEditorView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
       <Compile Update="MediaPools\MediaPoolsEditorView.axaml.cs">
         <DependentUpon>MediaPoolsEditorView.axaml</DependentUpon>
         <SubType>Code</SubType>
@@ -28,10 +24,6 @@
       </Compile>
       <Compile Update="Themes\ThemesEditorView.axaml.cs">
         <DependentUpon>ThemesEditorView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="AudioProcessing\AudioProcessingEditorView.axaml.cs">
-        <DependentUpon>AudioProcessingEditorView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
     </ItemGroup>

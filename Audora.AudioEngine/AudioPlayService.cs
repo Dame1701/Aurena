@@ -10,29 +10,6 @@ using Audora.Core.Services;
 
 namespace Audora.AudioEngine;
 
-public interface IAudioPlayService
-{
-    public ITrackCollection? PlayingTrackCollection { get; }
-    
-    public int PlayingTrackIndex { get; }
-    
-    public TrackPlayMode TrackPlayMode { get; set; }
-
-    public PlayerState State { get; }
-
-    public float Position { get; set; }
-
-    public Track? GetTrackFromIndex(int index);
-    
-    public void Play();
-
-    public void Pause();
-
-    public void SkipPreviousTrack();
-
-    public void SkipNextTrack();
-}
-
 internal class AudioPlayService : IAudioPlayService
 {
     private readonly IMemoryMessageBus _messageBus;

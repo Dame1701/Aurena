@@ -5,7 +5,7 @@
 using System.Collections.ObjectModel;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
-using Audora.ViewModels;
+using Audora.UI;
 using Material.Icons;
 
 namespace Podcast.Plugin.ViewModels;

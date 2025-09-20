@@ -4,11 +4,10 @@
 
 using Album.Plugin.Repository;
 using Album.Plugin.Services;
-using Audora.Controls.Extensions;
 using Audora.Core;
 using Audora.Core.Services;
-using Audora.Interfaces;
-using Audora.ViewModels;
+using Audora.UI;
+using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;

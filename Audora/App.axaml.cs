@@ -11,12 +11,13 @@ using Audora.AudioEngine;
 using Avalonia.Markup.Xaml;
 using Microsoft.Extensions.DependencyInjection;
 using Audora.Infrastructure;
-using Audora.Interfaces;
 using Audora.Plugins;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Hosting;
 using System.Threading;
 using System.Threading.Tasks;
+using Audora.UI;
+using Audora.UI.Editors;
 using Avalonia.Threading;
 
 namespace Audora;
@@ -48,7 +49,7 @@ public partial class App : Application
             collection.AddAudioEngineServices();
             collection.AddUiServices();
             collection.AddViewModels();
-            collection.AddMediaPlugins();
+            collection.AddEditors();
 
             collection.AddSingleton<IConfiguration>(configuration);
 

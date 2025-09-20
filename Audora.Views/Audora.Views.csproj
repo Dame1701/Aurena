@@ -44,31 +44,15 @@
         <DependentUpon>SettingsEditorView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="Common\TrackView.axaml.cs">
-        <DependentUpon>TrackView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Common\AlbumView.axaml.cs">
-        <DependentUpon>AlbumView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Common\TrackListView.axaml.cs">
-        <DependentUpon>TrackListView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Common\PlayerTransportView.axaml.cs">
-        <DependentUpon>PlayerTransportView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-    </ItemGroup>
-
-    <ItemGroup>
-      <ProjectReference Include="..\Audora.Controls\Audora.Controls.csproj" />
     </ItemGroup>
 
     <ItemGroup>
       <UpToDateCheckInput Remove="MediaPlugins\Playlists\PlaylistsPluginView.axaml" />
       <UpToDateCheckInput Remove="MediaPlugins\Playlists\PlaylistView.axaml" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Common\" />
     </ItemGroup>
 
 </Project>
