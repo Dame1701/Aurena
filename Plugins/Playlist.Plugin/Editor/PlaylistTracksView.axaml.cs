@@ -41,43 +41,17 @@ public partial class PlaylistTracksView : UserControl
 
         if (source == target)
         {
-            if (e.Data.Get(nameof(TrackItemViewModel)) is not TrackItemViewModel trackItemVm)
+            if (e.Data.Get(nameof(TrackItemViewModel)) is not TrackItemViewModel oldTrackPosition)
+            {
                 return;
+            }
 
             if (target.DataContext is PlaylistsEditorViewModel playlistsEditorViewModel)
             {
                 var position = e.GetPosition(target);
-                var targetItem = GetItemAtPosition(target, position) as TrackItemViewModel;
-
-                var oldIndex = playlistsEditorViewModel.PlaylistTracks.IndexOf(trackItemVm);
-                int newIndex;
-
-                if (targetItem is null)
-                {
-                    // Dropped in empty space → append at end
-                    newIndex = playlistsEditorViewModel.PlaylistTracks.Count;
-                }
-                else
-                {
-                    // Insert before the target item
-                    newIndex = playlistsEditorViewModel.PlaylistTracks.IndexOf(targetItem);
-                }
-
-                if (oldIndex == newIndex || oldIndex + 1 == newIndex)
-                {
-                    // No move necessary (dropped onto itself or immediately after itself)
-                    return;
-                }
-
-                // Remove old item
-                playlistsEditorViewModel.PlaylistTracks.RemoveAt(oldIndex);
-
-                if (oldIndex < newIndex)
-                {
-                    newIndex--; // Adjust for the shift caused by removal
-                }
-
-                playlistsEditorViewModel.PlaylistTracks.Insert(newIndex, trackItemVm);
+                var newTrackPosition = GetItemAtPosition(target, position) as TrackItemViewModel;
+                
+                playlistsEditorViewModel.MoveTrack(oldTrackPosition, newTrackPosition);
             }
         }
         else

@@ -16,7 +16,7 @@
         <Border Grid.Row="0" Margin="10,12,10,4">
             <common:PlayerTransportView DataContext="{Binding PlayerTransportViewModel}" />
         </Border>
-        <Grid Grid.Row="1" ColumnDefinitions="Auto,5,*">
+        <Grid Grid.Row="1" ColumnDefinitions="1*,5,3*">
             <audora:EditorsHostView 
                 Grid.Column="0" 
                 DataContext="{CompiledBinding EditorsHostViewModel}"/>

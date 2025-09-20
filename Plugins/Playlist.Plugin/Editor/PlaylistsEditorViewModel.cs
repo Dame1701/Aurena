@@ -88,6 +88,44 @@ public class PlaylistsEditorViewModel : EditorViewModel
     {
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
     }
+
+    public void MoveTrack(TrackItemViewModel oldTrackPosition, TrackItemViewModel? newTrackPosition)
+    {
+        var oldIndex = PlaylistTracks.IndexOf(oldTrackPosition);
+        int newIndex;
+
+        if (newTrackPosition is null)
+        {
+            // Dropped in empty space → append at end
+            newIndex = PlaylistTracks.Count;
+        }
+        else
+        {
+            // Insert before the target item
+            newIndex = PlaylistTracks.IndexOf(newTrackPosition);
+        }
+
+        if (oldIndex == newIndex || oldIndex + 1 == newIndex)
+        {
+            // No move necessary (dropped onto itself or immediately after itself)
+            return;
+        }
+
+        // Remove old item
+        PlaylistTracks.RemoveAt(oldIndex);
+
+        if (oldIndex < newIndex)
+        {
+            newIndex--; // Adjust for the shift caused by removal
+        }
+
+        PlaylistTracks.Insert(newIndex, oldTrackPosition);
+
+        if (_selectedPlaylist is not null)
+        {
+            _messageBus.Publish(new PlaylistUpdatedEvent(_selectedPlaylist.Playlist));
+        }
+    }
     
     private void NewPlaylist()
     {
@@ -111,7 +149,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         }
         
         // TODO are you sure dialog
-       // _messageBus.Publish(new RemovePlaylistEvent(SelectedPlaylist.Id));
+        _messageBus.Publish(new RemovePlaylistEvent(SelectedPlaylist.Playlist.Id));
     }
     
     private void PlaylistsAdded(PlaylistsAddedEvent e)
@@ -154,14 +192,6 @@ public class PlaylistsEditorViewModel : EditorViewModel
         if (SelectedPlaylist is null)
         {
             return;
-        }
-    }
-    
-    public void ReorderTrack(TrackViewModel track, TrackViewModel? targetTrack = null)
-    {
-        if (SelectedPlaylist is null)
-        {
-            throw new Exception("[BUG] SelectedPlaylist is null");
         }
     }
 }
