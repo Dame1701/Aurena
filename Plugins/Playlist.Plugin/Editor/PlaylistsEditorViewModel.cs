@@ -39,10 +39,24 @@ public class PlaylistsEditorViewModel : EditorViewModel
         set
         {
             _selectedPlaylist = value;
+
+            if (_selectedPlaylist is null)
+            {
+                PlaylistTracks.Clear();
+            }
+            else
+            {
+                PlaylistTracks.AddRange(
+                    _selectedPlaylist.Playlist.PlaylistTracks.Select(x => new TrackItemViewModel(x)));
+            }
+            
             this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(PlaylistTracks));
         }
     }
 
+    public ObservableCollection<TrackItemViewModel> PlaylistTracks { get; } = []; 
+    
     public ICommand NewPlaylistCommand { get; }
 
     public ICommand CopyPlaylistCommand { get; }

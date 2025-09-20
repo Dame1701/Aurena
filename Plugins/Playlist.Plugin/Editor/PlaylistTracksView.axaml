@@ -6,7 +6,7 @@
              xmlns:editor="clr-namespace:Playlist.Plugin.Editor"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Playlist.Plugin.Editor.PlaylistTracksView"
-             x:DataType="editor:PlaylistTracksViewModel"
+             x:DataType="editor:PlaylistsEditorViewModel"
              Background="#0b0b0b">
     <Grid>
         <mi:MaterialIcon
