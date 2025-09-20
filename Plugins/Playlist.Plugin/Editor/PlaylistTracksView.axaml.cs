@@ -16,11 +16,16 @@ public partial class PlaylistTracksView : UserControl
     {
         InitializeComponent();
     }
-    
+
     // ReSharper disable once UnusedMember.Local
     private void OnDragOver(object? sender, DragEventArgs e)
     {
-        if (!e.Data.Contains(nameof(TrackItemViewModel)))
+        if (e.Data.Contains(nameof(TrackItemViewModel)) ||
+            e.Data.Contains(nameof(TrackViewModel)))
+        {
+            e.DragEffects = DragDropEffects.Move;
+        }
+        else
         {
             e.DragEffects = DragDropEffects.None;
         }
@@ -81,7 +86,7 @@ public partial class PlaylistTracksView : UserControl
             {
                 return;
             }
-            
+
             // Dropped onto another playlist or area - Add new track
             if (target.DataContext is PlaylistsEditorViewModel playlistsEditorViewModel)
             {
@@ -92,7 +97,7 @@ public partial class PlaylistTracksView : UserControl
                 {
                     // Insert the new track at the appropriate position
                     playlistsEditorViewModel.PlaylistTracks.Insert(
-                        playlistsEditorViewModel.PlaylistTracks.IndexOf(targetTrackItemVm), 
+                        playlistsEditorViewModel.PlaylistTracks.IndexOf(targetTrackItemVm),
                         new TrackItemViewModel(new PlaylistTrack(trackVm.Track)));
                 }
                 else
