@@ -23,7 +23,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMessageSerializer<byte[]> _serializer;
 
-    private PlaylistEditViewModel? _selectedPlaylist;
+    private PlaylistTracksEditorViewModel? _selectedPlaylist;
     
     public override MaterialIconKind Icon => MaterialIconKind.PlaylistEdit;
     
@@ -31,9 +31,9 @@ public class PlaylistsEditorViewModel : EditorViewModel
     
     public override string EditorName =>  "Playlists";
     
-    public ObservableCollection<PlaylistEditViewModel> Playlists { get; } = [];
+    public ObservableCollection<PlaylistTracksEditorViewModel> Playlists { get; } = [];
     
-    public PlaylistEditViewModel? SelectedPlaylist
+    public PlaylistTracksEditorViewModel? SelectedPlaylist
     {
         get => _selectedPlaylist;
         set
@@ -101,13 +101,13 @@ public class PlaylistsEditorViewModel : EditorViewModel
         {
             Playlists.AddRange(e.Playlists
                 .Where(x => Playlists.All(p => p.Id != x.Id))
-                .Select(x => new PlaylistEditViewModel(x)));
+                .Select(x => new PlaylistTracksEditorViewModel(x)));
         });
     }
     
     private void PlaylistAdded(PlaylistAddedEvent e)
     {
-        var playlistVm = new PlaylistEditViewModel(e.Playlist);
+        var playlistVm = new PlaylistTracksEditorViewModel(e.Playlist);
         Playlists.Add(playlistVm);
         
         SelectedPlaylist = playlistVm;

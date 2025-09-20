@@ -8,7 +8,7 @@ using ReactiveUI;
 
 namespace Playlist.Plugin.Editor;
 
-public class PlaylistTrackEditViewModel(PlaylistTrack playlistTrack, ICommand deleteTrackCommand) : ReactiveObject
+public class PlaylistTrackViewModel(PlaylistTrack playlistTrack, ICommand deleteTrackCommand) : ReactiveObject
 {
     public string Name => PlaylistTrack.Track.Name;
     

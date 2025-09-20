@@ -9,23 +9,23 @@ using ReactiveUI;
 
 namespace Playlist.Plugin.Editor;
 
-public class PlaylistEditViewModel : ReactiveObject
+public class PlaylistTracksEditorViewModel : ReactiveObject
 {
     public PlaylistId Id => _playlist.Id;
     
     public string Name => _playlist.Name;
     
-    public ObservableCollection<PlaylistTrackEditViewModel> PlaylistTracks { get; } = [];
+    public ObservableCollection<PlaylistTrackViewModel> PlaylistTracks { get; } = [];
 
     private Audora.Core.Models.Playlist _playlist;
 
-    public PlaylistEditViewModel(Audora.Core.Models.Playlist playlist)
+    public PlaylistTracksEditorViewModel(Audora.Core.Models.Playlist playlist)
     {
         _playlist = playlist;
 
         foreach (var playlistTrack in playlist.PlaylistTracks)
         {
-            PlaylistTracks.Add(new PlaylistTrackEditViewModel(playlistTrack, null!));
+            PlaylistTracks.Add(new PlaylistTrackViewModel(playlistTrack, null!));
         }
     }
 

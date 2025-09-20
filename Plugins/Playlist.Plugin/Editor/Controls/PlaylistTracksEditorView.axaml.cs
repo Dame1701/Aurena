@@ -9,9 +9,9 @@ using Avalonia.Input;
 
 namespace Playlist.Plugin.Editor;
 
-public partial class PlaylistTrackListEditorView : UserControl
+public partial class PlaylistTracksEditorView : UserControl
 {
-    public PlaylistTrackListEditorView()
+    public PlaylistTracksEditorView()
     {
         InitializeComponent();
     }

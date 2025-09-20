@@ -5,8 +5,8 @@
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:editor="clr-namespace:Playlist.Plugin.Editor"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Playlist.Plugin.Editor.PlaylistTrackListEditorView"
-             x:DataType="editor:PlaylistEditViewModel"
+             x:Class="Playlist.Plugin.Editor.PlaylistTracksEditorView"
+             x:DataType="editor:PlaylistTracksEditorViewModel"
              Background="#0b0b0b">
     <Grid>
         <mi:MaterialIcon
@@ -26,7 +26,7 @@
             </ListBox.Styles>
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                    <editor:PlaylistTrackEditView></editor:PlaylistTrackEditView>
+                    <editor:PlaylistTrackView></editor:PlaylistTrackView>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
