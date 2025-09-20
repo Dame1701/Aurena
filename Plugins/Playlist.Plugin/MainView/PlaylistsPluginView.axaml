@@ -25,7 +25,7 @@
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate>
-                        <plugin:PlaylistView MinimumItemWidth="200" Command="{CompiledBinding PlaylistSelectedCommand}" />
+                        <plugin:PlaylistGridItemView MinimumItemWidth="200" Command="{CompiledBinding PlaylistSelectedCommand}" />
                     </DataTemplate>
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>

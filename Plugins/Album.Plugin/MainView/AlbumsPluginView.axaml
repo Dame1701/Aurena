@@ -26,7 +26,7 @@
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate>
-                        <common:AlbumView MinimumItemWidth="200" Command="{CompiledBinding AlbumSelectedCommand}" />
+                        <plugin:AlbumGridItemView MinimumItemWidth="200" Command="{CompiledBinding AlbumSelectedCommand}" />
                     </DataTemplate>
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>

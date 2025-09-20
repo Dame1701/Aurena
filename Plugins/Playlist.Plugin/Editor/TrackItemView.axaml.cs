@@ -9,9 +9,9 @@ using Avalonia.VisualTree;
 
 namespace Playlist.Plugin.Editor;
 
-public partial class PlaylistTrackView : UserControl
+public partial class TrackItemView : UserControl
 {
-    public PlaylistTrackView()
+    public TrackItemView()
     {
         InitializeComponent();
     }

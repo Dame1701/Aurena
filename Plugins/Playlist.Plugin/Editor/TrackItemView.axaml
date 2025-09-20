@@ -6,8 +6,8 @@
              xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters;assembly=Audora.UI"
              xmlns:editor="clr-namespace:Playlist.Plugin.Editor"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:DataType="editor:PlaylistTrackViewModel"
-             x:Class="Playlist.Plugin.Editor.PlaylistTrackView"
+             x:DataType="editor:TrackItemViewModel"
+             x:Class="Playlist.Plugin.Editor.TrackItemView"
              Background="Transparent"
              PointerPressed="OnPointerPressed">
     <UserControl.Resources>

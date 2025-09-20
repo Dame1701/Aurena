@@ -7,7 +7,7 @@
         Margin="8"
         Width="{CompiledBinding CalculatedWidth, RelativeSource={RelativeSource Self}}"
         Height="{CompiledBinding CalculatedHeight, RelativeSource={RelativeSource Self}}"
-        x:Class="Playlist.Plugin.PlaylistView"
+        x:Class="Playlist.Plugin.PlaylistGridItemView"
         x:DataType="plugin:PlaylistViewModel">
     <Border>
         <Grid>

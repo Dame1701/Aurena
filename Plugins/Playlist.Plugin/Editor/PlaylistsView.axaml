@@ -36,8 +36,7 @@
                                        Margin="10,0,0,0"
                                        FontSize="13"
                                        Foreground="#eeeeee"
-                                       Text="{CompiledBinding Name}">
-                            </TextBlock>
+                                       Text="{CompiledBinding Name}" />
                         </Grid>
                     </Border>
                 </DataTemplate>

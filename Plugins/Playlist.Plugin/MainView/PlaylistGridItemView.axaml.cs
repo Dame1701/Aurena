@@ -4,11 +4,10 @@
 
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 
-namespace Audora.UI.Common;
+namespace Playlist.Plugin;
 
-public partial class AlbumView : Button
+public partial class PlaylistGridItemView : Button
 {
     public double MinimumItemWidth { get; set; } = 200;
 
@@ -16,10 +15,10 @@ public partial class AlbumView : Button
     private const double ScrollBarWidth = 18;
     
     public static readonly StyledProperty<double> CalculatedWidthProperty =
-        AvaloniaProperty.Register<AlbumView, double>(nameof(CalculatedWidth), 100);
+        AvaloniaProperty.Register<PlaylistGridItemView, double>(nameof(CalculatedWidth), 100);
 
     public static readonly StyledProperty<double> CalculatedHeightProperty =
-        AvaloniaProperty.Register<AlbumView, double>(nameof(CalculatedHeight), 100);
+        AvaloniaProperty.Register<PlaylistGridItemView, double>(nameof(CalculatedHeight), 100);
 
     public double CalculatedWidth
     {
@@ -33,7 +32,7 @@ public partial class AlbumView : Button
         set => SetValue(CalculatedHeightProperty, value);
     }
 
-    public AlbumView()
+    public PlaylistGridItemView()
     {
         InitializeComponent();
     }
@@ -76,15 +75,10 @@ public partial class AlbumView : Button
         CalculatedWidth = actualMinimumItemWidth + remainderPerItemToFillSpace - ScrollBarWidth;
 
         var albumInfoHeight =
-            AlbumInfoGrid.Bounds.Height +
-            AlbumInfoGrid.Margin.Top +
-            AlbumInfoGrid.Margin.Bottom;
+            PlaylistInfoGrid.Bounds.Height +
+            PlaylistInfoGrid.Margin.Top +
+            PlaylistInfoGrid.Margin.Bottom;
 
         CalculatedHeight = CalculatedWidth + albumInfoHeight;
-    }
-    
-    private void Button_OnClick(object? sender, RoutedEventArgs e)
-    {
-        AlbumContextMenu?.Open(sender as Control);
     }
 }

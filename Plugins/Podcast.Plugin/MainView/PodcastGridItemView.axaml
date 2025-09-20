@@ -3,13 +3,14 @@
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
         xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-        xmlns:common="clr-namespace:Audora.UI.Common"
+        xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
+        xmlns:plugin="clr-namespace:Podcast.Plugin"
         mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
         Margin="8"
         Width="{CompiledBinding CalculatedWidth, RelativeSource={RelativeSource Self}}"
         Height="{CompiledBinding CalculatedHeight, RelativeSource={RelativeSource Self}}"
-        x:Class="Audora.UI.Common.AlbumView"
-        x:DataType="common:AlbumViewModel">
+        x:Class="Podcast.Plugin.PodcastGridItemView"
+        x:DataType="plugin:PodcastGridItemViewModel">
     <Border>
         <Grid>
             <Grid.RowDefinitions>

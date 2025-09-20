@@ -20,6 +20,10 @@
         <DependentUpon>PodcastsPluginView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
+      <Compile Update="MainView\PodcastGridItemView.axaml.cs">
+        <DependentUpon>AlbumGridItemView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
     </ItemGroup>
 
     <!-- Post-build step: copy plugin DLL + all dependencies into app's Plugins folder -->

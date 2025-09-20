@@ -31,7 +31,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     public override string PluginName => "Albums";
     
 
-    public ObservableCollection<AlbumViewModel> Albums { get; } = [];
+    public ObservableCollection<AlbumGridItemViewModel> Albums { get; } = [];
     
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
@@ -75,7 +75,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             {
                 Albums.AddRange(e.Albums
                     .Where(a => Albums.All(p => p.Album.Id != a.Id))
-                    .Select(a => new AlbumViewModel(_serviceProvider, _messageBus, a)));
+                    .Select(a => new AlbumGridItemViewModel(_serviceProvider, _messageBus, a)));
             }
             catch (Exception exception)
             {
@@ -92,7 +92,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         {
             try
             {
-                Albums.Add(new AlbumViewModel(_serviceProvider, _messageBus, e.Album));
+                Albums.Add(new AlbumGridItemViewModel(_serviceProvider, _messageBus, e.Album));
             }
             catch (Exception exception)
             {
@@ -203,7 +203,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Publish(new MediaLibraryScanItemsEvent(MediaLibraryIds.AlbumMediaLibraryId, path));
     }
 
-    private void UpdateAlbumList(List<AlbumViewModel> albums)
+    private void UpdateAlbumList(List<AlbumGridItemViewModel> albums)
     {
         Albums.Clear();
         Albums.AddRange(albums);

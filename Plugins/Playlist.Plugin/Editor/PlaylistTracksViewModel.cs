@@ -3,39 +3,39 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using Audora.Core.Models;
 using Audora.Core.Serializers;
-using Audora.Core.TypedIds;
+using Audora.UI.Common;
 using ReactiveUI;
 
 namespace Playlist.Plugin.Editor;
 
-public class PlaylistTracksEditorViewModel : ReactiveObject
+public class PlaylistTracksViewModel : ReactiveObject
 {
-    public PlaylistId Id => _playlist.Id;
+    public string Name { get; }
     
-    public string Name => _playlist.Name;
+    public ObservableCollection<TrackItemViewModel> PlaylistTracks { get; } = [];
     
-    public ObservableCollection<PlaylistTrackViewModel> PlaylistTracks { get; } = [];
-
-    private Audora.Core.Models.Playlist _playlist;
-
-    public PlaylistTracksEditorViewModel(Audora.Core.Models.Playlist playlist)
+    public PlaylistTracksViewModel(Audora.Core.Models.Playlist playlist)
     {
-        _playlist = playlist;
-
+        Name = playlist.Name;
+        
         foreach (var playlistTrack in playlist.PlaylistTracks)
         {
-            PlaylistTracks.Add(new PlaylistTrackViewModel(playlistTrack, null!));
+            PlaylistTracks.Add(new TrackItemViewModel(playlistTrack, null!));
         }
     }
 
+    public void AddTrack(Track track, TrackViewModel? targetTrackVm = null)
+    {
+    }
+    
     public void Update(Audora.Core.Models.Playlist playlist)
     {
-        _playlist = playlist;
     }
 
     public Audora.Core.Models.Playlist Clone(IMessageSerializer<byte[]> serializer)
     {
-        return serializer.Clone(_playlist);
+        return null;
     }
 }

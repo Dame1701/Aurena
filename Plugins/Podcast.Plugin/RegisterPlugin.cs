@@ -7,8 +7,6 @@ using Audora.UI;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
-using Podcast.Plugin.ViewModels;
-using Podcast.Plugin.Views;
 
 namespace Podcast.Plugin;
 

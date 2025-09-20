@@ -38,10 +38,6 @@
         <DependentUpon>PlayerTransportView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="Common\Album\AlbumView.axaml.cs">
-        <DependentUpon>AlbumView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
       <Compile Update="Common\TrackList\TrackListView.axaml.cs">
         <DependentUpon>TrackListView.axaml</DependentUpon>
         <SubType>Code</SubType>
@@ -50,6 +46,10 @@
         <DependentUpon>TrackView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
+    </ItemGroup>
+
+    <ItemGroup>
+      <Folder Include="Common\Album\" />
     </ItemGroup>
 
 </Project>

@@ -2,13 +2,13 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.UI.Common;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Interactivity;
 
-namespace Playlist.Plugin;
+namespace Podcast.Plugin;
 
-public partial class PlaylistView : Button
+public partial class PodcastGridItemView : Button
 {
     public double MinimumItemWidth { get; set; } = 200;
 
@@ -16,10 +16,10 @@ public partial class PlaylistView : Button
     private const double ScrollBarWidth = 18;
     
     public static readonly StyledProperty<double> CalculatedWidthProperty =
-        AvaloniaProperty.Register<AlbumView, double>(nameof(CalculatedWidth), 100);
+        AvaloniaProperty.Register<PodcastGridItemView, double>(nameof(CalculatedWidth), 100);
 
     public static readonly StyledProperty<double> CalculatedHeightProperty =
-        AvaloniaProperty.Register<AlbumView, double>(nameof(CalculatedHeight), 100);
+        AvaloniaProperty.Register<PodcastGridItemView, double>(nameof(CalculatedHeight), 100);
 
     public double CalculatedWidth
     {
@@ -33,7 +33,7 @@ public partial class PlaylistView : Button
         set => SetValue(CalculatedHeightProperty, value);
     }
 
-    public PlaylistView()
+    public PodcastGridItemView()
     {
         InitializeComponent();
     }
@@ -76,10 +76,15 @@ public partial class PlaylistView : Button
         CalculatedWidth = actualMinimumItemWidth + remainderPerItemToFillSpace - ScrollBarWidth;
 
         var albumInfoHeight =
-            PlaylistInfoGrid.Bounds.Height +
-            PlaylistInfoGrid.Margin.Top +
-            PlaylistInfoGrid.Margin.Bottom;
+            AlbumInfoGrid.Bounds.Height +
+            AlbumInfoGrid.Margin.Top +
+            AlbumInfoGrid.Margin.Bottom;
 
         CalculatedHeight = CalculatedWidth + albumInfoHeight;
+    }
+    
+    private void Button_OnClick(object? sender, RoutedEventArgs e)
+    {
+        AlbumContextMenu?.Open(sender as Control);
     }
 }

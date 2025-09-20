@@ -33,24 +33,24 @@
         <DependentUpon>PlaylistsEditorView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="Editor\Controls\PlaylistsView.axaml.cs">
-        <DependentUpon>PlaylistsManagerView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Editor\Controls\PlaylistTracksEditorView.axaml.cs">
-        <DependentUpon>PlaylistTracksEditorView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Editor\Controls\PlaylistTrackView.axaml.cs">
-        <DependentUpon>PlaylistTrackView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
       <Compile Update="MainView\PlaylistsPluginView.axaml.cs">
         <DependentUpon>PlaylistsPluginView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
-      <Compile Update="MainView\Controls\PlaylistView.axaml.cs">
-        <DependentUpon>PlaylistView.axaml</DependentUpon>
+      <Compile Update="MainView\PlaylistGridItemView.axaml.cs">
+        <DependentUpon>PlaylistGridItemView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Editor\PlaylistsView.axaml.cs">
+        <DependentUpon>PlaylistsView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Editor\PlaylistTracksView.axaml.cs">
+        <DependentUpon>PlaylistTracksView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
+      <Compile Update="Editor\TrackItemView.axaml.cs">
+        <DependentUpon>TrackItemView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
     </ItemGroup>

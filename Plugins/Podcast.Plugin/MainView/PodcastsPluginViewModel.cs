@@ -8,7 +8,7 @@ using Audora.Core.Models;
 using Audora.UI;
 using Material.Icons;
 
-namespace Podcast.Plugin.ViewModels;
+namespace Podcast.Plugin;
 
 public class PodcastsPluginViewModel : MediaPluginViewModel
 {

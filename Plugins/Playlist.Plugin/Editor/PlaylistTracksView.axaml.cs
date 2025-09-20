@@ -9,9 +9,9 @@ using Avalonia.Input;
 
 namespace Playlist.Plugin.Editor;
 
-public partial class PlaylistTracksEditorView : UserControl
+public partial class PlaylistTracksView : UserControl
 {
-    public PlaylistTracksEditorView()
+    public PlaylistTracksView()
     {
         InitializeComponent();
     }
@@ -57,7 +57,7 @@ public partial class PlaylistTracksEditorView : UserControl
         else
         {
             // Dropped onto another playlist or area - Add new track
-            if (target.DataContext is PlaylistsEditorViewModel playlistsEditorViewModel)
+            if (target.DataContext is PlaylistTracksViewModel playlistTracksEditorViewModel)
             {
                 var position = e.GetPosition(target);
                 var targetItem = GetItemAtPosition(target, position);
@@ -65,12 +65,12 @@ public partial class PlaylistTracksEditorView : UserControl
                 if (targetItem is TrackViewModel targetTrackVm)
                 {
                     // Insert the new track at the appropriate position
-                    playlistsEditorViewModel.AddTrack(trackVm.Track, targetTrackVm);
+                    playlistTracksEditorViewModel.AddTrack(trackVm.Track, targetTrackVm);
                 }
                 else
                 {
                     // Add the track to the end if no target is found
-                    playlistsEditorViewModel.AddTrack(trackVm.Track);
+                    playlistTracksEditorViewModel.AddTrack(trackVm.Track);
                 }
             }
         }

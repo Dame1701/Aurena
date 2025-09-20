@@ -5,11 +5,11 @@
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters;assembly=Audora.UI"
              xmlns:core="clr-namespace:Audora.Core.Models;assembly=Audora.Core"
-             xmlns:viewModels="clr-namespace:Podcast.Plugin.ViewModels"
              xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
+             xmlns:plugin="clr-namespace:Podcast.Plugin"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Podcast.Plugin.Views.PodcastsPluginView"
-             x:DataType="viewModels:PodcastsPluginViewModel">
+             x:Class="Podcast.Plugin.PodcastsPluginView"
+             x:DataType="plugin:PodcastsPluginViewModel">
     <UserControl.Resources>
         <valueConverters:AlbumListSortModeEnumToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />
     </UserControl.Resources>
@@ -25,7 +25,7 @@
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate>
-                        <common:AlbumView MinimumItemWidth="200" />
+                        <plugin:PodcastGridItemView MinimumItemWidth="200" />
                     </DataTemplate>
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>

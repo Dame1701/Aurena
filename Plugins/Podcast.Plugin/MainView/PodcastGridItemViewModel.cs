@@ -5,13 +5,14 @@
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Audora.UI;
 using Audora.UI.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
 
-namespace Audora.UI.Common;
+namespace Podcast.Plugin;
 
-public class AlbumViewModel : ReactiveObject
+public class PodcastGridItemViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
 
@@ -44,7 +45,7 @@ public class AlbumViewModel : ReactiveObject
     
     public ICommand RevealLocationCommand { get; }
     
-    public AlbumViewModel(
+    public PodcastGridItemViewModel(
         IServiceProvider serviceProvider, 
         IMemoryMessageBus messageBus,
         Audora.Core.Models.Album album)

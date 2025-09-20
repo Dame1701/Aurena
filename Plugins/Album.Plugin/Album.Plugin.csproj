@@ -34,6 +34,10 @@
         <DependentUpon>AlbumsPluginView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>
+      <Compile Update="MainView\AlbumGridItemView.axaml.cs">
+        <DependentUpon>AlbumView.axaml</DependentUpon>
+        <SubType>Code</SubType>
+      </Compile>
     </ItemGroup>
 
     <!-- Post-build step: copy plugin DLL + all dependencies into app's Plugins folder -->

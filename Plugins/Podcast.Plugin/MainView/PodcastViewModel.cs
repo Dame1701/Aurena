@@ -1,7 +1,7 @@
 using System.Windows.Input;
 using ReactiveUI;
 
-namespace Podcast.Plugin.ViewModels;
+namespace Podcast.Plugin;
 
 public class PodcastViewModel : ReactiveObject
 {
