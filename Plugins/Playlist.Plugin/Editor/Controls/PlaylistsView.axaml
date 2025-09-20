@@ -5,7 +5,7 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:editor="clr-namespace:Playlist.Plugin.Editor"
-             x:Class="Playlist.Plugin.Editor.PlaylistsManagerView"
+             x:Class="Playlist.Plugin.Editor.PlaylistsView"
              x:DataType="editor:PlaylistsEditorViewModel"
              Background="#0b0b0b">
     <Grid RowDefinitions="*, Auto">

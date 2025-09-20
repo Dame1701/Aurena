@@ -30,7 +30,7 @@
     </ItemGroup>
     
     <ItemGroup>
-      <Compile Update="AlbumsPluginView.axaml.cs">
+      <Compile Update="MainView\AlbumsPluginView.axaml.cs">
         <DependentUpon>AlbumsPluginView.axaml</DependentUpon>
         <SubType>Code</SubType>
       </Compile>

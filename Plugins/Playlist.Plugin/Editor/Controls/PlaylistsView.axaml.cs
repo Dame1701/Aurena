@@ -6,9 +6,9 @@ using Avalonia.Controls;
 
 namespace Playlist.Plugin.Editor;
 
-public partial class PlaylistsManagerView : UserControl
+public partial class PlaylistsView : UserControl
 {
-    public PlaylistsManagerView()
+    public PlaylistsView()
     {
         InitializeComponent();
     }
