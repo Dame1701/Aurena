@@ -10,16 +10,16 @@ namespace Album.Plugin.Repository;
 internal class AlbumRepository
 {
     private readonly AlbumContext _context;
-    private readonly DbSet<Audora.Core.Models.Album> _dbSet;
+    private readonly DbSet<Models.Album> _dbSet;
 
     public AlbumRepository(AlbumContext context)
     {
         _context = context;
         _context.Database.EnsureCreated();
-        _dbSet = context.Set<Audora.Core.Models.Album>();
+        _dbSet = context.Set<Models.Album>();
     }
 
-    public async Task AddOrUpdateAsync(Audora.Core.Models.Album album)
+    public async Task AddOrUpdateAsync(Models.Album album)
     {
         var existingAlbum = await _dbSet
             .Include(a => a.Tracks)
@@ -52,17 +52,17 @@ internal class AlbumRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task<Audora.Core.Models.Album?> GetAlbumByIdAsync(AlbumId id)
+    public async Task<Models.Album?> GetAlbumByIdAsync(AlbumId id)
     {
         return await _dbSet.Include(a => a.Tracks).FirstOrDefaultAsync(a => a.Id == id);
     }
 
-    public async Task<List<Audora.Core.Models.Album>> GetAllAlbumsAsync()
+    public async Task<List<Models.Album>> GetAllAlbumsAsync()
     {
         return await _dbSet.Include(a => a.Tracks).ToListAsync();
     }
 
-    public async IAsyncEnumerable<Audora.Core.Models.Album> GetAllAlbumsAsyncEnumerable()
+    public async IAsyncEnumerable<Models.Album> GetAllAlbumsAsyncEnumerable()
     {
         await foreach (var entity in _dbSet
                            .Include(a => a.Tracks)
@@ -74,7 +74,7 @@ internal class AlbumRepository
         }
     }
 
-    public async Task<Audora.Core.Models.Album?> FindAlbumByNameAsync(string name)
+    public async Task<Models.Album?> FindAlbumByNameAsync(string name)
     {
         return await _dbSet
             .Include(a => a.Tracks)

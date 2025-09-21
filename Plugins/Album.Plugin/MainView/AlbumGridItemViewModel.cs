@@ -18,8 +18,8 @@ public class AlbumGridItemViewModel : ReactiveObject
 
     private readonly IAlbumArtworkCacheService _albumArtworkCache;
 
-    private Audora.Core.Models.Album _album;
-    public Audora.Core.Models.Album Album
+    private Models.Album _album;
+    public Models.Album Album
     {
         get => _album;
         set
@@ -48,7 +48,7 @@ public class AlbumGridItemViewModel : ReactiveObject
     public AlbumGridItemViewModel(
         IServiceProvider serviceProvider, 
         IMemoryMessageBus messageBus,
-        Audora.Core.Models.Album album)
+        Models.Album album)
     {
         _albumArtworkCache = serviceProvider.GetRequiredService<IAlbumArtworkCacheService>();
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, album.Id);

@@ -13,8 +13,8 @@ public class PlaylistViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
 
-    private Audora.Core.Models.Playlist _playlist;
-    public Audora.Core.Models.Playlist Playlist
+    private Models.Playlist _playlist;
+    public Models.Playlist Playlist
     {
         get => _playlist;
         set
@@ -28,7 +28,7 @@ public class PlaylistViewModel : ReactiveObject
     
     public string Name => Playlist.Name;
 
-    public PlaylistViewModel(IMemoryMessageBus messageBus, Audora.Core.Models.Playlist playlist)
+    public PlaylistViewModel(IMemoryMessageBus messageBus, Models.Playlist playlist)
     {
         _messageBus = messageBus;
         
@@ -36,7 +36,7 @@ public class PlaylistViewModel : ReactiveObject
         PlaylistSelectedCommand = ReactiveCommand.Create(PlaylistSelected);
     }
     
-    public void UpdatePlaylist(Audora.Core.Models.Playlist updatedPlaylist)
+    public void UpdatePlaylist(Models.Playlist updatedPlaylist)
     {
         _playlist = updatedPlaylist;
     }

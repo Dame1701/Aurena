@@ -7,9 +7,9 @@ using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
 namespace Album.Plugin.Repository;
 
-internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Audora.Core.Models.Album>
+internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Models.Album>
 {
-    public void Configure(EntityTypeBuilder<Audora.Core.Models.Album> builder)
+    public void Configure(EntityTypeBuilder<Models.Album> builder)
     {
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();

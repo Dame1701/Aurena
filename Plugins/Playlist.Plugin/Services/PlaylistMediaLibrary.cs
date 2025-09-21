@@ -21,7 +21,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
 
     public MediaLibraryId Id => MediaLibraryIds.PlaylistMediaLibraryId;
     
-    private Dictionary<PlaylistId, Audora.Core.Models.Playlist> Playlists { get; } = [];
+    private Dictionary<PlaylistId, Models.Playlist> Playlists { get; } = [];
 
     public PlaylistMediaLibrary(
         IServiceScopeFactory serviceScopeFactory,
@@ -36,7 +36,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         _messageBus.Subscribe<RemovePlaylistEvent>(RemovePlaylist);
     }
 
-    public Audora.Core.Models.Playlist GetPlaylist(PlaylistId id)
+    public Models.Playlist GetPlaylist(PlaylistId id)
     {
         return Playlists[id];
     }
@@ -54,7 +54,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
 
         var counter = 0;
-        var retrievedBatch = new List<Audora.Core.Models.Playlist>();
+        var retrievedBatch = new List<Models.Playlist>();
 
         try
         {
@@ -134,7 +134,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         });
     }
 
-    private void AddAndPublishPlaylists(params List<Audora.Core.Models.Playlist> playlists)
+    private void AddAndPublishPlaylists(params List<Models.Playlist> playlists)
     {
         foreach (var playlist in playlists)
         {

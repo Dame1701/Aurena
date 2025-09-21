@@ -2,9 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Models;
-
-namespace Audora.Core.Services;
+namespace Album.Plugin.Services;
 
 public interface IArtworkService
 {
@@ -12,5 +10,5 @@ public interface IArtworkService
     
     Task RetrieveAllArtwork();
     
-    Task<bool> GetArtwork(Album album);
+    Task<bool> GetArtwork(Models.Album album);
 }

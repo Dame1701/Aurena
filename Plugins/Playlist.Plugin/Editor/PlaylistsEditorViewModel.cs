@@ -14,6 +14,7 @@ using Audora.UI.Editors;
 using Avalonia.Threading;
 using DynamicData;
 using Material.Icons;
+using Playlist.Plugin.Events;
 using ReactiveUI;
 
 namespace Playlist.Plugin.Editor;
@@ -129,7 +130,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     
     private void NewPlaylist()
     {
-        var playlist = new Audora.Core.Models.Playlist("New Playlist");
+        var playlist = new Models.Playlist("New Playlist");
         _messageBus.Publish(new AddPlaylistEvent(playlist));
     }
     

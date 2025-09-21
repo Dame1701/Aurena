@@ -2,8 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Models;
-using Audora.Core.Services;
 using Audora.Core.TypedIds;
 using Lucene.Net.Analysis.Standard;
 using Lucene.Net.Documents;
@@ -13,7 +11,7 @@ using Lucene.Net.Search;
 using Lucene.Net.Store;
 using Lucene.Net.Util;
 
-namespace Audora.Infrastructure.Services;
+namespace Album.Plugin.Services;
 
 internal sealed class SearchService : ISearchService
 {
@@ -92,7 +90,7 @@ internal sealed class SearchService : ISearchService
         return foundIds;
     }
     
-    public void AddAlbumsToSearchIndex(params List<Album> albums)
+    public void AddAlbumsToSearchIndex(params List<Models.Album> albums)
     {
         foreach (var album in albums)
         {
@@ -114,7 +112,7 @@ internal sealed class SearchService : ISearchService
         RefreshSearcher();
     }
 
-    public void RemoveAlbumsFromSearchIndex(params List<Album> albums)
+    public void RemoveAlbumsFromSearchIndex(params List<Models.Album> albums)
     {
         foreach (var album in albums)
         {

@@ -34,4 +34,8 @@
       <Folder Include="EntityConfiguration\" />
     </ItemGroup>
 
+    <ItemGroup>
+      <Compile Remove="Services\SearchService.cs" />
+    </ItemGroup>
+
 </Project>

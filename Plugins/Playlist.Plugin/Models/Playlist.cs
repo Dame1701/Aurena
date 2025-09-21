@@ -2,10 +2,11 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using MessagePack;
 
-namespace Audora.Core.Models;
+namespace Playlist.Plugin.Models;
 
 [MessagePackObject(keyAsPropertyName: true)]
 public sealed class Playlist : ITrackCollection

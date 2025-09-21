@@ -5,22 +5,23 @@
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
+using Playlist.Plugin.Models;
 
 namespace Playlist.Plugin.Repository;
 
 internal class PlaylistRepository
 {
     private readonly PlaylistContext _context;
-    private readonly DbSet<Audora.Core.Models.Playlist> _dbSet;
+    private readonly DbSet<Models.Playlist> _dbSet;
 
     public PlaylistRepository(PlaylistContext context)
     {
         _context = context;
         _context.Database.EnsureCreated();
-        _dbSet = context.Set<Audora.Core.Models.Playlist>();
+        _dbSet = context.Set<Models.Playlist>();
     }
 
-    public async Task AddOrUpdateAsync(Audora.Core.Models.Playlist playlist)
+    public async Task AddOrUpdateAsync(Models.Playlist playlist)
     {
         var playlistToUpdate = await _dbSet
             .Include(a => a.PlaylistTracks)
@@ -44,7 +45,7 @@ internal class PlaylistRepository
                 playlistTracks.Add(playlistTrack);
             }
 
-            var newPlaylist = new Audora.Core.Models.Playlist(playlist.Name)
+            var newPlaylist = new Models.Playlist(playlist.Name)
             {
                 Id = playlist.Id,
                 Artist = playlist.Artist,
@@ -88,7 +89,7 @@ internal class PlaylistRepository
         await _context.SaveChangesAsync();
     }
     
-    public async Task<Audora.Core.Models.Playlist?> GetPlaylistByIdAsync(PlaylistId id)
+    public async Task<Models.Playlist?> GetPlaylistByIdAsync(PlaylistId id)
     {
         return await _dbSet
             .Include(x => x.PlaylistTracks)
@@ -97,7 +98,7 @@ internal class PlaylistRepository
             .FirstOrDefaultAsync(a => a.Id == id);
     }
 
-    public async Task<List<Audora.Core.Models.Playlist>> GetAllPlaylistsAsync()
+    public async Task<List<Models.Playlist>> GetAllPlaylistsAsync()
     {
         return await _dbSet
             .Include(x => x.PlaylistTracks)
@@ -106,7 +107,7 @@ internal class PlaylistRepository
             .ToListAsync();
     }
 
-    public async IAsyncEnumerable<Audora.Core.Models.Playlist> GetAllPlaylistsAsyncEnumerable()
+    public async IAsyncEnumerable<Models.Playlist> GetAllPlaylistsAsyncEnumerable()
     {
         await foreach (var entity in _dbSet
                            .Include(x => x.PlaylistTracks)
@@ -119,7 +120,7 @@ internal class PlaylistRepository
         }
     }
 
-    public async Task<Audora.Core.Models.Playlist?> FindPlaylistByNameAsync(string name)
+    public async Task<Models.Playlist?> FindPlaylistByNameAsync(string name)
     {
         return await _dbSet
             .Include(x => x.PlaylistTracks)

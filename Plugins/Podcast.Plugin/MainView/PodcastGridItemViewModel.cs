@@ -18,22 +18,22 @@ public class PodcastGridItemViewModel : ReactiveObject
 
     private readonly IAlbumArtworkCacheService _albumArtworkCache;
 
-    private Audora.Core.Models.Album _album;
-    public Audora.Core.Models.Album Album
+    private Models.Podcast _podcast;
+    public Models.Podcast Podcast
     {
-        get => _album;
+        get => _podcast;
         set
         {
-            _album = value;
+            _podcast = value;
             this.RaisePropertyChanged();
         }
     }
 
-    public string? ArtworkPath => Album.ArtworkPath;
+    public string? ArtworkPath => Podcast.ArtworkPath;
 
-    public string Name => Album.Name;
+    public string Name => Podcast.Name;
     
-    public string Artist => Album.Artist;
+    public string Artist => Podcast.Artist;
     
     public AlbumIdAndService AlbumIdAndService { get; private set; }
     
@@ -48,10 +48,10 @@ public class PodcastGridItemViewModel : ReactiveObject
     public PodcastGridItemViewModel(
         IServiceProvider serviceProvider, 
         IMemoryMessageBus messageBus,
-        Audora.Core.Models.Album album)
+        Models.Podcast podcast)
     {
         _albumArtworkCache = serviceProvider.GetRequiredService<IAlbumArtworkCacheService>();
-        AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, album.Id);
+        AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, podcast.Id);
         
         _messageBus = messageBus;
         
@@ -60,34 +60,34 @@ public class PodcastGridItemViewModel : ReactiveObject
         RescanAlbumCommand = ReactiveCommand.Create(RescanAlbum);
         RevealLocationCommand = ReactiveCommand.Create(RevealLocation);
         
-        _album = album;
+        _podcast = podcast;
     }
 
     public void ArtworkUpdated()
     {
-        AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, Album.Id);
+        AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, Podcast.Id);
         this.RaisePropertyChanged(nameof(AlbumIdAndService));
     }
     
     private void AlbumSelected()
     {
-        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(Album));
+        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(Podcast));
         _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
     }
 
     private void GetArtwork()
     {
-        _messageBus.Publish(new AlbumArtworkRequestEvent(Album.Id));
+        _messageBus.Publish(new AlbumArtworkRequestEvent(Podcast.Id));
     }
     
     private void RescanAlbum()
     {
-        _messageBus.Publish(new RescanAlbumRequestEvent(Album.Id));
+        _messageBus.Publish(new RescanAlbumRequestEvent(Podcast.Id));
     }
 
     private void RevealLocation()
     {
-        FileUtilities.OpenFolder(Album.DirectoryPath);
+        FileUtilities.OpenFolder(Podcast.DirectoryPath);
     }
 }
 

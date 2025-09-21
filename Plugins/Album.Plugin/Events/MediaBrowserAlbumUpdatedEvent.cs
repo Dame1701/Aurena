@@ -2,10 +2,10 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Models;
+using Audora.Core.Events;
 using MessagePack;
 
-namespace Audora.Core.Events;
+namespace Album.Plugin.Events;
 
 [MessagePackObject(keyAsPropertyName: true)]
-public sealed record PlaylistsAddedEvent(List<Playlist> Playlists) : AppEvent;
+public sealed record MediaBrowserAlbumUpdatedEvent(Models.Album Album) : AppEvent;

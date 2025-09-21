@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Diagnostics;
+using Album.Plugin.Events;
 using Album.Plugin.Extensions;
 using Album.Plugin.Repository;
 using Audora.Core;
@@ -29,7 +30,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
     public MediaLibraryId Id => MediaLibraryIds.AlbumMediaLibraryId;
     
-    private Dictionary<AlbumId, Audora.Core.Models.Album> Albums { get; } = [];
+    private Dictionary<AlbumId, Models.Album> Albums { get; } = [];
 
     public string DirectoryPath { get; private set; } = string.Empty;
 
@@ -56,7 +57,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _searchService = searchService;
     }
 
-    public Audora.Core.Models.Album GetAlbum(AlbumId id)
+    public Models.Album GetAlbum(AlbumId id)
     {
         return Albums[id];
     }
@@ -120,7 +121,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         State = ScannerState.LoadingAlbumsFromDb;
 
         var counter = 0;
-        var retrievedBatch = new List<Audora.Core.Models.Album>();
+        var retrievedBatch = new List<Models.Album>();
 
         try
         {
@@ -179,7 +180,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         var albumIds = _searchService.SearchAlbums(e.SearchTerms);
         if (albumIds.Count > 0)
         {
-            var albums = new List<Audora.Core.Models.Album>();
+            var albums = new List<Models.Album>();
             
             foreach (var albumId in albumIds)
             {
@@ -292,7 +293,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         var album = await albumRepository.FindAlbumByNameAsync(albumName);
         if (album is null)
         {
-            album = new Audora.Core.Models.Album(
+            album = new Models.Album(
                 albumName,
                 artistName,
                 disc,
@@ -342,7 +343,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         });
     }
 
-    private void AddAlbums(params IEnumerable<Audora.Core.Models.Album> albums)
+    private void AddAlbums(params IEnumerable<Models.Album> albums)
     {
         foreach (var album in albums)
         {

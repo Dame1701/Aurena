@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Models;
+using Playlist.Plugin.Models;
 using ReactiveUI;
 
 namespace Playlist.Plugin.Editor;

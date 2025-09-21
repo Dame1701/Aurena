@@ -2,15 +2,17 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core;
+using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using MessagePack;
 
-namespace Audora.Core.Models;
+namespace Podcast.Plugin.Models;
 
 [MessagePackObject(keyAsPropertyName: true)]
-public sealed class Album : ITrackCollection
+public sealed class Podcast : ITrackCollection
 {
-    public Album(string name, string artist, uint disc, uint year, string directoryPath)
+    public Podcast(string name, string artist, uint disc, uint year, string directoryPath)
     {
         Id = AlbumId.Generate();
         Name = name;
@@ -20,7 +22,7 @@ public sealed class Album : ITrackCollection
         DirectoryPath = directoryPath;
     }
 
-    public Album(AlbumId albumId, string name)
+    public Podcast(AlbumId albumId, string name)
     {
         Id = albumId;
         Name = name;
@@ -28,7 +30,7 @@ public sealed class Album : ITrackCollection
 
     // Required for EF core
 #pragma warning disable CS8618
-    private Album()
+    private Podcast()
     {
     }
 #pragma warning restore CS8618
