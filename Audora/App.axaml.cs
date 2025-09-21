@@ -36,6 +36,7 @@ public partial class App : Application
             var splash = new SplashWindow();
             desktop.MainWindow = splash;
             splash.Show();
+            var dataContext = splash.DataContext as SplashWindowViewModel;
 
             var configuration = new ConfigurationBuilder()
                 .SetBasePath(Directory.GetCurrentDirectory())
@@ -52,16 +53,19 @@ public partial class App : Application
             collection.AddEditors();
 
             collection.AddSingleton<IConfiguration>(configuration);
-
-            // Plugins   
-            PluginManager.ScanAndRegister("Plugins", collection, DataTemplates);
-            var services = collection.BuildServiceProvider();
             
-            base.OnFrameworkInitializationCompleted();
-
             // Start hosted services
             Task.Run(async () =>
             {
+                // Plugins   
+                PluginManager.ScanAndRegister(
+                    "Plugins",
+                    status => { dataContext!.Status = status; },
+                    collection,
+                    DataTemplates);
+
+                var services = collection.BuildServiceProvider();
+                
                 var hostedServiceDescriptors = collection
                     .Where(s => s.ServiceType == typeof(IHostedService))
                     .ToList();
@@ -87,13 +91,15 @@ public partial class App : Application
 
                     desktop.MainWindow = mainWindow;
                     mainWindow.Show();
-                    
+
                     splash.Close();
+                    
+                    base.OnFrameworkInitializationCompleted();
                 });
             });
         }
     }
-    
+
     private void DisableAvaloniaDataAnnotationValidation()
     {
         // Get an array of plugins to remove

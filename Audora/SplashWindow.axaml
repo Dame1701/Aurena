@@ -2,22 +2,37 @@
         xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
         xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
         xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+        xmlns:audora="clr-namespace:Audora"
         Width="400"
         Height="200"
         WindowStartupLocation="CenterScreen"
         CanResize="False"
         SystemDecorations="None"
         ShowInTaskbar="False"
-        Background="#222222"
+        Background="Transparent"
         mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="200"
         x:Class="Audora.SplashWindow"
+        x:DataType="audora:SplashWindowViewModel"
         Title="SplashWindow">
     <Grid>
-        <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-            <TextBlock Text="Loading..."
-                       FontSize="18"
-                       Margin="0,20,0,0"
-                       HorizontalAlignment="Center"/>
-        </StackPanel>
+        <Border BorderBrush="#595c62"
+                CornerRadius="6"
+                Background="#222222"
+                BorderThickness="1">
+            <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
+                <TextBlock Text="Audora"
+                           FontSize="60"
+                           Margin="0,20,0,0"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="Loading plugins..."
+                           FontSize="18"
+                           Margin="0,20,0,0"
+                           HorizontalAlignment="Center" />
+                <TextBlock Text="{CompiledBinding Status}"
+                           FontSize="8"
+                           Margin="0,20,0,0"
+                           HorizontalAlignment="Center" />
+            </StackPanel>
+        </Border>
     </Grid>
 </Window>

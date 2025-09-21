@@ -32,8 +32,9 @@ internal static class PluginManager
     ];
 
     public static void ScanAndRegister(
-        string pluginsDirectoryPath, 
-        ServiceCollection services, 
+        string pluginsDirectoryPath,
+        Action<string> pluginStatus,
+        ServiceCollection services,
         DataTemplates dataTemplates)
     {
         var pluginDirectories = new DirectoryInfo(pluginsDirectoryPath).GetDirectories();
@@ -55,6 +56,8 @@ internal static class PluginManager
                         Console.WriteLine($"Failed to find Plugin startup class on plugin: '{pluginAssemblyFile}'");
                         continue;
                     }
+                    
+                    pluginStatus.Invoke(pluginAssemblyFile.Name);
 
                     var pluginRegistrationInstance = Activator.CreateInstance(implementingType);
                     foreach (var registrationMethod in RegistrationMethods)
