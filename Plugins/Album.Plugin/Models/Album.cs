@@ -41,7 +41,7 @@ public sealed class Album : TrackCollection
     
     public AlbumId Id { get; init; }
     public override string Name { get; set; }
-    public override string Artist { get; set; }
+    public override string Artist { get; set; } = string.Empty;
     
     public uint Year { get; set; }
     
@@ -49,7 +49,7 @@ public sealed class Album : TrackCollection
     
     public List<Track> Tracks { get; init; } = [];
     
-    public string DirectoryPath { get; set; }
+    public string DirectoryPath { get; set; } = string.Empty;
     
     public override string? ArtworkPath { get; set; }
 

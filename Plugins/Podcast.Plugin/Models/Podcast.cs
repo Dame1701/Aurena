@@ -35,23 +35,23 @@ public sealed class Podcast : TrackCollection
     }
 #pragma warning restore CS8618
     
-    public Guid CollectionId => (Guid)Id;
+    public override Guid CollectionId => (Guid)Id;
     
     public AlbumId Id { get; init; }
-    public string Name { get; set; }
-    public string Artist { get; set; }
+    public override string Name { get; set; }
+    public override string Artist { get; set; } = string.Empty;
     
     public uint Year { get; set; }
     
     public uint Disc { get; set; }
     
     public List<Track> Tracks { get; init; } = [];
-    
-    public string DirectoryPath { get; set; }
-    
-    public string? ArtworkPath { get; set; }
 
-    public List<Track> OrderedTracks
+    public string DirectoryPath { get; set; } = string.Empty;
+    
+    public override string? ArtworkPath { get; set; }
+
+    public override List<Track> OrderedTracks
     {
         get
         {

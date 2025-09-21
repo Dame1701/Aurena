@@ -47,5 +47,5 @@ public sealed class Playlist : TrackCollection
     
     public List<PlaylistTrack> PlaylistTracks { get; init; } = [];
 
-    public string? ArtworkPath { get; set; }
+    public override string? ArtworkPath { get; set; }
 }
