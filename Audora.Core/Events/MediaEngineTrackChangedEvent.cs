@@ -7,5 +7,5 @@ using MessagePack;
 
 namespace Audora.Core.Events;
 
-//[MessagePackObject(keyAsPropertyName: true)]
-//public sealed record MediaEngineTrackChangedEvent(ITrackCollection TrackCollection, int TrackIndex) : AppEvent;
+[MessagePackObject(keyAsPropertyName: true)]
+public sealed record MediaEngineTrackChangedEvent(ITrackCollection TrackCollection, int TrackIndex) : AppEvent;

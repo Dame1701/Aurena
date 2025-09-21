@@ -29,7 +29,6 @@ public static class ServiceCollectionExtensions
         services
             .AddSingleton<IMemoryMessageBus, WeakMemoryMessageBus>()
             .AddSingleton<IMessageSerializer<byte[]>, MessagePackSerializer>()
-            .AddSingleton<IMediaPlayerEngine, VlcMediaPlayerEngine>()
-            .AddSingleton<ISearchService, SearchService>();
+            .AddSingleton<IMediaPlayerEngine, VlcMediaPlayerEngine>();
     }
 }

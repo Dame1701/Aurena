@@ -35,11 +35,11 @@ public sealed class Album : ITrackCollection
     }
 #pragma warning restore CS8618
     
-    public Guid CollectionId => (Guid)Id;
+    public override Guid CollectionId => (Guid)Id;
     
     public AlbumId Id { get; init; }
-    public string Name { get; set; }
-    public string Artist { get; set; }
+    public override string Name { get; set; }
+    public override string Artist { get; set; }
     
     public uint Year { get; set; }
     
@@ -49,9 +49,9 @@ public sealed class Album : ITrackCollection
     
     public string DirectoryPath { get; set; }
     
-    public string? ArtworkPath { get; set; }
+    public override string? ArtworkPath { get; set; }
 
-    public List<Track> OrderedTracks
+    public override List<Track> OrderedTracks
     {
         get
         {

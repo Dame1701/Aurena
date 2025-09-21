@@ -28,7 +28,8 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<IArtworkService, ArtworkService>()
             .AddSingleton<AlbumMediaLibrary>()
             .AddHostedService<AlbumMediaLibrary>(sp => sp.GetRequiredService<AlbumMediaLibrary>())
-            .AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>();
+            .AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>()
+            .AddSingleton<ISearchService, SearchService>();
     }
     
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)

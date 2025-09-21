@@ -24,15 +24,15 @@ public sealed class Playlist : ITrackCollection
     }
 #pragma warning restore CS8618
 
-    public Guid CollectionId => (Guid)Id;
+    public override Guid CollectionId => (Guid)Id;
 
     public PlaylistId Id { get; init; }
 
-    public string Name { get; set; }
+    public override string Name { get; set; }
 
-    public string Artist { get; set; } = string.Empty;
+    public override string Artist { get; set; } = string.Empty;
     
-    public List<Track> OrderedTracks
+    public override List<Track> OrderedTracks
     {
         get
         {

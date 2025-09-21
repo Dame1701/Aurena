@@ -2,11 +2,11 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Models;
 using Audora.UI.Common;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Playlist.Plugin.Models;
 
 namespace Playlist.Plugin.Editor;
 
