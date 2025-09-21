@@ -8,7 +8,7 @@ namespace Audora.Core;
 
 public interface IAudioPlayService
 {
-    public ITrackCollection? PlayingTrackCollection { get; }
+    public TrackCollection? PlayingTrackCollection { get; }
     
     public int PlayingTrackIndex { get; }
     

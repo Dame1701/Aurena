@@ -31,7 +31,7 @@ public abstract class MediaPluginViewModel : ReactiveObject, ITrackStore
     
     public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;
 
-    public abstract ITrackCollection GetItem(Guid id);
+    public abstract TrackCollection GetItem(Guid id);
 
     private string _operationInfo = string.Empty;
 

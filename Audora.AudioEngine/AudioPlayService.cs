@@ -42,7 +42,7 @@ internal class AudioPlayService : IAudioPlayService
         set => _playerEngine.Position = value;
     }
 
-    public ITrackCollection? PlayingTrackCollection { get; private set; }
+    public TrackCollection? PlayingTrackCollection { get; private set; }
 
     public Track? GetTrackFromIndex(int index)
     {

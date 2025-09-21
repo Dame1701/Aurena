@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.ComponentModel.DataAnnotations.Schema;
 using Audora.Core;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
@@ -10,7 +11,7 @@ using MessagePack;
 namespace Album.Plugin.Models;
 
 [MessagePackObject(keyAsPropertyName: true)]
-public sealed class Album : ITrackCollection
+public sealed class Album : TrackCollection
 {
     public Album(string name, string artist, uint disc, uint year, string directoryPath)
     {
@@ -35,6 +36,7 @@ public sealed class Album : ITrackCollection
     }
 #pragma warning restore CS8618
     
+    [NotMapped]
     public override Guid CollectionId => (Guid)Id;
     
     public AlbumId Id { get; init; }

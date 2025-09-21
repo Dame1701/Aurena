@@ -53,7 +53,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
     }
 
-    public override ITrackCollection GetItem(Guid id)
+    public override TrackCollection GetItem(Guid id)
     {
         return Albums
             .Where(x => x.Album.CollectionId == id)

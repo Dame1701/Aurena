@@ -2,17 +2,20 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using MessagePack;
+
 namespace Audora.Core.Models;
 
-public interface ITrackCollection
+[MessagePackObject(keyAsPropertyName: true)]
+public class TrackCollection
 {
-    Guid CollectionId { get; }
+    public virtual Guid CollectionId { get; set; }
     
-    string Name { get; }
+    public virtual string Name { get; set; }
 
-    string Artist { get; }
+    public virtual string Artist { get; set; }
     
-    string? ArtworkPath { get; }
+    public virtual string? ArtworkPath { get; set; }
 
-    List<Track> OrderedTracks { get; }
+    public virtual List<Track> OrderedTracks { get; set; }
 }

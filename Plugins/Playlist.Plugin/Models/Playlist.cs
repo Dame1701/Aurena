@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.ComponentModel.DataAnnotations.Schema;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using MessagePack;
@@ -9,7 +10,7 @@ using MessagePack;
 namespace Playlist.Plugin.Models;
 
 [MessagePackObject(keyAsPropertyName: true)]
-public sealed class Playlist : ITrackCollection
+public sealed class Playlist : TrackCollection
 {
     public Playlist(string name)
     {
@@ -24,6 +25,7 @@ public sealed class Playlist : ITrackCollection
     }
 #pragma warning restore CS8618
 
+    [NotMapped]
     public override Guid CollectionId => (Guid)Id;
 
     public PlaylistId Id { get; init; }

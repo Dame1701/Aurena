@@ -20,7 +20,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
 
     public override string FriendlyName => "Podcasts";
     
-    public override ITrackCollection GetItem(Guid id)
+    public override TrackCollection GetItem(Guid id)
     {
         throw new NotImplementedException();
     }

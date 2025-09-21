@@ -47,7 +47,7 @@ public class TrackListViewModel : ReactiveObject
         }
     }
 
-    public ITrackCollection? SelectedTrackCollection { get; private set; }
+    public TrackCollection? SelectedTrackCollection { get; private set; }
 
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
 
