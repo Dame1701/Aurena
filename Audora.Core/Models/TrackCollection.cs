@@ -9,13 +9,13 @@ namespace Audora.Core.Models;
 [MessagePackObject(keyAsPropertyName: true)]
 public class TrackCollection
 {
-    public virtual Guid CollectionId { get; set; }
+    public virtual Guid CollectionId { get; set; } = Guid.Empty;
     
-    public virtual string Name { get; set; }
+    public virtual string Name { get; set; } = string.Empty;
 
-    public virtual string Artist { get; set; }
+    public virtual string Artist { get; set; } = string.Empty;
     
     public virtual string? ArtworkPath { get; set; }
 
-    public virtual List<Track> OrderedTracks { get; set; }
+    public virtual List<Track> OrderedTracks { get; set; } = [];
 }
