@@ -8,6 +8,7 @@
         x:Class="Audora.MainWindowView"
         x:DataType="audora:MainWindowViewModel"
         Background="#111111"
+        WindowStartupLocation="CenterScreen"
         Width="1440"
         Height="768"
         Icon="/Assets/audora.ico"
