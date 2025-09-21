@@ -9,6 +9,7 @@ using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Playlist.Plugin.Events;
 using Playlist.Plugin.Repository;
 
 namespace Playlist.Plugin.Services;
