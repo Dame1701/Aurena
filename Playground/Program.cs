@@ -1,7 +1,4 @@
-﻿using System;
-using System.Runtime.InteropServices;
-using Gst;
-using Gst.App;
+﻿using Gst;
 
 namespace AudioCDReader
 {
@@ -30,14 +27,14 @@ namespace AudioCDReader
 
     public class AudioCDReader
     {
-        private string device;
-        private Pipeline pipeline;
-        private Element cdparanoia;
-        private GLib.MainLoop mainLoop;
+        private readonly string _device;
+        private Pipeline _pipeline;
+        private Element _cdparanoia;
+        private GLib.MainLoop _mainLoop;
 
         public AudioCDReader(string cdDevice = "/dev/cdrom")
         {
-            device = cdDevice;
+            _device = cdDevice;
         }
 
         public static void CheckAvailableElements()
@@ -113,20 +110,20 @@ namespace AudioCDReader
             Console.WriteLine($"Extracting track {trackNumber} to {outputFile}...");
 
             // Create pipeline
-            pipeline = new Pipeline("cd-pipeline");
+            _pipeline = new Pipeline("cd-pipeline");
 
             // Create elements - try both possible names
-            cdparanoia = ElementFactory.Make("cdparanoiasrc", "source");
-            if (cdparanoia == null)
+            _cdparanoia = ElementFactory.Make("cdparanoiasrc", "source");
+            if (_cdparanoia == null)
             {
-                cdparanoia = ElementFactory.Make("cdparanoia", "source");
+                _cdparanoia = ElementFactory.Make("cdparanoia", "source");
             }
             
             var audioConvert = ElementFactory.Make("audioconvert", "convert");
             var wavEnc = ElementFactory.Make("wavenc", "encoder");
             var fileSink = ElementFactory.Make("filesink", "sink");
 
-            if (cdparanoia == null)
+            if (_cdparanoia == null)
             {
                 Console.WriteLine("Failed to create cdparanoia element.");
                 Console.WriteLine("\nTry running: gst-inspect-1.0 cdparanoiasrc");
@@ -141,26 +138,26 @@ namespace AudioCDReader
             }
 
             // Configure elements
-            cdparanoia["device"] = device;
-            cdparanoia["track"] = trackNumber;
+            _cdparanoia["device"] = _device;
+            _cdparanoia["track"] = trackNumber;
             fileSink["location"] = outputFile;
 
             // Build pipeline
-            pipeline.Add(cdparanoia, audioConvert, wavEnc, fileSink);
+            _pipeline.Add(_cdparanoia, audioConvert, wavEnc, fileSink);
 
-            if (!Element.Link(cdparanoia, audioConvert, wavEnc, fileSink))
+            if (!Element.Link(_cdparanoia, audioConvert, wavEnc, fileSink))
             {
                 Console.WriteLine("Failed to link elements.");
                 return;
             }
 
             // Set up message handling
-            var bus = pipeline.Bus;
+            var bus = _pipeline.Bus;
             bus.AddSignalWatch();
             bus.Message += OnBusMessage;
 
             // Start playing
-            var ret = pipeline.SetState(State.Playing);
+            var ret = _pipeline.SetState(State.Playing);
             if (ret == StateChangeReturn.Failure)
             {
                 Console.WriteLine("Failed to start pipeline.");
@@ -170,24 +167,24 @@ namespace AudioCDReader
             Console.WriteLine("Extraction started. Press Ctrl+C to stop.");
 
             // Run main loop
-            mainLoop = new GLib.MainLoop();
-            mainLoop.Run();
+            _mainLoop = new GLib.MainLoop();
+            _mainLoop.Run();
 
             // Cleanup
-            pipeline.SetState(State.Null);
+            _pipeline.SetState(State.Null);
         }
 
         public void ExtractTrackToOgg(int trackNumber, string outputFile)
         {
             Console.WriteLine($"Extracting track {trackNumber} to {outputFile} (Ogg Vorbis)...");
 
-            pipeline = new Pipeline("cd-ogg-pipeline");
+            _pipeline = new Pipeline("cd-ogg-pipeline");
 
             // Create elements - try both possible names
-            cdparanoia = ElementFactory.Make("cdparanoiasrc", "source");
-            if (cdparanoia == null)
+            _cdparanoia = ElementFactory.Make("cdparanoiasrc", "source");
+            if (_cdparanoia == null)
             {
-                cdparanoia = ElementFactory.Make("cdparanoia", "source");
+                _cdparanoia = ElementFactory.Make("cdparanoia", "source");
             }
             
             var audioConvert = ElementFactory.Make("audioconvert", "convert");
@@ -195,7 +192,7 @@ namespace AudioCDReader
             var oggMux = ElementFactory.Make("oggmux", "muxer");
             var fileSink = ElementFactory.Make("filesink", "sink");
 
-            if (cdparanoia == null)
+            if (_cdparanoia == null)
             {
                 Console.WriteLine("Failed to create cdparanoia element.");
                 return;
@@ -209,32 +206,32 @@ namespace AudioCDReader
             }
 
             // Configure elements
-            cdparanoia["device"] = device;
-            cdparanoia["track"] = trackNumber;
+            _cdparanoia["device"] = _device;
+            _cdparanoia["track"] = trackNumber;
             vorbisEnc["quality"] = 0.5; // Quality setting (0.0 to 1.0)
             fileSink["location"] = outputFile;
 
             // Build pipeline
-            pipeline.Add(cdparanoia, audioConvert, vorbisEnc, oggMux, fileSink);
+            _pipeline.Add(_cdparanoia, audioConvert, vorbisEnc, oggMux, fileSink);
 
-            if (!Element.Link(cdparanoia, audioConvert, vorbisEnc, oggMux, fileSink))
+            if (!Element.Link(_cdparanoia, audioConvert, vorbisEnc, oggMux, fileSink))
             {
                 Console.WriteLine("Failed to link elements.");
                 return;
             }
 
             // Set up message handling
-            var bus = pipeline.Bus;
+            var bus = _pipeline.Bus;
             bus.AddSignalWatch();
             bus.Message += OnBusMessage;
 
             // Start extraction
-            pipeline.SetState(State.Playing);
+            _pipeline.SetState(State.Playing);
 
-            mainLoop = new GLib.MainLoop();
-            mainLoop.Run();
+            _mainLoop = new GLib.MainLoop();
+            _mainLoop.Run();
 
-            pipeline.SetState(State.Null);
+            _pipeline.SetState(State.Null);
         }
 
         private void OnBusMessage(object o, MessageArgs args)
@@ -245,20 +242,18 @@ namespace AudioCDReader
             {
                 case MessageType.Eos:
                     Console.WriteLine("\nExtraction complete!");
-                    if (mainLoop != null)
-                        mainLoop.Quit();
+                    _mainLoop.Quit();
                     break;
 
                 case MessageType.Error:
                     msg.ParseError(out GLib.GException err, out string debug);
                     Console.WriteLine($"Error: {err.Message}");
                     Console.WriteLine($"Debug: {debug}");
-                    if (mainLoop != null)
-                        mainLoop.Quit();
+                    _mainLoop.Quit();
                     break;
 
                 case MessageType.StateChanged:
-                    if (msg.Src == pipeline)
+                    if (msg.Src == _pipeline)
                     {
                         msg.ParseStateChanged(out State oldState, out State newState, out State pending);
                         Console.WriteLine($"Pipeline state: {oldState} -> {newState}");
@@ -278,10 +273,7 @@ namespace AudioCDReader
 
         public void Stop()
         {
-            if (pipeline != null)
-            {
-                pipeline.SetState(State.Null);
-            }
+            _pipeline.SetState(State.Null);
         }
     }
 }
