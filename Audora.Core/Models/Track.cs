@@ -15,21 +15,21 @@ public sealed class Track
         Id = TrackId.Generate();
         FilePath = filePath;
     }
-    
+
     // Required for EF core
 #pragma warning disable CS8618
     private Track()
     {
     }
 #pragma warning restore CS8618
-    
+
     public TrackId Id { get; init; }
 
     public string Name { get; set; } = "Unknown";
-    
+
     public int Index { get; set; }
-    
+
     public TimeSpan Duration { get; set; }
-    
+
     public string FilePath { get; set; }
 }

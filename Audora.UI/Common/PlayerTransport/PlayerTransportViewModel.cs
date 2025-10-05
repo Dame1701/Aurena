@@ -16,30 +16,6 @@ public class PlayerTransportViewModel : ReactiveObject
 {
     private readonly IAudioPlayService _audioPlayService;
     private readonly IMemoryMessageBus _messageBus;
-    
-    public TrackPlayMode TrackPlayMode
-    {
-        get => _audioPlayService.TrackPlayMode;
-        set
-        {
-            _audioPlayService.TrackPlayMode = value;
-            this.RaisePropertyChanged();
-        }
-    }
-
-    public bool IsEnabled => _audioPlayService.State != PlayerState.NoMedia;
-    
-    public string? AlbumTrackName { get; private set; }
-
-    public string? TrackPlayedDuration { get; private set; }
-
-    public ICommand PlayPauseCommand { get; }
-
-    public ICommand SkipPreviousCommand { get; }
-
-    public ICommand SkipNextCommand { get; }
-    
-    public ICommand BackToAlbumCommand { get; }
 
     public PlayerTransportViewModel(IMemoryMessageBus messageBus, IAudioPlayService audioPlayService)
     {
@@ -55,6 +31,30 @@ public class PlayerTransportViewModel : ReactiveObject
         SkipNextCommand = ReactiveCommand.Create(SkipNext);
         BackToAlbumCommand = ReactiveCommand.Create(BackToAlbum);
     }
+
+    public TrackPlayMode TrackPlayMode
+    {
+        get => _audioPlayService.TrackPlayMode;
+        set
+        {
+            _audioPlayService.TrackPlayMode = value;
+            this.RaisePropertyChanged();
+        }
+    }
+
+    public bool IsEnabled => _audioPlayService.State != PlayerState.NoMedia;
+
+    public string? AlbumTrackName { get; private set; }
+
+    public string? TrackPlayedDuration { get; private set; }
+
+    public ICommand PlayPauseCommand { get; }
+
+    public ICommand SkipPreviousCommand { get; }
+
+    public ICommand SkipNextCommand { get; }
+
+    public ICommand BackToAlbumCommand { get; }
 
     public PlayerState State => _audioPlayService.State;
 
@@ -90,7 +90,7 @@ public class PlayerTransportViewModel : ReactiveObject
     {
         _audioPlayService.SkipNextTrack();
     }
-    
+
     private void BackToAlbum()
     {
         _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(_audioPlayService.PlayingTrackCollection));
@@ -119,7 +119,7 @@ public class PlayerTransportViewModel : ReactiveObject
         
         UpdateTrackPlayedDuration(0, track.Duration);
     }
-    
+
     private void TrackPositionChanged(MediaEngineTrackPositionChangedEvent e)
     {
         this.RaisePropertyChanged(nameof(Position));

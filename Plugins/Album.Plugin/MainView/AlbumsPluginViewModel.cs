@@ -24,15 +24,6 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceProvider _serviceProvider;
 
-    public override MaterialIconKind Icon => MaterialIconKind.Album;
-    
-    public override string FriendlyName => "Albums";
-
-    public override string PluginName => "Albums";
-    
-
-    public ObservableCollection<AlbumGridItemViewModel> Albums { get; } = [];
-    
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
         IServiceProvider serviceProvider)
@@ -47,7 +38,16 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
         _serviceProvider = serviceProvider;
     }
-    
+
+    public override MaterialIconKind Icon => MaterialIconKind.Album;
+
+    public override string FriendlyName => "Albums";
+
+    public override string PluginName => "Albums";
+
+
+    public ObservableCollection<AlbumGridItemViewModel> Albums { get; } = [];
+
     public void GetAlbumsFromDb()
     {
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
@@ -150,7 +150,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             this.RaisePropertyChanged(nameof(OperationInfo));
         }
     }
-    
+
     protected override void SortByAlbum()
     {
         var sortedAlbums = Albums
@@ -194,7 +194,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         var sortedAlbums = Albums.OrderBy(a => a.Album.Year).ToList();
         UpdateAlbumList(sortedAlbums);
     }
-    
+
     protected override void ScanForMedia()
     {
         //_albumMediaLibrary.DirectoryPath = "/home/damien/Music";

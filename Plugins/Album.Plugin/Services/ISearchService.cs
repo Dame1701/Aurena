@@ -11,6 +11,6 @@ public interface ISearchService : IDisposable
     void AddAlbumsToSearchIndex(params List<Album.Plugin.Models.Album> albums);
 
     void RemoveAlbumsFromSearchIndex(params List<Album.Plugin.Models.Album> albums);
-    
+
     List<AlbumId> SearchAlbums(string searchTerms);
 }

@@ -15,9 +15,24 @@ namespace Audora.UI.Common;
 
 public class TrackListViewModel : ReactiveObject
 {
-    private readonly IMemoryMessageBus _messageBus;
     private readonly IAudioPlayService _audioPlayService;
+    private readonly IMemoryMessageBus _messageBus;
     private int _selectedTrackIndex;
+
+    public TrackListViewModel(
+        IMemoryMessageBus messageBus,
+        IAudioPlayService audioPlayService)
+    {
+        _messageBus = messageBus;
+
+        _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged);
+        _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
+
+        _audioPlayService = audioPlayService;
+
+        BackToAlbumsCommand = ReactiveCommand.Create(BackToAlbums);
+        ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
+    }
 
     public ICommand BackToAlbumsCommand { get; }
 
@@ -50,21 +65,6 @@ public class TrackListViewModel : ReactiveObject
     public TrackCollection? SelectedTrackCollection { get; private set; }
 
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
-
-    public TrackListViewModel(
-        IMemoryMessageBus messageBus,
-        IAudioPlayService audioPlayService)
-    {
-        _messageBus = messageBus;
-
-        _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged);
-        _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
-
-        _audioPlayService = audioPlayService;
-
-        BackToAlbumsCommand = ReactiveCommand.Create(BackToAlbums);
-        ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
-    }
 
     private void BackToAlbums()
     {

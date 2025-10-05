@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Avalonia;
 using System;
+using Avalonia;
 using Avalonia.ReactiveUI;
 
 namespace Audora;

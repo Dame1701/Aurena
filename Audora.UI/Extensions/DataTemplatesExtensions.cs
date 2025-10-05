@@ -11,7 +11,7 @@ namespace Audora.UI.Extensions;
 public static class DataTemplatesExtensions
 {
     private static readonly ConcurrentDictionary<Type, Control> ViewCache = new();
-    
+
     public static DataTemplates RegisterTemplate(this DataTemplates dataTemplates, Type viewModelType, Type viewType)
     {
         var template = new FuncDataTemplate(viewModelType, (vm, scope) =>

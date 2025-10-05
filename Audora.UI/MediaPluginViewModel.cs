@@ -13,12 +13,28 @@ namespace Audora.UI;
 
 public abstract class MediaPluginViewModel : ReactiveObject, ITrackStore
 {
-    public abstract MaterialIconKind Icon { get; }
-    public abstract string FriendlyName { get; }
-    public abstract string PluginName { get; }
-
     private bool _isSelected;
+    
+    private string _operationInfo = string.Empty;
+    private bool _showOperationInfoMessage;
+    
+    protected MediaPluginViewModel()
+    {
+        ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
+        ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
 
+        this.WhenAnyValue(x => x.OperationInfo)
+            .Where(msg => !string.IsNullOrEmpty(msg))
+            .Throttle(TimeSpan.FromSeconds(0.1))
+            .Subscribe(_ => ShowOperationInfoMessage = false);
+    }
+    
+    public abstract MaterialIconKind Icon { get; }
+    
+    public abstract string FriendlyName { get; }
+    
+    public abstract string PluginName { get; }
+    
     public bool IsSelected
     {
         get => _isSelected;
@@ -28,12 +44,8 @@ public abstract class MediaPluginViewModel : ReactiveObject, ITrackStore
             this.RaisePropertyChanged();
         }
     }
-    
+
     public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;
-
-    public abstract TrackCollection GetItem(Guid id);
-
-    private string _operationInfo = string.Empty;
 
     public string OperationInfo
     {
@@ -45,47 +57,30 @@ public abstract class MediaPluginViewModel : ReactiveObject, ITrackStore
         }
     }
 
-    private bool _showOperationInfoMessage;
-
     public bool ShowOperationInfoMessage
     {
         get => _showOperationInfoMessage;
         protected set => this.RaiseAndSetIfChanged(ref _showOperationInfoMessage, value);
     }
-
+    
     public ICommand ChangeSortModeCommand { get; }
     public ICommand ScanForMediaCommand { get; }
     
+    public abstract TrackCollection GetItem(Guid id);
     public abstract void PerformSearch(string searchTerms);
-
-    protected MediaPluginViewModel()
-    {
-        ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
-        ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
-
-        this.WhenAnyValue(x => x.OperationInfo)
-            .Where(msg => !string.IsNullOrEmpty(msg))
-            .Throttle(TimeSpan.FromSeconds(0.1))
-            .Subscribe(_ => ShowOperationInfoMessage = false);
-    }
-
     protected abstract void ScanForMedia();
-
     protected abstract void SortByAlbum();
-
     protected abstract void SortByArtist();
-
     protected abstract void SortByYear();
-
     protected abstract void SortByDateAdded();
-
+    
     private void ApplySortMode(AlbumListSortMode mode)
     {
         SortMode = mode;
         UpdateSort();
         this.RaisePropertyChanged(nameof(SortMode));
     }
-
+    
     protected void UpdateSort()
     {
         switch (SortMode)

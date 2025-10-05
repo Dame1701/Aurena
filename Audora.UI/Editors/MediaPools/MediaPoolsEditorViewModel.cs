@@ -9,8 +9,8 @@ namespace Audora.UI.Editors;
 public class MediaPoolsEditorViewModel : EditorViewModel
 {
     public override MaterialIconKind Icon => MaterialIconKind.Harddisk;
-    
+
     public override string FriendlyName => "Media Pools";
-    
+
     public override string EditorName => "MediaPools";
 }

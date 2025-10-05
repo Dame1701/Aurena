@@ -10,10 +10,10 @@ using Avalonia.Metadata;
 namespace Audora.UI.Common;
 
 public class ArtworkImage : Control, IDisposable
-{ 
+{
     public static readonly StyledProperty<AlbumIdAndService> AlbumIdAndServiceProperty =
         AvaloniaProperty.Register<ArtworkImage, AlbumIdAndService>(nameof(AlbumIdAndService));
-    
+
     public static readonly StyledProperty<IImage?> SourceProperty =
         AvaloniaProperty.Register<ArtworkImage, IImage?>(nameof(Source));
 
@@ -36,13 +36,13 @@ public class ArtworkImage : Control, IDisposable
     {
         PropertyChanged += OnPropertyChanged;
     }
-    
+
     public AlbumIdAndService AlbumIdAndService
     {
         get => GetValue(AlbumIdAndServiceProperty);
         set => SetValue(AlbumIdAndServiceProperty, value);
     }
-    
+
     [Content]
     public IImage? Source
     {
@@ -61,8 +61,13 @@ public class ArtworkImage : Control, IDisposable
         get => GetValue(StretchDirectionProperty);
         set => SetValue(StretchDirectionProperty, value);
     }
-    
+
     protected override bool BypassFlowDirectionPolicies => true;
+
+    public void Dispose()
+    {
+        PropertyChanged -= OnPropertyChanged;
+    }
 
     public sealed override void Render(DrawingContext context)
     {
@@ -140,7 +145,7 @@ public class ArtworkImage : Control, IDisposable
     {
         return new ImageAutomationPeer(this);
     }
-    
+
     private void OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property != AlbumIdAndServiceProperty)
@@ -163,10 +168,5 @@ public class ArtworkImage : Control, IDisposable
                 oldAlbumIdAndService.AlbumArtworkCacheService.ReleaseImage(oldAlbumIdAndService.AlbumId);
             }
         }
-    }
-    
-    public void Dispose()
-    {
-        PropertyChanged -= OnPropertyChanged;
     }
 }

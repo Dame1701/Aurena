@@ -3,22 +3,22 @@
 // --------------------------------------------------------------
 
 using System.IO;
+using System.Linq;
+using System.Threading;
+using System.Threading.Tasks;
+using Audora.AudioEngine;
+using Audora.Infrastructure;
+using Audora.Plugins;
+using Audora.UI;
+using Audora.UI.Editors;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Data.Core.Plugins;
-using System.Linq;
-using Audora.AudioEngine;
 using Avalonia.Markup.Xaml;
-using Microsoft.Extensions.DependencyInjection;
-using Audora.Infrastructure;
-using Audora.Plugins;
-using Microsoft.Extensions.Configuration;
-using Microsoft.Extensions.Hosting;
-using System.Threading;
-using System.Threading.Tasks;
-using Audora.UI;
-using Audora.UI.Editors;
 using Avalonia.Threading;
+using Microsoft.Extensions.Configuration;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Audora;
 
@@ -53,7 +53,7 @@ public partial class App : Application
             collection.AddEditors();
 
             collection.AddSingleton<IConfiguration>(configuration);
-            
+
             // Start hosted services
             Task.Run(async () =>
             {
@@ -65,7 +65,7 @@ public partial class App : Application
                     DataTemplates);
 
                 var services = collection.BuildServiceProvider();
-                
+
                 var hostedServiceDescriptors = collection
                     .Where(s => s.ServiceType == typeof(IHostedService))
                     .ToList();
@@ -93,7 +93,7 @@ public partial class App : Application
                     mainWindow.Show();
 
                     splash.Close();
-                    
+
                     base.OnFrameworkInitializationCompleted();
                 });
             });

@@ -13,13 +13,12 @@ namespace Audora.Infrastructure.Services;
 
 internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 {
-    private readonly IMemoryMessageBus _messageBus;
-
     private readonly LibVLC _libVlc;
     private readonly MediaPlayer _mediaPlayer;
-    private Media? _media;
+    private readonly IMemoryMessageBus _messageBus;
 
     private Track? _currentTrack;
+    private Media? _media;
 
     public VlcMediaPlayerEngine(IMemoryMessageBus messageBus)
     {
@@ -39,6 +38,19 @@ internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         _mediaPlayer.Stopped += RaiseStateChanged;
         _mediaPlayer.Paused += RaiseStateChanged;
         _mediaPlayer.EndReached += EndReached;
+    }
+
+    public void Dispose()
+    {
+        _mediaPlayer.PositionChanged -= RaisePositionChanged;
+        _mediaPlayer.Playing -= RaiseStateChanged;
+        _mediaPlayer.Stopped -= RaiseStateChanged;
+        _mediaPlayer.Paused -= RaiseStateChanged;
+        _mediaPlayer.EndReached -= EndReached;
+        _mediaPlayer.Dispose();
+
+        _media?.Dispose();
+        _libVlc.Dispose();
     }
 
     public PlayerState State
@@ -73,6 +85,16 @@ internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         _mediaPlayer.Media = _media;
     }
 
+    public void Play()
+    {
+        _mediaPlayer.Play();
+    }
+
+    public void Pause()
+    {
+        _mediaPlayer.Pause();
+    }
+
     private void RaisePositionChanged(object? sender, MediaPlayerPositionChangedEventArgs args)
     {
         if (_currentTrack is null)
@@ -104,34 +126,11 @@ internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         Task.Run(() => { _messageBus.Publish(new MediaEngineTrackPlaybackFinishedEvent(_currentTrack.Id)); });
     }
 
-    public void Play()
-    {
-        _mediaPlayer.Play();
-    }
-
-    public void Pause()
-    {
-        _mediaPlayer.Pause();
-    }
-
     public void Stop()
     {
         if (_mediaPlayer.State != VLCState.Stopped)
         {
             _mediaPlayer.Stop();
         }
-    }
-
-    public void Dispose()
-    {
-        _mediaPlayer.PositionChanged -= RaisePositionChanged;
-        _mediaPlayer.Playing -= RaiseStateChanged;
-        _mediaPlayer.Stopped -= RaiseStateChanged;
-        _mediaPlayer.Paused -= RaiseStateChanged;
-        _mediaPlayer.EndReached -= EndReached;
-        _mediaPlayer.Dispose();
-
-        _media?.Dispose();
-        _libVlc.Dispose();
     }
 }

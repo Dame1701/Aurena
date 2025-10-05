@@ -19,24 +19,9 @@ namespace Playlist.Plugin;
 
 public class PlaylistsPluginViewModel : MediaPluginViewModel
 {
+    private readonly IMemoryMessageBus _messageBus;
     private string _searchText = string.Empty;
 
-    private readonly IMemoryMessageBus _messageBus;
-
-    public override MaterialIconKind Icon => MaterialIconKind.PlaylistMusic;
-    
-    public override string PluginName => "Playlists";
-
-    public override string FriendlyName => "Playlists";
-    
-    public ObservableCollection<PlaylistViewModel> Playlists { get; } = [];
-
-    public string SearchText
-    {
-        get => _searchText;
-        set => this.RaiseAndSetIfChanged(ref _searchText, value);
-    }
-    
     public PlaylistsPluginViewModel(IMemoryMessageBus messageBus)
     {
         _messageBus = messageBus;
@@ -45,7 +30,21 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
         _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
     }
-    
+
+    public override MaterialIconKind Icon => MaterialIconKind.PlaylistMusic;
+
+    public override string PluginName => "Playlists";
+
+    public override string FriendlyName => "Playlists";
+
+    public ObservableCollection<PlaylistViewModel> Playlists { get; } = [];
+
+    public string SearchText
+    {
+        get => _searchText;
+        set => this.RaiseAndSetIfChanged(ref _searchText, value);
+    }
+
     public void GetPlaylistsFromDb()
     {
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
@@ -82,7 +81,7 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
     protected override void SortByDateAdded()
     {
     }
-    
+
     private void PlaylistsAdded(PlaylistsAddedEvent e)
     {
         Dispatcher.UIThread.InvokeAsync(() =>

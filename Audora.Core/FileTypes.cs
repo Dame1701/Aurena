@@ -7,7 +7,7 @@ namespace Audora.Core;
 public static class FileTypes
 {
     private const string ArtworkFilename = "folder.jpg";
-    
+
     public static bool IsMusicFile(string filePath)
     {
         var fi = new FileInfo(filePath);
@@ -19,7 +19,7 @@ public static class FileTypes
                fi.Extension.Equals(".aac", StringComparison.CurrentCultureIgnoreCase) ||
                fi.Extension.Equals(".flac", StringComparison.CurrentCultureIgnoreCase);
     }
-    
+
     public static bool IsArtworkFile(string filePath)
     {
         var fi = new FileInfo(filePath);
@@ -30,7 +30,7 @@ public static class FileTypes
     {
         return Path.Combine(albumDirectory, ArtworkFilename);
     }
-    
+
     public static bool IsSupportedFile(string filePath)
     {
         return IsMusicFile(filePath) || IsArtworkFile(filePath);

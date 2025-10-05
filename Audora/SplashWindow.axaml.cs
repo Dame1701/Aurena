@@ -32,7 +32,7 @@ public partial class SplashWindow : Window
         // Fade in
         await AnimateOpacityAsync(0, 1, TimeSpan.FromMilliseconds(500));
     }
-    
+
     private Task AnimateOpacityAsync(double from, double to, TimeSpan duration)
     {
         var tcs = new TaskCompletionSource();

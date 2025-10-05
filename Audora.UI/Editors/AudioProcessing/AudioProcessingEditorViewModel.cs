@@ -8,12 +8,11 @@ namespace Audora.UI.Editors;
 
 public class AudioProcessingEditorViewModel : EditorViewModel
 {
-    public override MaterialIconKind Icon => MaterialIconKind.EqualiserVertical;
-    public override string FriendlyName => "Audio Processing";
-    public override string EditorName =>  "AudioProcessing";
-    
     public AudioProcessingEditorViewModel()
     {
     }
-    
+
+    public override MaterialIconKind Icon => MaterialIconKind.EqualiserVertical;
+    public override string FriendlyName => "Audio Processing";
+    public override string EditorName =>  "AudioProcessing";
 }

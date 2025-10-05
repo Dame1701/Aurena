@@ -7,7 +7,7 @@ namespace Audora.Core.MessageBus;
 public interface IMemoryMessageBus
 {
     public void Subscribe<T>(Action<T> handler);
-    
+
     void SubscribeAsync<T>(Func<T, Task> handler);
 
     void Publish<T>(T domainEvent) where T : class;

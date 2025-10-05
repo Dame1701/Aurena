@@ -15,6 +15,6 @@ public class MainWindowViewModel(
     public PlayerTransportViewModel PlayerTransportViewModel { get; } = playerTransportViewModel;
 
     public EditorsHostViewModel EditorsHostViewModel { get; } = editorsHostViewModel;
-    
+
     public MediaPluginsHostViewModel MediaPluginsHostViewModel { get; } = mediaPluginsHostViewModel;
 }

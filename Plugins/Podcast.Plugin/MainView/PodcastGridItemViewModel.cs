@@ -14,37 +14,11 @@ namespace Podcast.Plugin;
 
 public class PodcastGridItemViewModel : ReactiveObject
 {
+    private readonly IAlbumArtworkCacheService _albumArtworkCache;
     private readonly IMemoryMessageBus _messageBus;
 
-    private readonly IAlbumArtworkCacheService _albumArtworkCache;
-
     private Models.Podcast _podcast;
-    public Models.Podcast Podcast
-    {
-        get => _podcast;
-        set
-        {
-            _podcast = value;
-            this.RaisePropertyChanged();
-        }
-    }
 
-    public string? ArtworkPath => Podcast.ArtworkPath;
-
-    public string Name => Podcast.Name;
-    
-    public string Artist => Podcast.Artist;
-    
-    public AlbumIdAndService AlbumIdAndService { get; private set; }
-    
-    public ICommand AlbumSelectedCommand { get; }
-    
-    public ICommand GetArtworkCommand { get; }
-    
-    public ICommand RescanAlbumCommand { get; }
-    
-    public ICommand RevealLocationCommand { get; }
-    
     public PodcastGridItemViewModel(
         IServiceProvider serviceProvider, 
         IMemoryMessageBus messageBus,
@@ -63,12 +37,38 @@ public class PodcastGridItemViewModel : ReactiveObject
         _podcast = podcast;
     }
 
+    public Models.Podcast Podcast
+    {
+        get => _podcast;
+        set
+        {
+            _podcast = value;
+            this.RaisePropertyChanged();
+        }
+    }
+
+    public string? ArtworkPath => Podcast.ArtworkPath;
+
+    public string Name => Podcast.Name;
+
+    public string Artist => Podcast.Artist;
+
+    public AlbumIdAndService AlbumIdAndService { get; private set; }
+
+    public ICommand AlbumSelectedCommand { get; }
+
+    public ICommand GetArtworkCommand { get; }
+
+    public ICommand RescanAlbumCommand { get; }
+
+    public ICommand RevealLocationCommand { get; }
+
     public void ArtworkUpdated()
     {
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, Podcast.Id);
         this.RaisePropertyChanged(nameof(AlbumIdAndService));
     }
-    
+
     private void AlbumSelected()
     {
         _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(Podcast));
@@ -79,7 +79,7 @@ public class PodcastGridItemViewModel : ReactiveObject
     {
         _messageBus.Publish(new AlbumArtworkRequestEvent(Podcast.Id));
     }
-    
+
     private void RescanAlbum()
     {
         _messageBus.Publish(new RescanAlbumRequestEvent(Podcast.Id));

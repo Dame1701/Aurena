@@ -9,13 +9,12 @@ namespace Audora.UI.Editors;
 
 public abstract class EditorViewModel : ReactiveObject
 {
-    public abstract MaterialIconKind Icon { get; }
-    
-    public abstract string FriendlyName { get; }
-    
-    public abstract string EditorName { get; }
-
     private bool _isSelected;
+    public abstract MaterialIconKind Icon { get; }
+
+    public abstract string FriendlyName { get; }
+
+    public abstract string EditorName { get; }
 
     public bool IsSelected
     {

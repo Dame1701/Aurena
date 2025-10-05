@@ -14,16 +14,9 @@ internal class AudioPlayService : IAudioPlayService
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaPlayerEngine _playerEngine;
-    
+
     private readonly Random _random = new((int)DateTime.Now.Ticks);
     private Queue<int> _shuffleQueue = new();
-    
-    public TrackPlayMode TrackPlayMode { get; set; }
-    
-    public int PlayingTrackIndex
-    {
-        get; private set;
-    }
 
     public AudioPlayService(IMemoryMessageBus messageBus, IMediaPlayerEngine playerEngine)
     {
@@ -32,6 +25,13 @@ internal class AudioPlayService : IAudioPlayService
         
         _messageBus.Subscribe<MediaEngineTrackChangedEvent>(MediaTrackChanged);
         _messageBus.Subscribe<MediaEngineTrackPlaybackFinishedEvent>(TrackFinished);
+    }
+
+    public TrackPlayMode TrackPlayMode { get; set; }
+
+    public int PlayingTrackIndex
+    {
+        get; private set;
     }
 
     public PlayerState State => _playerEngine.State;
@@ -63,7 +63,7 @@ internal class AudioPlayService : IAudioPlayService
 
         return null;
     }
-    
+
     public void Play()
     {
         _playerEngine.Play();

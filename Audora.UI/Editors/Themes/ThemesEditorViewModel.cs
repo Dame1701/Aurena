@@ -14,15 +14,15 @@ namespace Audora.UI.Editors;
 
 public class ThemesEditorViewModel : EditorViewModel
 {
-    public override MaterialIconKind Icon => MaterialIconKind.ThemeLightDark;
-    public override string FriendlyName => "Themes";
-    public override string EditorName => "Themes";
+    private ThemeMode _selectedMode;
 
     public ThemesEditorViewModel(IMemoryMessageBus messageBus)
     {
     }
 
-    private ThemeMode _selectedMode;
+    public override MaterialIconKind Icon => MaterialIconKind.ThemeLightDark;
+    public override string FriendlyName => "Themes";
+    public override string EditorName => "Themes";
 
     public ThemeMode SelectedMode
     {

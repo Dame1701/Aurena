@@ -8,14 +8,19 @@ namespace Audora.Infrastructure.Services;
 
 public class DummyMediaPlayerEngine : IMediaPlayerEngine
 {
-    private readonly Timer? _timer;
-    private Track? _currentTrack;
-    private TimeSpan _currentPosition;
-    
     private readonly IMemoryMessageBus _messageBus;
-    
+    private readonly Timer? _timer;
+    private TimeSpan _currentPosition;
+    private Track? _currentTrack;
+
+    public DummyMediaPlayerEngine(IMemoryMessageBus messageBus)
+    {
+        _messageBus = messageBus;
+        _timer = new Timer(TimerTick, null, TimeSpan.Zero, TimeSpan.FromSeconds(1));
+    }
+
     public PlayerState State { get; private set; } = PlayerState.NoMedia;
-    
+
     public float Position
     {
         get
@@ -36,12 +41,6 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
         }
     }
 
-    public DummyMediaPlayerEngine(IMemoryMessageBus messageBus)
-    {
-        _messageBus = messageBus;
-        _timer = new Timer(TimerTick, null, TimeSpan.Zero, TimeSpan.FromSeconds(1));
-    }
-    
     public void Load(Track track)
     {
         _currentTrack = track;

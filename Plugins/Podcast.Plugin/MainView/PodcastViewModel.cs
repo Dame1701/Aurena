@@ -5,13 +5,13 @@ namespace Podcast.Plugin;
 
 public class PodcastViewModel : ReactiveObject
 {
-    public ICommand PodcastSelectedCommand { get; }
-
     public PodcastViewModel()
     {
         PodcastSelectedCommand = ReactiveCommand.Create(PodcastSelected);
     }
-    
+
+    public ICommand PodcastSelectedCommand { get; }
+
     private void PodcastSelected()
     {
     }

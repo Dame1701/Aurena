@@ -20,23 +20,12 @@ namespace Album.Plugin.Services;
 
 internal sealed class AlbumMediaLibrary : IHostedService
 {
-    private readonly IMemoryMessageBus _messageBus;
-    private readonly IServiceScopeFactory _serviceScopeFactory;
-    private readonly IArtworkService _artworkService;
-    private readonly ISearchService _searchService;
-
     private const int BatchRetrieveCount = 10;
+    private readonly IArtworkService _artworkService;
+    private readonly IMemoryMessageBus _messageBus;
+    private readonly ISearchService _searchService;
+    private readonly IServiceScopeFactory _serviceScopeFactory;
     private bool _stopRequested;
-
-    public MediaLibraryId Id => MediaLibraryIds.AlbumMediaLibraryId;
-    
-    private Dictionary<AlbumId, Models.Album> Albums { get; } = [];
-
-    public string DirectoryPath { get; private set; } = string.Empty;
-
-    public ScannerState State { get; set; } = ScannerState.Idle;
-
-    public List<string> Errors { get; } = [];
 
     public AlbumMediaLibrary(
         IServiceScopeFactory serviceScopeFactory,
@@ -57,11 +46,31 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _searchService = searchService;
     }
 
+    public MediaLibraryId Id => MediaLibraryIds.AlbumMediaLibraryId;
+
+    private Dictionary<AlbumId, Models.Album> Albums { get; } = [];
+
+    public string DirectoryPath { get; private set; } = string.Empty;
+
+    public ScannerState State { get; set; } = ScannerState.Idle;
+
+    public List<string> Errors { get; } = [];
+
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
     public Models.Album GetAlbum(AlbumId id)
     {
         return Albums[id];
     }
-    
+
     public void Stop()
     {
         if (_stopRequested)
@@ -193,7 +202,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             _messageBus.Publish(new AlbumsAddedEvent(albums));
         }
     }
-    
+
     private async Task ScanDirectory(AlbumRepository albumRepository, string path)
     {
         if (_stopRequested)
@@ -349,15 +358,5 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             Albums.Add(album.Id, album);
         }
-    }
-
-    public Task StartAsync(CancellationToken cancellationToken)
-    {
-        return Task.CompletedTask;
-    }
-
-    public Task StopAsync(CancellationToken cancellationToken)
-    {
-        return Task.CompletedTask;
     }
 }

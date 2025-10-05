@@ -13,13 +13,13 @@ namespace Album.Plugin.Services;
 
 internal sealed class ArtworkService : IArtworkService
 {
+    private readonly AlbumRepository _albumRepository;
     private readonly Dictionary<string, string> _artworkPaths = [];
 
     private readonly HttpClient _httpClient;
     private readonly JsonSerializerOptions _jsonSerializerOptions;
 
     private readonly IMemoryMessageBus _messageBus;
-    private readonly AlbumRepository _albumRepository;
 
     public ArtworkService(HttpClient httpClient,
         JsonSerializerOptions jsonSerializerOptions,

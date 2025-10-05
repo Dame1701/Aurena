@@ -14,11 +14,11 @@ namespace Album.Plugin.Services;
 
 public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 {
-    private readonly TimeSpan _evictionPeriod = TimeSpan.FromMinutes(1);
     private readonly Dictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
-    private readonly ITrackStore _trackStore;
+    private readonly TimeSpan _evictionPeriod = TimeSpan.FromMinutes(1);
     private readonly Subject<Unit> _evictionTrigger = new();
-    
+    private readonly ITrackStore _trackStore;
+
     public AlbumArtworkCacheService(ITrackStore albumsVm)
     {
         _trackStore = albumsVm;
@@ -90,30 +90,30 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
             Debug.WriteLine($"AlbumArtworkCacheService.RemoveUnusedEntries() Exception: {ex}");
         }
     }
-    
+
     private class AlbumArtworkImage(Bitmap artworkImage) : IDisposable
     {
         private int _referenceCount = 1;
         public IImage Image { get; } = artworkImage ?? throw new ArgumentNullException(nameof(artworkImage));
-        
+
         public int ReferenceCount => _referenceCount;
-        
+
+        public void Dispose()
+        {
+            (Image as Bitmap)?.Dispose();
+        }
+
         public void IncrementReferences()
         {
             _referenceCount++;
         }
-        
+
         public void DecrementReferences()
         {
             if (_referenceCount > 0)
             {
                 _referenceCount--;
             }
-        }
-        
-        public void Dispose()
-        {
-            (Image as Bitmap)?.Dispose();
         }
     }
 }

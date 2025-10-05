@@ -7,10 +7,10 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
-using Microsoft.Extensions.DependencyInjection;
 using Audora.Core.Extensions;
 using Audora.UI;
 using Avalonia.Controls.Templates;
+using Microsoft.Extensions.DependencyInjection;
 using TypeExtensions = Audora.Core.Extensions.TypeExtensions;
 
 namespace Audora.Plugins;
@@ -56,7 +56,7 @@ internal static class PluginManager
                         Console.WriteLine($"Failed to find Plugin startup class on plugin: '{pluginAssemblyFile}'");
                         continue;
                     }
-                    
+
                     pluginStatus.Invoke(pluginAssemblyFile.Name);
 
                     var pluginRegistrationInstance = Activator.CreateInstance(implementingType);

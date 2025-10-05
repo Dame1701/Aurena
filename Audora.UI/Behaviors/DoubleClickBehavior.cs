@@ -13,18 +13,18 @@ namespace Audora.UI.Behaviors;
 
 public class DoubleClickedBehavior : AvaloniaObject
 {
+    public static readonly AttachedProperty<ICommand> CommandProperty =
+        AvaloniaProperty.RegisterAttached<DoubleClickedBehavior, Interactive, ICommand>(
+            "Command", new RelayCommand(() => { }), false, BindingMode.OneTime);
+
+    public static readonly AttachedProperty<object> CommandParameterProperty = 
+        AvaloniaProperty.RegisterAttached<DoubleClickedBehavior, Interactive, object>("CommandParameter");
+
     static DoubleClickedBehavior()
     {
         CommandProperty.Changed.AddClassHandler<Interactive>(HandleCommandChanged);
     }
-    
-    public static readonly AttachedProperty<ICommand> CommandProperty =
-        AvaloniaProperty.RegisterAttached<DoubleClickedBehavior, Interactive, ICommand>(
-            "Command", new RelayCommand(() => { }), false, BindingMode.OneTime);
-    
-    public static readonly AttachedProperty<object> CommandParameterProperty = 
-        AvaloniaProperty.RegisterAttached<DoubleClickedBehavior, Interactive, object>("CommandParameter");
-    
+
     private static void HandleCommandChanged(Interactive interactElem, AvaloniaPropertyChangedEventArgs args)
     {
         if (args.NewValue is ICommand)
@@ -53,22 +53,22 @@ public class DoubleClickedBehavior : AvaloniaObject
             }
         }
     }
-    
+
     public static void SetCommand(AvaloniaObject element, ICommand commandValue)
     {
         element.SetValue(CommandProperty, commandValue);
     }
-    
+
     public static ICommand GetCommand(AvaloniaObject element)
     {
         return element.GetValue(CommandProperty);
     }
-    
+
     public static void SetCommandParameter(AvaloniaObject element, object parameter)
     {
         element.SetValue(CommandParameterProperty, parameter);
     }
-    
+
     public static object GetCommandParameter(AvaloniaObject element)
     {
         return element.GetValue(CommandParameterProperty);

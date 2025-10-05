@@ -31,7 +31,7 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>()
             .AddSingleton<ISearchService, SearchService>();
     }
-    
+
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
         globalDataTemplates.RegisterTemplate(typeof(AlbumsPluginViewModel), typeof(AlbumsPluginView));

@@ -16,25 +16,35 @@ namespace Playlist.Plugin.Services;
 
 internal sealed class PlaylistMediaLibrary : IHostedService
 {
-    private readonly IServiceScopeFactory _serviceScopeFactory;
-    private readonly IMemoryMessageBus _messageBus;
     private const int BatchRetrieveCount = 10;
-
-    public MediaLibraryId Id => MediaLibraryIds.PlaylistMediaLibraryId;
-    
-    private Dictionary<PlaylistId, Models.Playlist> Playlists { get; } = [];
+    private readonly IMemoryMessageBus _messageBus;
+    private readonly IServiceScopeFactory _serviceScopeFactory;
 
     public PlaylistMediaLibrary(
         IServiceScopeFactory serviceScopeFactory,
         IMemoryMessageBus messageBus)
     {
         _serviceScopeFactory = serviceScopeFactory;
-        
+
         _messageBus = messageBus;
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
         _messageBus.Subscribe<AddPlaylistEvent>(AddPlaylist);
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
         _messageBus.Subscribe<RemovePlaylistEvent>(RemovePlaylist);
+    }
+
+    public MediaLibraryId Id => MediaLibraryIds.PlaylistMediaLibraryId;
+
+    private Dictionary<PlaylistId, Models.Playlist> Playlists { get; } = [];
+
+    public Task StartAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
     }
 
     public Models.Playlist GetPlaylist(PlaylistId id)
@@ -50,7 +60,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         {
             return;
         }
-        
+
         using var scope = _serviceScopeFactory.CreateScope();
         var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
 
@@ -90,7 +100,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
-            
+
             await playlistRepository.AddOrUpdateAsync(e.Playlist);
             Playlists.Add(e.Playlist.Id, e.Playlist);
 
@@ -104,7 +114,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
-            
+
             var existingPlaylist = await playlistRepository.GetPlaylistByIdAsync(e.Playlist.Id);
 
             await playlistRepository.AddOrUpdateAsync(e.Playlist);
@@ -143,15 +153,5 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         }
 
         _messageBus.Publish(new PlaylistsAddedEvent(playlists));
-    }
-
-    public Task StartAsync(CancellationToken cancellationToken)
-    {
-        return Task.CompletedTask;
-    }
-
-    public Task StopAsync(CancellationToken cancellationToken)
-    {
-        return Task.CompletedTask;
     }
 }

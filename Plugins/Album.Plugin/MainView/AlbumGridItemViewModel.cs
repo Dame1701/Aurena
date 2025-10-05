@@ -14,37 +14,11 @@ namespace Album.Plugin;
 
 public class AlbumGridItemViewModel : ReactiveObject
 {
+    private readonly IAlbumArtworkCacheService _albumArtworkCache;
     private readonly IMemoryMessageBus _messageBus;
 
-    private readonly IAlbumArtworkCacheService _albumArtworkCache;
-
     private Models.Album _album;
-    public Models.Album Album
-    {
-        get => _album;
-        set
-        {
-            _album = value;
-            this.RaisePropertyChanged();
-        }
-    }
 
-    public string? ArtworkPath => Album.ArtworkPath;
-
-    public string Name => Album.Name;
-    
-    public string Artist => Album.Artist;
-    
-    public AlbumIdAndService AlbumIdAndService { get; private set; }
-    
-    public ICommand AlbumSelectedCommand { get; }
-    
-    public ICommand GetArtworkCommand { get; }
-    
-    public ICommand RescanAlbumCommand { get; }
-    
-    public ICommand RevealLocationCommand { get; }
-    
     public AlbumGridItemViewModel(
         IServiceProvider serviceProvider, 
         IMemoryMessageBus messageBus,
@@ -63,12 +37,38 @@ public class AlbumGridItemViewModel : ReactiveObject
         _album = album;
     }
 
+    public Models.Album Album
+    {
+        get => _album;
+        set
+        {
+            _album = value;
+            this.RaisePropertyChanged();
+        }
+    }
+
+    public string? ArtworkPath => Album.ArtworkPath;
+
+    public string Name => Album.Name;
+
+    public string Artist => Album.Artist;
+
+    public AlbumIdAndService AlbumIdAndService { get; private set; }
+
+    public ICommand AlbumSelectedCommand { get; }
+
+    public ICommand GetArtworkCommand { get; }
+
+    public ICommand RescanAlbumCommand { get; }
+
+    public ICommand RevealLocationCommand { get; }
+
     public void ArtworkUpdated()
     {
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, Album.Id);
         this.RaisePropertyChanged(nameof(AlbumIdAndService));
     }
-    
+
     private void AlbumSelected()
     {
         _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(Album));
@@ -79,7 +79,7 @@ public class AlbumGridItemViewModel : ReactiveObject
     {
         _messageBus.Publish(new AlbumArtworkRequestEvent(Album.Id));
     }
-    
+
     private void RescanAlbum()
     {
         _messageBus.Publish(new RescanAlbumRequestEvent(Album.Id));

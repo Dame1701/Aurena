@@ -14,22 +14,22 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
 
+    public PodcastsPluginViewModel(IMemoryMessageBus messageBus)
+    {
+        _messageBus = messageBus;
+    }
+
     public override MaterialIconKind Icon => MaterialIconKind.Podcast;
 
     public override string PluginName => "Podcasts";
 
     public override string FriendlyName => "Podcasts";
-    
+
+    public ObservableCollection<PodcastViewModel> Podcasts { get; } = [];
+
     public override TrackCollection GetItem(Guid id)
     {
         throw new NotImplementedException();
-    }
-    
-    public ObservableCollection<PodcastViewModel> Podcasts { get; } = [];
-    
-    public PodcastsPluginViewModel(IMemoryMessageBus messageBus)
-    {
-        _messageBus = messageBus;
     }
 
     public override void PerformSearch(string searchterms)

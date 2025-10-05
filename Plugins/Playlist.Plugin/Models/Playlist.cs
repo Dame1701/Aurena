@@ -33,7 +33,7 @@ public sealed class Playlist : TrackCollection
     public override string Name { get; set; }
 
     public override string Artist { get; set; } = string.Empty;
-    
+
     public override List<Track> OrderedTracks
     {
         get
@@ -44,7 +44,7 @@ public sealed class Playlist : TrackCollection
                 .ToList();
         }
     }
-    
+
     public List<PlaylistTrack> PlaylistTracks { get; init; } = [];
 
     public override string? ArtworkPath { get; set; }

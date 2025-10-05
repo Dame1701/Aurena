@@ -7,7 +7,7 @@ namespace Audora.Core.Serializers;
 public interface IMessageSerializer<TIntermediaryType>
 {
     public TIntermediaryType Serialize<T>(T obj);
-    
+
     public T? Deserialize<T>(TIntermediaryType data);
 
     T Clone<T>(T obj);

@@ -80,9 +80,8 @@ public class WeakMemoryMessageBus(IMessageSerializer<byte[]> serializer) : IMemo
 
     private class WeakAction
     {
-        private readonly WeakReference? _target;
         private readonly MethodInfo _method;
-        private bool IsAsync { get; }
+        private readonly WeakReference? _target;
 
         public WeakAction(Delegate action)
         {
@@ -93,6 +92,10 @@ public class WeakMemoryMessageBus(IMessageSerializer<byte[]> serializer) : IMemo
                 _target = new WeakReference(action.Target!);
             }
         }
+
+        private bool IsAsync { get; }
+
+        public bool IsAlive => _target == null || _target.IsAlive;
 
         public async Task InvokeAsync(object? parameter)
         {
@@ -116,7 +119,5 @@ public class WeakMemoryMessageBus(IMessageSerializer<byte[]> serializer) : IMemo
                 await task.ConfigureAwait(false);
             }
         }
-
-        public bool IsAlive => _target == null || _target.IsAlive;
     }
 }

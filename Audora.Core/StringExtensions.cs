@@ -12,11 +12,12 @@ public static partial class StringExtensions
     {
         return str.FilterOutTextInParenthesis().FilterOutTextInSquareParenthesis().Trim();
     }
-    
+
     public static string FilterOutTextInSquareParenthesis(this string str)
     {
         return FilterSquareParenthesis().Replace(str, string.Empty);
     }
+
     public static string FilterOutTextInParenthesis(this string str)
     {
         return FilterParenthesis().Replace(str, string.Empty);
@@ -24,7 +25,7 @@ public static partial class StringExtensions
 
     [GeneratedRegex(@"\s*\(.*?\)")]
     private static partial Regex FilterParenthesis();
-    
+
     [GeneratedRegex(@"\s*\[.*?\]")]
     private static partial Regex FilterSquareParenthesis();
 }

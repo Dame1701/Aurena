@@ -17,12 +17,12 @@ internal sealed class SearchService : ISearchService
 {
     private const LuceneVersion AppLuceneVersion = LuceneVersion.LUCENE_48;
     private const int MaxSearchResults = 20;
-    
-    private readonly string[] _searchFields = ["Name", "Artist"];
 
     private readonly RAMDirectory _directory;
+
+    private readonly string[] _searchFields = ["Name", "Artist"];
     private readonly IndexWriter _writer;
-    
+
     private DirectoryReader _reader;
     private IndexSearcher _searcher;
 
@@ -38,7 +38,7 @@ internal sealed class SearchService : ISearchService
         _reader = DirectoryReader.Open(_writer, applyAllDeletes: true);
         _searcher = new IndexSearcher(_reader);
     }
-    
+
     public List<AlbumId> SearchAlbums(string searchTerms)
     {
         if (string.IsNullOrWhiteSpace(searchTerms))
@@ -89,7 +89,7 @@ internal sealed class SearchService : ISearchService
 
         return foundIds;
     }
-    
+
     public void AddAlbumsToSearchIndex(params List<Models.Album> albums)
     {
         foreach (var album in albums)
@@ -129,7 +129,7 @@ internal sealed class SearchService : ISearchService
         _reader.Dispose();
         _directory.Dispose();
     }
-    
+
     private void RefreshSearcher()
     {
         var newReader = DirectoryReader.OpenIfChanged(_reader, _writer, applyAllDeletes: true);

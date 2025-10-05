@@ -14,12 +14,6 @@ namespace Audora;
 
 public class EditorsHostViewModel : ReactiveObject
 {
-    public EditorViewModel? SelectedEditor { get; private set; }
-    
-    public ObservableCollection<EditorViewModel> AvailableEditors { get; init; }
-    
-    public ICommand ChangeEditorCommand { get; }
-    
     public EditorsHostViewModel(
         IConfiguration configuration,
         IEnumerable<EditorViewModel> editors)
@@ -29,13 +23,19 @@ public class EditorsHostViewModel : ReactiveObject
         
         ChangeEditorCommand = ReactiveCommand.Create<EditorViewModel>(ChangeSelectedEditor);
     }
-    
+
+    public EditorViewModel? SelectedEditor { get; private set; }
+
+    public ObservableCollection<EditorViewModel> AvailableEditors { get; init; }
+
+    public ICommand ChangeEditorCommand { get; }
+
     private void ChangeSelectedEditor(EditorViewModel editor)
     {
         SelectEditor(editor);
         this.RaisePropertyChanged(nameof(SelectedEditor));
     }
-    
+
     private ObservableCollection<EditorViewModel> SetupEditors(List<EditorViewModel> editors, string? editorTabOrder)
     {
         var sortedEditors = new ObservableCollection<EditorViewModel>();

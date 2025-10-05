@@ -29,7 +29,7 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<PlaylistsEditorViewModel>()
             .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<PlaylistsEditorViewModel>());
     }
-    
+
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
         globalDataTemplates

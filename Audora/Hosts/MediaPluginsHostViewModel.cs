@@ -19,16 +19,10 @@ namespace Audora;
 
 public class MediaPluginsHostViewModel : ReactiveObject
 {
-    public MediaPluginViewModel? SelectedMediaPlugin { get; private set; }
-    
-    private MediaBrowserViewType _selectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
-    
     private string _searchText = string.Empty;
 
-    public ObservableCollection<MediaPluginViewModel> AvailablePlugins { get; init; }
+    private MediaBrowserViewType _selectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
 
-    public ICommand ChangeMediaPluginCommand { get; }
-    
     public MediaPluginsHostViewModel(
         IConfiguration configuration,
         IMemoryMessageBus messageBus,
@@ -52,19 +46,25 @@ public class MediaPluginsHostViewModel : ReactiveObject
         
         messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
     }
-    
+
+    public MediaPluginViewModel? SelectedMediaPlugin { get; private set; }
+
+    public ObservableCollection<MediaPluginViewModel> AvailablePlugins { get; init; }
+
+    public ICommand ChangeMediaPluginCommand { get; }
+
     public string SearchText
     {
         get => _searchText;
         set => this.RaiseAndSetIfChanged(ref _searchText, value);
     }
-    
+
     public string SelectedPluginFriendlyName => SelectedMediaPlugin !=null ? SelectedMediaPlugin.FriendlyName : string.Empty;
-    
+
     public TrackListViewModel TrackListViewModel { get; }
-    
+
     public bool ShowMediaPanels => _selectedMediaBrowserView == MediaBrowserViewType.MediaPanels;
-    
+
     public bool ShowTracks => _selectedMediaBrowserView == MediaBrowserViewType.Tracks;
 
     private void AlbumViewChanged(MediaBrowserViewChangedEvent args)
@@ -79,7 +79,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
     { 
         SelectedMediaPlugin?.PerformSearch(searchText);
     }
-    
+
     private void ChangeSelectedMediaPlugin(MediaPluginViewModel mediaPlugin)
     {
         SelectPlugin(mediaPlugin);
