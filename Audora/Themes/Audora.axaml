@@ -4,7 +4,7 @@
         <ResourceDictionary x:Key="Light">
             <SolidColorBrush x:Key="ThemeBackgroundBrush" Color="#EEEEEE" />
             <SolidColorBrush x:Key="ThemeEditorBackgroundBrush" Color="#FFFFFF" />
-            <SolidColorBrush x:Key="ThemeEditorBackgroundDecorationBrush" Color="#DDDDDD"></SolidColorBrush>
+            <SolidColorBrush x:Key="ThemeEditorBackgroundDecorationBrush" Color="#CCCCCC"></SolidColorBrush>
             <!-- Add other light theme overrides -->
         </ResourceDictionary>
         

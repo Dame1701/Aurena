@@ -46,6 +46,7 @@ public class ThemesEditorViewModel : EditorViewModel
 
             app.RequestedThemeVariant = _selectedMode switch
             {
+                ThemeMode.System => ThemeVariant.Default,
                 ThemeMode.Light => ThemeVariant.Light,
                 ThemeMode.Dark => ThemeVariant.Dark,
                 _ => app.RequestedThemeVariant
