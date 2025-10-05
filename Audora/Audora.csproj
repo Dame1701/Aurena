@@ -135,8 +135,4 @@
         <CopyToOutputDirectory>PreserveNewest</CopyToOutputDirectory>
       </None>
     </ItemGroup>
-    
-    <ItemGroup>
-      <Folder Include="Themes\" />
-    </ItemGroup>
 </Project>

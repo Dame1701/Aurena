@@ -33,7 +33,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         _messageBus = messageBus;
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
         _messageBus.Subscribe<AddPlaylistEvent>(AddPlaylist);
-        _messageBus.Subscribe<UpdatePlaylistEvent>(UpdatePlaylist);
+        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
         _messageBus.Subscribe<RemovePlaylistEvent>(RemovePlaylist);
     }
 
@@ -98,7 +98,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         });
     }
 
-    private void UpdatePlaylist(UpdatePlaylistEvent e)
+    private void PlaylistUpdated(PlaylistUpdatedEvent e)
     {
         Task.Run(async () =>
         {

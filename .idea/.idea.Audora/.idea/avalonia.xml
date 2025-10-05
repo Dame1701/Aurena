@@ -33,6 +33,8 @@
         <entry key="Audora.UI/Common/PlayerTransport/PlayerTransportView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Common/Track/TrackView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Common/TrackList/TrackListView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.UI/Editors/Settings/SettingsEditorView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.UI/Editors/Themes/ThemesEditorView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/Common/Album/AlbumView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/Common/AlbumView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/Common/PlayerTransportView.axaml" value="Audora/Audora.csproj" />
@@ -75,6 +77,8 @@
         <entry key="Audora/MainWindowView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Playlists/PlaylistView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/SplashWindow.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora/Themes/Audora.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora/Themes/Colours.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/Album.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/AlbumList.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/AlbumTrackListSwitcher.axaml" value="Audora/Audora.csproj" />

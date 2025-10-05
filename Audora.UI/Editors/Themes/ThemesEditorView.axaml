@@ -2,7 +2,19 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:editors="clr-namespace:Audora.UI.Editors"
+             xmlns:converters="clr-namespace:Avalonia.Controls.Converters;assembly=Avalonia.Controls"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Audora.UI.Editors.ThemesEditorView">
-    Themes
+             x:Class="Audora.UI.Editors.ThemesEditorView"
+             x:DataType="editors:ThemesEditorViewModel">
+    <UserControl.Resources>
+        <converters:EnumToBoolConverter x:Key="EnumToBoolConverter" />
+    </UserControl.Resources>
+    <Grid VerticalAlignment="Center" ColumnDefinitions="Auto,*">
+        <TextBlock VerticalAlignment="Center">Mode</TextBlock>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="10">
+            <RadioButton Content="Light" IsChecked="{CompiledBinding SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Light, Mode=TwoWay}"/>
+            <RadioButton Content="Dark" IsChecked="{CompiledBinding SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Dark, Mode=TwoWay}"/>
+        </StackPanel>
+    </Grid>
 </UserControl>
