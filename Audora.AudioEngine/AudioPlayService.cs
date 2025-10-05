@@ -22,17 +22,14 @@ internal class AudioPlayService : IAudioPlayService
     {
         _messageBus = messageBus;
         _playerEngine = playerEngine;
-        
+
         _messageBus.Subscribe<MediaEngineTrackChangedEvent>(MediaTrackChanged);
         _messageBus.Subscribe<MediaEngineTrackPlaybackFinishedEvent>(TrackFinished);
     }
 
     public TrackPlayMode TrackPlayMode { get; set; }
 
-    public int PlayingTrackIndex
-    {
-        get; private set;
-    }
+    public int PlayingTrackIndex { get; private set; }
 
     public PlayerState State => _playerEngine.State;
 
@@ -55,7 +52,7 @@ internal class AudioPlayService : IAudioPlayService
         {
             return null;
         }
-        
+
         if (index < PlayingTrackCollection.OrderedTracks.Count)
         {
             return PlayingTrackCollection.OrderedTracks[index];
@@ -83,16 +80,16 @@ internal class AudioPlayService : IAudioPlayService
 
         Position = 0;
         int newPlayingTrackIndex;
-        
+
         if (PlayingTrackIndex == 0)
         {
             newPlayingTrackIndex = PlayingTrackCollection.OrderedTracks.Count - 1;
         }
         else
         {
-            newPlayingTrackIndex = PlayingTrackIndex-1;
+            newPlayingTrackIndex = PlayingTrackIndex - 1;
         }
-        
+
         if (PlayingTrackCollection is not null)
         {
             _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, newPlayingTrackIndex));
@@ -105,10 +102,10 @@ internal class AudioPlayService : IAudioPlayService
         {
             return;
         }
-        
+
         Position = 0;
         int newPlayingTrackIndex;
-        
+
         if (PlayingTrackIndex == PlayingTrackCollection.OrderedTracks.Count - 1)
         {
             newPlayingTrackIndex = 0;
@@ -130,7 +127,7 @@ internal class AudioPlayService : IAudioPlayService
         {
             return;
         }
-        
+
         Position = 0;
 
         if (_shuffleQueue.Count == 0)
@@ -161,17 +158,17 @@ internal class AudioPlayService : IAudioPlayService
         {
             return;
         }
-        
+
         PlayingTrackIndex = e.TrackIndex;
-        
+
         if (e.TrackCollection.CollectionId != PlayingTrackCollection?.CollectionId)
         {
             PlayingTrackCollection = e.TrackCollection;
         }
-        
+
         Position = 0;
         LoadTrack(PlayingTrackCollection.OrderedTracks[PlayingTrackIndex]);
-        
+
         _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
     }
 
