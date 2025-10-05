@@ -7,13 +7,14 @@
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Playlist.Plugin.Editor.PlaylistTracksView"
              x:DataType="editor:PlaylistsEditorViewModel"
-             Background="#0b0b0b">
+             Background="{DynamicResource ThemeEditorBackgroundBrush}">
     <Grid>
         <mi:MaterialIcon
             Grid.Row="0"
             Width="Nan"
             Height="Nan"
-            Foreground="#0f0f0f" Kind="Music" />
+            Foreground="{DynamicResource ThemeEditorBackgroundDecorationBrush}"
+            Kind="Music" />
         <ListBox Grid.Row="0" ItemsSource="{CompiledBinding PlaylistTracks}"
                  Background="Transparent"
                  DragDrop.AllowDrop="True"

@@ -56,6 +56,7 @@ public class ThemesEditorViewModel : EditorViewModel
 
 public enum ThemeMode
 {
-    Light = 1,
-    Dark = 2
+    System = 1,
+    Light = 2,
+    Dark = 3
 }

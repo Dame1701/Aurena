@@ -3,11 +3,15 @@
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
             <SolidColorBrush x:Key="ThemeBackgroundBrush" Color="#EEEEEE" />
+            <SolidColorBrush x:Key="ThemeEditorBackgroundBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="ThemeEditorBackgroundDecorationBrush" Color="#DDDDDD"></SolidColorBrush>
             <!-- Add other light theme overrides -->
         </ResourceDictionary>
         
         <ResourceDictionary x:Key="Dark">
             <SolidColorBrush x:Key="ThemeBackgroundBrush" Color="#111111" />
+            <SolidColorBrush x:Key="ThemeEditorBackgroundBrush" Color="#0b0b0b"></SolidColorBrush>
+            <SolidColorBrush x:Key="ThemeEditorBackgroundDecorationBrush" Color="#0f0f0f"></SolidColorBrush>
             <!-- Add other dark theme overrides -->
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
