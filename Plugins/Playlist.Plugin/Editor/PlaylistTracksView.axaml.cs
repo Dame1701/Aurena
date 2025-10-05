@@ -46,13 +46,15 @@ public partial class PlaylistTracksView : UserControl
                 return;
             }
 
-            if (target.DataContext is PlaylistsEditorViewModel playlistsEditorViewModel)
+            if (target.DataContext is not PlaylistsEditorViewModel playlistsEditorViewModel)
             {
-                var position = e.GetPosition(target);
-                var newTrackPosition = GetItemAtPosition(target, position) as TrackItemViewModel;
-                
-                playlistsEditorViewModel.MoveTrack(oldTrackPosition, newTrackPosition);
+                return;
             }
+
+            var position = e.GetPosition(target);
+            var newTrackPosition = GetItemAtPosition(target, position) as TrackItemViewModel;
+                
+            playlistsEditorViewModel.MoveTrack(oldTrackPosition, newTrackPosition);
         }
         else
         {
@@ -62,24 +64,25 @@ public partial class PlaylistTracksView : UserControl
             }
 
             // Dropped onto another playlist or area - Add new track
-            if (target.DataContext is PlaylistsEditorViewModel playlistsEditorViewModel)
+            if (target.DataContext is not PlaylistsEditorViewModel playlistsEditorViewModel)
             {
-                var position = e.GetPosition(target);
-                var targetItem = GetItemAtPosition(target, position);
+                return;
+            }
 
-                if (targetItem is TrackItemViewModel targetTrackItemVm)
-                {
-                    // Insert the new track at the appropriate position
-                    playlistsEditorViewModel.PlaylistTracks.Insert(
-                        playlistsEditorViewModel.PlaylistTracks.IndexOf(targetTrackItemVm),
-                        new TrackItemViewModel(new PlaylistTrack(trackVm.Track)));
-                }
-                else
-                {
-                    // Add the track to the end if no target is found
-                    playlistsEditorViewModel.PlaylistTracks.Add(
-                        new TrackItemViewModel(new PlaylistTrack(trackVm.Track)));
-                }
+            var position = e.GetPosition(target);
+            var targetItem = GetItemAtPosition(target, position);
+
+            if (targetItem is TrackItemViewModel targetTrackItemVm)
+            {
+                // Add the new track at the appropriate position
+                playlistsEditorViewModel.AddTrack(
+                    new PlaylistTrack(trackVm.Track),
+                    playlistsEditorViewModel.PlaylistTracks.IndexOf(targetTrackItemVm));
+            }
+            else
+            {
+                // Add the track to the end if no target is found
+                playlistsEditorViewModel.AddTrack(new PlaylistTrack(trackVm.Track));
             }
         }
     }

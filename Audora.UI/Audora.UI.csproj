@@ -48,8 +48,4 @@
       </Compile>
     </ItemGroup>
 
-    <ItemGroup>
-      <Folder Include="Common\Album\" />
-    </ItemGroup>
-
 </Project>

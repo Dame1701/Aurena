@@ -15,6 +15,7 @@ using Avalonia.Threading;
 using DynamicData;
 using Material.Icons;
 using Playlist.Plugin.Events;
+using Playlist.Plugin.Models;
 using ReactiveUI;
 
 namespace Playlist.Plugin.Editor;
@@ -43,11 +44,11 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
             if (_selectedPlaylist is null)
             {
-                PlaylistTracks.Clear();
+                _playlistTracks.Clear();
             }
             else
             {
-                PlaylistTracks.AddRange(
+                _playlistTracks.AddRange(
                     _selectedPlaylist.Playlist.PlaylistTracks.Select(x => new TrackItemViewModel(x)));
             }
             
@@ -56,7 +57,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
         }
     }
 
-    public ObservableCollection<TrackItemViewModel> PlaylistTracks { get; } = []; 
+    private ObservableCollection<TrackItemViewModel> _playlistTracks { get; } = []; 
+    public ReadOnlyObservableCollection<TrackItemViewModel> PlaylistTracks { get; } 
     
     public ICommand NewPlaylistCommand { get; }
 
@@ -70,6 +72,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
         IMemoryMessageBus messageBus,
         IMessageSerializer<byte[]> serializer)
     {
+        PlaylistTracks = new ReadOnlyObservableCollection<TrackItemViewModel>(_playlistTracks);
+        
         _messageBus = messageBus;
         _serializer = serializer;
 
@@ -90,6 +94,18 @@ public class PlaylistsEditorViewModel : EditorViewModel
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
     }
 
+    public void AddTrack(PlaylistTrack track, int? position = null)
+    {
+        if (position.HasValue)
+        {
+            _playlistTracks.Insert(position.Value, new TrackItemViewModel(track));
+        }
+        else
+        {
+            _playlistTracks.Add(new TrackItemViewModel(track));
+        }
+    }
+    
     public void MoveTrack(TrackItemViewModel oldTrackPosition, TrackItemViewModel? newTrackPosition)
     {
         var oldIndex = PlaylistTracks.IndexOf(oldTrackPosition);
@@ -113,14 +129,14 @@ public class PlaylistsEditorViewModel : EditorViewModel
         }
 
         // Remove old item
-        PlaylistTracks.RemoveAt(oldIndex);
+        _playlistTracks.RemoveAt(oldIndex);
 
         if (oldIndex < newIndex)
         {
             newIndex--; // Adjust for the shift caused by removal
         }
 
-        PlaylistTracks.Insert(newIndex, oldTrackPosition);
+        _playlistTracks.Insert(newIndex, oldTrackPosition);
 
         if (_selectedPlaylist is not null)
         {
