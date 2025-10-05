@@ -48,4 +48,10 @@ public sealed class Playlist : TrackCollection
     public List<PlaylistTrack> PlaylistTracks { get; init; } = [];
 
     public override string? ArtworkPath { get; set; }
+
+    public void SyncTracks(List<PlaylistTrack> playlistTracks)
+    {
+        PlaylistTracks.Clear();
+        PlaylistTracks.AddRange(playlistTracks);
+    }
 }

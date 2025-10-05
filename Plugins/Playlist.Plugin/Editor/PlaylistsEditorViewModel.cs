@@ -25,6 +25,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMessageSerializer<byte[]> _serializer;
 
+    private ObservableCollection<TrackItemViewModel> _playlistTracks { get; } = []; 
     private PlaylistViewModel? _selectedPlaylist;
     
     public override MaterialIconKind Icon => MaterialIconKind.PlaylistEdit;
@@ -56,8 +57,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
             this.RaisePropertyChanged(nameof(PlaylistTracks));
         }
     }
-
-    private ObservableCollection<TrackItemViewModel> _playlistTracks { get; } = []; 
+    
     public ReadOnlyObservableCollection<TrackItemViewModel> PlaylistTracks { get; } 
     
     public ICommand NewPlaylistCommand { get; }
@@ -96,6 +96,11 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     public void AddTrack(PlaylistTrack track, int? position = null)
     {
+        if (_selectedPlaylist is null)
+        {
+            return;
+        }
+        
         if (position.HasValue)
         {
             _playlistTracks.Insert(position.Value, new TrackItemViewModel(track));
@@ -104,6 +109,10 @@ public class PlaylistsEditorViewModel : EditorViewModel
         {
             _playlistTracks.Add(new TrackItemViewModel(track));
         }
+        
+        _selectedPlaylist.SyncTracks(_playlistTracks);
+        
+        _messageBus.Publish(new PlaylistUpdatedEvent(_selectedPlaylist.Playlist));
     }
     
     public void MoveTrack(TrackItemViewModel oldTrackPosition, TrackItemViewModel? newTrackPosition)

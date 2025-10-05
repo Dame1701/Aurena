@@ -2,9 +2,11 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Playlist.Plugin.Editor;
 using ReactiveUI;
 
 namespace Playlist.Plugin;
@@ -39,6 +41,11 @@ public class PlaylistViewModel : ReactiveObject
     public void UpdatePlaylist(Models.Playlist updatedPlaylist)
     {
         _playlist = updatedPlaylist;
+    }
+
+    public void SyncTracks(ObservableCollection<TrackItemViewModel> tracks)
+    {
+        _playlist.SyncTracks(tracks.Select(x => x.PlaylistTrack).ToList());
     }
     
     private void PlaylistSelected()
