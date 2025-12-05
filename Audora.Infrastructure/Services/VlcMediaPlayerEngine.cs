@@ -19,6 +19,8 @@ internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
     private Track? _currentTrack;
     private Media? _media;
+    private DateTime _lastPositionUpdate = DateTime.MinValue;
+    private const int PositionUpdateThrottleMs = 250;
 
     public VlcMediaPlayerEngine(IMemoryMessageBus messageBus)
     {
@@ -101,6 +103,14 @@ internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         {
             return;
         }
+
+        // Throttle: only publish position updates every 250ms to avoid overwhelming the message bus
+        var now = DateTime.UtcNow;
+        if ((now - _lastPositionUpdate).TotalMilliseconds < PositionUpdateThrottleMs)
+        {
+            return;
+        }
+        _lastPositionUpdate = now;
 
         Task.Run(() =>
         {
