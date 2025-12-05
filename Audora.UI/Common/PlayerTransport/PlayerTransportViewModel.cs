@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core;
 using Audora.Core.Events;
@@ -12,10 +13,18 @@ using ReactiveUI;
 
 namespace Audora.UI.Common;
 
-public class PlayerTransportViewModel : ReactiveObject
+public class PlayerTransportViewModel : ReactiveObject, IDisposable
 {
     private readonly IAudioPlayService _audioPlayService;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IDisposable _interpolationSubscription;
+
+    // Smooth position interpolation
+    private float _targetPosition;
+    private float _smoothPosition;
+    private DateTime _lastPositionUpdateTime;
+    private TimeSpan _currentTrackDuration;
+    private bool _isUserSeeking;
 
     public PlayerTransportViewModel(IMemoryMessageBus messageBus, IAudioPlayService audioPlayService)
     {
@@ -25,11 +34,17 @@ public class PlayerTransportViewModel : ReactiveObject
         _messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(TrackPositionChanged);
         _messageBus.Subscribe<MediaPlayerStateChangedEvent>(MediaPlayerStateChanged);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
-        
+
         PlayPauseCommand = ReactiveCommand.Create(PlayPause);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
         SkipNextCommand = ReactiveCommand.Create(SkipNext);
         BackToAlbumCommand = ReactiveCommand.Create(BackToAlbum);
+
+        // Create smooth 60fps interpolation
+        _interpolationSubscription = Observable
+            .Interval(TimeSpan.FromMilliseconds(16.67)) // ~60fps
+            .ObserveOn(RxApp.MainThreadScheduler)
+            .Subscribe(_ => UpdateSmoothPosition());
     }
 
     public TrackPlayMode TrackPlayMode
@@ -60,8 +75,18 @@ public class PlayerTransportViewModel : ReactiveObject
 
     public float Position
     {
-        get => _audioPlayService.Position;
-        set => _audioPlayService.Position = value;
+        get => _smoothPosition; // Return smooth interpolated position for UI
+        set
+        {
+            // User is seeking
+            _isUserSeeking = true;
+            _audioPlayService.Position = value;
+
+            // Snap smooth position to seek target immediately
+            _smoothPosition = value;
+            _targetPosition = value;
+            this.RaisePropertyChanged();
+        }
     }
 
     public bool ShowTrackPlayInfo => _audioPlayService.PlayingTrackCollection is not null;
@@ -110,19 +135,44 @@ public class PlayerTransportViewModel : ReactiveObject
         {
             return;
         }
-        
+
         AlbumTrackName = $"{_audioPlayService.PlayingTrackCollection?.Name} - {track.Name}";
         this.RaisePropertyChanged(nameof(AlbumTrackName));
         this.RaisePropertyChanged(nameof(ShowTrackPlayInfo));
 
+        // Reset smooth position for new track
+        _smoothPosition = 0;
+        _targetPosition = 0;
+        _currentTrackDuration = track.Duration;
+        _lastPositionUpdateTime = DateTime.UtcNow;
+
         _audioPlayService.Play();
-        
+
         UpdateTrackPlayedDuration(0, track.Duration);
     }
 
     private void TrackPositionChanged(MediaEngineTrackPositionChangedEvent e)
     {
-        this.RaisePropertyChanged(nameof(Position));
+        // Detect large jumps (seeks from engine or user)
+        var positionDifference = Math.Abs(e.Position - _targetPosition);
+        var isSeek = positionDifference > 5.0f; // >5% difference = seek
+
+        if (isSeek && !_isUserSeeking)
+        {
+            // Engine-initiated seek (e.g., track end), snap immediately
+            _smoothPosition = e.Position;
+            _targetPosition = e.Position;
+            this.RaisePropertyChanged(nameof(Position));
+        }
+        else
+        {
+            // Normal playback update, set target for smooth interpolation
+            _targetPosition = e.Position;
+            _lastPositionUpdateTime = DateTime.UtcNow;
+        }
+
+        _isUserSeeking = false; // Clear seeking flag
+        _currentTrackDuration = e.Duration;
         UpdateTrackPlayedDuration(e.Position, e.Duration);
     }
 
@@ -130,8 +180,45 @@ public class PlayerTransportViewModel : ReactiveObject
     {
         TrackPlayedDuration =
             $"{(duration / 100 * Math.Max(0, position)).ToMinutesSeconds()}/{duration.ToMinutesSeconds()}";
-        
+
         this.RaisePropertyChanged(nameof(TrackPlayedDuration));
+    }
+
+    private void UpdateSmoothPosition()
+    {
+        if (State != PlayerState.Playing || _currentTrackDuration == TimeSpan.Zero)
+        {
+            // Not playing, just show target position
+            if (Math.Abs(_smoothPosition - _targetPosition) > 0.01f)
+            {
+                _smoothPosition = _targetPosition;
+                this.RaisePropertyChanged(nameof(Position));
+            }
+            return;
+        }
+
+        // Calculate predicted position based on elapsed time since last update
+        var elapsed = (DateTime.UtcNow - _lastPositionUpdateTime).TotalSeconds;
+        var progressPerSecond = 100.0f / (float)_currentTrackDuration.TotalSeconds;
+        var predictedPosition = _targetPosition + (float)(elapsed * progressPerSecond);
+
+        // Clamp to valid range
+        predictedPosition = Math.Clamp(predictedPosition, 0, 100);
+
+        // Smoothly interpolate current position towards predicted position
+        // Using lerp with factor 0.2 gives nice smooth motion
+        var difference = predictedPosition - _smoothPosition;
+        _smoothPosition += difference * 0.2f;
+
+        // Clamp smooth position to valid range
+        _smoothPosition = Math.Clamp(_smoothPosition, 0, 100);
+
+        // Update UI
         this.RaisePropertyChanged(nameof(Position));
+    }
+
+    public void Dispose()
+    {
+        _interpolationSubscription?.Dispose();
     }
 }

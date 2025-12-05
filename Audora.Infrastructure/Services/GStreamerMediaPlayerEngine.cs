@@ -22,6 +22,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     private Track? _currentTrack;
     private PlayerState _currentState = PlayerState.NoMedia;
     private bool _isDisposed;
+    private float _lastValidPosition;
 
     // Throttling for position updates
     private DateTime _lastPositionUpdate = DateTime.MinValue;
@@ -86,6 +87,9 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             var positionSeconds = (_currentTrack.Duration.TotalSeconds * value) / 100.0;
             var positionNanoseconds = (long)(positionSeconds * Gst.Constants.SECOND);
 
+            // Store the target position to validate future updates
+            _lastValidPosition = value;
+
             _pipeline.Seek(1.0, Format.Time, SeekFlags.Flush,
                 SeekType.Set, positionNanoseconds,
                 SeekType.None, 0);
@@ -100,6 +104,9 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         {
             return;
         }
+
+        // Reset position tracking
+        _lastValidPosition = 0;
 
         // Clean up existing pipeline
         if (_pipeline != null)
@@ -243,6 +250,15 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         _lastPositionUpdate = now;
 
         var position = Position;
+
+        // Skip publishing if position seems invalid (jumped backwards significantly during seek)
+        if (position > 1 && Math.Abs(position - _lastValidPosition) > 50 && position < _lastValidPosition)
+        {
+            // Likely a spurious position during seek, skip this update
+            return;
+        }
+
+        _lastValidPosition = position;
 
         Task.Run(() =>
         {
