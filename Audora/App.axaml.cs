@@ -46,7 +46,7 @@ public partial class App : Application
             var collection = new ServiceCollection();
 
             collection.AddInfrastructure();
-            collection.AddServices();
+            collection.AddServices(configuration);
             collection.AddAudioEngineServices();
             collection.AddUiServices();
             collection.AddViewModels();
