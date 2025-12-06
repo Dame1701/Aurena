@@ -20,19 +20,19 @@ namespace Audora.Infrastructure.Services;
 
 internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 {
+    private const int PositionUpdateThrottleMs = 250;
+    private readonly Timer _busTimer;
     private readonly IMemoryMessageBus _messageBus;
 
-    private Element? _playbin;
+    private readonly Timer _positionTimer;
     private Track? _currentTrack;
     private bool _isDisposed;
-    private float _lastValidPosition;
 
     // Position update throttling
     private DateTime _lastPositionUpdate = DateTime.MinValue;
-    private const int PositionUpdateThrottleMs = 250;
+    private float _lastValidPosition;
 
-    private readonly Timer _positionTimer;
-    private readonly Timer _busTimer;
+    private Element? _playbin;
 
     public GStreamerMediaPlayerEngine(IMemoryMessageBus messageBus)
     {
@@ -74,10 +74,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     }
 
     public PlayerState State { get; private set; } = PlayerState.NoMedia;
-
-    // ---------------------------
-    // POSITION HANDLING
-    // ---------------------------
 
     public float Position
     {
@@ -121,10 +117,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
                 stop_type: SeekType.Set, stop: totalNanoseconds);
         }
     }
-
-    // ---------------------------
-    // LOAD / PLAYBACK CONTROL
-    // ---------------------------
 
     public void Load(Track track)
     {
@@ -175,10 +167,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         _playbin?.SetState(GstState.Null);
         UpdateState(PlayerState.NoMedia);
     }
-
-    // ---------------------------
-    // GStreamer BUS HANDLING
-    // ---------------------------
 
     private void PollBusMessages()
     {
@@ -263,10 +251,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
         Task.Run(() => _messageBus.Publish(new MediaPlayerStateChangedEvent(State)));
     }
-
-    // ---------------------------
-    // POSITION UPDATES
-    // ---------------------------
 
     private void CheckPosition()
     {
