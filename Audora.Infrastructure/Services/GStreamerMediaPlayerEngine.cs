@@ -68,8 +68,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         if (_playbin != null)
         {
             _playbin.SetState(GstState.Null);
-            if (_playbin.Bus != null)
-                _playbin.Bus.RemoveSignalWatch();
+            _playbin.Bus?.RemoveSignalWatch();
             _playbin.Dispose();
             _playbin = null;
         }
