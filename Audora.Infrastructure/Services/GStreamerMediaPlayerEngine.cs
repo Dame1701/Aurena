@@ -15,20 +15,20 @@ using Debug = System.Diagnostics.Debug;
 using Task = System.Threading.Tasks.Task;
 using GstState = Gst.State;
 using SeekType = Gst.SeekType;
+using Thread = System.Threading.Thread;
 
 namespace Audora.Infrastructure.Services;
 
 internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 {
     private const int PositionUpdateThrottleMs = 250;
-    private readonly Timer _busTimer;
-    private readonly IMemoryMessageBus _messageBus;
 
+    private readonly IMemoryMessageBus _messageBus;
     private readonly Timer _positionTimer;
     private Track? _currentTrack;
-    private bool _isDisposed;
 
-    // Position update throttling
+    private MainLoop? _glibLoop;
+    private bool _isDisposed;
     private DateTime _lastPositionUpdate = DateTime.MinValue;
     private float _lastValidPosition;
 
@@ -38,38 +38,46 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     {
         _messageBus = messageBus;
 
+        // Initialize GStreamer and GLib
         Application.Init();
 
-        // Poll GStreamer position
+        // Start GLib main loop on background thread
+        _glibLoop = new MainLoop();
+        var glibThread = new Thread(() => _glibLoop.Run())
+        {
+            IsBackground = true,
+            Name = "GStreamer GLib Loop"
+        };
+        glibThread.Start();
+
+        // Position polling timer (for UI updates)
         _positionTimer = new Timer(
             callback: _ => CheckPosition(),
             state: null,
             dueTime: TimeSpan.FromMilliseconds(100),
             period: TimeSpan.FromMilliseconds(100));
-
-        // Poll GStreamer bus for messages (signal watching requires GLib main loop)
-        _busTimer = new Timer(
-            callback: _ => PollBusMessages(),
-            state: null,
-            dueTime: TimeSpan.FromMilliseconds(50),
-            period: TimeSpan.FromMilliseconds(50));
     }
 
     public void Dispose()
     {
-        if (_isDisposed)
-        {
-            return;
-        }
-
+        if (_isDisposed) return;
         _isDisposed = true;
+
         _positionTimer.Dispose();
-        _busTimer.Dispose();
 
         if (_playbin != null)
         {
             _playbin.SetState(GstState.Null);
+            if (_playbin.Bus != null)
+                _playbin.Bus.RemoveSignalWatch();
             _playbin.Dispose();
+            _playbin = null;
+        }
+
+        if (_glibLoop != null)
+        {
+            _glibLoop.Quit();
+            _glibLoop = null;
         }
     }
 
@@ -79,10 +87,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     {
         get
         {
-            if (_playbin == null || State == PlayerState.NoMedia)
-            {
-                return 0;
-            }
+            if (_playbin == null || State == PlayerState.NoMedia) return 0;
 
             if (_playbin.QueryPosition(Format.Time, out var pos))
             {
@@ -97,14 +102,10 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         }
         set
         {
-            if (_playbin == null || _currentTrack == null)
-            {
-                return;
-            }
+            if (_playbin == null || _currentTrack == null) return;
 
             var seconds = _currentTrack.Duration.TotalSeconds * value / 100.0;
             var nanoseconds = (long)(seconds * Constants.SECOND);
-
             var totalNanoseconds = (long)(_currentTrack.Duration.TotalSeconds * Constants.SECOND);
 
             _lastValidPosition = value;
@@ -123,29 +124,28 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         _currentTrack = track;
         _lastValidPosition = 0;
 
-        if (!File.Exists(track.FilePath))
-        {
-            return;
-        }
+        if (!File.Exists(track.FilePath)) return;
 
-        // Cleanup old playbin
+        // Clean up old playbin
         if (_playbin != null)
         {
             _playbin.SetState(GstState.Null);
+            if (_playbin.Bus != null)
+                _playbin.Bus.RemoveSignalWatch();
             _playbin.Dispose();
             _playbin = null;
         }
 
         // Create fresh playbin
-        _playbin = ElementFactory.Make("playbin", "playbin");
-        if (_playbin == null)
-        {
-            throw new Exception("Failed to create playbin");
-        }
-
+        _playbin = ElementFactory.Make("playbin", "playbin") ?? throw new Exception("Failed to create playbin");
         _playbin["uri"] = $"file://{Path.GetFullPath(track.FilePath)}";
 
-        // Pre-roll (bus will be polled by _busTimer)
+        // Hook bus messages via AddWatch (GLib loop must be running)
+        var bus = _playbin.Bus;
+        bus.AddSignalWatch();
+        bus.Message += OnBusMessage;
+
+        // Pre-roll
         _playbin.SetState(GstState.Paused);
         UpdateState(PlayerState.Paused);
     }
@@ -168,42 +168,23 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         UpdateState(PlayerState.NoMedia);
     }
 
-    private void PollBusMessages()
+    private void OnBusMessage(object o, MessageArgs args)
     {
-        if (_playbin == null || _isDisposed)
-        {
-            return;
-        }
+        var msg = args.Message;
 
-        var bus = _playbin.Bus;
-        if (bus == null)
+        switch (msg.Type)
         {
-            return;
-        }
-
-        // Poll all pending messages (non-blocking)
-        while (bus.Pop() is { } msg)
-        {
-            ProcessMessage(msg);
-            msg.Dispose();
-        }
-    }
-
-    private void ProcessMessage(Message msg)
-    {
-        switch (msg)
-        {
-            case { Type: MessageType.Eos }:
+            case MessageType.Eos:
                 HandleEndOfStream();
                 break;
 
-            case { Type: MessageType.Error }:
-                msg.ParseError(out GException err, out string debug);
+            case MessageType.Error:
+                msg.ParseError(out var err, out var debug);
                 Debug.WriteLine($"[GStreamer ERROR] {err.Message}");
                 Debug.WriteLine($"[GStreamer DEBUG] {debug}");
                 break;
 
-            case { Type: MessageType.StateChanged }:
+            case MessageType.StateChanged:
                 if (msg.Src == _playbin)
                 {
                     msg.ParseStateChanged(out _, out var newState, out _);
@@ -215,11 +196,9 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
     private void HandleEndOfStream()
     {
-        if (_currentTrack == null)
-        {
-            return;
-        }
+        if (_currentTrack == null) return;
 
+        // Dispatch to UI thread if necessary
         Task.Run(() => _messageBus.Publish(new MediaEngineTrackPlaybackFinishedEvent(_currentTrack.Id)));
     }
 
@@ -242,38 +221,24 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
     private void UpdateState(PlayerState newState)
     {
-        if (State == newState)
-        {
-            return;
-        }
+        if (State == newState) return;
 
         State = newState;
-
         Task.Run(() => _messageBus.Publish(new MediaPlayerStateChangedEvent(State)));
     }
 
     private void CheckPosition()
     {
-        if (_isDisposed || _currentTrack == null || State != PlayerState.Playing)
-        {
-            return;
-        }
+        if (_isDisposed || _currentTrack == null || State != PlayerState.Playing) return;
 
         var now = DateTime.UtcNow;
-        if ((now - _lastPositionUpdate).TotalMilliseconds < PositionUpdateThrottleMs)
-        {
-            return;
-        }
+        if ((now - _lastPositionUpdate).TotalMilliseconds < PositionUpdateThrottleMs) return;
 
         _lastPositionUpdate = now;
-
         var pos = Position;
 
-        // Ignore wild backward jumps during seek
-        if (pos > 1 && Math.Abs(pos - _lastValidPosition) > 50 && pos < _lastValidPosition)
-        {
-            return;
-        }
+        // Ignore spurious jumps during seek
+        if (pos > 1 && Math.Abs(pos - _lastValidPosition) > 50 && pos < _lastValidPosition) return;
 
         _lastValidPosition = pos;
 
