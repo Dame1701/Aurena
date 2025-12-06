@@ -25,6 +25,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private DateTime _lastPositionUpdateTime;
     private TimeSpan _currentTrackDuration;
     private bool _isUserSeeking;
+    private bool _pauseSmoothUpdates;
 
     public PlayerTransportViewModel(IMemoryMessageBus messageBus, IAudioPlayService audioPlayService)
     {
@@ -90,6 +91,14 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     }
 
     public bool ShowTrackPlayInfo => _audioPlayService.PlayingTrackCollection is not null;
+
+    /// <summary>
+    /// Pause smooth position updates while user is dragging the slider
+    /// </summary>
+    public void PauseSmoothUpdates(bool pause)
+    {
+        _pauseSmoothUpdates = pause;
+    }
 
     private void PlayPause()
     {
@@ -186,6 +195,10 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     private void UpdateSmoothPosition()
     {
+        // Don't update position while user is dragging
+        if (_pauseSmoothUpdates)
+            return;
+
         if (State != PlayerState.Playing || _currentTrackDuration == TimeSpan.Zero)
         {
             // Not playing, just show target position

@@ -7,10 +7,14 @@ using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Services;
+using GLib;
 using Gst;
+using Application = Gst.Application;
 using DateTime = System.DateTime;
+using Debug = System.Diagnostics.Debug;
 using Task = System.Threading.Tasks.Task;
 using GstState = Gst.State;
+using SeekType = Gst.SeekType;
 
 namespace Audora.Infrastructure.Services;
 
@@ -29,17 +33,17 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     private const int PositionUpdateThrottleMs = 250;
 
     // Position polling timer
-    private readonly System.Threading.Timer _positionTimer;
+    private readonly Timer _positionTimer;
 
     public GStreamerMediaPlayerEngine(IMemoryMessageBus messageBus)
     {
         _messageBus = messageBus;
 
         // Initialize GStreamer
-        Gst.Application.Init();
+        Application.Init();
 
         // Create position update timer (checks every 100ms, publishes if throttle allows)
-        _positionTimer = new System.Threading.Timer(
+        _positionTimer = new Timer(
             callback: _ => CheckPosition(),
             state: null,
             dueTime: TimeSpan.FromMilliseconds(100),
@@ -52,7 +56,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             return;
 
         _isDisposed = true;
-        _positionTimer?.Dispose();
+        _positionTimer.Dispose();
 
         _pipeline?.SetState(GstState.Null);
         _pipeline?.Dispose();
@@ -68,11 +72,11 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             if (_pipeline == null || _currentState == PlayerState.NoMedia)
                 return 0;
 
-            if (_pipeline.QueryPosition(Format.Time, out long position))
+            if (_pipeline.QueryPosition(Format.Time, out var position))
             {
-                if (_currentTrack != null && _currentTrack.Duration.TotalSeconds > 0)
+                if (_currentTrack is { Duration.TotalSeconds: > 0 })
                 {
-                    var positionSeconds = position / (double)Gst.Constants.SECOND;
+                    var positionSeconds = position / (double)Constants.SECOND;
                     return (float)(positionSeconds / _currentTrack.Duration.TotalSeconds * 100);
                 }
             }
@@ -84,15 +88,18 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             if (_pipeline == null || _currentTrack == null)
                 return;
 
-            var positionSeconds = (_currentTrack.Duration.TotalSeconds * value) / 100.0;
-            var positionNanoseconds = (long)(positionSeconds * Gst.Constants.SECOND);
+            var positionSeconds = _currentTrack.Duration.TotalSeconds * value / 100.0;
+            var positionNanoseconds = (long)(positionSeconds * Constants.SECOND);
 
+            var durationSeconds = _currentTrack.Duration.TotalSeconds;
+            var durationNanoseconds = (long)(durationSeconds * Constants.SECOND);            
+            
             // Store the target position to validate future updates
             _lastValidPosition = value;
 
-            _pipeline.Seek(1.0, Format.Time, SeekFlags.Flush,
+            _pipeline.Seek(1.0, Format.Time, SeekFlags.Flush | SeekFlags.Accurate,
                 SeekType.Set, positionNanoseconds,
-                SeekType.None, 0);
+                SeekType.Set, durationNanoseconds);
         }
     }
 
@@ -175,9 +182,9 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
                 break;
 
             case MessageType.Error:
-                message.ParseError(out GLib.GException error, out string debug);
-                System.Diagnostics.Debug.WriteLine($"[GStreamer ERROR] {error.Message}");
-                System.Diagnostics.Debug.WriteLine($"[GStreamer DEBUG] {debug}");
+                message.ParseError(out GException error, out string debug);
+                Debug.WriteLine($"[GStreamer ERROR] {error.Message}");
+                Debug.WriteLine($"[GStreamer DEBUG] {debug}");
                 break;
 
             case MessageType.StateChanged:
