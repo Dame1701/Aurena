@@ -11,16 +11,19 @@ public class EqualizerBand : ReactiveObject
     private double _gain;
     private readonly Action<int, double> _onGainChanged;
 
-    public EqualizerBand(int bandIndex, string frequencyLabel, Action<int, double> onGainChanged)
+    public EqualizerBand(int bandIndex, string frequencyLabel, string description, Action<int, double> onGainChanged)
     {
         BandIndex = bandIndex;
         FrequencyLabel = frequencyLabel;
+        Description = description;
         _onGainChanged = onGainChanged;
     }
 
     public int BandIndex { get; }
 
     public string FrequencyLabel { get; }
+
+    public string Description { get; }
 
     public double Gain
     {

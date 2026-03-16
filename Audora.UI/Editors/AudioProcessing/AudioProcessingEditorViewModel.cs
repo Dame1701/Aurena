@@ -14,16 +14,29 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
 
-    // GStreamer equalizer-10bands fixed centre frequencies
-    private static readonly string[] BandFrequencies =
-        ["29 Hz", "59 Hz", "119 Hz", "237 Hz", "474 Hz", "947 Hz", "1.9 kHz", "3.8 kHz", "7.5 kHz", "15 kHz"];
+    // Standard ISO octave band labels. GStreamer's equalizer-10bands uses fixed centre
+    // frequencies (29, 59, 119, 237, 474, 947, 1889, 3770, 7523, 15011 Hz) which are
+    // close approximations of these standard bands — band indices map 1-to-1.
+    private static readonly (string Label, string Description)[] BandDefinitions =
+    [
+        ("31 Hz",   "Sub-bass — rumble, deep bass"),
+        ("62 Hz",   "Bass thump — kick drum, deep synth"),
+        ("125 Hz",  "Bass warmth"),
+        ("250 Hz",  "Low mids — body of instruments"),
+        ("500 Hz",  "Midrange"),
+        ("1 kHz",   "Core vocal / instrument presence"),
+        ("2 kHz",   "Clarity, attack"),
+        ("4 kHz",   "Presence, definition"),
+        ("8 kHz",   "Treble brightness"),
+        ("16 kHz",  "Air / sparkle"),
+    ];
 
     public AudioProcessingEditorViewModel(IMemoryMessageBus messageBus)
     {
         _messageBus = messageBus;
 
-        Bands = BandFrequencies
-            .Select((freq, i) => new EqualizerBand(i, freq, OnBandGainChanged))
+        Bands = BandDefinitions
+            .Select((band, i) => new EqualizerBand(i, band.Label, band.Description, OnBandGainChanged))
             .ToArray();
 
         ResetCommand = ReactiveCommand.Create(ResetAllBands);

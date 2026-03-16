@@ -33,6 +33,7 @@
         <entry key="Audora.UI/Common/PlayerTransport/PlayerTransportView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Common/Track/TrackView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Common/TrackList/TrackListView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.UI/Editors/AudioProcessing/AudioProcessingEditorView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Editors/Settings/SettingsEditorView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Editors/Themes/ThemesEditorView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/Common/Album/AlbumView.axaml" value="Audora/Audora.csproj" />
