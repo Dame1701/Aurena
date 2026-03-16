@@ -23,25 +23,31 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 {
     private const int PositionUpdateThrottleMs = 250;
 
+    // How long to suppress position events after a seek to let the pipeline flush
+    private const int SeekSettleMs = 500;
+
     private readonly IMemoryMessageBus _messageBus;
     private readonly Timer _positionTimer;
+
+    // All fields below are guarded by _lock unless stated otherwise
+    private readonly Lock _lock = new();
+
     private Track? _currentTrack;
-
-    private MainLoop? _glibLoop;
-    private bool _isDisposed;
-    private DateTime _lastPositionUpdate = DateTime.MinValue;
-    private float _lastValidPosition;
-
     private Element? _playbin;
+    private Bus? _bus;
+    private MainLoop? _glibLoop;
+
+    private bool _isDisposed;
+    private DateTime _lastPositionUpdate = DateTime.MinValue; // timer-thread only, no lock needed
+    private DateTime _lastSeekTime = DateTime.MinValue;
 
     public GStreamerMediaPlayerEngine(IMemoryMessageBus messageBus)
     {
         _messageBus = messageBus;
 
-        // Initialize GStreamer and GLib
         Application.Init();
 
-        // Start GLib main loop on background thread
+        // Start GLib main loop on a background thread so GStreamer bus signals are delivered
         _glibLoop = new MainLoop();
         var glibThread = new Thread(() => _glibLoop.Run())
         {
@@ -50,7 +56,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         };
         glibThread.Start();
 
-        // Position polling timer (for UI updates)
+        // Poll position for UI updates
         _positionTimer = new Timer(
             callback: _ => CheckPosition(),
             state: null,
@@ -60,24 +66,26 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
     public void Dispose()
     {
-        if (_isDisposed) return;
-        _isDisposed = true;
+        lock (_lock)
+        {
+            if (_isDisposed) return;
+            _isDisposed = true;
+        }
 
         _positionTimer.Dispose();
+
+        // Unsubscribe bus before disposing pipeline to prevent callbacks on disposed objects
+        DisconnectBus();
 
         if (_playbin != null)
         {
             _playbin.SetState(GstState.Null);
-            _playbin.Bus?.RemoveSignalWatch();
             _playbin.Dispose();
             _playbin = null;
         }
 
-        if (_glibLoop != null)
-        {
-            _glibLoop.Quit();
-            _glibLoop = null;
-        }
+        _glibLoop?.Quit();
+        _glibLoop = null;
     }
 
     public PlayerState State { get; private set; } = PlayerState.NoMedia;
@@ -86,90 +94,147 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     {
         get
         {
-            if (_playbin == null || State == PlayerState.NoMedia) return 0;
-
-            if (_playbin.QueryPosition(Format.Time, out var pos))
+            Element? playbin;
+            Track? track;
+            lock (_lock)
             {
-                if (_currentTrack?.Duration.TotalSeconds > 0)
-                {
-                    var seconds = pos / (double)Constants.SECOND;
-                    return (float)(seconds / _currentTrack.Duration.TotalSeconds * 100);
-                }
+                if (_isDisposed || State == PlayerState.NoMedia) return 0;
+                playbin = _playbin;
+                track = _currentTrack;
+            }
+
+            if (playbin == null || track == null || track.Duration.TotalSeconds <= 0) return 0;
+
+            if (playbin.QueryPosition(Format.Time, out var pos))
+            {
+                var seconds = pos / (double)Constants.SECOND;
+                return (float)(seconds / track.Duration.TotalSeconds * 100);
             }
 
             return 0;
         }
         set
         {
-            if (_playbin == null || _currentTrack == null) return;
+            Element? playbin;
+            Track? track;
+            lock (_lock)
+            {
+                if (_isDisposed) return;
+                playbin = _playbin;
+                track = _currentTrack;
+                _lastSeekTime = DateTime.UtcNow;
+            }
 
-            var seconds = _currentTrack.Duration.TotalSeconds * value / 100.0;
-            var nanoseconds = (long)(seconds * Constants.SECOND);
-            var totalNanoseconds = (long)(_currentTrack.Duration.TotalSeconds * Constants.SECOND);
+            if (playbin == null || track == null) return;
 
-            _lastValidPosition = value;
-
-            _playbin.Seek(
+            var nanoseconds = (long)(track.Duration.TotalSeconds * value / 100.0 * Constants.SECOND);
+            playbin.Seek(
                 rate: 1.0,
                 format: Format.Time,
                 flags: SeekFlags.Flush | SeekFlags.Accurate,
                 start_type: SeekType.Set, start: nanoseconds,
-                stop_type: SeekType.Set, stop: totalNanoseconds);
+                stop_type: SeekType.None, stop: -1);
         }
     }
 
     public void Load(Track track)
     {
-        _currentTrack = track;
-        _lastValidPosition = 0;
-
-        if (!File.Exists(track.FilePath)) return;
-
-        // Clean up old playbin
-        if (_playbin != null)
+        lock (_lock)
         {
-            _playbin.SetState(GstState.Null);
-            if (_playbin.Bus != null)
-                _playbin.Bus.RemoveSignalWatch();
-            _playbin.Dispose();
+            if (_isDisposed) return;
+            // Null out _currentTrack first so the timer callback bails safely during teardown
+            _currentTrack = null;
+        }
+
+        // Disconnect old bus outside the lock (GLib operations must not run under _lock
+        // to avoid potential deadlock with the GLib thread calling back into UpdateState)
+        DisconnectBus();
+
+        // Tear down the old pipeline outside the lock for the same reason
+        Element? oldPlaybin;
+        lock (_lock)
+        {
+            oldPlaybin = _playbin;
             _playbin = null;
         }
 
-        // Create fresh playbin
-        _playbin = ElementFactory.Make("playbin", "playbin") ?? throw new Exception("Failed to create playbin");
-        _playbin["uri"] = $"file://{Path.GetFullPath(track.FilePath)}";
+        if (oldPlaybin != null)
+        {
+            oldPlaybin.SetState(GstState.Null);
+            oldPlaybin.Dispose();
+        }
 
-        // Hook bus messages via AddWatch (GLib loop must be running)
-        var bus = _playbin.Bus;
-        bus.AddSignalWatch();
-        bus.Message += OnBusMessage;
+        if (!File.Exists(track.FilePath))
+        {
+            lock (_lock) { _currentTrack = track; }
+            UpdateState(PlayerState.NoMedia);
+            return;
+        }
 
-        // Pre-roll
-        _playbin.SetState(GstState.Paused);
-        UpdateState(PlayerState.Paused);
+        var newPlaybin = ElementFactory.Make("playbin", "playbin")
+            ?? throw new Exception("Failed to create GStreamer playbin element");
+        newPlaybin["uri"] = $"file://{Path.GetFullPath(track.FilePath)}";
+
+        var newBus = newPlaybin.Bus ?? throw new Exception("Failed to get playbin bus");
+        newBus.AddSignalWatch();
+        newBus.Message += OnBusMessage;
+
+        lock (_lock)
+        {
+            _currentTrack = track;
+            _playbin = newPlaybin;
+            _bus = newBus;
+            _lastSeekTime = DateTime.MinValue;
+        }
+
+        // Pre-roll: GStreamer will transition through Ready → Paused asynchronously;
+        // state events come via the bus (see HandleStateChange, which filters Ready)
+        newPlaybin.SetState(GstState.Paused);
     }
 
     public void Play()
     {
+        lock (_lock) { if (_isDisposed) return; }
         _playbin?.SetState(GstState.Playing);
-        UpdateState(PlayerState.Playing);
     }
 
     public void Pause()
     {
+        lock (_lock) { if (_isDisposed) return; }
         _playbin?.SetState(GstState.Paused);
-        UpdateState(PlayerState.Paused);
     }
 
     public void Stop()
     {
+        lock (_lock) { if (_isDisposed) return; }
         _playbin?.SetState(GstState.Null);
-        UpdateState(PlayerState.NoMedia);
+    }
+
+    /// <summary>
+    /// Grabs the current bus reference under lock, clears the field, then unsubscribes
+    /// and removes the signal watch outside the lock (GLib operations must not hold _lock).
+    /// </summary>
+    private void DisconnectBus()
+    {
+        Bus? bus;
+        lock (_lock)
+        {
+            bus = _bus;
+            _bus = null;
+        }
+
+        if (bus == null) return;
+        bus.Message -= OnBusMessage;
+        bus.RemoveSignalWatch();
     }
 
     private void OnBusMessage(object o, MessageArgs args)
     {
         var msg = args.Message;
+
+        // Snapshot _playbin under lock to safely compare message source
+        Element? currentPlaybin;
+        lock (_lock) { currentPlaybin = _playbin; }
 
         switch (msg.Type)
         {
@@ -181,13 +246,17 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
                 msg.ParseError(out var err, out var debug);
                 Debug.WriteLine($"[GStreamer ERROR] {err.Message}");
                 Debug.WriteLine($"[GStreamer DEBUG] {debug}");
+                UpdateState(PlayerState.NoMedia);
                 break;
 
             case MessageType.StateChanged:
-                if (msg.Src == _playbin)
+                if (msg.Src == currentPlaybin)
                 {
                     msg.ParseStateChanged(out _, out var newState, out _);
-                    HandleStateChange(newState);
+                    // Filter out the transient Ready state that occurs during pipeline
+                    // setup/teardown to avoid spurious NoMedia events in the UI
+                    if (newState != GstState.Ready)
+                        HandleStateChange(newState);
                 }
                 break;
         }
@@ -195,58 +264,59 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
     private void HandleEndOfStream()
     {
-        if (_currentTrack == null) return;
+        Track? track;
+        lock (_lock) { track = _currentTrack; }
+        if (track == null) return;
 
-        // Dispatch to UI thread if necessary
-        Task.Run(() => _messageBus.Publish(new MediaEngineTrackPlaybackFinishedEvent(_currentTrack.Id)));
+        Task.Run(() => _messageBus.Publish(new MediaEngineTrackPlaybackFinishedEvent(track.Id)));
     }
 
     private void HandleStateChange(GstState newState)
     {
-        var prev = State;
-
-        State = newState switch
+        var mapped = newState switch
         {
             GstState.Playing => PlayerState.Playing,
-            GstState.Paused => PlayerState.Paused,
-            _ => PlayerState.NoMedia
+            GstState.Paused  => PlayerState.Paused,
+            _                => PlayerState.NoMedia
         };
 
-        if (prev != State)
-        {
-            Task.Run(() => _messageBus.Publish(new MediaPlayerStateChangedEvent(State)));
-        }
+        UpdateState(mapped);
     }
 
     private void UpdateState(PlayerState newState)
     {
-        if (State == newState) return;
+        PlayerState prev;
+        lock (_lock)
+        {
+            prev = State;
+            State = newState;
+        }
 
-        State = newState;
-        Task.Run(() => _messageBus.Publish(new MediaPlayerStateChangedEvent(State)));
+        if (prev != newState)
+            Task.Run(() => _messageBus.Publish(new MediaPlayerStateChangedEvent(newState)));
     }
 
     private void CheckPosition()
     {
-        if (_isDisposed || _currentTrack == null || State != PlayerState.Playing) return;
+        Track? track;
+        lock (_lock)
+        {
+            if (_isDisposed || _currentTrack == null || State != PlayerState.Playing) return;
+            if ((DateTime.UtcNow - _lastSeekTime).TotalMilliseconds < SeekSettleMs) return;
+            track = _currentTrack;
+        }
 
         var now = DateTime.UtcNow;
         if ((now - _lastPositionUpdate).TotalMilliseconds < PositionUpdateThrottleMs) return;
-
         _lastPositionUpdate = now;
+
         var pos = Position;
-
-        // Ignore spurious jumps during seek
-        if (pos > 1 && Math.Abs(pos - _lastValidPosition) > 50 && pos < _lastValidPosition) return;
-
-        _lastValidPosition = pos;
-
         Task.Run(() =>
         {
             _messageBus.Publish(new MediaEngineTrackPositionChangedEvent(
-                _currentTrack.Id,
+                track.Id,
                 pos,
-                _currentTrack.Duration));
+                track.Duration));
         });
     }
 }

@@ -58,6 +58,12 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
         _messageBus.Publish(new MediaPlayerStateChangedEvent(State));
     }
 
+    public void Stop()
+    {
+        State = PlayerState.NoMedia;
+        _messageBus.Publish(new MediaPlayerStateChangedEvent(State));
+    }
+
     private void TimerTick(object? args)
     {
         if (_timer is null)

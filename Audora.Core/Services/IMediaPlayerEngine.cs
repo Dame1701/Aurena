@@ -13,4 +13,5 @@ public interface IMediaPlayerEngine
     void Load(Track track);
     void Play();
     void Pause();
+    void Stop();
 }
