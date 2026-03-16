@@ -2,122 +2,86 @@ using System.Collections.Concurrent;
 using System.Diagnostics;
 using System.Reflection;
 using Audora.Core.MessageBus;
-using Audora.Core.Serializers;
 
 namespace Audora.Infrastructure.MessageBus;
 
-public class WeakMemoryMessageBus(IMessageSerializer<byte[]> serializer) : IMemoryMessageBus
+public class WeakMemoryMessageBus : IMemoryMessageBus
 {
-    private readonly ConcurrentDictionary<Type, ConcurrentBag<WeakAction>> _handlers = new();
+    // Per-event-type list of handlers. List mutations are guarded by locking the list itself.
+    private readonly ConcurrentDictionary<Type, List<WeakAction>> _handlers = new();
 
     public void Subscribe<T>(Action<T> handler)
     {
-        var eventType = typeof(T);
-        _handlers.AddOrUpdate(eventType, _ => [new WeakAction(handler)], (_, existingHandlers) =>
-        {
-            existingHandlers.Add(new WeakAction(handler));
-            return existingHandlers;
-        });
+        var list = _handlers.GetOrAdd(typeof(T), _ => []);
+        lock (list) { list.Add(new WeakAction(handler)); }
     }
 
     public void SubscribeAsync<T>(Func<T, Task> handler)
     {
-        var eventType = typeof(T);
-        _handlers.AddOrUpdate(eventType, _ => [new WeakAction(handler)], (_, existingHandlers) =>
-        {
-            existingHandlers.Add(new WeakAction(handler));
-            return existingHandlers;
-        });
+        var list = _handlers.GetOrAdd(typeof(T), _ => []);
+        lock (list) { list.Add(new WeakAction(handler)); }
     }
 
     public void Publish<T>(T domainEvent) where T : class
     {
-        if (!_handlers.TryGetValue(typeof(T), out var eventHandlers))
-        {
+        if (!_handlers.TryGetValue(typeof(T), out var handlerList))
             return;
+
+        // Snapshot alive handlers and evict dead ones in one pass under the lock.
+        WeakAction[] snapshot;
+        lock (handlerList)
+        {
+            handlerList.RemoveAll(h => !h.IsAlive);
+            if (handlerList.Count == 0) return;
+            snapshot = [.. handlerList];
         }
 
-        var aliveHandlers = eventHandlers.ToList()
-            .Where(handler => handler.IsAlive)
-            .ToList();
-
-        if (aliveHandlers.Count == 0)
+        // One Task.Run for the whole publish — handlers run sequentially inside it.
+        _ = Task.Run(async () =>
         {
-            return;
-        }
-
-        T? deserializedEvent;
-        try
-        {
-            var serializedDomainEvent = serializer.Serialize(domainEvent);
-            deserializedEvent = serializer.Deserialize<T>(serializedDomainEvent);
-            if (deserializedEvent is null)
-            {
-                return;
-            }
-        }
-        catch (Exception ex)
-        {
-            Debug.WriteLine($"[ERROR] Serialization/Deserialization failed: {ex}");
-            return;
-        }
-
-        foreach (var handler in aliveHandlers)
-        {
-            _ = Task.Run(async () =>
+            foreach (var handler in snapshot)
             {
                 try
                 {
-                    await handler.InvokeAsync(deserializedEvent);
+                    await handler.InvokeAsync(domainEvent);
                 }
                 catch (Exception ex)
                 {
                     Debug.WriteLine($"[ERROR] Handler execution failed: {ex}");
                 }
-            });
-        }
+            }
+        });
     }
 
-    private class WeakAction
+    private sealed class WeakAction
     {
         private readonly MethodInfo _method;
         private readonly WeakReference? _target;
+        private readonly bool _isAsync;
 
         public WeakAction(Delegate action)
         {
             _method = action.Method;
-            IsAsync = _method.ReturnType == typeof(Task);
+            _isAsync = _method.ReturnType == typeof(Task);
             if (!_method.IsStatic)
-            {
                 _target = new WeakReference(action.Target!);
-            }
         }
-
-        private bool IsAsync { get; }
 
         public bool IsAlive => _target == null || _target.IsAlive;
 
-        public async Task InvokeAsync(object? parameter)
+        public Task InvokeAsync(object? parameter)
         {
-            if (_target is { IsAlive: false })
-            {
-                return;
-            }
+            if (_target is { IsAlive: false }) return Task.CompletedTask;
 
             var instance = _target?.Target;
+            if (!_method.IsStatic && instance == null) return Task.CompletedTask;
 
-            if (!_method.IsStatic && instance == null)
-            {
-                return;
-            }
+            var result = _method.Invoke(instance, [parameter]);
 
-            var result = _method.Invoke(_method.IsStatic ? null : instance, [parameter]);
+            if (_isAsync && result is Task task)
+                return task;
 
-            if (IsAsync && result is Task task)
-            {
-                await Task.Yield();
-                await task.ConfigureAwait(false);
-            }
+            return Task.CompletedTask;
         }
     }
 }

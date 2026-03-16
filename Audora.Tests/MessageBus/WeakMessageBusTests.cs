@@ -1,4 +1,3 @@
-using Audora.Core.Serializers;
 using Audora.Infrastructure.MessageBus;
 
 namespace Audora.Tests.MessageBus;
@@ -8,12 +7,12 @@ public class WeakMemoryMessageBusTests
     private const int NumberOfThreads = 1000;
     private const int EventsPerThread = 1000;
     private const int TotalExpectedCount = NumberOfThreads * EventsPerThread;
-    
+
     [Fact]
     public async Task Publish_WhenSubscribe_ShouldHandleConcurrentPublishersCorrectly()
     {
         // Arrange
-        var messageBus = new WeakMemoryMessageBus(new MockMessageSerializer());
+        var messageBus = new WeakMemoryMessageBus();
         var eventCount = 0;
 
         messageBus.Subscribe<TestEvent>(_ =>
@@ -46,9 +45,9 @@ public class WeakMemoryMessageBusTests
     public async Task Publish_WhenSubscribeAsync_ShouldHandleConcurrentPublishersCorrectly()
     {
         // Arrange
-        var messageBus = new WeakMemoryMessageBus(new MockMessageSerializer());
+        var messageBus = new WeakMemoryMessageBus();
         var eventCount = 0;
-        
+
         messageBus.SubscribeAsync<TestEvent>(async _ =>
         {
             Interlocked.Increment(ref eventCount);
@@ -79,16 +78,5 @@ public class WeakMemoryMessageBusTests
     private class TestEvent
     {
         public string? Data { get; set; }
-    }
-
-    private class MockMessageSerializer : IMessageSerializer<byte[]>
-    {
-        public byte[] Serialize<T>(T obj) => new byte[100];
-        public T Deserialize<T>(byte[] data) => Activator.CreateInstance<T>();
-
-        public T Clone<T>(T obj)
-        {
-            throw new NotImplementedException();
-        }
     }
 }
