@@ -41,6 +41,10 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     private DateTime _lastPositionUpdate = DateTime.MinValue; // timer-thread only, no lock needed
     private DateTime _lastSeekTime = DateTime.MinValue;
 
+    // Equalizer — gains persist across track changes, element recreated per pipeline
+    private readonly double[] _equalizerGains = new double[10]; // guarded by _lock
+    private Element? _currentEqualizer;                          // guarded by _lock
+
     public GStreamerMediaPlayerEngine(IMemoryMessageBus messageBus)
     {
         _messageBus = messageBus;
@@ -56,6 +60,8 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         };
         glibThread.Start();
 
+        messageBus.Subscribe<EqualizerBandChangedEvent>(OnEqualizerBandChanged);
+
         // Poll position for UI updates
         _positionTimer = new Timer(
             callback: _ => CheckPosition(),
@@ -70,6 +76,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         {
             if (_isDisposed) return;
             _isDisposed = true;
+            _currentEqualizer = null;
         }
 
         _positionTimer.Dispose();
@@ -156,6 +163,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         {
             oldPlaybin = _playbin;
             _playbin = null;
+            _currentEqualizer = null; // old equalizer is owned by oldPlaybin; don't touch after this
         }
 
         if (oldPlaybin != null)
@@ -179,12 +187,31 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         newBus.AddSignalWatch();
         newBus.Message += OnBusMessage;
 
+        // Create a fresh equalizer element for this pipeline and apply the stored gains.
+        // The element is created outside the lock because ElementFactory.Make is not
+        // re-entrant with the GLib loop, but gains are read under the lock so any
+        // concurrent OnEqualizerBandChanged call is fully serialised.
+        var equalizer = ElementFactory.Make("equalizer-10bands", "equalizer");
+
         lock (_lock)
         {
             _currentTrack = track;
             _playbin = newPlaybin;
             _bus = newBus;
             _lastSeekTime = DateTime.MinValue;
+            _currentEqualizer = equalizer;
+
+            if (equalizer != null)
+            {
+                for (var i = 0; i < _equalizerGains.Length; i++)
+                    equalizer[$"band{i}"] = _equalizerGains[i];
+            }
+        }
+
+        if (equalizer != null)
+        {
+            try { newPlaybin["audio-filter"] = equalizer; }
+            catch (Exception ex) { Debug.WriteLine($"[EQ] Failed to set audio-filter: {ex.Message}"); }
         }
 
         // Pre-roll: GStreamer will transition through Ready → Paused asynchronously;
@@ -259,6 +286,26 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
                         HandleStateChange(newState);
                 }
                 break;
+        }
+    }
+
+    private void OnEqualizerBandChanged(EqualizerBandChangedEvent e)
+    {
+        if (e.BandIndex < 0 || e.BandIndex >= _equalizerGains.Length) return;
+
+        Element? eq;
+        lock (_lock)
+        {
+            _equalizerGains[e.BandIndex] = e.Gain;
+            eq = _currentEqualizer;
+        }
+
+        // Set the property on the live element outside the lock — GLib property access
+        // is thread-safe and we must not hold _lock while calling into GStreamer.
+        if (eq != null)
+        {
+            try { eq[$"band{e.BandIndex}"] = e.Gain; }
+            catch (Exception ex) { Debug.WriteLine($"[EQ] Failed to set band {e.BandIndex}: {ex.Message}"); }
         }
     }
 
