@@ -31,6 +31,9 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         ("16 kHz",  "Air / sparkle"),
     ];
 
+    // Parameterless constructor for the Avalonia designer
+    public AudioProcessingEditorViewModel() : this(new NullMessageBus()) { }
+
     public AudioProcessingEditorViewModel(IMemoryMessageBus messageBus)
     {
         _messageBus = messageBus;
@@ -59,5 +62,12 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     {
         foreach (var band in Bands)
             band.Gain = 0;
+    }
+
+    private sealed class NullMessageBus : IMemoryMessageBus
+    {
+        public void Subscribe<T>(Action<T> handler) { }
+        public void SubscribeAsync<T>(Func<T, Task> handler) { }
+        public void Publish<T>(T domainEvent) where T : class { }
     }
 }

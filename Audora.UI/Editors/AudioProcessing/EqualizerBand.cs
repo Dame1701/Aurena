@@ -37,5 +37,13 @@ public class EqualizerBand : ReactiveObject
     }
 
     // e.g. "+6" or "-3" — shown above each slider
-    public string GainLabel => _gain > 0 ? $"+{_gain:F0}" : $"{_gain:F0}";
+    // Round to int first to avoid floating-point "-0" / "+0" artefacts.
+    public string GainLabel
+    {
+        get
+        {
+            var n = (int)Math.Round(_gain);
+            return n > 0 ? $"+{n}" : n < 0 ? $"{n}" : "0";
+        }
+    }
 }
