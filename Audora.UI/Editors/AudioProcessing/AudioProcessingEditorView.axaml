@@ -56,6 +56,10 @@
             <Style Selector="^:vertical /template/ Thumb">
                 <Setter Property="Theme" Value="{StaticResource EqThumbTheme}" />
             </Style>
+            <!-- Make the value-fill half use the same hover colour as the track-fill half -->
+            <Style Selector="^:pointerover /template/ RepeatButton#PART_DecreaseButton">
+                <Setter Property="Background" Value="{DynamicResource SliderTrackFillPointerOver}" />
+            </Style>
         </ControlTheme>
     </UserControl.Resources>
 
@@ -110,7 +114,8 @@
                                         Value="{CompiledBinding Gain, Mode=TwoWay}"
                                         HorizontalAlignment="Center"
                                         ToolTip.Tip="{CompiledBinding Description}"
-                                        Theme="{StaticResource EqSliderTheme}" />
+                                        Theme="{StaticResource EqSliderTheme}"
+                                        PointerPressed="OnBandSliderPointerPressed" />
                             </Border>
 
                             <!-- Fixed-height frequency label row -->

@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Avalonia.Controls;
+using Avalonia.Input;
 
 namespace Audora.UI.Editors;
 
@@ -11,5 +12,15 @@ public partial class AudioProcessingEditorView : UserControl
     public AudioProcessingEditorView()
     {
         InitializeComponent();
+    }
+
+    private void OnBandSliderPointerPressed(object? sender, PointerPressedEventArgs e)
+    {
+        if (e.GetCurrentPoint(null).Properties.IsRightButtonPressed
+            && sender is Slider { DataContext: EqualizerBand band })
+        {
+            band.Gain = 0;
+            e.Handled = true;
+        }
     }
 }
