@@ -143,4 +143,9 @@ internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
             _mediaPlayer.Stop();
         }
     }
+
+    public void PreloadNextTrack(Track? track)
+    {
+        // Crossfade is not supported by the VLC engine.
+    }
 }

@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Core;
+using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
@@ -22,78 +23,69 @@ namespace Audora.Infrastructure.Services;
 internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 {
     private const int PositionUpdateThrottleMs = 250;
+    private const int SeekSettleMs             = 500;
+    private const int FadeIntervalMs           = 50;
 
-    // How long to suppress position events after a seek to let the pipeline flush
-    private const int SeekSettleMs = 500;
+    private readonly IMemoryMessageBus  _messageBus;
+    private readonly CrossfadeSettings  _crossfadeSettings;
+    private readonly Timer              _positionTimer;
 
-    private readonly IMemoryMessageBus _messageBus;
-    private readonly Timer _positionTimer;
-
-    // All fields below are guarded by _lock unless stated otherwise
+    // All fields below are guarded by _lock unless noted otherwise
     private readonly Lock _lock = new();
 
-    private Track? _currentTrack;
+    // ── Current track pipeline ──────────────────────────────────────────────
+    private Track?   _currentTrack;
     private Element? _playbin;
-    private Bus? _bus;
+    private Bus?     _bus;
+    private Element? _currentEqualizer;
+
+    // ── Next track pipeline (crossfade pre-load) ────────────────────────────
+    private Track?   _nextTrack;
+    private Element? _nextPlaybin;
+    private Bus?     _nextBus;
+    private Element? _nextEqualizer;
+
+    // ── Crossfade state ─────────────────────────────────────────────────────
+    private bool      _crossfadeActive;
+    private DateTime  _crossfadeStartTime;
+    private Timer?    _fadeTimer;            // timer-thread only while active
+
+    // ── Misc ─────────────────────────────────────────────────────────────────
+    private readonly double[] _equalizerGains = new double[10]; // guarded by _lock
+    private bool              _isDisposed;
+    private DateTime          _lastPositionUpdate = DateTime.MinValue; // timer-thread only
+    private DateTime          _lastSeekTime       = DateTime.MinValue;
+
     private MainLoop? _glibLoop;
 
-    private bool _isDisposed;
-    private DateTime _lastPositionUpdate = DateTime.MinValue; // timer-thread only, no lock needed
-    private DateTime _lastSeekTime = DateTime.MinValue;
-
-    // Equalizer — gains persist across track changes, element recreated per pipeline
-    private readonly double[] _equalizerGains = new double[10]; // guarded by _lock
-    private Element? _currentEqualizer;                          // guarded by _lock
-
-    public GStreamerMediaPlayerEngine(IMemoryMessageBus messageBus)
+    public GStreamerMediaPlayerEngine(IMemoryMessageBus messageBus, CrossfadeSettings crossfadeSettings)
     {
-        _messageBus = messageBus;
+        _messageBus        = messageBus;
+        _crossfadeSettings = crossfadeSettings;
 
         Application.Init();
 
-        // Start GLib main loop on a background thread so GStreamer bus signals are delivered
         _glibLoop = new MainLoop();
         var glibThread = new Thread(() => _glibLoop.Run())
         {
             IsBackground = true,
-            Name = "GStreamer GLib Loop"
+            Name         = "GStreamer GLib Loop"
         };
         glibThread.Start();
 
         messageBus.Subscribe<EqualizerBandChangedEvent>(OnEqualizerBandChanged);
+        messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged);
 
-        // Poll position for UI updates
         _positionTimer = new Timer(
             callback: _ => CheckPosition(),
-            state: null,
-            dueTime: TimeSpan.FromMilliseconds(100),
-            period: TimeSpan.FromMilliseconds(100));
+            state:    null,
+            dueTime:  TimeSpan.FromMilliseconds(100),
+            period:   TimeSpan.FromMilliseconds(100));
     }
 
-    public void Dispose()
-    {
-        lock (_lock)
-        {
-            if (_isDisposed) return;
-            _isDisposed = true;
-            _currentEqualizer = null;
-        }
-
-        _positionTimer.Dispose();
-
-        // Unsubscribe bus before disposing pipeline to prevent callbacks on disposed objects
-        DisconnectBus();
-
-        if (_playbin != null)
-        {
-            _playbin.SetState(GstState.Null);
-            _playbin.Dispose();
-            _playbin = null;
-        }
-
-        _glibLoop?.Quit();
-        _glibLoop = null;
-    }
+    // ─────────────────────────────────────────────────────────────────────────
+    //  IMediaPlayerEngine
+    // ─────────────────────────────────────────────────────────────────────────
 
     public PlayerState State { get; private set; } = PlayerState.NoMedia;
 
@@ -102,12 +94,12 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         get
         {
             Element? playbin;
-            Track? track;
+            Track?   track;
             lock (_lock)
             {
                 if (_isDisposed || State == PlayerState.NoMedia) return 0;
                 playbin = _playbin;
-                track = _currentTrack;
+                track   = _currentTrack;
             }
 
             if (playbin == null || track == null || track.Duration.TotalSeconds <= 0) return 0;
@@ -123,12 +115,12 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         set
         {
             Element? playbin;
-            Track? track;
+            Track?   track;
             lock (_lock)
             {
                 if (_isDisposed) return;
-                playbin = _playbin;
-                track = _currentTrack;
+                playbin       = _playbin;
+                track         = _currentTrack;
                 _lastSeekTime = DateTime.UtcNow;
             }
 
@@ -136,34 +128,34 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
             var nanoseconds = (long)(track.Duration.TotalSeconds * value / 100.0 * Constants.SECOND);
             playbin.Seek(
-                rate: 1.0,
-                format: Format.Time,
-                flags: SeekFlags.Flush | SeekFlags.Accurate,
-                start_type: SeekType.Set, start: nanoseconds,
-                stop_type: SeekType.None, stop: -1);
+                rate:        1.0,
+                format:      Format.Time,
+                flags:       SeekFlags.Flush | SeekFlags.Accurate,
+                start_type:  SeekType.Set, start: nanoseconds,
+                stop_type:   SeekType.None, stop: -1);
         }
     }
 
     public void Load(Track track)
     {
+        // Cancel any in-progress crossfade / pre-load: we are starting fresh.
+        CancelCrossfade();
+        ClearNextPipeline();
+
         lock (_lock)
         {
             if (_isDisposed) return;
-            // Null out _currentTrack first so the timer callback bails safely during teardown
             _currentTrack = null;
         }
 
-        // Disconnect old bus outside the lock (GLib operations must not run under _lock
-        // to avoid potential deadlock with the GLib thread calling back into UpdateState)
         DisconnectBus();
 
-        // Tear down the old pipeline outside the lock for the same reason
         Element? oldPlaybin;
         lock (_lock)
         {
-            oldPlaybin = _playbin;
-            _playbin = null;
-            _currentEqualizer = null; // old equalizer is owned by oldPlaybin; don't touch after this
+            oldPlaybin      = _playbin;
+            _playbin        = null;
+            _currentEqualizer = null;
         }
 
         if (oldPlaybin != null)
@@ -179,43 +171,22 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             return;
         }
 
-        var newPlaybin = ElementFactory.Make("playbin", "playbin")
-            ?? throw new Exception("Failed to create GStreamer playbin element");
-        newPlaybin["uri"] = $"file://{Path.GetFullPath(track.FilePath)}";
+        var (newPlaybin, newBus, equalizer) = BuildPipeline(track.FilePath);
 
-        var newBus = newPlaybin.Bus ?? throw new Exception("Failed to get playbin bus");
-        newBus.AddSignalWatch();
         newBus.Message += OnBusMessage;
-
-        // Create a fresh equalizer element for this pipeline and apply the stored gains.
-        // The element is created outside the lock because ElementFactory.Make is not
-        // re-entrant with the GLib loop, but gains are read under the lock so any
-        // concurrent OnEqualizerBandChanged call is fully serialised.
-        var equalizer = ElementFactory.Make("equalizer-10bands", "equalizer");
 
         lock (_lock)
         {
-            _currentTrack = track;
-            _playbin = newPlaybin;
-            _bus = newBus;
-            _lastSeekTime = DateTime.MinValue;
+            _currentTrack     = track;
+            _playbin          = newPlaybin;
+            _bus              = newBus;
+            _lastSeekTime     = DateTime.MinValue;
             _currentEqualizer = equalizer;
 
-            if (equalizer != null)
-            {
-                for (var i = 0; i < _equalizerGains.Length; i++)
-                    equalizer[$"band{i}"] = _equalizerGains[i];
-            }
+            ApplyEqualizerGains(equalizer);
         }
 
-        if (equalizer != null)
-        {
-            try { newPlaybin["audio-filter"] = equalizer; }
-            catch (Exception ex) { Debug.WriteLine($"[EQ] Failed to set audio-filter: {ex.Message}"); }
-        }
-
-        // Pre-roll: GStreamer will transition through Ready → Paused asynchronously;
-        // state events come via the bus (see HandleStateChange, which filters Ready)
+        AttachEqualizer(newPlaybin, equalizer);
         newPlaybin.SetState(GstState.Paused);
     }
 
@@ -238,28 +209,148 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     }
 
     /// <summary>
-    /// Grabs the current bus reference under lock, clears the field, then unsubscribes
-    /// and removes the signal watch outside the lock (GLib operations must not hold _lock).
+    /// Pre-loads <paramref name="track"/> into a second pipeline so it is
+    /// instantly ready when the crossfade window opens.  Pass <c>null</c> to
+    /// discard any existing pre-load.
     /// </summary>
+    public void PreloadNextTrack(Track? track)
+    {
+        CancelCrossfade();
+        ClearNextPipeline();
+
+        if (track == null) return;
+
+        lock (_lock) { if (_isDisposed) return; }
+
+        if (!File.Exists(track.FilePath)) return;
+
+        var (nextPlaybin, nextBus, equalizer) = BuildPipeline(track.FilePath);
+
+        // Start silent — volume will ramp to 1 during crossfade.
+        try { nextPlaybin["volume"] = 0.0; } catch { /* ignore */ }
+
+        nextBus.Message += OnNextBusMessage;
+
+        lock (_lock)
+        {
+            _nextTrack     = track;
+            _nextPlaybin   = nextPlaybin;
+            _nextBus       = nextBus;
+            _nextEqualizer = equalizer;
+
+            ApplyEqualizerGains(equalizer);
+        }
+
+        AttachEqualizer(nextPlaybin, equalizer);
+
+        // Pre-roll the next track into Paused so it is ready to play immediately.
+        nextPlaybin.SetState(GstState.Paused);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Disposal
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public void Dispose()
+    {
+        lock (_lock)
+        {
+            if (_isDisposed) return;
+            _isDisposed       = true;
+            _currentEqualizer = null;
+            _nextEqualizer    = null;
+        }
+
+        _positionTimer.Dispose();
+        _fadeTimer?.Dispose();
+        _fadeTimer = null;
+
+        DisconnectBus();
+        DisconnectNextBus();
+
+        if (_playbin != null)
+        {
+            _playbin.SetState(GstState.Null);
+            _playbin.Dispose();
+            _playbin = null;
+        }
+
+        if (_nextPlaybin != null)
+        {
+            _nextPlaybin.SetState(GstState.Null);
+            _nextPlaybin.Dispose();
+            _nextPlaybin = null;
+        }
+
+        _glibLoop?.Quit();
+        _glibLoop = null;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Pipeline helpers
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// <summary>Creates a playbin + bus + equalizer element (equalizer may be null).</summary>
+    private static (Element playbin, Bus bus, Element? equalizer) BuildPipeline(string filePath)
+    {
+        var playbin = ElementFactory.Make("playbin", null)
+            ?? throw new Exception("Failed to create GStreamer playbin element");
+
+        playbin["uri"] = $"file://{Path.GetFullPath(filePath)}";
+
+        var bus = playbin.Bus ?? throw new Exception("Failed to get playbin bus");
+        bus.AddSignalWatch();
+
+        var equalizer = ElementFactory.Make("equalizer-10bands", null);
+
+        return (playbin, bus, equalizer);
+    }
+
+    private void ApplyEqualizerGains(Element? equalizer)
+    {
+        // Must be called under _lock.
+        if (equalizer == null) return;
+        for (var i = 0; i < _equalizerGains.Length; i++)
+            equalizer[$"band{i}"] = _equalizerGains[i];
+    }
+
+    private static void AttachEqualizer(Element playbin, Element? equalizer)
+    {
+        if (equalizer == null) return;
+        try { playbin["audio-filter"] = equalizer; }
+        catch (Exception ex) { Debug.WriteLine($"[EQ] Failed to set audio-filter: {ex.Message}"); }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Bus management
+    // ─────────────────────────────────────────────────────────────────────────
+
     private void DisconnectBus()
     {
         Bus? bus;
-        lock (_lock)
-        {
-            bus = _bus;
-            _bus = null;
-        }
-
+        lock (_lock) { bus = _bus; _bus = null; }
         if (bus == null) return;
         bus.Message -= OnBusMessage;
         bus.RemoveSignalWatch();
     }
 
+    private void DisconnectNextBus()
+    {
+        Bus? bus;
+        lock (_lock) { bus = _nextBus; _nextBus = null; }
+        if (bus == null) return;
+        bus.Message -= OnNextBusMessage;
+        bus.RemoveSignalWatch();
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Bus message handlers
+    // ─────────────────────────────────────────────────────────────────────────
+
     private void OnBusMessage(object o, MessageArgs args)
     {
         var msg = args.Message;
 
-        // Snapshot _playbin under lock to safely compare message source
         Element? currentPlaybin;
         lock (_lock) { currentPlaybin = _playbin; }
 
@@ -280,8 +371,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
                 if (msg.Src == currentPlaybin)
                 {
                     msg.ParseStateChanged(out _, out var newState, out _);
-                    // Filter out the transient Ready state that occurs during pipeline
-                    // setup/teardown to avoid spurious NoMedia events in the UI
                     if (newState != GstState.Ready)
                         HandleStateChange(newState);
                 }
@@ -289,32 +378,206 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         }
     }
 
-    private void OnEqualizerBandChanged(EqualizerBandChangedEvent e)
+    private void OnNextBusMessage(object o, MessageArgs args)
     {
-        if (e.BandIndex < 0 || e.BandIndex >= _equalizerGains.Length) return;
-
-        Element? eq;
-        lock (_lock)
+        switch (args.Message.Type)
         {
-            _equalizerGains[e.BandIndex] = e.Gain;
-            eq = _currentEqualizer;
-        }
+            case MessageType.Eos:
+                // The next track finished before crossfade triggered — snap to done.
+                Task.Run(CompleteCrossfade);
+                break;
 
-        // Set the property on the live element outside the lock — GLib property access
-        // is thread-safe and we must not hold _lock while calling into GStreamer.
-        if (eq != null)
-        {
-            try { eq[$"band{e.BandIndex}"] = e.Gain; }
-            catch (Exception ex) { Debug.WriteLine($"[EQ] Failed to set band {e.BandIndex}: {ex.Message}"); }
+            case MessageType.Error:
+                args.Message.ParseError(out var err, out _);
+                Debug.WriteLine($"[GStreamer NEXT ERROR] {err.Message}");
+                CancelCrossfade();
+                ClearNextPipeline();
+                break;
         }
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Crossfade
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private void BeginCrossfade()
+    {
+        lock (_lock)
+        {
+            if (_crossfadeActive || _nextPlaybin == null || _isDisposed) return;
+            _crossfadeActive    = true;
+            _crossfadeStartTime = DateTime.UtcNow;
+        }
+
+        _nextPlaybin?.SetState(GstState.Playing);
+
+        _fadeTimer = new Timer(
+            callback: _ => FadeTimerTick(),
+            state:    null,
+            dueTime:  TimeSpan.Zero,
+            period:   TimeSpan.FromMilliseconds(FadeIntervalMs));
+    }
+
+    private void FadeTimerTick()
+    {
+        double elapsed, duration;
+        Element? playbin, nextPlaybin;
+
+        lock (_lock)
+        {
+            if (!_crossfadeActive || _isDisposed) return;
+            elapsed     = (DateTime.UtcNow - _crossfadeStartTime).TotalSeconds;
+            duration    = Math.Max(_crossfadeSettings.DurationSeconds, 1);
+            playbin     = _playbin;
+            nextPlaybin = _nextPlaybin;
+        }
+
+        if (playbin == null || nextPlaybin == null)
+        {
+            CompleteCrossfade();
+            return;
+        }
+
+        var progress = Math.Clamp(elapsed / duration, 0.0, 1.0);
+
+        try { playbin["volume"]     = 1.0 - progress; } catch { /* ignore */ }
+        try { nextPlaybin["volume"] = progress;        } catch { /* ignore */ }
+
+        if (progress >= 1.0)
+            CompleteCrossfade();
+    }
+
+    private void CompleteCrossfade()
+    {
+        Element? oldPlaybin;
+        Bus?     oldBus;
+        Bus?     newBus;
+
+        lock (_lock)
+        {
+            if (!_crossfadeActive) return;
+            _crossfadeActive = false;
+
+            oldPlaybin = _playbin;
+            oldBus     = _bus;
+            newBus     = _nextBus;
+
+            _playbin          = _nextPlaybin;
+            _bus              = _nextBus;
+            _currentTrack     = _nextTrack;
+            _currentEqualizer = _nextEqualizer;
+
+            _nextPlaybin   = null;
+            _nextBus       = null;
+            _nextTrack     = null;
+            _nextEqualizer = null;
+        }
+
+        // Dispose the fade timer outside the lock — it must not hold _lock
+        // while waiting for in-flight timer callbacks to finish.
+        var timerToDispose = _fadeTimer;
+        _fadeTimer = null;
+        timerToDispose?.Dispose();
+
+        // Restore full volume on the new current pipeline.
+        var restoredPlaybin = _playbin;
+        if (restoredPlaybin != null)
+            try { restoredPlaybin["volume"] = 1.0; } catch { /* ignore */ }
+
+        // Rewire bus: new current bus listens to OnBusMessage instead of OnNextBusMessage.
+        if (newBus != null)
+        {
+            newBus.Message -= OnNextBusMessage;
+            newBus.Message += OnBusMessage;
+        }
+
+        // Tear down old pipeline outside the lock (GLib ops must not hold _lock).
+        if (oldBus != null)
+        {
+            oldBus.Message -= OnBusMessage;
+            oldBus.RemoveSignalWatch();
+        }
+
+        if (oldPlaybin != null)
+        {
+            oldPlaybin.SetState(GstState.Null);
+            oldPlaybin.Dispose();
+        }
+
+        Task.Run(() => _messageBus.Publish(new CrossfadeTrackAdvancedEvent()));
+    }
+
+    private void CancelCrossfade()
+    {
+        bool wasActive;
+        lock (_lock)
+        {
+            wasActive        = _crossfadeActive;
+            _crossfadeActive = false;
+        }
+
+        if (!wasActive) return;
+
+        var timerToDispose = _fadeTimer;
+        _fadeTimer = null;
+        timerToDispose?.Dispose();
+
+        // Restore current pipeline volume in case it was partially faded.
+        var pb = _playbin;
+        if (pb != null)
+            try { pb["volume"] = 1.0; } catch { /* ignore */ }
+    }
+
+    private void ClearNextPipeline()
+    {
+        Element? nextPlaybin;
+        Bus?     nextBus;
+
+        lock (_lock)
+        {
+            nextPlaybin    = _nextPlaybin;
+            nextBus        = _nextBus;
+            _nextPlaybin   = null;
+            _nextBus       = null;
+            _nextTrack     = null;
+            _nextEqualizer = null;
+        }
+
+        if (nextBus != null)
+        {
+            nextBus.Message -= OnNextBusMessage;
+            nextBus.RemoveSignalWatch();
+        }
+
+        if (nextPlaybin != null)
+        {
+            nextPlaybin.SetState(GstState.Null);
+            nextPlaybin.Dispose();
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Playback state / EOS
+    // ─────────────────────────────────────────────────────────────────────────
+
     private void HandleEndOfStream()
     {
+        bool crossfadeActive;
         Track? track;
-        lock (_lock) { track = _currentTrack; }
-        if (track == null) return;
+        lock (_lock)
+        {
+            crossfadeActive = _crossfadeActive;
+            track           = _currentTrack;
+        }
 
+        if (crossfadeActive)
+        {
+            // EOS arrived before the fade timer finished — complete immediately.
+            CompleteCrossfade();
+            return;
+        }
+
+        if (track == null) return;
         Task.Run(() => _messageBus.Publish(new MediaEngineTrackPlaybackFinishedEvent(track.Id)));
     }
 
@@ -335,7 +598,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         PlayerState prev;
         lock (_lock)
         {
-            prev = State;
+            prev  = State;
             State = newState;
         }
 
@@ -343,9 +606,15 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             Task.Run(() => _messageBus.Publish(new MediaPlayerStateChangedEvent(newState)));
     }
 
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Position polling
+    // ─────────────────────────────────────────────────────────────────────────
+
     private void CheckPosition()
     {
         Track? track;
+        float  pos;
+
         lock (_lock)
         {
             if (_isDisposed || _currentTrack == null || State != PlayerState.Playing) return;
@@ -353,17 +622,77 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             track = _currentTrack;
         }
 
-        var now = DateTime.UtcNow;
-        if ((now - _lastPositionUpdate).TotalMilliseconds < PositionUpdateThrottleMs) return;
-        _lastPositionUpdate = now;
+        pos = Position;
 
-        var pos = Position;
-        Task.Run(() =>
+        var now = DateTime.UtcNow;
+        if ((now - _lastPositionUpdate).TotalMilliseconds >= PositionUpdateThrottleMs)
         {
-            _messageBus.Publish(new MediaEngineTrackPositionChangedEvent(
-                track.Id,
-                pos,
-                track.Duration));
-        });
+            _lastPositionUpdate = now;
+            Task.Run(() =>
+            {
+                _messageBus.Publish(new MediaEngineTrackPositionChangedEvent(
+                    track.Id,
+                    pos,
+                    track.Duration));
+            });
+        }
+
+        // ── Crossfade trigger ────────────────────────────────────────────────
+        bool shouldTrigger;
+        lock (_lock)
+        {
+            shouldTrigger = _crossfadeSettings.Enabled
+                            && !_crossfadeActive
+                            && _nextPlaybin != null
+                            && track.Duration.TotalSeconds > 0;
+        }
+
+        if (shouldTrigger)
+        {
+            var remainingSeconds = track.Duration.TotalSeconds * (1.0 - pos / 100.0);
+            var threshold        = Math.Max(_crossfadeSettings.DurationSeconds, 1);
+
+            if (remainingSeconds <= threshold)
+                BeginCrossfade();
+        }
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Equalizer
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private void OnEqualizerBandChanged(EqualizerBandChangedEvent e)
+    {
+        if (e.BandIndex < 0 || e.BandIndex >= _equalizerGains.Length) return;
+
+        Element? eq, nextEq;
+        lock (_lock)
+        {
+            _equalizerGains[e.BandIndex] = e.Gain;
+            eq     = _currentEqualizer;
+            nextEq = _nextEqualizer;
+        }
+
+        SetEqualizerBand(eq,     e.BandIndex, e.Gain);
+        SetEqualizerBand(nextEq, e.BandIndex, e.Gain);
+    }
+
+    private static void SetEqualizerBand(Element? eq, int bandIndex, double gain)
+    {
+        if (eq == null) return;
+        try { eq[$"band{bandIndex}"] = gain; }
+        catch (Exception ex) { Debug.WriteLine($"[EQ] Failed to set band {bandIndex}: {ex.Message}"); }
+    }
+
+    private void OnCrossfadeSettingsChanged(CrossfadeSettingsChangedEvent e)
+    {
+        _crossfadeSettings.Enabled         = e.Enabled;
+        _crossfadeSettings.DurationSeconds = e.DurationSeconds;
+
+        if (!e.Enabled)
+        {
+            // If crossfade is turned off mid-fade, cancel gracefully.
+            CancelCrossfade();
+        }
     }
 }

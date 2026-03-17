@@ -14,4 +14,11 @@ public interface IMediaPlayerEngine
     void Play();
     void Pause();
     void Stop();
+
+    /// <summary>
+    /// Pre-loads the given track into a secondary pipeline so it is ready to
+    /// blend in when crossfade begins. Pass <c>null</c> to cancel any pending
+    /// pre-load. No-op on engines that do not support crossfade.
+    /// </summary>
+    void PreloadNextTrack(Track? track);
 }

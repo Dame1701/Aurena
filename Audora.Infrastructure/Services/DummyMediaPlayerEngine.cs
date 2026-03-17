@@ -64,6 +64,11 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
         _messageBus.Publish(new MediaPlayerStateChangedEvent(State));
     }
 
+    public void PreloadNextTrack(Track? track)
+    {
+        // Crossfade is not supported by the dummy engine.
+    }
+
     private void TimerTick(object? args)
     {
         if (_timer is null)
