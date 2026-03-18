@@ -173,6 +173,9 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
         var (newPlaybin, newBus, equalizer) = BuildPipeline(track.FilePath);
 
+        // Ensure full volume — guards against any stale crossfade state.
+        try { newPlaybin["volume"] = 1.0; } catch { /* ignore */ }
+
         newBus.Message += OnBusMessage;
 
         lock (_lock)
