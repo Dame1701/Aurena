@@ -27,4 +27,10 @@ public interface IAudioPlayService
     public void SkipPreviousTrack();
 
     public void SkipNextTrack();
+
+    /// <summary>
+    /// Immediately finalises any active crossfade so the next seek lands on the
+    /// correct (incoming) pipeline. No-op when no crossfade is in progress.
+    /// </summary>
+    public void CommitCrossfade();
 }

@@ -5,6 +5,7 @@
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core;
+using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Extensions;
@@ -24,22 +25,42 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     // Time-anchored extrapolation: position = _anchorPosition + (now - _anchorTime) * rate
     // This gives frame-rate independent, perfectly smooth playback progress with no lerp lag.
-    private float _anchorPosition;          // last confirmed position (0–100)
+    private float _anchorPosition;          // last confirmed position (0–100 in UI space)
     private DateTime _anchorTime;           // when _anchorPosition was confirmed
-    private float _smoothPosition;          // current displayed position
-    private TimeSpan _currentTrackDuration;
+    private float _smoothPosition;          // current displayed position (UI space)
+    private TimeSpan _currentTrackRealDuration; // actual track duration from the engine
+    private TimeSpan _currentTrackDuration;     // UI duration (= real − crossfade window)
     private bool _pauseSmoothUpdates;
     private TrackId _currentTrackId;
 
-    public PlayerTransportViewModel(IMemoryMessageBus messageBus, IAudioPlayService audioPlayService, IDispatcher dispatcher)
+    // Crossfade settings — kept in sync via CrossfadeSettingsChangedEvent
+    private bool _crossfadeEnabled;
+    private int _crossfadeDurationSeconds;
+
+    // True from the moment crossfade begins until the first position event from
+    // the new track arrives. Used to drive the time label via smooth position
+    // (real position events carry the old track's ID during this window) and to
+    // suppress engine seeks that would land on the wrong pipeline.
+    private bool _crossfadeInProgress;
+
+    public PlayerTransportViewModel(
+        IMemoryMessageBus messageBus,
+        IAudioPlayService audioPlayService,
+        IDispatcher dispatcher,
+        CrossfadeSettings crossfadeSettings)
     {
         _audioPlayService = audioPlayService;
         _dispatcher = dispatcher;
+
+        _crossfadeEnabled         = crossfadeSettings.Enabled;
+        _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
 
         _messageBus = messageBus;
         _messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(TrackPositionChanged);
         _messageBus.Subscribe<MediaPlayerStateChangedEvent>(MediaPlayerStateChanged);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
+        _messageBus.Subscribe<CrossfadeStartedEvent>(OnCrossfadeStarted);
+        _messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged);
 
         PlayPauseCommand = ReactiveCommand.Create(PlayPause);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
@@ -84,9 +105,13 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         get => _smoothPosition;
         set
         {
-            // User seek: snap the anchor to the new position immediately so extrapolation
-            // runs forward from here, and the UI responds without waiting for the engine.
-            _audioPlayService.Position = value;
+            // If a crossfade is in progress the new track's pipeline hasn't replaced the
+            // old one yet, so seeking would land on the wrong track. Commit the crossfade
+            // immediately first so the seek lands on the correct (incoming) pipeline.
+            if (_crossfadeInProgress)
+                _audioPlayService.CommitCrossfade();
+
+            _audioPlayService.Position = ToEnginePosition(value);
             _anchorPosition = value;
             _anchorTime = DateTime.UtcNow;
             _smoothPosition = value;
@@ -103,6 +128,44 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     {
         _pauseSmoothUpdates = pause;
     }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Crossfade helpers
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    /// Returns the visible playback duration for the UI.
+    /// When crossfade is enabled this is <paramref name="realDuration"/> minus the
+    /// crossfade window, so the progress bar reaches 100% exactly when the fade starts.
+    /// Falls back to <paramref name="realDuration"/> when crossfade is disabled or
+    /// would produce a non-positive UI duration.
+    /// </summary>
+    private TimeSpan ComputeUiDuration(TimeSpan realDuration)
+    {
+        if (!_crossfadeEnabled) return realDuration;
+        var uiDuration = realDuration - TimeSpan.FromSeconds(_crossfadeDurationSeconds);
+        return uiDuration > TimeSpan.Zero ? uiDuration : realDuration;
+    }
+
+    /// <summary>
+    /// Converts a UI-space position (0–100 over <see cref="_currentTrackDuration"/>)
+    /// to an engine-space position (0–100 over <see cref="_currentTrackRealDuration"/>).
+    /// Used when the user scrubs so the seek lands at the correct real timestamp.
+    /// </summary>
+    private float ToEnginePosition(float uiPosition)
+    {
+        if (_currentTrackRealDuration <= TimeSpan.Zero || _currentTrackDuration <= TimeSpan.Zero)
+            return uiPosition;
+
+        if (_currentTrackDuration == _currentTrackRealDuration) return uiPosition;
+
+        return (float)(uiPosition * _currentTrackDuration.TotalSeconds
+                                  / _currentTrackRealDuration.TotalSeconds);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Commands
+    // ─────────────────────────────────────────────────────────────────────────
 
     private void PlayPause()
     {
@@ -128,6 +191,10 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(_audioPlayService.PlayingTrackCollection));
         _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
     }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Bus event handlers
+    // ─────────────────────────────────────────────────────────────────────────
 
     private void MediaPlayerStateChanged(MediaPlayerStateChangedEvent e)
     {
@@ -158,11 +225,12 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
             var track = _audioPlayService.GetTrackFromIndex(e.TrackIndex);
             if (track is null) return;
 
-            _currentTrackId = track.Id;
-            _anchorPosition = 0;
-            _anchorTime = DateTime.UtcNow;
-            _smoothPosition = 0;
-            _currentTrackDuration = track.Duration;
+            _currentTrackId           = track.Id;
+            _currentTrackRealDuration = track.Duration;
+            _currentTrackDuration     = ComputeUiDuration(track.Duration);
+            _anchorPosition           = 0;
+            _anchorTime               = DateTime.UtcNow;
+            _smoothPosition           = 0;
 
             AlbumTrackName = $"{_audioPlayService.PlayingTrackCollection?.Name} - {track.Name}";
             this.RaisePropertyChanged(nameof(AlbumTrackName));
@@ -170,7 +238,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
             _audioPlayService.Play();
 
-            UpdateTrackPlayedDuration(0, track.Duration);
+            UpdateTrackPlayedDuration(0, _currentTrackDuration);
         });
     }
 
@@ -180,15 +248,49 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         {
             if (e.TrackId != _currentTrackId) return;
 
-            // Recalibrate the anchor to the engine's confirmed position.
-            // The next UpdateSmoothPosition call will extrapolate forward from here.
-            _anchorPosition = e.Position;
-            _anchorTime = DateTime.UtcNow;
-            _currentTrackDuration = e.Duration;
+            // First position event from the new track — crossfade pipeline swap is done.
+            _crossfadeInProgress = false;
 
-            UpdateTrackPlayedDuration(e.Position, e.Duration);
+            _currentTrackRealDuration = e.Duration;
+            var uiDuration = ComputeUiDuration(e.Duration);
+            _currentTrackDuration = uiDuration;
+
+            // Convert engine position (0-100 over realDuration) → UI position (0-100 over uiDuration).
+            // Clamp so the bar never travels into the crossfade window.
+            var realTime   = e.Position / 100.0 * e.Duration.TotalSeconds;
+            var uiTime     = Math.Min(realTime, uiDuration.TotalSeconds);
+            var uiPosition = uiDuration.TotalSeconds > 0
+                ? (float)(uiTime / uiDuration.TotalSeconds * 100.0)
+                : 0f;
+
+            _anchorPosition = uiPosition;
+            _anchorTime     = DateTime.UtcNow;
+
+            UpdateTrackPlayedDuration(uiPosition, uiDuration);
         });
     }
+
+    private void OnCrossfadeStarted(CrossfadeStartedEvent e)
+    {
+        _dispatcher.Post(() => _crossfadeInProgress = true);
+    }
+
+    private void OnCrossfadeSettingsChanged(CrossfadeSettingsChangedEvent e)
+    {
+        _dispatcher.Post(() =>
+        {
+            _crossfadeEnabled         = e.Enabled;
+            _crossfadeDurationSeconds = e.DurationSeconds;
+
+            // Recalculate UI duration for the currently playing track.
+            if (_currentTrackRealDuration > TimeSpan.Zero)
+                _currentTrackDuration = ComputeUiDuration(_currentTrackRealDuration);
+        });
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Smooth position / display
+    // ─────────────────────────────────────────────────────────────────────────
 
     private void UpdateTrackPlayedDuration(float position, TimeSpan duration)
     {
@@ -208,6 +310,12 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         _smoothPosition = Math.Clamp(_anchorPosition + (float)(elapsed * rate), 0, 100);
 
         this.RaisePropertyChanged(nameof(Position));
+
+        // During crossfade, real position events carry the old track's ID and are
+        // filtered out, so the time label won't update via TrackPositionChanged.
+        // Drive it from the smooth position for those few seconds instead.
+        if (_crossfadeInProgress)
+            UpdateTrackPlayedDuration(_smoothPosition, _currentTrackDuration);
     }
 
     public void Dispose()

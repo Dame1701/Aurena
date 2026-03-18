@@ -34,6 +34,7 @@ internal class AudioPlayService : IAudioPlayService
 
         _messageBus.Subscribe<MediaEngineTrackChangedEvent>(MediaTrackChanged);
         _messageBus.Subscribe<MediaEngineTrackPlaybackFinishedEvent>(TrackFinished);
+        _messageBus.Subscribe<CrossfadeStartedEvent>(OnCrossfadeStarted);
         _messageBus.Subscribe<CrossfadeTrackAdvancedEvent>(OnCrossfadeTrackAdvanced);
         _messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged);
     }
@@ -61,8 +62,9 @@ internal class AudioPlayService : IAudioPlayService
             : null;
     }
 
-    public void Play()  => _playerEngine.Play();
-    public void Pause() => _playerEngine.Pause();
+    public void Play()            => _playerEngine.Play();
+    public void Pause()           => _playerEngine.Pause();
+    public void CommitCrossfade() => _playerEngine.CommitCrossfade();
 
     public void SkipPreviousTrack()
     {
@@ -119,7 +121,7 @@ internal class AudioPlayService : IAudioPlayService
     /// Computes the index of the track that should play after the current one,
     /// according to the active <see cref="TrackPlayMode"/>.  For Shuffle mode
     /// this peeks at the front of the queue without consuming it so that
-    /// <see cref="OnCrossfadeTrackAdvanced"/> can dequeue it at the right time.
+    /// <see cref="OnCrossfadeStarted"/> can dequeue it at the right time.
     /// </summary>
     private int ComputeNextTrackIndex()
     {
@@ -206,7 +208,7 @@ internal class AudioPlayService : IAudioPlayService
         }
     }
 
-    private void OnCrossfadeTrackAdvanced(CrossfadeTrackAdvancedEvent e)
+    private void OnCrossfadeStarted(CrossfadeStartedEvent e)
     {
         if (PlayingTrackCollection is null || _nextCrossfadeIndex < 0) return;
 
@@ -214,10 +216,17 @@ internal class AudioPlayService : IAudioPlayService
         if (TrackPlayMode == TrackPlayMode.Shuffle && _shuffleQueue.Count > 0)
             _shuffleQueue.Dequeue();
 
+        // Advance the logical track index immediately so the UI transitions to
+        // the new track at 0:00 right as the crossfade begins, not after it ends.
         PlayingTrackIndex = _nextCrossfadeIndex;
         _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
+    }
 
-        // Pre-load the track that comes after the one now playing.
+    private void OnCrossfadeTrackAdvanced(CrossfadeTrackAdvancedEvent e)
+    {
+        // The UI and state were already advanced when the crossfade started.
+        // Now that the old pipeline is torn down, the next-track slot is free
+        // so we can pre-load the track that follows the one now playing.
         PreloadNextForCrossfade();
     }
 

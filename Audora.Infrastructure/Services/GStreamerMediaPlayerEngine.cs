@@ -213,6 +213,8 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     /// instantly ready when the crossfade window opens.  Pass <c>null</c> to
     /// discard any existing pre-load.
     /// </summary>
+    public void CommitCrossfade() => CompleteCrossfade();
+
     public void PreloadNextTrack(Track? track)
     {
         CancelCrossfade();
@@ -410,6 +412,10 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         }
 
         _nextPlaybin?.SetState(GstState.Playing);
+
+        // Notify immediately so the UI can advance to the next track from 0:00,
+        // allowing smooth extrapolation rather than a position jump at completion.
+        Task.Run(() => _messageBus.Publish(new CrossfadeStartedEvent()));
 
         _fadeTimer = new Timer(
             callback: _ => FadeTimerTick(),

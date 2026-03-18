@@ -28,7 +28,7 @@
         <SolidColorBrush x:Key="SliderTrackValueFill" Color="#333333" />
         <SolidColorBrush x:Key="EqThumbBorderBrush" Color="#555555" />
 
-        <!--
+        <!--claude
             Custom Thumb template — adds a visible dark-grey border.
             The Fluent default Thumb template has no border, so we replace it entirely.
             Hover and pressed states lighten the fill via nested styles.

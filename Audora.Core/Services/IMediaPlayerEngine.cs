@@ -21,4 +21,11 @@ public interface IMediaPlayerEngine
     /// pre-load. No-op on engines that do not support crossfade.
     /// </summary>
     void PreloadNextTrack(Track? track);
+
+    /// <summary>
+    /// Immediately finalises any active crossfade: the next pipeline is promoted
+    /// to current and the old one is torn down.  No-op if no crossfade is active
+    /// or the engine does not support crossfade.
+    /// </summary>
+    void CommitCrossfade();
 }
