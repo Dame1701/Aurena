@@ -23,6 +23,10 @@ internal class AudioPlayService : IAudioPlayService
     // Index of the track that will become current after the next crossfade.
     private int _nextCrossfadeIndex = -1;
 
+    // Serialises concurrent MediaTrackChanged calls. The message bus creates one
+    // Task.Run per Publish, so rapid track selections can overlap without this.
+    private readonly SemaphoreSlim _trackChangeLock = new(1, 1);
+
     public AudioPlayService(
         IMemoryMessageBus messageBus,
         IMediaPlayerEngine playerEngine,
@@ -182,18 +186,28 @@ internal class AudioPlayService : IAudioPlayService
     {
         if (e.TrackIndex < 0) return;
 
-        PlayingTrackIndex = e.TrackIndex;
+        // Block until any concurrent track-change has finished. Rapid selections
+        // each trigger their own Task.Run in the message bus, so without this they
+        // race on shared state and on GStreamer pipeline creation/destruction.
+        _trackChangeLock.Wait();
+        try
+        {
+            PlayingTrackIndex = e.TrackIndex;
 
-        if (e.TrackCollection.CollectionId != PlayingTrackCollection?.CollectionId)
-            PlayingTrackCollection = e.TrackCollection;
+            if (e.TrackCollection.CollectionId != PlayingTrackCollection?.CollectionId)
+                PlayingTrackCollection = e.TrackCollection;
 
-        Position = 0;
-        _playerEngine.Load(PlayingTrackCollection.OrderedTracks[PlayingTrackIndex]);
+            _playerEngine.Load(PlayingTrackCollection.OrderedTracks[PlayingTrackIndex]);
 
-        _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
+            _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
 
-        // Pre-load the following track so the engine is ready to crossfade.
-        PreloadNextForCrossfade();
+            // Pre-load the following track so the engine is ready to crossfade.
+            PreloadNextForCrossfade();
+        }
+        finally
+        {
+            _trackChangeLock.Release();
+        }
     }
 
     private void TrackFinished(MediaEngineTrackPlaybackFinishedEvent args)

@@ -334,6 +334,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         if (bus == null) return;
         bus.Message -= OnBusMessage;
         bus.RemoveSignalWatch();
+        bus.Dispose(); // Release GObject ref so the pipeline's ref-count can reach zero
     }
 
     private void DisconnectNextBus()
@@ -343,6 +344,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         if (bus == null) return;
         bus.Message -= OnNextBusMessage;
         bus.RemoveSignalWatch();
+        bus.Dispose();
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -502,6 +504,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         {
             oldBus.Message -= OnBusMessage;
             oldBus.RemoveSignalWatch();
+            oldBus.Dispose();
         }
 
         if (oldPlaybin != null)
@@ -553,6 +556,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         {
             nextBus.Message -= OnNextBusMessage;
             nextBus.RemoveSignalWatch();
+            nextBus.Dispose();
         }
 
         if (nextPlaybin != null)
