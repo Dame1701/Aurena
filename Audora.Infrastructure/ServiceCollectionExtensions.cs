@@ -31,7 +31,8 @@ public static class ServiceCollectionExtensions
         // Register message bus and serializer
         services
             .AddSingleton<IMemoryMessageBus, WeakMemoryMessageBus>()
-            .AddSingleton<IMessageSerializer<byte[]>, MessagePackSerializer>();
+            .AddSingleton<IMessageSerializer<byte[]>, MessagePackSerializer>()
+            .AddSingleton<SettingsPersistenceService>();
 
         // Register media engine based on configuration
         var mediaEngineSettings = configuration

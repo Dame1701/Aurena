@@ -8,6 +8,7 @@ using System.Threading;
 using System.Threading.Tasks;
 using Audora.AudioEngine;
 using Audora.Infrastructure;
+using Audora.Infrastructure.Services;
 using Audora.Plugins;
 using Audora.UI;
 using Audora.UI.Editors;
@@ -80,6 +81,7 @@ public partial class App : Application
                 {
                     // Initialise services
                     _ = services.GetService<IAlbumArtworkCacheService>();
+                    _ = services.GetRequiredService<SettingsPersistenceService>();
 
                     var vm = services.GetRequiredService<MainWindowViewModel>();
                     DisableAvaloniaDataAnnotationValidation();
