@@ -1,0 +1,368 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.Runtime.InteropServices;
+using System.Security.Cryptography;
+using System.Text;
+using System.Text.Json;
+using Gst;
+using Ripper.Plugin.Models;
+using Application = Gst.Application;
+using Task       = System.Threading.Tasks.Task;
+
+namespace Ripper.Plugin.Services;
+
+/// <summary>
+/// Linux implementation of <see cref="IDiscService"/>.
+/// TOC is read via ioctl (no external tools required).
+/// Ripping uses the GStreamer cdparanoiasrc → audioconvert → wavenc → filesink pipeline.
+/// Metadata is fetched from MusicBrainz using the computed disc ID.
+/// </summary>
+public class LinuxDiscService : IDiscService
+{
+    // ─── Linux ioctl constants ────────────────────────────────────────────────
+    private const uint CdromReadTochdr   = 0x5305;
+    private const uint CdromReadTocentry = 0x5306;
+    private const byte CdromLba          = 0x01;
+    private const byte CdromLeadout      = 0xAA;
+    private const int  OrdOnly           = 0;
+    private const int  ONonblock         = 0x800;  // O_NONBLOCK on x86-64/arm64 Linux
+
+    private readonly HttpClient _httpClient;
+
+    // ─── P/Invoke ─────────────────────────────────────────────────────────────
+    [DllImport("libc", SetLastError = true)]
+    private static extern int open([MarshalAs(UnmanagedType.LPStr)] string path, int flags);
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern int close(int fd);
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern int ioctl(int fd, uint request, ref CdromTochdr arg);
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern int ioctl(int fd, uint request, ref CdromTocentry arg);
+
+    /// <summary>Mirrors the kernel <c>cdrom_tochdr</c> struct.</summary>
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    private struct CdromTochdr
+    {
+        public byte TrackFirst;
+        public byte TrackLast;
+    }
+
+    /// <summary>
+    /// Mirrors the kernel <c>cdrom_tocentry</c> struct (8 bytes, Pack=1).
+    /// The union is represented as a single <c>int Lba</c> field — valid when
+    /// <c>Format == CDROM_LBA (0x01)</c>.
+    /// </summary>
+    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    private struct CdromTocentry
+    {
+        public byte Track;
+        public byte AdrCtrl;   // adr (high nibble) | ctrl (low nibble) — packed byte
+        public byte Format;    // 0x01 = CDROM_LBA
+        public int  Lba;       // union — valid when Format = CDROM_LBA
+        public byte DataMode;
+    }
+
+    private sealed class TocData
+    {
+        public byte   FirstTrack { get; init; }
+        public byte   LastTrack  { get; init; }
+        public int    LeadOut    { get; init; }  // LBA of lead-out
+        public int[]  Offsets    { get; init; } = [];  // LBA per track, indexed from 0
+    }
+
+    public LinuxDiscService(HttpClient httpClient)
+    {
+        _httpClient = httpClient;
+        Application.Init();  // idempotent — safe if GStreamer already initialised
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  IDiscService
+    // ─────────────────────────────────────────────────────────────────────────
+
+    public async Task<Disc?> LoadDiscAsync(string device, CancellationToken cancellationToken = default)
+    {
+        var toc = ReadToc(device);
+        if (toc is null) return null;
+
+        var tracks = new List<DiscTrack>();
+        for (int i = 0; i < toc.Offsets.Length; i++)
+        {
+            int nextLba  = i + 1 < toc.Offsets.Length ? toc.Offsets[i + 1] : toc.LeadOut;
+            int sectors  = nextLba - toc.Offsets[i];
+            var duration = TimeSpan.FromSeconds(sectors / 75.0);  // 75 sectors per second on CD
+
+            tracks.Add(new DiscTrack
+            {
+                Number    = toc.FirstTrack + i,
+                Title     = $"Track {toc.FirstTrack + i:D2}",
+                Duration  = duration,
+                LbaOffset = toc.Offsets[i],
+            });
+        }
+
+        var disc   = new Disc { Tracks = tracks };
+        var discId = ComputeDiscId(toc);
+
+        if (!string.IsNullOrEmpty(discId))
+        {
+            try
+            {
+                await EnrichFromMusicBrainzAsync(disc, discId, cancellationToken);
+            }
+            catch (Exception)
+            {
+                // MusicBrainz lookup is best-effort — disc will use default metadata
+            }
+        }
+
+        return disc;
+    }
+
+    public async Task RipTrackAsync(
+        DiscTrack         track,
+        string            device,
+        string            outputPath,
+        IProgress<double> progress,
+        CancellationToken cancellationToken = default)
+    {
+        await Task.Run(() =>
+        {
+            var pipeline = new Pipeline($"rip-{track.Number}");
+
+            var source = ElementFactory.Make("cdparanoiasrc", "src")
+                         ?? throw new InvalidOperationException(
+                             "GStreamer element 'cdparanoiasrc' not found. " +
+                             "Install gstreamer1.0-plugins-base.");
+
+            source["device"] = device;
+            source["track"]  = track.Number;
+
+            var convert = ElementFactory.Make("audioconvert", "convert");
+            var encoder = ElementFactory.Make("wavenc",        "encoder");
+            var sink    = ElementFactory.Make("filesink",      "sink");
+
+            sink["location"] = outputPath;
+
+            pipeline.Add(source, convert, encoder, sink);
+            source.Link(convert);
+            convert.Link(encoder);
+            encoder.Link(sink);
+
+            var bus = pipeline.Bus;
+            pipeline.SetState(State.Playing);
+
+            // Give pipeline a moment to pre-roll before querying duration
+            System.Threading.Thread.Sleep(500);
+            pipeline.QueryDuration(Format.Time, out long totalNs);
+
+            try
+            {
+                while (!cancellationToken.IsCancellationRequested)
+                {
+                    var msg = bus.TimedPopFiltered(
+                        Constants.SECOND / 2,
+                        MessageType.Eos | MessageType.Error);
+
+                    if (msg is not null)
+                    {
+                        if (msg.Type == MessageType.Eos)
+                        {
+                            progress.Report(1.0);
+                            break;
+                        }
+
+                        if (msg.Type == MessageType.Error)
+                        {
+                            msg.ParseError(out GLib.GException err, out string debug);
+                            throw new InvalidOperationException(
+                                $"GStreamer rip error: {err.Message} [{debug}]");
+                        }
+                    }
+
+                    // Refresh duration if we didn't get it on the first try
+                    if (totalNs <= 0)
+                        pipeline.QueryDuration(Format.Time, out totalNs);
+
+                    if (totalNs > 0 && pipeline.QueryPosition(Format.Time, out long pos))
+                        progress.Report(Math.Clamp((double)pos / totalNs, 0.0, 0.99));
+                }
+            }
+            finally
+            {
+                pipeline.SetState(State.Null);
+                bus.Dispose();
+                pipeline.Dispose();
+            }
+        }, cancellationToken);
+
+        // Write tags to the WAV — best-effort, never fails the rip
+        if (File.Exists(outputPath))
+            WriteWavTags(outputPath, track);
+    }
+
+    // ─── TOC reading (ioctl) ──────────────────────────────────────────────────
+
+    private TocData? ReadToc(string device)
+    {
+        // Try the requested device then the common fallback
+        foreach (var dev in new[] { device, "/dev/sr0" })
+        {
+            var toc = TryReadToc(dev);
+            if (toc is not null) return toc;
+        }
+        return null;
+    }
+
+    private TocData? TryReadToc(string device)
+    {
+        var fd = open(device, OrdOnly | ONonblock);
+        if (fd < 0) return null;
+
+        try
+        {
+            var header = new CdromTochdr();
+            if (ioctl(fd, CdromReadTochdr, ref header) < 0) return null;
+
+            int count   = header.TrackLast - header.TrackFirst + 1;
+            var offsets = new int[count];
+
+            for (int i = 0; i < count; i++)
+            {
+                var entry = new CdromTocentry
+                {
+                    Track  = (byte)(header.TrackFirst + i),
+                    Format = CdromLba,
+                };
+                if (ioctl(fd, CdromReadTocentry, ref entry) < 0) return null;
+                offsets[i] = entry.Lba;
+            }
+
+            var leadout = new CdromTocentry { Track = CdromLeadout, Format = CdromLba };
+            if (ioctl(fd, CdromReadTocentry, ref leadout) < 0) return null;
+
+            return new TocData
+            {
+                FirstTrack = header.TrackFirst,
+                LastTrack  = header.TrackLast,
+                LeadOut    = leadout.Lba,
+                Offsets    = offsets,
+            };
+        }
+        finally
+        {
+            close(fd);
+        }
+    }
+
+    // ─── MusicBrainz disc ID (SHA1 of TOC string) ────────────────────────────
+    //
+    //  Format: FirstTrackHex(2) + LastTrackHex(2) + LeadOutSector(8) +
+    //          Track01Sector(8) + ... + Track99Sector(8)  [unused slots = 0]
+    //
+    //  Sector address = LBA + 150  (2-second pregap offset)
+    //  Result = URL-safe base64 of SHA1: '+' → '.', '/' → '_', '=' → '-'
+
+    private static string ComputeDiscId(TocData toc)
+    {
+        var sb = new StringBuilder(2 + 2 + 8 + 99 * 8);
+        sb.AppendFormat("{0:X2}", toc.FirstTrack);
+        sb.AppendFormat("{0:X2}", toc.LastTrack);
+        sb.AppendFormat("{0:X8}", toc.LeadOut + 150);
+
+        for (int slot = 1; slot <= 99; slot++)
+        {
+            int idx    = slot - toc.FirstTrack;
+            int sector = (idx >= 0 && idx < toc.Offsets.Length) ? toc.Offsets[idx] + 150 : 0;
+            sb.AppendFormat("{0:X8}", sector);
+        }
+
+        var hash = SHA1.HashData(Encoding.ASCII.GetBytes(sb.ToString()));
+        return Convert.ToBase64String(hash)
+            .Replace('+', '.')
+            .Replace('/', '_')
+            .Replace('=', '-');
+    }
+
+    // ─── MusicBrainz API ─────────────────────────────────────────────────────
+
+    private async Task EnrichFromMusicBrainzAsync(Disc disc, string discId, CancellationToken ct)
+    {
+        var url  = $"https://musicbrainz.org/ws/2/discid/{discId}?fmt=json&inc=recordings+artist-credits";
+        var json = await _httpClient.GetStringAsync(url, ct);
+
+        using var doc      = JsonDocument.Parse(json);
+        var       releases = doc.RootElement.GetProperty("releases");
+        if (releases.GetArrayLength() == 0) return;
+
+        var release = releases[0];
+
+        if (release.TryGetProperty("title", out var titleEl))
+            disc.Title = titleEl.GetString() ?? disc.Title;
+
+        disc.Artist = ExtractArtistName(release) ?? disc.Artist;
+
+        if (release.TryGetProperty("id", out var idEl))
+            disc.MusicBrainzReleaseId = idEl.GetString() ?? string.Empty;
+
+        if (release.TryGetProperty("date", out var dateEl))
+        {
+            var dateStr = dateEl.GetString() ?? string.Empty;
+            if (dateStr.Length >= 4 && int.TryParse(dateStr[..4], out int year))
+                disc.Year = year;
+        }
+
+        if (!release.TryGetProperty("media", out var mediaEl) || mediaEl.GetArrayLength() == 0)
+            return;
+
+        var medium = mediaEl[0];
+        if (!medium.TryGetProperty("tracks", out var tracksEl)) return;
+
+        foreach (var mbTrack in tracksEl.EnumerateArray())
+        {
+            if (!mbTrack.TryGetProperty("position", out var posEl)) continue;
+
+            int position  = posEl.GetInt32();
+            var discTrack = disc.Tracks.FirstOrDefault(t => t.Number == position);
+            if (discTrack is null) continue;
+
+            if (mbTrack.TryGetProperty("title", out var trackTitle))
+                discTrack.Title = trackTitle.GetString() ?? discTrack.Title;
+
+            discTrack.Artist = ExtractArtistName(mbTrack) ?? disc.Artist;
+        }
+    }
+
+    private static string? ExtractArtistName(JsonElement element)
+    {
+        if (!element.TryGetProperty("artist-credit", out var credits)) return null;
+        if (credits.GetArrayLength() == 0) return null;
+        var first = credits[0];
+        if (!first.TryGetProperty("artist", out var artist)) return null;
+        if (!artist.TryGetProperty("name",   out var name))  return null;
+        return name.GetString();
+    }
+
+    // ─── Tag writing (TagLibSharp) ────────────────────────────────────────────
+
+    private static void WriteWavTags(string path, DiscTrack track)
+    {
+        try
+        {
+            using var file = TagLib.File.Create(path);
+            file.Tag.Title      = track.Title;
+            file.Tag.Performers = string.IsNullOrEmpty(track.Artist) ? [] : [track.Artist];
+            file.Tag.Track      = (uint)track.Number;
+            file.Save();
+        }
+        catch
+        {
+            // Tags are optional — never propagate
+        }
+    }
+}

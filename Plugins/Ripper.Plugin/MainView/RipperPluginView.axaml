@@ -1,0 +1,199 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:local="clr-namespace:Ripper.Plugin.MainView"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
+             x:Class="Ripper.Plugin.MainView.RipperPluginView"
+             x:DataType="local:RipperPluginViewModel">
+
+    <Grid>
+
+        <!-- ── No Disc ─────────────────────────────────────────────────────── -->
+        <StackPanel IsVisible="{CompiledBinding IsNoDisc}"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center"
+                    Spacing="8">
+            <mi:MaterialIcon Kind="Disc"
+                             Width="80" Height="80"
+                             Foreground="#444444"
+                             HorizontalAlignment="Center" />
+            <TextBlock Text="No disc inserted"
+                       Foreground="#888888"
+                       FontSize="15"
+                       HorizontalAlignment="Center" />
+            <TextBlock Text="{CompiledBinding StatusMessage}"
+                       Foreground="#CC5555"
+                       FontSize="12"
+                       HorizontalAlignment="Center"
+                       TextWrapping="Wrap"
+                       MaxWidth="320"
+                       IsVisible="{CompiledBinding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
+            <Button Content="Load CD"
+                    HorizontalAlignment="Center"
+                    Margin="0,8,0,0"
+                    Command="{CompiledBinding LoadDiscCommand}" />
+        </StackPanel>
+
+        <!-- ── Loading ─────────────────────────────────────────────────────── -->
+        <StackPanel IsVisible="{CompiledBinding IsLoading}"
+                    VerticalAlignment="Center"
+                    HorizontalAlignment="Center"
+                    Spacing="12">
+            <ProgressBar IsIndeterminate="True" Width="200" Height="4" />
+            <TextBlock Text="Reading disc…"
+                       Foreground="#888888"
+                       FontSize="14"
+                       HorizontalAlignment="Center" />
+        </StackPanel>
+
+        <!-- ── Disc Ready (DiscLoaded | Ripping) ───────────────────────────── -->
+        <Grid IsVisible="{CompiledBinding IsDiscReady}"
+              RowDefinitions="Auto,Auto,*,Auto">
+
+            <!-- Header: disc icon + editable metadata -->
+            <Grid Grid.Row="0" ColumnDefinitions="Auto,*" Margin="10,10,10,6">
+                <mi:MaterialIcon Grid.Column="0"
+                                 Kind="Disc"
+                                 Width="52" Height="52"
+                                 Foreground="#4A9EFF"
+                                 Margin="0,0,12,0"
+                                 VerticalAlignment="Top" />
+                <StackPanel Grid.Column="1" Spacing="5">
+                    <TextBox Text="{CompiledBinding DiscTitle}"
+                             Watermark="Album title"
+                             FontSize="15"
+                             FontWeight="SemiBold"
+                             IsEnabled="{CompiledBinding IsNotRipping}" />
+                    <Grid ColumnDefinitions="*,90">
+                        <TextBox Grid.Column="0"
+                                 Text="{CompiledBinding DiscArtist}"
+                                 Watermark="Artist"
+                                 Margin="0,0,6,0"
+                                 IsEnabled="{CompiledBinding IsNotRipping}" />
+                        <TextBox Grid.Column="1"
+                                 Text="{CompiledBinding DiscYearText}"
+                                 Watermark="Year"
+                                 IsEnabled="{CompiledBinding IsNotRipping}" />
+                    </Grid>
+                </StackPanel>
+            </Grid>
+
+            <!-- Toolbar: select all / none -->
+            <StackPanel Grid.Row="1"
+                        Orientation="Horizontal"
+                        Margin="10,2,10,4"
+                        Spacing="4">
+                <Button Content="Select All"
+                        Command="{CompiledBinding SelectAllCommand}"
+                        IsEnabled="{CompiledBinding IsNotRipping}" />
+                <Button Content="Select None"
+                        Command="{CompiledBinding SelectNoneCommand}"
+                        IsEnabled="{CompiledBinding IsNotRipping}" />
+            </StackPanel>
+
+            <!-- Track list -->
+            <ScrollViewer Grid.Row="2"
+                          VerticalScrollBarVisibility="Auto"
+                          HorizontalScrollBarVisibility="Disabled">
+                <ItemsControl ItemsSource="{CompiledBinding Tracks}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="local:DiscTrackViewModel">
+                            <Border Padding="2,1">
+                                <StackPanel Spacing="0">
+                                    <Grid ColumnDefinitions="28,28,*,140,52,24"
+                                          VerticalAlignment="Center">
+
+                                        <!-- Checkbox -->
+                                        <CheckBox Grid.Column="0"
+                                                  IsChecked="{CompiledBinding IsIncluded}"
+                                                  IsEnabled="{CompiledBinding IsEditable}"
+                                                  VerticalAlignment="Center" />
+
+                                        <!-- Track number -->
+                                        <TextBlock Grid.Column="1"
+                                                   Text="{CompiledBinding Number}"
+                                                   Foreground="#777777"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center"
+                                                   HorizontalAlignment="Right"
+                                                   Margin="0,0,6,0" />
+
+                                        <!-- Title -->
+                                        <TextBox Grid.Column="2"
+                                                 Text="{CompiledBinding Title}"
+                                                 IsEnabled="{CompiledBinding IsEditable}"
+                                                 Margin="0,0,4,0"
+                                                 FontSize="13" />
+
+                                        <!-- Artist -->
+                                        <TextBox Grid.Column="3"
+                                                 Text="{CompiledBinding Artist}"
+                                                 IsEnabled="{CompiledBinding IsEditable}"
+                                                 Margin="0,0,4,0"
+                                                 FontSize="12" />
+
+                                        <!-- Duration -->
+                                        <TextBlock Grid.Column="4"
+                                                   Text="{CompiledBinding DurationText}"
+                                                   Foreground="#888888"
+                                                   FontSize="12"
+                                                   VerticalAlignment="Center"
+                                                   HorizontalAlignment="Right"
+                                                   Margin="0,0,6,0" />
+
+                                        <!-- Status icons (only one visible) -->
+                                        <mi:MaterialIcon Grid.Column="5"
+                                                         Kind="CheckCircle"
+                                                         Foreground="#44BB44"
+                                                         Width="18" Height="18"
+                                                         VerticalAlignment="Center"
+                                                         IsVisible="{CompiledBinding IsComplete}" />
+                                        <mi:MaterialIcon Grid.Column="5"
+                                                         Kind="AlertCircle"
+                                                         Foreground="#CC4444"
+                                                         Width="18" Height="18"
+                                                         VerticalAlignment="Center"
+                                                         IsVisible="{CompiledBinding HasError}" />
+                                    </Grid>
+
+                                    <!-- Thin progress bar shown while ripping / after complete -->
+                                    <ProgressBar Value="{CompiledBinding Progress}"
+                                                 Maximum="100"
+                                                 Height="2"
+                                                 Margin="28,2,0,0"
+                                                 IsVisible="{CompiledBinding ShowProgress}" />
+                                </StackPanel>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+
+            <!-- Footer: status + output path + rip / cancel button -->
+            <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="10,6,10,10">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
+                    <TextBlock Text="{CompiledBinding StatusMessage}"
+                               Foreground="#AAAAAA"
+                               FontSize="12"
+                               TextTrimming="CharacterEllipsis" />
+                    <TextBlock Text="{CompiledBinding OutputDirectory}"
+                               Foreground="#555555"
+                               FontSize="11"
+                               TextTrimming="CharacterEllipsis" />
+                </StackPanel>
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <Button Content="Cancel"
+                            Command="{CompiledBinding CancelRipCommand}"
+                            IsVisible="{CompiledBinding IsRipping}" />
+                    <Button Content="Rip Selected Tracks"
+                            Command="{CompiledBinding RipSelectedCommand}"
+                            IsVisible="{CompiledBinding IsNotRipping}" />
+                </StackPanel>
+            </Grid>
+
+        </Grid>
+
+    </Grid>
+</UserControl>
