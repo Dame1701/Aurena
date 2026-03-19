@@ -110,6 +110,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
         {
             Pools.Add(pool);
         }
+        await EnforceDefaultAsync();
         SelectedPool = Pools.FirstOrDefault();
         StartPathValidation();
     }
@@ -160,17 +161,33 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     {
         if (SelectedPool is null) return;
 
+        if (Pools.Count <= 1)
+        {
+            ValidationFailed?.Invoke("You must have at least one media pool.");
+            return;
+        }
+
         if (ConfirmDeleteRequested is not null && !await ConfirmDeleteRequested())
             return;
 
         await _mediaPoolService.DeleteAsync(SelectedPool.Id);
         Pools.Remove(SelectedPool);
+        await EnforceDefaultAsync();
         SelectedPool = Pools.FirstOrDefault();
     }
 
     public void ApplyBrowsedPath(string path)
     {
         EditRootPath = path;
+    }
+
+    private async Task EnforceDefaultAsync()
+    {
+        if (Pools.Count == 1 && !Pools[0].IsDefault)
+        {
+            Pools[0].IsDefault = true;
+            await _mediaPoolService.SetDefaultAsync(Pools[0].Id);
+        }
     }
 
     private void StartPathValidation()

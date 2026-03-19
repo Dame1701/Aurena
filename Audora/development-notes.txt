@@ -1,2 +1,3 @@
 From Audora.Infrastructure folder
 dotnet ef dbcontext optimize
+

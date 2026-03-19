@@ -1,0 +1,2 @@
+- When scanning media for the first time nothing seems to show up if you move away from albums page and back on again
+- The search system is not working either on first run, you have to restart the app for search to work
