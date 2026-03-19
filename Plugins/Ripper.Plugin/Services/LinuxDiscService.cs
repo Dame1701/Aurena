@@ -109,14 +109,18 @@ public class LinuxDiscService : IDiscService
             source["track"] = track.Number;
 
             var convert = ElementFactory.Make("audioconvert", "convert");
+            var caps = Caps.FromString("audio/x-raw,format=S16LE,rate=44100,channels=2,layout=interleaved");
+            var capsFilter = ElementFactory.Make("capsfilter", "caps");
+            capsFilter["caps"] = caps;
             var encoder = ElementFactory.Make("wavenc", "encoder");
             var sink = ElementFactory.Make("filesink", "sink");
 
             sink["location"] = outputPath;
 
-            pipeline.Add(source, convert, encoder, sink);
+            pipeline.Add(source, convert, capsFilter, encoder, sink);
             source.Link(convert);
-            convert.Link(encoder);
+            convert.Link(capsFilter);
+            capsFilter.Link(encoder);
             encoder.Link(sink);
 
             var bus = pipeline.Bus;

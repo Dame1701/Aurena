@@ -64,6 +64,19 @@
         <ProjectReference Include="..\Audora.UI\Audora.UI.csproj"/>
     </ItemGroup>
 
+    <!-- Build plugins as part of the main app build without referencing their output.
+         This ensures plugin changes are picked up whenever Audora is built/run in the IDE. -->
+    <ItemGroup Label="Plugins">
+        <ProjectReference Include="..\Plugins\Album.Plugin\Album.Plugin.csproj"
+                          ReferenceOutputAssembly="false" Private="false"/>
+        <ProjectReference Include="..\Plugins\Playlist.Plugin\Playlist.Plugin.csproj"
+                          ReferenceOutputAssembly="false" Private="false"/>
+        <ProjectReference Include="..\Plugins\Podcast.Plugin\Podcast.Plugin.csproj"
+                          ReferenceOutputAssembly="false" Private="false"/>
+        <ProjectReference Include="..\Plugins\Ripper.Plugin\Ripper.Plugin.csproj"
+                          ReferenceOutputAssembly="false" Private="false"/>
+    </ItemGroup>
+
     <ItemGroup>
         <Compile Update="Views\Editors\PlaylistAdminView.axaml.cs">
             <DependentUpon>PlaylistAdminView.axaml</DependentUpon>

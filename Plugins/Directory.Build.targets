@@ -1,0 +1,29 @@
+<Project>
+
+  <!--
+    Copies each plugin's build output into the main app's Plugins folder.
+    Runs after every plugin build, whether triggered directly or via Audora's build-only ProjectReferences.
+
+    Path is computed from $(MSBuildProjectDirectory) so it works both when building via the
+    solution and when building a plugin project standalone ($(SolutionDir) is not always set).
+
+    Plugin layout:   <solution>/Plugins/<PluginName>/
+    App output:      <solution>/Audora/bin/<Configuration>/<TargetFramework>/
+    Plugins folder:  <solution>/Audora/bin/<Configuration>/<TargetFramework>/Plugins/<PluginName>/
+  -->
+  <Target Name="CopyPluginAfterBuild" AfterTargets="Build">
+    <PropertyGroup>
+      <!-- Two levels up from the plugin project dir lands at the solution root -->
+      <_SolutionRoot>$([MSBuild]::NormalizeDirectory($(MSBuildProjectDirectory), '..', '..'))</_SolutionRoot>
+      <PluginsDir>$(_SolutionRoot)Audora\bin\$(Configuration)\$(TargetFramework)\Plugins</PluginsDir>
+    </PropertyGroup>
+    <MakeDir Directories="$(PluginsDir)\$(AssemblyName)"/>
+    <ItemGroup>
+      <_PluginFiles Include="$(OutputPath)**\*.*"/>
+    </ItemGroup>
+    <Copy SourceFiles="@(_PluginFiles)"
+          DestinationFolder="$(PluginsDir)\$(AssemblyName)\%(RecursiveDir)"
+          SkipUnchangedFiles="true"/>
+  </Target>
+
+</Project>

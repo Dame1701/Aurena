@@ -1,4 +1,4 @@
-﻿<Project Sdk="Microsoft.NET.Sdk">
+<Project Sdk="Microsoft.NET.Sdk">
 
     <!-- Ensure all NuGet dependencies are copied to the output folder -->
     <PropertyGroup>
@@ -59,26 +59,4 @@
         <Reference Include="JetBrains.Annotations">
             <HintPath>..\..\..\..\..\.nuget\packages\jetbrains.annotations\2025.2.2\lib\netstandard2.0\JetBrains.Annotations.dll</HintPath>
         </Reference>
-    </ItemGroup>
-
-    <!-- Post-build step: copy plugin DLL + all dependencies into app's Plugins folder -->
-    <Target Name="CopyPluginAfterBuild" AfterTargets="Build">
-        <PropertyGroup>
-            <PluginsDir>$(SolutionDir)Audora/bin/$(Configuration)/$(TargetFramework)/Plugins</PluginsDir>
-            <PluginOutputDir>$(OutputPath)</PluginOutputDir>
-        </PropertyGroup>
-
-        <!-- Ensure plugin folder exists -->
-        <MakeDir Directories="$(PluginsDir)\$(AssemblyName)"/>
-
-        <!-- Copy everything from plugin output (DLLs, NuGet packages, PDBs, configs, etc.) -->
-        <ItemGroup>
-            <AllPluginFiles Include="$(PluginOutputDir)**\*.*"/>
-        </ItemGroup>
-
-        <Copy SourceFiles="@(AllPluginFiles)"
-              DestinationFolder="$(PluginsDir)\$(AssemblyName)"
-              SkipUnchangedFiles="true"/>
-    </Target>
-
-</Project>
+    </ItemGroup></Project>
