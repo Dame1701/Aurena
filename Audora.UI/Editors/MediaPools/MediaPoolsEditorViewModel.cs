@@ -2,15 +2,196 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.ObjectModel;
+using System.Windows.Input;
 using Material.Icons;
+using ReactiveUI;
 
 namespace Audora.UI.Editors;
 
 public class MediaPoolsEditorViewModel : EditorViewModel
 {
+    private readonly IMediaPoolService _mediaPoolService;
+    private CancellationTokenSource? _validationCts;
+    private MediaPoolItem? _selectedPool;
+    private string _editName = string.Empty;
+    private string _editRootPath = string.Empty;
+    private bool _editIsDefault;
+    private bool _isEditing;
+
+    public MediaPoolsEditorViewModel(IMediaPoolService mediaPoolService)
+    {
+        _mediaPoolService = mediaPoolService;
+
+        Pools = [];
+
+        AddCommand = ReactiveCommand.CreateFromTask(AddPoolAsync);
+        SaveCommand = ReactiveCommand.CreateFromTask(SavePoolAsync);
+        DeleteCommand = ReactiveCommand.CreateFromTask(DeletePoolAsync);
+
+        BrowseCommand = ReactiveCommand.Create(() => BrowseRequested?.Invoke());
+
+        this.WhenAnyValue(x => x.IsSelected)
+            .Subscribe(selected =>
+            {
+                if (selected)
+                    StartPathValidation();
+                else
+                    CancelPathValidation();
+            });
+
+        LoadPoolsAsync();
+    }
+
     public override MaterialIconKind Icon => MaterialIconKind.Harddisk;
-
     public override string FriendlyName => "Media Pools";
-
     public override string EditorName => "MediaPools";
+
+    public ObservableCollection<MediaPoolItem> Pools { get; }
+
+    public MediaPoolItem? SelectedPool
+    {
+        get => _selectedPool;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedPool, value);
+            if (value is not null)
+            {
+                EditName = value.Name;
+                EditRootPath = value.RootPath;
+                EditIsDefault = value.IsDefault;
+                IsEditing = true;
+            }
+            else
+            {
+                IsEditing = false;
+            }
+        }
+    }
+
+    public string EditName
+    {
+        get => _editName;
+        set => this.RaiseAndSetIfChanged(ref _editName, value);
+    }
+
+    public string EditRootPath
+    {
+        get => _editRootPath;
+        set => this.RaiseAndSetIfChanged(ref _editRootPath, value);
+    }
+
+    public bool EditIsDefault
+    {
+        get => _editIsDefault;
+        set => this.RaiseAndSetIfChanged(ref _editIsDefault, value);
+    }
+
+    public bool IsEditing
+    {
+        get => _isEditing;
+        set => this.RaiseAndSetIfChanged(ref _isEditing, value);
+    }
+
+    public ICommand AddCommand { get; }
+    public ICommand SaveCommand { get; }
+    public ICommand DeleteCommand { get; }
+    public ICommand BrowseCommand { get; }
+
+    public event Action? BrowseRequested;
+    public event Action<string>? ValidationFailed;
+    public Func<Task<bool>>? ConfirmDeleteRequested { get; set; }
+
+    private async void LoadPoolsAsync()
+    {
+        var pools = await _mediaPoolService.GetAllAsync();
+        Pools.Clear();
+        foreach (var pool in pools)
+        {
+            Pools.Add(pool);
+        }
+        SelectedPool = Pools.FirstOrDefault();
+        StartPathValidation();
+    }
+
+    private async Task AddPoolAsync()
+    {
+        var added = await _mediaPoolService.AddAsync("New Pool", string.Empty, Pools.Count == 0);
+        Pools.Add(added);
+        SelectedPool = added;
+    }
+
+    private async Task SavePoolAsync()
+    {
+        if (SelectedPool is null) return;
+
+        if (string.IsNullOrWhiteSpace(EditName))
+        {
+            ValidationFailed?.Invoke("Please enter a name for the media pool.");
+            return;
+        }
+
+        if (string.IsNullOrWhiteSpace(EditRootPath) || !Directory.Exists(EditRootPath))
+        {
+            ValidationFailed?.Invoke($"The path '{EditRootPath}' does not exist or is not accessible.\n\nPlease enter a valid directory path.");
+            return;
+        }
+
+        SelectedPool.Name = EditName;
+        SelectedPool.RootPath = EditRootPath;
+        SelectedPool.IsDefault = EditIsDefault;
+
+        var savedId = SelectedPool.Id;
+
+        await _mediaPoolService.UpdateAsync(SelectedPool);
+
+        var pools = await _mediaPoolService.GetAllAsync();
+        Pools.Clear();
+        foreach (var pool in pools)
+        {
+            Pools.Add(pool);
+        }
+
+        SelectedPool = Pools.FirstOrDefault(p => p.Id == savedId);
+        StartPathValidation();
+    }
+
+    private async Task DeletePoolAsync()
+    {
+        if (SelectedPool is null) return;
+
+        if (ConfirmDeleteRequested is not null && !await ConfirmDeleteRequested())
+            return;
+
+        await _mediaPoolService.DeleteAsync(SelectedPool.Id);
+        Pools.Remove(SelectedPool);
+        SelectedPool = Pools.FirstOrDefault();
+    }
+
+    public void ApplyBrowsedPath(string path)
+    {
+        EditRootPath = path;
+    }
+
+    private void StartPathValidation()
+    {
+        _validationCts?.Cancel();
+        _validationCts = new CancellationTokenSource();
+        _ = ValidatePathsAsync(_validationCts.Token);
+    }
+
+    private void CancelPathValidation()
+    {
+        _validationCts?.Cancel();
+        _validationCts = null;
+    }
+
+    private async Task ValidatePathsAsync(CancellationToken ct)
+    {
+        foreach (var pool in Pools.ToList())
+        {
+            if (ct.IsCancellationRequested) return;
+            pool.IsPathValid = await Task.Run(() => Directory.Exists(pool.RootPath), ct);
+        }
+    }
 }

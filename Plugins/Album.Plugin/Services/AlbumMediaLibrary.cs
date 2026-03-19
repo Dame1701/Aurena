@@ -5,6 +5,7 @@
 using System.Diagnostics;
 using Album.Plugin.Events;
 using Album.Plugin.Extensions;
+using Album.Plugin.Models;
 using Album.Plugin.Repository;
 using Audora.Core;
 using Audora.Core.Events;
@@ -50,8 +51,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
     private Dictionary<AlbumId, Models.Album> Albums { get; } = [];
 
-    public string DirectoryPath { get; private set; } = string.Empty;
-
     public ScannerState State { get; set; } = ScannerState.Idle;
 
     public List<string> Errors { get; } = [];
@@ -73,44 +72,46 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
     public void Stop()
     {
-        if (_stopRequested)
-        {
-            return;
-        }
-
+        if (_stopRequested) return;
         _stopRequested = true;
         State = ScannerState.Stopping;
     }
 
     private void ScanItems(MediaLibraryScanItemsEvent e)
     {
-        if (e.Id != Id)
-        {
-            return;
-        }
-
-        DirectoryPath = e.Path;
-
-        if (State != ScannerState.Idle)
-        {
-            return;
-        }
+        if (e.Id != Id) return;
+        if (State != ScannerState.Idle) return;
 
         _stopRequested = false;
         Errors.Clear();
-
-        if (!Directory.Exists(DirectoryPath))
-        {
-            Errors.Add($"Could not find {DirectoryPath}");
-            return;
-        }
 
         Task.Run(async () =>
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+            var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<MediaPoolRepository>();
 
-            await ScanDirectory(albumRepository, DirectoryPath);
+            var pools = await mediaPoolRepository.GetAllAsync();
+
+            if (pools.Count == 0)
+            {
+                Errors.Add("No media pools configured. Add a media pool in the Media Pools editor.");
+                return;
+            }
+
+            foreach (var pool in pools)
+            {
+                if (_stopRequested) return;
+
+                if (!Directory.Exists(pool.RootPath))
+                {
+                    Errors.Add($"Media pool '{pool.Name}': directory not found at '{pool.RootPath}'");
+                    continue;
+                }
+
+                await ScanDirectory(albumRepository, pool, pool.RootPath);
+            }
+
             _messageBus.Publish(new MediaEngineFileScannedEvent(null));
 
             State = ScannerState.RetrievingArtwork;
@@ -122,10 +123,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
     private async Task RequestItemsAsync(MediaLibraryRequestItemsEvent e)
     {
-        if (e.Id != Id)
-        {
-            return;
-        }
+        if (e.Id != Id) return;
 
         State = ScannerState.LoadingAlbumsFromDb;
 
@@ -136,9 +134,15 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+            var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<MediaPoolRepository>();
+
+            var pools = (await mediaPoolRepository.GetAllAsync())
+                .ToDictionary(p => p.Id);
 
             await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable())
             {
+                ResolvePaths(album, pools);
+
                 if (counter > 0 && counter % BatchRetrieveCount == 0)
                 {
                     AddAlbums(retrievedBatch);
@@ -170,15 +174,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
     private void SearchItems(MediaLibrarySearchItemsEvent e)
     {
-        if (e.Id != Id)
-        {
-            return;
-        }
-
-        if (State != ScannerState.Idle)
-        {
-            return;
-        }
+        if (e.Id != Id) return;
+        if (State != ScannerState.Idle) return;
 
         if (string.IsNullOrEmpty(e.SearchTerms))
         {
@@ -190,7 +187,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
         if (albumIds.Count > 0)
         {
             var albums = new List<Models.Album>();
-
             foreach (var albumId in albumIds)
             {
                 if (Albums.TryGetValue(albumId, out var value))
@@ -203,23 +199,17 @@ internal sealed class AlbumMediaLibrary : IHostedService
         }
     }
 
-    private async Task ScanDirectory(AlbumRepository albumRepository, string path)
+    private async Task ScanDirectory(AlbumRepository albumRepository, MediaPool pool, string absolutePath)
     {
-        if (_stopRequested)
-        {
-            return;
-        }
+        if (_stopRequested) return;
 
-        foreach (var filePath in Directory.GetFiles(path))
+        foreach (var filePath in Directory.GetFiles(absolutePath))
         {
-            if (_stopRequested)
-            {
-                return;
-            }
+            if (_stopRequested) return;
 
             try
             {
-                await ProcessFile(albumRepository, filePath);
+                await ProcessFile(albumRepository, pool, filePath);
             }
             catch (Exception ex)
             {
@@ -227,16 +217,13 @@ internal sealed class AlbumMediaLibrary : IHostedService
             }
         }
 
-        foreach (var directoryPath in Directory.GetDirectories(path))
+        foreach (var directoryPath in Directory.GetDirectories(absolutePath))
         {
-            if (_stopRequested)
-            {
-                return;
-            }
+            if (_stopRequested) return;
 
             try
             {
-                await ScanDirectory(albumRepository, directoryPath);
+                await ScanDirectory(albumRepository, pool, directoryPath);
             }
             catch (Exception ex)
             {
@@ -245,12 +232,9 @@ internal sealed class AlbumMediaLibrary : IHostedService
         }
     }
 
-    private async Task ProcessFile(AlbumRepository albumRepository, string filePath)
+    private async Task ProcessFile(AlbumRepository albumRepository, MediaPool pool, string filePath)
     {
-        if (!FileTypes.IsSupportedFile(filePath))
-        {
-            return;
-        }
+        if (!FileTypes.IsSupportedFile(filePath)) return;
 
         var fileInfo = new FileInfo(filePath);
 
@@ -258,9 +242,10 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             if (fileInfo.Directory is not null)
             {
-                _artworkService.AddArtworkPath(fileInfo.Directory.FullName, fileInfo.FullName);
+                // Key uses relative path to match album.DirectoryPath stored in DB
+                var relDir = Path.GetRelativePath(pool.RootPath, fileInfo.Directory.FullName);
+                _artworkService.AddArtworkPath(relDir, fileInfo.FullName);
             }
-
             return;
         }
 
@@ -276,7 +261,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             albumName = fileInfo.Directory.Name;
         }
 
-        var track = new Track(filePath);
+        var track = new Track(fileInfo.Name); // filename only — relative path
 
         var mediaFileMetadata = File.Create(filePath);
         if (mediaFileMetadata is not null)
@@ -297,22 +282,26 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         track.Name ??= fileInfo.Name.Replace(fileInfo.Extension, string.Empty);
 
+        // DirectoryPath stored relative to pool root
+        var relativeDir = fileInfo.Directory is not null
+            ? Path.GetRelativePath(pool.RootPath, fileInfo.Directory.FullName)
+            : string.Empty;
+
         var added = false;
 
-        var album = await albumRepository.FindAlbumByNameAsync(albumName);
+        var album = await albumRepository.FindAlbumByNameInPoolAsync(albumName, pool.Id);
         if (album is null)
         {
-            album = new Models.Album(
-                albumName,
-                artistName,
-                disc,
-                year,
-                fileInfo.Directory != null ? fileInfo.Directory.FullName : "Unknown");
+            album = new Models.Album(albumName, artistName, disc, year, relativeDir)
+            {
+                MediaPoolId = pool.Id
+            };
 
-            var artworkPath = album.GenerateArtworkPath();
+            var absoluteDir = Path.Combine(pool.RootPath, relativeDir);
+            var artworkPath = FileTypes.CreateArtworkFilename(absoluteDir);
             if (System.IO.File.Exists(artworkPath))
             {
-                album.ArtworkPath = album.GenerateArtworkPath();
+                album.ArtworkPath = artworkPath; // stored as absolute — artwork is a specific file location
             }
 
             added = true;
@@ -320,6 +309,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         album.Disc = disc;
         album.Year = year;
+        album.DirectoryPath = relativeDir;
 
         var existingTrack = album.Tracks.FirstOrDefault(t => t.Name == track.Name);
         if (existingTrack is null)
@@ -346,10 +336,38 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+            var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<MediaPoolRepository>();
 
-            await ScanDirectory(albumRepository, albumToRescan.DirectoryPath);
+            if (albumToRescan.MediaPoolId is null) return;
+
+            var pool = await mediaPoolRepository.GetByIdAsync(albumToRescan.MediaPoolId.Value);
+            if (pool is null) return;
+
+            // albumToRescan.DirectoryPath is already resolved to absolute in memory
+            await ScanDirectory(albumRepository, pool, albumToRescan.DirectoryPath);
             _messageBus.Publish(new AlbumUpdatedEvent(albumToRescan));
         });
+    }
+
+    /// <summary>
+    /// Resolves relative stored paths to absolute paths using the album's pool.
+    /// Safe to call on AsNoTracking entities — EF won't see the changes.
+    /// </summary>
+    private static void ResolvePaths(Models.Album album, Dictionary<Guid, MediaPool> pools)
+    {
+        if (album.MediaPoolId is null || !pools.TryGetValue(album.MediaPoolId.Value, out var pool))
+        {
+            return;
+        }
+
+        var absoluteDir = Path.Combine(pool.RootPath, album.DirectoryPath);
+
+        foreach (var track in album.Tracks)
+        {
+            track.FilePath = Path.Combine(absoluteDir, track.FilePath);
+        }
+
+        album.DirectoryPath = absoluteDir;
     }
 
     private void AddAlbums(params IEnumerable<Models.Album> albums)

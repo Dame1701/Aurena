@@ -16,5 +16,6 @@
     <Application.Styles>
         <FluentTheme />
         <materialIcons:MaterialIconStyles />
+        <StyleInclude Source="/Themes/DialogButtonStyles.axaml" />
     </Application.Styles>
 </Application>

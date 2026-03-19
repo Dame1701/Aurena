@@ -81,6 +81,13 @@ internal class AlbumRepository
             .SingleOrDefaultAsync(a => a.Name == name);
     }
 
+    public async Task<Models.Album?> FindAlbumByNameInPoolAsync(string name, Guid poolId)
+    {
+        return await _dbSet
+            .Include(a => a.Tracks)
+            .SingleOrDefaultAsync(a => a.Name == name && a.MediaPoolId == poolId);
+    }
+
     public async Task DeleteAlbumAsync(AlbumId id)
     {
         var album = await _dbSet.FindAsync(id);

@@ -17,5 +17,7 @@ internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Models.Album>
         builder.Ignore(x => x.OrderedTracks);
 
         builder.HasMany(x => x.Tracks).WithOne().IsRequired();
+
+        builder.HasOne(x => x.MediaPool).WithMany().HasForeignKey(x => x.MediaPoolId).IsRequired(false);
     }
 }

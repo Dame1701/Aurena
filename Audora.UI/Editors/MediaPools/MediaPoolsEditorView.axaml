@@ -3,8 +3,137 @@
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:editors="clr-namespace:Audora.UI.Editors"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             xmlns:ui="clr-namespace:Audora.UI"
+             xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="450"
              x:DataType="editors:MediaPoolsEditorViewModel"
-             x:Class="Audora.UI.Editors.MediaPoolsEditorView">
-    <TextBlock>Media Pools</TextBlock>
+             x:Class="Audora.UI.Editors.MediaPoolsEditorView"
+             Background="{DynamicResource ThemeEditorBackgroundBrush}">
+
+    <Grid RowDefinitions="*,Auto,Auto" Margin="12,8">
+
+        <!-- ── Pool list ─────────────────────────────────────────────────────── -->
+        <Border Grid.Row="0" Background="#1A1A1A" CornerRadius="4">
+            <ListBox ItemsSource="{CompiledBinding Pools}"
+                     SelectedItem="{CompiledBinding SelectedPool, Mode=TwoWay}"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Padding="4">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="ui:MediaPoolItem">
+                        <Grid ColumnDefinitions="*,Auto" Margin="4,4">
+                            <StackPanel Grid.Column="0" Spacing="2">
+                                <TextBlock Text="{CompiledBinding Name}"
+                                           FontSize="14"
+                                           Foreground="#CCCCCC" />
+                                <StackPanel Orientation="Horizontal" Spacing="6">
+                                    <avalonia:MaterialIcon Kind="AlertCircle"
+                                                           Width="16" Height="16"
+                                                           Foreground="#CC6600"
+                                                           VerticalAlignment="Center"
+                                                           IsVisible="{CompiledBinding !IsPathValid}"
+                                                           ToolTip.Tip="Path does not exist or is not accessible" />
+                                    <TextBlock Text="{CompiledBinding RootPath}"
+                                               FontSize="13"
+                                               Foreground="#555555"
+                                               TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </StackPanel>
+                            <TextBlock Grid.Column="1"
+                                       Text="default"
+                                       FontSize="9"
+                                       Foreground="#4A9EFF"
+                                       VerticalAlignment="Center"
+                                       Margin="8,0,0,0"
+                                       IsVisible="{CompiledBinding IsDefault}" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <Button Grid.Row="1"
+                Content="+ Add Pool"
+                Command="{CompiledBinding AddCommand}"
+                FontSize="11"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center"
+                Margin="0,6,0,12"
+                Padding="0,6" />
+
+        <!-- ── Edit panel ────────────────────────────────────────────────────── -->
+        <StackPanel Grid.Row="2"
+                    Spacing="12"
+                    IsEnabled="{CompiledBinding IsEditing}">
+
+            <Border Background="#222222" CornerRadius="4" Padding="12,10">
+                <StackPanel Spacing="12">
+
+                    <!-- Name + Default on one row -->
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="4">
+                            <TextBlock Text="Name"
+                                       FontSize="10"
+                                       Foreground="#666666" />
+                            <TextBox Text="{CompiledBinding EditName, Mode=TwoWay}"
+                                     FontSize="12"
+                                     Watermark="e.g. Main Library"
+                                     Background="#2A2A2A"
+                                     BorderThickness="1"
+                                     BorderBrush="#333333" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" VerticalAlignment="Bottom" Spacing="4">
+                            <TextBlock Text="Default"
+                                       FontSize="10"
+                                       Foreground="#666666" />
+                            <CheckBox IsChecked="{CompiledBinding EditIsDefault, Mode=TwoWay}"
+                                      Height="32" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!-- Root path -->
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Root path"
+                                   FontSize="10"
+                                   Foreground="#666666" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                            <TextBox Grid.Column="0"
+                                     Text="{CompiledBinding EditRootPath, Mode=TwoWay}"
+                                     FontSize="12"
+                                     Watermark="e.g. /mnt/nas/Music"
+                                     Background="#2A2A2A"
+                                     BorderThickness="1"
+                                     BorderBrush="#333333" />
+                            <Button Grid.Column="1"
+                                    Content="Browse"
+                                    Command="{CompiledBinding BrowseCommand}"
+                                    FontSize="11"
+                                    Padding="10,0"
+                                    VerticalAlignment="Stretch"
+                                    VerticalContentAlignment="Center" />
+                        </Grid>
+                    </StackPanel>
+
+                </StackPanel>
+            </Border>
+
+            <!-- Actions -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Button Grid.Column="0"
+                        Content="Save"
+                        Command="{CompiledBinding SaveCommand}"
+                        FontSize="11"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Padding="0,6" />
+                <Button Grid.Column="1"
+                        Content="Delete"
+                        Command="{CompiledBinding DeleteCommand}"
+                        FontSize="11"
+                        Foreground="#CC4444"
+                        Padding="14,6" />
+            </Grid>
+
+        </StackPanel>
+    </Grid>
 </UserControl>

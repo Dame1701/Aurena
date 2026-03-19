@@ -15,10 +15,13 @@ public class AlbumContext : DbContext
         options.EnableSensitiveDataLogging();
     }
 
+    public DbSet<Models.MediaPool> MediaPools => Set<Models.MediaPool>();
+
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new AlbumEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new MediaPoolEntityConfiguration());
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

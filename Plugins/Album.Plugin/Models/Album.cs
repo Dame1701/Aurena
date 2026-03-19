@@ -50,6 +50,10 @@ public sealed class Album : TrackCollection
 
     public string DirectoryPath { get; set; } = string.Empty;
 
+    public Guid? MediaPoolId { get; set; }
+
+    public MediaPool? MediaPool { get; set; }
+
     public override string? ArtworkPath { get; set; }
 
     public override List<Track> OrderedTracks
