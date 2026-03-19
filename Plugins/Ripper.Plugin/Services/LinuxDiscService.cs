@@ -77,9 +77,12 @@ public class LinuxDiscService : IDiscService
             {
                 await EnrichFromMusicBrainzAsync(disc, discId, mbCts.Token);
             }
-            catch (Exception)
+            catch (Exception ex)
             {
-                // MusicBrainz lookup is best-effort — disc will use default metadata
+                // MusicBrainz lookup is best-effort — disc will still load with default metadata
+                disc.MetadataError = ex is HttpRequestException httpEx
+                    ? $"MusicBrainz lookup failed (HTTP {(int?)httpEx.StatusCode}): {httpEx.Message}"
+                    : $"MusicBrainz lookup failed: {ex.Message}";
             }
         }
 
@@ -319,7 +322,7 @@ public class LinuxDiscService : IDiscService
         var releases = doc.RootElement.GetProperty("releases");
         if (releases.GetArrayLength() == 0)
         {
-            return;
+            throw new InvalidOperationException("Disc not found in MusicBrainz database.");
         }
 
         var release = releases[0];

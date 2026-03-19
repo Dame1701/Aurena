@@ -10,5 +10,6 @@ public class Disc
     public string Artist { get; set; } = "Unknown Artist";
     public int Year { get; set; }
     public string MusicBrainzReleaseId { get; set; } = string.Empty;
+    public string? MetadataError { get; set; }
     public List<DiscTrack> Tracks { get; init; } = [];
 }

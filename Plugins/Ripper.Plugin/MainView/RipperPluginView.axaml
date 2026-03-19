@@ -8,6 +8,35 @@
              x:Class="Ripper.Plugin.MainView.RipperPluginView"
              x:DataType="local:RipperPluginViewModel">
 
+    <UserControl.Resources>
+        <!-- ProgressBar rendered as a fill behind the track title TextBox -->
+        <ControlTheme x:Key="RowProgressBarTheme" TargetType="ProgressBar">
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="PART_Track"
+                            Background="Transparent"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            ClipToBounds="True">
+                        <Border Name="PART_Indicator"
+                                Background="#3C4A9EFF"
+                                HorizontalAlignment="Left"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <!-- Track-row TextBoxes become transparent when ripping so the fill shows through -->
+        <Style Selector="TextBox.track-field:disabled">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+    </UserControl.Styles>
+
     <Grid>
 
         <!-- ── No Disc ─────────────────────────────────────────────────────── -->
@@ -101,70 +130,68 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="local:DiscTrackViewModel">
                             <Border Padding="2,1">
-                                <StackPanel Spacing="0">
-                                    <Grid ColumnDefinitions="28,28,*,140,52,24"
-                                          VerticalAlignment="Center">
+                                <Grid ColumnDefinitions="28,28,*,140,52,24"
+                                      VerticalAlignment="Center">
 
-                                        <!-- Checkbox -->
-                                        <CheckBox Grid.Column="0"
-                                                  IsChecked="{CompiledBinding IsIncluded}"
-                                                  IsEnabled="{CompiledBinding IsEditable}"
-                                                  VerticalAlignment="Center" />
+                                    <!-- Checkbox -->
+                                    <CheckBox Grid.Column="0"
+                                              IsChecked="{CompiledBinding IsIncluded}"
+                                              IsEnabled="{CompiledBinding IsEditable}"
+                                              VerticalAlignment="Center" />
 
-                                        <!-- Track number -->
-                                        <TextBlock Grid.Column="1"
-                                                   Text="{CompiledBinding Number}"
-                                                   Foreground="#777777"
-                                                   FontSize="12"
-                                                   VerticalAlignment="Center"
-                                                   HorizontalAlignment="Right"
-                                                   Margin="0,0,6,0" />
+                                    <!-- Track number -->
+                                    <TextBlock Grid.Column="1"
+                                               Text="{CompiledBinding Number}"
+                                               Foreground="#777777"
+                                               FontSize="12"
+                                               VerticalAlignment="Center"
+                                               HorizontalAlignment="Right"
+                                               Margin="0,0,6,0" />
 
-                                        <!-- Title -->
-                                        <TextBox Grid.Column="2"
+                                    <!-- Title: progress fill sits behind the TextBox -->
+                                    <Grid Grid.Column="2" Margin="0,0,4,0">
+                                        <ProgressBar Theme="{StaticResource RowProgressBarTheme}"
+                                                     Value="{CompiledBinding Progress}"
+                                                     Maximum="100"
+                                                     IsVisible="{CompiledBinding ShowProgress}"
+                                                     HorizontalAlignment="Stretch"
+                                                     VerticalAlignment="Stretch" />
+                                        <TextBox Classes="track-field"
                                                  Text="{CompiledBinding Title}"
                                                  IsEnabled="{CompiledBinding IsEditable}"
-                                                 Margin="0,0,4,0"
                                                  FontSize="13" />
-
-                                        <!-- Artist -->
-                                        <TextBox Grid.Column="3"
-                                                 Text="{CompiledBinding Artist}"
-                                                 IsEnabled="{CompiledBinding IsEditable}"
-                                                 Margin="0,0,4,0"
-                                                 FontSize="12" />
-
-                                        <!-- Duration -->
-                                        <TextBlock Grid.Column="4"
-                                                   Text="{CompiledBinding DurationText}"
-                                                   Foreground="#888888"
-                                                   FontSize="12"
-                                                   VerticalAlignment="Center"
-                                                   HorizontalAlignment="Right"
-                                                   Margin="0,0,6,0" />
-
-                                        <!-- Status icons (only one visible) -->
-                                        <mi:MaterialIcon Grid.Column="5"
-                                                         Kind="CheckCircle"
-                                                         Foreground="#44BB44"
-                                                         Width="18" Height="18"
-                                                         VerticalAlignment="Center"
-                                                         IsVisible="{CompiledBinding IsComplete}" />
-                                        <mi:MaterialIcon Grid.Column="5"
-                                                         Kind="AlertCircle"
-                                                         Foreground="#CC4444"
-                                                         Width="18" Height="18"
-                                                         VerticalAlignment="Center"
-                                                         IsVisible="{CompiledBinding HasError}" />
                                     </Grid>
 
-                                    <!-- Thin progress bar shown while ripping / after complete -->
-                                    <ProgressBar Value="{CompiledBinding Progress}"
-                                                 Maximum="100"
-                                                 Height="2"
-                                                 Margin="28,2,0,0"
-                                                 IsVisible="{CompiledBinding ShowProgress}" />
-                                </StackPanel>
+                                    <!-- Artist -->
+                                    <TextBox Grid.Column="3"
+                                             Text="{CompiledBinding Artist}"
+                                             IsEnabled="{CompiledBinding IsEditable}"
+                                             Margin="0,0,4,0"
+                                             FontSize="12" />
+
+                                    <!-- Duration -->
+                                    <TextBlock Grid.Column="4"
+                                               Text="{CompiledBinding DurationText}"
+                                               Foreground="#888888"
+                                               FontSize="12"
+                                               VerticalAlignment="Center"
+                                               HorizontalAlignment="Right"
+                                               Margin="0,0,6,0" />
+
+                                    <!-- Status icons (only one visible) -->
+                                    <mi:MaterialIcon Grid.Column="5"
+                                                     Kind="CheckCircle"
+                                                     Foreground="#44BB44"
+                                                     Width="18" Height="18"
+                                                     VerticalAlignment="Center"
+                                                     IsVisible="{CompiledBinding IsComplete}" />
+                                    <mi:MaterialIcon Grid.Column="5"
+                                                     Kind="AlertCircle"
+                                                     Foreground="#CC4444"
+                                                     Width="18" Height="18"
+                                                     VerticalAlignment="Center"
+                                                     IsVisible="{CompiledBinding HasError}" />
+                                </Grid>
                             </Border>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

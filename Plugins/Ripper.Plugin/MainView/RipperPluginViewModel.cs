@@ -177,6 +177,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
                 Tracks.Add(new DiscTrackViewModel(track));
             }
 
+            StatusMessage = disc.MetadataError ?? string.Empty;
             State = RipperState.DiscLoaded;
         }
         catch (Exception ex)
