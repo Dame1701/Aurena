@@ -6,9 +6,9 @@ namespace Ripper.Plugin.Models;
 
 public class DiscTrack
 {
-    public int      Number    { get; init; }
-    public string   Title     { get; set; } = string.Empty;
-    public string   Artist    { get; set; } = string.Empty;
-    public TimeSpan Duration  { get; init; }
-    public int      LbaOffset { get; init; }  // Raw LBA from ioctl
+    public int Number { get; init; }
+    public string Title { get; set; } = string.Empty;
+    public string Artist { get; set; } = string.Empty;
+    public TimeSpan Duration { get; init; }
+    public int LbaOffset { get; init; } // Raw LBA from ioctl
 }

@@ -13,14 +13,14 @@ namespace Audora.Infrastructure.Services;
 
 internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 {
+    private const int PositionUpdateThrottleMs = 250;
     private readonly LibVLC _libVlc;
     private readonly MediaPlayer _mediaPlayer;
     private readonly IMemoryMessageBus _messageBus;
 
     private Track? _currentTrack;
-    private Media? _media;
     private DateTime _lastPositionUpdate = DateTime.MinValue;
-    private const int PositionUpdateThrottleMs = 250;
+    private Media? _media;
 
     public VlcMediaPlayerEngine(IMemoryMessageBus messageBus)
     {
@@ -28,7 +28,7 @@ internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
         LibVLCSharp.Shared.Core.Initialize();
 
-        _libVlc = new LibVLC(enableDebugLogs: false);
+        _libVlc = new LibVLC(false);
         if (_libVlc is null)
         {
             throw new Exception("[BUG] LibVLC is not initialized");
@@ -97,6 +97,24 @@ internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         _mediaPlayer.Pause();
     }
 
+    public void Stop()
+    {
+        if (_mediaPlayer.State != VLCState.Stopped)
+        {
+            _mediaPlayer.Stop();
+        }
+    }
+
+    public void PreloadNextTrack(Track? track)
+    {
+        /* Crossfade not supported. */
+    }
+
+    public void CommitCrossfade()
+    {
+        /* Crossfade not supported. */
+    }
+
     private void RaisePositionChanged(object? sender, MediaPlayerPositionChangedEventArgs args)
     {
         if (_currentTrack is null)
@@ -110,6 +128,7 @@ internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         {
             return;
         }
+
         _lastPositionUpdate = now;
 
         Task.Run(() =>
@@ -135,16 +154,4 @@ internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
         Task.Run(() => { _messageBus.Publish(new MediaEngineTrackPlaybackFinishedEvent(_currentTrack.Id)); });
     }
-
-    public void Stop()
-    {
-        if (_mediaPlayer.State != VLCState.Stopped)
-        {
-            _mediaPlayer.Stop();
-        }
-    }
-
-    public void PreloadNextTrack(Track? track) { /* Crossfade not supported. */ }
-
-    public void CommitCrossfade() { /* Crossfade not supported. */ }
 }

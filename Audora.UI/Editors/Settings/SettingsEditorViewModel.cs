@@ -14,23 +14,23 @@ namespace Audora.UI.Editors;
 public class SettingsEditorViewModel : EditorViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
+    private int _crossfadeDurationSeconds;
 
     private bool _crossfadeEnabled;
-    private int  _crossfadeDurationSeconds;
 
     public SettingsEditorViewModel(IMemoryMessageBus messageBus, CrossfadeSettings crossfadeSettings)
     {
-        _messageBus               = messageBus;
-        _crossfadeEnabled         = crossfadeSettings.Enabled;
+        _messageBus = messageBus;
+        _crossfadeEnabled = crossfadeSettings.Enabled;
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
 
         DecrementDurationCommand = ReactiveCommand.Create(() => CrossfadeDurationSeconds--);
         IncrementDurationCommand = ReactiveCommand.Create(() => CrossfadeDurationSeconds++);
     }
 
-    public override MaterialIconKind Icon        => MaterialIconKind.Cog;
-    public override string           FriendlyName => "Settings";
-    public override string           EditorName   => "Settings";
+    public override MaterialIconKind Icon => MaterialIconKind.Cog;
+    public override string FriendlyName => "Settings";
+    public override string EditorName => "Settings";
 
     public ICommand DecrementDurationCommand { get; }
     public ICommand IncrementDurationCommand { get; }

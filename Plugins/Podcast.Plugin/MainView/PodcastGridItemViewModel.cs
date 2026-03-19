@@ -20,20 +20,20 @@ public class PodcastGridItemViewModel : ReactiveObject
     private Models.Podcast _podcast;
 
     public PodcastGridItemViewModel(
-        IServiceProvider serviceProvider, 
+        IServiceProvider serviceProvider,
         IMemoryMessageBus messageBus,
         Models.Podcast podcast)
     {
         _albumArtworkCache = serviceProvider.GetRequiredService<IAlbumArtworkCacheService>();
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, podcast.Id);
-        
+
         _messageBus = messageBus;
-        
+
         AlbumSelectedCommand = ReactiveCommand.Create(AlbumSelected);
         GetArtworkCommand = ReactiveCommand.Create(GetArtwork);
         RescanAlbumCommand = ReactiveCommand.Create(RescanAlbum);
         RevealLocationCommand = ReactiveCommand.Create(RevealLocation);
-        
+
         _podcast = podcast;
     }
 
@@ -90,4 +90,3 @@ public class PodcastGridItemViewModel : ReactiveObject
         FileUtilities.OpenFolder(Podcast.DirectoryPath);
     }
 }
-

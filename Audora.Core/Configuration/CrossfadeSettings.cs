@@ -12,8 +12,8 @@ public class CrossfadeSettings
     public bool Enabled { get; set; } = false;
 
     /// <summary>
-    /// How many seconds before the current track ends to begin the crossfade.
-    /// The incoming track fades in over the same window.
+    ///     How many seconds before the current track ends to begin the crossfade.
+    ///     The incoming track fades in over the same window.
     /// </summary>
     public int DurationSeconds { get; set; } = 3;
 }

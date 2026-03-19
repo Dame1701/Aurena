@@ -33,9 +33,9 @@ public class MediaPluginsHostViewModel : ReactiveObject
         SelectPlugin(AvailablePlugins.FirstOrDefault());
 
         TrackListViewModel = trackListViewModel;
-        
+
         ChangeMediaPluginCommand = ReactiveCommand.Create<MediaPluginViewModel>(ChangeSelectedMediaPlugin);
-        
+
         this.WhenAnyValue(x => x.SearchText)
             .Throttle(TimeSpan.FromMilliseconds(300))
             .DistinctUntilChanged()
@@ -43,7 +43,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
             .Subscribe(PerformSearch);
 
         messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
-        
+
         messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
     }
 
@@ -59,7 +59,8 @@ public class MediaPluginsHostViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _searchText, value);
     }
 
-    public string SelectedPluginFriendlyName => SelectedMediaPlugin !=null ? SelectedMediaPlugin.FriendlyName : string.Empty;
+    public string SelectedPluginFriendlyName =>
+        SelectedMediaPlugin != null ? SelectedMediaPlugin.FriendlyName : string.Empty;
 
     public TrackListViewModel TrackListViewModel { get; }
 
@@ -70,28 +71,29 @@ public class MediaPluginsHostViewModel : ReactiveObject
     private void AlbumViewChanged(MediaBrowserViewChangedEvent args)
     {
         _selectedMediaBrowserView = args.ViewType;
-        
+
         this.RaisePropertyChanged(nameof(ShowMediaPanels));
         this.RaisePropertyChanged(nameof(ShowTracks));
     }
 
     private void PerformSearch(string searchText)
-    { 
+    {
         SelectedMediaPlugin?.PerformSearch(searchText);
     }
 
     private void ChangeSelectedMediaPlugin(MediaPluginViewModel mediaPlugin)
     {
         SelectPlugin(mediaPlugin);
-        
+
         this.RaisePropertyChanged(nameof(SelectedPluginFriendlyName));
         this.RaisePropertyChanged(nameof(SelectedMediaPlugin));
     }
 
-    private ObservableCollection<MediaPluginViewModel> SetupPlugins(List<MediaPluginViewModel> plugins, string? pluginTabOrder)
+    private ObservableCollection<MediaPluginViewModel> SetupPlugins(List<MediaPluginViewModel> plugins,
+        string? pluginTabOrder)
     {
         var sortedPlugins = new ObservableCollection<MediaPluginViewModel>();
-        
+
         if (pluginTabOrder is not null)
         {
             foreach (var pluginName in pluginTabOrder.Split(','))
@@ -126,7 +128,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
                 SelectedMediaPlugin.IsSelected = true;
             }
         }
-        
+
         foreach (var plugin in AvailablePlugins)
         {
             if (!plugin.Equals(selectedPlugin))

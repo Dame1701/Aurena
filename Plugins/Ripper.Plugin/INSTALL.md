@@ -38,6 +38,7 @@ sudo dnf install \
 ```
 
 KDE users:
+
 ```bash
 sudo dnf install kio-extras
 ```
@@ -55,6 +56,7 @@ sudo zypper install \
 ```
 
 KDE users:
+
 ```bash
 sudo zypper install kio-extras
 ```

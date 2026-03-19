@@ -7,5 +7,5 @@ using MessagePack;
 
 namespace Playlist.Plugin.Events;
 
-[MessagePackObject(keyAsPropertyName: true)]
-public sealed record PlaylistsAddedEvent(List<Playlist.Plugin.Models.Playlist> Playlists) : AppEvent;
+[MessagePackObject(true)]
+public sealed record PlaylistsAddedEvent(List<Models.Playlist> Playlists) : AppEvent;

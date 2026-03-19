@@ -31,7 +31,7 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
             }
 
             return (float)(_currentPosition / _currentTrack.Duration * 100);
-        } 
+        }
         set
         {
             if (_currentTrack != null)
@@ -64,9 +64,15 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
         _messageBus.Publish(new MediaPlayerStateChangedEvent(State));
     }
 
-    public void PreloadNextTrack(Track? track) { /* Crossfade not supported. */ }
+    public void PreloadNextTrack(Track? track)
+    {
+        /* Crossfade not supported. */
+    }
 
-    public void CommitCrossfade() { /* Crossfade not supported. */ }
+    public void CommitCrossfade()
+    {
+        /* Crossfade not supported. */
+    }
 
     private void TimerTick(object? args)
     {
@@ -79,7 +85,7 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
         {
             return;
         }
-        
+
         if (_currentTrack is null)
         {
             return;
@@ -88,9 +94,9 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
         if (_currentPosition < _currentTrack.Duration)
         {
             _currentPosition += TimeSpan.FromSeconds(1);
-            
+
             _messageBus.Publish(new MediaEngineTrackPositionChangedEvent(
-                _currentTrack.Id, 
+                _currentTrack.Id,
                 Position,
                 _currentTrack.Duration));
         }

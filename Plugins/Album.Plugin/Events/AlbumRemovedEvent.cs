@@ -8,5 +8,5 @@ using MessagePack;
 
 namespace Album.Plugin.Events;
 
-[MessagePackObject(keyAsPropertyName: true)]
+[MessagePackObject(true)]
 public sealed record AlbumRemovedEvent(AlbumId Id) : AppEvent;

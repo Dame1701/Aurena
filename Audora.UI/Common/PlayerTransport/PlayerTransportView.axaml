@@ -81,14 +81,12 @@
                     Background="Transparent"
                     IsVisible="{CompiledBinding ShowTrackPlayInfo}"
                     Command="{CompiledBinding BackToAlbumCommand}"
-                    Content="{CompiledBinding AlbumTrackName}">
-            </Button>
+                    Content="{CompiledBinding AlbumTrackName}" />
             <TextBlock VerticalAlignment="Center"
                        HorizontalAlignment="Right"
                        Foreground="#AAAAAA"
                        FontFamily="{StaticResource SpaceMono-Bold}"
-                       Text="{CompiledBinding TrackPlayedDuration}">
-            </TextBlock>
+                       Text="{CompiledBinding TrackPlayedDuration}" />
         </Grid>
         <Slider Grid.Column="2"
                 Grid.Row="1"

@@ -8,22 +8,22 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Avalonia" Version="11.3.6" />
-        <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="11.1.5" />
-        <PackageReference Include="Avalonia.ReactiveUI" Version="11.3.6" />
-        <PackageReference Include="gstreamer-sharp-netcore" Version="0.0.8" />
-        <PackageReference Include="JetBrains.Annotations" Version="2025.2.2" />
-        <PackageReference Include="Material.Icons" Version="2.4.1" />
-        <PackageReference Include="Material.Icons.Avalonia" Version="2.4.1" />
-        <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.9" />
-        <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.9" />
-        <PackageReference Include="TagLibSharp" Version="2.3.0" />
+        <PackageReference Include="Avalonia" Version="11.3.6"/>
+        <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="11.1.5"/>
+        <PackageReference Include="Avalonia.ReactiveUI" Version="11.3.6"/>
+        <PackageReference Include="gstreamer-sharp-netcore" Version="0.0.8"/>
+        <PackageReference Include="JetBrains.Annotations" Version="2025.2.2"/>
+        <PackageReference Include="Material.Icons" Version="2.4.1"/>
+        <PackageReference Include="Material.Icons.Avalonia" Version="2.4.1"/>
+        <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.9"/>
+        <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.9"/>
+        <PackageReference Include="TagLibSharp" Version="2.3.0"/>
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj" />
-        <ProjectReference Include="..\..\Audora.AudioEngine\Audora.AudioEngine.csproj" />
-        <ProjectReference Include="..\..\Audora.UI\Audora.UI.csproj" />
+        <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj"/>
+        <ProjectReference Include="..\..\Audora.AudioEngine\Audora.AudioEngine.csproj"/>
+        <ProjectReference Include="..\..\Audora.UI\Audora.UI.csproj"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -39,13 +39,13 @@
             <PluginsDir>$(SolutionDir)Audora/bin/$(Configuration)/$(TargetFramework)/Plugins</PluginsDir>
             <PluginOutputDir>$(OutputPath)</PluginOutputDir>
         </PropertyGroup>
-        <MakeDir Directories="$(PluginsDir)\$(AssemblyName)" />
+        <MakeDir Directories="$(PluginsDir)\$(AssemblyName)"/>
         <ItemGroup>
-            <AllPluginFiles Include="$(PluginOutputDir)**\*.*" />
+            <AllPluginFiles Include="$(PluginOutputDir)**\*.*"/>
         </ItemGroup>
         <Copy SourceFiles="@(AllPluginFiles)"
               DestinationFolder="$(PluginsDir)\$(AssemblyName)"
-              SkipUnchangedFiles="true" />
+              SkipUnchangedFiles="true"/>
     </Target>
 
 </Project>

@@ -17,7 +17,7 @@ public class DoubleClickedBehavior : AvaloniaObject
         AvaloniaProperty.RegisterAttached<DoubleClickedBehavior, Interactive, ICommand>(
             "Command", new RelayCommand(() => { }), false, BindingMode.OneTime);
 
-    public static readonly AttachedProperty<object> CommandParameterProperty = 
+    public static readonly AttachedProperty<object> CommandParameterProperty =
         AvaloniaProperty.RegisterAttached<DoubleClickedBehavior, Interactive, object>("CommandParameter");
 
     static DoubleClickedBehavior()
@@ -29,22 +29,22 @@ public class DoubleClickedBehavior : AvaloniaObject
     {
         if (args.NewValue is ICommand)
         {
-             interactElem.AddHandler(InputElement.DoubleTappedEvent, Handler);
+            interactElem.AddHandler(InputElement.DoubleTappedEvent, Handler);
         }
         else
         {
-             interactElem.RemoveHandler(InputElement.DoubleTappedEvent, Handler);
+            interactElem.RemoveHandler(InputElement.DoubleTappedEvent, Handler);
         }
 
         return;
-        
+
         static void Handler(object? s, RoutedEventArgs e)
         {
             if (s is not Interactive interactElem)
             {
                 return;
             }
-            
+
             var commandParameter = interactElem.GetValue(CommandParameterProperty);
             var commandValue = interactElem.GetValue(CommandProperty);
             if (commandValue.CanExecute(commandParameter))

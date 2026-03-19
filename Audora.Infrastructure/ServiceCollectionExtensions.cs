@@ -5,12 +5,12 @@
 using System.Text.Json;
 using Audora.Core.Configuration;
 using Audora.Core.MessageBus;
+using Audora.Core.Serializers;
 using Audora.Core.Services;
 using Audora.Infrastructure.MessageBus;
 using Audora.Infrastructure.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Audora.Core.Serializers;
 
 namespace Audora.Infrastructure;
 
@@ -46,7 +46,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(mediaEngineSettings);
         services.AddSingleton(crossfadeSettings);
 
-        var engineType = Enum.TryParse<MediaEngineType>(mediaEngineSettings.Engine, ignoreCase: true, out var parsed)
+        var engineType = Enum.TryParse<MediaEngineType>(mediaEngineSettings.Engine, true, out var parsed)
             ? parsed
             : MediaEngineType.VLC;
 

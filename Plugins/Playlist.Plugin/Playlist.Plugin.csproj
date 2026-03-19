@@ -9,56 +9,56 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Avalonia" Version="11.3.6" />
+        <PackageReference Include="Avalonia" Version="11.3.6"/>
         <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="11.1.5"/>
-        <PackageReference Include="Avalonia.ReactiveUI" Version="11.3.6" />
-        <PackageReference Include="JetBrains.Annotations" Version="2025.2.2" />
+        <PackageReference Include="Avalonia.ReactiveUI" Version="11.3.6"/>
+        <PackageReference Include="JetBrains.Annotations" Version="2025.2.2"/>
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.9">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.9" />
-        <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.9" />
-        <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.9" />
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.9"/>
+        <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.9"/>
+        <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.9"/>
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj"/>
         <ProjectReference Include="..\..\Audora.AudioEngine\Audora.AudioEngine.csproj"/>
-        <ProjectReference Include="..\..\Audora.UI\Audora.UI.csproj" />
+        <ProjectReference Include="..\..\Audora.UI\Audora.UI.csproj"/>
     </ItemGroup>
 
     <ItemGroup>
-      <Compile Update="Editor\PlaylistsEditorView.axaml.cs">
-        <DependentUpon>PlaylistsEditorView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="MainView\PlaylistsPluginView.axaml.cs">
-        <DependentUpon>PlaylistsPluginView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="MainView\PlaylistGridItemView.axaml.cs">
-        <DependentUpon>PlaylistGridItemView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Editor\PlaylistsView.axaml.cs">
-        <DependentUpon>PlaylistsView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Editor\PlaylistTracksView.axaml.cs">
-        <DependentUpon>PlaylistTracksView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="Editor\TrackItemView.axaml.cs">
-        <DependentUpon>TrackItemView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
+        <Compile Update="Editor\PlaylistsEditorView.axaml.cs">
+            <DependentUpon>PlaylistsEditorView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="MainView\PlaylistsPluginView.axaml.cs">
+            <DependentUpon>PlaylistsPluginView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="MainView\PlaylistGridItemView.axaml.cs">
+            <DependentUpon>PlaylistGridItemView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Editor\PlaylistsView.axaml.cs">
+            <DependentUpon>PlaylistsView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Editor\PlaylistTracksView.axaml.cs">
+            <DependentUpon>PlaylistTracksView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Editor\TrackItemView.axaml.cs">
+            <DependentUpon>TrackItemView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
     </ItemGroup>
 
     <ItemGroup>
-      <Reference Include="JetBrains.Annotations">
-        <HintPath>..\..\..\..\..\.nuget\packages\jetbrains.annotations\2025.2.2\lib\netstandard2.0\JetBrains.Annotations.dll</HintPath>
-      </Reference>
+        <Reference Include="JetBrains.Annotations">
+            <HintPath>..\..\..\..\..\.nuget\packages\jetbrains.annotations\2025.2.2\lib\netstandard2.0\JetBrains.Annotations.dll</HintPath>
+        </Reference>
     </ItemGroup>
 
     <!-- Post-build step: copy plugin DLL + all dependencies into app's Plugins folder -->
@@ -69,16 +69,16 @@
         </PropertyGroup>
 
         <!-- Ensure plugin folder exists -->
-        <MakeDir Directories="$(PluginsDir)\$(AssemblyName)" />
+        <MakeDir Directories="$(PluginsDir)\$(AssemblyName)"/>
 
         <!-- Copy everything from plugin output (DLLs, NuGet packages, PDBs, configs, etc.) -->
         <ItemGroup>
-            <AllPluginFiles Include="$(PluginOutputDir)**\*.*" />
+            <AllPluginFiles Include="$(PluginOutputDir)**\*.*"/>
         </ItemGroup>
 
         <Copy SourceFiles="@(AllPluginFiles)"
               DestinationFolder="$(PluginsDir)\$(AssemblyName)"
-              SkipUnchangedFiles="true" />
+              SkipUnchangedFiles="true"/>
     </Target>
 
 </Project>

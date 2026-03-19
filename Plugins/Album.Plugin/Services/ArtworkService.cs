@@ -5,9 +5,9 @@
 using System.Text.Json;
 using Album.Plugin.Events;
 using Album.Plugin.Repository;
+using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
-using Audora.Core;
 
 namespace Album.Plugin.Services;
 

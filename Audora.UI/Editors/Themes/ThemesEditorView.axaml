@@ -13,10 +13,14 @@
     </UserControl.Resources>
     <Grid VerticalAlignment="Top" ColumnDefinitions="Auto,*">
         <TextBlock VerticalAlignment="Center">Mode</TextBlock>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center" Spacing="10">
-            <RadioButton Content="System" IsChecked="{CompiledBinding SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=System, Mode=TwoWay}"/>
-            <RadioButton Content="Light" IsChecked="{CompiledBinding SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Light, Mode=TwoWay}"/>
-            <RadioButton Content="Dark" IsChecked="{CompiledBinding SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Dark, Mode=TwoWay}"/>
+        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
+                    Spacing="10">
+            <RadioButton Content="System"
+                         IsChecked="{CompiledBinding SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=System, Mode=TwoWay}" />
+            <RadioButton Content="Light"
+                         IsChecked="{CompiledBinding SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Light, Mode=TwoWay}" />
+            <RadioButton Content="Dark"
+                         IsChecked="{CompiledBinding SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Dark, Mode=TwoWay}" />
         </StackPanel>
     </Grid>
 </UserControl>

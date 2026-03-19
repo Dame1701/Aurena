@@ -8,22 +8,22 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="JetBrains.Annotations" Version="2025.2.2" />
+        <PackageReference Include="JetBrains.Annotations" Version="2025.2.2"/>
         <ProjectReference Include="..\..\Audora.AudioEngine\Audora.AudioEngine.csproj"/>
         <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="11.1.5"/>
         <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj"/>
-        <ProjectReference Include="..\..\Audora.UI\Audora.UI.csproj" />
+        <ProjectReference Include="..\..\Audora.UI\Audora.UI.csproj"/>
     </ItemGroup>
 
     <ItemGroup>
-      <Compile Update="MainView\PodcastsPluginView.axaml.cs">
-        <DependentUpon>PodcastsPluginView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
-      <Compile Update="MainView\PodcastGridItemView.axaml.cs">
-        <DependentUpon>AlbumGridItemView.axaml</DependentUpon>
-        <SubType>Code</SubType>
-      </Compile>
+        <Compile Update="MainView\PodcastsPluginView.axaml.cs">
+            <DependentUpon>PodcastsPluginView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="MainView\PodcastGridItemView.axaml.cs">
+            <DependentUpon>AlbumGridItemView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
     </ItemGroup>
 
     <!-- Post-build step: copy plugin DLL + all dependencies into app's Plugins folder -->
@@ -34,16 +34,16 @@
         </PropertyGroup>
 
         <!-- Ensure plugin folder exists -->
-        <MakeDir Directories="$(PluginsDir)\$(AssemblyName)" />
+        <MakeDir Directories="$(PluginsDir)\$(AssemblyName)"/>
 
         <!-- Copy everything from plugin output (DLLs, NuGet packages, PDBs, configs, etc.) -->
         <ItemGroup>
-            <AllPluginFiles Include="$(PluginOutputDir)**\*.*" />
+            <AllPluginFiles Include="$(PluginOutputDir)**\*.*"/>
         </ItemGroup>
 
         <Copy SourceFiles="@(AllPluginFiles)"
               DestinationFolder="$(PluginsDir)\$(AssemblyName)"
-              SkipUnchangedFiles="false" />
+              SkipUnchangedFiles="false"/>
     </Target>
 
 </Project>

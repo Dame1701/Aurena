@@ -11,10 +11,10 @@ using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
-using Audora.Core.Services;
 using Audora.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using File = TagLib.File;
 
 namespace Album.Plugin.Services;
 
@@ -88,9 +88,9 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             return;
         }
-        
+
         DirectoryPath = e.Path;
-        
+
         if (State != ScannerState.Idle)
         {
             return;
@@ -109,7 +109,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
-            
+
             await ScanDirectory(albumRepository, DirectoryPath);
             _messageBus.Publish(new MediaEngineFileScannedEvent(null));
 
@@ -126,7 +126,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             return;
         }
-        
+
         State = ScannerState.LoadingAlbumsFromDb;
 
         var counter = 0;
@@ -174,7 +174,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             return;
         }
-        
+
         if (State != ScannerState.Idle)
         {
             return;
@@ -190,7 +190,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         if (albumIds.Count > 0)
         {
             var albums = new List<Models.Album>();
-            
+
             foreach (var albumId in albumIds)
             {
                 if (Albums.TryGetValue(albumId, out var value))
@@ -198,7 +198,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
                     albums.Add(value);
                 }
             }
-            
+
             _messageBus.Publish(new AlbumsAddedEvent(albums));
         }
     }
@@ -278,7 +278,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         var track = new Track(filePath);
 
-        var mediaFileMetadata = TagLib.File.Create(filePath);
+        var mediaFileMetadata = File.Create(filePath);
         if (mediaFileMetadata is not null)
         {
             if (mediaFileMetadata.Tag.Album is not null)
@@ -298,7 +298,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         track.Name ??= fileInfo.Name.Replace(fileInfo.Extension, string.Empty);
 
         var added = false;
-        
+
         var album = await albumRepository.FindAlbumByNameAsync(albumName);
         if (album is null)
         {
@@ -310,7 +310,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
                 fileInfo.Directory != null ? fileInfo.Directory.FullName : "Unknown");
 
             var artworkPath = album.GenerateArtworkPath();
-            if (File.Exists(artworkPath))
+            if (System.IO.File.Exists(artworkPath))
             {
                 album.ArtworkPath = album.GenerateArtworkPath();
             }
@@ -346,7 +346,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
-            
+
             await ScanDirectory(albumRepository, albumToRescan.DirectoryPath);
             _messageBus.Publish(new AlbumUpdatedEvent(albumToRescan));
         });

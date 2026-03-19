@@ -7,5 +7,6 @@ using MessagePack;
 
 namespace Audora.Core.Events;
 
-[MessagePackObject(keyAsPropertyName: true)]
-public sealed record MediaEngineTrackPositionChangedEvent(TrackId TrackId, float Position, TimeSpan Duration) : AppEvent;
+[MessagePackObject(true)]
+public sealed record MediaEngineTrackPositionChangedEvent(TrackId TrackId, float Position, TimeSpan Duration)
+    : AppEvent;

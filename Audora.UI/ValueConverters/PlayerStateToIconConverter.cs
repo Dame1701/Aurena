@@ -6,6 +6,7 @@ using System.Globalization;
 using Audora.Core;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
+using Material.Icons;
 
 namespace Audora.UI.ValueConverters;
 
@@ -17,9 +18,9 @@ public class PlayerStateToIconConverter : IValueConverter
         {
             return state switch
             {
-                PlayerState.Playing => Material.Icons.MaterialIconKind.Pause,
-                PlayerState.Paused => Material.Icons.MaterialIconKind.Play,
-                PlayerState.NoMedia => Material.Icons.MaterialIconKind.MusicOff,
+                PlayerState.Playing => MaterialIconKind.Pause,
+                PlayerState.Paused => MaterialIconKind.Play,
+                PlayerState.NoMedia => MaterialIconKind.MusicOff,
                 _ => throw new ArgumentOutOfRangeException()
             };
         }

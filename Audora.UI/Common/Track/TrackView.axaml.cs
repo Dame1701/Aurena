@@ -14,7 +14,7 @@ public partial class TrackView : UserControl
     {
         InitializeComponent();
     }
-    
+
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         _ = HandlePointerPressedAsync(sender, e);
@@ -25,16 +25,16 @@ public partial class TrackView : UserControl
         if (sender is UserControl userControl)
         {
             var parentListBox = userControl.FindAncestorOfType<ListBox>();
-            
+
             if (parentListBox is null || userControl.DataContext is not TrackViewModel draggedItem)
             {
                 return;
             }
-            
+
             var data = new DataObject();
             data.Set("Source", parentListBox);
             data.Set(nameof(TrackViewModel), draggedItem);
-            
+
             await DragDrop.DoDragDrop(e, data, DragDropEffects.Move);
         }
     }

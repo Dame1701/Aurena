@@ -27,7 +27,7 @@
             </ListBox.Styles>
             <ListBox.ItemTemplate>
                 <DataTemplate>
-                    <editor:TrackItemView></editor:TrackItemView>
+                    <editor:TrackItemView />
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>

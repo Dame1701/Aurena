@@ -12,7 +12,7 @@
         </ResourceDictionary>
         <FontFamily x:Key="SpaceMono-Bold">Assets/SpaceMono-Bold.ttf#Space Mono Bold</FontFamily>
     </Application.Resources>
-    
+
     <Application.Styles>
         <FluentTheme />
         <materialIcons:MaterialIconStyles />

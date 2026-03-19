@@ -8,7 +8,8 @@ namespace Audora.Core.Extensions;
 
 public static class TypeExtensions
 {
-    public static MethodInfo? GetMethodFromRegistrationInfo(this Type type, RegistrationMethodInfo registrationMethodInfo)
+    public static MethodInfo? GetMethodFromRegistrationInfo(this Type type,
+        RegistrationMethodInfo registrationMethodInfo)
     {
         return type.GetMethod(
             registrationMethodInfo.Name,
@@ -17,11 +18,10 @@ public static class TypeExtensions
             registrationMethodInfo.Types,
             registrationMethodInfo.Modifiers);
     }
-    
+
     public record RegistrationMethodInfo(
         string Name,
         Binder? Binder,
         Type[] Types,
         ParameterModifier[]? Modifiers);
 }
-

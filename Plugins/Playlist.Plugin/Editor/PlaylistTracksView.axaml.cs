@@ -53,7 +53,7 @@ public partial class PlaylistTracksView : UserControl
 
             var position = e.GetPosition(target);
             var newTrackPosition = GetItemAtPosition(target, position) as TrackItemViewModel;
-                
+
             playlistsEditorViewModel.MoveTrack(oldTrackPosition, newTrackPosition);
         }
         else

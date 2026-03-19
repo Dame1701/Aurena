@@ -9,9 +9,9 @@ namespace Audora.Core;
 public interface IAudioPlayService
 {
     public TrackCollection? PlayingTrackCollection { get; }
-    
+
     public int PlayingTrackIndex { get; }
-    
+
     public TrackPlayMode TrackPlayMode { get; set; }
 
     public PlayerState State { get; }
@@ -19,7 +19,7 @@ public interface IAudioPlayService
     public float Position { get; set; }
 
     public Track? GetTrackFromIndex(int index);
-    
+
     public void Play();
 
     public void Pause();
@@ -29,8 +29,8 @@ public interface IAudioPlayService
     public void SkipNextTrack();
 
     /// <summary>
-    /// Immediately finalises any active crossfade so the next seek lands on the
-    /// correct (incoming) pipeline. No-op when no crossfade is in progress.
+    ///     Immediately finalises any active crossfade so the next seek lands on the
+    ///     correct (incoming) pipeline. No-op when no crossfade is in progress.
     /// </summary>
     public void CommitCrossfade();
 }

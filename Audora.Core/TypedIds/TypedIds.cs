@@ -3,8 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Diagnostics.CodeAnalysis;
-using System.Text.Json.Serialization;
-using MessagePack;
 
 namespace Audora.Core.TypedIds;
 
@@ -17,27 +15,32 @@ internal static class TypedIdPrefixes
     public const string PlaylistTrack = "pt-";
 }
 
-[PrefixedGuidId(TypedIdPrefixes.MediaLibrary), ExcludeFromCodeCoverage]
+[PrefixedGuidId(TypedIdPrefixes.MediaLibrary)]
+[ExcludeFromCodeCoverage]
 public readonly partial struct MediaLibraryId
 {
 }
 
-[PrefixedGuidId(TypedIdPrefixes.Album), ExcludeFromCodeCoverage]
+[PrefixedGuidId(TypedIdPrefixes.Album)]
+[ExcludeFromCodeCoverage]
 public readonly partial struct AlbumId
 {
 }
 
-[PrefixedGuidId(TypedIdPrefixes.Playlist), ExcludeFromCodeCoverage]
+[PrefixedGuidId(TypedIdPrefixes.Playlist)]
+[ExcludeFromCodeCoverage]
 public readonly partial struct PlaylistId
 {
 }
 
-[PrefixedGuidId(TypedIdPrefixes.Track), ExcludeFromCodeCoverage]
+[PrefixedGuidId(TypedIdPrefixes.Track)]
+[ExcludeFromCodeCoverage]
 public readonly partial struct TrackId
 {
 }
 
-[PrefixedGuidId(TypedIdPrefixes.PlaylistTrack), ExcludeFromCodeCoverage]
+[PrefixedGuidId(TypedIdPrefixes.PlaylistTrack)]
+[ExcludeFromCodeCoverage]
 public readonly partial struct PlaylistTrackId
 {
 }

@@ -20,7 +20,7 @@ public class EditorsHostViewModel : ReactiveObject
     {
         AvailableEditors = SetupEditors(editors.ToList(), configuration["EditorTabOrder"]);
         SelectEditor(AvailableEditors.FirstOrDefault());
-        
+
         ChangeEditorCommand = ReactiveCommand.Create<EditorViewModel>(ChangeSelectedEditor);
     }
 

@@ -10,10 +10,10 @@ namespace Playlist.Plugin.Editor;
 public class TrackItemViewModel(PlaylistTrack playlistTrack) : ReactiveObject
 {
     public string Name => PlaylistTrack.Track.Name;
-    
+
     public TimeSpan Duration => PlaylistTrack.Track.Duration;
-    
+
     public int Index => PlaylistTrack.Track.Index;
-    
+
     public PlaylistTrack PlaylistTrack { get; } = playlistTrack;
 }

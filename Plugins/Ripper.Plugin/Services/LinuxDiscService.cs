@@ -9,85 +9,31 @@ using System.Text.Json;
 using Gst;
 using Ripper.Plugin.Models;
 using Application = Gst.Application;
-using Task       = System.Threading.Tasks.Task;
+using Task = System.Threading.Tasks.Task;
 
 namespace Ripper.Plugin.Services;
 
 /// <summary>
-/// Linux implementation of <see cref="IDiscService"/>.
-/// TOC is read via ioctl (no external tools required).
-/// Ripping uses the GStreamer cdparanoiasrc → audioconvert → wavenc → filesink pipeline.
-/// Metadata is fetched from MusicBrainz using the computed disc ID.
+///     Linux implementation of <see cref="IDiscService" />.
+///     TOC is read via ioctl (no external tools required).
+///     Ripping uses the GStreamer cdparanoiasrc → audioconvert → wavenc → filesink pipeline.
+///     Metadata is fetched from MusicBrainz using the computed disc ID.
 /// </summary>
 public class LinuxDiscService : IDiscService
 {
     // ─── Linux ioctl constants ────────────────────────────────────────────────
-    private const uint CdromReadTochdr   = 0x5305;
+    private const uint CdromReadTochdr = 0x5305;
     private const uint CdromReadTocentry = 0x5306;
-    private const byte CdromLba          = 0x01;
-    private const byte CdromLeadout      = 0xAA;
-    private const int  OrdOnly  = 0;
+    private const byte CdromLba = 0x01;
+    private const byte CdromLeadout = 0xAA;
+    private const int OrdOnly = 0;
 
     private readonly HttpClient _httpClient;
-
-    // ─── P/Invoke ─────────────────────────────────────────────────────────────
-    [DllImport("libc", SetLastError = true)]
-    private static extern int open([MarshalAs(UnmanagedType.LPStr)] string path, int flags);
-
-    [DllImport("libc", SetLastError = true)]
-    private static extern int close(int fd);
-
-    [DllImport("libc", SetLastError = true)]
-    private static extern int ioctl(int fd, uint request, ref CdromTochdr arg);
-
-    [DllImport("libc", SetLastError = true)]
-    private static extern int ioctl(int fd, uint request, ref CdromTocentry arg);
-
-    /// <summary>Mirrors the kernel <c>cdrom_tochdr</c> struct (2 bytes).</summary>
-    [StructLayout(LayoutKind.Sequential)]
-    private struct CdromTochdr
-    {
-        public byte TrackFirst;
-        public byte TrackLast;
-    }
-
-    /// <summary>
-    /// Mirrors the kernel <c>cdrom_tocentry</c> struct with natural alignment (12 bytes).
-    ///
-    /// The C layout is:
-    ///   offset 0 : cdte_track    (1 byte)
-    ///   offset 1 : adr:4+ctrl:4  (1 byte)
-    ///   offset 2 : cdte_format   (1 byte)
-    ///   offset 3 : padding       (1 byte — the int union member forces 4-byte alignment)
-    ///   offset 4 : cdte_addr union — int lba (4 bytes)
-    ///   offset 8 : cdte_datamode (1 byte)
-    ///   offset 9–11 : tail padding (struct rounds up to 4-byte boundary)
-    ///   total: 12 bytes
-    ///
-    /// Using Pack=1 would give 8 bytes and misread the LBA field entirely.
-    /// </summary>
-    [StructLayout(LayoutKind.Explicit, Size = 12)]
-    private struct CdromTocentry
-    {
-        [FieldOffset(0)] public byte Track;
-        [FieldOffset(1)] public byte AdrCtrl;   // adr (high nibble) | ctrl (low nibble)
-        [FieldOffset(2)] public byte Format;    // 0x01 = CDROM_LBA
-        [FieldOffset(4)] public int  Lba;       // union — valid when Format = CDROM_LBA
-        [FieldOffset(8)] public byte DataMode;
-    }
-
-    private sealed class TocData
-    {
-        public byte   FirstTrack { get; init; }
-        public byte   LastTrack  { get; init; }
-        public int    LeadOut    { get; init; }  // LBA of lead-out
-        public int[]  Offsets    { get; init; } = [];  // LBA per track, indexed from 0
-    }
 
     public LinuxDiscService(HttpClient httpClient)
     {
         _httpClient = httpClient;
-        Application.Init();  // idempotent — safe if GStreamer already initialised
+        Application.Init(); // idempotent — safe if GStreamer already initialised
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -98,25 +44,28 @@ public class LinuxDiscService : IDiscService
     {
         // ioctl calls are synchronous — run on a thread pool thread so the UI stays responsive
         var toc = await Task.Run(() => ReadToc(device), cancellationToken);
-        if (toc is null) return null;
+        if (toc is null)
+        {
+            return null;
+        }
 
         var tracks = new List<DiscTrack>();
-        for (int i = 0; i < toc.Offsets.Length; i++)
+        for (var i = 0; i < toc.Offsets.Length; i++)
         {
-            int nextLba  = i + 1 < toc.Offsets.Length ? toc.Offsets[i + 1] : toc.LeadOut;
-            int sectors  = nextLba - toc.Offsets[i];
-            var duration = TimeSpan.FromSeconds(sectors / 75.0);  // 75 sectors per second on CD
+            var nextLba = i + 1 < toc.Offsets.Length ? toc.Offsets[i + 1] : toc.LeadOut;
+            var sectors = nextLba - toc.Offsets[i];
+            var duration = TimeSpan.FromSeconds(sectors / 75.0); // 75 sectors per second on CD
 
             tracks.Add(new DiscTrack
             {
-                Number    = toc.FirstTrack + i,
-                Title     = $"Track {toc.FirstTrack + i:D2}",
-                Duration  = duration,
-                LbaOffset = toc.Offsets[i],
+                Number = toc.FirstTrack + i,
+                Title = $"Track {toc.FirstTrack + i:D2}",
+                Duration = duration,
+                LbaOffset = toc.Offsets[i]
             });
         }
 
-        var disc   = new Disc { Tracks = tracks };
+        var disc = new Disc { Tracks = tracks };
         var discId = ComputeDiscId(toc);
 
         if (!string.IsNullOrEmpty(discId))
@@ -138,9 +87,9 @@ public class LinuxDiscService : IDiscService
     }
 
     public async Task RipTrackAsync(
-        DiscTrack         track,
-        string            device,
-        string            outputPath,
+        DiscTrack track,
+        string device,
+        string outputPath,
         IProgress<double> progress,
         CancellationToken cancellationToken = default)
     {
@@ -154,11 +103,11 @@ public class LinuxDiscService : IDiscService
                              "Install gstreamer1.0-plugins-base.");
 
             source["device"] = device;
-            source["track"]  = track.Number;
+            source["track"] = track.Number;
 
             var convert = ElementFactory.Make("audioconvert", "convert");
-            var encoder = ElementFactory.Make("wavenc",        "encoder");
-            var sink    = ElementFactory.Make("filesink",      "sink");
+            var encoder = ElementFactory.Make("wavenc", "encoder");
+            var sink = ElementFactory.Make("filesink", "sink");
 
             sink["location"] = outputPath;
 
@@ -172,7 +121,7 @@ public class LinuxDiscService : IDiscService
 
             // Give pipeline a moment to pre-roll before querying duration
             Thread.Sleep(500);
-            pipeline.QueryDuration(Format.Time, out long totalNs);
+            pipeline.QueryDuration(Format.Time, out var totalNs);
 
             try
             {
@@ -192,7 +141,7 @@ public class LinuxDiscService : IDiscService
 
                         if (msg.Type == MessageType.Error)
                         {
-                            msg.ParseError(out GLib.GException err, out string debug);
+                            msg.ParseError(out var err, out var debug);
                             throw new InvalidOperationException(
                                 $"GStreamer rip error: {err.Message} [{debug}]");
                         }
@@ -200,10 +149,14 @@ public class LinuxDiscService : IDiscService
 
                     // Refresh duration if we didn't get it on the first try
                     if (totalNs <= 0)
+                    {
                         pipeline.QueryDuration(Format.Time, out totalNs);
+                    }
 
-                    if (totalNs > 0 && pipeline.QueryPosition(Format.Time, out long pos))
+                    if (totalNs > 0 && pipeline.QueryPosition(Format.Time, out var pos))
+                    {
                         progress.Report(Math.Clamp((double)pos / totalNs, 0.0, 0.99));
+                    }
                 }
             }
             finally
@@ -216,8 +169,23 @@ public class LinuxDiscService : IDiscService
 
         // Write tags to the WAV — best-effort, never fails the rip
         if (File.Exists(outputPath))
+        {
             WriteWavTags(outputPath, track);
+        }
     }
+
+    // ─── P/Invoke ─────────────────────────────────────────────────────────────
+    [DllImport("libc", SetLastError = true)]
+    private static extern int open([MarshalAs(UnmanagedType.LPStr)] string path, int flags);
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern int close(int fd);
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern int ioctl(int fd, uint request, ref CdromTochdr arg);
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern int ioctl(int fd, uint request, ref CdromTocentry arg);
 
     // ─── TOC reading (ioctl) ──────────────────────────────────────────────────
 
@@ -232,8 +200,12 @@ public class LinuxDiscService : IDiscService
         foreach (var dev in candidates)
         {
             var toc = TryReadToc(dev);
-            if (toc is not null) return toc;
+            if (toc is not null)
+            {
+                return toc;
+            }
         }
+
         return null;
     }
 
@@ -243,7 +215,10 @@ public class LinuxDiscService : IDiscService
         // and O_NONBLOCK can cause the first ioctl to fail if the drive hasn't finished
         // responding after open() returns.
         var fd = open(device, OrdOnly);
-        if (fd < 0) return null;
+        if (fd < 0)
+        {
+            return null;
+        }
 
         try
         {
@@ -251,36 +226,51 @@ public class LinuxDiscService : IDiscService
             // Retry a few times with a short delay to handle spin-up.
             var header = new CdromTochdr();
             var headerResult = -1;
-            for (int attempt = 0; attempt < 5 && headerResult < 0; attempt++)
+            for (var attempt = 0; attempt < 5 && headerResult < 0; attempt++)
             {
-                if (attempt > 0) Thread.Sleep(300);
+                if (attempt > 0)
+                {
+                    Thread.Sleep(300);
+                }
+
                 headerResult = ioctl(fd, CdromReadTochdr, ref header);
             }
-            if (headerResult < 0) return null;
 
-            int count   = header.TrackLast - header.TrackFirst + 1;
+            if (headerResult < 0)
+            {
+                return null;
+            }
+
+            var count = header.TrackLast - header.TrackFirst + 1;
             var offsets = new int[count];
 
-            for (int i = 0; i < count; i++)
+            for (var i = 0; i < count; i++)
             {
                 var entry = new CdromTocentry
                 {
-                    Track  = (byte)(header.TrackFirst + i),
-                    Format = CdromLba,
+                    Track = (byte)(header.TrackFirst + i),
+                    Format = CdromLba
                 };
-                if (ioctl(fd, CdromReadTocentry, ref entry) < 0) return null;
+                if (ioctl(fd, CdromReadTocentry, ref entry) < 0)
+                {
+                    return null;
+                }
+
                 offsets[i] = entry.Lba;
             }
 
             var leadout = new CdromTocentry { Track = CdromLeadout, Format = CdromLba };
-            if (ioctl(fd, CdromReadTocentry, ref leadout) < 0) return null;
+            if (ioctl(fd, CdromReadTocentry, ref leadout) < 0)
+            {
+                return null;
+            }
 
             return new TocData
             {
                 FirstTrack = header.TrackFirst,
-                LastTrack  = header.TrackLast,
-                LeadOut    = leadout.Lba,
-                Offsets    = offsets,
+                LastTrack = header.TrackLast,
+                LeadOut = leadout.Lba,
+                Offsets = offsets
             };
         }
         finally
@@ -304,10 +294,10 @@ public class LinuxDiscService : IDiscService
         sb.AppendFormat("{0:X2}", toc.LastTrack);
         sb.AppendFormat("{0:X8}", toc.LeadOut + 150);
 
-        for (int slot = 1; slot <= 99; slot++)
+        for (var slot = 1; slot <= 99; slot++)
         {
-            int idx    = slot - toc.FirstTrack;
-            int sector = (idx >= 0 && idx < toc.Offsets.Length) ? toc.Offsets[idx] + 150 : 0;
+            var idx = slot - toc.FirstTrack;
+            var sector = idx >= 0 && idx < toc.Offsets.Length ? toc.Offsets[idx] + 150 : 0;
             sb.AppendFormat("{0:X8}", sector);
         }
 
@@ -322,46 +312,68 @@ public class LinuxDiscService : IDiscService
 
     private async Task EnrichFromMusicBrainzAsync(Disc disc, string discId, CancellationToken ct)
     {
-        var url  = $"https://musicbrainz.org/ws/2/discid/{discId}?fmt=json&inc=recordings+artist-credits";
+        var url = $"https://musicbrainz.org/ws/2/discid/{discId}?fmt=json&inc=recordings+artist-credits";
         var json = await _httpClient.GetStringAsync(url, ct);
 
-        using var doc      = JsonDocument.Parse(json);
-        var       releases = doc.RootElement.GetProperty("releases");
-        if (releases.GetArrayLength() == 0) return;
+        using var doc = JsonDocument.Parse(json);
+        var releases = doc.RootElement.GetProperty("releases");
+        if (releases.GetArrayLength() == 0)
+        {
+            return;
+        }
 
         var release = releases[0];
 
         if (release.TryGetProperty("title", out var titleEl))
+        {
             disc.Title = titleEl.GetString() ?? disc.Title;
+        }
 
         disc.Artist = ExtractArtistName(release) ?? disc.Artist;
 
         if (release.TryGetProperty("id", out var idEl))
+        {
             disc.MusicBrainzReleaseId = idEl.GetString() ?? string.Empty;
+        }
 
         if (release.TryGetProperty("date", out var dateEl))
         {
             var dateStr = dateEl.GetString() ?? string.Empty;
-            if (dateStr.Length >= 4 && int.TryParse(dateStr[..4], out int year))
+            if (dateStr.Length >= 4 && int.TryParse(dateStr[..4], out var year))
+            {
                 disc.Year = year;
+            }
         }
 
         if (!release.TryGetProperty("media", out var mediaEl) || mediaEl.GetArrayLength() == 0)
+        {
             return;
+        }
 
         var medium = mediaEl[0];
-        if (!medium.TryGetProperty("tracks", out var tracksEl)) return;
+        if (!medium.TryGetProperty("tracks", out var tracksEl))
+        {
+            return;
+        }
 
         foreach (var mbTrack in tracksEl.EnumerateArray())
         {
-            if (!mbTrack.TryGetProperty("position", out var posEl)) continue;
+            if (!mbTrack.TryGetProperty("position", out var posEl))
+            {
+                continue;
+            }
 
-            int position  = posEl.GetInt32();
+            var position = posEl.GetInt32();
             var discTrack = disc.Tracks.FirstOrDefault(t => t.Number == position);
-            if (discTrack is null) continue;
+            if (discTrack is null)
+            {
+                continue;
+            }
 
             if (mbTrack.TryGetProperty("title", out var trackTitle))
+            {
                 discTrack.Title = trackTitle.GetString() ?? discTrack.Title;
+            }
 
             discTrack.Artist = ExtractArtistName(mbTrack) ?? disc.Artist;
         }
@@ -369,11 +381,27 @@ public class LinuxDiscService : IDiscService
 
     private static string? ExtractArtistName(JsonElement element)
     {
-        if (!element.TryGetProperty("artist-credit", out var credits)) return null;
-        if (credits.GetArrayLength() == 0) return null;
+        if (!element.TryGetProperty("artist-credit", out var credits))
+        {
+            return null;
+        }
+
+        if (credits.GetArrayLength() == 0)
+        {
+            return null;
+        }
+
         var first = credits[0];
-        if (!first.TryGetProperty("artist", out var artist)) return null;
-        if (!artist.TryGetProperty("name",   out var name))  return null;
+        if (!first.TryGetProperty("artist", out var artist))
+        {
+            return null;
+        }
+
+        if (!artist.TryGetProperty("name", out var name))
+        {
+            return null;
+        }
+
         return name.GetString();
     }
 
@@ -384,14 +412,53 @@ public class LinuxDiscService : IDiscService
         try
         {
             using var file = TagLib.File.Create(path);
-            file.Tag.Title      = track.Title;
+            file.Tag.Title = track.Title;
             file.Tag.Performers = string.IsNullOrEmpty(track.Artist) ? [] : [track.Artist];
-            file.Tag.Track      = (uint)track.Number;
+            file.Tag.Track = (uint)track.Number;
             file.Save();
         }
         catch
         {
             // Tags are optional — never propagate
         }
+    }
+
+    /// <summary>Mirrors the kernel <c>cdrom_tochdr</c> struct (2 bytes).</summary>
+    [StructLayout(LayoutKind.Sequential)]
+    private struct CdromTochdr
+    {
+        public byte TrackFirst;
+        public byte TrackLast;
+    }
+
+    /// <summary>
+    ///     Mirrors the kernel <c>cdrom_tocentry</c> struct with natural alignment (12 bytes).
+    ///     The C layout is:
+    ///     offset 0 : cdte_track    (1 byte)
+    ///     offset 1 : adr:4+ctrl:4  (1 byte)
+    ///     offset 2 : cdte_format   (1 byte)
+    ///     offset 3 : padding       (1 byte — the int union member forces 4-byte alignment)
+    ///     offset 4 : cdte_addr union — int lba (4 bytes)
+    ///     offset 8 : cdte_datamode (1 byte)
+    ///     offset 9–11 : tail padding (struct rounds up to 4-byte boundary)
+    ///     total: 12 bytes
+    ///     Using Pack=1 would give 8 bytes and misread the LBA field entirely.
+    /// </summary>
+    [StructLayout(LayoutKind.Explicit, Size = 12)]
+    private struct CdromTocentry
+    {
+        [FieldOffset(0)] public byte Track;
+        [FieldOffset(1)] public byte AdrCtrl; // adr (high nibble) | ctrl (low nibble)
+        [FieldOffset(2)] public byte Format; // 0x01 = CDROM_LBA
+        [FieldOffset(4)] public int Lba; // union — valid when Format = CDROM_LBA
+        [FieldOffset(8)] public byte DataMode;
+    }
+
+    private sealed class TocData
+    {
+        public byte FirstTrack { get; init; }
+        public byte LastTrack { get; init; }
+        public int LeadOut { get; init; } // LBA of lead-out
+        public int[] Offsets { get; init; } = []; // LBA per track, indexed from 0
     }
 }

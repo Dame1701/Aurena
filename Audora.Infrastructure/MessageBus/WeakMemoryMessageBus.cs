@@ -13,26 +13,38 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
     public void Subscribe<T>(Action<T> handler)
     {
         var list = _handlers.GetOrAdd(typeof(T), _ => []);
-        lock (list) { list.Add(new WeakAction(handler)); }
+        lock (list)
+        {
+            list.Add(new WeakAction(handler));
+        }
     }
 
     public void SubscribeAsync<T>(Func<T, Task> handler)
     {
         var list = _handlers.GetOrAdd(typeof(T), _ => []);
-        lock (list) { list.Add(new WeakAction(handler)); }
+        lock (list)
+        {
+            list.Add(new WeakAction(handler));
+        }
     }
 
     public void Publish<T>(T domainEvent) where T : class
     {
         if (!_handlers.TryGetValue(typeof(T), out var handlerList))
+        {
             return;
+        }
 
         // Snapshot alive handlers and evict dead ones in one pass under the lock.
         WeakAction[] snapshot;
         lock (handlerList)
         {
             handlerList.RemoveAll(h => !h.IsAlive);
-            if (handlerList.Count == 0) return;
+            if (handlerList.Count == 0)
+            {
+                return;
+            }
+
             snapshot = [.. handlerList];
         }
 
@@ -55,31 +67,41 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
 
     private sealed class WeakAction
     {
+        private readonly bool _isAsync;
         private readonly MethodInfo _method;
         private readonly WeakReference? _target;
-        private readonly bool _isAsync;
 
         public WeakAction(Delegate action)
         {
             _method = action.Method;
             _isAsync = _method.ReturnType == typeof(Task);
             if (!_method.IsStatic)
+            {
                 _target = new WeakReference(action.Target!);
+            }
         }
 
         public bool IsAlive => _target == null || _target.IsAlive;
 
         public Task InvokeAsync(object? parameter)
         {
-            if (_target is { IsAlive: false }) return Task.CompletedTask;
+            if (_target is { IsAlive: false })
+            {
+                return Task.CompletedTask;
+            }
 
             var instance = _target?.Target;
-            if (!_method.IsStatic && instance == null) return Task.CompletedTask;
+            if (!_method.IsStatic && instance == null)
+            {
+                return Task.CompletedTask;
+            }
 
             var result = _method.Invoke(instance, [parameter]);
 
             if (_isAsync && result is Task task)
+            {
                 return task;
+            }
 
             return Task.CompletedTask;
         }

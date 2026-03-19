@@ -14,8 +14,8 @@
     <Border>
         <Grid>
             <Grid.RowDefinitions>
-                <RowDefinition Height="*"></RowDefinition>
-                <RowDefinition Height="Auto"></RowDefinition>
+                <RowDefinition Height="*" />
+                <RowDefinition Height="Auto" />
             </Grid.RowDefinitions>
             <Button Grid.Row="0"
                     ZIndex="1"
@@ -26,17 +26,17 @@
                     <ContextMenu x:Name="AlbumContextMenu">
                         <MenuItem Header="Get album artwork" Command="{Binding GetArtworkCommand}">
                             <MenuItem.Icon>
-                                <mi:MaterialIcon Kind="Palette"></mi:MaterialIcon>
+                                <mi:MaterialIcon Kind="Palette" />
                             </MenuItem.Icon>
                         </MenuItem>
                         <MenuItem Header="Rescan album" Command="{Binding RescanAlbumCommand}">
                             <MenuItem.Icon>
-                                <mi:MaterialIcon Kind="BarcodeScan"></mi:MaterialIcon>
+                                <mi:MaterialIcon Kind="BarcodeScan" />
                             </MenuItem.Icon>
                         </MenuItem>
                         <MenuItem Header="Locate in file system" Command="{Binding RevealLocationCommand}">
                             <MenuItem.Icon>
-                                <mi:MaterialIcon Kind="FolderOpen"></mi:MaterialIcon>
+                                <mi:MaterialIcon Kind="FolderOpen" />
                             </MenuItem.Icon>
                         </MenuItem>
                     </ContextMenu>
@@ -47,14 +47,14 @@
                     Background="#222222"
                     CornerRadius="5"
                     ClipToBounds="True">
-                <common:ArtworkImage 
-                    AlbumIdAndService="{Binding AlbumIdAndService}" 
+                <common:ArtworkImage
+                    AlbumIdAndService="{Binding AlbumIdAndService}"
                     Stretch="UniformToFill" />
             </Border>
             <Grid x:Name="AlbumInfoGrid" Grid.Row="1" Margin="0,5,0,0">
                 <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto"></RowDefinition>
-                    <RowDefinition Height="Auto"></RowDefinition>
+                    <RowDefinition Height="Auto" />
+                    <RowDefinition Height="Auto" />
                 </Grid.RowDefinitions>
                 <TextBlock Grid.Row="0"
                            FontWeight="Bold"

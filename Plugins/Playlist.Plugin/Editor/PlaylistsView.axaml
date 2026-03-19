@@ -13,7 +13,7 @@
             Grid.Row="0"
             Width="Nan"
             Height="Nan"
-            Foreground="{DynamicResource ThemeEditorBackgroundDecorationBrush}" 
+            Foreground="{DynamicResource ThemeEditorBackgroundDecorationBrush}"
             Kind="PlaylistMusic" />
         <ListBox Grid.Row="0"
                  ZIndex="1"

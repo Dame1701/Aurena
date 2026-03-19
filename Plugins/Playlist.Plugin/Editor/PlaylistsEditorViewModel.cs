@@ -22,20 +22,42 @@ namespace Playlist.Plugin.Editor;
 
 public class PlaylistsEditorViewModel : EditorViewModel
 {
+    private readonly ICommand _deleteTrackCommand;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMessageSerializer<byte[]> _serializer;
-
-    private ObservableCollection<TrackItemViewModel> _playlistTracks { get; } = []; 
     private PlaylistViewModel? _selectedPlaylist;
-    
+
+    public PlaylistsEditorViewModel(
+        IMemoryMessageBus messageBus,
+        IMessageSerializer<byte[]> serializer)
+    {
+        PlaylistTracks = new ReadOnlyObservableCollection<TrackItemViewModel>(_playlistTracks);
+
+        _messageBus = messageBus;
+        _serializer = serializer;
+
+        NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
+        CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
+        RemovePlaylistCommand = ReactiveCommand.Create(RemovePlaylist);
+
+        _deleteTrackCommand = ReactiveCommand.Create<TrackViewModel>(DeleteTrack);
+
+        _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
+        _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
+        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
+        _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
+    }
+
+    private ObservableCollection<TrackItemViewModel> _playlistTracks { get; } = [];
+
     public override MaterialIconKind Icon => MaterialIconKind.PlaylistEdit;
-    
+
     public override string FriendlyName => "Playlists";
-    
-    public override string EditorName =>  "Playlists";
-    
+
+    public override string EditorName => "Playlists";
+
     public ObservableCollection<PlaylistViewModel> Playlists { get; } = [];
-    
+
     public PlaylistViewModel? SelectedPlaylist
     {
         get => _selectedPlaylist;
@@ -52,43 +74,20 @@ public class PlaylistsEditorViewModel : EditorViewModel
                 _playlistTracks.AddRange(
                     _selectedPlaylist.Playlist.PlaylistTracks.Select(x => new TrackItemViewModel(x)));
             }
-            
+
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(PlaylistTracks));
         }
     }
-    
-    public ReadOnlyObservableCollection<TrackItemViewModel> PlaylistTracks { get; } 
-    
+
+    public ReadOnlyObservableCollection<TrackItemViewModel> PlaylistTracks { get; }
+
     public ICommand NewPlaylistCommand { get; }
 
     public ICommand CopyPlaylistCommand { get; }
 
     public ICommand RemovePlaylistCommand { get; }
 
-    private readonly ICommand _deleteTrackCommand;
-    
-    public PlaylistsEditorViewModel(
-        IMemoryMessageBus messageBus,
-        IMessageSerializer<byte[]> serializer)
-    {
-        PlaylistTracks = new ReadOnlyObservableCollection<TrackItemViewModel>(_playlistTracks);
-        
-        _messageBus = messageBus;
-        _serializer = serializer;
-
-        NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
-        CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
-        RemovePlaylistCommand = ReactiveCommand.Create(RemovePlaylist);
-        
-        _deleteTrackCommand = ReactiveCommand.Create<TrackViewModel>(DeleteTrack);
-        
-        _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
-        _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
-        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
-        _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
-    }
-    
     public void GetPlaylistsFromDb()
     {
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
@@ -100,7 +99,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         {
             return;
         }
-        
+
         if (position.HasValue)
         {
             _playlistTracks.Insert(position.Value, new TrackItemViewModel(track));
@@ -109,12 +108,12 @@ public class PlaylistsEditorViewModel : EditorViewModel
         {
             _playlistTracks.Add(new TrackItemViewModel(track));
         }
-        
+
         _selectedPlaylist.SyncTracks(_playlistTracks);
-        
+
         _messageBus.Publish(new PlaylistUpdatedEvent(_selectedPlaylist.Playlist));
     }
-    
+
     public void MoveTrack(TrackItemViewModel oldTrackPosition, TrackItemViewModel? newTrackPosition)
     {
         var oldIndex = PlaylistTracks.IndexOf(oldTrackPosition);
@@ -152,32 +151,31 @@ public class PlaylistsEditorViewModel : EditorViewModel
             _messageBus.Publish(new PlaylistUpdatedEvent(_selectedPlaylist.Playlist));
         }
     }
-    
+
     private void NewPlaylist()
     {
         var playlist = new Models.Playlist("New Playlist");
         _messageBus.Publish(new AddPlaylistEvent(playlist));
     }
-    
+
     private void CopyPlaylist()
     {
         if (SelectedPlaylist == null)
         {
-            return;
         }
     }
-    
+
     private void RemovePlaylist()
     {
         if (SelectedPlaylist is null)
         {
             return;
         }
-        
+
         // TODO are you sure dialog
         _messageBus.Publish(new RemovePlaylistEvent(SelectedPlaylist.Playlist.Id));
     }
-    
+
     private void PlaylistsAdded(PlaylistsAddedEvent e)
     {
         Dispatcher.UIThread.InvokeAsync(() =>
@@ -194,21 +192,20 @@ public class PlaylistsEditorViewModel : EditorViewModel
             }
         });
     }
-    
+
     private void PlaylistAdded(PlaylistAddedEvent e)
     {
         var playlistVm = new PlaylistViewModel(_messageBus, e.Playlist);
         Playlists.Add(new PlaylistViewModel(_messageBus, e.Playlist));
-        
+
         SelectedPlaylist = playlistVm;
         this.RaisePropertyChanged(nameof(SelectedPlaylist));
     }
 
     private void PlaylistUpdated(PlaylistUpdatedEvent e)
     {
-       
     }
-    
+
     private void PlaylistRemoved(PlaylistRemovedEvent e)
     {
     }
@@ -217,7 +214,6 @@ public class PlaylistsEditorViewModel : EditorViewModel
     {
         if (SelectedPlaylist is null)
         {
-            return;
         }
     }
 }

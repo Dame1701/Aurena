@@ -8,5 +8,5 @@ using MessagePack;
 
 namespace Playlist.Plugin.Events;
 
-[MessagePackObject(keyAsPropertyName: true)]
+[MessagePackObject(true)]
 public sealed record PlaylistRemovedEvent(PlaylistId Id) : AppEvent;

@@ -10,16 +10,21 @@ namespace Album.Plugin;
 
 public partial class AlbumGridItemView : Button
 {
-    public double MinimumItemWidth { get; set; } = 200;
-
     // TODO find a way to get the scrollbar width programatically
     private const double ScrollBarWidth = 18;
-    
+
     public static readonly StyledProperty<double> CalculatedWidthProperty =
         AvaloniaProperty.Register<AlbumGridItemView, double>(nameof(CalculatedWidth), 100);
 
     public static readonly StyledProperty<double> CalculatedHeightProperty =
         AvaloniaProperty.Register<AlbumGridItemView, double>(nameof(CalculatedHeight), 100);
+
+    public AlbumGridItemView()
+    {
+        InitializeComponent();
+    }
+
+    public double MinimumItemWidth { get; set; } = 200;
 
     public double CalculatedWidth
     {
@@ -33,29 +38,21 @@ public partial class AlbumGridItemView : Button
         set => SetValue(CalculatedHeightProperty, value);
     }
 
-    public AlbumGridItemView()
-    {
-        InitializeComponent();
-    }
-
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         if (Parent is ItemsRepeater itemsRepeater)
         {
             CalculateSize(itemsRepeater);
-            
-            itemsRepeater.SizeChanged += (_, _) =>
-            {
-                CalculateSize(itemsRepeater);
-            };
+
+            itemsRepeater.SizeChanged += (_, _) => { CalculateSize(itemsRepeater); };
         }
-        
+
         base.OnAttachedToVisualTree(e);
     }
 
     private void CalculateSize(ItemsRepeater itemsRepeater)
     {
-        var actualRepeaterWidth = 
+        var actualRepeaterWidth =
             itemsRepeater.Bounds.Width - (itemsRepeater.Margin.Left + itemsRepeater.Margin.Right);
 
         // Margin per item
@@ -82,7 +79,7 @@ public partial class AlbumGridItemView : Button
 
         CalculatedHeight = CalculatedWidth + albumInfoHeight;
     }
-    
+
     private void Button_OnClick(object? sender, RoutedEventArgs e)
     {
         AlbumContextMenu?.Open(sender as Control);

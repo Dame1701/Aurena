@@ -10,6 +10,6 @@ namespace Audora.UI;
 public interface IPluginRegistration
 {
     void RegisterServices(ServiceCollection services);
-    
+
     void RegisterDataTemplates(DataTemplates globalDataTemplates);
 }

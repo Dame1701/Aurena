@@ -36,7 +36,8 @@
                         Stretch="UniformToFill" />
                 </Border>
                 <Grid Grid.Column="1" Margin="12,0,0,0" RowDefinitions="Auto,Auto" VerticalAlignment="Bottom">
-                    <TextBlock Grid.Row="0" FontWeight="Bold" FontSize="24" Text="{Binding SelectedTrackCollection.Name}" />
+                    <TextBlock Grid.Row="0" FontWeight="Bold" FontSize="24"
+                               Text="{Binding SelectedTrackCollection.Name}" />
                     <TextBlock Grid.Row="1" FontSize="20" Text="{Binding SelectedTrackCollection.Artist}" />
                 </Grid>
             </Grid>
@@ -54,7 +55,7 @@
                 </ListBox.Styles>
                 <ListBox.ItemTemplate>
                     <DataTemplate>
-                        <common:TrackView></common:TrackView>
+                        <common:TrackView />
                     </DataTemplate>
                 </ListBox.ItemTemplate>
             </ListBox>

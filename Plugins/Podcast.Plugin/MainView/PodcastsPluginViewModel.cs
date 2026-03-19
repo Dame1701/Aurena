@@ -34,7 +34,6 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
 
     public override void PerformSearch(string searchterms)
     {
-        
     }
 
     protected override void ScanForMedia()

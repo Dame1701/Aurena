@@ -17,7 +17,7 @@ public static class BitmapUtilities
 
             using var ms = new MemoryStream(bytes);
             var tempBitmap = new Bitmap(ms);
-        
+
             var clonedBitmap = new WriteableBitmap(tempBitmap.PixelSize, tempBitmap.Dpi, tempBitmap.Format);
             using (var ctx = clonedBitmap.Lock())
             {
@@ -26,6 +26,7 @@ public static class BitmapUtilities
                     ctx.RowBytes * tempBitmap.PixelSize.Height,
                     ctx.RowBytes);
             }
+
             tempBitmap.Dispose();
             return clonedBitmap;
         }

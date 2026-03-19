@@ -20,15 +20,15 @@ internal static class PluginManager
     private static readonly List<TypeExtensions.RegistrationMethodInfo> RegistrationMethods =
     [
         new(
-            Name: nameof(IPluginRegistration.RegisterServices),
-            Binder: null,
-            Types: [typeof(ServiceCollection)],
-            Modifiers: null),
+            nameof(IPluginRegistration.RegisterServices),
+            null,
+            [typeof(ServiceCollection)],
+            null),
         new(
-            Name: nameof(IPluginRegistration.RegisterDataTemplates),
-            Binder: null,
-            Types: [typeof(DataTemplates)],
-            Modifiers: null)
+            nameof(IPluginRegistration.RegisterDataTemplates),
+            null,
+            [typeof(DataTemplates)],
+            null)
     ];
 
     public static void ScanAndRegister(

@@ -11,3 +11,4 @@ namespace Audora.Core.Events;
 [MessagePackObject(keyAsPropertyName: true)]
 public sealed record MediaBrowserPlaylistChangedEvent(Playlist? Playlist) : AppEvent;
 */
+

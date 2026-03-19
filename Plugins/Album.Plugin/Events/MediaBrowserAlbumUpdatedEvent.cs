@@ -7,5 +7,5 @@ using MessagePack;
 
 namespace Album.Plugin.Events;
 
-[MessagePackObject(keyAsPropertyName: true)]
+[MessagePackObject(true)]
 public sealed record MediaBrowserAlbumUpdatedEvent(Models.Album Album) : AppEvent;

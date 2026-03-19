@@ -22,6 +22,7 @@ public partial class AlbumsPluginView : UserControl
         {
             return;
         }
+
         _firstLoad = false;
 
         if (DataContext is AlbumsPluginViewModel vm)

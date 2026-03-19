@@ -9,7 +9,7 @@ using MessagePack;
 
 namespace Podcast.Plugin.Models;
 
-[MessagePackObject(keyAsPropertyName: true)]
+[MessagePackObject(true)]
 public sealed class Podcast : TrackCollection
 {
     public Podcast(string name, string artist, uint disc, uint year, string directoryPath)

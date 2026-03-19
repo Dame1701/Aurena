@@ -23,7 +23,7 @@ using Microsoft.Extensions.Hosting;
 
 namespace Audora;
 
-public partial class App : Application
+public class App : Application
 {
     public override void Initialize()
     {
@@ -41,7 +41,7 @@ public partial class App : Application
 
             var configuration = new ConfigurationBuilder()
                 .SetBasePath(Directory.GetCurrentDirectory())
-                .AddJsonFile("appsettings.json", optional: false, reloadOnChange: true)
+                .AddJsonFile("appsettings.json", false, true)
                 .Build();
 
             var collection = new ServiceCollection();

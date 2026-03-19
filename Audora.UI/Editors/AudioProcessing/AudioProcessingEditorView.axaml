@@ -20,12 +20,9 @@
 
             Edit these values to customise the EQ sliders:
         -->
-        <x:Double x:Key="SliderTrackThemeHeight">6</x:Double>
         <SolidColorBrush x:Key="SliderThumbBackground" Color="#6495ED" />
         <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#7AAAF5" />
         <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#4A7AD8" />
-        <SolidColorBrush x:Key="SliderTrackFill" Color="#333333" />
-        <SolidColorBrush x:Key="SliderTrackValueFill" Color="#333333" />
         <SolidColorBrush x:Key="EqThumbBorderBrush" Color="#555555" />
 
         <!--claude

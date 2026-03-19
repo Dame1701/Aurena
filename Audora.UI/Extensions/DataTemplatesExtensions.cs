@@ -22,6 +22,7 @@ public static class DataTemplatesExtensions
                 {
                     throw new Exception($"View: {type.FullName} should not be null");
                 }
+
                 return control;
             });
 

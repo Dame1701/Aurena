@@ -15,10 +15,7 @@ public class WeakMemoryMessageBusTests
         var messageBus = new WeakMemoryMessageBus();
         var eventCount = 0;
 
-        messageBus.Subscribe<TestEvent>(_ =>
-        {
-            Interlocked.Increment(ref eventCount);
-        });
+        messageBus.Subscribe<TestEvent>(_ => { Interlocked.Increment(ref eventCount); });
 
         // Act
         var tasks = new List<Task>();

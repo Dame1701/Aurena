@@ -8,7 +8,6 @@ using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Styling;
 using Material.Icons;
 using ReactiveUI;
-using Splat.ModeDetection;
 
 namespace Audora.UI.Editors;
 

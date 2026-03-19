@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.IO;
 using System.Text.Json;
 using System.Text.Json.Nodes;
 using Audora.Core.Events;
@@ -24,13 +23,13 @@ public class SettingsPersistenceService
     {
         try
         {
-            var json     = File.ReadAllText(_settingsPath);
-            var root     = JsonNode.Parse(json)!.AsObject();
+            var json = File.ReadAllText(_settingsPath);
+            var root = JsonNode.Parse(json)!.AsObject();
             var crossfade = root["Crossfade"]?.AsObject() ?? new JsonObject();
 
-            crossfade["Enabled"]         = e.Enabled;
+            crossfade["Enabled"] = e.Enabled;
             crossfade["DurationSeconds"] = e.DurationSeconds;
-            root["Crossfade"]            = crossfade;
+            root["Crossfade"] = crossfade;
 
             var options = new JsonSerializerOptions { WriteIndented = true };
             File.WriteAllText(_settingsPath, root.ToJsonString(options));

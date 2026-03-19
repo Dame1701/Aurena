@@ -18,15 +18,14 @@
             <common:PlayerTransportView DataContext="{Binding PlayerTransportViewModel}" />
         </Border>
         <Grid Grid.Row="1" ColumnDefinitions="1*,5,3*">
-            <audora:EditorsHostView 
-                Grid.Column="0" 
-                DataContext="{CompiledBinding EditorsHostViewModel}"/>
-            <GridSplitter Grid.Column="1" Background="#333333"></GridSplitter>
+            <audora:EditorsHostView
+                Grid.Column="0"
+                DataContext="{CompiledBinding EditorsHostViewModel}" />
+            <GridSplitter Grid.Column="1" Background="#333333" />
             <audora:MediaPluginsHostView
                 Grid.Column="2"
                 Margin="10"
-                DataContext="{CompiledBinding MediaPluginsHostViewModel}">
-            </audora:MediaPluginsHostView>
+                DataContext="{CompiledBinding MediaPluginsHostViewModel}" />
         </Grid>
     </Grid>
 </Window>

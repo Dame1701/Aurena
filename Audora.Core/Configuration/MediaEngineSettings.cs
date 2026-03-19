@@ -9,7 +9,7 @@ public class MediaEngineSettings
     public const string SectionName = "MediaEngine";
 
     /// <summary>
-    /// The media engine to use: "VLC" or "GStreamer"
+    ///     The media engine to use: "VLC" or "GStreamer"
     /// </summary>
     public string Engine { get; set; } = "VLC";
 }

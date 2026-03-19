@@ -14,7 +14,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton<IDispatcher>(Dispatcher.UIThread);
     }
-    
+
     public static void AddViewModels(this IServiceCollection services)
     {
         services.AddSingleton<MainWindowViewModel>();

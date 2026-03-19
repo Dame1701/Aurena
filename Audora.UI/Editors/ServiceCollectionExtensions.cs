@@ -12,13 +12,13 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton<AudioProcessingEditorViewModel>();
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<AudioProcessingEditorViewModel>());
-        
+
         services.AddSingleton<MediaPoolsEditorViewModel>();
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<MediaPoolsEditorViewModel>());
-        
+
         services.AddSingleton<SettingsEditorViewModel>();
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<SettingsEditorViewModel>());
-        
+
         services.AddSingleton<ThemesEditorViewModel>();
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<ThemesEditorViewModel>());
     }

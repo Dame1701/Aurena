@@ -5,7 +5,6 @@
 using Album.Plugin.Repository;
 using Album.Plugin.Services;
 using Audora.Core;
-using Audora.Core.Services;
 using Audora.UI;
 using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;

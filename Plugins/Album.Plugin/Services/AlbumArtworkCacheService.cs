@@ -22,8 +22,8 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
     public AlbumArtworkCacheService(ITrackStore albumsVm)
     {
         _trackStore = albumsVm;
-        
-       _evictionTrigger
+
+        _evictionTrigger
             .Throttle(_evictionPeriod)
             .ObserveOn(AvaloniaScheduler.Instance)
             .Subscribe(_ => RemoveUnusedEntries());
@@ -47,7 +47,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
                 var newArtwork = new AlbumArtworkImage(bitmap);
                 _artworkCacheStore.Add(albumId, newArtwork);
                 _evictionTrigger.OnNext(Unit.Default);
-                
+
                 return newArtwork.Image;
             }
         }
@@ -93,10 +93,9 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 
     private class AlbumArtworkImage(Bitmap artworkImage) : IDisposable
     {
-        private int _referenceCount = 1;
         public IImage Image { get; } = artworkImage ?? throw new ArgumentNullException(nameof(artworkImage));
 
-        public int ReferenceCount => _referenceCount;
+        public int ReferenceCount { get; private set; } = 1;
 
         public void Dispose()
         {
@@ -105,14 +104,14 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 
         public void IncrementReferences()
         {
-            _referenceCount++;
+            ReferenceCount++;
         }
 
         public void DecrementReferences()
         {
-            if (_referenceCount > 0)
+            if (ReferenceCount > 0)
             {
-                _referenceCount--;
+                ReferenceCount--;
             }
         }
     }

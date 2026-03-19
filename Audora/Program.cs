@@ -8,17 +8,22 @@ using Avalonia.ReactiveUI;
 
 namespace Audora;
 
-sealed class Program
+internal sealed class Program
 {
     [STAThread]
-    public static void Main(string[] args) => BuildAvaloniaApp()
-        .StartWithClassicDesktopLifetime(args);
+    public static void Main(string[] args)
+    {
+        BuildAvaloniaApp()
+            .StartWithClassicDesktopLifetime(args);
+    }
 
     private static AppBuilder BuildAvaloniaApp()
-        => AppBuilder.Configure<App>()
+    {
+        return AppBuilder.Configure<App>()
             .UsePlatformDetect()
             .UseSkia()
             .WithInterFont()
             .LogToTrace()
             .UseReactiveUI();
+    }
 }

@@ -9,25 +9,25 @@ namespace Ripper.Plugin.MainView;
 
 public class DiscTrackViewModel : ReactiveObject
 {
-    private bool   _isIncluded = true;
-    private bool   _isEditable = true;
-    private bool   _isRipping;
-    private bool   _isComplete;
-    private bool   _hasError;
+    private string _artist;
+    private bool _hasError;
+    private bool _isComplete;
+    private bool _isEditable = true;
+    private bool _isIncluded = true;
+    private bool _isRipping;
     private double _progress;
     private string _title;
-    private string _artist;
 
     public DiscTrackViewModel(DiscTrack track)
     {
-        Track   = track;
-        _title  = track.Title;
+        Track = track;
+        _title = track.Title;
         _artist = track.Artist;
     }
 
     public DiscTrack Track { get; }
 
-    public int    Number       => Track.Number;
+    public int Number => Track.Number;
     public string DurationText => Track.Duration.ToString(@"m\:ss");
 
     public string Title

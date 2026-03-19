@@ -16,7 +16,7 @@ public abstract class EnumToBoolConverter<TEnum> : IValueConverter where TEnum :
         {
             return enumValue.Equals(param);
         }
-        
+
         return false;
     }
 

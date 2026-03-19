@@ -20,20 +20,20 @@ public class AlbumGridItemViewModel : ReactiveObject
     private Models.Album _album;
 
     public AlbumGridItemViewModel(
-        IServiceProvider serviceProvider, 
+        IServiceProvider serviceProvider,
         IMemoryMessageBus messageBus,
         Models.Album album)
     {
         _albumArtworkCache = serviceProvider.GetRequiredService<IAlbumArtworkCacheService>();
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, album.Id);
-        
+
         _messageBus = messageBus;
-        
+
         AlbumSelectedCommand = ReactiveCommand.Create(AlbumSelected);
         GetArtworkCommand = ReactiveCommand.Create(GetArtwork);
         RescanAlbumCommand = ReactiveCommand.Create(RescanAlbum);
         RevealLocationCommand = ReactiveCommand.Create(RevealLocation);
-        
+
         _album = album;
     }
 
@@ -90,4 +90,3 @@ public class AlbumGridItemViewModel : ReactiveObject
         FileUtilities.OpenFolder(Album.DirectoryPath);
     }
 }
-

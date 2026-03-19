@@ -13,10 +13,10 @@ public partial class EditorsHostView : UserControl
     public EditorsHostView()
     {
         InitializeComponent();
-        
+
         RegisterEditorDataTemplates();
     }
-    
+
     private void RegisterEditorDataTemplates()
     {
         DataTemplates.RegisterTemplate(typeof(SettingsEditorViewModel), typeof(SettingsEditorView));

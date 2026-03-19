@@ -2,9 +2,9 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Avalonia.Data.Converters;
 using System.Globalization;
 using Audora.Core.Extensions;
+using Avalonia.Data.Converters;
 
 namespace Audora.UI.ValueConverters;
 
@@ -16,7 +16,7 @@ public class TimeSpanToTrackDurationConverter : IValueConverter
         {
             return timeSpan.ToMinutesSeconds();
         }
-        
+
         return TimeSpan.Zero.ToMinutesSeconds();
     }
 

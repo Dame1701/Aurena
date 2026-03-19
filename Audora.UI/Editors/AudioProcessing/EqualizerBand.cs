@@ -8,8 +8,8 @@ namespace Audora.UI.Editors;
 
 public class EqualizerBand : ReactiveObject
 {
-    private double _gain;
     private readonly Action<int, double> _onGainChanged;
+    private double _gain;
 
     public EqualizerBand(int bandIndex, string frequencyLabel, string description, Action<int, double> onGainChanged)
     {

@@ -9,7 +9,7 @@ using MessagePack;
 
 namespace Playlist.Plugin.Models;
 
-[MessagePackObject(keyAsPropertyName: true)]
+[MessagePackObject(true)]
 public sealed class Playlist : TrackCollection
 {
     public Playlist(string name)
@@ -25,8 +25,7 @@ public sealed class Playlist : TrackCollection
     }
 #pragma warning restore CS8618
 
-    [NotMapped]
-    public override Guid CollectionId => (Guid)Id;
+    [NotMapped] public override Guid CollectionId => (Guid)Id;
 
     public PlaylistId Id { get; init; }
 

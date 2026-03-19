@@ -7,7 +7,7 @@ using MessagePack;
 
 namespace Audora.Core.Models;
 
-[MessagePackObject(keyAsPropertyName: true)]
+[MessagePackObject(true)]
 public sealed class Track
 {
     public Track(string filePath)

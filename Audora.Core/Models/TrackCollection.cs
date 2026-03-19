@@ -6,7 +6,7 @@ using MessagePack;
 
 namespace Audora.Core.Models;
 
-[MessagePackObject(keyAsPropertyName: true)]
+[MessagePackObject(true)]
 public class TrackCollection
 {
     public virtual Guid CollectionId { get; set; } = Guid.Empty;

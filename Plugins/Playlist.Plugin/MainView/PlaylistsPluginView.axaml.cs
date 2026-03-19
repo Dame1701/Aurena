@@ -22,6 +22,7 @@ public partial class PlaylistsPluginView : UserControl
         {
             return;
         }
+
         _firstLoad = false;
 
         if (DataContext is PlaylistsPluginViewModel vm)

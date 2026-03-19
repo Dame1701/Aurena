@@ -7,4 +7,5 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Playlist.Plugin.Repository;
 
-public class PlaylistTrackIdValueConverter() : ValueConverter<PlaylistTrackId, Guid>(v => (Guid)v, v => (PlaylistTrackId)v);
+public class PlaylistTrackIdValueConverter()
+    : ValueConverter<PlaylistTrackId, Guid>(v => (Guid)v, v => (PlaylistTrackId)v);

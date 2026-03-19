@@ -8,7 +8,7 @@ using MessagePack;
 
 namespace Playlist.Plugin.Models;
 
-[MessagePackObject(keyAsPropertyName: true)]
+[MessagePackObject(true)]
 public sealed class PlaylistTrack
 {
     public PlaylistTrack(Track track)

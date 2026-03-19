@@ -10,7 +10,7 @@ using MessagePack;
 
 namespace Album.Plugin.Models;
 
-[MessagePackObject(keyAsPropertyName: true)]
+[MessagePackObject(true)]
 public sealed class Album : TrackCollection
 {
     public Album(string name, string artist, uint disc, uint year, string directoryPath)
@@ -35,22 +35,21 @@ public sealed class Album : TrackCollection
     {
     }
 #pragma warning restore CS8618
-    
-    [NotMapped]
-    public override Guid CollectionId => (Guid)Id;
-    
+
+    [NotMapped] public override Guid CollectionId => (Guid)Id;
+
     public AlbumId Id { get; init; }
     public override string Name { get; set; }
     public override string Artist { get; set; } = string.Empty;
-    
+
     public uint Year { get; set; }
-    
+
     public uint Disc { get; set; }
-    
+
     public List<Track> Tracks { get; init; } = [];
-    
+
     public string DirectoryPath { get; set; } = string.Empty;
-    
+
     public override string? ArtworkPath { get; set; }
 
     public override List<Track> OrderedTracks
@@ -62,7 +61,7 @@ public sealed class Album : TrackCollection
                 .ToList();
         }
     }
-    
+
     public string GenerateArtworkPath()
     {
         return FileTypes.CreateArtworkFilename(DirectoryPath);

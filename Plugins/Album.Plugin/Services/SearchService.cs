@@ -35,7 +35,7 @@ internal sealed class SearchService : ISearchService
         _writer = new IndexWriter(_directory, indexConfig);
 
         // Open initial reader and searcher based on the writer.
-        _reader = DirectoryReader.Open(_writer, applyAllDeletes: true);
+        _reader = DirectoryReader.Open(_writer, true);
         _searcher = new IndexSearcher(_reader);
     }
 
@@ -45,12 +45,12 @@ internal sealed class SearchService : ISearchService
         {
             return [];
         }
-        
+
         var terms = searchTerms.Split([' ', ',', ';'], StringSplitOptions.RemoveEmptyEntries);
         var foundIds = new List<AlbumId>();
-        
+
         RefreshSearcher();
-        
+
         var booleanQuery = new BooleanQuery();
         foreach (var term in terms)
         {
@@ -107,7 +107,7 @@ internal sealed class SearchService : ISearchService
 
             _writer.AddDocument(fields);
         }
-        
+
         _writer.Commit();
         RefreshSearcher();
     }
@@ -132,7 +132,7 @@ internal sealed class SearchService : ISearchService
 
     private void RefreshSearcher()
     {
-        var newReader = DirectoryReader.OpenIfChanged(_reader, _writer, applyAllDeletes: true);
+        var newReader = DirectoryReader.OpenIfChanged(_reader, _writer, true);
         if (newReader is null)
         {
             return;

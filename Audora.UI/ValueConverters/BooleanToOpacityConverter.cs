@@ -12,8 +12,10 @@ public class BooleanToOpacityConverter : IValueConverter
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is bool booleanValue)
+        {
             return booleanValue ? 1.0 : 0.0;
-        
+        }
+
         return 0.0;
     }
 

@@ -81,7 +81,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             {
                 Debug.WriteLine(exception);
             }
-            
+
             UpdateSort();
         });
     }
@@ -98,7 +98,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             {
                 Debug.WriteLine(exception);
             }
-            
+
             UpdateSort();
         });
     }
@@ -111,12 +111,12 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             {
                 var existingAlbum = Albums.Single(x => x.Album.Id == e.Album.Id);
                 existingAlbum.Album = e.Album;
-                
+
                 if (existingAlbum.ArtworkPath is not null)
                 {
                     existingAlbum.ArtworkUpdated();
                 }
-                
+
                 _messageBus.Publish(new MediaBrowserAlbumUpdatedEvent(e.Album));
             }
             catch (Exception exception)

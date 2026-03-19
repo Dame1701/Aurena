@@ -7,5 +7,5 @@ using MessagePack;
 
 namespace Audora.Core.Events;
 
-[MessagePackObject(keyAsPropertyName: true)]
+[MessagePackObject(true)]
 public sealed record MediaBrowserTrackCollectionChangedEvent(TrackCollection? TrackCollection) : AppEvent;

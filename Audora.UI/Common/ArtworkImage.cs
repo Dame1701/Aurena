@@ -29,7 +29,8 @@ public class ArtworkImage : Control, IDisposable
     {
         AffectsRender<ArtworkImage>(SourceProperty, StretchProperty, StretchDirectionProperty);
         AffectsMeasure<ArtworkImage>(SourceProperty, StretchProperty, StretchDirectionProperty);
-        AutomationProperties.ControlTypeOverrideProperty.OverrideDefaultValue<ArtworkImage>(AutomationControlType.Image);
+        AutomationProperties.ControlTypeOverrideProperty
+            .OverrideDefaultValue<ArtworkImage>(AutomationControlType.Image);
     }
 
     public ArtworkImage()
@@ -100,11 +101,11 @@ public class ArtworkImage : Control, IDisposable
     protected override Size MeasureOverride(Size availableSize)
     {
         var source = Source;
-        
+
         try
         {
             var result = new Size();
-            
+
             if (source != null)
             {
                 result = Stretch.CalculateSize(availableSize, source.Size, StretchDirection);
@@ -137,7 +138,7 @@ public class ArtworkImage : Control, IDisposable
             Source = null;
             return new Size();
         }
-        
+
         return new Size();
     }
 
@@ -152,7 +153,7 @@ public class ArtworkImage : Control, IDisposable
         {
             return;
         }
-        
+
         if (e.NewValue is AlbumIdAndService newAlbumIdAndService)
         {
             if (newAlbumIdAndService.AlbumId != AlbumId.Empty)
@@ -160,7 +161,7 @@ public class ArtworkImage : Control, IDisposable
                 Source = newAlbumIdAndService.AlbumArtworkCacheService.GetArtworkImage(newAlbumIdAndService.AlbumId);
             }
         }
-        
+
         if (e.OldValue is AlbumIdAndService oldAlbumIdAndService)
         {
             if (oldAlbumIdAndService.AlbumId != AlbumId.Empty)

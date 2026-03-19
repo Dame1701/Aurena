@@ -20,7 +20,7 @@ public class PlaylistViewModel : ReactiveObject
     public PlaylistViewModel(IMemoryMessageBus messageBus, Models.Playlist playlist)
     {
         _messageBus = messageBus;
-        
+
         _playlist = playlist;
         PlaylistSelectedCommand = ReactiveCommand.Create(PlaylistSelected);
     }
