@@ -26,8 +26,7 @@ public class LinuxDiscService : IDiscService
     private const uint CdromReadTocentry = 0x5306;
     private const byte CdromLba          = 0x01;
     private const byte CdromLeadout      = 0xAA;
-    private const int  OrdOnly           = 0;
-    private const int  ONonblock         = 0x800;  // O_NONBLOCK on x86-64/arm64 Linux
+    private const int  OrdOnly  = 0;
 
     private readonly HttpClient _httpClient;
 
@@ -44,8 +43,8 @@ public class LinuxDiscService : IDiscService
     [DllImport("libc", SetLastError = true)]
     private static extern int ioctl(int fd, uint request, ref CdromTocentry arg);
 
-    /// <summary>Mirrors the kernel <c>cdrom_tochdr</c> struct.</summary>
-    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    /// <summary>Mirrors the kernel <c>cdrom_tochdr</c> struct (2 bytes).</summary>
+    [StructLayout(LayoutKind.Sequential)]
     private struct CdromTochdr
     {
         public byte TrackFirst;
@@ -53,18 +52,28 @@ public class LinuxDiscService : IDiscService
     }
 
     /// <summary>
-    /// Mirrors the kernel <c>cdrom_tocentry</c> struct (8 bytes, Pack=1).
-    /// The union is represented as a single <c>int Lba</c> field — valid when
-    /// <c>Format == CDROM_LBA (0x01)</c>.
+    /// Mirrors the kernel <c>cdrom_tocentry</c> struct with natural alignment (12 bytes).
+    ///
+    /// The C layout is:
+    ///   offset 0 : cdte_track    (1 byte)
+    ///   offset 1 : adr:4+ctrl:4  (1 byte)
+    ///   offset 2 : cdte_format   (1 byte)
+    ///   offset 3 : padding       (1 byte — the int union member forces 4-byte alignment)
+    ///   offset 4 : cdte_addr union — int lba (4 bytes)
+    ///   offset 8 : cdte_datamode (1 byte)
+    ///   offset 9–11 : tail padding (struct rounds up to 4-byte boundary)
+    ///   total: 12 bytes
+    ///
+    /// Using Pack=1 would give 8 bytes and misread the LBA field entirely.
     /// </summary>
-    [StructLayout(LayoutKind.Sequential, Pack = 1)]
+    [StructLayout(LayoutKind.Explicit, Size = 12)]
     private struct CdromTocentry
     {
-        public byte Track;
-        public byte AdrCtrl;   // adr (high nibble) | ctrl (low nibble) — packed byte
-        public byte Format;    // 0x01 = CDROM_LBA
-        public int  Lba;       // union — valid when Format = CDROM_LBA
-        public byte DataMode;
+        [FieldOffset(0)] public byte Track;
+        [FieldOffset(1)] public byte AdrCtrl;   // adr (high nibble) | ctrl (low nibble)
+        [FieldOffset(2)] public byte Format;    // 0x01 = CDROM_LBA
+        [FieldOffset(4)] public int  Lba;       // union — valid when Format = CDROM_LBA
+        [FieldOffset(8)] public byte DataMode;
     }
 
     private sealed class TocData
@@ -87,7 +96,8 @@ public class LinuxDiscService : IDiscService
 
     public async Task<Disc?> LoadDiscAsync(string device, CancellationToken cancellationToken = default)
     {
-        var toc = ReadToc(device);
+        // ioctl calls are synchronous — run on a thread pool thread so the UI stays responsive
+        var toc = await Task.Run(() => ReadToc(device), cancellationToken);
         if (toc is null) return null;
 
         var tracks = new List<DiscTrack>();
@@ -111,9 +121,12 @@ public class LinuxDiscService : IDiscService
 
         if (!string.IsNullOrEmpty(discId))
         {
+            // 8-second timeout so a slow/unreachable MusicBrainz never hangs the UI
+            using var mbCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+            mbCts.CancelAfter(TimeSpan.FromSeconds(8));
             try
             {
-                await EnrichFromMusicBrainzAsync(disc, discId, cancellationToken);
+                await EnrichFromMusicBrainzAsync(disc, discId, mbCts.Token);
             }
             catch (Exception)
             {
@@ -158,7 +171,7 @@ public class LinuxDiscService : IDiscService
             pipeline.SetState(State.Playing);
 
             // Give pipeline a moment to pre-roll before querying duration
-            System.Threading.Thread.Sleep(500);
+            Thread.Sleep(500);
             pipeline.QueryDuration(Format.Time, out long totalNs);
 
             try
@@ -210,8 +223,13 @@ public class LinuxDiscService : IDiscService
 
     private TocData? ReadToc(string device)
     {
-        // Try the requested device then the common fallback
-        foreach (var dev in new[] { device, "/dev/sr0" })
+        // Build candidate list: requested device first, then common alternatives.
+        // /dev/sr0 is the raw SCSI optical device; /dev/cdrom is usually a symlink to it.
+        var candidates = new[] { device, "/dev/sr0", "/dev/sr1", "/dev/cdrom" }
+            .Distinct()
+            .ToArray();
+
+        foreach (var dev in candidates)
         {
             var toc = TryReadToc(dev);
             if (toc is not null) return toc;
@@ -221,13 +239,24 @@ public class LinuxDiscService : IDiscService
 
     private TocData? TryReadToc(string device)
     {
-        var fd = open(device, OrdOnly | ONonblock);
+        // Open without O_NONBLOCK — we're already on a background thread so blocking is fine,
+        // and O_NONBLOCK can cause the first ioctl to fail if the drive hasn't finished
+        // responding after open() returns.
+        var fd = open(device, OrdOnly);
         if (fd < 0) return null;
 
         try
         {
+            // The drive may need a moment after open() before it will respond to ioctl.
+            // Retry a few times with a short delay to handle spin-up.
             var header = new CdromTochdr();
-            if (ioctl(fd, CdromReadTochdr, ref header) < 0) return null;
+            var headerResult = -1;
+            for (int attempt = 0; attempt < 5 && headerResult < 0; attempt++)
+            {
+                if (attempt > 0) Thread.Sleep(300);
+                headerResult = ioctl(fd, CdromReadTochdr, ref header);
+            }
+            if (headerResult < 0) return null;
 
             int count   = header.TrackLast - header.TrackFirst + 1;
             var offsets = new int[count];

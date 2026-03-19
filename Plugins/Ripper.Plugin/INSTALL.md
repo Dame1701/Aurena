@@ -1,0 +1,94 @@
+# Audora CD Ripper — Installation Requirements
+
+## Linux (primary platform)
+
+### Ubuntu / Debian / Linux Mint
+
+```bash
+sudo apt update
+sudo apt install \
+    gstreamer1.0-plugins-base \
+    gstreamer1.0-plugins-good \
+    gstreamer1.0-plugins-ugly \
+    gstreamer1.0-plugins-bad \
+    gstreamer1.0-tools \
+    libcdparanoia0 \
+    cdparanoia
+```
+
+**KDE Plasma / Dolphin users** — also install:
+
+```bash
+sudo apt install kio-audiocd
+```
+
+> Without `kio-audiocd`, the cdparanoia GStreamer element may not be able to access the
+> drive correctly on KDE systems, even if the other packages are present.
+
+### Fedora / RHEL / Rocky
+
+```bash
+sudo dnf install \
+    gstreamer1-plugins-base \
+    gstreamer1-plugins-good \
+    gstreamer1-plugins-ugly \
+    gstreamer1-plugins-bad-free \
+    cdparanoia-libs \
+    cdparanoia
+```
+
+KDE users:
+```bash
+sudo dnf install kio-extras
+```
+
+### openSUSE
+
+```bash
+sudo zypper install \
+    gstreamer-plugins-base \
+    gstreamer-plugins-good \
+    gstreamer-plugins-ugly \
+    gstreamer-plugins-bad \
+    libcdparanoia0 \
+    cdparanoia
+```
+
+KDE users:
+```bash
+sudo zypper install kio-extras
+```
+
+---
+
+## Device permissions
+
+Your user account must have read access to the CD drive. If you get a permission error,
+add yourself to the `cdrom` (or `optical`) group and log out and back in:
+
+```bash
+sudo usermod -aG cdrom $USER
+# log out and back in, then verify:
+groups | grep cdrom
+```
+
+On some systems the device is `/dev/sr0` rather than `/dev/cdrom`. The ripper tries both
+automatically.
+
+---
+
+## Verifying GStreamer can see the CD element
+
+```bash
+gst-inspect-1.0 cdparanoiasrc
+```
+
+If this returns `No such element or plugin`, the `gstreamer1.0-plugins-base` package (or
+`kio-audiocd` on KDE) is not installed correctly.
+
+---
+
+## Windows / macOS
+
+Not yet supported. The ripper currently uses Linux `ioctl` calls to read the disc table
+of contents. Cross-platform support is planned for a future release.
