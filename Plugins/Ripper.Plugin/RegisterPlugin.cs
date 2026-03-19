@@ -3,11 +3,14 @@
 // --------------------------------------------------------------
 
 using Audora.UI;
+using Audora.UI.Editors;
 using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
+using Ripper.Plugin.Editor;
 using Ripper.Plugin.MainView;
+using Ripper.Plugin.Repository;
 using Ripper.Plugin.Services;
 
 namespace Ripper.Plugin;
@@ -27,10 +30,20 @@ public class RegisterPlugin : IPluginRegistration
         services
             .AddSingleton<RipperPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<RipperPluginViewModel>());
+
+        services
+            .AddDbContext<EncodingProfileContext>()
+            .AddScoped<EncodingProfileRepository>()
+            .AddSingleton<EncodingProfileService>()
+            .AddSingleton<IEncodingProfileService>(sp => sp.GetRequiredService<EncodingProfileService>())
+            .AddSingleton<EncodingProfilesEditorViewModel>()
+            .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<EncodingProfilesEditorViewModel>());
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
-        globalDataTemplates.RegisterTemplate(typeof(RipperPluginViewModel), typeof(RipperPluginView));
+        globalDataTemplates
+            .RegisterTemplate(typeof(RipperPluginViewModel), typeof(RipperPluginView))
+            .RegisterTemplate(typeof(EncodingProfilesEditorViewModel), typeof(EncodingProfilesEditorView));
     }
 }

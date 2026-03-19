@@ -15,6 +15,11 @@
         <PackageReference Include="JetBrains.Annotations" Version="2025.2.2"/>
         <PackageReference Include="Material.Icons" Version="2.4.1"/>
         <PackageReference Include="Material.Icons.Avalonia" Version="2.4.1"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.9">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.9"/>
         <PackageReference Include="Microsoft.Extensions.Hosting" Version="9.0.9"/>
         <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.9"/>
         <PackageReference Include="TagLibSharp" Version="2.3.0"/>
@@ -29,6 +34,10 @@
     <ItemGroup>
         <Compile Update="MainView\RipperPluginView.axaml.cs">
             <DependentUpon>RipperPluginView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Editor\EncodingProfilesEditorView.axaml.cs">
+            <DependentUpon>EncodingProfilesEditorView.axaml</DependentUpon>
             <SubType>Code</SubType>
         </Compile>
     </ItemGroup></Project>

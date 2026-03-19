@@ -1,0 +1,213 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:editor="clr-namespace:Ripper.Plugin.Editor"
+             xmlns:ui="clr-namespace:Audora.UI;assembly=Audora.UI"
+             xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="450"
+             x:DataType="editor:EncodingProfilesEditorViewModel"
+             x:Class="Ripper.Plugin.Editor.EncodingProfilesEditorView"
+             Background="{DynamicResource ThemeEditorBackgroundBrush}">
+
+    <UserControl.Resources>
+        <!-- Format radio button theme — looks like a segmented toggle, behaves like a radio -->
+        <ControlTheme x:Key="FormatRadioButtonTheme" TargetType="RadioButton">
+            <Setter Property="Background" Value="#2A2A2A"/>
+            <Setter Property="Foreground" Value="#AAAAAA"/>
+            <Setter Property="BorderBrush" Value="#333333"/>
+            <Setter Property="BorderThickness" Value="1"/>
+            <Setter Property="Padding" Value="18,6"/>
+            <Setter Property="FontSize" Value="12"/>
+            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Background="{TemplateBinding Background}"
+                            BorderBrush="{TemplateBinding BorderBrush}"
+                            BorderThickness="{TemplateBinding BorderThickness}"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            Padding="{TemplateBinding Padding}">
+                        <ContentPresenter Content="{TemplateBinding Content}"
+                                          HorizontalAlignment="Center"
+                                          VerticalAlignment="Center" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+            <Style Selector="^:checked">
+                <Setter Property="Background" Value="#4A9EFF"/>
+                <Setter Property="Foreground" Value="White"/>
+                <Setter Property="BorderBrush" Value="#4A9EFF"/>
+            </Style>
+            <Style Selector="^:pointerover">
+                <Setter Property="Background" Value="#383838"/>
+            </Style>
+            <Style Selector="^:checked:pointerover">
+                <Setter Property="Background" Value="#6AB4FF"/>
+                <Setter Property="BorderBrush" Value="#6AB4FF"/>
+            </Style>
+        </ControlTheme>
+
+        <!-- MP3 settings panel -->
+        <DataTemplate x:Key="Mp3SettingsTemplate" x:DataType="editor:Mp3SettingsViewModel">
+            <StackPanel Spacing="4">
+                <TextBlock Text="Bitrate (kbps)"
+                           FontSize="10"
+                           Foreground="#666666" />
+                <ComboBox ItemsSource="{CompiledBinding AvailableBitrates}"
+                          SelectedItem="{CompiledBinding Bitrate, Mode=TwoWay}"
+                          HorizontalAlignment="Left"
+                          MinWidth="120"
+                          Background="#2A2A2A"
+                          BorderBrush="#333333" />
+            </StackPanel>
+        </DataTemplate>
+
+        <!-- FLAC settings panel -->
+        <DataTemplate x:Key="FlacSettingsTemplate" x:DataType="editor:FlacSettingsViewModel">
+            <StackPanel Spacing="4">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0"
+                               Text="Compression level"
+                               FontSize="10"
+                               Foreground="#666666"
+                               VerticalAlignment="Center" />
+                    <TextBlock Grid.Column="1"
+                               Text="{CompiledBinding CompressionLevel}"
+                               FontSize="10"
+                               Foreground="#4A9EFF"
+                               VerticalAlignment="Center" />
+                </Grid>
+                <Slider Minimum="0"
+                        Maximum="8"
+                        Value="{CompiledBinding CompressionLevel, Mode=TwoWay}"
+                        IsSnapToTickEnabled="True"
+                        TickFrequency="1"
+                        SmallChange="1" />
+                <Grid ColumnDefinitions="*,*">
+                    <TextBlock Grid.Column="0"
+                               Text="Faster / larger"
+                               FontSize="9"
+                               Foreground="#444444" />
+                    <TextBlock Grid.Column="1"
+                               Text="Slower / smaller"
+                               FontSize="9"
+                               Foreground="#444444"
+                               HorizontalAlignment="Right" />
+                </Grid>
+            </StackPanel>
+        </DataTemplate>
+    </UserControl.Resources>
+
+    <Grid RowDefinitions="*,Auto,Auto" Margin="12,8">
+
+        <!-- ── Profile list ──────────────────────────────────────────────────── -->
+        <Border Grid.Row="0" Background="#1A1A1A" CornerRadius="4">
+            <ListBox ItemsSource="{CompiledBinding Profiles}"
+                     SelectedItem="{CompiledBinding SelectedProfile, Mode=TwoWay}"
+                     Background="Transparent"
+                     BorderThickness="0"
+                     Padding="4">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="ui:EncodingProfileItem">
+                        <Grid ColumnDefinitions="*,Auto" Margin="4,4">
+                            <TextBlock Grid.Column="0"
+                                       Text="{CompiledBinding Name}"
+                                       FontSize="14"
+                                       Foreground="#CCCCCC" />
+                            <TextBlock Grid.Column="1"
+                                       Text="{CompiledBinding Format}"
+                                       FontSize="11"
+                                       Foreground="#555555"
+                                       VerticalAlignment="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+        </Border>
+
+        <Button Grid.Row="1"
+                Content="+ New Profile"
+                Command="{CompiledBinding AddCommand}"
+                FontSize="11"
+                HorizontalAlignment="Stretch"
+                HorizontalContentAlignment="Center"
+                Margin="0,6,0,12"
+                Padding="0,6" />
+
+        <!-- ── Edit panel ────────────────────────────────────────────────────── -->
+        <StackPanel Grid.Row="2"
+                    Spacing="12"
+                    IsVisible="{CompiledBinding IsEditing}">
+
+            <Border Background="#222222" CornerRadius="4" Padding="12,10">
+                <StackPanel Spacing="14">
+
+                    <!-- Name -->
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Name"
+                                   FontSize="10"
+                                   Foreground="#666666" />
+                        <TextBox Text="{CompiledBinding EditName, Mode=TwoWay}"
+                                 FontSize="12"
+                                 Watermark="e.g. High Quality MP3"
+                                 Background="#2A2A2A"
+                                 BorderThickness="1"
+                                 BorderBrush="#333333" />
+                    </StackPanel>
+
+                    <!-- Format selector -->
+                    <StackPanel Spacing="4">
+                        <TextBlock Text="Format"
+                                   FontSize="10"
+                                   Foreground="#666666" />
+                        <StackPanel Orientation="Horizontal">
+                            <RadioButton Content="MP3"
+                                         IsChecked="{CompiledBinding IsMp3Selected, Mode=TwoWay}"
+                                         GroupName="FormatGroup"
+                                         Theme="{StaticResource FormatRadioButtonTheme}"
+                                         CornerRadius="4,0,0,4" />
+                            <RadioButton Content="FLAC"
+                                         IsChecked="{CompiledBinding IsFlacSelected, Mode=TwoWay}"
+                                         GroupName="FormatGroup"
+                                         Theme="{StaticResource FormatRadioButtonTheme}"
+                                         CornerRadius="0,4,4,0" />
+                        </StackPanel>
+                    </StackPanel>
+
+                    <!-- Format-specific settings -->
+                    <ContentControl Content="{CompiledBinding CurrentSettings}">
+                        <ContentControl.DataTemplates>
+                            <DataTemplate x:DataType="editor:Mp3SettingsViewModel">
+                                <ContentControl Content="{CompiledBinding}"
+                                                ContentTemplate="{StaticResource Mp3SettingsTemplate}" />
+                            </DataTemplate>
+                            <DataTemplate x:DataType="editor:FlacSettingsViewModel">
+                                <ContentControl Content="{CompiledBinding}"
+                                                ContentTemplate="{StaticResource FlacSettingsTemplate}" />
+                            </DataTemplate>
+                        </ContentControl.DataTemplates>
+                    </ContentControl>
+
+                </StackPanel>
+            </Border>
+
+            <!-- Actions -->
+            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
+                <Button Grid.Column="0"
+                        Content="Save"
+                        Command="{CompiledBinding SaveCommand}"
+                        FontSize="11"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Center"
+                        Padding="0,6" />
+                <Button Grid.Column="1"
+                        Content="Delete"
+                        Command="{CompiledBinding DeleteCommand}"
+                        FontSize="11"
+                        Foreground="#CC4444"
+                        Padding="14,6" />
+            </Grid>
+
+        </StackPanel>
+    </Grid>
+</UserControl>
