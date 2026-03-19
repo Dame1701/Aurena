@@ -6,6 +6,7 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Audora.UI;
 using Gst;
 using Ripper.Plugin.Models;
 using Application = Gst.Application;
@@ -93,6 +94,7 @@ public class LinuxDiscService : IDiscService
         DiscTrack track,
         string device,
         string outputPath,
+        EncodingProfileItem encodingProfile,
         IProgress<double> progress,
         CancellationToken cancellationToken = default)
     {
@@ -112,7 +114,8 @@ public class LinuxDiscService : IDiscService
             var caps = Caps.FromString("audio/x-raw,format=S16LE,rate=44100,channels=2,layout=interleaved");
             var capsFilter = ElementFactory.Make("capsfilter", "caps");
             capsFilter["caps"] = caps;
-            var encoder = ElementFactory.Make("wavenc", "encoder");
+
+            var encoder = BuildEncoder(encodingProfile);
             var sink = ElementFactory.Make("filesink", "sink");
 
             sink["location"] = outputPath;
@@ -174,11 +177,44 @@ public class LinuxDiscService : IDiscService
             }
         }, cancellationToken);
 
-        // Write tags to the WAV — best-effort, never fails the rip
+        // Write tags — TagLibSharp auto-detects format from the file extension
         if (File.Exists(outputPath))
         {
-            WriteWavTags(outputPath, track);
+            WriteTags(outputPath, track);
         }
+    }
+
+    private static Element BuildEncoder(EncodingProfileItem profile)
+    {
+        return profile.Format switch
+        {
+            EncodingFormat.Mp3 => BuildMp3Encoder(profile.Data),
+            EncodingFormat.Flac => BuildFlacEncoder(profile.Data),
+            _ => ElementFactory.Make("wavenc", "encoder")
+                 ?? throw new InvalidOperationException("GStreamer element 'wavenc' not found.")
+        };
+    }
+
+    private static Element BuildMp3Encoder(string data)
+    {
+        var settings = JsonSerializer.Deserialize<Mp3ProfileSettings>(data) ?? new Mp3ProfileSettings();
+        var encoder = ElementFactory.Make("lamemp3enc", "encoder")
+                      ?? throw new InvalidOperationException(
+                          "GStreamer element 'lamemp3enc' not found. " +
+                          "Install gstreamer1.0-plugins-ugly.");
+        encoder["bitrate"] = settings.Bitrate;
+        return encoder;
+    }
+
+    private static Element BuildFlacEncoder(string data)
+    {
+        var settings = JsonSerializer.Deserialize<FlacProfileSettings>(data) ?? new FlacProfileSettings();
+        var encoder = ElementFactory.Make("flacenc", "encoder")
+                      ?? throw new InvalidOperationException(
+                          "GStreamer element 'flacenc' not found. " +
+                          "Install gstreamer1.0-plugins-good.");
+        encoder["quality"] = (uint)settings.CompressionLevel;
+        return encoder;
     }
 
     // ─── P/Invoke ─────────────────────────────────────────────────────────────
@@ -414,7 +450,7 @@ public class LinuxDiscService : IDiscService
 
     // ─── Tag writing (TagLibSharp) ────────────────────────────────────────────
 
-    private static void WriteWavTags(string path, DiscTrack track)
+    private static void WriteTags(string path, DiscTrack track)
     {
         try
         {

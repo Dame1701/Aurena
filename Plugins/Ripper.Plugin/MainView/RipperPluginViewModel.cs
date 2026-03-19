@@ -4,6 +4,8 @@
 
 using System.Collections.ObjectModel;
 using System.Windows.Input;
+using Audora.Core.Events;
+using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.UI;
 using Avalonia.Threading;
@@ -25,26 +27,37 @@ public class RipperPluginViewModel : MediaPluginViewModel
 {
     private const string DefaultDevice = "/dev/cdrom";
     private readonly IDiscService _discService;
+    private readonly IMemoryMessageBus _messageBus;
     private string _discArtist = string.Empty;
     private string _discTitle = string.Empty;
     private string _discYearText = string.Empty;
-    private string _outputDirectory;
 
     private CancellationTokenSource? _ripCts;
 
     private RipperState _state = RipperState.NoDisc;
     private string _statusMessage = string.Empty;
+    private EncodingProfileItem? _selectedProfile;
+    private MediaPoolItem? _selectedPool;
 
-    public RipperPluginViewModel(IDiscService discService)
+    public RipperPluginViewModel(
+        IDiscService discService,
+        IEncodingProfileService encodingProfileService,
+        IMediaPoolService mediaPoolService,
+        IMemoryMessageBus messageBus)
     {
         _discService = discService;
-        _outputDirectory = Path.Combine(Path.GetTempPath(), "AudoraRip");
+        _messageBus = messageBus;
+
+        AvailableProfiles = [];
+        AvailablePools = [];
 
         LoadDiscCommand = ReactiveCommand.CreateFromTask(LoadDiscAsync);
         RipSelectedCommand = ReactiveCommand.CreateFromTask(RipSelectedTracksAsync);
         SelectAllCommand = ReactiveCommand.Create(() => SetAllIncluded(true));
         SelectNoneCommand = ReactiveCommand.Create(() => SetAllIncluded(false));
         CancelRipCommand = ReactiveCommand.Create(CancelRip);
+
+        LoadOptionsAsync(encodingProfileService, mediaPoolService);
     }
 
     // ─── MediaPluginViewModel ─────────────────────────────────────────────────
@@ -102,10 +115,22 @@ public class RipperPluginViewModel : MediaPluginViewModel
         private set => this.RaiseAndSetIfChanged(ref _statusMessage, value);
     }
 
-    public string OutputDirectory
+    // ─── Pool + profile selectors ─────────────────────────────────────────────
+
+    public ObservableCollection<MediaPoolItem> AvailablePools { get; }
+
+    public MediaPoolItem? SelectedPool
     {
-        get => _outputDirectory;
-        set => this.RaiseAndSetIfChanged(ref _outputDirectory, value);
+        get => _selectedPool;
+        set => this.RaiseAndSetIfChanged(ref _selectedPool, value);
+    }
+
+    public ObservableCollection<EncodingProfileItem> AvailableProfiles { get; }
+
+    public EncodingProfileItem? SelectedProfile
+    {
+        get => _selectedProfile;
+        set => this.RaiseAndSetIfChanged(ref _selectedProfile, value);
     }
 
     // ─── Track list ───────────────────────────────────────────────────────────
@@ -151,6 +176,19 @@ public class RipperPluginViewModel : MediaPluginViewModel
 
     // ─── Implementation ───────────────────────────────────────────────────────
 
+    private async void LoadOptionsAsync(
+        IEncodingProfileService encodingProfileService,
+        IMediaPoolService mediaPoolService)
+    {
+        var profiles = await encodingProfileService.GetAllAsync();
+        foreach (var p in profiles) AvailableProfiles.Add(p);
+        SelectedProfile = AvailableProfiles.FirstOrDefault();
+
+        var pools = await mediaPoolService.GetAllAsync();
+        foreach (var p in pools) AvailablePools.Add(p);
+        SelectedPool = AvailablePools.FirstOrDefault(p => p.IsDefault) ?? AvailablePools.FirstOrDefault();
+    }
+
     private async Task LoadDiscAsync()
     {
         State = RipperState.Loading;
@@ -190,18 +228,28 @@ public class RipperPluginViewModel : MediaPluginViewModel
     private async Task RipSelectedTracksAsync()
     {
         var selected = Tracks.Where(t => t.IsIncluded).ToList();
-        if (selected.Count == 0)
+        if (selected.Count == 0) return;
+
+        if (SelectedPool is null)
         {
+            StatusMessage = "No media pool selected — configure one in the Media Pools editor.";
             return;
         }
 
-        // Build output folder: <TempPath>/AudoraRip/<Safe disc title>
-        var safeDisc = MakeSafeFilename(string.IsNullOrWhiteSpace(DiscTitle) ? "UnknownDisc" : DiscTitle);
-        var outputDir = Path.Combine(OutputDirectory, safeDisc);
+        if (SelectedProfile is null)
+        {
+            StatusMessage = "No encoding profile selected — create one in the Encoding Profiles editor.";
+            return;
+        }
+
+        var safeArtist = MakeSafeFilename(string.IsNullOrWhiteSpace(DiscArtist) ? "Unknown Artist" : DiscArtist);
+        var safeTitle = MakeSafeFilename(string.IsNullOrWhiteSpace(DiscTitle) ? "Unknown Album" : DiscTitle);
+        var outputDir = Path.Combine(SelectedPool.RootPath, safeArtist, safeTitle);
         Directory.CreateDirectory(outputDir);
 
-        _ripCts = new CancellationTokenSource();
+        var ext = SelectedProfile.Format == EncodingFormat.Mp3 ? "mp3" : "flac";
 
+        _ripCts = new CancellationTokenSource();
         SetTrackEditability(false);
         State = RipperState.Ripping;
 
@@ -221,7 +269,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
             trackVm.HasError = false;
             trackVm.Progress = 0;
 
-            var filename = $"{trackVm.Number:D2} - {MakeSafeFilename(trackVm.Title)}.wav";
+            var filename = $"{trackVm.Number:D2} {MakeSafeFilename(trackVm.Title)}.{ext}";
             var outputPath = Path.Combine(outputDir, filename);
 
             StatusMessage = $"Ripping track {trackVm.Number}: {trackVm.Title}…";
@@ -232,7 +280,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
             try
             {
                 await _discService.RipTrackAsync(
-                    trackVm.Track, DefaultDevice, outputPath, reporter, _ripCts.Token);
+                    trackVm.Track, DefaultDevice, outputPath, SelectedProfile, reporter, _ripCts.Token);
 
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
@@ -266,18 +314,14 @@ public class RipperPluginViewModel : MediaPluginViewModel
         SetTrackEditability(true);
         State = RipperState.DiscLoaded;
 
-        if (!cancelled)
+        if (!cancelled && ripped > 0)
         {
-            StatusMessage = ripped == 0
-                ? "No tracks ripped."
-                : $"Done — {ripped} track{(ripped != 1 ? "s" : "")} saved to {outputDir}";
+            _messageBus.Publish(new AlbumRipCompletedEvent(outputDir, SelectedPool.Id));
         }
-        else
-        {
-            StatusMessage = ripped == 0
-                ? "Rip cancelled."
-                : $"Cancelled — {ripped} track{(ripped != 1 ? "s" : "")} saved to {outputDir}";
-        }
+
+        StatusMessage = cancelled
+            ? (ripped == 0 ? "Rip cancelled." : $"Cancelled — {ripped} track{(ripped != 1 ? "s" : "")} saved to {outputDir}")
+            : (ripped == 0 ? "No tracks ripped." : $"Done — {ripped} track{(ripped != 1 ? "s" : "")} saved to {outputDir}");
     }
 
     private void CancelRip()

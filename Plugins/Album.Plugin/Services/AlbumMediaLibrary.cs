@@ -42,6 +42,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _messageBus.Subscribe<MediaLibrarySearchItemsEvent>(SearchItems);
 
         _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum);
+        _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync);
 
         _artworkService = artworkService;
         _searchService = searchService;
@@ -326,6 +327,27 @@ internal sealed class AlbumMediaLibrary : IHostedService
         else
         {
             _messageBus.Publish(new AlbumUpdatedEvent(album));
+        }
+    }
+
+    private async Task OnAlbumRipCompletedAsync(AlbumRipCompletedEvent e)
+    {
+        using var scope = _serviceScopeFactory.CreateScope();
+        var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+        var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<MediaPoolRepository>();
+
+        var pool = await mediaPoolRepository.GetByIdAsync(e.PoolId);
+        if (pool is null) return;
+
+        await ScanDirectory(albumRepository, pool, e.OutputDirectory);
+
+        // Find the album we just added and retrieve its artwork
+        var relDir = Path.GetRelativePath(pool.RootPath, e.OutputDirectory);
+        var newAlbum = await albumRepository.FindAlbumByDirectoryAsync(relDir, e.PoolId);
+        if (newAlbum is not null)
+        {
+            newAlbum.DirectoryPath = e.OutputDirectory; // resolve to absolute for artwork lookup
+            await _artworkService.GetArtwork(newAlbum);
         }
     }
 

@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:local="clr-namespace:Ripper.Plugin.MainView"
+             xmlns:ui="clr-namespace:Audora.UI;assembly=Audora.UI"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
              x:Class="Ripper.Plugin.MainView.RipperPluginView"
              x:DataType="local:RipperPluginViewModel">
@@ -198,19 +199,37 @@
                 </ItemsControl>
             </ScrollViewer>
 
-            <!-- Footer: status + output path + rip / cancel button -->
+            <!-- Footer: status + pool / profile selectors + rip / cancel button -->
             <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="10,6,10,10">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center" Spacing="2">
-                    <TextBlock Text="{CompiledBinding StatusMessage}"
-                               Foreground="#AAAAAA"
-                               FontSize="12"
-                               TextTrimming="CharacterEllipsis" />
-                    <TextBlock Text="{CompiledBinding OutputDirectory}"
-                               Foreground="#555555"
-                               FontSize="11"
-                               TextTrimming="CharacterEllipsis" />
-                </StackPanel>
+                <TextBlock Grid.Column="0"
+                           Text="{CompiledBinding StatusMessage}"
+                           Foreground="#AAAAAA"
+                           FontSize="12"
+                           VerticalAlignment="Center"
+                           TextTrimming="CharacterEllipsis" />
                 <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+                    <ComboBox ItemsSource="{CompiledBinding AvailablePools}"
+                              SelectedItem="{CompiledBinding SelectedPool, Mode=TwoWay}"
+                              Width="140"
+                              IsEnabled="{CompiledBinding IsNotRipping}"
+                              PlaceholderText="No pools">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="ui:MediaPoolItem">
+                                <TextBlock Text="{CompiledBinding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                    <ComboBox ItemsSource="{CompiledBinding AvailableProfiles}"
+                              SelectedItem="{CompiledBinding SelectedProfile, Mode=TwoWay}"
+                              Width="160"
+                              IsEnabled="{CompiledBinding IsNotRipping}"
+                              PlaceholderText="No profiles">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate x:DataType="ui:EncodingProfileItem">
+                                <TextBlock Text="{CompiledBinding Name}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
                     <Button Content="Cancel"
                             Command="{CompiledBinding CancelRipCommand}"
                             IsVisible="{CompiledBinding IsRipping}" />

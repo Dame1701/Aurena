@@ -88,6 +88,13 @@ internal class AlbumRepository
             .SingleOrDefaultAsync(a => a.Name == name && a.MediaPoolId == poolId);
     }
 
+    public async Task<Models.Album?> FindAlbumByDirectoryAsync(string relativeDir, Guid poolId)
+    {
+        return await _dbSet
+            .Include(a => a.Tracks)
+            .SingleOrDefaultAsync(a => a.DirectoryPath == relativeDir && a.MediaPoolId == poolId);
+    }
+
     public async Task DeleteAlbumAsync(AlbumId id)
     {
         var album = await _dbSet.FindAsync(id);

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.UI;
 using Ripper.Plugin.Models;
 
 namespace Ripper.Plugin.Services;
@@ -11,11 +12,12 @@ public interface IDiscService
     /// <summary>Read the CD TOC, optionally enrich with MusicBrainz metadata.</summary>
     Task<Disc?> LoadDiscAsync(string device, CancellationToken cancellationToken = default);
 
-    /// <summary>Rip a single track to <paramref name="outputPath" /> (WAV).</summary>
+    /// <summary>Rip a single track to <paramref name="outputPath" /> using the given encoding profile.</summary>
     Task RipTrackAsync(
         DiscTrack track,
         string device,
         string outputPath,
+        EncodingProfileItem encodingProfile,
         IProgress<double> progress,
         CancellationToken cancellationToken = default);
 }

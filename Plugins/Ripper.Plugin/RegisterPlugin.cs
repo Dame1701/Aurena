@@ -2,6 +2,7 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.MessageBus;
 using Audora.UI;
 using Audora.UI.Editors;
 using Audora.UI.Extensions;
@@ -28,7 +29,11 @@ public class RegisterPlugin : IPluginRegistration
         });
 
         services
-            .AddSingleton<RipperPluginViewModel>()
+            .AddSingleton<RipperPluginViewModel>(sp => new RipperPluginViewModel(
+                sp.GetRequiredService<IDiscService>(),
+                sp.GetRequiredService<IEncodingProfileService>(),
+                sp.GetRequiredService<IMediaPoolService>(),
+                sp.GetRequiredService<IMemoryMessageBus>()))
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<RipperPluginViewModel>());
 
         services
