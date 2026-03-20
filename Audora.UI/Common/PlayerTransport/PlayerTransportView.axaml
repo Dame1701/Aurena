@@ -106,13 +106,11 @@
                 <mi:MaterialIcon Width="24" Height="24" Kind="RepeatVariant" />
             </ToggleButton>
         </StackPanel>
-        <StackPanel Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Margin="10,0,10,0">
-            <Slider x:Name="PositionSlider"
-                    VerticalAlignment="Center"
-                    Minimum="0"
-                    Maximum="100"
-                    Value="{CompiledBinding Position, Mode=OneWay}" />
-        </StackPanel>
+
+        <Slider x:Name="PositionSlider" Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Margin="10,0,10,0"
+                Minimum="0"
+                Maximum="100"
+                Value="{CompiledBinding Position, Mode=OneWay}" />
         <Grid Margin="32,0,10,0" Grid.Row="1" Grid.ColumnSpan="3" Grid.Column="0" ColumnDefinitions="*, Auto">
             <Button Grid.Column="0" VerticalAlignment="Center"
                     FontSize="12"
