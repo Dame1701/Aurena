@@ -16,7 +16,8 @@
             Foreground="{DynamicResource ThemeEditorBackgroundDecorationBrush}"
             Kind="Music" />
         <ListBox Grid.Row="0" ItemsSource="{CompiledBinding PlaylistTracks}"
-                 Background="Transparent"
+                 CornerRadius="5"
+                 Background="#0b0b0b"
                  DragDrop.AllowDrop="True"
                  DragDrop.DragOver="OnDragOver"
                  DragDrop.Drop="OnDrop">
