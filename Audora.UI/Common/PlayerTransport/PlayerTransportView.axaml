@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:models="clr-namespace:Audora.Core.Models;assembly=Audora.Core"
+             xmlns:core="clr-namespace:Audora.Core;assembly=Audora.Core"
              xmlns:common="clr-namespace:Audora.UI.Common"
              xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="80"
@@ -13,6 +14,7 @@
     <UserControl.Resources>
         <valueConverters:TrackPlayModeToBoolConverter x:Key="TrackPlayModeToBoolConverter" />
         <valueConverters:PlayerStateToIconConverter x:Key="PlayerStateToIconConverter" />
+        <valueConverters:PlayerStateToOpacityConverter x:Key="PlayerStateToOpacityConverter" />
     </UserControl.Resources>
     <UserControl.Styles>
         <Style Selector="Button.icon">
@@ -69,9 +71,32 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Command="{CompiledBinding PlayPauseCommand}">
-                <mi:MaterialIcon Width="30"
-                                 Height="30"
-                                 Kind="{CompiledBinding State, Mode=OneWay, Converter={StaticResource PlayerStateToIconConverter}}" />
+                <Grid>
+                    <mi:MaterialIcon Width="30" Height="30" Kind="Play"
+                                     Opacity="{CompiledBinding State, Mode=OneWay, Converter={StaticResource PlayerStateToOpacityConverter}, ConverterParameter={x:Static core:PlayerState.Paused}}">
+                        <mi:MaterialIcon.Transitions>
+                            <Transitions>
+                                <DoubleTransition Property="Opacity" Duration="0:0:0.2" Easing="CubicEaseInOut" />
+                            </Transitions>
+                        </mi:MaterialIcon.Transitions>
+                    </mi:MaterialIcon>
+                    <mi:MaterialIcon Width="30" Height="30" Kind="Pause"
+                                     Opacity="{CompiledBinding State, Mode=OneWay, Converter={StaticResource PlayerStateToOpacityConverter}, ConverterParameter={x:Static core:PlayerState.Playing}}">
+                        <mi:MaterialIcon.Transitions>
+                            <Transitions>
+                                <DoubleTransition Property="Opacity" Duration="0:0:0.2" Easing="CubicEaseInOut" />
+                            </Transitions>
+                        </mi:MaterialIcon.Transitions>
+                    </mi:MaterialIcon>
+                    <mi:MaterialIcon Width="30" Height="30" Kind="MusicOff"
+                                     Opacity="{CompiledBinding State, Mode=OneWay, Converter={StaticResource PlayerStateToOpacityConverter}, ConverterParameter={x:Static core:PlayerState.NoMedia}}">
+                        <mi:MaterialIcon.Transitions>
+                            <Transitions>
+                                <DoubleTransition Property="Opacity" Duration="0:0:0.2" Easing="CubicEaseInOut" />
+                            </Transitions>
+                        </mi:MaterialIcon.Transitions>
+                    </mi:MaterialIcon>
+                </Grid>
             </Button>
             <Button Classes="icon"
                     Width="26"
