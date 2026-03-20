@@ -72,29 +72,44 @@
                     VerticalAlignment="Center"
                     Command="{CompiledBinding PlayPauseCommand}">
                 <Grid>
-                    <mi:MaterialIcon Width="30" Height="30" Kind="Play"
-                                     Opacity="{CompiledBinding State, Mode=OneWay, Converter={StaticResource PlayerStateToOpacityConverter}, ConverterParameter={x:Static core:PlayerState.Paused}}">
+                    <mi:MaterialIcon x:Name="PlayPauseIconA"
+                                     Width="30" Height="30"
+                                     RenderTransformOrigin="50%, 50%">
                         <mi:MaterialIcon.Transitions>
                             <Transitions>
-                                <DoubleTransition Property="Opacity" Duration="0:0:0.2" Easing="CubicEaseInOut" />
+                                <DoubleTransition Property="Opacity" Duration="0:0:0.25" Easing="CubicEaseInOut" />
                             </Transitions>
                         </mi:MaterialIcon.Transitions>
+                        <mi:MaterialIcon.RenderTransform>
+                            <ScaleTransform>
+                                <ScaleTransform.Transitions>
+                                    <Transitions>
+                                        <DoubleTransition Property="ScaleX" Duration="0:0:0.25" Easing="CubicEaseInOut" />
+                                        <DoubleTransition Property="ScaleY" Duration="0:0:0.25" Easing="CubicEaseInOut" />
+                                    </Transitions>
+                                </ScaleTransform.Transitions>
+                            </ScaleTransform>
+                        </mi:MaterialIcon.RenderTransform>
                     </mi:MaterialIcon>
-                    <mi:MaterialIcon Width="30" Height="30" Kind="Pause"
-                                     Opacity="{CompiledBinding State, Mode=OneWay, Converter={StaticResource PlayerStateToOpacityConverter}, ConverterParameter={x:Static core:PlayerState.Playing}}">
+                    <mi:MaterialIcon x:Name="PlayPauseIconB"
+                                     Width="30" Height="30"
+                                     Opacity="0"
+                                     RenderTransformOrigin="50%, 50%">
                         <mi:MaterialIcon.Transitions>
                             <Transitions>
-                                <DoubleTransition Property="Opacity" Duration="0:0:0.2" Easing="CubicEaseInOut" />
+                                <DoubleTransition Property="Opacity" Duration="0:0:0.25" Easing="CubicEaseInOut" />
                             </Transitions>
                         </mi:MaterialIcon.Transitions>
-                    </mi:MaterialIcon>
-                    <mi:MaterialIcon Width="30" Height="30" Kind="MusicOff"
-                                     Opacity="{CompiledBinding State, Mode=OneWay, Converter={StaticResource PlayerStateToOpacityConverter}, ConverterParameter={x:Static core:PlayerState.NoMedia}}">
-                        <mi:MaterialIcon.Transitions>
-                            <Transitions>
-                                <DoubleTransition Property="Opacity" Duration="0:0:0.2" Easing="CubicEaseInOut" />
-                            </Transitions>
-                        </mi:MaterialIcon.Transitions>
+                        <mi:MaterialIcon.RenderTransform>
+                            <ScaleTransform ScaleX="0" ScaleY="0">
+                                <ScaleTransform.Transitions>
+                                    <Transitions>
+                                        <DoubleTransition Property="ScaleX" Duration="0:0:0.25" Easing="CubicEaseInOut" />
+                                        <DoubleTransition Property="ScaleY" Duration="0:0:0.25" Easing="CubicEaseInOut" />
+                                    </Transitions>
+                                </ScaleTransform.Transitions>
+                            </ScaleTransform>
+                        </mi:MaterialIcon.RenderTransform>
                     </mi:MaterialIcon>
                 </Grid>
             </Button>

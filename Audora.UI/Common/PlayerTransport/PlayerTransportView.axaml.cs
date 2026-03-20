@@ -2,8 +2,12 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.ComponentModel;
+using Audora.Core;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Media;
+using Material.Icons;
 
 namespace Audora.UI.Common;
 
@@ -11,36 +15,88 @@ public partial class PlayerTransportView : UserControl
 {
     private bool _isDragging;
     private double _pendingSeekPosition;
+    private PlayerTransportViewModel? _viewModel;
+    private bool _activeIsA = true;
 
     public PlayerTransportView()
     {
         InitializeComponent();
 
-        // Hook up pointer events to the slider
         PositionSlider.AddHandler(PointerPressedEvent, OnSliderPointerPressed, handledEventsToo: true);
         PositionSlider.AddHandler(PointerReleasedEvent, OnSliderPointerReleased, handledEventsToo: true);
         PositionSlider.AddHandler(PointerMovedEvent, OnSliderPointerMoved, handledEventsToo: true);
+
+        DataContextChanged += OnDataContextChanged;
     }
+
+    private void OnDataContextChanged(object? sender, EventArgs e)
+    {
+        if (_viewModel != null)
+            _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+
+        _viewModel = DataContext as PlayerTransportViewModel;
+
+        if (_viewModel != null)
+        {
+            _viewModel.PropertyChanged += OnViewModelPropertyChanged;
+            // Set initial icon on A with no animation
+            PlayPauseIconA.Kind = IconKindFor(_viewModel.State);
+        }
+    }
+
+    private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
+    {
+        if (e.PropertyName == nameof(PlayerTransportViewModel.State) && _viewModel != null)
+            CrossTransition(_viewModel.State);
+    }
+
+    private void CrossTransition(PlayerState newState)
+    {
+        var incoming = _activeIsA ? PlayPauseIconB : PlayPauseIconA;
+        var outgoing = _activeIsA ? PlayPauseIconA : PlayPauseIconB;
+
+        // Set the new icon on the hidden layer before revealing it
+        incoming.Kind = IconKindFor(newState);
+
+        // Incoming: scale up + fade in
+        if (incoming.RenderTransform is ScaleTransform inScale)
+        {
+            inScale.ScaleX = 1;
+            inScale.ScaleY = 1;
+        }
+        incoming.Opacity = 1;
+
+        // Outgoing: scale down + fade out
+        if (outgoing.RenderTransform is ScaleTransform outScale)
+        {
+            outScale.ScaleX = 0;
+            outScale.ScaleY = 0;
+        }
+        outgoing.Opacity = 0;
+
+        _activeIsA = !_activeIsA;
+    }
+
+    private static MaterialIconKind IconKindFor(PlayerState state) => state switch
+    {
+        PlayerState.Playing => MaterialIconKind.Pause,
+        PlayerState.Paused  => MaterialIconKind.Play,
+        PlayerState.NoMedia => MaterialIconKind.MusicOff,
+        _                   => MaterialIconKind.Play
+    };
 
     private void OnSliderPointerPressed(object? sender, PointerPressedEventArgs e)
     {
-        // User started dragging
         _isDragging = true;
 
-        // Pause smooth position updates while dragging
         if (DataContext is PlayerTransportViewModel viewModel)
-        {
             viewModel.PauseSmoothUpdates(true);
-        }
     }
 
     private void OnSliderPointerMoved(object? sender, PointerEventArgs e)
     {
         if (_isDragging)
-        {
-            // Store the current slider value while dragging (visual feedback only)
             _pendingSeekPosition = PositionSlider.Value;
-        }
     }
 
     private void OnSliderPointerReleased(object? sender, PointerReleasedEventArgs e)
@@ -49,13 +105,9 @@ public partial class PlayerTransportView : UserControl
         {
             _isDragging = false;
 
-            // Resume smooth position updates
             if (DataContext is PlayerTransportViewModel viewModel)
             {
-                // First perform the seek with the final position
                 viewModel.Position = (float)PositionSlider.Value;
-
-                // Then resume smooth updates
                 viewModel.PauseSmoothUpdates(false);
             }
         }
