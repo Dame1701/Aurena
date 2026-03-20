@@ -233,6 +233,10 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             }
 
             UpdateState(PlayerState.NoMedia);
+            _messageBus.Publish(new MediaEngineTrackLoadFailedEvent(
+                track.Id,
+                track.FilePath,
+                "File not found"));
             return;
         }
 

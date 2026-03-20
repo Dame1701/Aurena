@@ -27,10 +27,6 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
 
     public ObservableCollection<PodcastViewModel> Podcasts { get; } = [];
 
-    public override TrackCollection GetItem(Guid id)
-    {
-        throw new NotImplementedException();
-    }
 
     public override void PerformSearch(string searchterms)
     {

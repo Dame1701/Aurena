@@ -20,7 +20,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 {
     private readonly IAudioPlayService _audioPlayService;
     private readonly IDispatcher _dispatcher;
-    private readonly IDisposable _interpolationSubscription;
+    private IDisposable? _interpolationSubscription;
     private readonly IMemoryMessageBus _messageBus;
 
     // Time-anchored extrapolation: position = _anchorPosition + (now - _anchorTime) * rate
@@ -66,12 +66,6 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
         SkipNextCommand = ReactiveCommand.Create(SkipNext);
         BackToAlbumCommand = ReactiveCommand.Create(BackToAlbum);
-
-        // 60fps timer drives smooth position updates
-        _interpolationSubscription = Observable
-            .Interval(TimeSpan.FromMilliseconds(16.67))
-            .ObserveOn(RxApp.MainThreadScheduler)
-            .Subscribe(_ => UpdateSmoothPosition());
     }
 
     public TrackPlayMode TrackPlayMode
@@ -228,11 +222,13 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
                 // visual position rather than jumping.
                 _anchorPosition = _smoothPosition;
                 _anchorTime = DateTime.UtcNow;
+                StartSmoothUpdates();
             }
             else
             {
                 // Freeze: capture wherever the bar is right now so it stays put.
                 _anchorPosition = _smoothPosition;
+                StopSmoothUpdates();
             }
 
             this.RaisePropertyChanged(nameof(IsEnabled));
@@ -321,6 +317,26 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     // ─────────────────────────────────────────────────────────────────────────
     //  Smooth position / display
     // ─────────────────────────────────────────────────────────────────────────
+
+    private void StartSmoothUpdates()
+    {
+        if (_interpolationSubscription != null)
+        {
+            return;
+        }
+
+        // 60fps timer drives smooth position interpolation while playing.
+        _interpolationSubscription = Observable
+            .Interval(TimeSpan.FromMilliseconds(16.67))
+            .ObserveOn(RxApp.MainThreadScheduler)
+            .Subscribe(_ => UpdateSmoothPosition());
+    }
+
+    private void StopSmoothUpdates()
+    {
+        _interpolationSubscription?.Dispose();
+        _interpolationSubscription = null;
+    }
 
     private void UpdateTrackPlayedDuration(float position, TimeSpan duration)
     {

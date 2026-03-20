@@ -36,7 +36,7 @@ internal class AudioPlayService : IAudioPlayService
         _playerEngine = playerEngine;
         _crossfadeSettings = crossfadeSettings;
 
-        _messageBus.Subscribe<MediaEngineTrackChangedEvent>(MediaTrackChanged);
+        _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(MediaTrackChanged);
         _messageBus.Subscribe<MediaEngineTrackPlaybackFinishedEvent>(TrackFinished);
         _messageBus.Subscribe<CrossfadeStartedEvent>(OnCrossfadeStarted);
         _messageBus.Subscribe<CrossfadeTrackAdvancedEvent>(OnCrossfadeTrackAdvanced);
@@ -215,7 +215,7 @@ internal class AudioPlayService : IAudioPlayService
     //  Event handlers
     // ─────────────────────────────────────────────────────────────────────────
 
-    private void MediaTrackChanged(MediaEngineTrackChangedEvent e)
+    private async Task MediaTrackChanged(MediaEngineTrackChangedEvent e)
     {
         if (e.TrackIndex < 0)
         {
@@ -225,7 +225,7 @@ internal class AudioPlayService : IAudioPlayService
         // Block until any concurrent track-change has finished. Rapid selections
         // each trigger their own Task.Run in the message bus, so without this they
         // race on shared state and on GStreamer pipeline creation/destruction.
-        _trackChangeLock.Wait();
+        await _trackChangeLock.WaitAsync();
         try
         {
             PlayingTrackIndex = e.TrackIndex;

@@ -145,10 +145,6 @@ public class RipperPluginViewModel : MediaPluginViewModel
     public ICommand SelectNoneCommand { get; }
     public ICommand CancelRipCommand { get; }
 
-    public override TrackCollection GetItem(Guid id)
-    {
-        throw new NotSupportedException();
-    }
 
     public override void PerformSearch(string terms)
     {

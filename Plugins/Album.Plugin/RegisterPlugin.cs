@@ -24,7 +24,7 @@ public class RegisterPlugin : IPluginRegistration
             .AddScoped<MediaPoolRepository>()
             .AddSingleton<AlbumsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())
-            .AddSingleton<ITrackStore>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())
+            .AddSingleton<ITrackStore, AlbumTrackStore>()
             .AddSingleton<IArtworkService, ArtworkService>()
             .AddSingleton<AlbumMediaLibrary>()
             .AddHostedService<AlbumMediaLibrary>(sp => sp.GetRequiredService<AlbumMediaLibrary>())

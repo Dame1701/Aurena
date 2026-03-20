@@ -79,6 +79,10 @@ internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         _currentTrack = track;
         if (!File.Exists(_currentTrack.FilePath))
         {
+            _messageBus.Publish(new MediaEngineTrackLoadFailedEvent(
+                track.Id,
+                track.FilePath,
+                "File not found"));
             return;
         }
 

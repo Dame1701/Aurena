@@ -40,16 +40,7 @@ public class TrackListViewModel : ReactiveObject
 
     public int SelectedTrackIndex
     {
-        get
-        {
-            if (_audioPlayService.PlayingTrackCollection is not null &&
-                SelectedTrackCollection?.CollectionId != _audioPlayService.PlayingTrackCollection.CollectionId)
-            {
-                return _selectedTrackIndex;
-            }
-
-            return _selectedTrackIndex;
-        }
+        get => _selectedTrackIndex;
         set
         {
             if (_selectedTrackIndex == value)

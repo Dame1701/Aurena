@@ -16,6 +16,14 @@ public class SettingsPersistenceService
     public SettingsPersistenceService(IMemoryMessageBus messageBus)
     {
         _settingsPath = Path.Combine(Directory.GetCurrentDirectory(), "appsettings.json");
+
+        // Clean up any stale temp file left by a previous crash mid-write.
+        var tempPath = _settingsPath + ".tmp";
+        if (File.Exists(tempPath))
+        {
+            File.Delete(tempPath);
+        }
+
         messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged);
     }
 
@@ -32,7 +40,9 @@ public class SettingsPersistenceService
             root["Crossfade"] = crossfade;
 
             var options = new JsonSerializerOptions { WriteIndented = true };
-            File.WriteAllText(_settingsPath, root.ToJsonString(options));
+            var tempPath = _settingsPath + ".tmp";
+            File.WriteAllText(tempPath, root.ToJsonString(options));
+            File.Move(tempPath, _settingsPath, overwrite: true);
         }
         catch (Exception ex)
         {

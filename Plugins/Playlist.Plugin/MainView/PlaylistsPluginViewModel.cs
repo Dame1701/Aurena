@@ -50,13 +50,6 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
     }
 
-    public override TrackCollection GetItem(Guid id)
-    {
-        return Playlists
-            .Where(x => x.Playlist.CollectionId == id)
-            .Select(x => x.Playlist)
-            .Single();
-    }
 
     public override void PerformSearch(string searchTerms)
     {

@@ -53,14 +53,6 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
     }
 
-    public override TrackCollection GetItem(Guid id)
-    {
-        return Albums
-            .Where(x => x.Album.CollectionId == id)
-            .Select(x => x.Album)
-            .Single();
-    }
-
     public override void PerformSearch(string searchterms)
     {
         Albums.Clear();

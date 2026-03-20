@@ -4,14 +4,13 @@
 
 using System.Reactive.Linq;
 using System.Windows.Input;
-using Audora.Core;
 using Audora.Core.Models;
 using Material.Icons;
 using ReactiveUI;
 
 namespace Audora.UI;
 
-public abstract class MediaPluginViewModel : ReactiveObject, ITrackStore
+public abstract class MediaPluginViewModel : ReactiveObject
 {
     private bool _isSelected;
 
@@ -66,7 +65,6 @@ public abstract class MediaPluginViewModel : ReactiveObject, ITrackStore
     public ICommand ChangeSortModeCommand { get; }
     public ICommand ScanForMediaCommand { get; }
 
-    public abstract TrackCollection GetItem(Guid id);
     public abstract void PerformSearch(string searchTerms);
     protected abstract void ScanForMedia();
     protected abstract void SortByAlbum();

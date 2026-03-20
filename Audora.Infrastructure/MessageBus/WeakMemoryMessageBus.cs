@@ -1,5 +1,6 @@
 using System.Collections.Concurrent;
 using System.Diagnostics;
+using System.Linq.Expressions;
 using System.Reflection;
 using Audora.Core.MessageBus;
 
@@ -59,7 +60,7 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
                 }
                 catch (Exception ex)
                 {
-                    Debug.WriteLine($"[ERROR] Handler execution failed: {ex}");
+                    Trace.WriteLine($"[ERROR] Handler execution failed: {ex}");
                 }
             }
         });
@@ -67,18 +68,20 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
 
     private sealed class WeakAction
     {
-        private readonly bool _isAsync;
-        private readonly MethodInfo _method;
+        // Compiled delegate: (instance, arg) => handler(arg) [or handler.Method(instance, arg)]
+        // Compiled once at registration time — no reflection in the hot path.
+        private readonly Func<object?, object?, Task> _invoke;
         private readonly WeakReference? _target;
 
         public WeakAction(Delegate action)
         {
-            _method = action.Method;
-            _isAsync = _method.ReturnType == typeof(Task);
-            if (!_method.IsStatic)
+            var method = action.Method;
+            if (!method.IsStatic)
             {
                 _target = new WeakReference(action.Target!);
             }
+
+            _invoke = Compile(method);
         }
 
         public bool IsAlive => _target == null || _target.IsAlive;
@@ -91,19 +94,45 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
             }
 
             var instance = _target?.Target;
-            if (!_method.IsStatic && instance == null)
+            if (_target != null && instance == null)
             {
                 return Task.CompletedTask;
             }
 
-            var result = _method.Invoke(instance, [parameter]);
+            return _invoke(instance, parameter);
+        }
 
-            if (_isAsync && result is Task task)
+        /// <summary>
+        ///     Builds a compiled <c>(object? instance, object? arg) => Task</c> delegate for
+        ///     <paramref name="method" />.  For sync handlers the body calls the method then
+        ///     returns <see cref="Task.CompletedTask" />; for async handlers it returns the
+        ///     <see cref="Task" /> the method produces.  Compiled once per registration.
+        /// </summary>
+        private static Func<object?, object?, Task> Compile(MethodInfo method)
+        {
+            var instanceParam = Expression.Parameter(typeof(object), "instance");
+            var argParam = Expression.Parameter(typeof(object), "arg");
+
+            var paramType = method.GetParameters()[0].ParameterType;
+            var typedArg = Expression.Convert(argParam, paramType);
+
+            MethodCallExpression call;
+            if (method.IsStatic)
             {
-                return task;
+                call = Expression.Call(method, typedArg);
+            }
+            else
+            {
+                var typedInstance = Expression.Convert(instanceParam, method.DeclaringType!);
+                call = Expression.Call(typedInstance, method, typedArg);
             }
 
-            return Task.CompletedTask;
+            Expression body = method.ReturnType == typeof(Task)
+                ? call
+                : Expression.Block(call, Expression.Constant(Task.CompletedTask));
+
+            return Expression.Lambda<Func<object?, object?, Task>>(body, instanceParam, argParam)
+                .Compile();
         }
     }
 }

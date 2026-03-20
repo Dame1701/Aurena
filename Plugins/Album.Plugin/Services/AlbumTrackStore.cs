@@ -1,0 +1,32 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Album.Plugin.Events;
+using Audora.Core;
+using Audora.Core.MessageBus;
+using Audora.Core.Models;
+
+namespace Album.Plugin.Services;
+
+public class AlbumTrackStore : ITrackStore
+{
+    private readonly Dictionary<Guid, Models.Album> _albums = new();
+
+    public AlbumTrackStore(IMemoryMessageBus messageBus)
+    {
+        messageBus.Subscribe<AlbumsAddedEvent>(e =>
+        {
+            foreach (var album in e.Albums)
+                _albums[album.CollectionId] = album;
+        });
+        messageBus.Subscribe<AlbumAddedEvent>(e => _albums[e.Album.CollectionId] = e.Album);
+        messageBus.Subscribe<AlbumUpdatedEvent>(e => _albums[e.Album.CollectionId] = e.Album);
+        messageBus.Subscribe<AlbumRemovedEvent>(e => _albums.Remove((Guid)e.Id));
+    }
+
+    public TrackCollection GetItem(Guid id)
+        => _albums.TryGetValue(id, out var album)
+            ? album
+            : throw new KeyNotFoundException($"No album with collection ID {id}");
+}
