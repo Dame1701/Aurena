@@ -2,13 +2,13 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Diagnostics;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using Playlist.Plugin.Events;
 using Playlist.Plugin.Repository;
 
@@ -17,13 +17,16 @@ namespace Playlist.Plugin.Services;
 internal sealed class PlaylistMediaLibrary : IHostedService
 {
     private const int BatchRetrieveCount = 10;
+    private readonly ILogger<PlaylistMediaLibrary> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _serviceScopeFactory;
 
     public PlaylistMediaLibrary(
         IServiceScopeFactory serviceScopeFactory,
-        IMemoryMessageBus messageBus)
+        IMemoryMessageBus messageBus,
+        ILogger<PlaylistMediaLibrary> logger)
     {
+        _logger = logger;
         _serviceScopeFactory = serviceScopeFactory;
 
         _messageBus = messageBus;
@@ -90,7 +93,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Failed to load playlists from database");
         }
     }
 

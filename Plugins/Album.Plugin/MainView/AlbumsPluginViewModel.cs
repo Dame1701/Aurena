@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using Album.Plugin.Events;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
@@ -11,6 +10,7 @@ using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.UI;
 using Avalonia.Threading;
+using Microsoft.Extensions.Logging;
 using DynamicData;
 using Material.Icons;
 using ReactiveUI;
@@ -21,13 +21,16 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 {
     private readonly string[] _articles = ["The ", "A ", "An "];
 
+    private readonly ILogger<AlbumsPluginViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceProvider _serviceProvider;
 
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
-        IServiceProvider serviceProvider)
+        IServiceProvider serviceProvider,
+        ILogger<AlbumsPluginViewModel> logger)
     {
+        _logger = logger;
         _messageBus = messageBus;
         _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded);
         _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded);
@@ -71,7 +74,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             }
             catch (Exception exception)
             {
-                Debug.WriteLine(exception);
+                _logger.LogError(exception, "Failed to add albums batch to UI");
             }
 
             UpdateSort();
@@ -88,7 +91,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             }
             catch (Exception exception)
             {
-                Debug.WriteLine(exception);
+                _logger.LogError(exception, "Failed to add album to UI");
             }
 
             UpdateSort();
@@ -113,7 +116,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             }
             catch (Exception exception)
             {
-                Debug.WriteLine(exception);
+                _logger.LogError(exception, "Failed to update album in UI");
             }
         });
     }
@@ -129,7 +132,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             }
             catch (Exception exception)
             {
-                Debug.WriteLine(exception);
+                _logger.LogError(exception, "Failed to remove album from UI");
             }
         });
     }

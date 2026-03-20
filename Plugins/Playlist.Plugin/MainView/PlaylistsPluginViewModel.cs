@@ -3,13 +3,13 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.UI;
 using Avalonia.Threading;
+using Microsoft.Extensions.Logging;
 using DynamicData;
 using Material.Icons;
 using Playlist.Plugin.Events;
@@ -19,11 +19,13 @@ namespace Playlist.Plugin;
 
 public class PlaylistsPluginViewModel : MediaPluginViewModel
 {
+    private readonly ILogger<PlaylistsPluginViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private string _searchText = string.Empty;
 
-    public PlaylistsPluginViewModel(IMemoryMessageBus messageBus)
+    public PlaylistsPluginViewModel(IMemoryMessageBus messageBus, ILogger<PlaylistsPluginViewModel> logger)
     {
+        _logger = logger;
         _messageBus = messageBus;
         _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
         _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
@@ -87,7 +89,7 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
             }
             catch (Exception exception)
             {
-                Debug.WriteLine(exception);
+                _logger.LogError(exception, "Failed to add playlists batch to UI");
             }
         });
     }
@@ -102,7 +104,7 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
             }
             catch (Exception exception)
             {
-                Debug.WriteLine(exception);
+                _logger.LogError(exception, "Failed to add playlist to UI");
             }
         });
     }
@@ -118,7 +120,7 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
             }
             catch (Exception exception)
             {
-                Debug.WriteLine(exception);
+                _logger.LogError(exception, "Failed to update playlist in UI");
             }
         });
     }
@@ -134,7 +136,7 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
             }
             catch (Exception exception)
             {
-                Debug.WriteLine(exception);
+                _logger.LogError(exception, "Failed to remove playlist from UI");
             }
         });
     }

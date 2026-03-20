@@ -1,4 +1,5 @@
 using Audora.Infrastructure.MessageBus;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Audora.Tests.MessageBus;
 
@@ -12,7 +13,7 @@ public class WeakMemoryMessageBusTests
     public async Task Publish_WhenSubscribe_ShouldHandleConcurrentPublishersCorrectly()
     {
         // Arrange
-        var messageBus = new WeakMemoryMessageBus();
+        var messageBus = new WeakMemoryMessageBus(NullLogger<WeakMemoryMessageBus>.Instance);
         var eventCount = 0;
 
         messageBus.Subscribe<TestEvent>(_ => { Interlocked.Increment(ref eventCount); });
@@ -42,7 +43,7 @@ public class WeakMemoryMessageBusTests
     public async Task Publish_WhenSubscribeAsync_ShouldHandleConcurrentPublishersCorrectly()
     {
         // Arrange
-        var messageBus = new WeakMemoryMessageBus();
+        var messageBus = new WeakMemoryMessageBus(NullLogger<WeakMemoryMessageBus>.Instance);
         var eventCount = 0;
 
         messageBus.SubscribeAsync<TestEvent>(async _ =>

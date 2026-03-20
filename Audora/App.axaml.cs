@@ -20,6 +20,7 @@ using Avalonia.Threading;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Audora;
 
@@ -46,6 +47,12 @@ public class App : Application
 
             var collection = new ServiceCollection();
 
+            collection.AddLogging(logging =>
+            {
+                logging.AddDebug();
+                logging.SetMinimumLevel(LogLevel.Debug);
+            });
+
             collection.AddInfrastructure();
             collection.AddServices(configuration);
             collection.AddAudioEngineServices();
@@ -58,12 +65,15 @@ public class App : Application
             // Start hosted services
             Task.Run(async () =>
             {
-                // Plugins   
+                // Plugins
+                using var pluginLoggerFactory = LoggerFactory.Create(b => b.AddDebug().SetMinimumLevel(LogLevel.Debug));
+                var pluginLogger = pluginLoggerFactory.CreateLogger("PluginManager");
                 PluginManager.ScanAndRegister(
                     "Plugins",
                     status => { dataContext!.Status = status; },
                     collection,
-                    DataTemplates);
+                    DataTemplates,
+                    pluginLogger);
 
                 var services = collection.BuildServiceProvider();
 

@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
-using System.Diagnostics;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
@@ -16,6 +15,7 @@ using DynamicData;
 using Material.Icons;
 using Playlist.Plugin.Events;
 using Playlist.Plugin.Models;
+using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
 namespace Playlist.Plugin.Editor;
@@ -23,16 +23,19 @@ namespace Playlist.Plugin.Editor;
 public class PlaylistsEditorViewModel : EditorViewModel
 {
     private readonly ICommand _deleteTrackCommand;
+    private readonly ILogger<PlaylistsEditorViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMessageSerializer<byte[]> _serializer;
     private PlaylistViewModel? _selectedPlaylist;
 
     public PlaylistsEditorViewModel(
         IMemoryMessageBus messageBus,
-        IMessageSerializer<byte[]> serializer)
+        IMessageSerializer<byte[]> serializer,
+        ILogger<PlaylistsEditorViewModel> logger)
     {
         PlaylistTracks = new ReadOnlyObservableCollection<TrackItemViewModel>(_playlistTracks);
 
+        _logger = logger;
         _messageBus = messageBus;
         _serializer = serializer;
 
@@ -188,7 +191,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
             }
             catch (Exception exception)
             {
-                Debug.WriteLine(exception);
+                _logger.LogError(exception, "Failed to load playlists into editor");
             }
         });
     }

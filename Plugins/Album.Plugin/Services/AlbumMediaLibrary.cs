@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Diagnostics;
 using Album.Plugin.Events;
 using Album.Plugin.Extensions;
 using Album.Plugin.Models;
@@ -15,6 +14,7 @@ using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 using File = TagLib.File;
 
 namespace Album.Plugin.Services;
@@ -23,6 +23,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 {
     private const int BatchRetrieveCount = 10;
     private readonly IArtworkService _artworkService;
+    private readonly ILogger<AlbumMediaLibrary> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly ISearchService _searchService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
@@ -32,8 +33,10 @@ internal sealed class AlbumMediaLibrary : IHostedService
         IServiceScopeFactory serviceScopeFactory,
         IMemoryMessageBus messageBus,
         IArtworkService artworkService,
-        ISearchService searchService)
+        ISearchService searchService,
+        ILogger<AlbumMediaLibrary> logger)
     {
+        _logger = logger;
         _serviceScopeFactory = serviceScopeFactory;
 
         _messageBus = messageBus;
@@ -167,7 +170,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine(ex);
+            _logger.LogError(ex, "Failed to scan album media library");
         }
 
         State = ScannerState.Idle;

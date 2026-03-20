@@ -12,7 +12,7 @@ using GLib;
 using Gst;
 using Application = Gst.Application;
 using DateTime = System.DateTime;
-using Debug = System.Diagnostics.Debug;
+using Microsoft.Extensions.Logging;
 using Task = System.Threading.Tasks.Task;
 using GstState = Gst.State;
 using SeekType = Gst.SeekType;
@@ -33,6 +33,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     // All fields below are guarded by _lock unless noted otherwise
     private readonly Lock _lock = new();
 
+    private readonly ILogger<GStreamerMediaPlayerEngine> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly Timer _positionTimer;
     private Bus? _bus;
@@ -58,8 +59,12 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     private Track? _nextTrack;
     private Element? _playbin;
 
-    public GStreamerMediaPlayerEngine(IMemoryMessageBus messageBus, CrossfadeSettings crossfadeSettings)
+    public GStreamerMediaPlayerEngine(
+        IMemoryMessageBus messageBus,
+        CrossfadeSettings crossfadeSettings,
+        ILogger<GStreamerMediaPlayerEngine> logger)
     {
+        _logger = logger;
         _messageBus = messageBus;
         _crossfadeSettings = crossfadeSettings;
 
@@ -405,7 +410,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         }
     }
 
-    private static void AttachEqualizer(Element playbin, Element? equalizer)
+    private void AttachEqualizer(Element playbin, Element? equalizer)
     {
         if (equalizer == null)
         {
@@ -418,7 +423,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[EQ] Failed to set audio-filter: {ex.Message}");
+            _logger.LogWarning(ex, "[EQ] Failed to set audio-filter");
         }
     }
 
@@ -486,8 +491,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
             case MessageType.Error:
                 msg.ParseError(out var err, out var debug);
-                Debug.WriteLine($"[GStreamer ERROR] {err.Message}");
-                Debug.WriteLine($"[GStreamer DEBUG] {debug}");
+                _logger.LogError("[GStreamer] Pipeline error: {Error} | Debug: {Debug}", err.Message, debug);
                 UpdateState(PlayerState.NoMedia);
                 break;
 
@@ -516,7 +520,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
             case MessageType.Error:
                 args.Message.ParseError(out var err, out _);
-                Debug.WriteLine($"[GStreamer NEXT ERROR] {err.Message}");
+                _logger.LogError("[GStreamer] Next pipeline error: {Error}", err.Message);
                 CancelCrossfade();
                 ClearNextPipeline();
                 break;
@@ -879,7 +883,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         SetEqualizerBand(nextEq, e.BandIndex, e.Gain);
     }
 
-    private static void SetEqualizerBand(Element? eq, int bandIndex, double gain)
+    private void SetEqualizerBand(Element? eq, int bandIndex, double gain)
     {
         if (eq == null)
         {
@@ -892,7 +896,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"[EQ] Failed to set band {bandIndex}: {ex.Message}");
+            _logger.LogWarning(ex, "[EQ] Failed to set band {BandIndex}", bandIndex);
         }
     }
 

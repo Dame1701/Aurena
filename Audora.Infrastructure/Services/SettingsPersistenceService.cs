@@ -6,15 +6,18 @@ using System.Text.Json;
 using System.Text.Json.Nodes;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Microsoft.Extensions.Logging;
 
 namespace Audora.Infrastructure.Services;
 
 public class SettingsPersistenceService
 {
+    private readonly ILogger<SettingsPersistenceService> _logger;
     private readonly string _settingsPath;
 
-    public SettingsPersistenceService(IMemoryMessageBus messageBus)
+    public SettingsPersistenceService(IMemoryMessageBus messageBus, ILogger<SettingsPersistenceService> logger)
     {
+        _logger = logger;
         _settingsPath = Path.Combine(Directory.GetCurrentDirectory(), "appsettings.json");
 
         // Clean up any stale temp file left by a previous crash mid-write.
@@ -46,7 +49,7 @@ public class SettingsPersistenceService
         }
         catch (Exception ex)
         {
-            Console.Error.WriteLine($"[SettingsPersistenceService] Failed to save settings: {ex.Message}");
+            _logger.LogError(ex, "Failed to save settings");
         }
     }
 }

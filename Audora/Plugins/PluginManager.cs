@@ -11,6 +11,7 @@ using Audora.Core.Extensions;
 using Audora.UI;
 using Avalonia.Controls.Templates;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using TypeExtensions = Audora.Core.Extensions.TypeExtensions;
 
 namespace Audora.Plugins;
@@ -35,7 +36,8 @@ internal static class PluginManager
         string pluginsDirectoryPath,
         Action<string> pluginStatus,
         ServiceCollection services,
-        DataTemplates dataTemplates)
+        DataTemplates dataTemplates,
+        ILogger logger)
     {
         var pluginDirectories = new DirectoryInfo(pluginsDirectoryPath).GetDirectories();
         foreach (var pluginDirectory in pluginDirectories)
@@ -53,7 +55,7 @@ internal static class PluginManager
                         t is { IsInterface: false, IsAbstract: false });
                     if (implementingType is null)
                     {
-                        Console.WriteLine($"Failed to find Plugin startup class on plugin: '{pluginAssemblyFile}'");
+                        logger.LogWarning("Failed to find IPluginRegistration class in '{Plugin}'", pluginAssemblyFile.Name);
                         continue;
                     }
 
@@ -70,14 +72,13 @@ internal static class PluginManager
                         }
                         else
                         {
-                            Console.WriteLine(
-                                $"Failed to find RegisterPluginServices method on plugin: '{pluginAssemblyFile}'");
+                            logger.LogWarning("Failed to find registration method on plugin '{Plugin}'", pluginAssemblyFile.Name);
                         }
                     }
                 }
                 catch (Exception ex)
                 {
-                    Console.WriteLine($"Failed to load plugin: '{pluginAssemblyFile}': {ex.Message}");
+                    logger.LogError(ex, "Failed to load plugin '{Plugin}'", pluginAssemblyFile.Name);
                 }
             }
         }

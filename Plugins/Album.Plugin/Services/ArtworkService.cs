@@ -8,6 +8,7 @@ using Album.Plugin.Repository;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Services;
 
@@ -19,18 +20,21 @@ internal sealed class ArtworkService : IArtworkService
     private readonly HttpClient _httpClient;
     private readonly JsonSerializerOptions _jsonSerializerOptions;
 
+    private readonly ILogger<ArtworkService> _logger;
     private readonly IMemoryMessageBus _messageBus;
 
     public ArtworkService(HttpClient httpClient,
         JsonSerializerOptions jsonSerializerOptions,
         AlbumRepository albumRepository,
-        IMemoryMessageBus messageBus)
+        IMemoryMessageBus messageBus,
+        ILogger<ArtworkService> logger)
     {
         _httpClient = httpClient;
         _httpClient.DefaultRequestHeaders.Add("User-Agent", "MusicFlipper/1.0");
 
         _jsonSerializerOptions = jsonSerializerOptions;
 
+        _logger = logger;
         _messageBus = messageBus;
         _messageBus.SubscribeAsync<AlbumArtworkRequestEvent>(AlbumArtworkRequest);
 
@@ -123,7 +127,7 @@ internal sealed class ArtworkService : IArtworkService
         var response = await _httpClient.GetAsync(ArtworkUrls.GetItunesUrl(albumName, 10));
         if (!response.IsSuccessStatusCode)
         {
-            Console.WriteLine("Error fetching data.");
+            _logger.LogWarning("Failed to fetch artwork from iTunes for album '{Album}'", albumName);
             return false;
         }
 

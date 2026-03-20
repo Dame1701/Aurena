@@ -8,35 +8,36 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Audora.Core\Audora.Core.csproj"/>
+        <ProjectReference Include="..\Audora.Core\Audora.Core.csproj" />
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Avalonia" Version="11.3.6"/>
-        <PackageReference Include="gstreamer-sharp-netcore" Version="0.0.8"/>
-        <PackageReference Include="JetBrains.Annotations" Version="2025.2.2"/>
-        <PackageReference Include="LibVLCSharp" Version="3.9.4"/>
-        <PackageReference Include="Lucene.Net" Version="4.8.0-beta00016"/>
-        <PackageReference Include="Lucene.Net.Analysis.Common" Version="4.8.0-beta00016"/>
-        <PackageReference Include="Lucene.Net.QueryParser" Version="4.8.0-beta00016"/>
-        <PackageReference Include="MessagePack" Version="3.1.4"/>
-        <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="4.13.0"/>
+        <PackageReference Include="Avalonia" Version="11.3.6" />
+        <PackageReference Include="gstreamer-sharp-netcore" Version="0.0.8" />
+        <PackageReference Include="JetBrains.Annotations" Version="2025.2.2" />
+        <PackageReference Include="LibVLCSharp" Version="3.9.4" />
+        <PackageReference Include="Lucene.Net" Version="4.8.0-beta00016" />
+        <PackageReference Include="Lucene.Net.Analysis.Common" Version="4.8.0-beta00016" />
+        <PackageReference Include="Lucene.Net.QueryParser" Version="4.8.0-beta00016" />
+        <PackageReference Include="MessagePack" Version="3.1.4" />
+        <PackageReference Include="Microsoft.CodeAnalysis.Common" Version="4.13.0" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.9">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.9"/>
-        <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.9"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="9.0.9" />
+        <PackageReference Include="Microsoft.Extensions.Http" Version="9.0.9" />
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="9.0.9" />
     </ItemGroup>
 
     <ItemGroup>
-        <Folder Include="CompiledModels\"/>
-        <Folder Include="Converters\"/>
-        <Folder Include="EntityConfiguration\"/>
+        <Folder Include="CompiledModels\" />
+        <Folder Include="Converters\" />
+        <Folder Include="EntityConfiguration\" />
     </ItemGroup>
 
     <ItemGroup>
-        <Compile Remove="Services\SearchService.cs"/>
+        <Compile Remove="Services\SearchService.cs" />
     </ItemGroup>
 
 </Project>

@@ -1,4 +1,3 @@
-using System.Diagnostics;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
@@ -9,6 +8,7 @@ using Audora.UI.Utilities;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.ReactiveUI;
+using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Services;
 
@@ -17,10 +17,12 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
     private readonly Dictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
     private readonly TimeSpan _evictionPeriod = TimeSpan.FromMinutes(1);
     private readonly Subject<Unit> _evictionTrigger = new();
+    private readonly ILogger<AlbumArtworkCacheService> _logger;
     private readonly ITrackStore _trackStore;
 
-    public AlbumArtworkCacheService(ITrackStore albumsVm)
+    public AlbumArtworkCacheService(ITrackStore albumsVm, ILogger<AlbumArtworkCacheService> logger)
     {
+        _logger = logger;
         _trackStore = albumsVm;
 
         _evictionTrigger
@@ -87,7 +89,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
         }
         catch (Exception ex)
         {
-            Debug.WriteLine($"AlbumArtworkCacheService.RemoveUnusedEntries() Exception: {ex}");
+            _logger.LogError(ex, "Failed to evict unused artwork cache entries");
         }
     }
 

@@ -1,8 +1,8 @@
 using System.Collections.Concurrent;
-using System.Diagnostics;
 using System.Linq.Expressions;
 using System.Reflection;
 using Audora.Core.MessageBus;
+using Microsoft.Extensions.Logging;
 
 namespace Audora.Infrastructure.MessageBus;
 
@@ -10,6 +10,12 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
 {
     // Per-event-type list of handlers. List mutations are guarded by locking the list itself.
     private readonly ConcurrentDictionary<Type, List<WeakAction>> _handlers = new();
+    private readonly ILogger<WeakMemoryMessageBus> _logger;
+
+    public WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger)
+    {
+        _logger = logger;
+    }
 
     public void Subscribe<T>(Action<T> handler)
     {
@@ -60,7 +66,7 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
                 }
                 catch (Exception ex)
                 {
-                    Trace.WriteLine($"[ERROR] Handler execution failed: {ex}");
+                    _logger.LogError(ex, "Handler execution failed for event type {EventType}", typeof(T).Name);
                 }
             }
         });
