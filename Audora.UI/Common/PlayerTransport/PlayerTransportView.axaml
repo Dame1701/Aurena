@@ -6,7 +6,7 @@
              xmlns:models="clr-namespace:Audora.Core.Models;assembly=Audora.Core"
              xmlns:common="clr-namespace:Audora.UI.Common"
              xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="80"
              x:Class="Audora.UI.Common.PlayerTransportView"
              x:DataType="common:PlayerTransportViewModel"
              IsEnabled="{CompiledBinding IsEnabled }">
@@ -14,22 +14,57 @@
         <valueConverters:TrackPlayModeToBoolConverter x:Key="TrackPlayModeToBoolConverter" />
         <valueConverters:PlayerStateToIconConverter x:Key="PlayerStateToIconConverter" />
     </UserControl.Resources>
-    <Grid RowDefinitions="Auto,Auto" ColumnDefinitions="Auto, Auto, *">
-        <StackPanel Grid.Row="0" Grid.Column="0" Grid.RowSpan="2" Orientation="Horizontal" VerticalAlignment="Center">
-            <Button Background="Transparent"
-                    Width="40"
-                    Height="40"
+    <UserControl.Styles>
+        <Style Selector="Button.icon">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="Button.icon:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.icon:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ToggleButton.icon">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="0" />
+        </Style>
+        <Style Selector="ToggleButton.icon:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ToggleButton.icon:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ToggleButton.icon:checked /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ToggleButton.icon:checked:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.icon:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="ToggleButton.icon:disabled /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+    </UserControl.Styles>
+    <Grid ColumnDefinitions="Auto, Auto, *" RowDefinitions="Auto, Auto">
+        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="32"
+                    Margin="32,0,0,0">
+            <Button Classes="icon"
+                    Width="26"
+                    Height="26"
                     Foreground="#666666"
                     HorizontalAlignment="Left"
                     VerticalAlignment="Center"
-                    Margin="0,0,2,0"
                     Command="{CompiledBinding SkipPreviousCommand}">
-                <mi:MaterialIcon Width="30" Height="30" Kind="SkipPrevious" />
+                <mi:MaterialIcon Width="19" Height="19" Kind="SkipPrevious" />
             </Button>
-            <Button Background="Transparent"
-                    Margin="0,0,0,0"
-                    Width="40"
-                    Height="40"
+            <Button Classes="icon"
+                    Width="32"
+                    Height="32"
                     Foreground="#666666"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
@@ -38,20 +73,19 @@
                                  Height="30"
                                  Kind="{CompiledBinding State, Mode=OneWay, Converter={StaticResource PlayerStateToIconConverter}}" />
             </Button>
-            <Button Background="Transparent"
-                    Margin="2,0,0,0"
-                    Width="40"
-                    Height="40"
+            <Button Classes="icon"
+                    Width="26"
+                    Height="26"
                     Foreground="#666666"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Center"
                     Command="{CompiledBinding SkipNextCommand}">
-                <mi:MaterialIcon Width="30" Height="30" Kind="SkipNext" />
+                <mi:MaterialIcon Width="19" Height="19" Kind="SkipNext" />
             </Button>
         </StackPanel>
-        <StackPanel Grid.Row="0" Grid.Column="1" Grid.RowSpan="2" Margin="10,0,0,0" Orientation="Horizontal"
+        <StackPanel Grid.Row="0" Grid.Column="1" Margin="32,0,0,0" Orientation="Horizontal"
                     VerticalAlignment="Center">
-            <ToggleButton Background="Transparent"
+            <ToggleButton Classes="icon"
                           Margin="2,0,0,0"
                           Width="40"
                           Height="40"
@@ -59,9 +93,9 @@
                           HorizontalAlignment="Right"
                           VerticalAlignment="Center"
                           IsChecked="{CompiledBinding TrackPlayMode, Converter={StaticResource TrackPlayModeToBoolConverter}, ConverterParameter={x:Static models:TrackPlayMode.Shuffle}, Mode=TwoWay}">
-                <mi:MaterialIcon Width="30" Height="30" Kind="ShuffleVariant" />
+                <mi:MaterialIcon Width="24" Height="24" Kind="ShuffleVariant" />
             </ToggleButton>
-            <ToggleButton Background="Transparent"
+            <ToggleButton Classes="icon"
                           Margin="2,0,0,0"
                           Width="40"
                           Height="40"
@@ -69,12 +103,18 @@
                           HorizontalAlignment="Right"
                           VerticalAlignment="Center"
                           IsChecked="{CompiledBinding TrackPlayMode, Converter={StaticResource  TrackPlayModeToBoolConverter}, ConverterParameter={x:Static models:TrackPlayMode.Repeat}, Mode=TwoWay}">
-                <mi:MaterialIcon Width="30" Height="30" Kind="RepeatVariant" />
+                <mi:MaterialIcon Width="24" Height="24" Kind="RepeatVariant" />
             </ToggleButton>
         </StackPanel>
-
-        <Grid Grid.Column="2" Grid.Row="0" Margin="10,0,10,0">
-            <Button VerticalAlignment="Center"
+        <StackPanel Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Margin="10,0,10,0">
+            <Slider x:Name="PositionSlider"
+                    VerticalAlignment="Center"
+                    Minimum="0"
+                    Maximum="100"
+                    Value="{CompiledBinding Position, Mode=OneWay}" />
+        </StackPanel>
+        <Grid Margin="32,0,10,0" Grid.Row="1" Grid.ColumnSpan="3" Grid.Column="0" ColumnDefinitions="*, Auto">
+            <Button Grid.Column="0" VerticalAlignment="Center"
                     FontSize="12"
                     HorizontalAlignment="Left"
                     Foreground="#AAAAAA"
@@ -82,19 +122,11 @@
                     IsVisible="{CompiledBinding ShowTrackPlayInfo}"
                     Command="{CompiledBinding BackToAlbumCommand}"
                     Content="{CompiledBinding AlbumTrackName}" />
-            <TextBlock VerticalAlignment="Center"
+            <TextBlock Grid.Column="1" VerticalAlignment="Center"
                        HorizontalAlignment="Right"
                        Foreground="#AAAAAA"
                        FontFamily="{StaticResource SpaceMono-Bold}"
                        Text="{CompiledBinding TrackPlayedDuration}" />
         </Grid>
-        <Slider Grid.Column="2"
-                Grid.Row="1"
-                x:Name="PositionSlider"
-                Margin="10,0,10,0"
-                VerticalAlignment="Center"
-                Minimum="0"
-                Maximum="100"
-                Value="{CompiledBinding Position, Mode=OneWay}" />
     </Grid>
 </UserControl>
