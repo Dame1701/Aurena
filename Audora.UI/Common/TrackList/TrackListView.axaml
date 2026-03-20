@@ -12,16 +12,8 @@
     <UserControl.Resources>
         <valueConverters:UriToImageConverter x:Key="UriToImageConverter" />
     </UserControl.Resources>
-    <Grid RowDefinitions="Auto,*" ColumnDefinitions="35, *">
-        <Button Grid.Column="0"
-                Grid.Row="0"
-                Height="35"
-                Foreground="#CCCCCC"
-                Margin="0,0,2,0"
-                Command="{CompiledBinding BackToAlbumsCommand}">
-            <avalonia:MaterialIcon Width="25" Height="25" Kind="ArrowLeft" />
-        </Button>
-        <Grid Grid.Row="1" Grid.Column="1" Grid.RowDefinitions="Auto,*">
+    <Grid RowDefinitions="Auto,*" ColumnDefinitions="*">
+        <Grid Grid.Row="1" Grid.Column="0" RowDefinitions="Auto,*">
             <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
                 <Border Grid.Column="0"
                         Margin="0,8,0,0"
@@ -31,9 +23,20 @@
                         ClipToBounds="True"
                         Width="200"
                         Height="200">
+                    <Grid>
+                    <Button ZIndex="1"
+                            Width="40"
+                            Height="40"
+                            Opacity="1"
+                            HorizontalAlignment="Left"
+                            VerticalAlignment="Top"
+                            Command="{CompiledBinding BackToAlbumsCommand}">
+                        <avalonia:MaterialIcon Width="25" Height="25" Kind="ArrowLeft" />
+                    </Button>
                     <Image
                         Source="{CompiledBinding SelectedTrackCollection.ArtworkPath, Converter={StaticResource UriToImageConverter}, TargetNullValue='No Album Selected'}"
                         Stretch="UniformToFill" />
+                    </Grid>
                 </Border>
                 <Grid Grid.Column="1" Margin="12,0,0,0" RowDefinitions="Auto,Auto" VerticalAlignment="Bottom">
                     <TextBlock Grid.Row="0" FontWeight="Bold" FontSize="24"

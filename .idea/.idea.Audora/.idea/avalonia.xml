@@ -127,6 +127,7 @@
         <entry key="MusicPlayer/Views/MainWindow.axaml" value="MusicPlayer/MusicPlayer.csproj" />
         <entry key="MusicPlayer/Views/PlayerTransport.axaml" value="MusicPlayer/MusicPlayer.csproj" />
         <entry key="MusicPlayer/Views/TrackList.axaml" value="MusicPlayer/MusicPlayer.csproj" />
+        <entry key="Plugins/Album.Plugin/MainView/AlbumGridItemView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/Views/AlbumsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Podcast.Plugin/Views/PodcastsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Podcast.Plugin/Views/PodcastsPluginView.axaml" value="Audora/Audora.csproj" />
