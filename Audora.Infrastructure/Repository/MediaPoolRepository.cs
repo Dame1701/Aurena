@@ -2,38 +2,39 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace Album.Plugin.Repository;
+namespace Audora.Infrastructure.Repository;
 
-internal class MediaPoolRepository
+public class MediaPoolRepository
 {
-    private readonly AlbumContext _context;
-    private readonly DbSet<Models.MediaPool> _dbSet;
+    private readonly AudoraContext _context;
+    private readonly DbSet<MediaPool> _dbSet;
 
-    public MediaPoolRepository(AlbumContext context)
+    public MediaPoolRepository(AudoraContext context)
     {
         _context = context;
-        _dbSet = context.Set<Models.MediaPool>();
+        _dbSet = context.Set<MediaPool>();
     }
 
-    public async Task<List<Models.MediaPool>> GetAllAsync()
+    public async Task<List<MediaPool>> GetAllAsync()
     {
         return await _dbSet.ToListAsync();
     }
 
-    public async Task<Models.MediaPool?> GetByIdAsync(Guid id)
+    public async Task<MediaPool?> GetByIdAsync(Guid id)
     {
         return await _dbSet.FindAsync(id);
     }
 
-    public async Task AddAsync(Models.MediaPool pool)
+    public async Task AddAsync(MediaPool pool)
     {
         await _dbSet.AddAsync(pool);
         await _context.SaveChangesAsync();
     }
 
-    public async Task UpdateAsync(Models.MediaPool pool)
+    public async Task UpdateAsync(MediaPool pool)
     {
         var existing = await _dbSet.FindAsync(pool.Id);
         if (existing is null) return;

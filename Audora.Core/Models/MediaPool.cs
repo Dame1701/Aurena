@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Album.Plugin.Models;
+namespace Audora.Core.Models;
 
 public sealed class MediaPool
 {

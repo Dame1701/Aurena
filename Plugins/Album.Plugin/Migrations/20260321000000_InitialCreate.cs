@@ -1,4 +1,8 @@
-﻿using System;
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -11,20 +15,6 @@ namespace Album.Plugin.Migrations
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.CreateTable(
-                name: "MediaPools",
-                columns: table => new
-                {
-                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Name = table.Column<string>(type: "TEXT", nullable: false),
-                    RootPath = table.Column<string>(type: "TEXT", nullable: false),
-                    IsDefault = table.Column<bool>(type: "INTEGER", nullable: false)
-                },
-                constraints: table =>
-                {
-                    table.PrimaryKey("PK_MediaPools", x => x.Id);
-                });
-
             migrationBuilder.CreateTable(
                 name: "Album",
                 columns: table => new
@@ -76,6 +66,12 @@ namespace Album.Plugin.Migrations
                 column: "MediaPoolId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Album_DirectoryPath_MediaPoolId",
+                table: "Album",
+                columns: new[] { "DirectoryPath", "MediaPoolId" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
                 name: "IX_AlbumTrack_AlbumId",
                 table: "AlbumTrack",
                 column: "AlbumId");
@@ -84,14 +80,8 @@ namespace Album.Plugin.Migrations
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(
-                name: "AlbumTrack");
-
-            migrationBuilder.DropTable(
-                name: "Album");
-
-            migrationBuilder.DropTable(
-                name: "MediaPools");
+            migrationBuilder.DropTable(name: "AlbumTrack");
+            migrationBuilder.DropTable(name: "Album");
         }
     }
 }

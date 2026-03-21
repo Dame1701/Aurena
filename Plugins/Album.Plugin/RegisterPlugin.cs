@@ -21,7 +21,6 @@ public class RegisterPlugin : IPluginRegistration
         services
             .AddDbContext<AlbumContext>()
             .AddScoped<AlbumRepository>()
-            .AddScoped<MediaPoolRepository>()
             .AddSingleton<AlbumsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())
             .AddSingleton<ITrackStore, AlbumTrackStore>()

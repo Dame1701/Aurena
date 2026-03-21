@@ -2,16 +2,18 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
-namespace Album.Plugin.Repository;
+namespace Audora.Infrastructure.EntityConfiguration;
 
-internal class MediaPoolEntityConfiguration : IEntityTypeConfiguration<Models.MediaPool>
+internal class MediaPoolEntityConfiguration : IEntityTypeConfiguration<MediaPool>
 {
-    public void Configure(EntityTypeBuilder<Models.MediaPool> builder)
+    public void Configure(EntityTypeBuilder<MediaPool> builder)
     {
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.ToTable("MediaPools");
     }
 }

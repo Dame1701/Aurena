@@ -2,7 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.Repository;
+using Audora.Core.Models;
+using Audora.Infrastructure.Repository;
 using Audora.UI;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -35,7 +36,7 @@ internal class MediaPoolService : IMediaPoolService
             await repo.SetDefaultAsync(Guid.Empty); // clears all defaults
         }
 
-        var pool = new Models.MediaPool
+        var pool = new MediaPool
         {
             Id = Guid.NewGuid(),
             Name = name,
@@ -57,7 +58,7 @@ internal class MediaPoolService : IMediaPoolService
             await repo.SetDefaultAsync(item.Id);
         }
 
-        var pool = new Models.MediaPool
+        var pool = new MediaPool
         {
             Id = item.Id,
             Name = item.Name,
@@ -82,7 +83,7 @@ internal class MediaPoolService : IMediaPoolService
         await repo.SetDefaultAsync(id);
     }
 
-    private static MediaPoolItem ToItem(Models.MediaPool pool) => new()
+    private static MediaPoolItem ToItem(MediaPool pool) => new()
     {
         Id = pool.Id,
         Name = pool.Name,

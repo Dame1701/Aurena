@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 
@@ -16,13 +17,13 @@ public class AlbumContext : DbContext
         options.EnableSensitiveDataLogging();
     }
 
-    public DbSet<Models.MediaPool> MediaPools => Set<Models.MediaPool>();
-
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
         modelBuilder.ApplyConfiguration(new AlbumEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackEntityConfiguration());
-        modelBuilder.ApplyConfiguration(new MediaPoolEntityConfiguration());
+
+        // MediaPool is owned by AudoraContext — map to the shared table without managing it.
+        modelBuilder.Entity<MediaPool>().ToTable("MediaPools", t => t.ExcludeFromMigrations());
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
