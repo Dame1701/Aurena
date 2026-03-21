@@ -15,7 +15,6 @@ internal class AlbumRepository
     public AlbumRepository(AlbumContext context)
     {
         _context = context;
-        _context.Database.EnsureCreated();
         _dbSet = context.Set<Models.Album>();
     }
 

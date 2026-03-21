@@ -11,7 +11,6 @@ public class EncodingProfileRepository(EncodingProfileContext context)
 {
     public async Task<List<EncodingProfile>> GetAllAsync()
     {
-        await context.Database.EnsureCreatedAsync();
         return await context.EncodingProfiles.ToListAsync();
     }
 

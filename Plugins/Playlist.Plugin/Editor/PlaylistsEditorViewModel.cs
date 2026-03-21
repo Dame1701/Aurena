@@ -68,11 +68,9 @@ public class PlaylistsEditorViewModel : EditorViewModel
         {
             _selectedPlaylist = value;
 
-            if (_selectedPlaylist is null)
-            {
-                _playlistTracks.Clear();
-            }
-            else
+            _playlistTracks.Clear();
+
+            if (_selectedPlaylist is not null)
             {
                 _playlistTracks.AddRange(
                     _selectedPlaylist.Playlist.PlaylistTracks.Select(x => new TrackItemViewModel(x)));
@@ -151,6 +149,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
         if (_selectedPlaylist is not null)
         {
+            _selectedPlaylist.SyncTracks(_playlistTracks);
             _messageBus.Publish(new PlaylistUpdatedEvent(_selectedPlaylist.Playlist));
         }
     }
@@ -198,11 +197,14 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     private void PlaylistAdded(PlaylistAddedEvent e)
     {
-        var playlistVm = new PlaylistViewModel(_messageBus, e.Playlist);
-        Playlists.Add(new PlaylistViewModel(_messageBus, e.Playlist));
+        Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            var playlistVm = new PlaylistViewModel(_messageBus, e.Playlist);
+            Playlists.Add(playlistVm);
 
-        SelectedPlaylist = playlistVm;
-        this.RaisePropertyChanged(nameof(SelectedPlaylist));
+            SelectedPlaylist = playlistVm;
+            this.RaisePropertyChanged(nameof(SelectedPlaylist));
+        });
     }
 
     private void PlaylistUpdated(PlaylistUpdatedEvent e)
@@ -211,6 +213,16 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     private void PlaylistRemoved(PlaylistRemovedEvent e)
     {
+        Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            var playlist = Playlists.FirstOrDefault(p => p.Playlist.Id == e.Id);
+            if (playlist is null) return;
+
+            Playlists.Remove(playlist);
+
+            if (SelectedPlaylist == playlist)
+                SelectedPlaylist = null;
+        });
     }
 
     private void DeleteTrack(TrackViewModel track)

@@ -11,7 +11,8 @@ public class EncodingProfileContext : DbContext
 {
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
-        options.UseSqlite("Data Source=ripper.db");
+        options.UseSqlite("Data Source=audora-datastore.db",
+            b => b.MigrationsHistoryTable("__RipperMigrationsHistory"));
     }
 
     public DbSet<EncodingProfile> EncodingProfiles => Set<EncodingProfile>();

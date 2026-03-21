@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -81,10 +82,17 @@ public class App : Application
                     .Where(s => s.ServiceType == typeof(IHostedService))
                     .ToList();
 
-                foreach (var hostedService in hostedServiceDescriptors.Select(descriptor =>
-                             (IHostedService)descriptor.ImplementationFactory!(services)))
+                foreach (var descriptor in hostedServiceDescriptors)
                 {
-                    await hostedService.StartAsync(CancellationToken.None);
+                    try
+                    {
+                        var hostedService = (IHostedService)descriptor.ImplementationFactory!(services);
+                        await hostedService.StartAsync(CancellationToken.None);
+                    }
+                    catch (Exception ex)
+                    {
+                        pluginLogger.LogError(ex, "Hosted service failed to start: {Error}", ex.Message);
+                    }
                 }
 
                 Dispatcher.UIThread.Post(() =>

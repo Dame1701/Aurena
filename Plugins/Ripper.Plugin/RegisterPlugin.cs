@@ -38,6 +38,8 @@ public class RegisterPlugin : IPluginRegistration
 
         services
             .AddDbContext<EncodingProfileContext>()
+            .AddSingleton<RipperHostedService>()
+            .AddHostedService<RipperHostedService>(sp => sp.GetRequiredService<RipperHostedService>())
             .AddScoped<EncodingProfileRepository>()
             .AddSingleton<EncodingProfileService>()
             .AddSingleton<IEncodingProfileService>(sp => sp.GetRequiredService<EncodingProfileService>())

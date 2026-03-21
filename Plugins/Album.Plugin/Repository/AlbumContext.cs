@@ -11,7 +11,8 @@ public class AlbumContext : DbContext
 {
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
-        options.UseSqlite("Data Source=music-collection.db");
+        options.UseSqlite("Data Source=audora-datastore.db",
+            b => b.MigrationsHistoryTable("__AlbumMigrationsHistory"));
         options.EnableSensitiveDataLogging();
     }
 

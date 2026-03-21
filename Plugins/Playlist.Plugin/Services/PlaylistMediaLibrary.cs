@@ -6,6 +6,7 @@ using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -40,9 +41,11 @@ internal sealed class PlaylistMediaLibrary : IHostedService
 
     private Dictionary<PlaylistId, Models.Playlist> Playlists { get; } = [];
 
-    public Task StartAsync(CancellationToken cancellationToken)
+    public async Task StartAsync(CancellationToken cancellationToken)
     {
-        return Task.CompletedTask;
+        using var scope = _serviceScopeFactory.CreateScope();
+        var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
+        await context.Database.MigrateAsync(cancellationToken);
     }
 
     public Task StopAsync(CancellationToken cancellationToken)
@@ -101,13 +104,20 @@ internal sealed class PlaylistMediaLibrary : IHostedService
     {
         Task.Run(async () =>
         {
-            using var scope = _serviceScopeFactory.CreateScope();
-            var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
+            try
+            {
+                using var scope = _serviceScopeFactory.CreateScope();
+                var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
 
-            await playlistRepository.AddOrUpdateAsync(e.Playlist);
-            Playlists.Add(e.Playlist.Id, e.Playlist);
+                await playlistRepository.AddOrUpdateAsync(e.Playlist);
+                Playlists.Add(e.Playlist.Id, e.Playlist);
 
-            _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
+                _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to add playlist '{Name}'", e.Playlist.Name);
+            }
         });
     }
 

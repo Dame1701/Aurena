@@ -11,8 +11,8 @@
     <Grid RowDefinitions="*, Auto">
         <mi:MaterialIcon
             Grid.Row="0"
-            Width="Nan"
-            Height="Nan"
+            Width="NaN"
+            Height="NaN"
             Foreground="{DynamicResource ThemeEditorBackgroundDecorationBrush}"
             Kind="PlaylistMusic" />
         <ListBox Grid.Row="0"

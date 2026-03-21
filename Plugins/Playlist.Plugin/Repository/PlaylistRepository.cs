@@ -17,7 +17,6 @@ internal class PlaylistRepository
     public PlaylistRepository(PlaylistContext context)
     {
         _context = context;
-        _context.Database.EnsureCreated();
         _dbSet = context.Set<Models.Playlist>();
     }
 
