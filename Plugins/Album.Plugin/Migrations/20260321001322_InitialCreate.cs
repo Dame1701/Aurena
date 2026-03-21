@@ -49,7 +49,7 @@ namespace Album.Plugin.Migrations
                 });
 
             migrationBuilder.CreateTable(
-                name: "Track",
+                name: "AlbumTrack",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
@@ -61,9 +61,9 @@ namespace Album.Plugin.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Track", x => x.Id);
+                    table.PrimaryKey("PK_AlbumTrack", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_Track_Album_AlbumId",
+                        name: "FK_AlbumTrack_Album_AlbumId",
                         column: x => x.AlbumId,
                         principalTable: "Album",
                         principalColumn: "Id",
@@ -76,8 +76,8 @@ namespace Album.Plugin.Migrations
                 column: "MediaPoolId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_Track_AlbumId",
-                table: "Track",
+                name: "IX_AlbumTrack_AlbumId",
+                table: "AlbumTrack",
                 column: "AlbumId");
         }
 
@@ -85,7 +85,7 @@ namespace Album.Plugin.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "Track");
+                name: "AlbumTrack");
 
             migrationBuilder.DropTable(
                 name: "Album");

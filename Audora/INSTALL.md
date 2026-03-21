@@ -90,6 +90,25 @@ If this returns `No such element or plugin`, the `gstreamer1.0-plugins-base` pac
 
 ---
 
+## Troubleshooting
+
+### `gstwebrtc-1.0-0.dll not found` (or similar GStreamer plugin errors)
+
+This means the GStreamer WebRTC plugin is missing. It is provided by `gstreamer1.0-plugins-bad`:
+
+```bash
+# Ubuntu / Debian / Linux Mint
+sudo apt install gstreamer1.0-plugins-bad
+
+# Fedora / RHEL / Rocky
+sudo dnf install gstreamer1-plugins-bad-free
+
+# openSUSE
+sudo zypper install gstreamer-plugins-bad
+```
+
+---
+
 ## Windows / macOS
 
 Not yet supported. The ripper currently uses Linux `ioctl` calls to read the disc table

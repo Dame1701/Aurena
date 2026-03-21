@@ -100,7 +100,7 @@ namespace Album.Plugin.Migrations
 
                     b.HasIndex("AlbumId");
 
-                    b.ToTable("Track");
+                    b.ToTable("AlbumTrack");
                 });
 
             modelBuilder.Entity("Album.Plugin.Models.Album", b =>
