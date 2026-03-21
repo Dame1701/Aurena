@@ -30,7 +30,7 @@ internal sealed class ArtworkService : IArtworkService
         ILogger<ArtworkService> logger)
     {
         _httpClient = httpClient;
-        _httpClient.DefaultRequestHeaders.Add("User-Agent", "MusicFlipper/1.0");
+        _httpClient.DefaultRequestHeaders.Add("User-Agent", "Audora/1.0");
 
         _jsonSerializerOptions = jsonSerializerOptions;
 
@@ -64,7 +64,7 @@ internal sealed class ArtworkService : IArtworkService
 
                 if (await GetArtwork(album))
                 {
-                    album.ArtworkPath = path;
+                    album.ArtworkPath = album.GenerateArtworkPath();
                     await _albumRepository.AddOrUpdateAsync(album);
 
                     _messageBus.Publish(new AlbumUpdatedEvent(album));
@@ -144,7 +144,8 @@ internal sealed class ArtworkService : IArtworkService
         var imageData = await _httpClient.GetByteArrayAsync(foundArtwork.ArtworkUrl600);
         await File.WriteAllBytesAsync(outputFilename, imageData);
 
-        Thread.Sleep(500);
+        // Brief delay to avoid hammering the iTunes API across a large library.
+        await Task.Delay(500);
         return true;
     }
 }

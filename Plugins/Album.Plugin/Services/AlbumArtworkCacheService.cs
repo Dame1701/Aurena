@@ -18,6 +18,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
     private readonly TimeSpan _evictionPeriod = TimeSpan.FromMinutes(1);
     private readonly Subject<Unit> _evictionTrigger = new();
     private readonly ILogger<AlbumArtworkCacheService> _logger;
+    private readonly Lock _sync = new();
     private readonly ITrackStore _trackStore;
 
     public AlbumArtworkCacheService(ITrackStore albumsVm, ILogger<AlbumArtworkCacheService> logger)
@@ -33,24 +34,27 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 
     public IImage? GetArtworkImage(AlbumId albumId)
     {
-        if (_artworkCacheStore.TryGetValue(albumId, out var albumArtworkImage))
+        lock (_sync)
         {
-            albumArtworkImage.IncrementReferences();
-            _evictionTrigger.OnNext(Unit.Default);
-            return albumArtworkImage.Image;
-        }
-
-        var album = _trackStore.GetItem((Guid)albumId);
-        if (File.Exists(album.ArtworkPath))
-        {
-            var bitmap = BitmapUtilities.CreateFromFile(album.ArtworkPath);
-            if (bitmap is not null)
+            if (_artworkCacheStore.TryGetValue(albumId, out var albumArtworkImage))
             {
-                var newArtwork = new AlbumArtworkImage(bitmap);
-                _artworkCacheStore.Add(albumId, newArtwork);
+                albumArtworkImage.IncrementReferences();
                 _evictionTrigger.OnNext(Unit.Default);
+                return albumArtworkImage.Image;
+            }
 
-                return newArtwork.Image;
+            var album = _trackStore.GetItem((Guid)albumId);
+            if (File.Exists(album.ArtworkPath))
+            {
+                var bitmap = BitmapUtilities.CreateFromFile(album.ArtworkPath);
+                if (bitmap is not null)
+                {
+                    var newArtwork = new AlbumArtworkImage(bitmap);
+                    _artworkCacheStore.Add(albumId, newArtwork);
+                    _evictionTrigger.OnNext(Unit.Default);
+
+                    return newArtwork.Image;
+                }
             }
         }
 
@@ -60,9 +64,12 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 
     public void ReleaseImage(AlbumId albumId)
     {
-        if (_artworkCacheStore.TryGetValue(albumId, out var albumArtworkImage))
+        lock (_sync)
         {
-            albumArtworkImage.DecrementReferences();
+            if (_artworkCacheStore.TryGetValue(albumId, out var albumArtworkImage))
+            {
+                albumArtworkImage.DecrementReferences();
+            }
         }
     }
 
@@ -70,21 +77,32 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
     {
         try
         {
-            var keysToRemove = new List<AlbumId>();
-            foreach (var kvp in _artworkCacheStore)
+            List<AlbumArtworkImage> toDispose;
+            lock (_sync)
             {
-                if (kvp.Value.ReferenceCount == 0)
+                var keysToRemove = new List<AlbumId>();
+                foreach (var kvp in _artworkCacheStore)
                 {
-                    keysToRemove.Add(kvp.Key);
+                    if (kvp.Value.ReferenceCount == 0)
+                    {
+                        keysToRemove.Add(kvp.Key);
+                    }
+                }
+
+                toDispose = new List<AlbumArtworkImage>(keysToRemove.Count);
+                foreach (var key in keysToRemove)
+                {
+                    if (_artworkCacheStore.Remove(key, out var referencedImage))
+                    {
+                        toDispose.Add(referencedImage);
+                    }
                 }
             }
 
-            foreach (var key in keysToRemove)
+            // Dispose bitmaps outside the lock — Bitmap.Dispose can be slow.
+            foreach (var image in toDispose)
             {
-                if (_artworkCacheStore.Remove(key, out var referencedImage))
-                {
-                    referencedImage.Dispose();
-                }
+                image.Dispose();
             }
         }
         catch (Exception ex)

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using Album.Plugin.Events;
 using Album.Plugin.Extensions;
 using Album.Plugin.Models;
@@ -54,7 +55,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
     public MediaLibraryId Id => MediaLibraryIds.AlbumMediaLibraryId;
 
-    private Dictionary<AlbumId, Models.Album> Albums { get; } = [];
+    private ConcurrentDictionary<AlbumId, Models.Album> Albums { get; } = new();
 
     public ScannerState State { get; set; } = ScannerState.Idle;
 
@@ -402,7 +403,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
     {
         foreach (var album in albums)
         {
-            Albums.Add(album.Id, album);
+            Albums.TryAdd(album.Id, album);
         }
     }
 }

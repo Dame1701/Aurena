@@ -34,8 +34,15 @@ internal class AlbumRepository
 
             foreach (var track in album.Tracks)
             {
-                var existingTrack = existingAlbum.Tracks.First(t => t.Id == track.Id);
-                _context.Entry(existingTrack).CurrentValues.SetValues(track);
+                var existingTrack = existingAlbum.Tracks.FirstOrDefault(t => t.Id == track.Id);
+                if (existingTrack is null)
+                {
+                    existingAlbum.Tracks.Add(track);
+                }
+                else
+                {
+                    _context.Entry(existingTrack).CurrentValues.SetValues(track);
+                }
             }
 
             var tracksToRemove = existingAlbum.Tracks

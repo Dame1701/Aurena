@@ -50,6 +50,9 @@ namespace Album.Plugin.Migrations
 
                     b.HasIndex("MediaPoolId");
 
+                    b.HasIndex("DirectoryPath", "MediaPoolId")
+                        .IsUnique();
+
                     b.ToTable("Album");
                 });
 

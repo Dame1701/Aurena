@@ -18,7 +18,7 @@ internal class PlaylistEntityConfiguration : IEntityTypeConfiguration<Models.Pla
 
         builder.HasMany(x => x.PlaylistTracks)
             .WithOne()
-            .IsRequired(false)
+            .IsRequired()
             .OnDelete(DeleteBehavior.Cascade);
     }
 }

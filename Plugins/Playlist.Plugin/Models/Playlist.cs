@@ -51,6 +51,8 @@ public sealed class Playlist : TrackCollection
     public void SyncTracks(List<PlaylistTrack> playlistTracks)
     {
         PlaylistTracks.Clear();
+        for (var i = 0; i < playlistTracks.Count; i++)
+            playlistTracks[i].Index = i;
         PlaylistTracks.AddRange(playlistTracks);
     }
 }

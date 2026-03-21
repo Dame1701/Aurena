@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
@@ -22,6 +23,10 @@ internal sealed class PlaylistMediaLibrary : IHostedService
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _serviceScopeFactory;
 
+    // Cancelled and replaced each time a new load request arrives, so an
+    // in-progress load yields immediately when a newer request supersedes it.
+    private CancellationTokenSource _loadCts = new();
+
     public PlaylistMediaLibrary(
         IServiceScopeFactory serviceScopeFactory,
         IMemoryMessageBus messageBus,
@@ -39,7 +44,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
 
     public MediaLibraryId Id => MediaLibraryIds.PlaylistMediaLibraryId;
 
-    private Dictionary<PlaylistId, Models.Playlist> Playlists { get; } = [];
+    private ConcurrentDictionary<PlaylistId, Models.Playlist> Playlists { get; } = new();
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -50,6 +55,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
 
     public Task StopAsync(CancellationToken cancellationToken)
     {
+        _loadCts.Cancel();
         return Task.CompletedTask;
     }
 
@@ -58,14 +64,18 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         return Playlists[id];
     }
 
-    // TODO if multiple calls are made, cancel the previous and start again.
-    // Might be able to do this with RX.....
     private async Task RequestItemsAsync(MediaLibraryRequestItemsEvent e)
     {
         if (e.Id != Id)
         {
             return;
         }
+
+        // Cancel any in-progress load and start fresh.
+        var cts = new CancellationTokenSource();
+        var oldCts = Interlocked.Exchange(ref _loadCts, cts);
+        oldCts.Cancel();
+        oldCts.Dispose();
 
         using var scope = _serviceScopeFactory.CreateScope();
         var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
@@ -75,8 +85,14 @@ internal sealed class PlaylistMediaLibrary : IHostedService
 
         try
         {
-            await foreach (var playlist in playlistRepository.GetAllPlaylistsAsyncEnumerable())
+            await foreach (var playlist in playlistRepository.GetAllPlaylistsAsyncEnumerable()
+                               .WithCancellation(cts.Token))
             {
+                if (cts.Token.IsCancellationRequested)
+                {
+                    return;
+                }
+
                 if (counter > 0 && counter % BatchRetrieveCount == 0)
                 {
                     AddAndPublishPlaylists(retrievedBatch);
@@ -94,6 +110,10 @@ internal sealed class PlaylistMediaLibrary : IHostedService
                 AddAndPublishPlaylists(retrievedBatch);
             }
         }
+        catch (OperationCanceledException)
+        {
+            // Superseded by a newer request — discard silently.
+        }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to load playlists from database");
@@ -110,7 +130,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
                 var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
 
                 await playlistRepository.AddOrUpdateAsync(e.Playlist);
-                Playlists.Add(e.Playlist.Id, e.Playlist);
+                Playlists.TryAdd(e.Playlist.Id, e.Playlist);
 
                 _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
             }
@@ -125,22 +145,31 @@ internal sealed class PlaylistMediaLibrary : IHostedService
     {
         Task.Run(async () =>
         {
-            using var scope = _serviceScopeFactory.CreateScope();
-            var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
-
-            var existingPlaylist = await playlistRepository.GetPlaylistByIdAsync(e.Playlist.Id);
-
-            await playlistRepository.AddOrUpdateAsync(e.Playlist);
-
-            if (existingPlaylist is not null)
+            try
             {
-                Playlists[existingPlaylist.Id] = e.Playlist;
-                _messageBus.Publish(new PlaylistUpdatedEvent(e.Playlist));
+                using var scope = _serviceScopeFactory.CreateScope();
+                var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
+
+                var existingPlaylist = await playlistRepository.GetPlaylistByIdAsync(e.Playlist.Id);
+
+                await playlistRepository.AddOrUpdateAsync(e.Playlist);
+
+                if (existingPlaylist is not null)
+                {
+                    Playlists[existingPlaylist.Id] = e.Playlist;
+                    // Do not re-publish PlaylistUpdatedEvent — the UI view models already received
+                    // the original event that triggered this save. Re-publishing would cause an
+                    // infinite loop since this handler subscribes to the same event type.
+                }
+                else
+                {
+                    Playlists.TryAdd(e.Playlist.Id, e.Playlist);
+                    _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
+                }
             }
-            else
+            catch (Exception ex)
             {
-                Playlists.Add(e.Playlist.Id, e.Playlist);
-                _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
+                _logger.LogError(ex, "Failed to update playlist '{Name}'", e.Playlist.Name);
             }
         });
     }
@@ -153,7 +182,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
             var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
 
             await playlistRepository.DeletePlaylistAsync(e.Id);
-            Playlists.Remove(e.Id);
+            Playlists.TryRemove(e.Id, out _);
             _messageBus.Publish(new PlaylistRemovedEvent(e.Id));
         });
     }

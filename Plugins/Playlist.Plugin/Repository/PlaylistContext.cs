@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,6 +21,7 @@ public class PlaylistContext : DbContext
     {
         modelBuilder.ApplyConfiguration(new PlaylistEntityConfiguration());
         modelBuilder.ApplyConfiguration(new PlaylistTrackEntityConfiguration());
+        modelBuilder.Entity<Track>().ToTable("AlbumTrack");
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

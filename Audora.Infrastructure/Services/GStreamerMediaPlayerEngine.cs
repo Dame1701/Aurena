@@ -550,11 +550,26 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         // allowing smooth extrapolation rather than a position jump at completion.
         Task.Run(() => _messageBus.Publish(new CrossfadeStartedEvent()));
 
-        _fadeTimer = new Timer(
+        // Create the timer before taking the lock so we don't hold the lock during
+        // allocation.  If crossfade was cancelled in the window between the lock
+        // release above and here, dispose the timer immediately.
+        var timer = new Timer(
             _ => FadeTimerTick(),
             null,
             TimeSpan.Zero,
             TimeSpan.FromMilliseconds(FadeIntervalMs));
+
+        lock (_lock)
+        {
+            if (_crossfadeActive)
+            {
+                _fadeTimer = timer;
+            }
+            else
+            {
+                timer.Dispose();
+            }
+        }
     }
 
     private void FadeTimerTick()
@@ -613,6 +628,8 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         Bus? oldBus;
         Bus? newBus;
 
+        Timer? timerToDispose;
+
         lock (_lock)
         {
             if (!_crossfadeActive)
@@ -621,6 +638,11 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             }
 
             _crossfadeActive = false;
+
+            // Take ownership of the fade timer under the lock so CancelCrossfade
+            // cannot race with us on the same field.
+            timerToDispose = _fadeTimer;
+            _fadeTimer = null;
 
             oldPlaybin = _playbin;
             oldBus = _bus;
@@ -637,10 +659,9 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             _nextEqualizer = null;
         }
 
-        // Dispose the fade timer outside the lock — it must not hold _lock
-        // while waiting for in-flight timer callbacks to finish.
-        var timerToDispose = _fadeTimer;
-        _fadeTimer = null;
+        // Dispose the fade timer outside the lock — Timer.Dispose waits for any
+        // in-flight callback to finish, so holding _lock here would deadlock with
+        // FadeTimerTick which also acquires _lock.
         timerToDispose?.Dispose();
 
         // Restore full volume on the new current pipeline.
@@ -683,20 +704,19 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
     private void CancelCrossfade()
     {
-        bool wasActive;
+        Timer? timerToDispose;
         lock (_lock)
         {
-            wasActive = _crossfadeActive;
+            if (!_crossfadeActive)
+            {
+                return;
+            }
+
             _crossfadeActive = false;
+            timerToDispose = _fadeTimer;
+            _fadeTimer = null;
         }
 
-        if (!wasActive)
-        {
-            return;
-        }
-
-        var timerToDispose = _fadeTimer;
-        _fadeTimer = null;
         timerToDispose?.Dispose();
 
         // Restore current pipeline volume in case it was partially faded.

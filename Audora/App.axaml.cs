@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Threading;
@@ -27,6 +28,11 @@ namespace Audora;
 
 public class App : Application
 {
+    // Strong references that prevent hosted services from being GC'd.
+    // The message bus uses WeakReferences, so without this the services
+    // would be collected and their event handlers would silently stop firing.
+    private readonly List<IHostedService> _hostedServices = [];
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -34,6 +40,9 @@ public class App : Application
 
     public override void OnFrameworkInitializationCompleted()
     {
+        // Signal Avalonia that framework init is complete before any async work.
+        base.OnFrameworkInitializationCompleted();
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var splash = new SplashWindow();
@@ -88,6 +97,7 @@ public class App : Application
                     {
                         var hostedService = (IHostedService)descriptor.ImplementationFactory!(services);
                         await hostedService.StartAsync(CancellationToken.None);
+                        _hostedServices.Add(hostedService);
                     }
                     catch (Exception ex)
                     {
@@ -113,8 +123,6 @@ public class App : Application
                     mainWindow.Show();
 
                     splash.Close();
-
-                    base.OnFrameworkInitializationCompleted();
                 });
             });
         }

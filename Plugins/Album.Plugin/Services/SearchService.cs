@@ -10,6 +10,7 @@ using Lucene.Net.QueryParsers.Classic;
 using Lucene.Net.Search;
 using Lucene.Net.Store;
 using Lucene.Net.Util;
+using Lock = System.Threading.Lock;
 
 namespace Album.Plugin.Services;
 
@@ -21,6 +22,7 @@ internal sealed class SearchService : ISearchService
     private readonly RAMDirectory _directory;
 
     private readonly string[] _searchFields = ["Name", "Artist"];
+    private readonly Lock _sync = new();
     private readonly IndexWriter _writer;
 
     private DirectoryReader _reader;
@@ -49,41 +51,44 @@ internal sealed class SearchService : ISearchService
         var terms = searchTerms.Split([' ', ',', ';'], StringSplitOptions.RemoveEmptyEntries);
         var foundIds = new List<AlbumId>();
 
-        RefreshSearcher();
-
-        var booleanQuery = new BooleanQuery();
-        foreach (var term in terms)
+        lock (_sync)
         {
-            // Escape to prevent special characters from interfering.
-            var escapedTerm = QueryParserBase.Escape(term);
+            RefreshSearcher();
 
-            foreach (var field in _searchFields)
+            var booleanQuery = new BooleanQuery();
+            foreach (var term in terms)
             {
-                // Using PrefixQuery for terms starting with the entered string.
-                var prefixQuery = new PrefixQuery(new Term(field, escapedTerm))
-                {
-                    Boost = 1.5f
-                };
-                booleanQuery.Add(prefixQuery, Occur.SHOULD);
+                // Escape to prevent special characters from interfering.
+                var escapedTerm = QueryParserBase.Escape(term);
 
-                // FuzzyQuery to allow for small typos.
-                var fuzzyQuery = new FuzzyQuery(new Term(field, escapedTerm), 1)
+                foreach (var field in _searchFields)
                 {
-                    Boost = 1.0f
-                };
-                booleanQuery.Add(fuzzyQuery, Occur.SHOULD);
+                    // Using PrefixQuery for terms starting with the entered string.
+                    var prefixQuery = new PrefixQuery(new Term(field, escapedTerm))
+                    {
+                        Boost = 1.5f
+                    };
+                    booleanQuery.Add(prefixQuery, Occur.SHOULD);
+
+                    // FuzzyQuery to allow for small typos.
+                    var fuzzyQuery = new FuzzyQuery(new Term(field, escapedTerm), 1)
+                    {
+                        Boost = 1.0f
+                    };
+                    booleanQuery.Add(fuzzyQuery, Occur.SHOULD);
+                }
             }
-        }
 
-        var hits = _searcher.Search(booleanQuery, MaxSearchResults).ScoreDocs;
+            var hits = _searcher.Search(booleanQuery, MaxSearchResults).ScoreDocs;
 
-        foreach (var hit in hits)
-        {
-            var foundDoc = _searcher.Doc(hit.Doc);
-            var albumIdStr = foundDoc.Get("AlbumId");
-            if (!string.IsNullOrEmpty(albumIdStr))
+            foreach (var hit in hits)
             {
-                foundIds.Add(AlbumId.Parse(albumIdStr));
+                var foundDoc = _searcher.Doc(hit.Doc);
+                var albumIdStr = foundDoc.Get("AlbumId");
+                if (!string.IsNullOrEmpty(albumIdStr))
+                {
+                    foundIds.Add(AlbumId.Parse(albumIdStr));
+                }
             }
         }
 
@@ -92,35 +97,41 @@ internal sealed class SearchService : ISearchService
 
     public void AddAlbumsToSearchIndex(params List<Models.Album> albums)
     {
-        foreach (var album in albums)
+        lock (_sync)
         {
-            var fields = new List<Field>
+            foreach (var album in albums)
             {
-                new StringField("AlbumId", album.Id.ToString(), Field.Store.YES),
-                new TextField("Name", album.Name, Field.Store.YES)
-            };
+                var fields = new List<Field>
+                {
+                    new StringField("AlbumId", album.Id.ToString(), Field.Store.YES),
+                    new TextField("Name", album.Name, Field.Store.YES)
+                };
 
-            if (!string.IsNullOrEmpty(album.Artist))
-            {
-                fields.Add(new TextField("Artist", album.Artist, Field.Store.YES));
+                if (!string.IsNullOrEmpty(album.Artist))
+                {
+                    fields.Add(new TextField("Artist", album.Artist, Field.Store.YES));
+                }
+
+                _writer.AddDocument(fields);
             }
 
-            _writer.AddDocument(fields);
+            _writer.Commit();
+            RefreshSearcher();
         }
-
-        _writer.Commit();
-        RefreshSearcher();
     }
 
     public void RemoveAlbumsFromSearchIndex(params List<Models.Album> albums)
     {
-        foreach (var album in albums)
+        lock (_sync)
         {
-            _writer.DeleteDocuments(new Term("AlbumId", album.Id.ToString()));
-        }
+            foreach (var album in albums)
+            {
+                _writer.DeleteDocuments(new Term("AlbumId", album.Id.ToString()));
+            }
 
-        _writer.Commit();
-        RefreshSearcher();
+            _writer.Commit();
+            RefreshSearcher();
+        }
     }
 
     public void Dispose()

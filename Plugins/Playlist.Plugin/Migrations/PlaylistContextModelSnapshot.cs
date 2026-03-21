@@ -38,7 +38,7 @@ namespace Playlist.Plugin.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Track");
+                    b.ToTable("AlbumTrack");
                 });
 
             modelBuilder.Entity("Playlist.Plugin.Models.Playlist", b =>
@@ -70,7 +70,7 @@ namespace Playlist.Plugin.Migrations
                     b.Property<int>("Index")
                         .HasColumnType("INTEGER");
 
-                    b.Property<Guid?>("PlaylistId")
+                    b.Property<Guid>("PlaylistId")
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("TrackId")
@@ -90,7 +90,8 @@ namespace Playlist.Plugin.Migrations
                     b.HasOne("Playlist.Plugin.Models.Playlist", null)
                         .WithMany("PlaylistTracks")
                         .HasForeignKey("PlaylistId")
-                        .OnDelete(DeleteBehavior.Cascade);
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
 
                     b.HasOne("Audora.Core.Models.Track", "Track")
                         .WithMany()
