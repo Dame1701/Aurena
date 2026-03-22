@@ -30,7 +30,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
     private readonly IMemoryMessageBus _messageBus;
     private readonly ISearchService _searchService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
-    private volatile bool _stopRequested;
+    private CancellationTokenSource _scanCts = new();
     private volatile ScannerState _state = ScannerState.Idle;
 
     public AlbumMediaLibrary(
@@ -76,6 +76,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
     public Task StopAsync(CancellationToken cancellationToken)
     {
+        _scanCts.Cancel();
         return Task.CompletedTask;
     }
 
@@ -86,9 +87,9 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
     public void Stop()
     {
-        if (_stopRequested) return;
-        _stopRequested = true;
+        if (State == ScannerState.Stopping || State == ScannerState.Idle) return;
         State = ScannerState.Stopping;
+        _scanCts.Cancel();
     }
 
     private void ScanItems(MediaLibraryScanItemsEvent e)
@@ -99,7 +100,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
         // Set state synchronously to prevent a second scan from passing the guard
         // before the Task.Run below has a chance to run.
         State = ScannerState.ScanningMusic;
-        _stopRequested = false;
+        _scanCts = new CancellationTokenSource();
+        var token = _scanCts.Token;
         Errors.Clear();
 
         Task.Run(async () =>
@@ -124,7 +126,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
             foreach (var pool in pools)
             {
-                if (_stopRequested) break;
+                if (token.IsCancellationRequested) break;
 
                 if (!Directory.Exists(pool.RootPath))
                 {
@@ -132,7 +134,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
                     continue;
                 }
 
-                await ScanDirectory(albumRepository, pool, pool.RootPath, scannedAlbums);
+                await ScanDirectory(albumRepository, pool, pool.RootPath, scannedAlbums, token);
             }
 
             _messageBus.Publish(new MediaEngineFileScannedEvent(null));
@@ -143,7 +145,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             await _artworkService.RetrieveAllArtwork();
 
             State = ScannerState.Idle;
-        });
+        }, token);
     }
 
     private async Task RequestItemsAsync(MediaLibraryRequestItemsEvent e)
@@ -225,13 +227,13 @@ internal sealed class AlbumMediaLibrary : IHostedService
     }
 
     private async Task ScanDirectory(AlbumRepository albumRepository, MediaPool pool, string absolutePath,
-        List<Models.Album> scannedAlbums)
+        List<Models.Album> scannedAlbums, CancellationToken cancellationToken = default)
     {
-        if (_stopRequested) return;
+        if (cancellationToken.IsCancellationRequested) return;
 
         foreach (var filePath in Directory.GetFiles(absolutePath))
         {
-            if (_stopRequested) return;
+            if (cancellationToken.IsCancellationRequested) return;
 
             try
             {
@@ -245,11 +247,11 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         foreach (var directoryPath in Directory.GetDirectories(absolutePath))
         {
-            if (_stopRequested) return;
+            if (cancellationToken.IsCancellationRequested) return;
 
             try
             {
-                await ScanDirectory(albumRepository, pool, directoryPath, scannedAlbums);
+                await ScanDirectory(albumRepository, pool, directoryPath, scannedAlbums, cancellationToken);
             }
             catch (Exception ex)
             {
@@ -339,11 +341,9 @@ internal sealed class AlbumMediaLibrary : IHostedService
         album.Year = year;
         album.DirectoryPath = relativeDir;
 
-        // Deduplicate by both filename and name — name-only deduplication silently
-        // drops tracks that share a title but come from different files (e.g., same
-        // title across disc numbers, or genuinely duplicate file paths).
-        var existingTrack = album.Tracks.FirstOrDefault(
-            t => t.FilePath == track.FilePath || t.Name == track.Name);
+        // Deduplicate by file path only — name-based deduplication would silently
+        // drop legitimate same-titled tracks (e.g., same title across disc numbers).
+        var existingTrack = album.Tracks.FirstOrDefault(t => t.FilePath == track.FilePath);
         if (existingTrack is null)
         {
             album.Tracks.Add(track);

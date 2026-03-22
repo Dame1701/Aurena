@@ -41,7 +41,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
         CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
-        RemovePlaylistCommand = ReactiveCommand.Create(RemovePlaylist);
+        RemovePlaylistCommand = ReactiveCommand.CreateFromTask(RemovePlaylistAsync);
 
         _deleteTrackCommand = ReactiveCommand.Create<TrackViewModel>(DeleteTrack);
 
@@ -82,6 +82,12 @@ public class PlaylistsEditorViewModel : EditorViewModel
     }
 
     public ReadOnlyObservableCollection<TrackItemViewModel> PlaylistTracks { get; }
+
+    /// <summary>
+    /// Set by the View so the ViewModel can request confirmation without taking a UI dependency.
+    /// Returns true if the user confirmed, false otherwise.
+    /// </summary>
+    public Func<Task<bool>>? ConfirmDeletePlaylist { get; set; }
 
     public ICommand NewPlaylistCommand { get; }
 
@@ -167,14 +173,19 @@ public class PlaylistsEditorViewModel : EditorViewModel
         }
     }
 
-    private void RemovePlaylist()
+    private async Task RemovePlaylistAsync()
     {
         if (SelectedPlaylist is null)
         {
             return;
         }
 
-        // TODO are you sure dialog
+        if (ConfirmDeletePlaylist is not null)
+        {
+            var confirmed = await ConfirmDeletePlaylist();
+            if (!confirmed) return;
+        }
+
         _messageBus.Publish(new RemovePlaylistEvent(SelectedPlaylist.Playlist.Id));
     }
 

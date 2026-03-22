@@ -14,22 +14,20 @@
         <valueConverters:AlbumListSortModeEnumToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />
     </UserControl.Resources>
     <Grid RowDefinitions="Auto,*,Auto">
-        <ScrollViewer x:Name="ScrollViewer"
-                      Grid.Row="1"
-                      HorizontalScrollBarVisibility="Disabled"
-                      VerticalScrollBarVisibility="Auto">
-            <ItemsRepeater Margin="5" ItemsSource="{Binding Podcasts}" HorizontalAlignment="Stretch">
-                <ItemsRepeater.Layout>
-                    <WrapLayout
-                        Orientation="Horizontal" />
-                </ItemsRepeater.Layout>
-                <ItemsRepeater.ItemTemplate>
-                    <DataTemplate>
-                        <plugin:PodcastGridItemView MinimumItemWidth="200" />
-                    </DataTemplate>
-                </ItemsRepeater.ItemTemplate>
-            </ItemsRepeater>
-        </ScrollViewer>
+        <StackPanel Grid.Row="1"
+                    HorizontalAlignment="Center"
+                    VerticalAlignment="Center"
+                    Spacing="12">
+            <mi:MaterialIcon Kind="Podcast"
+                             Width="64"
+                             Height="64"
+                             Foreground="#444444"
+                             HorizontalAlignment="Center" />
+            <TextBlock Text="Podcasts — Coming Soon"
+                       Foreground="#666666"
+                       FontSize="16"
+                       HorizontalAlignment="Center" />
+        </StackPanel>
         <Grid Grid.Row="2" ColumnDefinitions="*,Auto" Margin="0,8,0,0">
             <StackPanel Grid.Column="1" HorizontalAlignment="Right" Orientation="Horizontal">
                 <common:ToggleRadioButton Background="Transparent"

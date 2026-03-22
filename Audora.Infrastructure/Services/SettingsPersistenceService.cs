@@ -14,6 +14,7 @@ public class SettingsPersistenceService
 {
     private readonly ILogger<SettingsPersistenceService> _logger;
     private readonly string _settingsPath;
+    private readonly SemaphoreSlim _writeLock = new(1, 1);
 
     public SettingsPersistenceService(IMemoryMessageBus messageBus, ILogger<SettingsPersistenceService> logger)
     {
@@ -27,14 +28,15 @@ public class SettingsPersistenceService
             File.Delete(tempPath);
         }
 
-        messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged);
+        messageBus.SubscribeAsync<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChangedAsync);
     }
 
-    private void OnCrossfadeSettingsChanged(CrossfadeSettingsChangedEvent e)
+    private async Task OnCrossfadeSettingsChangedAsync(CrossfadeSettingsChangedEvent e)
     {
+        await _writeLock.WaitAsync();
         try
         {
-            var json = File.ReadAllText(_settingsPath);
+            var json = await File.ReadAllTextAsync(_settingsPath);
             var root = JsonNode.Parse(json)!.AsObject();
             var crossfade = root["Crossfade"]?.AsObject() ?? new JsonObject();
 
@@ -44,12 +46,16 @@ public class SettingsPersistenceService
 
             var options = new JsonSerializerOptions { WriteIndented = true };
             var tempPath = _settingsPath + ".tmp";
-            File.WriteAllText(tempPath, root.ToJsonString(options));
+            await File.WriteAllTextAsync(tempPath, root.ToJsonString(options));
             File.Move(tempPath, _settingsPath, overwrite: true);
         }
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to save settings");
+        }
+        finally
+        {
+            _writeLock.Release();
         }
     }
 }

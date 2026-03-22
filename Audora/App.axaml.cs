@@ -85,7 +85,7 @@ public class App : Application
                 var pluginLogger = pluginLoggerFactory.CreateLogger("PluginManager");
                 PluginManager.ScanAndRegister(
                     "Plugins",
-                    status => { dataContext!.Status = status; },
+                    status => { if (dataContext is not null) dataContext.Status = status; },
                     collection,
                     DataTemplates,
                     pluginLogger);
