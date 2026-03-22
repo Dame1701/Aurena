@@ -8,12 +8,14 @@ using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Services;
+using Microsoft.Extensions.Logging;
 
 namespace Audora.AudioEngine;
 
 internal class AudioPlayService : IAudioPlayService
 {
     private readonly CrossfadeSettings _crossfadeSettings;
+    private readonly ILogger<AudioPlayService> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaPlayerEngine _playerEngine;
 
@@ -34,8 +36,10 @@ internal class AudioPlayService : IAudioPlayService
     public AudioPlayService(
         IMemoryMessageBus messageBus,
         IMediaPlayerEngine playerEngine,
-        CrossfadeSettings crossfadeSettings)
+        CrossfadeSettings crossfadeSettings,
+        ILogger<AudioPlayService> logger)
     {
+        _logger = logger;
         _messageBus = messageBus;
         _playerEngine = playerEngine;
         _crossfadeSettings = crossfadeSettings;
@@ -257,7 +261,11 @@ internal class AudioPlayService : IAudioPlayService
                 PlayingTrackCollection = e.TrackCollection;
             }
 
-            _playerEngine.Load(PlayingTrackCollection.OrderedTracks[_playingTrackIndex]);
+            var track = PlayingTrackCollection.OrderedTracks[_playingTrackIndex];
+            _logger.LogDebug("Loading track [{Index}] '{Name}' from collection '{Collection}'",
+                _playingTrackIndex, track.Name, PlayingTrackCollection.Name);
+
+            _playerEngine.Load(track);
 
             _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
 
@@ -273,6 +281,7 @@ internal class AudioPlayService : IAudioPlayService
     private void TrackFinished(MediaEngineTrackPlaybackFinishedEvent args)
     {
         // This event is only fired when the track ends WITHOUT a crossfade.
+        _logger.LogDebug("Track finished (mode: {Mode}), advancing", TrackPlayMode);
         switch (TrackPlayMode)
         {
             case TrackPlayMode.Normal:
@@ -315,6 +324,7 @@ internal class AudioPlayService : IAudioPlayService
             // Advance the logical track index immediately so the UI transitions to
             // the new track at 0:00 right as the crossfade begins, not after it ends.
             _playingTrackIndex = _nextCrossfadeIndex;
+            _logger.LogDebug("Crossfade started, advancing to track index {Index}", _playingTrackIndex);
             _messageBus.Publish(new TrackChangedEvent(_playingTrackIndex));
         }
         finally

@@ -8,6 +8,7 @@ using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Services;
 using LibVLCSharp.Shared;
+using Microsoft.Extensions.Logging;
 
 namespace Audora.Infrastructure.Services;
 
@@ -15,6 +16,7 @@ internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 {
     private const int PositionUpdateThrottleMs = 250;
     private readonly LibVLC _libVlc;
+    private readonly ILogger<VlcMediaPlayerEngine> _logger;
     private readonly MediaPlayer _mediaPlayer;
     private readonly IMemoryMessageBus _messageBus;
 
@@ -22,8 +24,9 @@ internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
     private DateTime _lastPositionUpdate = DateTime.MinValue;
     private Media? _media;
 
-    public VlcMediaPlayerEngine(IMemoryMessageBus messageBus)
+    public VlcMediaPlayerEngine(IMemoryMessageBus messageBus, ILogger<VlcMediaPlayerEngine> logger)
     {
+        _logger = logger;
         _messageBus = messageBus;
 
         LibVLCSharp.Shared.Core.Initialize();
@@ -31,7 +34,7 @@ internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         _libVlc = new LibVLC(false);
         if (_libVlc is null)
         {
-            throw new Exception("[BUG] LibVLC is not initialized");
+            throw new InvalidOperationException("LibVLC failed to initialise — ensure libvlc is installed.");
         }
 
         _mediaPlayer = new MediaPlayer(_libVlc);
@@ -79,6 +82,7 @@ internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         _currentTrack = track;
         if (!File.Exists(_currentTrack.FilePath))
         {
+            _logger.LogWarning("Track file not found: '{Path}'", track.FilePath);
             _messageBus.Publish(new MediaEngineTrackLoadFailedEvent(
                 track.Id,
                 track.FilePath,
@@ -86,6 +90,7 @@ internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
             return;
         }
 
+        _logger.LogDebug("Loading track '{Name}' from '{Path}'", track.Name, track.FilePath);
         _media?.Dispose();
         _media = new Media(_libVlc, new Uri(_currentTrack.FilePath));
         _mediaPlayer.Media = _media;
