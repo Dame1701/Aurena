@@ -40,6 +40,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         _messageBus.Subscribe<AddPlaylistEvent>(AddPlaylist);
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
         _messageBus.Subscribe<RemovePlaylistEvent>(RemovePlaylist);
+        _messageBus.Subscribe<TracksRemovedEvent>(OnTracksRemoved);
     }
 
     public MediaLibraryId Id => MediaLibraryIds.PlaylistMediaLibraryId;
@@ -51,6 +52,15 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         using var scope = _serviceScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
         await context.Database.MigrateAsync(cancellationToken);
+
+        // Remove any playlist tracks whose source track no longer exists in the album store.
+        // This reconciles orphans that accumulated before event-driven cleanup was in place.
+        var deletedCount = await context.Database.ExecuteSqlRawAsync(
+            "DELETE FROM Pls_PlaylistTrack WHERE TrackId NOT IN (SELECT Id FROM Alb_AlbumTrack)",
+            cancellationToken);
+
+        if (deletedCount > 0)
+            _logger.LogWarning("Removed {Count} orphaned playlist tracks on startup", deletedCount);
     }
 
     public Task StopAsync(CancellationToken cancellationToken)
@@ -190,6 +200,34 @@ internal sealed class PlaylistMediaLibrary : IHostedService
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to remove playlist '{Id}'", e.Id);
+            }
+        });
+    }
+
+    private void OnTracksRemoved(TracksRemovedEvent e)
+    {
+        Task.Run(async () =>
+        {
+            try
+            {
+                using var scope = _serviceScopeFactory.CreateScope();
+                var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
+
+                var affectedIds = await playlistRepository.RemoveTracksFromAllPlaylistsAsync(e.TrackIds);
+
+                foreach (var playlistId in affectedIds)
+                {
+                    var updated = await playlistRepository.GetPlaylistByIdAsync(playlistId);
+                    if (updated is not null)
+                    {
+                        Playlists[playlistId] = updated;
+                        _messageBus.Publish(new PlaylistUpdatedEvent(updated));
+                    }
+                }
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to remove orphaned tracks from playlists");
             }
         });
     }

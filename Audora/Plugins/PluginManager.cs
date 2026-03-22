@@ -39,47 +39,85 @@ internal static class PluginManager
         DataTemplates dataTemplates,
         ILogger logger)
     {
-        var pluginDirectories = new DirectoryInfo(pluginsDirectoryPath).GetDirectories();
+        DirectoryInfo[] pluginDirectories;
+        try
+        {
+            pluginDirectories = new DirectoryInfo(pluginsDirectoryPath).GetDirectories();
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Plugins directory '{Path}' could not be read — no plugins loaded", pluginsDirectoryPath);
+            return;
+        }
+
         foreach (var pluginDirectory in pluginDirectories)
         {
             var pluginAssemblyFile = new FileInfo(
                 Path.Combine(pluginDirectory.FullName, $"{pluginDirectory.Name}.dll"));
 
-            if (pluginAssemblyFile.Exists)
+            if (!pluginAssemblyFile.Exists)
             {
-                try
+                continue;
+            }
+
+            Assembly assembly;
+            try
+            {
+                assembly = Assembly.LoadFrom(pluginAssemblyFile.FullName);
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Failed to load plugin assembly '{Plugin}' — skipping", pluginAssemblyFile.Name);
+                continue;
+            }
+
+            Type? implementingType;
+            try
+            {
+                implementingType = assembly.GetTypes().SingleOrDefault(t =>
+                    typeof(IPluginRegistration).IsAssignableFrom(t) &&
+                    t is { IsInterface: false, IsAbstract: false });
+            }
+            catch (ReflectionTypeLoadException ex)
+            {
+                // Some types failed to resolve (missing transitive dependency). Log each
+                // loader exception so the cause is diagnosable, then skip the plugin.
+                foreach (var loaderEx in ex.LoaderExceptions.Where(e => e != null))
                 {
-                    var assembly = Assembly.LoadFrom(pluginAssemblyFile.FullName);
-                    var implementingType = assembly.GetTypes().SingleOrDefault(t =>
-                        typeof(IPluginRegistration).IsAssignableFrom(t) &&
-                        t is { IsInterface: false, IsAbstract: false });
-                    if (implementingType is null)
+                    logger.LogError(loaderEx, "Type load failure in '{Plugin}'", pluginAssemblyFile.Name);
+                }
+                continue;
+            }
+
+            if (implementingType is null)
+            {
+                logger.LogWarning("No IPluginRegistration implementation found in '{Plugin}' — skipping", pluginAssemblyFile.Name);
+                continue;
+            }
+
+            try
+            {
+                pluginStatus.Invoke(pluginAssemblyFile.Name);
+
+                var pluginRegistrationInstance = Activator.CreateInstance(implementingType);
+                foreach (var registrationMethod in RegistrationMethods)
+                {
+                    var method = implementingType.GetMethodFromRegistrationInfo(registrationMethod);
+                    if (method != null)
                     {
-                        logger.LogWarning("Failed to find IPluginRegistration class in '{Plugin}'", pluginAssemblyFile.Name);
-                        continue;
+                        method.Invoke(pluginRegistrationInstance,
+                            MapTypesToInstances(registrationMethod, [services, dataTemplates]));
                     }
-
-                    pluginStatus.Invoke(pluginAssemblyFile.Name);
-
-                    var pluginRegistrationInstance = Activator.CreateInstance(implementingType);
-                    foreach (var registrationMethod in RegistrationMethods)
+                    else
                     {
-                        var method = implementingType?.GetMethodFromRegistrationInfo(registrationMethod);
-                        if (method != null)
-                        {
-                            method.Invoke(pluginRegistrationInstance,
-                                MapTypesToInstances(registrationMethod, [services, dataTemplates]));
-                        }
-                        else
-                        {
-                            logger.LogWarning("Failed to find registration method on plugin '{Plugin}'", pluginAssemblyFile.Name);
-                        }
+                        logger.LogWarning("Registration method '{Method}' not found on '{Plugin}'",
+                            registrationMethod.Name, pluginAssemblyFile.Name);
                     }
                 }
-                catch (Exception ex)
-                {
-                    logger.LogError(ex, "Failed to load plugin '{Plugin}'", pluginAssemblyFile.Name);
-                }
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Plugin '{Plugin}' threw during registration — skipping", pluginAssemblyFile.Name);
             }
         }
     }

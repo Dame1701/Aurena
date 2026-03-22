@@ -44,7 +44,7 @@ public class LinuxDiscService : IDiscService
     public async Task<Disc?> LoadDiscAsync(string device, CancellationToken cancellationToken = default)
     {
         // ioctl calls are synchronous — run on a thread pool thread so the UI stays responsive
-        var toc = await Task.Run(() => ReadToc(device), cancellationToken);
+        var toc = await Task.Run(async () => await ReadToc(device, cancellationToken), cancellationToken);
         if (toc is null)
         {
             return null;
@@ -98,7 +98,7 @@ public class LinuxDiscService : IDiscService
         IProgress<double> progress,
         CancellationToken cancellationToken = default)
     {
-        await Task.Run(() =>
+        await Task.Run(async () =>
         {
             var pipeline = new Pipeline($"rip-{track.Number}");
 
@@ -130,7 +130,7 @@ public class LinuxDiscService : IDiscService
             pipeline.SetState(State.Playing);
 
             // Give pipeline a moment to pre-roll before querying duration
-            Thread.Sleep(500);
+            await Task.Delay(500, cancellationToken);
             pipeline.QueryDuration(Format.Time, out var totalNs);
 
             try
@@ -232,7 +232,7 @@ public class LinuxDiscService : IDiscService
 
     // ─── TOC reading (ioctl) ──────────────────────────────────────────────────
 
-    private TocData? ReadToc(string device)
+    private async Task<TocData?> ReadToc(string device, CancellationToken cancellationToken)
     {
         // Build candidate list: requested device first, then common alternatives.
         // /dev/sr0 is the raw SCSI optical device; /dev/cdrom is usually a symlink to it.
@@ -242,7 +242,7 @@ public class LinuxDiscService : IDiscService
 
         foreach (var dev in candidates)
         {
-            var toc = TryReadToc(dev);
+            var toc = await TryReadToc(dev, cancellationToken);
             if (toc is not null)
             {
                 return toc;
@@ -252,7 +252,7 @@ public class LinuxDiscService : IDiscService
         return null;
     }
 
-    private TocData? TryReadToc(string device)
+    private async Task<TocData?> TryReadToc(string device, CancellationToken cancellationToken)
     {
         // Open without O_NONBLOCK — we're already on a background thread so blocking is fine,
         // and O_NONBLOCK can cause the first ioctl to fail if the drive hasn't finished
@@ -273,7 +273,7 @@ public class LinuxDiscService : IDiscService
             {
                 if (attempt > 0)
                 {
-                    Thread.Sleep(300);
+                    await Task.Delay(300, cancellationToken);
                 }
 
                 headerResult = ioctl(fd, CdromReadTochdr, ref header);

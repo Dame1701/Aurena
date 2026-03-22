@@ -128,6 +128,21 @@ internal class PlaylistRepository
             .SingleOrDefaultAsync(x => x.Name == name);
     }
 
+    public async Task<IReadOnlyList<PlaylistId>> RemoveTracksFromAllPlaylistsAsync(IReadOnlyList<TrackId> trackIds)
+    {
+        var affectedPlaylists = await _dbSet
+            .Include(p => p.PlaylistTracks)
+            .ThenInclude(pt => pt.Track)
+            .Where(p => p.PlaylistTracks.Any(pt => trackIds.Contains(pt.Track.Id)))
+            .ToListAsync();
+
+        foreach (var playlist in affectedPlaylists)
+            playlist.PlaylistTracks.RemoveAll(pt => trackIds.Contains(pt.Track.Id));
+
+        await _context.SaveChangesAsync();
+        return affectedPlaylists.ConvertAll(p => p.Id);
+    }
+
     public async Task DeletePlaylistAsync(PlaylistId id)
     {
         var playlist = await _dbSet.FindAsync(id);

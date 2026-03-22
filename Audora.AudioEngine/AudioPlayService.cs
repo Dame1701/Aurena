@@ -42,7 +42,7 @@ internal class AudioPlayService : IAudioPlayService
 
         _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(MediaTrackChanged);
         _messageBus.Subscribe<MediaEngineTrackPlaybackFinishedEvent>(TrackFinished);
-        _messageBus.Subscribe<CrossfadeStartedEvent>(OnCrossfadeStarted);
+        _messageBus.SubscribeAsync<CrossfadeStartedEvent>(OnCrossfadeStarted);
         _messageBus.Subscribe<CrossfadeTrackAdvancedEvent>(OnCrossfadeTrackAdvanced);
         _messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged);
     }
@@ -97,9 +97,10 @@ internal class AudioPlayService : IAudioPlayService
         }
 
         Position = 0;
-        var newIndex = PlayingTrackIndex == 0
+        var currentIndex = PlayingTrackIndex; // single read — avoids a double-read race
+        var newIndex = currentIndex == 0
             ? PlayingTrackCollection.OrderedTracks.Count - 1
-            : PlayingTrackIndex - 1;
+            : currentIndex - 1;
 
         _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, newIndex));
     }
@@ -112,9 +113,10 @@ internal class AudioPlayService : IAudioPlayService
         }
 
         Position = 0;
-        var newIndex = PlayingTrackIndex == PlayingTrackCollection.OrderedTracks.Count - 1
+        var currentIndex = PlayingTrackIndex; // single read — avoids a double-read race
+        var newIndex = currentIndex == PlayingTrackCollection.OrderedTracks.Count - 1
             ? 0
-            : PlayingTrackIndex + 1;
+            : currentIndex + 1;
 
         _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, newIndex));
     }
@@ -177,12 +179,13 @@ internal class AudioPlayService : IAudioPlayService
             }
         }
 
+        var currentIndex = PlayingTrackIndex; // single read — avoids a double-read race
         return TrackPlayMode switch
         {
-            TrackPlayMode.Repeat => PlayingTrackIndex,
-            _ => PlayingTrackIndex == PlayingTrackCollection.OrderedTracks.Count - 1
+            TrackPlayMode.Repeat => currentIndex,
+            _ => currentIndex == PlayingTrackCollection.OrderedTracks.Count - 1
                 ? 0
-                : PlayingTrackIndex + 1
+                : currentIndex + 1
         };
     }
 
@@ -285,7 +288,7 @@ internal class AudioPlayService : IAudioPlayService
         }
     }
 
-    private void OnCrossfadeStarted(CrossfadeStartedEvent e)
+    private async Task OnCrossfadeStarted(CrossfadeStartedEvent e)
     {
         if (PlayingTrackCollection is null || _nextCrossfadeIndex < 0)
         {
@@ -304,10 +307,20 @@ internal class AudioPlayService : IAudioPlayService
             }
         }
 
-        // Advance the logical track index immediately so the UI transitions to
-        // the new track at 0:00 right as the crossfade begins, not after it ends.
-        _playingTrackIndex = _nextCrossfadeIndex;
-        _messageBus.Publish(new TrackChangedEvent(_playingTrackIndex));
+        // Serialise the write to _playingTrackIndex against MediaTrackChanged, which also
+        // writes it under _trackChangeLock. Without this guard the two handlers race.
+        await _trackChangeLock.WaitAsync();
+        try
+        {
+            // Advance the logical track index immediately so the UI transitions to
+            // the new track at 0:00 right as the crossfade begins, not after it ends.
+            _playingTrackIndex = _nextCrossfadeIndex;
+            _messageBus.Publish(new TrackChangedEvent(_playingTrackIndex));
+        }
+        finally
+        {
+            _trackChangeLock.Release();
+        }
     }
 
     private void OnCrossfadeTrackAdvanced(CrossfadeTrackAdvancedEvent e)

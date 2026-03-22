@@ -36,6 +36,44 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     private readonly ILogger<GStreamerMediaPlayerEngine> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly Timer _positionTimer;
+
+    // ── Pipeline state machine ───────────────────────────────────────────────
+    //
+    //  States (implicit — driven by _crossfadeActive + nullable pipeline refs):
+    //
+    //    Idle        _playbin=null,  _nextPlaybin=null,  _crossfadeActive=false
+    //                No media loaded. Initial state and state after a failed Load.
+    //
+    //    Ready       _playbin≠null,  _nextPlaybin=null,  _crossfadeActive=false
+    //                Pipeline built and paused. Transitions to Playing on Play().
+    //
+    //    Playing     _playbin≠null,  _nextPlaybin=null,  _crossfadeActive=false
+    //                Normal single-pipeline playback.
+    //
+    //    Preloaded   _playbin≠null,  _nextPlaybin≠null,  _crossfadeActive=false
+    //                Next track pre-rolled and waiting. CheckPosition() watches
+    //                for the crossfade threshold.
+    //
+    //    Crossfading _playbin≠null,  _nextPlaybin≠null,  _crossfadeActive=true
+    //                FadeTimer is ticking, volumes ramping. Ends at
+    //                CompleteCrossfade() when progress reaches 1.0 or EOS fires.
+    //
+    //  Transitions:
+    //    Idle        → Ready        Load()
+    //    Ready       → Playing      Play()
+    //    Playing     → Paused       Pause()              (PlayerState changes; pipeline state stays)
+    //    Playing     → Preloaded    PreloadNextTrack()
+    //    Preloaded   → Crossfading  BeginCrossfade()     (triggered by CheckPosition threshold)
+    //    Crossfading → Playing      CompleteCrossfade()  (fade done, old pipeline torn down)
+    //    Any         → Idle         Load()               (cancels crossfade, rebuilds pipeline)
+    //    Any         → Preloaded    CancelCrossfade() + PreloadNextTrack()
+    //
+    //  Invariant: _crossfadeActive=true is only ever set inside BeginCrossfade(),
+    //  which guards the transition with `if (_crossfadeActive || _nextPlaybin == null)`.
+    //  CompleteCrossfade() and CancelCrossfade() both check `if (!_crossfadeActive)`
+    //  before acting, making all three idempotent under concurrent calls.
+    // ────────────────────────────────────────────────────────────────────────
+
     private Bus? _bus;
 
     // ── Crossfade state ─────────────────────────────────────────────────────

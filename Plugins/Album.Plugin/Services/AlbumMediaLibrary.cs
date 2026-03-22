@@ -349,7 +349,9 @@ internal sealed class AlbumMediaLibrary : IHostedService
             album.Tracks.Add(track);
         }
 
-        await albumRepository.AddOrUpdateAsync(album);
+        var removedTrackIds = await albumRepository.AddOrUpdateAsync(album);
+        if (removedTrackIds.Count > 0)
+            _messageBus.Publish(new TracksRemovedEvent(removedTrackIds.ToArray()));
 
         // Resolve paths in memory so that events carry absolute paths for immediate playback.
         // The DB retains relative paths; this only affects the in-memory object.

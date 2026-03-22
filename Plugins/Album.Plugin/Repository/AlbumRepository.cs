@@ -18,7 +18,7 @@ internal class AlbumRepository
         _dbSet = context.Set<Models.Album>();
     }
 
-    public async Task AddOrUpdateAsync(Models.Album album)
+    public async Task<IReadOnlyList<TrackId>> AddOrUpdateAsync(Models.Album album)
     {
         var existingAlbum = await _dbSet
             .Include(a => a.Tracks)
@@ -27,35 +27,36 @@ internal class AlbumRepository
         if (existingAlbum == null)
         {
             await _dbSet.AddAsync(album);
+            await _context.SaveChangesAsync();
+            return [];
         }
-        else
+
+        _context.Entry(existingAlbum).CurrentValues.SetValues(album);
+
+        foreach (var track in album.Tracks)
         {
-            _context.Entry(existingAlbum).CurrentValues.SetValues(album);
-
-            foreach (var track in album.Tracks)
+            var existingTrack = existingAlbum.Tracks.FirstOrDefault(t => t.Id == track.Id);
+            if (existingTrack is null)
             {
-                var existingTrack = existingAlbum.Tracks.FirstOrDefault(t => t.Id == track.Id);
-                if (existingTrack is null)
-                {
-                    existingAlbum.Tracks.Add(track);
-                }
-                else
-                {
-                    _context.Entry(existingTrack).CurrentValues.SetValues(track);
-                }
+                existingAlbum.Tracks.Add(track);
             }
-
-            var tracksToRemove = existingAlbum.Tracks
-                .Where(t => album.Tracks.All(nt => nt.Id != t.Id))
-                .ToList();
-
-            foreach (var track in tracksToRemove)
+            else
             {
-                _context.Remove(track);
+                _context.Entry(existingTrack).CurrentValues.SetValues(track);
             }
+        }
+
+        var tracksToRemove = existingAlbum.Tracks
+            .Where(t => album.Tracks.All(nt => nt.Id != t.Id))
+            .ToList();
+
+        foreach (var track in tracksToRemove)
+        {
+            _context.Remove(track);
         }
 
         await _context.SaveChangesAsync();
+        return tracksToRemove.ConvertAll(t => t.Id);
     }
 
     public async Task<Models.Album?> GetAlbumByIdAsync(AlbumId id)
@@ -101,15 +102,17 @@ internal class AlbumRepository
             .SingleOrDefaultAsync(a => a.DirectoryPath == relativeDir && a.MediaPoolId == poolId);
     }
 
-    public async Task DeleteAlbumAsync(AlbumId id)
+    public async Task<IReadOnlyList<TrackId>> DeleteAlbumAsync(AlbumId id)
     {
-        var album = await _dbSet.FindAsync(id);
+        var album = await _dbSet.Include(a => a.Tracks).FirstOrDefaultAsync(a => a.Id == id);
         if (album == null)
         {
-            return;
+            return [];
         }
 
+        var removedTrackIds = album.Tracks.ConvertAll(t => t.Id);
         _dbSet.Remove(album);
         await _context.SaveChangesAsync();
+        return removedTrackIds;
     }
 }
