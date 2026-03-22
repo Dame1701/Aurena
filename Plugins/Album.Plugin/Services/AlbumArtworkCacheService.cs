@@ -34,32 +34,36 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 
     public IImage? GetArtworkImage(AlbumId albumId)
     {
+        IImage? result = null;
+
         lock (_sync)
         {
             if (_artworkCacheStore.TryGetValue(albumId, out var albumArtworkImage))
             {
                 albumArtworkImage.IncrementReferences();
-                _evictionTrigger.OnNext(Unit.Default);
-                return albumArtworkImage.Image;
+                result = albumArtworkImage.Image;
             }
-
-            var album = _trackStore.GetItem((Guid)albumId);
-            if (File.Exists(album.ArtworkPath))
+            else
             {
-                var bitmap = BitmapUtilities.CreateFromFile(album.ArtworkPath);
-                if (bitmap is not null)
+                var album = _trackStore.GetItem((Guid)albumId);
+                if (album is not null && File.Exists(album.ArtworkPath))
                 {
-                    var newArtwork = new AlbumArtworkImage(bitmap);
-                    _artworkCacheStore.Add(albumId, newArtwork);
-                    _evictionTrigger.OnNext(Unit.Default);
-
-                    return newArtwork.Image;
+                    var bitmap = BitmapUtilities.CreateFromFile(album.ArtworkPath);
+                    if (bitmap is not null)
+                    {
+                        var newArtwork = new AlbumArtworkImage(bitmap);
+                        _artworkCacheStore.Add(albumId, newArtwork);
+                        result = newArtwork.Image;
+                    }
                 }
             }
         }
 
+        // Trigger eviction check outside the lock — Subject.OnNext is thread-safe
+        // but calling it while holding _sync risks reentrancy if the Rx chain ever
+        // dispatches synchronously.
         _evictionTrigger.OnNext(Unit.Default);
-        return null;
+        return result;
     }
 
     public void ReleaseImage(AlbumId albumId)

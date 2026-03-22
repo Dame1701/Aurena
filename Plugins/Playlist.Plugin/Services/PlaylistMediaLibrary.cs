@@ -178,12 +178,19 @@ internal sealed class PlaylistMediaLibrary : IHostedService
     {
         Task.Run(async () =>
         {
-            using var scope = _serviceScopeFactory.CreateScope();
-            var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
+            try
+            {
+                using var scope = _serviceScopeFactory.CreateScope();
+                var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
 
-            await playlistRepository.DeletePlaylistAsync(e.Id);
-            Playlists.TryRemove(e.Id, out _);
-            _messageBus.Publish(new PlaylistRemovedEvent(e.Id));
+                await playlistRepository.DeletePlaylistAsync(e.Id);
+                Playlists.TryRemove(e.Id, out _);
+                _messageBus.Publish(new PlaylistRemovedEvent(e.Id));
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to remove playlist '{Id}'", e.Id);
+            }
         });
     }
 

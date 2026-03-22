@@ -8,5 +8,5 @@ namespace Audora.Core;
 
 public interface ITrackStore
 {
-    TrackCollection GetItem(Guid id);
+    TrackCollection? GetItem(Guid id);
 }

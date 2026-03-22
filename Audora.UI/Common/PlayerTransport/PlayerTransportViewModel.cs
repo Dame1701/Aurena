@@ -187,8 +187,8 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
             case PlayerState.Playing:
                 _audioPlayService.Pause();
                 break;
-            default:
-                throw new ArgumentOutOfRangeException();
+            case PlayerState.NoMedia:
+                break; // nothing loaded — no-op
         }
     }
 

@@ -23,6 +23,10 @@ internal class AudioPlayService : IAudioPlayService
     // Task.Run per Publish, so rapid track selections can overlap without this.
     private readonly SemaphoreSlim _trackChangeLock = new(1, 1);
 
+    // Guards _shuffleQueue — CrossfadeStartedEvent and MediaEngineTrackPlaybackFinishedEvent
+    // handlers both run on thread-pool threads and can access the queue concurrently.
+    private readonly Lock _shuffleLock = new();
+
     // Index of the track that will become current after the next crossfade.
     private int _nextCrossfadeIndex = -1;
     private Queue<int> _shuffleQueue = new();
@@ -45,7 +49,8 @@ internal class AudioPlayService : IAudioPlayService
 
     public TrackPlayMode TrackPlayMode { get; set; }
 
-    public int PlayingTrackIndex { get; private set; }
+    private volatile int _playingTrackIndex;
+    public int PlayingTrackIndex => _playingTrackIndex;
 
     public PlayerState State => _playerEngine.State;
 
@@ -127,12 +132,17 @@ internal class AudioPlayService : IAudioPlayService
 
         Position = 0;
 
-        if (_shuffleQueue.Count == 0)
+        int newIndex;
+        lock (_shuffleLock)
         {
-            RepopulateShuffleQueue();
+            if (_shuffleQueue.Count == 0)
+            {
+                RepopulateShuffleQueue();
+            }
+
+            newIndex = _shuffleQueue.Dequeue();
         }
 
-        var newIndex = _shuffleQueue.Dequeue();
         _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, newIndex));
     }
 
@@ -159,10 +169,17 @@ internal class AudioPlayService : IAudioPlayService
             return PlayingTrackIndex;
         }
 
+        if (TrackPlayMode == TrackPlayMode.Shuffle)
+        {
+            lock (_shuffleLock)
+            {
+                return PeekNextShuffleIndex();
+            }
+        }
+
         return TrackPlayMode switch
         {
             TrackPlayMode.Repeat => PlayingTrackIndex,
-            TrackPlayMode.Shuffle => PeekNextShuffleIndex(),
             _ => PlayingTrackIndex == PlayingTrackCollection.OrderedTracks.Count - 1
                 ? 0
                 : PlayingTrackIndex + 1
@@ -171,6 +188,7 @@ internal class AudioPlayService : IAudioPlayService
 
     private int PeekNextShuffleIndex()
     {
+        // Must be called under _shuffleLock.
         if (_shuffleQueue.Count == 0)
         {
             RepopulateShuffleQueue();
@@ -181,6 +199,7 @@ internal class AudioPlayService : IAudioPlayService
 
     private void RepopulateShuffleQueue()
     {
+        // Must be called under _shuffleLock.
         if (PlayingTrackCollection is null)
         {
             return;
@@ -228,14 +247,14 @@ internal class AudioPlayService : IAudioPlayService
         await _trackChangeLock.WaitAsync();
         try
         {
-            PlayingTrackIndex = e.TrackIndex;
+            _playingTrackIndex = e.TrackIndex;
 
             if (e.TrackCollection.CollectionId != PlayingTrackCollection?.CollectionId)
             {
                 PlayingTrackCollection = e.TrackCollection;
             }
 
-            _playerEngine.Load(PlayingTrackCollection.OrderedTracks[PlayingTrackIndex]);
+            _playerEngine.Load(PlayingTrackCollection.OrderedTracks[_playingTrackIndex]);
 
             _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
 
@@ -274,15 +293,21 @@ internal class AudioPlayService : IAudioPlayService
         }
 
         // Consume the shuffle queue entry that was peeked when pre-loading.
-        if (TrackPlayMode == TrackPlayMode.Shuffle && _shuffleQueue.Count > 0)
+        if (TrackPlayMode == TrackPlayMode.Shuffle)
         {
-            _shuffleQueue.Dequeue();
+            lock (_shuffleLock)
+            {
+                if (_shuffleQueue.Count > 0)
+                {
+                    _shuffleQueue.Dequeue();
+                }
+            }
         }
 
         // Advance the logical track index immediately so the UI transitions to
         // the new track at 0:00 right as the crossfade begins, not after it ends.
-        PlayingTrackIndex = _nextCrossfadeIndex;
-        _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
+        _playingTrackIndex = _nextCrossfadeIndex;
+        _messageBus.Publish(new TrackChangedEvent(_playingTrackIndex));
     }
 
     private void OnCrossfadeTrackAdvanced(CrossfadeTrackAdvancedEvent e)

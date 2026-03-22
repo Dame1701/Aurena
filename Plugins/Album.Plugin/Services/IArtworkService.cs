@@ -8,7 +8,7 @@ public interface IArtworkService
 {
     void AddArtworkPath(string albumDirectory, string albumArtworkPath);
 
-    Task RetrieveAllArtwork();
+    Task RetrieveAllArtwork(CancellationToken cancellationToken = default);
 
-    Task<bool> GetArtwork(Models.Album album);
+    Task<bool> GetArtwork(Models.Album album, CancellationToken cancellationToken = default);
 }

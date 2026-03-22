@@ -276,41 +276,38 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
     public void Play()
     {
+        Element? playbin;
         lock (_lock)
         {
-            if (_isDisposed)
-            {
-                return;
-            }
+            if (_isDisposed) return;
+            playbin = _playbin;
         }
 
-        _playbin?.SetState(GstState.Playing);
+        playbin?.SetState(GstState.Playing);
     }
 
     public void Pause()
     {
+        Element? playbin;
         lock (_lock)
         {
-            if (_isDisposed)
-            {
-                return;
-            }
+            if (_isDisposed) return;
+            playbin = _playbin;
         }
 
-        _playbin?.SetState(GstState.Paused);
+        playbin?.SetState(GstState.Paused);
     }
 
     public void Stop()
     {
+        Element? playbin;
         lock (_lock)
         {
-            if (_isDisposed)
-            {
-                return;
-            }
+            if (_isDisposed) return;
+            playbin = _playbin;
         }
 
-        _playbin?.SetState(GstState.Null);
+        playbin?.SetState(GstState.Null);
     }
 
     /// <summary>
@@ -627,6 +624,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         Element? oldPlaybin;
         Bus? oldBus;
         Bus? newBus;
+        Element? restoredPlaybin;
 
         Timer? timerToDispose;
 
@@ -657,6 +655,10 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             _nextBus = null;
             _nextTrack = null;
             _nextEqualizer = null;
+
+            // Capture the promoted pipeline inside the lock — reading _playbin after
+            // releasing the lock would race with Dispose or a concurrent Load call.
+            restoredPlaybin = _playbin;
         }
 
         // Dispose the fade timer outside the lock — Timer.Dispose waits for any
@@ -665,7 +667,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         timerToDispose?.Dispose();
 
         // Restore full volume on the new current pipeline.
-        var restoredPlaybin = _playbin;
         if (restoredPlaybin != null)
         {
             try
@@ -705,6 +706,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     private void CancelCrossfade()
     {
         Timer? timerToDispose;
+        Element? playbin;
         lock (_lock)
         {
             if (!_crossfadeActive)
@@ -715,17 +717,20 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             _crossfadeActive = false;
             timerToDispose = _fadeTimer;
             _fadeTimer = null;
+
+            // Capture _playbin inside the lock — reading it after release races with
+            // Dispose or Load which both modify _playbin under _lock.
+            playbin = _playbin;
         }
 
         timerToDispose?.Dispose();
 
         // Restore current pipeline volume in case it was partially faded.
-        var pb = _playbin;
-        if (pb != null)
+        if (playbin != null)
         {
             try
             {
-                pb["volume"] = 1.0;
+                playbin["volume"] = 1.0;
             }
             catch
             {

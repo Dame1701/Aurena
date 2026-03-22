@@ -25,8 +25,6 @@ public class AlbumTrackStore : ITrackStore
         messageBus.Subscribe<AlbumRemovedEvent>(e => _albums.Remove((Guid)e.Id));
     }
 
-    public TrackCollection GetItem(Guid id)
-        => _albums.TryGetValue(id, out var album)
-            ? album
-            : throw new KeyNotFoundException($"No album with collection ID {id}");
+    public TrackCollection? GetItem(Guid id)
+        => _albums.TryGetValue(id, out var album) ? album : null;
 }

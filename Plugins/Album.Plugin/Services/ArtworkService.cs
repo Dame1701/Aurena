@@ -46,11 +46,17 @@ internal sealed class ArtworkService : IArtworkService
         _artworkPaths.Add(albumDirectory, albumArtworkPath);
     }
 
-    public async Task RetrieveAllArtwork()
+    public async Task RetrieveAllArtwork(CancellationToken cancellationToken = default)
     {
         // This will retrieve any artwork we don't have from ITunes eventually
-        await foreach (var album in _albumRepository.GetAllAlbumsAsyncEnumerable())
+        await foreach (var album in _albumRepository.GetAllAlbumsAsyncEnumerable()
+                           .WithCancellation(cancellationToken))
         {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                break;
+            }
+
             if (_artworkPaths.TryGetValue(album.DirectoryPath, out var path))
             {
                 album.ArtworkPath = path;
@@ -62,7 +68,7 @@ internal sealed class ArtworkService : IArtworkService
                 _messageBus.Publish(
                     new MediaEngineFileScannedEvent($"Getting artwork for: {album.Artist}, {album.Name}"));
 
-                if (await GetArtwork(album))
+                if (await GetArtwork(album, cancellationToken))
                 {
                     album.ArtworkPath = album.GenerateArtworkPath();
                     await _albumRepository.AddOrUpdateAsync(album);
@@ -75,9 +81,9 @@ internal sealed class ArtworkService : IArtworkService
         _messageBus.Publish(new MediaEngineFileScannedEvent(null));
     }
 
-    public async Task<bool> GetArtwork(Models.Album album)
+    public async Task<bool> GetArtwork(Models.Album album, CancellationToken cancellationToken = default)
     {
-        return await GetArtworkFromITunes(album.Name, album.Artist, album.GenerateArtworkPath());
+        return await GetArtworkFromITunes(album.Name, album.Artist, album.GenerateArtworkPath(), cancellationToken);
     }
 
     private async Task AlbumArtworkRequest(AlbumArtworkRequestEvent e)
@@ -121,17 +127,18 @@ internal sealed class ArtworkService : IArtworkService
         }
     }
 
-    private async Task<bool> GetArtworkFromITunes(string albumName, string artist, string outputFilename)
+    private async Task<bool> GetArtworkFromITunes(string albumName, string artist, string outputFilename,
+        CancellationToken cancellationToken = default)
     {
         albumName = albumName.SanatiseName();
-        var response = await _httpClient.GetAsync(ArtworkUrls.GetItunesUrl(albumName, 10));
+        var response = await _httpClient.GetAsync(ArtworkUrls.GetItunesUrl(albumName, 10), cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             _logger.LogWarning("Failed to fetch artwork from iTunes for album '{Album}'", albumName);
             return false;
         }
 
-        var jsonResponse = await response.Content.ReadAsStringAsync();
+        var jsonResponse = await response.Content.ReadAsStringAsync(cancellationToken);
         var searchResponse =
             JsonSerializer.Deserialize<AppleITunesSearchResponseDto>(jsonResponse, _jsonSerializerOptions);
 
@@ -141,11 +148,11 @@ internal sealed class ArtworkService : IArtworkService
             return false;
         }
 
-        var imageData = await _httpClient.GetByteArrayAsync(foundArtwork.ArtworkUrl600);
-        await File.WriteAllBytesAsync(outputFilename, imageData);
+        var imageData = await _httpClient.GetByteArrayAsync(foundArtwork.ArtworkUrl600, cancellationToken);
+        await File.WriteAllBytesAsync(outputFilename, imageData, cancellationToken);
 
         // Brief delay to avoid hammering the iTunes API across a large library.
-        await Task.Delay(500);
+        await Task.Delay(500, cancellationToken);
         return true;
     }
 }

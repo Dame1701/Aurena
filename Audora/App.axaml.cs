@@ -33,6 +33,11 @@ public class App : Application
     // would be collected and their event handlers would silently stop firing.
     private readonly List<IHostedService> _hostedServices = [];
 
+    // Keeps the ServiceProvider alive for the application lifetime so that
+    // singletons not reachable via the UI object graph (e.g. SettingsPersistenceService)
+    // are not collected and lose their bus subscriptions.
+    private IServiceProvider? _services;
+
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
@@ -85,7 +90,8 @@ public class App : Application
                     DataTemplates,
                     pluginLogger);
 
-                var services = collection.BuildServiceProvider();
+                _services = collection.BuildServiceProvider();
+                var services = _services;
 
                 var hostedServiceDescriptors = collection
                     .Where(s => s.ServiceType == typeof(IHostedService))
@@ -95,7 +101,24 @@ public class App : Application
                 {
                     try
                     {
-                        var hostedService = (IHostedService)descriptor.ImplementationFactory!(services);
+                        // Resolve via factory if available; fall back to a pre-built instance.
+                        IHostedService hostedService;
+                        if (descriptor.ImplementationFactory != null)
+                        {
+                            hostedService = (IHostedService)descriptor.ImplementationFactory(services);
+                        }
+                        else if (descriptor.ImplementationInstance != null)
+                        {
+                            hostedService = (IHostedService)descriptor.ImplementationInstance;
+                        }
+                        else
+                        {
+                            pluginLogger.LogWarning(
+                                "Hosted service descriptor for {Type} has no factory or instance — skipping",
+                                descriptor.ImplementationType?.Name ?? "unknown");
+                            continue;
+                        }
+
                         await hostedService.StartAsync(CancellationToken.None);
                         _hostedServices.Add(hostedService);
                     }

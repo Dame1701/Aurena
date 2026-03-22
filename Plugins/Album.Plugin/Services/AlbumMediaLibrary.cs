@@ -30,7 +30,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
     private readonly IMemoryMessageBus _messageBus;
     private readonly ISearchService _searchService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
-    private bool _stopRequested;
+    private volatile bool _stopRequested;
+    private volatile ScannerState _state = ScannerState.Idle;
 
     public AlbumMediaLibrary(
         IServiceScopeFactory serviceScopeFactory,
@@ -58,7 +59,11 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
     private ConcurrentDictionary<AlbumId, Models.Album> Albums { get; } = new();
 
-    public ScannerState State { get; set; } = ScannerState.Idle;
+    public ScannerState State
+    {
+        get => _state;
+        set => _state = value;
+    }
 
     public List<string> Errors { get; } = [];
 
@@ -74,9 +79,9 @@ internal sealed class AlbumMediaLibrary : IHostedService
         return Task.CompletedTask;
     }
 
-    public Models.Album GetAlbum(AlbumId id)
+    public Models.Album? GetAlbum(AlbumId id)
     {
-        return Albums[id];
+        return Albums.TryGetValue(id, out var album) ? album : null;
     }
 
     public void Stop()
@@ -91,6 +96,9 @@ internal sealed class AlbumMediaLibrary : IHostedService
         if (e.Id != Id) return;
         if (State != ScannerState.Idle) return;
 
+        // Set state synchronously to prevent a second scan from passing the guard
+        // before the Task.Run below has a chance to run.
+        State = ScannerState.ScanningMusic;
         _stopRequested = false;
         Errors.Clear();
 
@@ -105,12 +113,18 @@ internal sealed class AlbumMediaLibrary : IHostedService
             if (pools.Count == 0)
             {
                 Errors.Add("No media pools configured. Add a media pool in the Media Pools editor.");
+                State = ScannerState.Idle;
                 return;
             }
 
+            // Collect albums found during this scan so the search index is updated
+            // only with new entries — avoids allocating a copy of the full Albums
+            // dictionary and adding duplicate Lucene documents on rescan.
+            var scannedAlbums = new List<Models.Album>();
+
             foreach (var pool in pools)
             {
-                if (_stopRequested) return;
+                if (_stopRequested) break;
 
                 if (!Directory.Exists(pool.RootPath))
                 {
@@ -118,12 +132,12 @@ internal sealed class AlbumMediaLibrary : IHostedService
                     continue;
                 }
 
-                await ScanDirectory(albumRepository, pool, pool.RootPath);
+                await ScanDirectory(albumRepository, pool, pool.RootPath, scannedAlbums);
             }
 
             _messageBus.Publish(new MediaEngineFileScannedEvent(null));
 
-            _searchService.AddAlbumsToSearchIndex(Albums.Values.ToList());
+            _searchService.AddAlbumsToSearchIndex(scannedAlbums);
 
             State = ScannerState.RetrievingArtwork;
             await _artworkService.RetrieveAllArtwork();
@@ -210,7 +224,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
         }
     }
 
-    private async Task ScanDirectory(AlbumRepository albumRepository, MediaPool pool, string absolutePath)
+    private async Task ScanDirectory(AlbumRepository albumRepository, MediaPool pool, string absolutePath,
+        List<Models.Album> scannedAlbums)
     {
         if (_stopRequested) return;
 
@@ -220,7 +235,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
             try
             {
-                await ProcessFile(albumRepository, pool, filePath);
+                await ProcessFile(albumRepository, pool, filePath, scannedAlbums);
             }
             catch (Exception ex)
             {
@@ -234,7 +249,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
             try
             {
-                await ScanDirectory(albumRepository, pool, directoryPath);
+                await ScanDirectory(albumRepository, pool, directoryPath, scannedAlbums);
             }
             catch (Exception ex)
             {
@@ -243,7 +258,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
         }
     }
 
-    private async Task ProcessFile(AlbumRepository albumRepository, MediaPool pool, string filePath)
+    private async Task ProcessFile(AlbumRepository albumRepository, MediaPool pool, string filePath,
+        List<Models.Album> scannedAlbums)
     {
         if (!FileTypes.IsSupportedFile(filePath)) return;
 
@@ -272,9 +288,10 @@ internal sealed class AlbumMediaLibrary : IHostedService
             albumName = fileInfo.Directory.Name;
         }
 
-        var track = new Track(fileInfo.Name); // filename only — relative path
+        var track = new Track(fileInfo.Name); // filename only — relative path stored in DB
 
-        var mediaFileMetadata = File.Create(filePath);
+        // TagLib.File must be disposed to release the native file handle.
+        using var mediaFileMetadata = File.Create(filePath);
         if (mediaFileMetadata is not null)
         {
             if (mediaFileMetadata.Tag.Album is not null)
@@ -322,7 +339,11 @@ internal sealed class AlbumMediaLibrary : IHostedService
         album.Year = year;
         album.DirectoryPath = relativeDir;
 
-        var existingTrack = album.Tracks.FirstOrDefault(t => t.Name == track.Name);
+        // Deduplicate by both filename and name — name-only deduplication silently
+        // drops tracks that share a title but come from different files (e.g., same
+        // title across disc numbers, or genuinely duplicate file paths).
+        var existingTrack = album.Tracks.FirstOrDefault(
+            t => t.FilePath == track.FilePath || t.Name == track.Name);
         if (existingTrack is null)
         {
             album.Tracks.Add(track);
@@ -341,6 +362,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         }
 
         Albums[album.Id] = album;
+        scannedAlbums.Add(album);
 
         if (added)
         {
@@ -361,7 +383,9 @@ internal sealed class AlbumMediaLibrary : IHostedService
         var pool = await mediaPoolRepository.GetByIdAsync(e.PoolId);
         if (pool is null) return;
 
-        await ScanDirectory(albumRepository, pool, e.OutputDirectory);
+        var scannedAlbums = new List<Models.Album>();
+        await ScanDirectory(albumRepository, pool, e.OutputDirectory, scannedAlbums);
+        _searchService.AddAlbumsToSearchIndex(scannedAlbums);
 
         // Find the album we just added and retrieve its artwork
         var relDir = Path.GetRelativePath(pool.RootPath, e.OutputDirectory);
@@ -375,7 +399,12 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
     private void RescanAlbum(RescanAlbumRequestEvent e)
     {
-        var albumToRescan = Albums[e.Id];
+        if (!Albums.TryGetValue(e.Id, out var albumToRescan))
+        {
+            _logger.LogWarning("RescanAlbum: album {Id} not found in cache", e.Id);
+            return;
+        }
+
         Task.Run(async () =>
         {
             using var scope = _serviceScopeFactory.CreateScope();
@@ -388,7 +417,9 @@ internal sealed class AlbumMediaLibrary : IHostedService
             if (pool is null) return;
 
             // albumToRescan.DirectoryPath is already resolved to absolute in memory
-            await ScanDirectory(albumRepository, pool, albumToRescan.DirectoryPath);
+            var scannedAlbums = new List<Models.Album>();
+            await ScanDirectory(albumRepository, pool, albumToRescan.DirectoryPath, scannedAlbums);
+            _searchService.AddAlbumsToSearchIndex(scannedAlbums);
             _messageBus.Publish(new AlbumUpdatedEvent(albumToRescan));
         });
     }
