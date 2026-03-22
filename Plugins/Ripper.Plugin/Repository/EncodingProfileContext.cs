@@ -12,7 +12,7 @@ public class EncodingProfileContext : DbContext
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
         options.UseSqlite("Data Source=audora-datastore.db",
-            b => b.MigrationsHistoryTable("__RipperMigrationsHistory"));
+            b => b.MigrationsHistoryTable("__RipperPluginMigrationsHistory"));
     }
 
     public DbSet<EncodingProfile> EncodingProfiles => Set<EncodingProfile>();
@@ -22,6 +22,7 @@ public class EncodingProfileContext : DbContext
         modelBuilder.Entity<EncodingProfile>(e =>
         {
             e.HasKey(p => p.Id);
+            e.ToTable("Rip_EncodingProfile");
             e.Property(p => p.Name).IsRequired();
             e.Property(p => p.Format).HasConversion<string>();
             e.Property(p => p.Data).IsRequired();

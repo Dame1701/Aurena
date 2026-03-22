@@ -14,6 +14,6 @@ internal class MediaPoolEntityConfiguration : IEntityTypeConfiguration<MediaPool
     {
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
-        builder.ToTable("MediaPools");
+        builder.ToTable("Aud_MediaPool");
     }
 }

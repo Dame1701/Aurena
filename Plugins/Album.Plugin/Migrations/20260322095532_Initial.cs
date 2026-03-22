@@ -1,8 +1,4 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
-using System;
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -10,13 +6,13 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Album.Plugin.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class Initial : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "Album",
+                name: "Alb_Album",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
@@ -30,16 +26,16 @@ namespace Album.Plugin.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Album", x => x.Id);
+                    table.PrimaryKey("PK_Alb_Album", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_Album_MediaPools_MediaPoolId",
+                        name: "FK_Alb_Album_Aud_MediaPool_MediaPoolId",
                         column: x => x.MediaPoolId,
-                        principalTable: "MediaPools",
+                        principalTable: "Aud_MediaPool",
                         principalColumn: "Id");
                 });
 
             migrationBuilder.CreateTable(
-                name: "AlbumTrack",
+                name: "Alb_AlbumTrack",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
@@ -51,37 +47,40 @@ namespace Album.Plugin.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_AlbumTrack", x => x.Id);
+                    table.PrimaryKey("PK_Alb_AlbumTrack", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_AlbumTrack_Album_AlbumId",
+                        name: "FK_Alb_AlbumTrack_Alb_Album_AlbumId",
                         column: x => x.AlbumId,
-                        principalTable: "Album",
+                        principalTable: "Alb_Album",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_Album_MediaPoolId",
-                table: "Album",
-                column: "MediaPoolId");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Album_DirectoryPath_MediaPoolId",
-                table: "Album",
+                name: "IX_Alb_Album_DirectoryPath_MediaPoolId",
+                table: "Alb_Album",
                 columns: new[] { "DirectoryPath", "MediaPoolId" },
                 unique: true);
 
             migrationBuilder.CreateIndex(
-                name: "IX_AlbumTrack_AlbumId",
-                table: "AlbumTrack",
+                name: "IX_Alb_Album_MediaPoolId",
+                table: "Alb_Album",
+                column: "MediaPoolId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Alb_AlbumTrack_AlbumId",
+                table: "Alb_AlbumTrack",
                 column: "AlbumId");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(name: "AlbumTrack");
-            migrationBuilder.DropTable(name: "Album");
+            migrationBuilder.DropTable(
+                name: "Alb_AlbumTrack");
+
+            migrationBuilder.DropTable(
+                name: "Alb_Album");
         }
     }
 }

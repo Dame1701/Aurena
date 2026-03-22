@@ -1,8 +1,4 @@
-// --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
-// --------------------------------------------------------------
-
-using System;
+﻿using System;
 using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
@@ -10,13 +6,13 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Playlist.Plugin.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class Initial : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "Playlist",
+                name: "Pls_Playlist",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
@@ -26,11 +22,11 @@ namespace Playlist.Plugin.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_Playlist", x => x.Id);
+                    table.PrimaryKey("PK_Pls_Playlist", x => x.Id);
                 });
 
             migrationBuilder.CreateTable(
-                name: "PlaylistTrack",
+                name: "Pls_PlaylistTrack",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
@@ -40,31 +36,40 @@ namespace Playlist.Plugin.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_PlaylistTrack", x => x.Id);
+                    table.PrimaryKey("PK_Pls_PlaylistTrack", x => x.Id);
                     table.ForeignKey(
-                        name: "FK_PlaylistTrack_Playlist_PlaylistId",
+                        name: "FK_Pls_PlaylistTrack_Alb_AlbumTrack_TrackId",
+                        column: x => x.TrackId,
+                        principalTable: "Alb_AlbumTrack",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                    table.ForeignKey(
+                        name: "FK_Pls_PlaylistTrack_Pls_Playlist_PlaylistId",
                         column: x => x.PlaylistId,
-                        principalTable: "Playlist",
+                        principalTable: "Pls_Playlist",
                         principalColumn: "Id",
                         onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateIndex(
-                name: "IX_PlaylistTrack_PlaylistId",
-                table: "PlaylistTrack",
+                name: "IX_Pls_PlaylistTrack_PlaylistId",
+                table: "Pls_PlaylistTrack",
                 column: "PlaylistId");
 
             migrationBuilder.CreateIndex(
-                name: "IX_PlaylistTrack_TrackId",
-                table: "PlaylistTrack",
+                name: "IX_Pls_PlaylistTrack_TrackId",
+                table: "Pls_PlaylistTrack",
                 column: "TrackId");
         }
 
         /// <inheritdoc />
         protected override void Down(MigrationBuilder migrationBuilder)
         {
-            migrationBuilder.DropTable(name: "PlaylistTrack");
-            migrationBuilder.DropTable(name: "Playlist");
+            migrationBuilder.DropTable(
+                name: "Pls_PlaylistTrack");
+
+            migrationBuilder.DropTable(
+                name: "Pls_Playlist");
         }
     }
 }

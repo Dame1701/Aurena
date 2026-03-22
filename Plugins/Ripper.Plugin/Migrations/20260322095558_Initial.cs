@@ -6,13 +6,13 @@ using Microsoft.EntityFrameworkCore.Migrations;
 namespace Ripper.Plugin.Migrations
 {
     /// <inheritdoc />
-    public partial class InitialCreate : Migration
+    public partial class Initial : Migration
     {
         /// <inheritdoc />
         protected override void Up(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.CreateTable(
-                name: "EncodingProfiles",
+                name: "Rip_EncodingProfile",
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
@@ -22,7 +22,7 @@ namespace Ripper.Plugin.Migrations
                 },
                 constraints: table =>
                 {
-                    table.PrimaryKey("PK_EncodingProfiles", x => x.Id);
+                    table.PrimaryKey("PK_Rip_EncodingProfile", x => x.Id);
                 });
         }
 
@@ -30,7 +30,7 @@ namespace Ripper.Plugin.Migrations
         protected override void Down(MigrationBuilder migrationBuilder)
         {
             migrationBuilder.DropTable(
-                name: "EncodingProfiles");
+                name: "Rip_EncodingProfile");
         }
     }
 }

@@ -38,7 +38,10 @@ namespace Playlist.Plugin.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("AlbumTrack");
+                    b.ToTable("Alb_AlbumTrack", null, t =>
+                        {
+                            t.ExcludeFromMigrations();
+                        });
                 });
 
             modelBuilder.Entity("Playlist.Plugin.Models.Playlist", b =>
@@ -59,7 +62,7 @@ namespace Playlist.Plugin.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("Playlist");
+                    b.ToTable("Pls_Playlist", (string)null);
                 });
 
             modelBuilder.Entity("Playlist.Plugin.Models.PlaylistTrack", b =>
@@ -82,7 +85,7 @@ namespace Playlist.Plugin.Migrations
 
                     b.HasIndex("TrackId");
 
-                    b.ToTable("PlaylistTrack");
+                    b.ToTable("Pls_PlaylistTrack", (string)null);
                 });
 
             modelBuilder.Entity("Playlist.Plugin.Models.PlaylistTrack", b =>

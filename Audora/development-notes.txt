@@ -1,3 +1,5 @@
 From Audora.Infrastructure folder
 dotnet ef dbcontext optimize
 
+dotnet ef migrations add Initial from directory of each plugin and the Audora project
+

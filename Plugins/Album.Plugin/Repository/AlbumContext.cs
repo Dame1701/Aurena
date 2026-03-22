@@ -13,7 +13,7 @@ public class AlbumContext : DbContext
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
         options.UseSqlite("Data Source=audora-datastore.db",
-            b => b.MigrationsHistoryTable("__AlbumMigrationsHistory"));
+            b => b.MigrationsHistoryTable("__AlbumPluginMigrationsHistory"));
         options.EnableSensitiveDataLogging();
     }
 
@@ -23,7 +23,7 @@ public class AlbumContext : DbContext
         modelBuilder.ApplyConfiguration(new TrackEntityConfiguration());
 
         // MediaPool is owned by AudoraContext — map to the shared table without managing it.
-        modelBuilder.Entity<MediaPool>().ToTable("MediaPools", t => t.ExcludeFromMigrations());
+        modelBuilder.Entity<MediaPool>().ToTable("Aud_MediaPool", t => t.ExcludeFromMigrations());
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

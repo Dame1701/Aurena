@@ -12,8 +12,11 @@ public class AudoraContext : DbContext
 {
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
-        options.UseSqlite("Data Source=audora-datastore.db",
-            b => b.MigrationsHistoryTable("__AudoraMigrationsHistory"));
+        options.UseSqlite("Data Source=audora-datastore.db", b =>
+        {
+            b.MigrationsHistoryTable("__AudoraMigrationsHistory");
+            b.MigrationsAssembly("Audora");
+        });
     }
 
     public DbSet<MediaPool> MediaPools => Set<MediaPool>();

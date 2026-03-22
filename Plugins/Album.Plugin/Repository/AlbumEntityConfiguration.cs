@@ -13,6 +13,7 @@ internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Models.Album>
     {
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.ToTable("Alb_Album");
 
         builder.Ignore(x => x.OrderedTracks);
 

@@ -11,8 +11,8 @@ using Ripper.Plugin.Repository;
 namespace Ripper.Plugin.Migrations
 {
     [DbContext(typeof(EncodingProfileContext))]
-    [Migration("20260321001444_InitialCreate")]
-    partial class InitialCreate
+    [Migration("20260322095558_Initial")]
+    partial class Initial
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -40,7 +40,7 @@ namespace Ripper.Plugin.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("EncodingProfiles");
+                    b.ToTable("Rip_EncodingProfile", (string)null);
                 });
 #pragma warning restore 612, 618
         }

@@ -37,7 +37,7 @@ namespace Ripper.Plugin.Migrations
 
                     b.HasKey("Id");
 
-                    b.ToTable("EncodingProfiles");
+                    b.ToTable("Rip_EncodingProfile", (string)null);
                 });
 #pragma warning restore 612, 618
         }

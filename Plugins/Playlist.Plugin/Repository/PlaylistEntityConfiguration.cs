@@ -13,6 +13,7 @@ internal class PlaylistEntityConfiguration : IEntityTypeConfiguration<Models.Pla
     {
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.ToTable("Pls_Playlist");
 
         builder.Ignore(x => x.OrderedTracks);
 

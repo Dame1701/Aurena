@@ -14,6 +14,6 @@ internal class TrackEntityConfiguration : IEntityTypeConfiguration<Track>
     {
         builder.HasKey(a => a.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
-        builder.ToTable("AlbumTrack");
+        builder.ToTable("Alb_AlbumTrack");
     }
 }

@@ -123,6 +123,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
             _messageBus.Publish(new MediaEngineFileScannedEvent(null));
 
+            _searchService.AddAlbumsToSearchIndex(Albums.Values.ToList());
+
             State = ScannerState.RetrievingArtwork;
             await _artworkService.RetrieveAllArtwork();
 
@@ -327,6 +329,18 @@ internal sealed class AlbumMediaLibrary : IHostedService
         }
 
         await albumRepository.AddOrUpdateAsync(album);
+
+        // Resolve paths in memory so that events carry absolute paths for immediate playback.
+        // The DB retains relative paths; this only affects the in-memory object.
+        var resolvedDir = Path.Combine(pool.RootPath, relativeDir);
+        album.DirectoryPath = resolvedDir;
+        foreach (var t in album.Tracks)
+        {
+            if (!Path.IsPathRooted(t.FilePath))
+                t.FilePath = Path.Combine(resolvedDir, t.FilePath);
+        }
+
+        Albums[album.Id] = album;
 
         if (added)
         {

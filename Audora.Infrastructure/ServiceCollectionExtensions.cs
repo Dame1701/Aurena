@@ -12,7 +12,6 @@ using Audora.Infrastructure.Repository;
 using Audora.Infrastructure.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
 namespace Audora.Infrastructure;
 
@@ -29,7 +28,7 @@ public static class ServiceCollectionExtensions
             .AddDbContext<AudoraContext>()
             .AddScoped<MediaPoolRepository>()
             .AddSingleton<AudoraDbInitializer>()
-            .AddHostedService<IHostedService>(sp => sp.GetRequiredService<AudoraDbInitializer>());
+            .AddHostedService<AudoraDbInitializer>(sp => sp.GetRequiredService<AudoraDbInitializer>());
     }
 
     public static void AddServices(this IServiceCollection services, IConfiguration configuration)

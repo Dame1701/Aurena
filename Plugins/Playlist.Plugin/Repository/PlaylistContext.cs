@@ -13,7 +13,7 @@ public class PlaylistContext : DbContext
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
         options.UseSqlite("Data Source=audora-datastore.db",
-            b => b.MigrationsHistoryTable("__PlaylistMigrationsHistory"));
+            b => b.MigrationsHistoryTable("__PlaylistPluginMigrationsHistory"));
         options.EnableSensitiveDataLogging();
     }
 
@@ -21,7 +21,7 @@ public class PlaylistContext : DbContext
     {
         modelBuilder.ApplyConfiguration(new PlaylistEntityConfiguration());
         modelBuilder.ApplyConfiguration(new PlaylistTrackEntityConfiguration());
-        modelBuilder.Entity<Track>().ToTable("AlbumTrack");
+        modelBuilder.Entity<Track>().ToTable("Alb_AlbumTrack", t => t.ExcludeFromMigrations());
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
