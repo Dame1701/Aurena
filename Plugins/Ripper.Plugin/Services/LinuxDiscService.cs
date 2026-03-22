@@ -8,6 +8,7 @@ using System.Text;
 using System.Text.Json;
 using Audora.UI;
 using Gst;
+using Microsoft.Extensions.Logging;
 using Ripper.Plugin.Models;
 using Application = Gst.Application;
 using Task = System.Threading.Tasks.Task;
@@ -30,10 +31,12 @@ public class LinuxDiscService : IDiscService
     private const int OrdOnly = 0;
 
     private readonly HttpClient _httpClient;
+    private readonly ILogger<LinuxDiscService> _logger;
 
-    public LinuxDiscService(HttpClient httpClient)
+    public LinuxDiscService(HttpClient httpClient, ILogger<LinuxDiscService> logger)
     {
         _httpClient = httpClient;
+        _logger = logger;
         Application.Init(); // idempotent — safe if GStreamer already initialised
     }
 
@@ -44,9 +47,11 @@ public class LinuxDiscService : IDiscService
     public async Task<Disc?> LoadDiscAsync(string device, CancellationToken cancellationToken = default)
     {
         // ioctl calls are synchronous — run on a thread pool thread so the UI stays responsive
+        _logger.LogDebug("Reading disc TOC from device '{Device}'", device);
         var toc = await Task.Run(async () => await ReadToc(device, cancellationToken), cancellationToken);
         if (toc is null)
         {
+            _logger.LogWarning("No disc found or TOC unreadable on device '{Device}'", device);
             return null;
         }
 
@@ -67,6 +72,8 @@ public class LinuxDiscService : IDiscService
         }
 
         var disc = new Disc { Tracks = tracks };
+        _logger.LogInformation("Disc loaded: {TrackCount} track(s) from device '{Device}'", tracks.Count, device);
+
         var discId = ComputeDiscId(toc);
 
         if (!string.IsNullOrEmpty(discId))
@@ -84,6 +91,7 @@ public class LinuxDiscService : IDiscService
                 disc.MetadataError = ex is HttpRequestException httpEx
                     ? $"MusicBrainz lookup failed (HTTP {(int?)httpEx.StatusCode}): {httpEx.Message}"
                     : $"MusicBrainz lookup failed: {ex.Message}";
+                _logger.LogWarning(ex, "MusicBrainz metadata lookup failed for disc ID '{DiscId}'", discId);
             }
         }
 
@@ -98,6 +106,8 @@ public class LinuxDiscService : IDiscService
         IProgress<double> progress,
         CancellationToken cancellationToken = default)
     {
+        _logger.LogInformation("Ripping track {Number} to '{Output}'", track.Number, outputPath);
+
         await Task.Run(async () =>
         {
             var pipeline = new Pipeline($"rip-{track.Number}");
@@ -146,12 +156,16 @@ public class LinuxDiscService : IDiscService
                         if (msg.Type == MessageType.Eos)
                         {
                             progress.Report(1.0);
+                            _logger.LogInformation("Track {Number} ripped successfully to '{Output}'",
+                                track.Number, outputPath);
                             break;
                         }
 
                         if (msg.Type == MessageType.Error)
                         {
                             msg.ParseError(out var err, out var debug);
+                            _logger.LogError("GStreamer rip error on track {Number}: {Error} [{Debug}]",
+                                track.Number, err.Message, debug);
                             throw new InvalidOperationException(
                                 $"GStreamer rip error: {err.Message} [{debug}]");
                         }
