@@ -30,7 +30,7 @@ public class AlbumGridItemViewModel : ReactiveObject
         _messageBus = messageBus;
 
         AlbumSelectedCommand = ReactiveCommand.Create(AlbumSelected);
-        GetArtworkCommand = ReactiveCommand.Create(GetArtwork);
+        GetArtworkCommand = ReactiveCommand.CreateFromTask(GetArtwork);
         RescanAlbumCommand = ReactiveCommand.Create(RescanAlbum);
         RevealLocationCommand = ReactiveCommand.Create(RevealLocation);
 
@@ -63,6 +63,8 @@ public class AlbumGridItemViewModel : ReactiveObject
 
     public ICommand RevealLocationCommand { get; }
 
+    public Func<Task<bool>>? ConfirmReplaceArtwork { get; set; }
+
     public void ArtworkUpdated()
     {
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, Album.Id);
@@ -75,9 +77,15 @@ public class AlbumGridItemViewModel : ReactiveObject
         _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
     }
 
-    private void GetArtwork()
+    private async Task GetArtwork()
     {
-        _messageBus.Publish(new AlbumArtworkRequestEvent(Album.Id));
+        var forceReplace = false;
+        if (!string.IsNullOrEmpty(Album.ArtworkPath) && ConfirmReplaceArtwork is not null)
+        {
+            forceReplace = await ConfirmReplaceArtwork();
+            if (!forceReplace) return;
+        }
+        _messageBus.Publish(new AlbumArtworkRequestEvent(Album.Id, forceReplace));
     }
 
     private void RescanAlbum()

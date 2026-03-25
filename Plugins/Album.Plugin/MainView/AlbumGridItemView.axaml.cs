@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.UI.Common;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
@@ -40,6 +41,13 @@ public partial class AlbumGridItemView : Button
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
+        if (DataContext is AlbumGridItemViewModel vm)
+        {
+            vm.ConfirmReplaceArtwork = () =>
+                MessageDialog.ShowConfirmAsync(this, "Replace Artwork",
+                    "This album already has artwork. Do you want to replace it?");
+        }
+
         if (Parent is ItemsRepeater itemsRepeater)
         {
             CalculateSize(itemsRepeater);

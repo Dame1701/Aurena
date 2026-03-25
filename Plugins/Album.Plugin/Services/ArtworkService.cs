@@ -115,7 +115,7 @@ internal sealed class ArtworkService : IArtworkService
             ? album.ArtworkPath
             : FileTypes.CreateArtworkFilename(ResolveAbsoluteDir(album));
 
-        if (File.Exists(path))
+        if (File.Exists(path) && !e.ForceReplace)
         {
             album.ArtworkPath = path;
             await _albumRepository.AddOrUpdateAsync(album);
@@ -156,8 +156,10 @@ internal sealed class ArtworkService : IArtworkService
         var searchResponse =
             JsonSerializer.Deserialize<AppleITunesSearchResponseDto>(jsonResponse, _jsonSerializerOptions);
 
-        var foundArtwork = searchResponse?.Results.FirstOrDefault(a =>
-            string.Equals(a.ArtistName, artist, StringComparison.OrdinalIgnoreCase));
+        var results = searchResponse?.Results ?? [];
+        var foundArtwork = results.FirstOrDefault(a =>
+                               string.Equals(a.ArtistName, artist, StringComparison.OrdinalIgnoreCase))
+                           ?? (results.Count == 1 ? results[0] : null);
         if (foundArtwork is null)
         {
             return false;
@@ -187,9 +189,11 @@ internal sealed class ArtworkService : IArtworkService
         var jsonResponse = await response.Content.ReadAsStringAsync(cancellationToken);
         var searchResponse = JsonSerializer.Deserialize<MusicBrainzSearchResponseDto>(jsonResponse, _jsonSerializerOptions);
 
-        var release = searchResponse?.Releases.FirstOrDefault(r =>
-            r.ArtistCredit.Any(ac =>
-                string.Equals(ac.Artist?.Name, artist, StringComparison.OrdinalIgnoreCase)));
+        var releases = searchResponse?.Releases ?? [];
+        var release = releases.FirstOrDefault(r =>
+                          r.ArtistCredit.Any(ac =>
+                              string.Equals(ac.Artist?.Name, artist, StringComparison.OrdinalIgnoreCase)))
+                      ?? (releases.Count == 1 ? releases[0] : null);
         if (release is null)
         {
             return false;
@@ -219,8 +223,10 @@ internal sealed class ArtworkService : IArtworkService
         var jsonResponse = await response.Content.ReadAsStringAsync(cancellationToken);
         var searchResponse = JsonSerializer.Deserialize<DeezerSearchResponseDto>(jsonResponse, _jsonSerializerOptions);
 
-        var foundAlbum = searchResponse?.Data.FirstOrDefault(a =>
-            string.Equals(a.Artist?.Name, artist, StringComparison.OrdinalIgnoreCase));
+        var data = searchResponse?.Data ?? [];
+        var foundAlbum = data.FirstOrDefault(a =>
+                             string.Equals(a.Artist?.Name, artist, StringComparison.OrdinalIgnoreCase))
+                         ?? (data.Count == 1 ? data[0] : null);
         if (foundAlbum is null || string.IsNullOrEmpty(foundAlbum.CoverXl))
         {
             return false;
