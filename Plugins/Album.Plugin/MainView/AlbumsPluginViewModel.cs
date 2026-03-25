@@ -104,7 +104,14 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         {
             try
             {
-                var existingAlbum = Albums.Single(x => x.Album.Id == e.Album.Id);
+                var existingAlbum = Albums.SingleOrDefault(x => x.Album.Id == e.Album.Id);
+                if (existingAlbum is null)
+                {
+                    Albums.Add(new AlbumGridItemViewModel(_serviceProvider, _messageBus, e.Album));
+                    UpdateSort();
+                    return;
+                }
+
                 existingAlbum.Album = e.Album;
 
                 if (existingAlbum.ArtworkPath is not null)

@@ -202,7 +202,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
     private void SearchItems(MediaLibrarySearchItemsEvent e)
     {
         if (e.Id != Id) return;
-        if (State != ScannerState.Idle) return;
 
         if (string.IsNullOrEmpty(e.SearchTerms))
         {
@@ -237,7 +236,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
             try
             {
-                await ProcessFile(albumRepository, pool, filePath, scannedAlbums);
+                await ProcessFile(albumRepository, pool, filePath, scannedAlbums, cancellationToken);
             }
             catch (Exception ex)
             {
@@ -261,7 +260,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
     }
 
     private async Task ProcessFile(AlbumRepository albumRepository, MediaPool pool, string filePath,
-        List<Models.Album> scannedAlbums)
+        List<Models.Album> scannedAlbums, CancellationToken cancellationToken = default)
     {
         if (!FileTypes.IsSupportedFile(filePath)) return;
 
@@ -293,21 +292,35 @@ internal sealed class AlbumMediaLibrary : IHostedService
         var track = new Track(fileInfo.Name); // filename only — relative path stored in DB
 
         // TagLib.File must be disposed to release the native file handle.
-        using var mediaFileMetadata = File.Create(filePath);
-        if (mediaFileMetadata is not null)
+        // Run on a separate task with a timeout — TagLib can hang on corrupt or
+        // network-backed files with no way to cancel it from the outside.
+        using var taglibCts = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken);
+        taglibCts.CancelAfter(TimeSpan.FromSeconds(10));
+        try
         {
-            if (mediaFileMetadata.Tag.Album is not null)
+            await Task.Run(() =>
             {
-                albumName = mediaFileMetadata.Tag.Album;
-            }
+                using var mediaFileMetadata = File.Create(filePath);
+                if (mediaFileMetadata is not null)
+                {
+                    if (mediaFileMetadata.Tag.Album is not null)
+                    {
+                        albumName = mediaFileMetadata.Tag.Album;
+                    }
 
-            year = mediaFileMetadata.Tag.Year;
-            disc = mediaFileMetadata.Tag.Disc;
+                    year = mediaFileMetadata.Tag.Year;
+                    disc = mediaFileMetadata.Tag.Disc;
 
-            artistName = mediaFileMetadata.Tag.GetLikelyArtist();
-            track.Name = mediaFileMetadata.Tag.Title;
-            track.Index = (int)mediaFileMetadata.Tag.Track;
-            track.Duration = mediaFileMetadata.Properties.Duration;
+                    artistName = mediaFileMetadata.Tag.GetLikelyArtist();
+                    track.Name = mediaFileMetadata.Tag.Title;
+                    track.Index = (int)mediaFileMetadata.Tag.Track;
+                    track.Duration = mediaFileMetadata.Properties.Duration;
+                }
+            }, taglibCts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+            Errors.Add($"Timed out reading tags from '{filePath}' — file skipped.");
         }
 
         track.Name ??= fileInfo.Name.Replace(fileInfo.Extension, string.Empty);
@@ -319,7 +332,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         var added = false;
 
-        var album = await albumRepository.FindAlbumByNameInPoolAsync(albumName, pool.Id);
+        var album = await albumRepository.FindAlbumByDirectoryAsync(relativeDir, pool.Id);
         if (album is null)
         {
             album = new Models.Album(albumName, artistName, disc, year, relativeDir)

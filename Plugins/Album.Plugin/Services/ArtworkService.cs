@@ -85,22 +85,25 @@ internal sealed class ArtworkService : IArtworkService
     {
         var outputFilename = FileTypes.CreateArtworkFilename(ResolveAbsoluteDir(album));
 
-        if (await GetArtworkFromITunes(album.Name, album.Artist, outputFilename, cancellationToken)
-            || await GetArtworkFromMusicBrainz(album.Name, album.Artist, outputFilename, cancellationToken)
-            || await GetArtworkFromDeezer(album.Name, album.Artist, outputFilename, cancellationToken))
-            return true;
-
-        // If the tag name didn't find anything, retry using the folder name — it's
-        // often cleaner (no "Deluxe Edition", subtitles, etc.) and may match better.
+        // Build album name candidates: tag name first, then folder name if different.
+        var albumCandidates = BuildNameVariants(album.Name);
         var folderName = Path.GetFileName(ResolveAbsoluteDir(album).TrimEnd(Path.DirectorySeparatorChar));
-        if (string.Equals(folderName, album.Name, StringComparison.OrdinalIgnoreCase))
-            return false;
+        if (!string.Equals(folderName, album.Name, StringComparison.OrdinalIgnoreCase))
+            albumCandidates.AddRange(BuildNameVariants(folderName));
 
-        _logger.LogDebug("Retrying artwork for '{Album}' using folder name '{Folder}'", album.Name, folderName);
+        var artistCandidates = BuildNameVariants(album.Artist);
 
-        return await GetArtworkFromITunes(folderName, album.Artist, outputFilename, cancellationToken)
-               || await GetArtworkFromMusicBrainz(folderName, album.Artist, outputFilename, cancellationToken)
-               || await GetArtworkFromDeezer(folderName, album.Artist, outputFilename, cancellationToken);
+        // Try every combination of album × artist variants across all services.
+        foreach (var albumVariant in albumCandidates)
+        {
+            foreach (var artistVariant in artistCandidates)
+            {
+                if (await TryAllServicesAsync(albumVariant, artistVariant, outputFilename, cancellationToken))
+                    return true;
+            }
+        }
+
+        return false;
     }
 
     private async Task AlbumArtworkRequest(AlbumArtworkRequestEvent e)
@@ -134,6 +137,42 @@ internal sealed class ArtworkService : IArtworkService
         }
     }
 
+    private async Task<bool> TryAllServicesAsync(string albumName, string artist, string outputFilename,
+        CancellationToken cancellationToken)
+    {
+        return await GetArtworkFromITunes(albumName, artist, outputFilename, cancellationToken)
+               || await GetArtworkFromMusicBrainz(albumName, artist, outputFilename, cancellationToken)
+               || await GetArtworkFromDeezer(albumName, artist, outputFilename, cancellationToken);
+    }
+
+    /// <summary>
+    /// Returns [name] if swapping &amp;/and produces no change, otherwise [name, swapped].
+    /// </summary>
+    private static List<string> BuildNameVariants(string name)
+    {
+        var alternate = SwapAmpersand(name);
+        return string.Equals(name, alternate, StringComparison.OrdinalIgnoreCase)
+            ? [name]
+            : [name, alternate];
+    }
+
+    /// <summary>
+    /// Swaps ' &amp; ' for ' and ' or vice versa. Returns the input unchanged if neither is present.
+    /// </summary>
+    private static string SwapAmpersand(string s) =>
+        s.Contains(" & ")
+            ? s.Replace(" & ", " and ")
+            : s.Replace(" and ", " & ", StringComparison.OrdinalIgnoreCase);
+
+    /// <summary>
+    /// True if the names match directly or after swapping &amp;/and in either side.
+    /// </summary>
+    private static bool NamesMatch(string? a, string b) =>
+        a is not null &&
+        (string.Equals(a, b, StringComparison.OrdinalIgnoreCase) ||
+         string.Equals(SwapAmpersand(a), b, StringComparison.OrdinalIgnoreCase) ||
+         string.Equals(a, SwapAmpersand(b), StringComparison.OrdinalIgnoreCase));
+
     private static string ResolveAbsoluteDir(Models.Album album)
     {
         if (Path.IsPathRooted(album.DirectoryPath) || album.MediaPool is null)
@@ -153,12 +192,10 @@ internal sealed class ArtworkService : IArtworkService
         }
 
         var jsonResponse = await response.Content.ReadAsStringAsync(cancellationToken);
-        var searchResponse =
-            JsonSerializer.Deserialize<AppleITunesSearchResponseDto>(jsonResponse, _jsonSerializerOptions);
+        var searchResponse = JsonSerializer.Deserialize<AppleITunesSearchResponseDto>(jsonResponse, _jsonSerializerOptions);
 
         var results = searchResponse?.Results ?? [];
-        var foundArtwork = results.FirstOrDefault(a =>
-                               string.Equals(a.ArtistName, artist, StringComparison.OrdinalIgnoreCase))
+        var foundArtwork = results.FirstOrDefault(a => NamesMatch(a.ArtistName, artist))
                            ?? (results.Count == 1 ? results[0] : null);
         if (foundArtwork is null)
         {
@@ -191,8 +228,7 @@ internal sealed class ArtworkService : IArtworkService
 
         var releases = searchResponse?.Releases ?? [];
         var release = releases.FirstOrDefault(r =>
-                          r.ArtistCredit.Any(ac =>
-                              string.Equals(ac.Artist?.Name, artist, StringComparison.OrdinalIgnoreCase)))
+                          r.ArtistCredit.Any(ac => NamesMatch(ac.Artist?.Name, artist)))
                       ?? (releases.Count == 1 ? releases[0] : null);
         if (release is null)
         {
@@ -224,8 +260,7 @@ internal sealed class ArtworkService : IArtworkService
         var searchResponse = JsonSerializer.Deserialize<DeezerSearchResponseDto>(jsonResponse, _jsonSerializerOptions);
 
         var data = searchResponse?.Data ?? [];
-        var foundAlbum = data.FirstOrDefault(a =>
-                             string.Equals(a.Artist?.Name, artist, StringComparison.OrdinalIgnoreCase))
+        var foundAlbum = data.FirstOrDefault(a => NamesMatch(a.Artist?.Name, artist))
                          ?? (data.Count == 1 ? data[0] : null);
         if (foundAlbum is null || string.IsNullOrEmpty(foundAlbum.CoverXl))
         {
