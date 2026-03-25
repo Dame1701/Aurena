@@ -353,6 +353,12 @@ internal sealed class AlbumMediaLibrary : IHostedService
         if (removedTrackIds.Count > 0)
             _messageBus.Publish(new TracksRemovedEvent(removedTrackIds.ToArray()));
 
+        // Detach from EF tracking before mutating paths. Without this, EF's identity map
+        // returns this same object on the next FindAlbumByNameInPoolAsync call (for the next
+        // track in the same album), and the subsequent SaveChanges would write the absolute
+        // paths back to the DB — breaking deduplication on every rescan.
+        albumRepository.Detach(album);
+
         // Resolve paths in memory so that events carry absolute paths for immediate playback.
         // The DB retains relative paths; this only affects the in-memory object.
         var resolvedDir = Path.Combine(pool.RootPath, relativeDir);
@@ -364,7 +370,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         }
 
         Albums[album.Id] = album;
-        scannedAlbums.Add(album);
+        if (added) scannedAlbums.Add(album);
 
         if (added)
         {

@@ -102,6 +102,13 @@ internal class AlbumRepository
             .SingleOrDefaultAsync(a => a.DirectoryPath == relativeDir && a.MediaPoolId == poolId);
     }
 
+    public void Detach(Models.Album album)
+    {
+        foreach (var track in album.Tracks)
+            _context.Entry(track).State = EntityState.Detached;
+        _context.Entry(album).State = EntityState.Detached;
+    }
+
     public async Task<IReadOnlyList<TrackId>> DeleteAlbumAsync(AlbumId id)
     {
         var album = await _dbSet.Include(a => a.Tracks).FirstOrDefaultAsync(a => a.Id == id);
