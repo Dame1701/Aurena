@@ -70,7 +70,7 @@ internal sealed class ArtworkService : IArtworkService
 
                 if (await GetArtwork(album, cancellationToken))
                 {
-                    album.ArtworkPath = album.GenerateArtworkPath();
+                    album.ArtworkPath = FileTypes.CreateArtworkFilename(ResolveAbsoluteDir(album));
                     await _albumRepository.AddOrUpdateAsync(album);
 
                     _messageBus.Publish(new AlbumUpdatedEvent(album));
@@ -83,7 +83,24 @@ internal sealed class ArtworkService : IArtworkService
 
     public async Task<bool> GetArtwork(Models.Album album, CancellationToken cancellationToken = default)
     {
-        return await GetArtworkFromITunes(album.Name, album.Artist, album.GenerateArtworkPath(), cancellationToken);
+        var outputFilename = FileTypes.CreateArtworkFilename(ResolveAbsoluteDir(album));
+
+        if (await GetArtworkFromITunes(album.Name, album.Artist, outputFilename, cancellationToken)
+            || await GetArtworkFromMusicBrainz(album.Name, album.Artist, outputFilename, cancellationToken)
+            || await GetArtworkFromDeezer(album.Name, album.Artist, outputFilename, cancellationToken))
+            return true;
+
+        // If the tag name didn't find anything, retry using the folder name — it's
+        // often cleaner (no "Deluxe Edition", subtitles, etc.) and may match better.
+        var folderName = Path.GetFileName(ResolveAbsoluteDir(album).TrimEnd(Path.DirectorySeparatorChar));
+        if (string.Equals(folderName, album.Name, StringComparison.OrdinalIgnoreCase))
+            return false;
+
+        _logger.LogDebug("Retrying artwork for '{Album}' using folder name '{Folder}'", album.Name, folderName);
+
+        return await GetArtworkFromITunes(folderName, album.Artist, outputFilename, cancellationToken)
+               || await GetArtworkFromMusicBrainz(folderName, album.Artist, outputFilename, cancellationToken)
+               || await GetArtworkFromDeezer(folderName, album.Artist, outputFilename, cancellationToken);
     }
 
     private async Task AlbumArtworkRequest(AlbumArtworkRequestEvent e)
@@ -94,37 +111,34 @@ internal sealed class ArtworkService : IArtworkService
             return;
         }
 
-        var path = album.ArtworkPath;
-        if (string.IsNullOrEmpty(album.ArtworkPath))
-        {
-            path = album.GenerateArtworkPath();
-        }
+        var path = !string.IsNullOrEmpty(album.ArtworkPath)
+            ? album.ArtworkPath
+            : FileTypes.CreateArtworkFilename(ResolveAbsoluteDir(album));
 
-        if (!string.IsNullOrWhiteSpace(path))
-        {
-            if (File.Exists(path))
-            {
-                album.ArtworkPath = path;
-                await _albumRepository.AddOrUpdateAsync(album);
-
-                _messageBus.Publish(new AlbumUpdatedEvent(album));
-                return;
-            }
-        }
-
-        path = album.GenerateArtworkPath();
-        var result = await GetArtworkFromITunes(
-            album.Name,
-            album.Artist,
-            path);
-
-        if (result)
+        if (File.Exists(path))
         {
             album.ArtworkPath = path;
             await _albumRepository.AddOrUpdateAsync(album);
 
             _messageBus.Publish(new AlbumUpdatedEvent(album));
+            return;
         }
+
+        var result = await GetArtwork(album);
+        if (result)
+        {
+            album.ArtworkPath = FileTypes.CreateArtworkFilename(ResolveAbsoluteDir(album));
+            await _albumRepository.AddOrUpdateAsync(album);
+
+            _messageBus.Publish(new AlbumUpdatedEvent(album));
+        }
+    }
+
+    private static string ResolveAbsoluteDir(Models.Album album)
+    {
+        if (Path.IsPathRooted(album.DirectoryPath) || album.MediaPool is null)
+            return album.DirectoryPath;
+        return Path.Combine(album.MediaPool.RootPath, album.DirectoryPath);
     }
 
     private async Task<bool> GetArtworkFromITunes(string albumName, string artist, string outputFilename,
@@ -142,7 +156,8 @@ internal sealed class ArtworkService : IArtworkService
         var searchResponse =
             JsonSerializer.Deserialize<AppleITunesSearchResponseDto>(jsonResponse, _jsonSerializerOptions);
 
-        var foundArtwork = searchResponse?.Results.FirstOrDefault(a => a.ArtistName == artist);
+        var foundArtwork = searchResponse?.Results.FirstOrDefault(a =>
+            string.Equals(a.ArtistName, artist, StringComparison.OrdinalIgnoreCase));
         if (foundArtwork is null)
         {
             return false;
@@ -152,6 +167,68 @@ internal sealed class ArtworkService : IArtworkService
         await File.WriteAllBytesAsync(outputFilename, imageData, cancellationToken);
 
         // Brief delay to avoid hammering the iTunes API across a large library.
+        await Task.Delay(500, cancellationToken);
+        return true;
+    }
+
+    private async Task<bool> GetArtworkFromMusicBrainz(string albumName, string artist, string outputFilename,
+        CancellationToken cancellationToken = default)
+    {
+        albumName = albumName.SanatiseName();
+        artist = artist.SanatiseName();
+
+        var response = await _httpClient.GetAsync(ArtworkUrls.GetMusicBrainzUrl(albumName, artist, 5), cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            _logger.LogWarning("Failed to fetch release from MusicBrainz for album '{Album}'", albumName);
+            return false;
+        }
+
+        var jsonResponse = await response.Content.ReadAsStringAsync(cancellationToken);
+        var searchResponse = JsonSerializer.Deserialize<MusicBrainzSearchResponseDto>(jsonResponse, _jsonSerializerOptions);
+
+        var release = searchResponse?.Releases.FirstOrDefault(r =>
+            r.ArtistCredit.Any(ac =>
+                string.Equals(ac.Artist?.Name, artist, StringComparison.OrdinalIgnoreCase)));
+        if (release is null)
+        {
+            return false;
+        }
+
+        // Cover Art Archive redirects to the actual image; allow redirects.
+        var imageData = await _httpClient.GetByteArrayAsync(ArtworkUrls.GetCoverArtArchiveUrl(release.Id), cancellationToken);
+        await File.WriteAllBytesAsync(outputFilename, imageData, cancellationToken);
+
+        await Task.Delay(1100, cancellationToken); // MusicBrainz rate limit: 1 req/sec
+        return true;
+    }
+
+    private async Task<bool> GetArtworkFromDeezer(string albumName, string artist, string outputFilename,
+        CancellationToken cancellationToken = default)
+    {
+        albumName = albumName.SanatiseName();
+        artist = artist.SanatiseName();
+
+        var response = await _httpClient.GetAsync(ArtworkUrls.GetDeezerUrl(albumName, artist, 10), cancellationToken);
+        if (!response.IsSuccessStatusCode)
+        {
+            _logger.LogWarning("Failed to fetch album from Deezer for album '{Album}'", albumName);
+            return false;
+        }
+
+        var jsonResponse = await response.Content.ReadAsStringAsync(cancellationToken);
+        var searchResponse = JsonSerializer.Deserialize<DeezerSearchResponseDto>(jsonResponse, _jsonSerializerOptions);
+
+        var foundAlbum = searchResponse?.Data.FirstOrDefault(a =>
+            string.Equals(a.Artist?.Name, artist, StringComparison.OrdinalIgnoreCase));
+        if (foundAlbum is null || string.IsNullOrEmpty(foundAlbum.CoverXl))
+        {
+            return false;
+        }
+
+        var imageData = await _httpClient.GetByteArrayAsync(foundAlbum.CoverXl, cancellationToken);
+        await File.WriteAllBytesAsync(outputFilename, imageData, cancellationToken);
+
         await Task.Delay(500, cancellationToken);
         return true;
     }

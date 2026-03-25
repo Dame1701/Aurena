@@ -61,7 +61,10 @@ internal class AlbumRepository
 
     public async Task<Models.Album?> GetAlbumByIdAsync(AlbumId id)
     {
-        return await _dbSet.Include(a => a.Tracks).FirstOrDefaultAsync(a => a.Id == id);
+        return await _dbSet
+            .Include(a => a.Tracks)
+            .Include(a => a.MediaPool)
+            .FirstOrDefaultAsync(a => a.Id == id);
     }
 
     public async Task<List<Models.Album>> GetAllAlbumsAsync()
@@ -73,6 +76,7 @@ internal class AlbumRepository
     {
         await foreach (var entity in _dbSet
                            .Include(a => a.Tracks)
+                           .Include(a => a.MediaPool)
                            .OrderBy(e => e.Name)
                            .AsNoTracking()
                            .AsAsyncEnumerable())
