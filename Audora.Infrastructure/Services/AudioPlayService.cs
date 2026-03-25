@@ -10,7 +10,7 @@ using Audora.Core.Models;
 using Audora.Core.Services;
 using Microsoft.Extensions.Logging;
 
-namespace Audora.AudioEngine;
+namespace Audora.Infrastructure.Services;
 
 internal class AudioPlayService : IAudioPlayService
 {

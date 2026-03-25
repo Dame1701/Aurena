@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Text.Json;
+using Audora.Core;
 using Audora.Core.Configuration;
 using Audora.Core.MessageBus;
 using Audora.Core.Serializers;
@@ -65,5 +66,7 @@ public static class ServiceCollectionExtensions
                 services.AddSingleton<IMediaPlayerEngine, VlcMediaPlayerEngine>();
                 break;
         }
+
+        services.AddSingleton<IAudioPlayService, AudioPlayService>();
     }
 }

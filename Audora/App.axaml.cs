@@ -8,7 +8,6 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
-using Audora.AudioEngine;
 using Audora.Infrastructure;
 using Audora.Infrastructure.Services;
 using Audora.Plugins;
@@ -70,7 +69,6 @@ public class App : Application
 
             collection.AddInfrastructure();
             collection.AddServices(configuration);
-            collection.AddAudioEngineServices();
             collection.AddUiServices();
             collection.AddViewModels();
             collection.AddEditors();
