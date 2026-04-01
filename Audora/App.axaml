@@ -11,9 +11,9 @@
     </Application.Resources>
 
     <Application.Styles>
+        <StyleInclude Source="/Themes/Audora.axaml" />
         <semi:SemiTheme />
         <materialIcons:MaterialIconStyles />
-        <StyleInclude Source="/Themes/Audora.axaml" />
         <StyleInclude Source="/Themes/DialogButtonStyles.axaml" />
     </Application.Styles>
 </Application>

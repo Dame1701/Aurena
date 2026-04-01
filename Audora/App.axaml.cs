@@ -46,8 +46,7 @@ public class App : Application
         // Override the Semi.Avalonia accent colour with the desktop-environment
         // accent if available (currently reads KDE kdeglobals).
 
-        AccentColourService.ApplyAccentColor(this, Color.FromRgb(0, 150, 0));
-        //AccentColourService.TryApplyPlatformAccent(this);
+        AccentColourService.TryApplyPlatformAccent(this);
     }
 
     public override void OnFrameworkInitializationCompleted()

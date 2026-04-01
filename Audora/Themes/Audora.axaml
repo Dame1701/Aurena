@@ -67,15 +67,15 @@
                     <!-- ── Accent / primary colour ───────────────────────────────────────
                          Dark palette inverts: 0=darkest bg tint, 5=main visible accent.
                     ──────────────────────────────────────────────────────────────────── -->
-                    <SolidColorBrush x:Key="SemiColorPrimary" Color="#54A9FF" />
+                    <SolidColorBrush x:Key="SemiColorPrimary" Color="#005500" />
                     <SolidColorBrush x:Key="SemiColorPrimaryPointerover" Color="#7FC1FF" />
                     <SolidColorBrush x:Key="SemiColorPrimaryActive" Color="#A9D7FF" />
                     <SolidColorBrush x:Key="SemiColorPrimaryDisabled" Color="#135CB8" />
                     <SolidColorBrush x:Key="SemiColorPrimaryLight" Color="#053170" />
                     <SolidColorBrush x:Key="SemiColorPrimaryLightPointerover" Color="#0A4694" />
                     <SolidColorBrush x:Key="SemiColorPrimaryLightActive" Color="#135CB8" />
-                    <SolidColorBrush x:Key="SemiColorFocusBorder" Color="#54A9FF" />
-                    <SolidColorBrush x:Key="SemiColorLink" Color="#54A9FF" />
+                    <SolidColorBrush x:Key="SemiColorFocusBorder" Color="#005500" />
+                    <SolidColorBrush x:Key="SemiColorLink" Color="#005500" />
                     <SolidColorBrush x:Key="SemiColorLinkPointerover" Color="#7FC1FF" />
                     <SolidColorBrush x:Key="SemiColorLinkActive" Color="#A9D7FF" />
 

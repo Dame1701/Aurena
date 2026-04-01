@@ -4,10 +4,12 @@
 
 using System;
 using System.IO;
+using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Styling;
+using Semi.Avalonia;
 
 namespace Audora.Themes;
 
@@ -15,9 +17,9 @@ namespace Audora.Themes;
 ///     Reads the desktop-environment accent colour (currently KDE/kdeglobals) and
 ///     overrides the 11 Semi.Avalonia semantic primary-colour resource keys.
 ///     Avalonia's Application.TryGetResource checks Application.Styles BEFORE
-///     Application.Resources, so the only reliable way to override Semi's palette is
-///     to add a Styles entry that is positioned AFTER SemiTheme.  Avalonia resolves
-///     styles in reverse order (last = first searched), so the override wins.
+///     Application.Resources, and searches styles in forward order (first match wins).
+///     The override Styles entry must therefore be inserted at position 0, before
+///     SemiTheme, so it is resolved first.
 ///     ThemeDictionaries inside the override Styles.Resources handle Light/Dark
 ///     automatically — no need to react to theme changes manually.
 ///     Call <see cref="TryApplyPlatformAccent" /> or <see cref="ApplyAccentColor" />
@@ -44,22 +46,41 @@ public static class AccentColourService
     }
 
     /// <summary>
-    ///     Applies an explicit colour as the application accent.
-    ///     Inserts a Styles entry at the end of Application.Styles so it takes
-    ///     priority over Semi.Avalonia's default blue palette.
+    ///     Applies an explicit colour as the application accent by directly mutating
+    ///     SemiTheme's ThemeDictionaries.  Must be called after AvaloniaXamlLoader.Load().
     /// </summary>
     public static void ApplyAccentColor(Application app, Color accent)
     {
         var lightScale = BuildScale(accent, true);
         var darkScale = BuildScale(accent, false);
 
-        var overrideStyle = new Styles();
-        overrideStyle.Resources.ThemeDictionaries[ThemeVariant.Light] = BuildDictionary(lightScale);
-        overrideStyle.Resources.ThemeDictionaries[ThemeVariant.Dark] = BuildDictionary(darkScale);
+        var semiTheme = app.Styles.OfType<SemiTheme>().FirstOrDefault();
+        if (semiTheme?.Resources is not ResourceDictionary rd)
+            return;
 
-        // Must be appended AFTER SemiTheme. Avalonia searches app.Styles in
-        // reverse, so the last entry is resolved first.
-        app.Styles.Add(overrideStyle);
+        // Semi stores LightScheme under ThemeVariant.Default, DarkScheme under ThemeVariant.Dark.
+        if (rd.ThemeDictionaries.TryGetValue(ThemeVariant.Dark, out var darkProvider)
+            && darkProvider is ResourceDictionary darkDict)
+            ApplyToDictionary(darkDict, darkScale);
+
+        if (rd.ThemeDictionaries.TryGetValue(ThemeVariant.Default, out var lightProvider)
+            && lightProvider is ResourceDictionary lightDict)
+            ApplyToDictionary(lightDict, lightScale);
+    }
+
+    private static void ApplyToDictionary(ResourceDictionary d, Color[] s)
+    {
+        d["SemiColorPrimary"]               = new SolidColorBrush(s[3]);
+        d["SemiColorPrimaryPointerover"]    = new SolidColorBrush(s[4]);
+        d["SemiColorPrimaryActive"]         = new SolidColorBrush(s[5]);
+        d["SemiColorPrimaryDisabled"]       = new SolidColorBrush(s[2]);
+        d["SemiColorPrimaryLight"]          = new SolidColorBrush(s[0]);
+        d["SemiColorPrimaryLightPointerover"] = new SolidColorBrush(s[1]);
+        d["SemiColorPrimaryLightActive"]    = new SolidColorBrush(s[2]);
+        d["SemiColorFocusBorder"]           = new SolidColorBrush(s[3]);
+        d["SemiColorLink"]                  = new SolidColorBrush(s[3]);
+        d["SemiColorLinkPointerover"]       = new SolidColorBrush(s[4]);
+        d["SemiColorLinkActive"]            = new SolidColorBrush(s[5]);
     }
 
     // ── Platform readers ──────────────────────────────────────────────────────
@@ -158,29 +179,6 @@ public static class AccentColourService
         }
     }
 
-    private static ResourceDictionary BuildDictionary(Color[] s)
-    {
-        var d = new ResourceDictionary();
-
-        void B(string key, Color c)
-        {
-            d[key] = new SolidColorBrush(c);
-        }
-
-        B("SemiColorPrimary", s[3]);
-        B("SemiColorPrimaryPointerover", s[4]);
-        B("SemiColorPrimaryActive", s[5]);
-        B("SemiColorPrimaryDisabled", s[2]);
-        B("SemiColorPrimaryLight", s[0]);
-        B("SemiColorPrimaryLightPointerover", s[1]);
-        B("SemiColorPrimaryLightActive", s[2]);
-        B("SemiColorFocusBorder", s[3]);
-        B("SemiColorLink", s[3]);
-        B("SemiColorLinkPointerover", s[4]);
-        B("SemiColorLinkActive", s[5]);
-
-        return d;
-    }
 
     // ── HSL helpers ───────────────────────────────────────────────────────────
 
