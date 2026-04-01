@@ -57,6 +57,8 @@ public class RipperPluginViewModel : MediaPluginViewModel
         SelectAllCommand = ReactiveCommand.Create(() => SetAllIncluded(true));
         SelectNoneCommand = ReactiveCommand.Create(() => SetAllIncluded(false));
         CancelRipCommand = ReactiveCommand.Create(CancelRip);
+        RefreshMetadataCommand = ReactiveCommand.CreateFromTask(LoadDiscAsync);
+        EjectCommand = ReactiveCommand.CreateFromTask(EjectDiscAsync);
 
         LoadOptionsAsync(encodingProfileService, mediaPoolService);
     }
@@ -138,6 +140,36 @@ public class RipperPluginViewModel : MediaPluginViewModel
 
     public ObservableCollection<DiscTrackViewModel> Tracks { get; } = [];
 
+    private bool? _allTracksSelected;
+
+    /// <summary>
+    /// Tri-state binding for the "select all" checkbox.
+    /// true = all included, false = none included, null = mixed.
+    /// Setting true/false calls SetAllIncluded; the indeterminate state is
+    /// display-only and cannot be set by the user.
+    /// </summary>
+    public bool? AllTracksSelected
+    {
+        get => _allTracksSelected;
+        set
+        {
+            if (value is true)  SetAllIncluded(true);
+            if (value is false) SetAllIncluded(false);
+            // null (indeterminate) is computed, not user-settable
+        }
+    }
+
+    private void UpdateAllTracksSelected()
+    {
+        if (Tracks.Count == 0) return;
+        var allOn  = Tracks.All(t => t.IsIncluded);
+        var allOff = Tracks.All(t => !t.IsIncluded);
+        var next   = allOn ? true : allOff ? (bool?)false : null;
+        if (_allTracksSelected == next) return;
+        _allTracksSelected = next;
+        this.RaisePropertyChanged(nameof(AllTracksSelected));
+    }
+
     // ─── Commands ─────────────────────────────────────────────────────────────
 
     public ICommand LoadDiscCommand { get; }
@@ -145,6 +177,8 @@ public class RipperPluginViewModel : MediaPluginViewModel
     public ICommand SelectAllCommand { get; }
     public ICommand SelectNoneCommand { get; }
     public ICommand CancelRipCommand { get; }
+    public ICommand RefreshMetadataCommand { get; }
+    public ICommand EjectCommand { get; }
 
 
     public override void PerformSearch(string terms)
@@ -209,9 +243,16 @@ public class RipperPluginViewModel : MediaPluginViewModel
 
             foreach (var track in disc.Tracks)
             {
-                Tracks.Add(new DiscTrackViewModel(track, ToggleTrackPreviewAsync));
+                var vm = new DiscTrackViewModel(track, ToggleTrackPreviewAsync);
+                vm.PropertyChanged += (_, e) =>
+                {
+                    if (e.PropertyName == nameof(DiscTrackViewModel.IsIncluded))
+                        UpdateAllTracksSelected();
+                };
+                Tracks.Add(vm);
             }
 
+            UpdateAllTracksSelected();
             StatusMessage = disc.MetadataError ?? string.Empty;
             State = RipperState.DiscLoaded;
         }
@@ -359,6 +400,25 @@ public class RipperPluginViewModel : MediaPluginViewModel
                         _currentlyPlayingTrack = null;
                 }));
         }
+    }
+
+    private async Task EjectDiscAsync()
+    {
+        if (_currentlyPlayingTrack is { } playing)
+        {
+            await _discService.StopPlaybackAsync();
+            playing.IsPlaying = false;
+            _currentlyPlayingTrack = null;
+        }
+
+        Tracks.Clear();
+        DiscTitle = string.Empty;
+        DiscArtist = string.Empty;
+        DiscYearText = string.Empty;
+        StatusMessage = string.Empty;
+        State = RipperState.NoDisc;
+
+        await _discService.EjectAsync(DefaultDevice);
     }
 
     private void CancelRip()

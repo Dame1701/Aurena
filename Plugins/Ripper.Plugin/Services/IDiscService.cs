@@ -26,4 +26,7 @@ public interface IDiscService
 
     /// <summary>Stop any in-progress preview playback.</summary>
     Task StopPlaybackAsync();
+
+    /// <summary>Eject the disc from the given device.</summary>
+    Task EjectAsync(string device);
 }

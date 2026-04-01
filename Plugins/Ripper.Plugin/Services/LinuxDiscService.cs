@@ -26,9 +26,11 @@ public class LinuxDiscService : IDiscService
     // ─── Linux ioctl constants ────────────────────────────────────────────────
     private const uint CdromReadTochdr = 0x5305;
     private const uint CdromReadTocentry = 0x5306;
+    private const uint CdromEject = 0x5309;
     private const byte CdromLba = 0x01;
     private const byte CdromLeadout = 0xAA;
     private const int OrdOnly = 0;
+    private const int OrdOnlyNonBlock = 0x800; // O_RDONLY | O_NONBLOCK — required for eject ioctl
 
     private readonly HttpClient _httpClient;
     private readonly ILogger<LinuxDiscService> _logger;
@@ -219,6 +221,33 @@ public class LinuxDiscService : IDiscService
         }
     }
 
+    public async Task EjectAsync(string device)
+    {
+        await StopPlaybackAsync();
+        await Task.Run(() =>
+        {
+            // Try the requested device then common alternatives, same as TOC reading.
+            // O_RDONLY | O_NONBLOCK is required — a plain O_RDONLY open can stall or
+            // cause the eject ioctl to be refused while the drive is settling.
+            var candidates = new[] { device, "/dev/sr0", "/dev/sr1", "/dev/cdrom" }
+                .Distinct();
+
+            foreach (var dev in candidates)
+            {
+                var fd = open(dev, OrdOnlyNonBlock);
+                if (fd < 0) continue;
+                try
+                {
+                    if (ioctl(fd, CdromEject, 0) == 0) return; // success
+                }
+                finally
+                {
+                    close(fd);
+                }
+            }
+        });
+    }
+
     public async Task PlayTrackAsync(DiscTrack track, string device, CancellationToken cancellationToken = default)
     {
         await StopPlaybackAsync();
@@ -342,6 +371,9 @@ public class LinuxDiscService : IDiscService
 
     [DllImport("libc", SetLastError = true)]
     private static extern int ioctl(int fd, uint request, ref CdromTocentry arg);
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern int ioctl(int fd, uint request, int arg);
 
     // ─── TOC reading (ioctl) ──────────────────────────────────────────────────
 

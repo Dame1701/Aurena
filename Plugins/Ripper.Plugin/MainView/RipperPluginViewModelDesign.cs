@@ -61,6 +61,7 @@ public class RipperPluginViewModelDesign : RipperPluginViewModel
             => Task.CompletedTask;
 
         public Task StopPlaybackAsync() => Task.CompletedTask;
+        public Task EjectAsync(string device) => Task.CompletedTask;
     }
 
     private sealed class NullEncodingProfileService : IEncodingProfileService
