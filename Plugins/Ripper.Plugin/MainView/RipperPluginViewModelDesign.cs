@@ -15,11 +15,22 @@ public class RipperPluginViewModelDesign : RipperPluginViewModel
     public RipperPluginViewModelDesign()
         : base(new NullDiscService(), new NullEncodingProfileService(), new NullMediaPoolService(), new NullMessageBus())
     {
-        Tracks.Add(MakeTrack(1, "Opening Credits",          "Various Artists", "3:24"));
-        Tracks.Add(MakeTrack(2, "Something In The Way",     "Nirvana",         "3:50"));
-        Tracks.Add(MakeTrack(3, "Where Is My Mind?",        "Pixies",          "3:53"));
-        Tracks.Add(MakeTrack(4, "Street Spirit (Fade Out)", "Radiohead",       "4:12"));
-        Tracks.Add(MakeTrack(5, "Atmosphere",               "Joy Division",    "4:10"));
+        DiscTitle = "Nevermind";
+        DiscArtist = "Nirvana";
+        DiscYearText = "1991";
+
+        Tracks.Add(MakeTrack(1, "Smells Like Teen Spirit", "Nirvana", "5:01"));
+        Tracks.Add(MakeTrack(2, "In Bloom",                "Nirvana", "4:14"));
+        Tracks.Add(MakeTrack(3, "Come as You Are",         "Nirvana", "3:39"));
+        Tracks.Add(MakeTrack(4, "Breed",                   "Nirvana", "3:03"));
+        Tracks.Add(MakeTrack(5, "Lithium",                 "Nirvana", "4:17"));
+        Tracks.Add(MakeTrack(6, "Polly",                   "Nirvana", "2:57"));
+        Tracks.Add(MakeTrack(7, "Territorial Pissings",    "Nirvana", "2:22"));
+        Tracks.Add(MakeTrack(8, "Drain You",               "Nirvana", "3:43"));
+        Tracks.Add(MakeTrack(9, "Lounge Act",              "Nirvana", "2:36"));
+        Tracks.Add(MakeTrack(10, "Stay Away",              "Nirvana", "3:32"));
+        Tracks.Add(MakeTrack(11, "On a Plain",             "Nirvana", "3:16"));
+        Tracks.Add(MakeTrack(12, "Something in the Way",   "Nirvana", "3:52"));
     }
 
     private static DiscTrackViewModel MakeTrack(int number, string title, string artist, string duration)

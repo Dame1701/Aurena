@@ -52,7 +52,7 @@
                     <TextBlock Grid.Column="1"
                                Text="{CompiledBinding CompressionLevel}"
                                FontSize="10"
-                               Foreground="#4A9EFF"
+                               Foreground="{DynamicResource AudoraInfoForegroundBrush}"
                                VerticalAlignment="Center" />
                 </Grid>
                 <Slider Minimum="0"
@@ -159,7 +159,7 @@
                         Content="Delete"
                         Command="{CompiledBinding DeleteCommand}"
                         FontSize="11"
-                        Foreground="#CC4444"
+                        Foreground="{DynamicResource AudoraErrorForegroundBrush}"
                         Padding="14,6" />
             </Grid>
 

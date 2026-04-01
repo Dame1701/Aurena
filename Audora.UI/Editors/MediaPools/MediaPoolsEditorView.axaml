@@ -26,7 +26,7 @@
                             <StackPanel Orientation="Horizontal" Spacing="6">
                                 <avalonia:MaterialIcon Kind="AlertCircle"
                                                        Width="16" Height="16"
-                                                       Foreground="#CC6600"
+                                                       Foreground="{DynamicResource AudoraWarningForegroundBrush}"
                                                        VerticalAlignment="Center"
                                                        IsVisible="{CompiledBinding !IsPathValid}"
                                                        ToolTip.Tip="Path does not exist or is not accessible" />
@@ -38,7 +38,7 @@
                         <TextBlock Grid.Column="1"
                                    Text="default"
                                    FontSize="9"
-                                   Foreground="#4A9EFF"
+                                   Foreground="{DynamicResource AudoraInfoForegroundBrush}"
                                    VerticalAlignment="Center"
                                    Margin="8,0,0,0"
                                    IsVisible="{CompiledBinding IsDefault}" />
@@ -110,7 +110,7 @@
                         Content="Delete"
                         Command="{CompiledBinding DeleteCommand}"
                         FontSize="11"
-                        Foreground="#CC4444"
+                        Foreground="{DynamicResource AudoraErrorForegroundBrush}"
                         Padding="14,6" />
             </Grid>
         </StackPanel>

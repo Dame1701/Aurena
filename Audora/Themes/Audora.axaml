@@ -3,17 +3,81 @@
 
     <ResourceDictionary.ThemeDictionaries>
         <ResourceDictionary x:Key="Light">
+            <!-- ── App structure ──────────────────────────────────────────────── -->
             <SolidColorBrush x:Key="ThemeBackgroundBrush" Color="#EEEEEE" />
             <SolidColorBrush x:Key="ThemeEditorBackgroundBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="ThemeEditorBackgroundDecorationBrush" Color="#CCCCCC" />
-            <!-- Add other light theme overrides -->
+
+            <SolidColorBrush x:Key="AudoraWindowBackgroundBrush" Color="#F5F5F5" />
+            <SolidColorBrush x:Key="AudoraPanelBackgroundBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="AudoraSplashBackgroundBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="AudoraSplashBorderBrush" Color="#CCCCCC" />
+
+            <!-- ── Status foregrounds ─────────────────────────────────────────── -->
+            <SolidColorBrush x:Key="AudoraErrorForegroundBrush" Color="#C0392B" />
+            <SolidColorBrush x:Key="AudoraWarningForegroundBrush" Color="#D35400" />
+            <SolidColorBrush x:Key="AudoraInfoForegroundBrush" Color="#2980B9" />
+            <SolidColorBrush x:Key="AudoraSuccessForegroundBrush" Color="#27AE60" />
+
+            <!-- ── EQ / slider thumb ──────────────────────────────────────────── -->
+            <SolidColorBrush x:Key="AudoraEqThumbBackgroundBrush" Color="#4A80D9" />
+            <SolidColorBrush x:Key="AudoraEqThumbPointerOverBrush" Color="#5C90E8" />
+            <SolidColorBrush x:Key="AudoraEqThumbPressedBrush" Color="#3A6CB8" />
+            <SolidColorBrush x:Key="AudoraEqThumbBorderBrush" Color="#AAAAAA" />
+
+            <!-- ── Rip progress fill ──────────────────────────────────────────── -->
+            <SolidColorBrush x:Key="AudoraRipProgressFillBrush" Color="#3C4A9EFF" />
+
+            <!-- ── Dialog buttons — danger ────────────────────────────────────── -->
+            <SolidColorBrush x:Key="AudoraDangerButtonBackgroundBrush" Color="#C0392B" />
+            <SolidColorBrush x:Key="AudoraDangerButtonForegroundBrush" Color="#FFFFFF" />
+            <SolidColorBrush x:Key="AudoraDangerButtonPointerOverBrush" Color="#D44032" />
+            <SolidColorBrush x:Key="AudoraDangerButtonPressedBrush" Color="#A0312A" />
+
+            <!-- ── Dialog buttons — default ───────────────────────────────────── -->
+            <SolidColorBrush x:Key="AudoraDefaultButtonBackgroundBrush" Color="#E0E0E0" />
+            <SolidColorBrush x:Key="AudoraDefaultButtonForegroundBrush" Color="#333333" />
+            <SolidColorBrush x:Key="AudoraDefaultButtonPointerOverBrush" Color="#CCCCCC" />
+            <SolidColorBrush x:Key="AudoraDefaultButtonPressedBrush" Color="#BBBBBB" />
         </ResourceDictionary>
 
         <ResourceDictionary x:Key="Dark">
+            <!-- ── App structure ──────────────────────────────────────────────── -->
             <SolidColorBrush x:Key="ThemeBackgroundBrush" Color="#111111" />
             <SolidColorBrush x:Key="ThemeEditorBackgroundBrush" Color="#0b0b0b" />
             <SolidColorBrush x:Key="ThemeEditorBackgroundDecorationBrush" Color="#0f0f0f" />
-            <!-- Add other dark theme overrides -->
+
+            <SolidColorBrush x:Key="AudoraWindowBackgroundBrush" Color="#000000" />
+            <SolidColorBrush x:Key="AudoraPanelBackgroundBrush" Color="#0e0e0f" />
+            <SolidColorBrush x:Key="AudoraSplashBackgroundBrush" Color="#222222" />
+            <SolidColorBrush x:Key="AudoraSplashBorderBrush" Color="#595c62" />
+
+            <!-- ── Status foregrounds ─────────────────────────────────────────── -->
+            <SolidColorBrush x:Key="AudoraErrorForegroundBrush" Color="#CC4444" />
+            <SolidColorBrush x:Key="AudoraWarningForegroundBrush" Color="#CC6600" />
+            <SolidColorBrush x:Key="AudoraInfoForegroundBrush" Color="#4A9EFF" />
+            <SolidColorBrush x:Key="AudoraSuccessForegroundBrush" Color="#44BB44" />
+
+            <!-- ── EQ / slider thumb ──────────────────────────────────────────── -->
+            <SolidColorBrush x:Key="AudoraEqThumbBackgroundBrush" Color="#6495ED" />
+            <SolidColorBrush x:Key="AudoraEqThumbPointerOverBrush" Color="#7AAAF5" />
+            <SolidColorBrush x:Key="AudoraEqThumbPressedBrush" Color="#4A7AD8" />
+            <SolidColorBrush x:Key="AudoraEqThumbBorderBrush" Color="#555555" />
+
+            <!-- ── Rip progress fill ──────────────────────────────────────────── -->
+            <SolidColorBrush x:Key="AudoraRipProgressFillBrush" Color="#3C4A9EFF" />
+
+            <!-- ── Dialog buttons — danger ────────────────────────────────────── -->
+            <SolidColorBrush x:Key="AudoraDangerButtonBackgroundBrush" Color="#8B3A3A" />
+            <SolidColorBrush x:Key="AudoraDangerButtonForegroundBrush" Color="#DDBBBB" />
+            <SolidColorBrush x:Key="AudoraDangerButtonPointerOverBrush" Color="#A04444" />
+            <SolidColorBrush x:Key="AudoraDangerButtonPressedBrush" Color="#6B2A2A" />
+
+            <!-- ── Dialog buttons — default ───────────────────────────────────── -->
+            <SolidColorBrush x:Key="AudoraDefaultButtonBackgroundBrush" Color="#3A3A3A" />
+            <SolidColorBrush x:Key="AudoraDefaultButtonForegroundBrush" Color="#CCCCCC" />
+            <SolidColorBrush x:Key="AudoraDefaultButtonPointerOverBrush" Color="#4A4A4A" />
+            <SolidColorBrush x:Key="AudoraDefaultButtonPressedBrush" Color="#2A2A2A" />
         </ResourceDictionary>
     </ResourceDictionary.ThemeDictionaries>
 </ResourceDictionary>

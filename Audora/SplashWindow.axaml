@@ -15,9 +15,9 @@
         x:DataType="audora:SplashWindowViewModel"
         Title="SplashWindow">
     <Grid>
-        <Border BorderBrush="#595c62"
+        <Border BorderBrush="{DynamicResource AudoraSplashBorderBrush}"
                 CornerRadius="6"
-                Background="#222222"
+                Background="{DynamicResource AudoraSplashBackgroundBrush}"
                 BorderThickness="1">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                 <TextBlock Text="Audora"

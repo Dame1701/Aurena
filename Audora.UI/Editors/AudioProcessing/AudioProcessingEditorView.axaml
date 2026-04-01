@@ -12,26 +12,21 @@
     </Design.DataContext>
 
     <UserControl.Resources>
-        <SolidColorBrush x:Key="SliderThumbBackground" Color="#6495ED" />
-        <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#7AAAF5" />
-        <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#4A7AD8" />
-        <SolidColorBrush x:Key="EqThumbBorderBrush" Color="#555555" />
-
         <ControlTheme x:Key="EqThumbTheme" TargetType="Thumb">
             <Setter Property="Template">
                 <ControlTemplate>
                     <Border Name="ThumbBorder"
-                            Background="{DynamicResource SliderThumbBackground}"
-                            BorderBrush="{DynamicResource EqThumbBorderBrush}"
+                            Background="{DynamicResource AudoraEqThumbBackgroundBrush}"
+                            BorderBrush="{DynamicResource AudoraEqThumbBorderBrush}"
                             BorderThickness="2"
                             CornerRadius="4" />
                 </ControlTemplate>
             </Setter>
             <Style Selector="^:pointerover /template/ Border#ThumbBorder">
-                <Setter Property="Background" Value="{DynamicResource SliderThumbBackgroundPointerOver}" />
+                <Setter Property="Background" Value="{DynamicResource AudoraEqThumbPointerOverBrush}" />
             </Style>
             <Style Selector="^:pressed /template/ Border#ThumbBorder">
-                <Setter Property="Background" Value="{DynamicResource SliderThumbBackgroundPressed}" />
+                <Setter Property="Background" Value="{DynamicResource AudoraEqThumbPressedBrush}" />
             </Style>
         </ControlTheme>
 

@@ -10,16 +10,16 @@
         WindowStartupLocation="CenterScreen"
         Width="1440"
         Height="768"
-        Background="#000000"
+        Background="{DynamicResource AudoraWindowBackgroundBrush}"
         Icon="/Assets/audora.ico"
         Title="Audora">
     <Grid ColumnDefinitions="*" RowDefinitions="Auto,*">
-        <common:PlayerTransportView Grid.Row="0" Margin="10,10,10,10" Background="#0e0e0f" Padding="5" CornerRadius="5" DataContext="{Binding PlayerTransportViewModel}" />
+        <common:PlayerTransportView Grid.Row="0" Margin="10,10,10,10" Background="{DynamicResource AudoraPanelBackgroundBrush}" Padding="5" CornerRadius="5" DataContext="{Binding PlayerTransportViewModel}" />
         <Grid Grid.Row="1" ColumnDefinitions="1*,5,3*">
             <audora:EditorsHostView
                 Margin="10,0,10,10"
                 Padding="5"
-                Background="#0e0e0f"
+                Background="{DynamicResource AudoraPanelBackgroundBrush}"
                 CornerRadius="5"
                 Grid.Column="0"
                 DataContext="{CompiledBinding EditorsHostViewModel}" />
@@ -27,7 +27,7 @@
             <audora:MediaPluginsHostView
                 Margin="10,0,10,10"
                 Padding="5"
-                Background="#0e0e0f"
+                Background="{DynamicResource AudoraPanelBackgroundBrush}"
                 CornerRadius="5"
                 Grid.Column="2"
                 DataContext="{CompiledBinding MediaPluginsHostViewModel}" />

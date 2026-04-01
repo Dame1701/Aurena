@@ -24,7 +24,7 @@
                             CornerRadius="{TemplateBinding CornerRadius}"
                             ClipToBounds="True">
                         <Border Name="PART_Indicator"
-                                Background="#3C4A9EFF"
+                                Background="{DynamicResource AudoraRipProgressFillBrush}"
                                 HorizontalAlignment="Left"/>
                     </Border>
                 </ControlTemplate>
@@ -109,13 +109,13 @@
                             <!-- Status icons (only one visible) -->
                             <mi:MaterialIcon Grid.Column="6"
                                              Kind="CheckCircle"
-                                             Foreground="#44BB44"
+                                             Foreground="{DynamicResource AudoraSuccessForegroundBrush}"
                                              Width="18" Height="18"
                                              VerticalAlignment="Center"
                                              IsVisible="{CompiledBinding IsComplete}" />
                             <mi:MaterialIcon Grid.Column="6"
                                              Kind="AlertCircle"
-                                             Foreground="#CC4444"
+                                             Foreground="{DynamicResource AudoraErrorForegroundBrush}"
                                              Width="18" Height="18"
                                              VerticalAlignment="Center"
                                              IsVisible="{CompiledBinding HasError}" />
