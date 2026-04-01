@@ -7,3 +7,15 @@
 
 - Extract out disc ripper stuff into separate controls. Need to have the track list separately so I can see it in the designer window and fix it all up
 
+- Can we replace the Select All Select None buttons with a single checkbox that when ticked selects all and when unticked selects none. Can we also move that into the DiscTrackListView
+- If there is no album artwork you cannot click to open the album.
+- there is no delete album command. Need to add it to the context menu with a warning. Deletion clears the folder 
+- Playing FLAC does not seem to work
+- Need full editing of metadata including track re-numbering rescan of tracks to get data back. Maybe just put it in the album view under an edit button. Place edit button to bottom right on same line as back button. Swaps out the Title, artist for TextBoxes and all of the track names too. When in this mdoe have a button that will rescan the tracks in the folder and rewrite the tag data. Use the current library for this and extend it if required
+- Need to fix the issue with DoctorWho where there are multiple CDs but they are not going on separate pages. We need to add tabbed pages to the album list if there is more than one CD and you can flick per track or alternatively just split out the exist list and have a disc name above each one. Think that is better as it allows visualisation of everything more easily.
+- Made the Lucene search work with track names too. 
+- Might want to add the context menu to the individual album too
+- Can we have a feature that connects up to services like Amazon music and allows me to download my albums that i have purchased
+- Ability to hide search box on some views e.g. CD Ripper
+- Add a title to the top of each editor so we can see what it is. Put in the middle like Albums Podcasts does. Have Playlists, Equaliser, Media Pools, Settings, Themes, Encoding Profiles
+- Need a refresh button on the cd ripper in case the media lookup fails put it to the right of the Select and Select None

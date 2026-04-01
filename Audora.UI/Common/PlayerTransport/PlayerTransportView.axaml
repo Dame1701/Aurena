@@ -53,7 +53,7 @@
         </Style>
     </UserControl.Styles>
     <Grid ColumnDefinitions="Auto, Auto, *" RowDefinitions="Auto, Auto">
-        <StackPanel Grid.Row="0" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="32"
+        <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="32"
                     Margin="32,0,0,0">
             <Button Classes="icon"
                     Width="26"
@@ -61,17 +61,17 @@
                     HorizontalAlignment="Left"
                     VerticalAlignment="Center"
                     Command="{CompiledBinding SkipPreviousCommand}">
-                <mi:MaterialIcon Width="19" Height="19" Kind="SkipPrevious" />
+                <mi:MaterialIcon Width="25" Height="25" Kind="SkipPrevious" />
             </Button>
             <Button Classes="icon"
-                    Width="32"
-                    Height="32"
+                    Width="35"
+                    Height="35"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Command="{CompiledBinding PlayPauseCommand}">
                 <Grid>
                     <mi:MaterialIcon x:Name="PlayPauseIconA"
-                                     Width="30" Height="30"
+                                     Width="35" Height="35"
                                      RenderTransformOrigin="50%, 50%">
                         <mi:MaterialIcon.Transitions>
                             <Transitions>
@@ -90,7 +90,7 @@
                         </mi:MaterialIcon.RenderTransform>
                     </mi:MaterialIcon>
                     <mi:MaterialIcon x:Name="PlayPauseIconB"
-                                     Width="30" Height="30"
+                                     Width="35" Height="35"
                                      Opacity="0"
                                      RenderTransformOrigin="50%, 50%">
                         <mi:MaterialIcon.Transitions>
@@ -117,7 +117,7 @@
                     HorizontalAlignment="Right"
                     VerticalAlignment="Center"
                     Command="{CompiledBinding SkipNextCommand}">
-                <mi:MaterialIcon Width="19" Height="19" Kind="SkipNext" />
+                <mi:MaterialIcon Width="25" Height="25" Kind="SkipNext" />
             </Button>
         </StackPanel>
         <StackPanel Grid.Row="0" Grid.Column="1" Margin="32,0,0,0" Orientation="Horizontal"
@@ -146,7 +146,7 @@
                 Minimum="0"
                 Maximum="100"
                 Value="{CompiledBinding Position, Mode=OneWay}" />
-        <Grid Margin="32,0,10,0" Grid.Row="1" Grid.ColumnSpan="3" Grid.Column="0" ColumnDefinitions="*, Auto">
+        <Grid Margin="32,0,10,0" Grid.Row="1" Grid.ColumnSpan="2" Grid.Column="1" ColumnDefinitions="*, Auto">
             <Button Grid.Column="0" VerticalAlignment="Center"
                     FontSize="12"
                     HorizontalAlignment="Left"

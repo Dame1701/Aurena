@@ -22,7 +22,7 @@
             <SolidColorBrush x:Key="SemiColorLinkActive"              Color="#004FB3" />
 
             <!-- ── App structure ──────────────────────────────────────────────── -->
-            <SolidColorBrush x:Key="IconBarBackgroundBrush" Color="#1B1B1D" />
+            <SolidColorBrush x:Key="IconBarBackgroundBrush" Color="#dddddd" />
             
             <SolidColorBrush x:Key="ThemeBackgroundBrush" Color="#EEEEEE" />
             <SolidColorBrush x:Key="ThemeEditorBackgroundBrush" Color="#FFFFFF" />
