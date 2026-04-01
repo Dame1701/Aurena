@@ -1,0 +1,129 @@
+<UserControl xmlns="https://github.com/avaloniaui"
+             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
+             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+             xmlns:local="clr-namespace:Ripper.Plugin.MainView"
+             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="400"
+             x:Class="Ripper.Plugin.MainView.DiscTrackListView"
+             x:DataType="local:RipperPluginViewModel">
+
+    <Design.DataContext>
+        <local:RipperPluginViewModelDesign />
+    </Design.DataContext>
+
+    <UserControl.Resources>
+        <!-- ProgressBar rendered as a fill behind the track title TextBox -->
+        <ControlTheme x:Key="RowProgressBarTheme" TargetType="ProgressBar">
+            <Setter Property="MinHeight" Value="0"/>
+            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border Name="PART_Track"
+                            Background="Transparent"
+                            CornerRadius="{TemplateBinding CornerRadius}"
+                            ClipToBounds="True">
+                        <Border Name="PART_Indicator"
+                                Background="#3C4A9EFF"
+                                HorizontalAlignment="Left"/>
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+    </UserControl.Resources>
+
+    <UserControl.Styles>
+        <!-- Track-row TextBoxes become transparent when ripping so the fill shows through -->
+        <Style Selector="TextBox.track-field:disabled">
+            <Setter Property="Background" Value="Transparent"/>
+            <Setter Property="BorderBrush" Value="Transparent"/>
+            <Setter Property="Opacity" Value="1"/>
+        </Style>
+    </UserControl.Styles>
+
+    <ScrollViewer VerticalScrollBarVisibility="Auto"
+                  HorizontalScrollBarVisibility="Disabled">
+        <ItemsControl ItemsSource="{CompiledBinding Tracks}">
+            <ItemsControl.ItemTemplate>
+                <DataTemplate x:DataType="local:DiscTrackViewModel">
+                    <Border Padding="1.5">
+                        <Grid ColumnDefinitions="28,28,2*,*,52,28,24" VerticalAlignment="Center">
+
+                            <!-- Checkbox -->
+                            <CheckBox Grid.Column="0"
+                                      IsChecked="{CompiledBinding IsIncluded}"
+                                      IsEnabled="{CompiledBinding IsEditable}"
+                                      VerticalAlignment="Center" />
+
+                            <!-- Track number -->
+                            <TextBlock Grid.Column="1"
+                                       Text="{CompiledBinding Number}"
+                                       FontSize="12"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Right"
+                                       Margin="0,0,6,0" />
+
+                            <!-- Title: progress fill sits behind the TextBox -->
+                            <Grid Grid.Column="2" Margin="0,0,4,0">
+                                <ProgressBar Theme="{StaticResource RowProgressBarTheme}"
+                                             Value="{CompiledBinding Progress}"
+                                             Maximum="100"
+                                             IsVisible="{CompiledBinding ShowProgress}"
+                                             HorizontalAlignment="Stretch"
+                                             VerticalAlignment="Stretch" />
+                                <TextBox Classes="track-field"
+                                         Text="{CompiledBinding Title}"
+                                         IsEnabled="{CompiledBinding IsEditable}"
+                                         FontSize="13" />
+                            </Grid>
+
+                            <!-- Artist -->
+                            <TextBox Grid.Column="3"
+                                     Text="{CompiledBinding Artist}"
+                                     IsEnabled="{CompiledBinding IsEditable}"
+                                     Margin="0,0,4,0"
+                                     FontSize="12" />
+
+                            <!-- Duration -->
+                            <TextBlock Grid.Column="4"
+                                       Text="{CompiledBinding DurationText}"
+                                       FontSize="12"
+                                       VerticalAlignment="Center"
+                                       HorizontalAlignment="Right"
+                                       Margin="0,0,6,0" />
+
+                            <!-- Preview play/stop button -->
+                            <Button Grid.Column="5"
+                                    Command="{CompiledBinding TogglePreviewCommand}"
+                                    IsEnabled="{CompiledBinding IsEditable}"
+                                    Background="Transparent"
+                                    BorderThickness="0"
+                                    Padding="2"
+                                    VerticalAlignment="Center"
+                                    HorizontalAlignment="Center"
+                                    ToolTip.Tip="Preview track">
+                                <mi:MaterialIcon Kind="{CompiledBinding PreviewIcon}"
+                                                 Width="16" Height="16" />
+                            </Button>
+
+                            <!-- Status icons (only one visible) -->
+                            <mi:MaterialIcon Grid.Column="6"
+                                             Kind="CheckCircle"
+                                             Foreground="#44BB44"
+                                             Width="18" Height="18"
+                                             VerticalAlignment="Center"
+                                             IsVisible="{CompiledBinding IsComplete}" />
+                            <mi:MaterialIcon Grid.Column="6"
+                                             Kind="AlertCircle"
+                                             Foreground="#CC4444"
+                                             Width="18" Height="18"
+                                             VerticalAlignment="Center"
+                                             IsVisible="{CompiledBinding HasError}" />
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+            </ItemsControl.ItemTemplate>
+        </ItemsControl>
+    </ScrollViewer>
+
+</UserControl>

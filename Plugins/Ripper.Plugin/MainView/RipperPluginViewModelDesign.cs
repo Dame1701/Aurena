@@ -1,0 +1,78 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Audora.Core.MessageBus;
+using Audora.UI;
+using Ripper.Plugin.Models;
+using Ripper.Plugin.Services;
+
+namespace Ripper.Plugin.MainView;
+
+/// <summary>Design-time only — provides dummy tracks for the Avalonia previewer.</summary>
+public class RipperPluginViewModelDesign : RipperPluginViewModel
+{
+    public RipperPluginViewModelDesign()
+        : base(new NullDiscService(), new NullEncodingProfileService(), new NullMediaPoolService(), new NullMessageBus())
+    {
+        Tracks.Add(MakeTrack(1, "Opening Credits",          "Various Artists", "3:24"));
+        Tracks.Add(MakeTrack(2, "Something In The Way",     "Nirvana",         "3:50"));
+        Tracks.Add(MakeTrack(3, "Where Is My Mind?",        "Pixies",          "3:53"));
+        Tracks.Add(MakeTrack(4, "Street Spirit (Fade Out)", "Radiohead",       "4:12"));
+        Tracks.Add(MakeTrack(5, "Atmosphere",               "Joy Division",    "4:10"));
+    }
+
+    private static DiscTrackViewModel MakeTrack(int number, string title, string artist, string duration)
+    {
+        var track = new DiscTrack
+        {
+            Number = number,
+            Title = title,
+            Artist = artist,
+            Duration = TimeSpan.ParseExact(duration, @"m\:ss", null)
+        };
+        return new DiscTrackViewModel(track, _ => Task.CompletedTask);
+    }
+
+    // ── Stub services ────────────────────────────────────────────────────────
+
+    private sealed class NullDiscService : IDiscService
+    {
+        public Task<Disc?> LoadDiscAsync(string device, CancellationToken cancellationToken = default)
+            => Task.FromResult<Disc?>(null);
+
+        public Task RipTrackAsync(DiscTrack track, string device, string outputPath,
+            EncodingProfileItem encodingProfile, IProgress<double> progress,
+            CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task PlayTrackAsync(DiscTrack track, string device, CancellationToken cancellationToken = default)
+            => Task.CompletedTask;
+
+        public Task StopPlaybackAsync() => Task.CompletedTask;
+    }
+
+    private sealed class NullEncodingProfileService : IEncodingProfileService
+    {
+        public Task<List<EncodingProfileItem>> GetAllAsync() => Task.FromResult(new List<EncodingProfileItem>());
+        public Task<EncodingProfileItem> AddAsync(string name, EncodingFormat format, string data) => throw new NotSupportedException();
+        public Task UpdateAsync(EncodingProfileItem item) => Task.CompletedTask;
+        public Task DeleteAsync(Guid id) => Task.CompletedTask;
+    }
+
+    private sealed class NullMediaPoolService : IMediaPoolService
+    {
+        public Task<List<MediaPoolItem>> GetAllAsync() => Task.FromResult(new List<MediaPoolItem>());
+        public Task<MediaPoolItem> AddAsync(string name, string rootPath, bool isDefault) => throw new NotSupportedException();
+        public Task UpdateAsync(MediaPoolItem item) => Task.CompletedTask;
+        public Task DeleteAsync(Guid id) => Task.CompletedTask;
+        public Task SetDefaultAsync(Guid id) => Task.CompletedTask;
+    }
+
+    private sealed class NullMessageBus : IMemoryMessageBus
+    {
+        public void Subscribe<T>(Action<T> handler) { }
+        public void SubscribeAsync<T>(Func<T, Task> handler) { }
+        public void Publish<T>(T domainEvent) where T : class { }
+    }
+}

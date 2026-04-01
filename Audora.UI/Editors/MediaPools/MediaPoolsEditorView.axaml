@@ -9,7 +9,7 @@
              x:DataType="editors:MediaPoolsEditorViewModel"
              x:Class="Audora.UI.Editors.MediaPoolsEditorView">
 
-    <Grid RowDefinitions="*,Auto,Auto" Margin="12,8">
+    <Grid RowDefinitions="*,Auto,Auto" Margin="0,0">
 
         <!-- ── Pool list ─────────────────────────────────────────────────────── -->
         <ListBox Grid.Row="0"
@@ -18,6 +18,7 @@
                  Padding="4">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="ui:MediaPoolItem">
+
                     <Grid ColumnDefinitions="*,Auto" Margin="4,4">
                         <StackPanel Grid.Column="0" Spacing="2">
                             <TextBlock Text="{CompiledBinding Name}"
@@ -45,7 +46,6 @@
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
-
         <Button Grid.Row="1"
                 Content="+ Add Pool"
                 Command="{CompiledBinding AddCommand}"
@@ -113,7 +113,6 @@
                         Foreground="#CC4444"
                         Padding="14,6" />
             </Grid>
-
         </StackPanel>
     </Grid>
 </UserControl>
