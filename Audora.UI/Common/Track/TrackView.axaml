@@ -14,7 +14,6 @@
     </UserControl.Resources>
     <Border Margin="10,0,20,0"
             Padding="0,10,0,10"
-            BorderBrush="#333333"
             BorderThickness="0,0,0,1"
             VerticalAlignment="Stretch">
         <Grid ColumnDefinitions="Auto,*,auto,auto">
@@ -23,21 +22,18 @@
                        FontFamily="{StaticResource SpaceMono-Bold}"
                        Width="16"
                        TextAlignment="Right"
-                       Foreground="#888888"
                        Margin="0,0,10,0"
                        VerticalAlignment="Center"
                        Text="{CompiledBinding Track.Index}" />
             <TextBlock
                 Grid.Column="1"
                 FontSize="13"
-                Foreground="#eeeeee"
                 VerticalAlignment="Center"
                 Text="{CompiledBinding Track.Name}" />
             <TextBlock
                 Grid.Column="2"
                 FontSize="13"
                 FontFamily="{StaticResource SpaceMono-Bold}"
-                Foreground="#888888"
                 Margin="10,0,0,0"
                 VerticalAlignment="Center"
                 Text="{CompiledBinding Track.Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />

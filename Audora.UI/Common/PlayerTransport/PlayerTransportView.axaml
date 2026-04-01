@@ -58,7 +58,6 @@
             <Button Classes="icon"
                     Width="26"
                     Height="26"
-                    Foreground="#666666"
                     HorizontalAlignment="Left"
                     VerticalAlignment="Center"
                     Command="{CompiledBinding SkipPreviousCommand}">
@@ -67,7 +66,6 @@
             <Button Classes="icon"
                     Width="32"
                     Height="32"
-                    Foreground="#666666"
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Command="{CompiledBinding PlayPauseCommand}">
@@ -116,7 +114,6 @@
             <Button Classes="icon"
                     Width="26"
                     Height="26"
-                    Foreground="#666666"
                     HorizontalAlignment="Right"
                     VerticalAlignment="Center"
                     Command="{CompiledBinding SkipNextCommand}">
@@ -129,7 +126,6 @@
                           Margin="2,0,0,0"
                           Width="40"
                           Height="40"
-                          Foreground="#666666"
                           HorizontalAlignment="Right"
                           VerticalAlignment="Center"
                           IsChecked="{CompiledBinding TrackPlayMode, Converter={StaticResource TrackPlayModeToBoolConverter}, ConverterParameter={x:Static models:TrackPlayMode.Shuffle}, Mode=TwoWay}">
@@ -139,7 +135,6 @@
                           Margin="2,0,0,0"
                           Width="40"
                           Height="40"
-                          Foreground="#666666"
                           HorizontalAlignment="Right"
                           VerticalAlignment="Center"
                           IsChecked="{CompiledBinding TrackPlayMode, Converter={StaticResource  TrackPlayModeToBoolConverter}, ConverterParameter={x:Static models:TrackPlayMode.Repeat}, Mode=TwoWay}">
@@ -155,14 +150,12 @@
             <Button Grid.Column="0" VerticalAlignment="Center"
                     FontSize="12"
                     HorizontalAlignment="Left"
-                    Foreground="#AAAAAA"
                     Background="Transparent"
                     IsVisible="{CompiledBinding ShowTrackPlayInfo}"
                     Command="{CompiledBinding BackToAlbumCommand}"
                     Content="{CompiledBinding AlbumTrackName}" />
             <TextBlock Grid.Column="1" VerticalAlignment="Center"
                        HorizontalAlignment="Right"
-                       Foreground="#AAAAAA"
                        FontFamily="{StaticResource SpaceMono-Bold}"
                        Text="{CompiledBinding TrackPlayedDuration}" />
         </Grid>

@@ -5,82 +5,70 @@
              xmlns:editors="clr-namespace:Audora.UI.Editors"
              mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="300"
              x:DataType="editors:SettingsEditorViewModel"
-             x:Class="Audora.UI.Editors.SettingsEditorView"
-             Background="{DynamicResource ThemeEditorBackgroundBrush}">
+             x:Class="Audora.UI.Editors.SettingsEditorView">
 
     <StackPanel Margin="12,8" Spacing="12">
 
         <!-- ── Crossfade ─────────────────────────────────────────────────── -->
         <TextBlock Text="Crossfade"
                    FontSize="11"
-                   Foreground="#888888"
                    LetterSpacing="1" />
 
-        <Border Background="#222222" CornerRadius="4" Padding="12,8">
-            <StackPanel Spacing="10">
+        <StackPanel Spacing="10">
 
-                <!-- Enable toggle -->
-                <Grid ColumnDefinitions="*,Auto">
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock Text="Enable crossfade"
-                                   FontSize="12"
-                                   Foreground="#CCCCCC" />
-                        <TextBlock Text="Blend between tracks for seamless playback"
-                                   FontSize="10"
-                                   Foreground="#666666"
-                                   Margin="0,2,0,0" />
-                    </StackPanel>
-                    <CheckBox Grid.Column="1"
-                              IsChecked="{CompiledBinding CrossfadeEnabled, Mode=TwoWay}"
-                              VerticalAlignment="Center" />
-                </Grid>
+            <!-- Enable toggle -->
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="Enable crossfade" FontSize="12" />
+                    <TextBlock Text="Blend between tracks for seamless playback"
+                               FontSize="10"
+                               Margin="0,2,0,0" />
+                </StackPanel>
+                <CheckBox Grid.Column="1"
+                          IsChecked="{CompiledBinding CrossfadeEnabled, Mode=TwoWay}"
+                          VerticalAlignment="Center" />
+            </Grid>
 
-                <!-- Duration -->
-                <Grid ColumnDefinitions="*,Auto,Auto"
-                      IsEnabled="{CompiledBinding CrossfadeEnabled}">
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock Text="Crossfade duration"
-                                   FontSize="12"
-                                   Foreground="#CCCCCC" />
-                        <TextBlock Text="Seconds before track end to start fading"
-                                   FontSize="10"
-                                   Foreground="#666666"
-                                   Margin="0,2,0,0" />
-                    </StackPanel>
-                    <StackPanel Grid.Column="1"
-                                Orientation="Horizontal"
-                                Spacing="4"
-                                VerticalAlignment="Center"
-                                Margin="8,0,0,0">
-                        <Button Content="−"
-                                FontSize="14"
-                                Width="28" Height="28"
-                                Padding="0"
-                                HorizontalContentAlignment="Center"
-                                Command="{CompiledBinding DecrementDurationCommand}" />
-                        <TextBlock Text="{CompiledBinding CrossfadeDurationSeconds}"
-                                   FontSize="13"
-                                   Foreground="#CCCCCC"
-                                   Width="22"
-                                   TextAlignment="Center"
-                                   VerticalAlignment="Center" />
-                        <Button Content="+"
-                                FontSize="14"
-                                Width="28" Height="28"
-                                Padding="0"
-                                HorizontalContentAlignment="Center"
-                                Command="{CompiledBinding IncrementDurationCommand}" />
-                    </StackPanel>
-                    <TextBlock Grid.Column="2"
-                               Text="sec"
-                               FontSize="11"
-                               Foreground="#666666"
-                               VerticalAlignment="Center"
-                               Margin="6,0,0,0" />
-                </Grid>
+            <!-- Duration -->
+            <Grid ColumnDefinitions="*,Auto,Auto"
+                  IsEnabled="{CompiledBinding CrossfadeEnabled}">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock Text="Crossfade duration" FontSize="12" />
+                    <TextBlock Text="Seconds before track end to start fading"
+                               FontSize="10"
+                               Margin="0,2,0,0" />
+                </StackPanel>
+                <StackPanel Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="4"
+                            VerticalAlignment="Center"
+                            Margin="8,0,0,0">
+                    <Button Content="−"
+                            FontSize="14"
+                            Width="28" Height="28"
+                            Padding="0"
+                            HorizontalContentAlignment="Center"
+                            Command="{CompiledBinding DecrementDurationCommand}" />
+                    <TextBlock Text="{CompiledBinding CrossfadeDurationSeconds}"
+                               FontSize="13"
+                               Width="22"
+                               TextAlignment="Center"
+                               VerticalAlignment="Center" />
+                    <Button Content="+"
+                            FontSize="14"
+                            Width="28" Height="28"
+                            Padding="0"
+                            HorizontalContentAlignment="Center"
+                            Command="{CompiledBinding IncrementDurationCommand}" />
+                </StackPanel>
+                <TextBlock Grid.Column="2"
+                           Text="sec"
+                           FontSize="11"
+                           VerticalAlignment="Center"
+                           Margin="6,0,0,0" />
+            </Grid>
 
-            </StackPanel>
-        </Border>
+        </StackPanel>
 
     </StackPanel>
 </UserControl>

@@ -47,10 +47,8 @@
                     Spacing="8">
             <mi:MaterialIcon Kind="Disc"
                              Width="80" Height="80"
-                             Foreground="#444444"
                              HorizontalAlignment="Center" />
             <TextBlock Text="No disc inserted"
-                       Foreground="#888888"
                        FontSize="15"
                        HorizontalAlignment="Center" />
             <TextBlock Text="{CompiledBinding StatusMessage}"
@@ -73,7 +71,6 @@
                     Spacing="12">
             <ProgressBar IsIndeterminate="True" Width="200" Height="4" />
             <TextBlock Text="Reading disc…"
-                       Foreground="#888888"
                        FontSize="14"
                        HorizontalAlignment="Center" />
         </StackPanel>
@@ -87,7 +84,6 @@
                 <mi:MaterialIcon Grid.Column="0"
                                  Kind="Disc"
                                  Width="52" Height="52"
-                                 Foreground="#4A9EFF"
                                  Margin="0,0,12,0"
                                  VerticalAlignment="Top" />
                 <StackPanel Grid.Column="1" Spacing="5">
@@ -143,7 +139,6 @@
                                     <!-- Track number -->
                                     <TextBlock Grid.Column="1"
                                                Text="{CompiledBinding Number}"
-                                               Foreground="#777777"
                                                FontSize="12"
                                                VerticalAlignment="Center"
                                                HorizontalAlignment="Right"
@@ -173,7 +168,6 @@
                                     <!-- Duration -->
                                     <TextBlock Grid.Column="4"
                                                Text="{CompiledBinding DurationText}"
-                                               Foreground="#888888"
                                                FontSize="12"
                                                VerticalAlignment="Center"
                                                HorizontalAlignment="Right"
@@ -190,8 +184,7 @@
                                             HorizontalAlignment="Center"
                                             ToolTip.Tip="Preview track">
                                         <mi:MaterialIcon Kind="{CompiledBinding PreviewIcon}"
-                                                         Width="16" Height="16"
-                                                         Foreground="#4A9EFF" />
+                                                         Width="16" Height="16" />
                                     </Button>
 
                                     <!-- Status icons (only one visible) -->
@@ -218,7 +211,6 @@
             <Grid Grid.Row="3" ColumnDefinitions="*,Auto" Margin="10,6,10,10">
                 <TextBlock Grid.Column="0"
                            Text="{CompiledBinding StatusMessage}"
-                           Foreground="#AAAAAA"
                            FontSize="12"
                            VerticalAlignment="Center"
                            TextTrimming="CharacterEllipsis" />

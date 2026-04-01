@@ -24,7 +24,6 @@
                                 Background="Transparent"
                                 Width="35"
                                 Height="35"
-                                Foreground="#666666"
                                 HorizontalAlignment="Left"
                                 Margin="0,0,2,5"
                                 IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"
@@ -39,12 +38,11 @@
                     Grid.Column="1"
                     FontSize="16"
                     VerticalAlignment="Center"
-                    Foreground="#DDDDDD"
                     HorizontalAlignment="Center"
                     Text="{CompiledBinding SelectedPluginFriendlyName}" />
                 <Grid Grid.Column="2" ColumnDefinitions="Auto, *" HorizontalAlignment="Right" Width="300">
                     <mi:MaterialIcon
-                        Grid.Column="0" Foreground="#555555" Margin="0,0,2,0" Width="30"
+                        Grid.Column="0" Margin="0,0,2,0" Width="30"
                         Height="30"
                         Kind="Search" />
                     <TextBox

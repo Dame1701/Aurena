@@ -23,7 +23,6 @@
                             Background="Transparent"
                             Width="35"
                             Height="35"
-                            Foreground="#666666"
                             HorizontalAlignment="Left"
                             Margin="0,0,2,2"
                             IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"

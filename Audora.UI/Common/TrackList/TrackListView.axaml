@@ -16,7 +16,6 @@
         <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
             <Border Grid.Column="0"
                     HorizontalAlignment="Left"
-                    Background="#222222"
                     CornerRadius="5"
                     ClipToBounds="True"
                     Width="200"
@@ -33,7 +32,6 @@
         </Grid>
         <ListBox Grid.Row="1"
                  CornerRadius="5"
-                 Background="#0b0b0b"
                  Margin="0,8,0,0"
                  ItemsSource="{Binding Tracks}"
                  SelectedIndex="{Binding SelectedTrackIndex, Mode=TwoWay}"
@@ -54,7 +52,6 @@
                 Margin="0,8,0,0"
                 Width="40"
                 Height="40"
-                Background="#19111111"
                 HorizontalAlignment="Left"
                 VerticalAlignment="Top"
                 Command="{CompiledBinding BackToAlbumsCommand}">

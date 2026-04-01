@@ -6,8 +6,7 @@
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:editor="clr-namespace:Playlist.Plugin.Editor"
              x:Class="Playlist.Plugin.Editor.PlaylistsView"
-             x:DataType="editor:PlaylistsEditorViewModel"
-             Background="{DynamicResource ThemeEditorBackgroundBrush}">
+             x:DataType="editor:PlaylistsEditorViewModel">
     <Grid RowDefinitions="*, Auto">
         <mi:MaterialIcon
             Grid.Row="0"
@@ -19,8 +18,7 @@
                  CornerRadius="5"
                  ZIndex="1"
                  ItemsSource="{CompiledBinding Playlists}"
-                 SelectedItem="{CompiledBinding SelectedPlaylist}"
-                 Background="#0b0b0b">
+                 SelectedItem="{CompiledBinding SelectedPlaylist}">
             <ListBox.Styles>
                 <Style Selector="ListBoxItem">
                     <Setter Property="Padding" Value="0" />
@@ -30,47 +28,39 @@
                 <DataTemplate>
                     <Border Padding="5,5,5,5">
                         <Grid ColumnDefinitions="Auto, *">
-                            <mi:MaterialIcon Grid.Column="0" Foreground="#888888" Width="25" Height="25"
-                                             Kind="PlaylistMusic" />
+                            <mi:MaterialIcon Grid.Column="0" Width="25" Height="25" Kind="PlaylistMusic" />
                             <TextBlock Grid.Column="1"
                                        VerticalAlignment="Center"
                                        HorizontalAlignment="Left"
                                        Margin="10,0,0,0"
                                        FontSize="13"
-                                       Foreground="#eeeeee"
                                        Text="{CompiledBinding Name}" />
                         </Grid>
                     </Border>
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
-        <Border Grid.Row="1" Padding="0,5,0,0" Background="#101010">
+        <Border Grid.Row="1" Padding="0,5,0,0">
             <Grid>
                 <StackPanel HorizontalAlignment="Left" Orientation="Horizontal">
                     <Button Background="Transparent"
-                            Width="35"
-                            Height="35"
-                            Foreground="#666666"
+                            Width="35" Height="35"
                             HorizontalAlignment="Left"
                             Margin="0,0,2,0"
                             Command="{CompiledBinding NewPlaylistCommand}">
                         <mi:MaterialIcon Width="25" Height="25" Kind="PlaylistPlus" />
                     </Button>
                     <Button Background="Transparent"
-                            Width="35"
-                            Height="35"
-                            Foreground="#666666"
+                            Width="35" Height="35"
                             HorizontalAlignment="Left"
                             Margin="0,0,2,0"
                             Command="{CompiledBinding CopyPlaylistCommand}">
                         <mi:MaterialIcon Width="25" Height="25" Kind="ContentCopy" />
                     </Button>
                 </StackPanel>
-                <StackPanel Grid.Row="0" Background="#101010" HorizontalAlignment="Right" Orientation="Horizontal">
+                <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
                     <Button Background="Transparent"
-                            Width="35"
-                            Height="35"
-                            Foreground="#666666"
+                            Width="35" Height="35"
                             HorizontalAlignment="Left"
                             Margin="0,0,2,0"
                             Command="{CompiledBinding RemovePlaylistCommand}">

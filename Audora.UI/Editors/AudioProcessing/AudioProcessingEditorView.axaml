@@ -5,31 +5,18 @@
              xmlns:editors="clr-namespace:Audora.UI.Editors"
              mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="240"
              x:DataType="editors:AudioProcessingEditorViewModel"
-             x:Class="Audora.UI.Editors.AudioProcessingEditorView"
-             Background="{DynamicResource ThemeEditorBackgroundBrush}">
+             x:Class="Audora.UI.Editors.AudioProcessingEditorView">
 
     <Design.DataContext>
         <editors:AudioProcessingEditorViewModel />
     </Design.DataContext>
 
     <UserControl.Resources>
-        <!--
-            All EQ slider resources live here in UserControl.Resources.
-            ControlTheme.Resources is NOT in the DynamicResource lookup chain for elements
-            inside Fluent's StaticResource templates — UserControl.Resources IS.
-
-            Edit these values to customise the EQ sliders:
-        -->
         <SolidColorBrush x:Key="SliderThumbBackground" Color="#6495ED" />
         <SolidColorBrush x:Key="SliderThumbBackgroundPointerOver" Color="#7AAAF5" />
         <SolidColorBrush x:Key="SliderThumbBackgroundPressed" Color="#4A7AD8" />
         <SolidColorBrush x:Key="EqThumbBorderBrush" Color="#555555" />
 
-        <!--claude
-            Custom Thumb template — adds a visible dark-grey border.
-            The Fluent default Thumb template has no border, so we replace it entirely.
-            Hover and pressed states lighten the fill via nested styles.
-        -->
         <ControlTheme x:Key="EqThumbTheme" TargetType="Thumb">
             <Setter Property="Template">
                 <ControlTemplate>
@@ -48,12 +35,10 @@
             </Style>
         </ControlTheme>
 
-        <!-- EQ Slider theme — inherits Fluent Slider behaviour and wires in EqThumbTheme. -->
         <ControlTheme x:Key="EqSliderTheme" TargetType="Slider" BasedOn="{StaticResource {x:Type Slider}}">
             <Style Selector="^:vertical /template/ Thumb">
                 <Setter Property="Theme" Value="{StaticResource EqThumbTheme}" />
             </Style>
-            <!-- Make the value-fill half use the same hover colour as the track-fill half -->
             <Style Selector="^:pointerover /template/ RepeatButton#PART_DecreaseButton">
                 <Setter Property="Background" Value="{DynamicResource SliderTrackFillPointerOver}" />
             </Style>
@@ -65,14 +50,12 @@
         <!-- EQ area: dB scale + sliders, side by side -->
         <StackPanel Orientation="Horizontal">
 
-            <!-- dB scale — Height matches the slider height (150), top margin matches
-                 the fixed gain-label row height (18) so labels line up exactly -->
             <Grid Width="26" Height="150" Margin="0,18,4,0" VerticalAlignment="Top">
-                <TextBlock Text="+12" FontSize="9" Foreground="#666666"
+                <TextBlock Text="+12" FontSize="9"
                            VerticalAlignment="Top" HorizontalAlignment="Right" />
-                <TextBlock Text="0" FontSize="9" Foreground="#666666"
+                <TextBlock Text="0" FontSize="9"
                            VerticalAlignment="Center" HorizontalAlignment="Right" />
-                <TextBlock Text="-12" FontSize="9" Foreground="#666666"
+                <TextBlock Text="-12" FontSize="9"
                            VerticalAlignment="Bottom" HorizontalAlignment="Right" />
             </Grid>
 
@@ -87,20 +70,15 @@
                     <DataTemplate DataType="editors:EqualizerBand">
                         <StackPanel Width="44" HorizontalAlignment="Center">
 
-                            <!-- Fixed-height gain label row -->
                             <Border Padding="0,0,0,2" Width="44">
                                 <TextBlock Text="{CompiledBinding GainLabel}"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Center"
                                            FontSize="9"
-                                           TextAlignment="Center"
-                                           Foreground="#AAAAAA" />
+                                           TextAlignment="Center" />
                             </Border>
 
-                            <!-- TickFrequency omitted intentionally: the Fluent Slider template
-                                 allocates TickBar column space whenever TickFrequency is set,
-                                 even with TickPlacement=None, which shifts the groove off-centre. -->
-                            <Border Background="#222222" Width="44" Padding="0,4,0,5">
+                            <Border Width="44" Padding="0,4,0,5">
                                 <Slider Orientation="Vertical"
                                         Height="150"
                                         Minimum="-12"
@@ -115,14 +93,12 @@
                                         PointerPressed="OnBandSliderPointerPressed" />
                             </Border>
 
-                            <!-- Fixed-height frequency label row -->
                             <Grid Height="28">
                                 <TextBlock Text="{CompiledBinding FrequencyLabel}"
                                            HorizontalAlignment="Center"
                                            VerticalAlignment="Top"
                                            Margin="0,2,0,0"
                                            FontSize="9"
-                                           Foreground="#888888"
                                            TextWrapping="Wrap"
                                            TextAlignment="Center" />
                             </Grid>
@@ -137,9 +113,9 @@
         <!-- Footer: range legend + reset -->
         <Grid ColumnDefinitions="Auto,*,Auto">
             <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
-                <TextBlock FontSize="9" Foreground="#555555" Text="-12 dB" />
-                <TextBlock FontSize="9" Foreground="#777777" Text="↔" />
-                <TextBlock FontSize="9" Foreground="#555555" Text="+12 dB" />
+                <TextBlock FontSize="9" Text="-12 dB" />
+                <TextBlock FontSize="9" Text="↔" />
+                <TextBlock FontSize="9" Text="+12 dB" />
             </StackPanel>
             <Button Grid.Column="2"
                     Content="Reset"

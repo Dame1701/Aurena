@@ -15,7 +15,6 @@
     </UserControl.Resources>
     <Border Margin="10,0,20,0"
             Padding="0,10,0,10"
-            BorderBrush="#333333"
             BorderThickness="0,0,0,1"
             VerticalAlignment="Stretch">
         <Grid ColumnDefinitions="Auto,*,auto,auto">
@@ -24,29 +23,22 @@
                        FontFamily="{StaticResource SpaceMono-Bold}"
                        Width="16"
                        TextAlignment="Right"
-                       Foreground="#888888"
                        Margin="0,0,10,0"
                        VerticalAlignment="Center"
                        Text="{CompiledBinding Index}" />
-            <TextBlock
-                Grid.Column="1"
-                FontSize="13"
-                Foreground="#eeeeee"
-                VerticalAlignment="Center"
-                Text="{CompiledBinding Name}" />
-            <TextBlock
-                Grid.Column="2"
-                FontSize="13"
-                FontFamily="{StaticResource SpaceMono-Bold}"
-                Foreground="#888888"
-                Margin="10,0,0,0"
-                VerticalAlignment="Center"
-                Text="{CompiledBinding Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
+            <TextBlock Grid.Column="1"
+                       FontSize="13"
+                       VerticalAlignment="Center"
+                       Text="{CompiledBinding Name}" />
+            <TextBlock Grid.Column="2"
+                       FontSize="13"
+                       FontFamily="{StaticResource SpaceMono-Bold}"
+                       Margin="10,0,0,0"
+                       VerticalAlignment="Center"
+                       Text="{CompiledBinding Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
             <Border Grid.Column="3" Margin="5,0,0,0">
                 <Button Background="Transparent"
-                        Width="30"
-                        Height="30"
-                        Foreground="#666666"
+                        Width="30" Height="30"
                         HorizontalAlignment="Left"
                         Margin="0,0,2,0"
                         Command="{Binding DeleteTrackCommand}"
