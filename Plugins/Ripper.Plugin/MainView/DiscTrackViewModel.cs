@@ -2,6 +2,8 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Windows.Input;
+using Material.Icons;
 using ReactiveUI;
 using Ripper.Plugin.Models;
 
@@ -14,18 +16,21 @@ public class DiscTrackViewModel : ReactiveObject
     private bool _isComplete;
     private bool _isEditable = true;
     private bool _isIncluded = true;
+    private bool _isPlaying;
     private bool _isRipping;
     private double _progress;
     private string _title;
 
-    public DiscTrackViewModel(DiscTrack track)
+    public DiscTrackViewModel(DiscTrack track, Func<DiscTrackViewModel, Task> togglePreview)
     {
         Track = track;
         _title = track.Title;
         _artist = track.Artist;
+        TogglePreviewCommand = ReactiveCommand.CreateFromTask(() => togglePreview(this));
     }
 
     public DiscTrack Track { get; }
+    public ICommand TogglePreviewCommand { get; }
 
     public int Number => Track.Number;
     public string DurationText => Track.Duration.ToString(@"m\:ss");
@@ -55,6 +60,18 @@ public class DiscTrackViewModel : ReactiveObject
         get => _isIncluded;
         set => this.RaiseAndSetIfChanged(ref _isIncluded, value);
     }
+
+    public bool IsPlaying
+    {
+        get => _isPlaying;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _isPlaying, value);
+            this.RaisePropertyChanged(nameof(PreviewIcon));
+        }
+    }
+
+    public MaterialIconKind PreviewIcon => _isPlaying ? MaterialIconKind.Stop : MaterialIconKind.Play;
 
     /// <summary>False while a rip is in progress (disables editing).</summary>
     public bool IsEditable

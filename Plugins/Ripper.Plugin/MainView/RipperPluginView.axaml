@@ -131,7 +131,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="local:DiscTrackViewModel">
                             <Border Padding="2,1">
-                                <Grid ColumnDefinitions="28,28,*,140,52,24"
+                                <Grid ColumnDefinitions="28,28,*,140,52,28,24"
                                       VerticalAlignment="Center">
 
                                     <!-- Checkbox -->
@@ -179,14 +179,29 @@
                                                HorizontalAlignment="Right"
                                                Margin="0,0,6,0" />
 
+                                    <!-- Preview play/stop button -->
+                                    <Button Grid.Column="5"
+                                            Command="{CompiledBinding TogglePreviewCommand}"
+                                            IsEnabled="{CompiledBinding IsEditable}"
+                                            Background="Transparent"
+                                            BorderThickness="0"
+                                            Padding="2"
+                                            VerticalAlignment="Center"
+                                            HorizontalAlignment="Center"
+                                            ToolTip.Tip="Preview track">
+                                        <mi:MaterialIcon Kind="{CompiledBinding PreviewIcon}"
+                                                         Width="16" Height="16"
+                                                         Foreground="#4A9EFF" />
+                                    </Button>
+
                                     <!-- Status icons (only one visible) -->
-                                    <mi:MaterialIcon Grid.Column="5"
+                                    <mi:MaterialIcon Grid.Column="6"
                                                      Kind="CheckCircle"
                                                      Foreground="#44BB44"
                                                      Width="18" Height="18"
                                                      VerticalAlignment="Center"
                                                      IsVisible="{CompiledBinding IsComplete}" />
-                                    <mi:MaterialIcon Grid.Column="5"
+                                    <mi:MaterialIcon Grid.Column="6"
                                                      Kind="AlertCircle"
                                                      Foreground="#CC4444"
                                                      Width="18" Height="18"

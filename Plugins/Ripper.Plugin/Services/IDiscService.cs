@@ -20,4 +20,10 @@ public interface IDiscService
         EncodingProfileItem encodingProfile,
         IProgress<double> progress,
         CancellationToken cancellationToken = default);
+
+    /// <summary>Play a CD track for preview via the system audio output. Returns when playback ends or is cancelled.</summary>
+    Task PlayTrackAsync(DiscTrack track, string device, CancellationToken cancellationToken = default);
+
+    /// <summary>Stop any in-progress preview playback.</summary>
+    Task StopPlaybackAsync();
 }

@@ -155,4 +155,22 @@
     <ItemGroup>
       <Folder Include="Migrations\" />
     </ItemGroup>
+
+    <!-- Copy plugins into the publish output.
+         The CopyPluginAfterBuild target (in Plugins/Directory.Build.targets) places each
+         plugin's output under bin/<Configuration>/<TargetFramework>/Plugins/<PluginName>/.
+         During a RID-specific publish $(OutputPath) includes the RID and won't contain the
+         plugins, so we derive the source path explicitly to match what Directory.Build.targets
+         uses (non-RID output dir). -->
+    <Target Name="CopyPluginsToPublishDir" AfterTargets="Publish">
+      <PropertyGroup>
+        <_PluginsSourceDir>$(MSBuildProjectDirectory)/bin/$(Configuration)/$(TargetFramework)/Plugins</_PluginsSourceDir>
+      </PropertyGroup>
+      <ItemGroup>
+        <_PublishPluginFiles Include="$(_PluginsSourceDir)/**/*.*"/>
+      </ItemGroup>
+      <Copy SourceFiles="@(_PublishPluginFiles)"
+            DestinationFolder="$(PublishDir)Plugins/%(RecursiveDir)"
+            SkipUnchangedFiles="true"/>
+    </Target>
 </Project>

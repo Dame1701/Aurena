@@ -33,6 +33,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
     private string _discYearText = string.Empty;
 
     private CancellationTokenSource? _ripCts;
+    private DiscTrackViewModel? _currentlyPlayingTrack;
 
     private RipperState _state = RipperState.NoDisc;
     private string _statusMessage = string.Empty;
@@ -208,7 +209,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
 
             foreach (var track in disc.Tracks)
             {
-                Tracks.Add(new DiscTrackViewModel(track));
+                Tracks.Add(new DiscTrackViewModel(track, ToggleTrackPreviewAsync));
             }
 
             StatusMessage = disc.MetadataError ?? string.Empty;
@@ -244,6 +245,14 @@ public class RipperPluginViewModel : MediaPluginViewModel
         Directory.CreateDirectory(outputDir);
 
         var ext = SelectedProfile.Format == EncodingFormat.Mp3 ? "mp3" : "flac";
+
+        // Stop any in-progress preview before ripping
+        if (_currentlyPlayingTrack is { } playing)
+        {
+            await _discService.StopPlaybackAsync();
+            playing.IsPlaying = false;
+            _currentlyPlayingTrack = null;
+        }
 
         _ripCts = new CancellationTokenSource();
         SetTrackEditability(false);
@@ -318,6 +327,38 @@ public class RipperPluginViewModel : MediaPluginViewModel
         StatusMessage = cancelled
             ? (ripped == 0 ? "Rip cancelled." : $"Cancelled — {ripped} track{(ripped != 1 ? "s" : "")} saved to {outputDir}")
             : (ripped == 0 ? "No tracks ripped." : $"Done — {ripped} track{(ripped != 1 ? "s" : "")} saved to {outputDir}");
+    }
+
+    private async Task ToggleTrackPreviewAsync(DiscTrackViewModel trackVm)
+    {
+        if (trackVm.IsPlaying)
+        {
+            await _discService.StopPlaybackAsync();
+            trackVm.IsPlaying = false;
+            _currentlyPlayingTrack = null;
+        }
+        else
+        {
+            // Stop any currently playing track first
+            if (_currentlyPlayingTrack is { } current)
+            {
+                await _discService.StopPlaybackAsync();
+                current.IsPlaying = false;
+                _currentlyPlayingTrack = null;
+            }
+
+            trackVm.IsPlaying = true;
+            _currentlyPlayingTrack = trackVm;
+
+            // Playback runs in background; reset state when it ends naturally
+            _ = _discService.PlayTrackAsync(trackVm.Track, DefaultDevice)
+                .ContinueWith(_ => Dispatcher.UIThread.Post(() =>
+                {
+                    trackVm.IsPlaying = false;
+                    if (_currentlyPlayingTrack == trackVm)
+                        _currentlyPlayingTrack = null;
+                }));
+        }
     }
 
     private void CancelRip()

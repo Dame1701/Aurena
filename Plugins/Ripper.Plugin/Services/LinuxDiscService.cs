@@ -33,6 +33,10 @@ public class LinuxDiscService : IDiscService
     private readonly HttpClient _httpClient;
     private readonly ILogger<LinuxDiscService> _logger;
 
+    private Pipeline? _playbackPipeline;
+    private CancellationTokenSource? _playbackCts;
+    private readonly SemaphoreSlim _playbackLock = new(1, 1);
+
     public LinuxDiscService(HttpClient httpClient, ILogger<LinuxDiscService> logger)
     {
         _httpClient = httpClient;
@@ -196,6 +200,101 @@ public class LinuxDiscService : IDiscService
         {
             WriteTags(outputPath, track);
         }
+    }
+
+    public async Task StopPlaybackAsync()
+    {
+        await _playbackLock.WaitAsync();
+        try
+        {
+            _playbackCts?.Cancel();
+            if (_playbackPipeline is { } pipeline)
+            {
+                await Task.Run(() => pipeline.SetState(State.Null));
+            }
+        }
+        finally
+        {
+            _playbackLock.Release();
+        }
+    }
+
+    public async Task PlayTrackAsync(DiscTrack track, string device, CancellationToken cancellationToken = default)
+    {
+        await StopPlaybackAsync();
+
+        var cts = new CancellationTokenSource();
+        _playbackCts = cts;
+        using var linked = CancellationTokenSource.CreateLinkedTokenSource(cancellationToken, cts.Token);
+
+        _logger.LogInformation("Previewing track {Number} from device '{Device}'", track.Number, device);
+
+        await Task.Run(async () =>
+        {
+            var pipeline = new Pipeline($"preview-{track.Number}");
+
+            var source = ElementFactory.Make("cdparanoiasrc", "src")
+                         ?? throw new InvalidOperationException(
+                             "GStreamer element 'cdparanoiasrc' not found. " +
+                             "Install gstreamer1.0-plugins-base.");
+
+            source["device"] = device;
+            source["track"] = track.Number;
+
+            var convert = ElementFactory.Make("audioconvert", "convert");
+            var resample = ElementFactory.Make("audioresample", "resample");
+            var sink = ElementFactory.Make("autoaudiosink", "sink")
+                       ?? ElementFactory.Make("alsasink", "sink")
+                       ?? throw new InvalidOperationException(
+                           "No audio sink found. Install gstreamer1.0-plugins-good.");
+
+            pipeline.Add(source, convert, resample, sink);
+            source.Link(convert);
+            convert.Link(resample);
+            resample.Link(sink);
+
+            await _playbackLock.WaitAsync(CancellationToken.None);
+            _playbackPipeline = pipeline;
+            _playbackLock.Release();
+
+            var bus = pipeline.Bus;
+            pipeline.SetState(State.Playing);
+
+            try
+            {
+                while (!linked.Token.IsCancellationRequested)
+                {
+                    var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
+
+                    if (msg is not null)
+                    {
+                        if (msg.Type == MessageType.Eos)
+                        {
+                            _logger.LogInformation("Preview of track {Number} completed", track.Number);
+                            break;
+                        }
+
+                        if (msg.Type == MessageType.Error)
+                        {
+                            msg.ParseError(out var err, out var debug);
+                            _logger.LogError("GStreamer preview error on track {Number}: {Error} [{Debug}]",
+                                track.Number, err.Message, debug);
+                            throw new InvalidOperationException($"Playback error: {err.Message}");
+                        }
+                    }
+                }
+            }
+            finally
+            {
+                pipeline.SetState(State.Null);
+                bus.Dispose();
+                pipeline.Dispose();
+
+                await _playbackLock.WaitAsync(CancellationToken.None);
+                if (_playbackPipeline == pipeline) _playbackPipeline = null;
+                _playbackLock.Release();
+            }
+        }, CancellationToken.None); // CancellationToken.None so finally always runs
     }
 
     private static Element BuildEncoder(EncodingProfileItem profile)
