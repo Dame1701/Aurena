@@ -12,11 +12,7 @@
         x:Class="Album.Plugin.AlbumGridItemView"
         x:DataType="plugin:AlbumGridItemViewModel">
     <Border>
-        <Grid>
-            <Grid.RowDefinitions>
-                <RowDefinition Height="*" />
-                <RowDefinition Height="Auto" />
-            </Grid.RowDefinitions>
+        <Grid RowDefinitions="*,Auto">
             <Button Grid.Row="0"
                     ZIndex="1"
                     HorizontalAlignment="Left"
@@ -24,17 +20,17 @@
                     Click="Button_OnClick">
                 <Button.ContextMenu>
                     <ContextMenu x:Name="AlbumContextMenu">
-                        <MenuItem Header="Get album artwork" Command="{Binding GetArtworkCommand}">
+                        <MenuItem Header="Get album artwork" Command="{CompiledBinding GetArtworkCommand}">
                             <MenuItem.Icon>
                                 <mi:MaterialIcon Kind="Palette" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="Rescan album" Command="{Binding RescanAlbumCommand}">
+                        <MenuItem Header="Rescan album" Command="{CompiledBinding RescanAlbumCommand}">
                             <MenuItem.Icon>
                                 <mi:MaterialIcon Kind="BarcodeScan" />
                             </MenuItem.Icon>
                         </MenuItem>
-                        <MenuItem Header="Locate in file system" Command="{Binding RevealLocationCommand}">
+                        <MenuItem Header="Locate in file system" Command="{CompiledBinding RevealLocationCommand}">
                             <MenuItem.Icon>
                                 <mi:MaterialIcon Kind="FolderOpen" />
                             </MenuItem.Icon>
@@ -48,16 +44,12 @@
                     ClipToBounds="True"
                     Background="{DynamicResource ThemeEditorBackgroundDecorationBrush}">
                 <common:ArtworkImage
-                    AlbumIdAndService="{Binding AlbumIdAndService}"
+                    AlbumIdAndService="{CompiledBinding AlbumIdAndService}"
                     Stretch="UniformToFill" />
             </Border>
-            <Grid x:Name="AlbumInfoGrid" Grid.Row="1" Margin="0,5,0,0">
-                <Grid.RowDefinitions>
-                    <RowDefinition Height="Auto" />
-                    <RowDefinition Height="Auto" />
-                </Grid.RowDefinitions>
-                <TextBlock Grid.Row="0" FontWeight="Bold" Text="{Binding Name}" />
-                <TextBlock Grid.Row="1" Text="{Binding Artist}" />
+            <Grid x:Name="AlbumInfoGrid" Grid.Row="1" Margin="0,5,0,0" RowDefinitions="Auto,Auto">
+                <TextBlock Grid.Row="0" FontWeight="Bold" Text="{CompiledBinding Name}" />
+                <TextBlock Grid.Row="1" Text="{CompiledBinding Artist}" />
             </Grid>
         </Grid>
     </Border>
