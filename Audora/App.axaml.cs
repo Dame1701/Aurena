@@ -11,12 +11,14 @@ using System.Threading.Tasks;
 using Audora.Infrastructure;
 using Audora.Infrastructure.Services;
 using Audora.Plugins;
+using Audora.Themes;
 using Audora.UI;
 using Audora.UI.Editors;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Data.Core.Plugins;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,6 +42,12 @@ public class App : Application
     public override void Initialize()
     {
         AvaloniaXamlLoader.Load(this);
+
+        // Override the Semi.Avalonia accent colour with the desktop-environment
+        // accent if available (currently reads KDE kdeglobals).
+        
+        AccentColourService.ApplyAccentColor(this, Color.FromRgb(0, 150, 0));
+        //AccentColourService.TryApplyPlatformAccent(this);
     }
 
     public override void OnFrameworkInitializationCompleted()
