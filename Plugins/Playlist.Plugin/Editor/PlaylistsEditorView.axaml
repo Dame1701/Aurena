@@ -7,8 +7,8 @@
              x:DataType="editor:PlaylistsEditorViewModel"
              x:Class="Playlist.Plugin.Editor.PlaylistsEditorView">
     <Grid RowDefinitions="*,5,*">
-        <editor:PlaylistsView Grid.Row="0" Margin="0,0,0,10" />
+        <editor:PlaylistsView Grid.Row="0" Margin="5,10,10,5" />
         <GridSplitter Grid.Row="1" />
-        <editor:PlaylistTracksView Grid.Row="2" Margin="0,10,0,0" />
+        <editor:PlaylistTracksView Grid.Row="2" Margin="5,5,10,10" />
     </Grid>
 </UserControl>

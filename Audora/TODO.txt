@@ -4,3 +4,6 @@
 - Playlists
 - CD Rip?
 - Themes with Json Theamer or similar
+
+- Extract out disc ripper stuff into separate controls. Need to have the track list separately so I can see it in the designer window and fix it all up
+

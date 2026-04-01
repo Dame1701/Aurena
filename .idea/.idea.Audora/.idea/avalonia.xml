@@ -80,6 +80,7 @@
         <entry key="Audora/SplashWindow.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Themes/Audora.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Themes/Colours.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora/Themes/DialogButtonStyles.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/Album.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/AlbumList.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora/Views/AlbumTrackListSwitcher.axaml" value="Audora/Audora.csproj" />
@@ -135,6 +136,8 @@
         <entry key="Plugins/Playlist.Plugin/Editor/PlaylistsView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Playlist.Plugin/Editor/TrackItemView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Podcast.Plugin/Views/PodcastsPluginView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Plugins/Ripper.Plugin/Editor/EncodingProfilesEditorView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Plugins/Ripper.Plugin/MainView/RipperPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Podcast.Plugin/Views/PodcastsPluginView.axaml" value="Audora/Audora.csproj" />
       </map>
     </option>

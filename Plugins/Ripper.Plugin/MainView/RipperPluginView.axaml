@@ -127,7 +127,7 @@
                     <ItemsControl.ItemTemplate>
                         <DataTemplate x:DataType="local:DiscTrackViewModel">
                             <Border Padding="2,1">
-                                <Grid ColumnDefinitions="28,28,*,140,52,28,24"
+                                <Grid ColumnDefinitions="28,28,*,120,72,28,24"
                                       VerticalAlignment="Center">
 
                                     <!-- Checkbox -->
