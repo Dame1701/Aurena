@@ -22,6 +22,8 @@ public class TrackListViewModel : ReactiveObject
     private string _editCollectionName = string.Empty;
     private string _editCollectionArtist = string.Empty;
 
+    private string _editCollectionYear = string.Empty;
+
     public TrackListViewModel(
         IMemoryMessageBus messageBus,
         IAudioPlayService audioPlayService)
@@ -98,6 +100,12 @@ public class TrackListViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _editCollectionArtist, value);
     }
 
+    public string EditCollectionYear
+    {
+        get => _editCollectionYear;
+        set => this.RaiseAndSetIfChanged(ref _editCollectionYear, value);
+    }
+    
     private TrackViewModel CreateTrackViewModel(Track track)
     {
         var vm = new TrackViewModel(track);
@@ -154,6 +162,7 @@ public class TrackListViewModel : ReactiveObject
 
         EditCollectionName = SelectedTrackCollection.Name;
         EditCollectionArtist = SelectedTrackCollection.Artist;
+        EditCollectionYear = SelectedTrackCollection.Year > 0 ? SelectedTrackCollection.Year.ToString() : string.Empty;
 
         foreach (var vm in Tracks)
         {
@@ -186,15 +195,19 @@ public class TrackListViewModel : ReactiveObject
                 int.TryParse(vm.EditIndex, out var idx) ? idx : vm.Track.Index))
             .ToList();
 
+        var parsedYear = uint.TryParse(EditCollectionYear, out var yr) ? yr : SelectedTrackCollection.Year;
+
         _messageBus.Publish(new SaveTrackTagsRequestedEvent(
             SelectedTrackCollection,
             EditCollectionName,
             EditCollectionArtist,
+            parsedYear,
             updates));
 
         // Update in-memory model so the view reflects the changes immediately.
         SelectedTrackCollection.Name = EditCollectionName;
         SelectedTrackCollection.Artist = EditCollectionArtist;
+        SelectedTrackCollection.Year = parsedYear;
         foreach (var vm in Tracks)
         {
             vm.Track.Name = vm.EditName;
@@ -207,6 +220,13 @@ public class TrackListViewModel : ReactiveObject
         Tracks.Clear();
         Tracks.AddRange(updated.Select(vm => CreateTrackViewModel(vm.Track)));
 
+        // Null-reassign forces compiled bindings to re-evaluate sub-property paths
+        // (e.g. SelectedTrackCollection.Name) — raising PropertyChanged alone is insufficient
+        // when the object reference hasn't changed.
+        var savedCollection = SelectedTrackCollection;
+        SelectedTrackCollection = null;
+        this.RaisePropertyChanged(nameof(SelectedTrackCollection));
+        SelectedTrackCollection = savedCollection;
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
 
         IsEditMode = false;
@@ -254,13 +274,14 @@ public class TrackListViewModel : ReactiveObject
             Tracks[i].Track.Index = i + 1;
 
         var updates = Tracks
-            .Select(vm => new TrackTagUpdate(vm.Track.FilePath, vm.Track.Name ?? string.Empty, vm.Track.Index))
+            .Select(vm => new TrackTagUpdate(vm.Track.FilePath, vm.Track.Name, vm.Track.Index))
             .ToList();
 
         _messageBus.Publish(new SaveTrackTagsRequestedEvent(
             SelectedTrackCollection,
             SelectedTrackCollection.Name,
             SelectedTrackCollection.Artist,
+            SelectedTrackCollection.Year,
             updates));
     }
 

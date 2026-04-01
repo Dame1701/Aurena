@@ -16,3 +16,9 @@
 - Ability to hide search box on some views e.g. CD Ripper
 - Eject not ejecting disc
 - Need a setting to specify CD drive
+- Not happy with track view being in the MediaPluginHost view. it should be particular to a plugin i.e. the Album and Playlist plugins not general I don't think....
+- Need a cancel media scan button, maybe replacing the scan one...?
+- Ability to save different equaliser settings and ability to assign them to a particular album if we want
+- Have some equaliser presets for particular genres of music, could auto apply these based on the detected genre
+- If no playlist selected automatically select the top one
+- Delete playlist track not working

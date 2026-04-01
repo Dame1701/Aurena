@@ -42,7 +42,7 @@ public sealed class Album : TrackCollection
     public override string Name { get; set; }
     public override string Artist { get; set; } = string.Empty;
 
-    public uint Year { get; set; }
+    public override uint Year { get; set; }
 
     public uint Disc { get; set; }
 

@@ -12,6 +12,7 @@ public sealed record SaveTrackTagsRequestedEvent(
     TrackCollection Collection,
     string NewCollectionName,
     string NewCollectionArtist,
+    uint NewCollectionYear,
     IReadOnlyList<TrackTagUpdate> TrackUpdates) : AppEvent;
 
 [MessagePackObject(true)]

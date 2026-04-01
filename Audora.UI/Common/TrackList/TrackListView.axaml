@@ -12,7 +12,7 @@
     <UserControl.Resources>
         <valueConverters:UriToImageConverter x:Key="UriToImageConverter" />
     </UserControl.Resources>
-    <Grid RowDefinitions="Auto, *, Auto" ColumnDefinitions="*">
+    <Grid RowDefinitions="Auto, *, Auto" ColumnDefinitions="*" Margin="0,0,0,0">
         <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
             <Border Grid.Column="0"
                     HorizontalAlignment="Left"
@@ -21,16 +21,18 @@
                     Width="200"
                     Height="200">
                 <Image
-                    Source="{CompiledBinding SelectedTrackCollection.ArtworkPath, Converter={StaticResource UriToImageConverter}, TargetNullValue='No Album Selected'}"
+                    Source="{CompiledBinding SelectedTrackCollection.ArtworkPath, FallbackValue='', Converter={StaticResource UriToImageConverter}, TargetNullValue='No Album Selected'}"
                     Stretch="UniformToFill" />
             </Border>
             <Grid Grid.Column="1" Margin="12,0,0,0" RowDefinitions="Auto,Auto" VerticalAlignment="Bottom">
+                
                 <!-- View mode: collection name -->
                 <TextBlock Grid.Row="0"
                            IsVisible="{CompiledBinding IsNotEditMode}"
                            FontWeight="Bold"
                            FontSize="24"
-                           Text="{Binding SelectedTrackCollection.Name}" />
+                           Text="{CompiledBinding SelectedTrackCollection.Name, FallbackValue=''}" />
+                
                 <!-- Edit mode: collection name -->
                 <TextBox Grid.Row="0"
                          IsVisible="{CompiledBinding IsEditMode}"
@@ -42,28 +44,46 @@
                          Text="{CompiledBinding EditCollectionName}" />
 
                 <!-- View mode: collection artist -->
-                <TextBlock Grid.Row="1"
-                           IsVisible="{CompiledBinding IsNotEditMode}"
-                           FontSize="20"
-                           Text="{Binding SelectedTrackCollection.Artist}" />
-                <!-- Edit mode: collection artist -->
-                <TextBox Grid.Row="1"
-                         IsVisible="{CompiledBinding IsEditMode}"
-                         FontSize="20"
-                         Padding="8,5"
-                         Margin="0"
-                         MinHeight="0"
-                         Text="{CompiledBinding EditCollectionArtist}" />
+                <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
+                    <TextBlock Grid.Column="0"
+                               IsVisible="{CompiledBinding IsNotEditMode}"
+                               FontSize="20"
+                               Text="{CompiledBinding SelectedTrackCollection.Artist, FallbackValue=''}" />
+                    
+                    <!-- Edit mode: collection artist -->
+                    <TextBox Grid.Column="0"
+                             IsVisible="{CompiledBinding IsEditMode}"
+                             FontSize="20"
+                             Padding="8,5"
+                             Margin="0"
+                             MinHeight="0"
+                             Text="{CompiledBinding EditCollectionArtist}" />
+                    
+                    <TextBlock Grid.Column="1"
+                               IsVisible="{CompiledBinding IsNotEditMode}"
+                               FontSize="20"
+                               Text="{CompiledBinding SelectedTrackCollection.Year, FallbackValue=''}" />
+                    
+                    <!-- Edit mode: collection year -->
+                    <TextBox Grid.Column="1"
+                             IsVisible="{CompiledBinding IsEditMode}"
+                             FontSize="20"
+                             Padding="8,5"
+                             Margin="0"
+                             MinHeight="0"
+                             Text="{CompiledBinding EditCollectionYear}" />
+                </Grid>
+                
             </Grid>
         </Grid>
         <ListBox Grid.Row="1"
+                 Margin="0,20,0,0"
                  CornerRadius="5"
-                 Margin="0,8,0,0"
                  Classes.editMode="{CompiledBinding IsEditMode}"
-                 ItemsSource="{Binding Tracks}"
-                 SelectedIndex="{Binding SelectedTrackIndex, Mode=TwoWay}"
-                 behaviors:DoubleClickedBehavior.Command="{Binding ItemDoubleClickedCommand}"
-                 behaviors:DoubleClickedBehavior.CommandParameter="{Binding SelectedTrackIndex}">
+                 ItemsSource="{CompiledBinding Tracks}"
+                 SelectedIndex="{CompiledBinding SelectedTrackIndex, Mode=TwoWay}"
+                 behaviors:DoubleClickedBehavior.Command="{CompiledBinding ItemDoubleClickedCommand}"
+                 behaviors:DoubleClickedBehavior.CommandParameter="{CompiledBinding SelectedTrackIndex}">
             <ListBox.Styles>
                 <Style Selector="ListBoxItem">
                     <Setter Property="Padding" Value="0" />

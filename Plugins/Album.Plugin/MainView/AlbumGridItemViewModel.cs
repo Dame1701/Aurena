@@ -44,6 +44,8 @@ public class AlbumGridItemViewModel : ReactiveObject
         {
             _album = value;
             this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(Name));
+            this.RaisePropertyChanged(nameof(Artist));
         }
     }
 

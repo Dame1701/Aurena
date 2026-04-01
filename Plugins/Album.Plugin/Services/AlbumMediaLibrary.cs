@@ -426,7 +426,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         // Write tags to each file then immediately re-read them back. The re-read
         // values are what gets persisted to the database, so we only commit what
         // the file actually contains.
-        var verified = new Dictionary<string, (string TrackName, int TrackIndex, string AlbumName, string AlbumArtist)>(
+        var verified = new Dictionary<string, (string TrackName, int TrackIndex, string AlbumName, string AlbumArtist, uint AlbumYear)>(
             StringComparer.OrdinalIgnoreCase);
 
         foreach (var update in e.TrackUpdates)
@@ -439,7 +439,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
             try
             {
-                var read = await Task.Run<(string TrackName, int TrackIndex, string AlbumName, string AlbumArtist)?>(() =>
+                var read = await Task.Run<(string TrackName, int TrackIndex, string AlbumName, string AlbumArtist, uint AlbumYear)?>(() =>
                 {
                     using (var file = File.Create(update.FilePath))
                     {
@@ -449,6 +449,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
                         file.Tag.Track = (uint)update.TrackIndex;
                         file.Tag.Album = e.NewCollectionName;
                         file.Tag.AlbumArtists = [e.NewCollectionArtist];
+                        file.Tag.Year = e.NewCollectionYear;
                         file.Save();
                     }
 
@@ -460,7 +461,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
                         TrackName: verify.Tag.Title ?? string.Empty,
                         TrackIndex: (int)verify.Tag.Track,
                         AlbumName: verify.Tag.Album ?? string.Empty,
-                        AlbumArtist: verify.Tag.GetLikelyArtist()
+                        AlbumArtist: verify.Tag.GetLikelyArtist(),
+                        AlbumYear: verify.Tag.Year
                     );
                 });
 
@@ -502,9 +504,13 @@ internal sealed class AlbumMediaLibrary : IHostedService
                 var anyVerified = verified.Values.First();
                 dbAlbum.Name = anyVerified.AlbumName;
                 dbAlbum.Artist = anyVerified.AlbumArtist;
+                dbAlbum.Year = anyVerified.AlbumYear;
             }
 
             await albumRepository.AddOrUpdateAsync(dbAlbum);
+
+            // Notify the UI that this album's metadata has changed.
+            _messageBus.Publish(new AlbumUpdatedEvent(album));
         }
         catch (Exception ex)
         {

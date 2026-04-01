@@ -58,7 +58,7 @@
             <ContentControl Grid.Row="1" Padding="5" Content="{CompiledBinding SelectedMediaPlugin}" />
         </Grid>
         <Border Grid.Row="0" IsVisible="{CompiledBinding ShowTracks}">
-            <common:TrackListView DataContext="{CompiledBinding Path=TrackListViewModel}" />
+            <common:TrackListView Padding="10" DataContext="{CompiledBinding Path=TrackListViewModel}" />
         </Border>
     </Grid>
 </UserControl>
