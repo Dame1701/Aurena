@@ -22,10 +22,12 @@
             <SolidColorBrush x:Key="SemiColorLinkActive"              Color="#004FB3" />
 
             <!-- ── App structure ──────────────────────────────────────────────── -->
+            <SolidColorBrush x:Key="IconBarBackgroundBrush" Color="#1B1B1D" />
+            
             <SolidColorBrush x:Key="ThemeBackgroundBrush" Color="#EEEEEE" />
             <SolidColorBrush x:Key="ThemeEditorBackgroundBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="ThemeEditorBackgroundDecorationBrush" Color="#CCCCCC" />
-
+            
             <SolidColorBrush x:Key="AudoraWindowBackgroundBrush" Color="#F5F5F5" />
             <SolidColorBrush x:Key="AudoraPanelBackgroundBrush" Color="#FFFFFF" />
             <SolidColorBrush x:Key="AudoraSplashBackgroundBrush" Color="#FFFFFF" />
@@ -76,6 +78,8 @@
             <SolidColorBrush x:Key="SemiColorLinkActive"              Color="#A9D7FF" />
 
             <!-- ── App structure ──────────────────────────────────────────────── -->
+            <SolidColorBrush x:Key="IconBarBackgroundBrush" Color="#1B1B1D" />
+            
             <SolidColorBrush x:Key="ThemeBackgroundBrush" Color="#111111" />
             <SolidColorBrush x:Key="ThemeEditorBackgroundBrush" Color="#0b0b0b" />
             <SolidColorBrush x:Key="ThemeEditorBackgroundDecorationBrush" Color="#0f0f0f" />

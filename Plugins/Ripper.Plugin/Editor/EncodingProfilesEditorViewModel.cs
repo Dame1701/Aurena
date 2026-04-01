@@ -38,7 +38,7 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
         LoadProfilesAsync();
     }
 
-    public override MaterialIconKind Icon => MaterialIconKind.Rotate360;
+    public override MaterialIconKind Icon => MaterialIconKind.SwapHorizontalBold;
     public override string FriendlyName => "Encoding Profiles";
     public override string EditorName => "EncodingProfiles";
 

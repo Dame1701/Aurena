@@ -6,8 +6,7 @@
              xmlns:converters="clr-namespace:Avalonia.Controls.Converters;assembly=Avalonia.Controls"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
              x:Class="Audora.UI.Editors.ThemesEditorView"
-             x:DataType="editors:ThemesEditorViewModel"
-             Background="{DynamicResource ThemeEditorBackgroundBrush}">
+             x:DataType="editors:ThemesEditorViewModel">
     <UserControl.Resources>
         <converters:EnumToBoolConverter x:Key="EnumToBoolConverter" />
     </UserControl.Resources>

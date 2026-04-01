@@ -11,47 +11,50 @@
              x:DataType="audora:MediaPluginsHostViewModel">
     <Grid>
         <Grid Grid.Row="0" RowDefinitions="Auto, *" MinWidth="200" IsVisible="{Binding ShowMediaPanels}">
-            <Grid Grid.Row="0" Margin="0,0,0,5" ColumnDefinitions="Auto,*,Auto">
-                <ItemsControl Grid.Column="0" ItemsSource="{CompiledBinding  AvailablePlugins}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <StackPanel Orientation="Horizontal" />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="ui:MediaPluginViewModel">
-                            <common:ToggleRadioButton
-                                Background="Transparent"
-                                Width="35"
-                                Height="35"
-                                HorizontalAlignment="Left"
-                                Margin="0,0,2,5"
-                                IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"
-                                Command="{CompiledBinding $parent[UserControl].((audora:MediaPluginsHostViewModel)DataContext).ChangeMediaPluginCommand, FallbackValue={x:Null}}"
-                                CommandParameter="{CompiledBinding}">
-                                <mi:MaterialIcon Width="25" Height="25" Kind="{CompiledBinding Icon}" />
-                            </common:ToggleRadioButton>
-                        </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
-                <TextBlock
-                    Grid.Column="1"
-                    FontSize="16"
-                    VerticalAlignment="Center"
-                    HorizontalAlignment="Center"
-                    Text="{CompiledBinding SelectedPluginFriendlyName}" />
-                <Grid Grid.Column="2" ColumnDefinitions="Auto, *" HorizontalAlignment="Right" Width="300">
-                    <mi:MaterialIcon
-                        Grid.Column="0" Margin="0,0,4,0" Width="30"
-                        Height="30"
-                        Kind="Search" />
-                    <TextBox
+            <Border Grid.Row="0" Background="{DynamicResource IconBarBackgroundBrush}" CornerRadius="5,5,0,0" Padding="5">
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <ItemsControl Grid.Column="0" ItemsSource="{CompiledBinding  AvailablePlugins}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="ui:MediaPluginViewModel">
+                                <common:ToggleRadioButton
+                                    Background="Transparent"
+                                    Width="35"
+                                    Height="35"
+                                    HorizontalAlignment="Left"
+                                    Margin="0,0,5,0"
+                                    IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"
+                                    Command="{CompiledBinding $parent[UserControl].((audora:MediaPluginsHostViewModel)DataContext).ChangeMediaPluginCommand, FallbackValue={x:Null}}"
+                                    CommandParameter="{CompiledBinding}">
+                                    <mi:MaterialIcon Width="25" Height="25" Kind="{CompiledBinding Icon}" />
+                                </common:ToggleRadioButton>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock
                         Grid.Column="1"
-                        HorizontalAlignment="Stretch"
+                        FontSize="16"
                         VerticalAlignment="Center"
-                        Text="{CompiledBinding SearchText}" />
+                        HorizontalAlignment="Center"
+                        Text="{CompiledBinding SelectedPluginFriendlyName}" />
+                    <Grid Grid.Column="2" ColumnDefinitions="Auto, *" HorizontalAlignment="Right" Width="300">
+                        <mi:MaterialIcon
+                            Grid.Column="0" Margin="0,0,4,0" 
+                            Width="26"
+                            Height="26"
+                            Kind="Search" />
+                        <TextBox
+                            Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Center"
+                            Text="{CompiledBinding SearchText}" />
+                    </Grid>
                 </Grid>
-            </Grid>
+            </Border>
             <ContentControl Grid.Row="1" Content="{CompiledBinding SelectedMediaPlugin}" />
         </Grid>
         <Border Grid.Row="0" IsVisible="{CompiledBinding ShowTracks}">
