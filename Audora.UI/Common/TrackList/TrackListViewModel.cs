@@ -230,6 +230,7 @@ public class TrackListViewModel : ReactiveObject
         if (SelectedTrackCollection is not null)
         {
             Tracks.AddRange(SelectedTrackCollection.OrderedTracks.Select(CreateTrackViewModel));
+            AutoFixTrackNumbersIfNeeded();
         }
 
         TrackChanged(new TrackChangedEvent(_audioPlayService.PlayingTrackIndex));
@@ -237,6 +238,30 @@ public class TrackListViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
         this.RaisePropertyChanged(nameof(CanEdit));
         this.RaisePropertyChanged(nameof(ShowEditButton));
+    }
+
+    private void AutoFixTrackNumbersIfNeeded()
+    {
+        if (SelectedTrackCollection is null || !SelectedTrackCollection.IsEditable) return;
+
+        var hasBrokenNumbers = Tracks.Any(vm => vm.Track.Index <= 0)
+                               || Tracks.GroupBy(vm => vm.Track.Index).Any(g => g.Count() > 1);
+
+        if (!hasBrokenNumbers) return;
+
+        // Renumber sequentially in display order and persist to files and DB.
+        for (var i = 0; i < Tracks.Count; i++)
+            Tracks[i].Track.Index = i + 1;
+
+        var updates = Tracks
+            .Select(vm => new TrackTagUpdate(vm.Track.FilePath, vm.Track.Name ?? string.Empty, vm.Track.Index))
+            .ToList();
+
+        _messageBus.Publish(new SaveTrackTagsRequestedEvent(
+            SelectedTrackCollection,
+            SelectedTrackCollection.Name,
+            SelectedTrackCollection.Artist,
+            updates));
     }
 
     private void TrackChanged(TrackChangedEvent e)
