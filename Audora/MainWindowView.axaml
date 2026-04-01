@@ -14,7 +14,9 @@
         Icon="/Assets/audora.ico"
         Title="Audora">
     <Grid ColumnDefinitions="*" RowDefinitions="Auto,*">
-        <common:PlayerTransportView Grid.Row="0" Margin="10,10,10,10" Background="{DynamicResource AudoraPanelBackgroundBrush}" Padding="5" CornerRadius="5" DataContext="{Binding PlayerTransportViewModel}" />
+        <common:PlayerTransportView Grid.Row="0" Margin="10,10,10,10"
+                                    Background="{DynamicResource AudoraPanelBackgroundBrush}" Padding="5"
+                                    CornerRadius="5" DataContext="{Binding PlayerTransportViewModel}" />
         <Grid Grid.Row="1" ColumnDefinitions="1*,5,3*">
             <audora:EditorsHostView
                 Margin="10,0,10,10"

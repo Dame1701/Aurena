@@ -47,7 +47,7 @@ public class SettingsPersistenceService
             var options = new JsonSerializerOptions { WriteIndented = true };
             var tempPath = _settingsPath + ".tmp";
             await File.WriteAllTextAsync(tempPath, root.ToJsonString(options));
-            File.Move(tempPath, _settingsPath, overwrite: true);
+            File.Move(tempPath, _settingsPath, true);
         }
         catch (Exception ex)
         {

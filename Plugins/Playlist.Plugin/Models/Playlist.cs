@@ -52,7 +52,10 @@ public sealed class Playlist : TrackCollection
     {
         PlaylistTracks.Clear();
         for (var i = 0; i < playlistTracks.Count; i++)
+        {
             playlistTracks[i].Index = i;
+        }
+
         PlaylistTracks.AddRange(playlistTracks);
     }
 }

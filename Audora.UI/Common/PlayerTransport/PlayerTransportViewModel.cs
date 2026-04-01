@@ -20,7 +20,6 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 {
     private readonly IAudioPlayService _audioPlayService;
     private readonly IDispatcher _dispatcher;
-    private IDisposable? _interpolationSubscription;
     private readonly IMemoryMessageBus _messageBus;
 
     // Time-anchored extrapolation: position = _anchorPosition + (now - _anchorTime) * rate
@@ -40,6 +39,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private TimeSpan _currentTrackDuration; // UI duration (= real − crossfade window)
     private TrackId _currentTrackId;
     private TimeSpan _currentTrackRealDuration; // actual track duration from the engine
+    private IDisposable? _interpolationSubscription;
     private bool _pauseSmoothUpdates;
     private float _smoothPosition; // current displayed position (UI space)
 

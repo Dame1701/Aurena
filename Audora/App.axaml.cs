@@ -45,7 +45,7 @@ public class App : Application
 
         // Override the Semi.Avalonia accent colour with the desktop-environment
         // accent if available (currently reads KDE kdeglobals).
-        
+
         AccentColourService.ApplyAccentColor(this, Color.FromRgb(0, 150, 0));
         //AccentColourService.TryApplyPlatformAccent(this);
     }
@@ -91,7 +91,13 @@ public class App : Application
                 var pluginLogger = pluginLoggerFactory.CreateLogger("PluginManager");
                 PluginManager.ScanAndRegister(
                     "Plugins",
-                    status => { if (dataContext is not null) dataContext.Status = status; },
+                    status =>
+                    {
+                        if (dataContext is not null)
+                        {
+                            dataContext.Status = status;
+                        }
+                    },
                     collection,
                     DataTemplates,
                     pluginLogger);

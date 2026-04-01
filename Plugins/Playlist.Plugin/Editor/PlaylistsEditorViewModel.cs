@@ -13,9 +13,9 @@ using Audora.UI.Editors;
 using Avalonia.Threading;
 using DynamicData;
 using Material.Icons;
+using Microsoft.Extensions.Logging;
 using Playlist.Plugin.Events;
 using Playlist.Plugin.Models;
-using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
 namespace Playlist.Plugin.Editor;
@@ -84,8 +84,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
     public ReadOnlyObservableCollection<TrackItemViewModel> PlaylistTracks { get; }
 
     /// <summary>
-    /// Set by the View so the ViewModel can request confirmation without taking a UI dependency.
-    /// Returns true if the user confirmed, false otherwise.
+    ///     Set by the View so the ViewModel can request confirmation without taking a UI dependency.
+    ///     Returns true if the user confirmed, false otherwise.
     /// </summary>
     public Func<Task<bool>>? ConfirmDeletePlaylist { get; set; }
 
@@ -183,7 +183,10 @@ public class PlaylistsEditorViewModel : EditorViewModel
         if (ConfirmDeletePlaylist is not null)
         {
             var confirmed = await ConfirmDeletePlaylist();
-            if (!confirmed) return;
+            if (!confirmed)
+            {
+                return;
+            }
         }
 
         _messageBus.Publish(new RemovePlaylistEvent(SelectedPlaylist.Playlist.Id));
@@ -227,12 +230,17 @@ public class PlaylistsEditorViewModel : EditorViewModel
         Dispatcher.UIThread.InvokeAsync(() =>
         {
             var playlist = Playlists.FirstOrDefault(p => p.Playlist.Id == e.Id);
-            if (playlist is null) return;
+            if (playlist is null)
+            {
+                return;
+            }
 
             Playlists.Remove(playlist);
 
             if (SelectedPlaylist == playlist)
+            {
                 SelectedPlaylist = null;
+            }
         });
     }
 

@@ -46,8 +46,8 @@
         <PackageReference Include="LibVLCSharp" Version="3.9.6"/>
         <PackageReference Include="Material.Icons.Avalonia" Version="3.0.0"/>
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.5">
-          <PrivateAssets>all</PrivateAssets>
-          <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
         <PackageReference Include="Microsoft.Extensions.Configuration" Version="10.0.5"/>
         <PackageReference Include="Microsoft.Extensions.Configuration.Binder" Version="10.0.5"/>
@@ -153,7 +153,7 @@
     </ItemGroup>
 
     <ItemGroup>
-      <Folder Include="Migrations\" />
+        <Folder Include="Migrations\"/>
     </ItemGroup>
 
     <!-- Copy plugins into the publish output.
@@ -163,14 +163,14 @@
          plugins, so we derive the source path explicitly to match what Directory.Build.targets
          uses (non-RID output dir). -->
     <Target Name="CopyPluginsToPublishDir" AfterTargets="Publish">
-      <PropertyGroup>
-        <_PluginsSourceDir>$(MSBuildProjectDirectory)/bin/$(Configuration)/$(TargetFramework)/Plugins</_PluginsSourceDir>
-      </PropertyGroup>
-      <ItemGroup>
-        <_PublishPluginFiles Include="$(_PluginsSourceDir)/**/*.*"/>
-      </ItemGroup>
-      <Copy SourceFiles="@(_PublishPluginFiles)"
-            DestinationFolder="$(PublishDir)Plugins/%(RecursiveDir)"
-            SkipUnchangedFiles="true"/>
+        <PropertyGroup>
+            <_PluginsSourceDir>$(MSBuildProjectDirectory)/bin/$(Configuration)/$(TargetFramework)/Plugins</_PluginsSourceDir>
+        </PropertyGroup>
+        <ItemGroup>
+            <_PublishPluginFiles Include="$(_PluginsSourceDir)/**/*.*"/>
+        </ItemGroup>
+        <Copy SourceFiles="@(_PublishPluginFiles)"
+              DestinationFolder="$(PublishDir)Plugins/%(RecursiveDir)"
+              SkipUnchangedFiles="true"/>
     </Target>
 </Project>

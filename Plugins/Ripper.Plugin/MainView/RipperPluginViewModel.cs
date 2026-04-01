@@ -6,7 +6,6 @@ using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
-using Audora.Core.Models;
 using Audora.UI;
 using Avalonia.Threading;
 using Material.Icons;
@@ -28,17 +27,19 @@ public class RipperPluginViewModel : MediaPluginViewModel
     private const string DefaultDevice = "/dev/cdrom";
     private readonly IDiscService _discService;
     private readonly IMemoryMessageBus _messageBus;
+
+    private bool? _allTracksSelected;
+    private DiscTrackViewModel? _currentlyPlayingTrack;
     private string _discArtist = string.Empty;
     private string _discTitle = string.Empty;
     private string _discYearText = string.Empty;
 
     private CancellationTokenSource? _ripCts;
-    private DiscTrackViewModel? _currentlyPlayingTrack;
+    private MediaPoolItem? _selectedPool;
+    private EncodingProfileItem? _selectedProfile;
 
     private RipperState _state = RipperState.NoDisc;
     private string _statusMessage = string.Empty;
-    private EncodingProfileItem? _selectedProfile;
-    private MediaPoolItem? _selectedPool;
 
     public RipperPluginViewModel(
         IDiscService discService,
@@ -140,34 +141,28 @@ public class RipperPluginViewModel : MediaPluginViewModel
 
     public ObservableCollection<DiscTrackViewModel> Tracks { get; } = [];
 
-    private bool? _allTracksSelected;
-
     /// <summary>
-    /// Tri-state binding for the "select all" checkbox.
-    /// true = all included, false = none included, null = mixed.
-    /// Setting true/false calls SetAllIncluded; the indeterminate state is
-    /// display-only and cannot be set by the user.
+    ///     Tri-state binding for the "select all" checkbox.
+    ///     true = all included, false = none included, null = mixed.
+    ///     Setting true/false calls SetAllIncluded; the indeterminate state is
+    ///     display-only and cannot be set by the user.
     /// </summary>
     public bool? AllTracksSelected
     {
         get => _allTracksSelected;
         set
         {
-            if (value is true)  SetAllIncluded(true);
-            if (value is false) SetAllIncluded(false);
+            if (value is true)
+            {
+                SetAllIncluded(true);
+            }
+
+            if (value is false)
+            {
+                SetAllIncluded(false);
+            }
             // null (indeterminate) is computed, not user-settable
         }
-    }
-
-    private void UpdateAllTracksSelected()
-    {
-        if (Tracks.Count == 0) return;
-        var allOn  = Tracks.All(t => t.IsIncluded);
-        var allOff = Tracks.All(t => !t.IsIncluded);
-        var next   = allOn ? true : allOff ? (bool?)false : null;
-        if (_allTracksSelected == next) return;
-        _allTracksSelected = next;
-        this.RaisePropertyChanged(nameof(AllTracksSelected));
     }
 
     // ─── Commands ─────────────────────────────────────────────────────────────
@@ -179,6 +174,25 @@ public class RipperPluginViewModel : MediaPluginViewModel
     public ICommand CancelRipCommand { get; }
     public ICommand RefreshMetadataCommand { get; }
     public ICommand EjectCommand { get; }
+
+    private void UpdateAllTracksSelected()
+    {
+        if (Tracks.Count == 0)
+        {
+            return;
+        }
+
+        var allOn = Tracks.All(t => t.IsIncluded);
+        var allOff = Tracks.All(t => !t.IsIncluded);
+        var next = allOn ? true : allOff ? (bool?)false : null;
+        if (_allTracksSelected == next)
+        {
+            return;
+        }
+
+        _allTracksSelected = next;
+        this.RaisePropertyChanged(nameof(AllTracksSelected));
+    }
 
 
     public override void PerformSearch(string terms)
@@ -212,11 +226,19 @@ public class RipperPluginViewModel : MediaPluginViewModel
         IMediaPoolService mediaPoolService)
     {
         var profiles = await encodingProfileService.GetAllAsync();
-        foreach (var p in profiles) AvailableProfiles.Add(p);
+        foreach (var p in profiles)
+        {
+            AvailableProfiles.Add(p);
+        }
+
         SelectedProfile = AvailableProfiles.FirstOrDefault();
 
         var pools = await mediaPoolService.GetAllAsync();
-        foreach (var p in pools) AvailablePools.Add(p);
+        foreach (var p in pools)
+        {
+            AvailablePools.Add(p);
+        }
+
         SelectedPool = AvailablePools.FirstOrDefault(p => p.IsDefault) ?? AvailablePools.FirstOrDefault();
     }
 
@@ -247,7 +269,9 @@ public class RipperPluginViewModel : MediaPluginViewModel
                 vm.PropertyChanged += (_, e) =>
                 {
                     if (e.PropertyName == nameof(DiscTrackViewModel.IsIncluded))
+                    {
                         UpdateAllTracksSelected();
+                    }
                 };
                 Tracks.Add(vm);
             }
@@ -266,7 +290,10 @@ public class RipperPluginViewModel : MediaPluginViewModel
     private async Task RipSelectedTracksAsync()
     {
         var selected = Tracks.Where(t => t.IsIncluded).ToList();
-        if (selected.Count == 0) return;
+        if (selected.Count == 0)
+        {
+            return;
+        }
 
         if (SelectedPool is null)
         {
@@ -366,8 +393,12 @@ public class RipperPluginViewModel : MediaPluginViewModel
         }
 
         StatusMessage = cancelled
-            ? (ripped == 0 ? "Rip cancelled." : $"Cancelled — {ripped} track{(ripped != 1 ? "s" : "")} saved to {outputDir}")
-            : (ripped == 0 ? "No tracks ripped." : $"Done — {ripped} track{(ripped != 1 ? "s" : "")} saved to {outputDir}");
+            ? ripped == 0
+                ? "Rip cancelled."
+                : $"Cancelled — {ripped} track{(ripped != 1 ? "s" : "")} saved to {outputDir}"
+            : ripped == 0
+                ? "No tracks ripped."
+                : $"Done — {ripped} track{(ripped != 1 ? "s" : "")} saved to {outputDir}";
     }
 
     private async Task ToggleTrackPreviewAsync(DiscTrackViewModel trackVm)
@@ -397,7 +428,9 @@ public class RipperPluginViewModel : MediaPluginViewModel
                 {
                     trackVm.IsPlaying = false;
                     if (_currentlyPlayingTrack == trackVm)
+                    {
                         _currentlyPlayingTrack = null;
+                    }
                 }));
         }
     }

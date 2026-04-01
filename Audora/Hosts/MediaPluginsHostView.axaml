@@ -11,7 +11,8 @@
              x:DataType="audora:MediaPluginsHostViewModel">
     <Grid>
         <Grid Grid.Row="0" RowDefinitions="Auto, *" MinWidth="200" IsVisible="{Binding ShowMediaPanels}">
-            <Border Grid.Row="0" Background="{DynamicResource IconBarBackgroundBrush}" CornerRadius="5,5,0,0" Padding="5">
+            <Border Grid.Row="0" Background="{DynamicResource IconBarBackgroundBrush}" CornerRadius="5,5,0,0"
+                    Padding="5">
                 <Grid ColumnDefinitions="Auto,*,Auto">
                     <ItemsControl Grid.Column="0" ItemsSource="{CompiledBinding  AvailablePlugins}">
                         <ItemsControl.ItemsPanel>
@@ -43,7 +44,7 @@
                         Text="{CompiledBinding SelectedPluginFriendlyName}" />
                     <Grid Grid.Column="2" ColumnDefinitions="Auto, *" HorizontalAlignment="Right" Width="300">
                         <mi:MaterialIcon
-                            Grid.Column="0" Margin="0,0,4,0" 
+                            Grid.Column="0" Margin="0,0,4,0"
                             Width="26"
                             Height="26"
                             Kind="Search" />

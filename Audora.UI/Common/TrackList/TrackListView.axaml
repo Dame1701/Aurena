@@ -25,14 +25,14 @@
                     Stretch="UniformToFill" />
             </Border>
             <Grid Grid.Column="1" Margin="12,0,0,0" RowDefinitions="Auto,Auto" VerticalAlignment="Bottom">
-                
+
                 <!-- View mode: collection name -->
                 <TextBlock Grid.Row="0"
                            IsVisible="{CompiledBinding IsNotEditMode}"
                            FontWeight="Bold"
                            FontSize="24"
                            Text="{CompiledBinding SelectedTrackCollection.Name, FallbackValue=''}" />
-                
+
                 <!-- Edit mode: collection name -->
                 <TextBox Grid.Row="0"
                          IsVisible="{CompiledBinding IsEditMode}"
@@ -49,7 +49,7 @@
                                IsVisible="{CompiledBinding IsNotEditMode}"
                                FontSize="20"
                                Text="{CompiledBinding SelectedTrackCollection.Artist, FallbackValue=''}" />
-                    
+
                     <!-- Edit mode: collection artist -->
                     <TextBox Grid.Column="0"
                              IsVisible="{CompiledBinding IsEditMode}"
@@ -58,12 +58,12 @@
                              Margin="0"
                              MinHeight="0"
                              Text="{CompiledBinding EditCollectionArtist}" />
-                    
+
                     <TextBlock Grid.Column="1"
                                IsVisible="{CompiledBinding IsNotEditMode}"
                                FontSize="20"
                                Text="{CompiledBinding SelectedTrackCollection.Year, FallbackValue=''}" />
-                    
+
                     <!-- Edit mode: collection year -->
                     <TextBox Grid.Column="1"
                              IsVisible="{CompiledBinding IsEditMode}"
@@ -73,7 +73,7 @@
                              MinHeight="0"
                              Text="{CompiledBinding EditCollectionYear}" />
                 </Grid>
-                
+
             </Grid>
         </Grid>
         <ListBox Grid.Row="1"

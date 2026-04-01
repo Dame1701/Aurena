@@ -29,5 +29,8 @@ public class AudoraDbInitializer : IHostedService
         _logger.LogInformation("Core database migrations complete");
     }
 
-    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
 }

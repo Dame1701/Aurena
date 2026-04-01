@@ -21,16 +21,18 @@ internal class AudioPlayService : IAudioPlayService
 
     private readonly Random _random = new((int)DateTime.Now.Ticks);
 
-    // Serialises concurrent MediaTrackChanged calls. The message bus creates one
-    // Task.Run per Publish, so rapid track selections can overlap without this.
-    private readonly SemaphoreSlim _trackChangeLock = new(1, 1);
-
     // Guards _shuffleQueue — CrossfadeStartedEvent and MediaEngineTrackPlaybackFinishedEvent
     // handlers both run on thread-pool threads and can access the queue concurrently.
     private readonly Lock _shuffleLock = new();
 
+    // Serialises concurrent MediaTrackChanged calls. The message bus creates one
+    // Task.Run per Publish, so rapid track selections can overlap without this.
+    private readonly SemaphoreSlim _trackChangeLock = new(1, 1);
+
     // Index of the track that will become current after the next crossfade.
     private int _nextCrossfadeIndex = -1;
+
+    private volatile int _playingTrackIndex;
     private Queue<int> _shuffleQueue = new();
 
     public AudioPlayService(
@@ -52,8 +54,6 @@ internal class AudioPlayService : IAudioPlayService
     }
 
     public TrackPlayMode TrackPlayMode { get; set; }
-
-    private volatile int _playingTrackIndex;
     public int PlayingTrackIndex => _playingTrackIndex;
 
     public PlayerState State => _playerEngine.State;

@@ -137,7 +137,9 @@ internal class PlaylistRepository
             .ToListAsync();
 
         foreach (var playlist in affectedPlaylists)
+        {
             playlist.PlaylistTracks.RemoveAll(pt => trackIds.Contains(pt.Track.Id));
+        }
 
         await _context.SaveChangesAsync();
         return affectedPlaylists.ConvertAll(p => p.Id);

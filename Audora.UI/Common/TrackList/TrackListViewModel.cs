@@ -17,12 +17,12 @@ public class TrackListViewModel : ReactiveObject
 {
     private readonly IAudioPlayService _audioPlayService;
     private readonly IMemoryMessageBus _messageBus;
-    private int _selectedTrackIndex;
-    private bool _isEditMode;
-    private string _editCollectionName = string.Empty;
     private string _editCollectionArtist = string.Empty;
+    private string _editCollectionName = string.Empty;
 
     private string _editCollectionYear = string.Empty;
+    private bool _isEditMode;
+    private int _selectedTrackIndex;
 
     public TrackListViewModel(
         IMemoryMessageBus messageBus,
@@ -105,7 +105,7 @@ public class TrackListViewModel : ReactiveObject
         get => _editCollectionYear;
         set => this.RaiseAndSetIfChanged(ref _editCollectionYear, value);
     }
-    
+
     private TrackViewModel CreateTrackViewModel(Track track)
     {
         var vm = new TrackViewModel(track);
@@ -117,7 +117,11 @@ public class TrackListViewModel : ReactiveObject
     private void MoveTrackUp(TrackViewModel vm)
     {
         var index = Tracks.IndexOf(vm);
-        if (index <= 0) return;
+        if (index <= 0)
+        {
+            return;
+        }
+
         Tracks.Move(index, index - 1);
         RenumberAndUpdateMoveability();
     }
@@ -125,7 +129,11 @@ public class TrackListViewModel : ReactiveObject
     private void MoveTrackDown(TrackViewModel vm)
     {
         var index = Tracks.IndexOf(vm);
-        if (index < 0 || index >= Tracks.Count - 1) return;
+        if (index < 0 || index >= Tracks.Count - 1)
+        {
+            return;
+        }
+
         Tracks.Move(index, index + 1);
         RenumberAndUpdateMoveability();
     }
@@ -158,7 +166,10 @@ public class TrackListViewModel : ReactiveObject
 
     private void EnterEditMode()
     {
-        if (SelectedTrackCollection is null) return;
+        if (SelectedTrackCollection is null)
+        {
+            return;
+        }
 
         EditCollectionName = SelectedTrackCollection.Name;
         EditCollectionArtist = SelectedTrackCollection.Artist;
@@ -186,7 +197,10 @@ public class TrackListViewModel : ReactiveObject
 
     private async Task SaveTagsAsync()
     {
-        if (SelectedTrackCollection is null) return;
+        if (SelectedTrackCollection is null)
+        {
+            return;
+        }
 
         var updates = Tracks
             .Select(vm => new TrackTagUpdate(
@@ -212,7 +226,9 @@ public class TrackListViewModel : ReactiveObject
         {
             vm.Track.Name = vm.EditName;
             if (int.TryParse(vm.EditIndex, out var idx))
+            {
                 vm.Track.Index = idx;
+            }
         }
 
         // Rebuild the track list so TextBlocks pick up the updated Track properties.
@@ -262,16 +278,24 @@ public class TrackListViewModel : ReactiveObject
 
     private void AutoFixTrackNumbersIfNeeded()
     {
-        if (SelectedTrackCollection is null || !SelectedTrackCollection.IsEditable) return;
+        if (SelectedTrackCollection is null || !SelectedTrackCollection.IsEditable)
+        {
+            return;
+        }
 
         var hasBrokenNumbers = Tracks.Any(vm => vm.Track.Index <= 0)
                                || Tracks.GroupBy(vm => vm.Track.Index).Any(g => g.Count() > 1);
 
-        if (!hasBrokenNumbers) return;
+        if (!hasBrokenNumbers)
+        {
+            return;
+        }
 
         // Renumber sequentially in display order and persist to files and DB.
         for (var i = 0; i < Tracks.Count; i++)
+        {
             Tracks[i].Track.Index = i + 1;
+        }
 
         var updates = Tracks
             .Select(vm => new TrackTagUpdate(vm.Track.FilePath, vm.Track.Name, vm.Track.Index))

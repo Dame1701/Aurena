@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
@@ -16,13 +17,16 @@ public static class MessageDialog
     public static async Task ShowAsync(Control owner, string title, string message)
     {
         var parentWindow = TopLevel.GetTopLevel(owner) as Window;
-        if (parentWindow is null) return;
+        if (parentWindow is null)
+        {
+            return;
+        }
 
         var ok = new Button
         {
             Content = "OK",
             HorizontalAlignment = HorizontalAlignment.Right,
-            Padding = new Avalonia.Thickness(24, 6),
+            Padding = new Thickness(24, 6),
             MinWidth = 80
         };
         ApplyButtonTheme(ok, "DialogDefaultButtonTheme");
@@ -36,14 +40,17 @@ public static class MessageDialog
     public static async Task<bool> ShowConfirmAsync(Control owner, string title, string message)
     {
         var parentWindow = TopLevel.GetTopLevel(owner) as Window;
-        if (parentWindow is null) return false;
+        if (parentWindow is null)
+        {
+            return false;
+        }
 
         var result = false;
 
         var yes = new Button
         {
             Content = "Yes",
-            Padding = new Avalonia.Thickness(24, 6),
+            Padding = new Thickness(24, 6),
             MinWidth = 80
         };
         ApplyButtonTheme(yes, "DialogWarningButtonTheme");
@@ -51,7 +58,7 @@ public static class MessageDialog
         var no = new Button
         {
             Content = "No",
-            Padding = new Avalonia.Thickness(24, 6),
+            Padding = new Thickness(24, 6),
             MinWidth = 80
         };
         ApplyButtonTheme(no, "DialogDefaultButtonTheme");
@@ -99,7 +106,7 @@ public static class MessageDialog
 
         var buttonRow = new Border
         {
-            Margin = new Avalonia.Thickness(0, 16, 0, 0),
+            Margin = new Thickness(0, 16, 0, 0),
             Child = buttons
         };
         Grid.SetRow(buttonRow, 1);
@@ -108,35 +115,45 @@ public static class MessageDialog
         body.Children.Add(buttonRow);
 
         var dialog = BuildDialog(title, 360, 170, body);
-        yes.Click += (_, _) => { result = true; dialog.Close(); };
+        yes.Click += (_, _) =>
+        {
+            result = true;
+            dialog.Close();
+        };
         no.Click += (_, _) => dialog.Close();
 
         await dialog.ShowDialog(parentWindow);
         return result;
     }
 
-    private static TextBlock BuildMessageContent(string message) => new()
+    private static TextBlock BuildMessageContent(string message)
     {
-        Text = message,
-        Foreground = new SolidColorBrush(Color.Parse("#CCCCCC")),
-        FontSize = 12,
-        TextWrapping = TextWrapping.Wrap,
-        VerticalAlignment = VerticalAlignment.Top
-    };
+        return new TextBlock
+        {
+            Text = message,
+            Foreground = new SolidColorBrush(Color.Parse("#CCCCCC")),
+            FontSize = 12,
+            TextWrapping = TextWrapping.Wrap,
+            VerticalAlignment = VerticalAlignment.Top
+        };
+    }
 
     private static void ApplyButtonTheme(Button button, string key)
     {
         object? resource = null;
-        Avalonia.Application.Current?.TryFindResource(key, ThemeVariant.Default, out resource);
+        Application.Current?.TryFindResource(key, ThemeVariant.Default, out resource);
         if (resource is ControlTheme theme)
+        {
             button.Theme = theme;
+        }
     }
 
-    private static Window BuildDialog(string title, double width, double height, Control content, Control? extraDockBottom = null)
+    private static Window BuildDialog(string title, double width, double height, Control content,
+        Control? extraDockBottom = null)
     {
         var dock = new DockPanel
         {
-            Margin = new Avalonia.Thickness(20),
+            Margin = new Thickness(20),
             LastChildFill = true
         };
 
@@ -144,7 +161,7 @@ public static class MessageDialog
         {
             var border = new Border
             {
-                Margin = new Avalonia.Thickness(0, 12, 0, 0),
+                Margin = new Thickness(0, 12, 0, 0),
                 Child = extraDockBottom
             };
             DockPanel.SetDock(border, Dock.Bottom);

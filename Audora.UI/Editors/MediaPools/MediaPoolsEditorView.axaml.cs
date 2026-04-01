@@ -22,14 +22,18 @@ public partial class MediaPoolsEditorView : UserControl
         {
             vm.BrowseRequested += OnBrowseRequested;
             vm.ValidationFailed += OnValidationFailed;
-            vm.ConfirmDeleteRequested = () => MessageDialog.ShowConfirmAsync(this, "Delete Media Pool?", "Delete Media Pool?");
+            vm.ConfirmDeleteRequested = () =>
+                MessageDialog.ShowConfirmAsync(this, "Delete Media Pool?", "Delete Media Pool?");
         }
     }
 
     private async void OnBrowseRequested()
     {
         var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is null) return;
+        if (topLevel is null)
+        {
+            return;
+        }
 
         var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {

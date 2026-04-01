@@ -13,7 +13,10 @@ public class PlayerStateToOpacityConverter : IValueConverter
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
         if (value is PlayerState state && parameter is PlayerState targetState)
+        {
             return state == targetState ? 1.0 : 0.0;
+        }
+
         return 0.0;
     }
 

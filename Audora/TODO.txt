@@ -22,3 +22,4 @@
 - Have some equaliser presets for particular genres of music, could auto apply these based on the detected genre
 - If no playlist selected automatically select the top one
 - Delete playlist track not working
+- Fix if invalid data entered into year get red exception on screen

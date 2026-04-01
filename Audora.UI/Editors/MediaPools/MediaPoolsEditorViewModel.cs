@@ -12,12 +12,12 @@ namespace Audora.UI.Editors;
 public class MediaPoolsEditorViewModel : EditorViewModel
 {
     private readonly IMediaPoolService _mediaPoolService;
-    private CancellationTokenSource? _validationCts;
-    private MediaPoolItem? _selectedPool;
+    private bool _editIsDefault;
     private string _editName = string.Empty;
     private string _editRootPath = string.Empty;
-    private bool _editIsDefault;
     private bool _isEditing;
+    private MediaPoolItem? _selectedPool;
+    private CancellationTokenSource? _validationCts;
 
     public MediaPoolsEditorViewModel(IMediaPoolService mediaPoolService)
     {
@@ -35,9 +35,13 @@ public class MediaPoolsEditorViewModel : EditorViewModel
             .Subscribe(selected =>
             {
                 if (selected)
+                {
                     StartPathValidation();
+                }
                 else
+                {
                     CancelPathValidation();
+                }
             });
 
         LoadPoolsAsync();
@@ -97,10 +101,10 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     public ICommand SaveCommand { get; }
     public ICommand DeleteCommand { get; }
     public ICommand BrowseCommand { get; }
+    public Func<Task<bool>>? ConfirmDeleteRequested { get; set; }
 
     public event Action? BrowseRequested;
     public event Action<string>? ValidationFailed;
-    public Func<Task<bool>>? ConfirmDeleteRequested { get; set; }
 
     private async void LoadPoolsAsync()
     {
@@ -110,6 +114,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
         {
             Pools.Add(pool);
         }
+
         await EnforceDefaultAsync();
         SelectedPool = Pools.FirstOrDefault();
         StartPathValidation();
@@ -124,7 +129,10 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 
     private async Task SavePoolAsync()
     {
-        if (SelectedPool is null) return;
+        if (SelectedPool is null)
+        {
+            return;
+        }
 
         if (string.IsNullOrWhiteSpace(EditName))
         {
@@ -134,7 +142,8 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 
         if (string.IsNullOrWhiteSpace(EditRootPath) || !Directory.Exists(EditRootPath))
         {
-            ValidationFailed?.Invoke($"The path '{EditRootPath}' does not exist or is not accessible.\n\nPlease enter a valid directory path.");
+            ValidationFailed?.Invoke(
+                $"The path '{EditRootPath}' does not exist or is not accessible.\n\nPlease enter a valid directory path.");
             return;
         }
 
@@ -159,7 +168,10 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 
     private async Task DeletePoolAsync()
     {
-        if (SelectedPool is null) return;
+        if (SelectedPool is null)
+        {
+            return;
+        }
 
         if (Pools.Count <= 1)
         {
@@ -168,7 +180,9 @@ public class MediaPoolsEditorViewModel : EditorViewModel
         }
 
         if (ConfirmDeleteRequested is not null && !await ConfirmDeleteRequested())
+        {
             return;
+        }
 
         await _mediaPoolService.DeleteAsync(SelectedPool.Id);
         Pools.Remove(SelectedPool);
@@ -207,7 +221,11 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     {
         foreach (var pool in Pools.ToList())
         {
-            if (ct.IsCancellationRequested) return;
+            if (ct.IsCancellationRequested)
+            {
+                return;
+            }
+
             pool.IsPathValid = await Task.Run(() => Directory.Exists(pool.RootPath), ct);
         }
     }

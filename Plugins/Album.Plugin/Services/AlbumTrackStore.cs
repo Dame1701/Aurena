@@ -18,7 +18,9 @@ public class AlbumTrackStore : ITrackStore
         messageBus.Subscribe<AlbumsAddedEvent>(e =>
         {
             foreach (var album in e.Albums)
+            {
                 _albums[album.CollectionId] = album;
+            }
         });
         messageBus.Subscribe<AlbumAddedEvent>(e => _albums[e.Album.CollectionId] = e.Album);
         messageBus.Subscribe<AlbumUpdatedEvent>(e => _albums[e.Album.CollectionId] = e.Album);
@@ -26,5 +28,7 @@ public class AlbumTrackStore : ITrackStore
     }
 
     public TrackCollection? GetItem(Guid id)
-        => _albums.TryGetValue(id, out var album) ? album : null;
+    {
+        return _albums.TryGetValue(id, out var album) ? album : null;
+    }
 }

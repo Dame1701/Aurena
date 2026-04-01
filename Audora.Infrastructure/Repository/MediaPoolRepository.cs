@@ -37,7 +37,11 @@ public class MediaPoolRepository
     public async Task UpdateAsync(MediaPool pool)
     {
         var existing = await _dbSet.FindAsync(pool.Id);
-        if (existing is null) return;
+        if (existing is null)
+        {
+            return;
+        }
+
         _context.Entry(existing).CurrentValues.SetValues(pool);
         await _context.SaveChangesAsync();
     }
@@ -45,7 +49,11 @@ public class MediaPoolRepository
     public async Task DeleteAsync(Guid id)
     {
         var pool = await _dbSet.FindAsync(id);
-        if (pool is null) return;
+        if (pool is null)
+        {
+            return;
+        }
+
         _dbSet.Remove(pool);
         await _context.SaveChangesAsync();
     }
@@ -57,6 +65,7 @@ public class MediaPoolRepository
         {
             pool.IsDefault = pool.Id == id;
         }
+
         await _context.SaveChangesAsync();
     }
 }

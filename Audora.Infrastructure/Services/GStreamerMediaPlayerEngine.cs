@@ -10,9 +10,9 @@ using Audora.Core.Models;
 using Audora.Core.Services;
 using GLib;
 using Gst;
+using Microsoft.Extensions.Logging;
 using Application = Gst.Application;
 using DateTime = System.DateTime;
-using Microsoft.Extensions.Logging;
 using Task = System.Threading.Tasks.Task;
 using GstState = Gst.State;
 using SeekType = Gst.SeekType;
@@ -317,7 +317,11 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         Element? playbin;
         lock (_lock)
         {
-            if (_isDisposed) return;
+            if (_isDisposed)
+            {
+                return;
+            }
+
             playbin = _playbin;
         }
 
@@ -329,7 +333,11 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         Element? playbin;
         lock (_lock)
         {
-            if (_isDisposed) return;
+            if (_isDisposed)
+            {
+                return;
+            }
+
             playbin = _playbin;
         }
 
@@ -341,7 +349,11 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         Element? playbin;
         lock (_lock)
         {
-            if (_isDisposed) return;
+            if (_isDisposed)
+            {
+                return;
+            }
+
             playbin = _playbin;
         }
 

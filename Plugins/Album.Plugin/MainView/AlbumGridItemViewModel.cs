@@ -85,8 +85,12 @@ public class AlbumGridItemViewModel : ReactiveObject
         if (!string.IsNullOrEmpty(Album.ArtworkPath) && ConfirmReplaceArtwork is not null)
         {
             forceReplace = await ConfirmReplaceArtwork();
-            if (!forceReplace) return;
+            if (!forceReplace)
+            {
+                return;
+            }
         }
+
         _messageBus.Publish(new AlbumArtworkRequestEvent(Album.Id, forceReplace));
     }
 

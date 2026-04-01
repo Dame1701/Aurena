@@ -109,7 +109,10 @@ internal class AlbumRepository
     public void Detach(Models.Album album)
     {
         foreach (var track in album.Tracks)
+        {
             _context.Entry(track).State = EntityState.Detached;
+        }
+
         _context.Entry(album).State = EntityState.Detached;
     }
 

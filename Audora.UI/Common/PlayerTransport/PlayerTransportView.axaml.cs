@@ -13,10 +13,10 @@ namespace Audora.UI.Common;
 
 public partial class PlayerTransportView : UserControl
 {
+    private bool _activeIsA = true;
     private bool _isDragging;
     private double _pendingSeekPosition;
     private PlayerTransportViewModel? _viewModel;
-    private bool _activeIsA = true;
 
     public PlayerTransportView()
     {
@@ -32,7 +32,9 @@ public partial class PlayerTransportView : UserControl
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
         if (_viewModel != null)
+        {
             _viewModel.PropertyChanged -= OnViewModelPropertyChanged;
+        }
 
         _viewModel = DataContext as PlayerTransportViewModel;
 
@@ -47,7 +49,9 @@ public partial class PlayerTransportView : UserControl
     private void OnViewModelPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (e.PropertyName == nameof(PlayerTransportViewModel.State) && _viewModel != null)
+        {
             CrossTransition(_viewModel.State);
+        }
     }
 
     private void CrossTransition(PlayerState newState)
@@ -64,6 +68,7 @@ public partial class PlayerTransportView : UserControl
             inScale.ScaleX = 1;
             inScale.ScaleY = 1;
         }
+
         incoming.Opacity = 1;
 
         // Outgoing: scale down + fade out
@@ -72,31 +77,39 @@ public partial class PlayerTransportView : UserControl
             outScale.ScaleX = 0;
             outScale.ScaleY = 0;
         }
+
         outgoing.Opacity = 0;
 
         _activeIsA = !_activeIsA;
     }
 
-    private static MaterialIconKind IconKindFor(PlayerState state) => state switch
+    private static MaterialIconKind IconKindFor(PlayerState state)
     {
-        PlayerState.Playing => MaterialIconKind.Pause,
-        PlayerState.Paused  => MaterialIconKind.Play,
-        PlayerState.NoMedia => MaterialIconKind.MusicOff,
-        _                   => MaterialIconKind.Play
-    };
+        return state switch
+        {
+            PlayerState.Playing => MaterialIconKind.Pause,
+            PlayerState.Paused => MaterialIconKind.Play,
+            PlayerState.NoMedia => MaterialIconKind.MusicOff,
+            _ => MaterialIconKind.Play
+        };
+    }
 
     private void OnSliderPointerPressed(object? sender, PointerPressedEventArgs e)
     {
         _isDragging = true;
 
         if (DataContext is PlayerTransportViewModel viewModel)
+        {
             viewModel.PauseSmoothUpdates(true);
+        }
     }
 
     private void OnSliderPointerMoved(object? sender, PointerEventArgs e)
     {
         if (_isDragging)
+        {
             _pendingSeekPosition = PositionSlider.Value;
+        }
     }
 
     private void OnSliderPointerReleased(object? sender, PointerReleasedEventArgs e)

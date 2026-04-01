@@ -136,6 +136,8 @@
         <entry key="Plugins/Playlist.Plugin/Editor/PlaylistsEditorView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Playlist.Plugin/Editor/PlaylistsView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Playlist.Plugin/Editor/TrackItemView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Plugins/Playlist.Plugin/MainView/PlaylistGridItemView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Plugins/Playlist.Plugin/MainView/PlaylistsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Podcast.Plugin/Views/PodcastsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Ripper.Plugin/Editor/EncodingProfilesEditorView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Ripper.Plugin/MainView/DiscTrackListView.axaml" value="Audora/Audora.csproj" />

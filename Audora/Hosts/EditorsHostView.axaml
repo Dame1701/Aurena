@@ -10,8 +10,8 @@
              x:DataType="audora:EditorsHostViewModel"
              x:Class="Audora.EditorsHostView">
     <Grid ColumnDefinitions="Auto,*">
-        <Border Grid.Column="0" 
-                Padding="5,5,5,5" 
+        <Border Grid.Column="0"
+                Padding="5,5,5,5"
                 Background="{DynamicResource IconBarBackgroundBrush}"
                 CornerRadius="5,0,0,5">
             <ItemsControl ItemsSource="{CompiledBinding  AvailableEditors}">
@@ -43,8 +43,7 @@
                            FontSize="16"
                            VerticalAlignment="Center"
                            HorizontalAlignment="Center"
-                           Text="{CompiledBinding Path=SelectedEditor.FriendlyName}">
-                </TextBlock>
+                           Text="{CompiledBinding Path=SelectedEditor.FriendlyName}" />
                 <ContentControl Grid.Row="1" Padding="5" Content="{CompiledBinding SelectedEditor}" />
             </Grid>
         </Border>

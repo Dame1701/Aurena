@@ -60,7 +60,9 @@ internal sealed class PlaylistMediaLibrary : IHostedService
             cancellationToken);
 
         if (deletedCount > 0)
+        {
             _logger.LogWarning("Removed {Count} orphaned playlist tracks on startup", deletedCount);
+        }
     }
 
     public Task StopAsync(CancellationToken cancellationToken)

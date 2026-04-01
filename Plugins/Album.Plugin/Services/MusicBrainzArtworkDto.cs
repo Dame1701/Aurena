@@ -17,8 +17,7 @@ internal record MusicBrainzReleaseDto
 
     [JsonPropertyName("title")] public string Title { get; init; } = string.Empty;
 
-    [JsonPropertyName("artist-credit")]
-    public List<MusicBrainzArtistCreditDto> ArtistCredit { get; init; } = [];
+    [JsonPropertyName("artist-credit")] public List<MusicBrainzArtistCreditDto> ArtistCredit { get; init; } = [];
 }
 
 internal record MusicBrainzArtistCreditDto

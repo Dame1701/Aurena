@@ -11,11 +11,11 @@ namespace Audora.UI.Common;
 
 public class TrackViewModel(Track track) : ReactiveObject
 {
-    private bool _isEditMode;
-    private string _editName = track.Name ?? string.Empty;
-    private string _editIndex = track.Index.ToString();
-    private bool _canMoveUp;
     private bool _canMoveDown;
+    private bool _canMoveUp;
+    private string _editIndex = track.Index.ToString();
+    private string _editName = track.Name ?? string.Empty;
+    private bool _isEditMode;
 
     public Track Track { get; } = track;
 

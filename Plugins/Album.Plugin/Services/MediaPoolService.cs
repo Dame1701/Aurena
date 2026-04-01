@@ -83,11 +83,14 @@ internal class MediaPoolService : IMediaPoolService
         await repo.SetDefaultAsync(id);
     }
 
-    private static MediaPoolItem ToItem(MediaPool pool) => new()
+    private static MediaPoolItem ToItem(MediaPool pool)
     {
-        Id = pool.Id,
-        Name = pool.Name,
-        RootPath = pool.RootPath,
-        IsDefault = pool.IsDefault
-    };
+        return new MediaPoolItem
+        {
+            Id = pool.Id,
+            Name = pool.Name,
+            RootPath = pool.RootPath,
+            IsDefault = pool.IsDefault
+        };
+    }
 }

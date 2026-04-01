@@ -9,13 +9,13 @@ namespace Ripper.Plugin.Repository;
 
 public class EncodingProfileContext : DbContext
 {
+    public DbSet<EncodingProfile> EncodingProfiles => Set<EncodingProfile>();
+
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
         options.UseSqlite("Data Source=audora-datastore.db",
             b => b.MigrationsHistoryTable("__RipperPluginMigrationsHistory"));
     }
-
-    public DbSet<EncodingProfile> EncodingProfiles => Set<EncodingProfile>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

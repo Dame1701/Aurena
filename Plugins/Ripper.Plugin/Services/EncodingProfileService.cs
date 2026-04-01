@@ -49,6 +49,9 @@ public class EncodingProfileService(IServiceScopeFactory scopeFactory) : IEncodi
         await repo.DeleteAsync(id);
     }
 
-    private static EncodingProfileItem ToItem(EncodingProfile profile) =>
-        new() { Id = profile.Id, Name = profile.Name, Format = profile.Format, Data = profile.Data };
+    private static EncodingProfileItem ToItem(EncodingProfile profile)
+    {
+        return new EncodingProfileItem
+            { Id = profile.Id, Name = profile.Name, Format = profile.Format, Data = profile.Data };
+    }
 }

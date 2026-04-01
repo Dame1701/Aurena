@@ -15,8 +15,8 @@
     <UserControl.Resources>
         <!-- ProgressBar rendered as a fill behind the track title TextBox -->
         <ControlTheme x:Key="RowProgressBarTheme" TargetType="ProgressBar">
-            <Setter Property="MinHeight" Value="0"/>
-            <Setter Property="CornerRadius" Value="4"/>
+            <Setter Property="MinHeight" Value="0" />
+            <Setter Property="CornerRadius" Value="4" />
             <Setter Property="Template">
                 <ControlTemplate>
                     <Border Name="PART_Track"
@@ -25,7 +25,7 @@
                             ClipToBounds="True">
                         <Border Name="PART_Indicator"
                                 Background="{DynamicResource AudoraRipProgressFillBrush}"
-                                HorizontalAlignment="Left"/>
+                                HorizontalAlignment="Left" />
                     </Border>
                 </ControlTemplate>
             </Setter>
@@ -35,9 +35,9 @@
     <UserControl.Styles>
         <!-- Track-row TextBoxes become transparent when ripping so the fill shows through -->
         <Style Selector="TextBox.track-field:disabled">
-            <Setter Property="Background" Value="Transparent"/>
-            <Setter Property="BorderBrush" Value="Transparent"/>
-            <Setter Property="Opacity" Value="1"/>
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderBrush" Value="Transparent" />
+            <Setter Property="Opacity" Value="1" />
         </Style>
     </UserControl.Styles>
 

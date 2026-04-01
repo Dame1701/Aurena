@@ -46,7 +46,8 @@ internal static class PluginManager
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Plugins directory '{Path}' could not be read — no plugins loaded", pluginsDirectoryPath);
+            logger.LogWarning(ex, "Plugins directory '{Path}' could not be read — no plugins loaded",
+                pluginsDirectoryPath);
             return;
         }
 
@@ -86,12 +87,14 @@ internal static class PluginManager
                 {
                     logger.LogError(loaderEx, "Type load failure in '{Plugin}'", pluginAssemblyFile.Name);
                 }
+
                 continue;
             }
 
             if (implementingType is null)
             {
-                logger.LogWarning("No IPluginRegistration implementation found in '{Plugin}' — skipping", pluginAssemblyFile.Name);
+                logger.LogWarning("No IPluginRegistration implementation found in '{Plugin}' — skipping",
+                    pluginAssemblyFile.Name);
                 continue;
             }
 

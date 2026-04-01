@@ -34,10 +34,10 @@ public class LinuxDiscService : IDiscService
 
     private readonly HttpClient _httpClient;
     private readonly ILogger<LinuxDiscService> _logger;
+    private readonly SemaphoreSlim _playbackLock = new(1, 1);
+    private CancellationTokenSource? _playbackCts;
 
     private Pipeline? _playbackPipeline;
-    private CancellationTokenSource? _playbackCts;
-    private readonly SemaphoreSlim _playbackLock = new(1, 1);
 
     public LinuxDiscService(HttpClient httpClient, ILogger<LinuxDiscService> logger)
     {
@@ -235,10 +235,17 @@ public class LinuxDiscService : IDiscService
             foreach (var dev in candidates)
             {
                 var fd = open(dev, OrdOnlyNonBlock);
-                if (fd < 0) continue;
+                if (fd < 0)
+                {
+                    continue;
+                }
+
                 try
                 {
-                    if (ioctl(fd, CdromEject, 0) == 0) return; // success
+                    if (ioctl(fd, CdromEject, 0) == 0)
+                    {
+                        return; // success
+                    }
                 }
                 finally
                 {
@@ -320,7 +327,11 @@ public class LinuxDiscService : IDiscService
                 pipeline.Dispose();
 
                 await _playbackLock.WaitAsync(CancellationToken.None);
-                if (_playbackPipeline == pipeline) _playbackPipeline = null;
+                if (_playbackPipeline == pipeline)
+                {
+                    _playbackPipeline = null;
+                }
+
                 _playbackLock.Release();
             }
         }, CancellationToken.None); // CancellationToken.None so finally always runs

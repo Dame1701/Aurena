@@ -4,7 +4,6 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:editor="clr-namespace:Ripper.Plugin.Editor"
              xmlns:ui="clr-namespace:Audora.UI;assembly=Audora.UI"
-             xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="450"
              x:DataType="editor:EncodingProfilesEditorViewModel"
              x:Class="Ripper.Plugin.Editor.EncodingProfilesEditorView">
@@ -12,9 +11,9 @@
     <UserControl.Resources>
         <!-- Format radio button theme — looks like a segmented toggle, behaves like a radio -->
         <ControlTheme x:Key="FormatRadioButtonTheme" TargetType="RadioButton">
-            <Setter Property="Padding" Value="18,6"/>
-            <Setter Property="FontSize" Value="12"/>
-            <Setter Property="Cursor" Value="Hand"/>
+            <Setter Property="Padding" Value="18,6" />
+            <Setter Property="FontSize" Value="12" />
+            <Setter Property="Cursor" Value="Hand" />
             <Setter Property="Template">
                 <ControlTemplate>
                     <Border Background="{TemplateBinding Background}"

@@ -4,7 +4,6 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:models="clr-namespace:Audora.Core.Models;assembly=Audora.Core"
-             xmlns:core="clr-namespace:Audora.Core;assembly=Audora.Core"
              xmlns:common="clr-namespace:Audora.UI.Common"
              xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="80"
@@ -13,8 +12,6 @@
              IsEnabled="{CompiledBinding IsEnabled }">
     <UserControl.Resources>
         <valueConverters:TrackPlayModeToBoolConverter x:Key="TrackPlayModeToBoolConverter" />
-        <valueConverters:PlayerStateToIconConverter x:Key="PlayerStateToIconConverter" />
-        <valueConverters:PlayerStateToOpacityConverter x:Key="PlayerStateToOpacityConverter" />
     </UserControl.Resources>
     <UserControl.Styles>
         <Style Selector="Button.icon">
@@ -53,7 +50,8 @@
         </Style>
     </UserControl.Styles>
     <Grid ColumnDefinitions="Auto, Auto, *" RowDefinitions="Auto, Auto">
-        <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center" Spacing="32"
+        <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
+                    Spacing="32"
                     Margin="32,0,0,0">
             <Button Classes="icon"
                     Width="26"

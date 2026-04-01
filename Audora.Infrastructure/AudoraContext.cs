@@ -10,6 +10,8 @@ namespace Audora.Infrastructure;
 
 public class AudoraContext : DbContext
 {
+    public DbSet<MediaPool> MediaPools => Set<MediaPool>();
+
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
         options.UseSqlite("Data Source=audora-datastore.db", b =>
@@ -18,8 +20,6 @@ public class AudoraContext : DbContext
             b.MigrationsAssembly("Audora");
         });
     }
-
-    public DbSet<MediaPool> MediaPools => Set<MediaPool>();
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {

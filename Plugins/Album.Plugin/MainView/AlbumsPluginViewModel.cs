@@ -7,12 +7,11 @@ using Album.Plugin.Events;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
-using Audora.Core.Models;
 using Audora.UI;
 using Avalonia.Threading;
-using Microsoft.Extensions.Logging;
 using DynamicData;
 using Material.Icons;
+using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
 namespace Album.Plugin;

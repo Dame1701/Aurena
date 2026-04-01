@@ -89,7 +89,9 @@ internal sealed class ArtworkService : IArtworkService
         var albumCandidates = BuildNameVariants(album.Name);
         var folderName = Path.GetFileName(ResolveAbsoluteDir(album).TrimEnd(Path.DirectorySeparatorChar));
         if (!string.Equals(folderName, album.Name, StringComparison.OrdinalIgnoreCase))
+        {
             albumCandidates.AddRange(BuildNameVariants(folderName));
+        }
 
         var artistCandidates = BuildNameVariants(album.Artist);
 
@@ -99,7 +101,9 @@ internal sealed class ArtworkService : IArtworkService
             foreach (var artistVariant in artistCandidates)
             {
                 if (await TryAllServicesAsync(albumVariant, artistVariant, outputFilename, cancellationToken))
+                {
                     return true;
+                }
             }
         }
 
@@ -146,7 +150,7 @@ internal sealed class ArtworkService : IArtworkService
     }
 
     /// <summary>
-    /// Returns [name] if swapping &amp;/and produces no change, otherwise [name, swapped].
+    ///     Returns [name] if swapping &amp;/and produces no change, otherwise [name, swapped].
     /// </summary>
     private static List<string> BuildNameVariants(string name)
     {
@@ -157,26 +161,33 @@ internal sealed class ArtworkService : IArtworkService
     }
 
     /// <summary>
-    /// Swaps ' &amp; ' for ' and ' or vice versa. Returns the input unchanged if neither is present.
+    ///     Swaps ' &amp; ' for ' and ' or vice versa. Returns the input unchanged if neither is present.
     /// </summary>
-    private static string SwapAmpersand(string s) =>
-        s.Contains(" & ")
+    private static string SwapAmpersand(string s)
+    {
+        return s.Contains(" & ")
             ? s.Replace(" & ", " and ")
             : s.Replace(" and ", " & ", StringComparison.OrdinalIgnoreCase);
+    }
 
     /// <summary>
-    /// True if the names match directly or after swapping &amp;/and in either side.
+    ///     True if the names match directly or after swapping &amp;/and in either side.
     /// </summary>
-    private static bool NamesMatch(string? a, string b) =>
-        a is not null &&
-        (string.Equals(a, b, StringComparison.OrdinalIgnoreCase) ||
-         string.Equals(SwapAmpersand(a), b, StringComparison.OrdinalIgnoreCase) ||
-         string.Equals(a, SwapAmpersand(b), StringComparison.OrdinalIgnoreCase));
+    private static bool NamesMatch(string? a, string b)
+    {
+        return a is not null &&
+               (string.Equals(a, b, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(SwapAmpersand(a), b, StringComparison.OrdinalIgnoreCase) ||
+                string.Equals(a, SwapAmpersand(b), StringComparison.OrdinalIgnoreCase));
+    }
 
     private static string ResolveAbsoluteDir(Models.Album album)
     {
         if (Path.IsPathRooted(album.DirectoryPath) || album.MediaPool is null)
+        {
             return album.DirectoryPath;
+        }
+
         return Path.Combine(album.MediaPool.RootPath, album.DirectoryPath);
     }
 
@@ -192,7 +203,8 @@ internal sealed class ArtworkService : IArtworkService
         }
 
         var jsonResponse = await response.Content.ReadAsStringAsync(cancellationToken);
-        var searchResponse = JsonSerializer.Deserialize<AppleITunesSearchResponseDto>(jsonResponse, _jsonSerializerOptions);
+        var searchResponse =
+            JsonSerializer.Deserialize<AppleITunesSearchResponseDto>(jsonResponse, _jsonSerializerOptions);
 
         var results = searchResponse?.Results ?? [];
         var foundArtwork = results.FirstOrDefault(a => NamesMatch(a.ArtistName, artist))
@@ -216,7 +228,8 @@ internal sealed class ArtworkService : IArtworkService
         albumName = albumName.SanatiseName();
         artist = artist.SanatiseName();
 
-        var response = await _httpClient.GetAsync(ArtworkUrls.GetMusicBrainzUrl(albumName, artist, 5), cancellationToken);
+        var response =
+            await _httpClient.GetAsync(ArtworkUrls.GetMusicBrainzUrl(albumName, artist, 5), cancellationToken);
         if (!response.IsSuccessStatusCode)
         {
             _logger.LogWarning("Failed to fetch release from MusicBrainz for album '{Album}'", albumName);
@@ -224,7 +237,8 @@ internal sealed class ArtworkService : IArtworkService
         }
 
         var jsonResponse = await response.Content.ReadAsStringAsync(cancellationToken);
-        var searchResponse = JsonSerializer.Deserialize<MusicBrainzSearchResponseDto>(jsonResponse, _jsonSerializerOptions);
+        var searchResponse =
+            JsonSerializer.Deserialize<MusicBrainzSearchResponseDto>(jsonResponse, _jsonSerializerOptions);
 
         var releases = searchResponse?.Releases ?? [];
         var release = releases.FirstOrDefault(r =>
@@ -236,7 +250,8 @@ internal sealed class ArtworkService : IArtworkService
         }
 
         // Cover Art Archive redirects to the actual image; allow redirects.
-        var imageData = await _httpClient.GetByteArrayAsync(ArtworkUrls.GetCoverArtArchiveUrl(release.Id), cancellationToken);
+        var imageData =
+            await _httpClient.GetByteArrayAsync(ArtworkUrls.GetCoverArtArchiveUrl(release.Id), cancellationToken);
         await File.WriteAllBytesAsync(outputFilename, imageData, cancellationToken);
 
         await Task.Delay(1100, cancellationToken); // MusicBrainz rate limit: 1 req/sec

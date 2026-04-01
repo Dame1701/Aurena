@@ -23,4 +23,5 @@
             <DependentUpon>AlbumGridItemView.axaml</DependentUpon>
             <SubType>Code</SubType>
         </Compile>
-    </ItemGroup></Project>
+    </ItemGroup>
+</Project>
