@@ -2,6 +2,7 @@
              xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
              xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+             xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
              xmlns:common="clr-namespace:Audora.UI.Common"
              xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters"
              mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
@@ -13,11 +14,13 @@
         <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
     </UserControl.Resources>
     <Border Margin="10,0,20,0"
-            Padding="0,10,0,10"
+            Padding="{CompiledBinding RowPadding}"
             BorderThickness="0,0,0,1"
             VerticalAlignment="Stretch">
-        <Grid ColumnDefinitions="Auto,*,auto,auto">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+            <!-- View mode: track index -->
             <TextBlock Grid.Column="0"
+                       IsVisible="{CompiledBinding IsNotEditMode}"
                        FontSize="13"
                        FontFamily="{StaticResource SpaceMono-Bold}"
                        Width="16"
@@ -25,18 +28,64 @@
                        Margin="0,0,10,0"
                        VerticalAlignment="Center"
                        Text="{CompiledBinding Track.Index}" />
-            <TextBlock
-                Grid.Column="1"
-                FontSize="13"
-                VerticalAlignment="Center"
-                Text="{CompiledBinding Track.Name}" />
-            <TextBlock
-                Grid.Column="2"
-                FontSize="13"
-                FontFamily="{StaticResource SpaceMono-Bold}"
-                Margin="10,0,0,0"
-                VerticalAlignment="Center"
-                Text="{CompiledBinding Track.Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
+            <!-- Edit mode: track index -->
+            <TextBox Grid.Column="0"
+                     IsVisible="{CompiledBinding IsEditMode}"
+                     FontSize="13"
+                     Width="40"
+                     Padding="8,5"
+                     MinHeight="0"
+                     Margin="0,0,6,0"
+                     VerticalAlignment="Center"
+                     Text="{CompiledBinding EditIndex}" />
+
+            <!-- View mode: track name -->
+            <TextBlock Grid.Column="1"
+                       IsVisible="{CompiledBinding IsNotEditMode}"
+                       FontSize="13"
+                       VerticalAlignment="Center"
+                       Text="{CompiledBinding Track.Name}" />
+            <!-- Edit mode: track name -->
+            <TextBox Grid.Column="1"
+                     IsVisible="{CompiledBinding IsEditMode}"
+                     FontSize="13"
+                     Padding="8,5"
+                     MinHeight="0"
+                     Margin="0,0,6,0"
+                     VerticalAlignment="Center"
+                     Text="{CompiledBinding EditName}" />
+
+            <!-- Duration (view mode only) -->
+            <TextBlock Grid.Column="2"
+                       IsVisible="{CompiledBinding IsNotEditMode}"
+                       FontSize="13"
+                       FontFamily="{StaticResource SpaceMono-Bold}"
+                       Margin="10,0,0,0"
+                       VerticalAlignment="Center"
+                       Text="{CompiledBinding Track.Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
+
+            <!-- Reorder buttons (edit mode only) -->
+            <StackPanel Grid.Column="3"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        Orientation="Horizontal"
+                        Margin="6,0,0,0"
+                        VerticalAlignment="Center">
+                <Button Width="28"
+                        Height="28"
+                        Padding="0"
+                        IsEnabled="{CompiledBinding CanMoveUp}"
+                        Command="{CompiledBinding MoveUpCommand}">
+                    <avalonia:MaterialIcon Width="16" Height="16" Kind="ArrowUp" />
+                </Button>
+                <Button Width="28"
+                        Height="28"
+                        Padding="0"
+                        Margin="4,0,0,0"
+                        IsEnabled="{CompiledBinding CanMoveDown}"
+                        Command="{CompiledBinding MoveDownCommand}">
+                    <avalonia:MaterialIcon Width="16" Height="16" Kind="ArrowDown" />
+                </Button>
+            </StackPanel>
         </Grid>
     </Border>
 </UserControl>

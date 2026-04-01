@@ -66,6 +66,8 @@ public sealed class Album : TrackCollection
         }
     }
 
+    public override bool IsEditable => true;
+
     public string GenerateArtworkPath()
     {
         return FileTypes.CreateArtworkFilename(DirectoryPath);

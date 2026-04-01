@@ -50,6 +50,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum);
         _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync);
+        _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync);
 
         _artworkService = artworkService;
         _searchService = searchService;
@@ -415,6 +416,99 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             newAlbum.DirectoryPath = e.OutputDirectory; // resolve to absolute for artwork lookup
             await _artworkService.GetArtwork(newAlbum);
+        }
+    }
+
+    private async Task SaveTagsAsync(SaveTrackTagsRequestedEvent e)
+    {
+        if (e.Collection is not Models.Album album) return;
+
+        // Write tags to each file then immediately re-read them back. The re-read
+        // values are what gets persisted to the database, so we only commit what
+        // the file actually contains.
+        var verified = new Dictionary<string, (string TrackName, int TrackIndex, string AlbumName, string AlbumArtist)>(
+            StringComparer.OrdinalIgnoreCase);
+
+        foreach (var update in e.TrackUpdates)
+        {
+            if (!System.IO.File.Exists(update.FilePath))
+            {
+                _logger.LogWarning("Tag write skipped: file not found at '{FilePath}'", update.FilePath);
+                continue;
+            }
+
+            try
+            {
+                var read = await Task.Run<(string TrackName, int TrackIndex, string AlbumName, string AlbumArtist)?>(() =>
+                {
+                    using (var file = File.Create(update.FilePath))
+                    {
+                        if (file is null) return null;
+
+                        file.Tag.Title = update.TrackName;
+                        file.Tag.Track = (uint)update.TrackIndex;
+                        file.Tag.Album = e.NewCollectionName;
+                        file.Tag.AlbumArtists = [e.NewCollectionArtist];
+                        file.Save();
+                    }
+
+                    // Re-open from disk to confirm what was actually persisted.
+                    using var verify = File.Create(update.FilePath);
+                    if (verify is null) return null;
+
+                    return (
+                        TrackName: verify.Tag.Title ?? string.Empty,
+                        TrackIndex: (int)verify.Tag.Track,
+                        AlbumName: verify.Tag.Album ?? string.Empty,
+                        AlbumArtist: verify.Tag.GetLikelyArtist()
+                    );
+                });
+
+                if (read is not null)
+                    verified[update.FilePath] = read.Value;
+            }
+            catch (Exception ex)
+            {
+                _logger.LogError(ex, "Failed to write tags to '{FilePath}'", update.FilePath);
+            }
+        }
+
+        if (verified.Count == 0) return;
+
+        // Persist only what was confirmed written. Load the DB record separately so
+        // we don't overwrite stored relative paths with the in-memory absolute ones.
+        try
+        {
+            using var scope = _serviceScopeFactory.CreateScope();
+            var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+
+            var dbAlbum = await albumRepository.GetAlbumByIdAsync(album.Id);
+            if (dbAlbum is null) return;
+
+            // DB tracks store filename only; match against the filename part of the absolute path.
+            foreach (var (filePath, tags) in verified)
+            {
+                var fileName = Path.GetFileName(filePath);
+                var dbTrack = dbAlbum.Tracks.FirstOrDefault(t => t.FilePath == fileName);
+                if (dbTrack is null) continue;
+
+                dbTrack.Name = tags.TrackName;
+                dbTrack.Index = tags.TrackIndex;
+            }
+
+            // Only update album-level fields once every track has been verified.
+            if (verified.Count == e.TrackUpdates.Count)
+            {
+                var anyVerified = verified.Values.First();
+                dbAlbum.Name = anyVerified.AlbumName;
+                dbAlbum.Artist = anyVerified.AlbumArtist;
+            }
+
+            await albumRepository.AddOrUpdateAsync(dbAlbum);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to persist tag changes to database for album '{AlbumId}'", album.Id);
         }
     }
 

@@ -25,14 +25,41 @@
                     Stretch="UniformToFill" />
             </Border>
             <Grid Grid.Column="1" Margin="12,0,0,0" RowDefinitions="Auto,Auto" VerticalAlignment="Bottom">
-                <TextBlock Grid.Row="0" FontWeight="Bold" FontSize="24"
+                <!-- View mode: collection name -->
+                <TextBlock Grid.Row="0"
+                           IsVisible="{CompiledBinding IsNotEditMode}"
+                           FontWeight="Bold"
+                           FontSize="24"
                            Text="{Binding SelectedTrackCollection.Name}" />
-                <TextBlock Grid.Row="1" FontSize="20" Text="{Binding SelectedTrackCollection.Artist}" />
+                <!-- Edit mode: collection name -->
+                <TextBox Grid.Row="0"
+                         IsVisible="{CompiledBinding IsEditMode}"
+                         FontWeight="Bold"
+                         FontSize="24"
+                         Padding="8,5"
+                         Margin="0,0,0,4"
+                         MinHeight="0"
+                         Text="{CompiledBinding EditCollectionName}" />
+
+                <!-- View mode: collection artist -->
+                <TextBlock Grid.Row="1"
+                           IsVisible="{CompiledBinding IsNotEditMode}"
+                           FontSize="20"
+                           Text="{Binding SelectedTrackCollection.Artist}" />
+                <!-- Edit mode: collection artist -->
+                <TextBox Grid.Row="1"
+                         IsVisible="{CompiledBinding IsEditMode}"
+                         FontSize="20"
+                         Padding="8,5"
+                         Margin="0"
+                         MinHeight="0"
+                         Text="{CompiledBinding EditCollectionArtist}" />
             </Grid>
         </Grid>
         <ListBox Grid.Row="1"
                  CornerRadius="5"
                  Margin="0,8,0,0"
+                 Classes.editMode="{CompiledBinding IsEditMode}"
                  ItemsSource="{Binding Tracks}"
                  SelectedIndex="{Binding SelectedTrackIndex, Mode=TwoWay}"
                  behaviors:DoubleClickedBehavior.Command="{Binding ItemDoubleClickedCommand}"
@@ -41,6 +68,19 @@
                 <Style Selector="ListBoxItem">
                     <Setter Property="Padding" Value="0" />
                 </Style>
+                <Style Selector="ListBox.editMode ListBoxItem:selected">
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="BorderBrush" Value="Transparent" />
+                </Style>
+                <Style Selector="ListBox.editMode ListBoxItem:selected /template/ ContentPresenter">
+                    <Setter Property="Background" Value="Transparent" />
+                </Style>
+                <Style Selector="ListBox.editMode ListBoxItem:pointerover /template/ ContentPresenter">
+                    <Setter Property="Background" Value="Transparent" />
+                </Style>
+                <Style Selector="ListBox.editMode ListBoxItem:selected:pointerover /template/ ContentPresenter">
+                    <Setter Property="Background" Value="Transparent" />
+                </Style>
             </ListBox.Styles>
             <ListBox.ItemTemplate>
                 <DataTemplate>
@@ -48,14 +88,40 @@
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
-        <Button Grid.Row="2"
-                Margin="0,8,0,0"
-                Width="40"
-                Height="40"
-                HorizontalAlignment="Left"
-                VerticalAlignment="Top"
-                Command="{CompiledBinding BackToMainViewCommand}">
-            <avalonia:MaterialIcon Width="25" Height="25" Kind="ArrowLeft" />
-        </Button>
+        <Grid Grid.Row="2" Margin="0,8,0,0" ColumnDefinitions="Auto,*,Auto">
+            <!-- Back button (hidden in edit mode) -->
+            <Button Grid.Column="0"
+                    IsVisible="{CompiledBinding IsNotEditMode}"
+                    Width="40"
+                    Height="40"
+                    VerticalAlignment="Top"
+                    Command="{CompiledBinding BackToMainViewCommand}">
+                <avalonia:MaterialIcon Width="25" Height="25" Kind="ArrowLeft" />
+            </Button>
+            <!-- Right-side buttons -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
+                <!-- Save button (edit mode) -->
+                <Button IsVisible="{CompiledBinding IsEditMode}"
+                        Width="40"
+                        Height="40"
+                        Command="{CompiledBinding SaveTagsCommand}">
+                    <avalonia:MaterialIcon Width="25" Height="25" Kind="ContentSave" />
+                </Button>
+                <!-- Edit button (can edit, view mode) -->
+                <Button IsVisible="{CompiledBinding ShowEditButton}"
+                        Width="40"
+                        Height="40"
+                        Command="{CompiledBinding EditCommand}">
+                    <avalonia:MaterialIcon Width="25" Height="25" Kind="Pencil" />
+                </Button>
+                <!-- Cancel button (edit mode) -->
+                <Button IsVisible="{CompiledBinding IsEditMode}"
+                        Width="40"
+                        Height="40"
+                        Command="{CompiledBinding CancelEditCommand}">
+                    <avalonia:MaterialIcon Width="25" Height="25" Kind="Cancel" />
+                </Button>
+            </StackPanel>
+        </Grid>
     </Grid>
 </UserControl>

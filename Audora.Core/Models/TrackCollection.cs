@@ -18,4 +18,6 @@ public class TrackCollection
     public virtual string? ArtworkPath { get; set; }
 
     public virtual List<Track> OrderedTracks { get; set; } = [];
+
+    public virtual bool IsEditable => false;
 }

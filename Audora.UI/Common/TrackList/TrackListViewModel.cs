@@ -18,6 +18,9 @@ public class TrackListViewModel : ReactiveObject
     private readonly IAudioPlayService _audioPlayService;
     private readonly IMemoryMessageBus _messageBus;
     private int _selectedTrackIndex;
+    private bool _isEditMode;
+    private string _editCollectionName = string.Empty;
+    private string _editCollectionArtist = string.Empty;
 
     public TrackListViewModel(
         IMemoryMessageBus messageBus,
@@ -32,11 +35,20 @@ public class TrackListViewModel : ReactiveObject
 
         BackToMainViewCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
+        EditCommand = ReactiveCommand.Create(EnterEditMode);
+        CancelEditCommand = ReactiveCommand.Create(CancelEdit);
+        SaveTagsCommand = ReactiveCommand.CreateFromTask(SaveTagsAsync);
     }
 
     public ICommand BackToMainViewCommand { get; }
 
     public ICommand ItemDoubleClickedCommand { get; }
+
+    public ICommand EditCommand { get; }
+
+    public ICommand CancelEditCommand { get; }
+
+    public ICommand SaveTagsCommand { get; }
 
     public int SelectedTrackIndex
     {
@@ -57,6 +69,70 @@ public class TrackListViewModel : ReactiveObject
 
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
 
+    public bool IsEditMode
+    {
+        get => _isEditMode;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isEditMode, value);
+            this.RaisePropertyChanged(nameof(IsNotEditMode));
+            this.RaisePropertyChanged(nameof(ShowEditButton));
+        }
+    }
+
+    public bool IsNotEditMode => !_isEditMode;
+
+    public bool CanEdit => SelectedTrackCollection?.IsEditable ?? false;
+
+    public bool ShowEditButton => CanEdit && !_isEditMode;
+
+    public string EditCollectionName
+    {
+        get => _editCollectionName;
+        set => this.RaiseAndSetIfChanged(ref _editCollectionName, value);
+    }
+
+    public string EditCollectionArtist
+    {
+        get => _editCollectionArtist;
+        set => this.RaiseAndSetIfChanged(ref _editCollectionArtist, value);
+    }
+
+    private TrackViewModel CreateTrackViewModel(Track track)
+    {
+        var vm = new TrackViewModel(track);
+        vm.MoveUpCommand = ReactiveCommand.Create(() => MoveTrackUp(vm));
+        vm.MoveDownCommand = ReactiveCommand.Create(() => MoveTrackDown(vm));
+        return vm;
+    }
+
+    private void MoveTrackUp(TrackViewModel vm)
+    {
+        var index = Tracks.IndexOf(vm);
+        if (index <= 0) return;
+        Tracks.Move(index, index - 1);
+        RenumberAndUpdateMoveability();
+    }
+
+    private void MoveTrackDown(TrackViewModel vm)
+    {
+        var index = Tracks.IndexOf(vm);
+        if (index < 0 || index >= Tracks.Count - 1) return;
+        Tracks.Move(index, index + 1);
+        RenumberAndUpdateMoveability();
+    }
+
+    private void RenumberAndUpdateMoveability()
+    {
+        for (var i = 0; i < Tracks.Count; i++)
+        {
+            var vm = Tracks[i];
+            vm.EditIndex = (i + 1).ToString();
+            vm.CanMoveUp = i > 0;
+            vm.CanMoveDown = i < Tracks.Count - 1;
+        }
+    }
+
     private void BackToAlbums()
     {
         _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
@@ -72,6 +148,72 @@ public class TrackListViewModel : ReactiveObject
         _messageBus.Publish(new MediaEngineTrackChangedEvent(SelectedTrackCollection, selectedTrackIndex));
     }
 
+    private void EnterEditMode()
+    {
+        if (SelectedTrackCollection is null) return;
+
+        EditCollectionName = SelectedTrackCollection.Name;
+        EditCollectionArtist = SelectedTrackCollection.Artist;
+
+        foreach (var vm in Tracks)
+        {
+            vm.ResetEditFields();
+            vm.IsEditMode = true;
+        }
+
+        RenumberAndUpdateMoveability();
+        IsEditMode = true;
+    }
+
+    private void CancelEdit()
+    {
+        foreach (var vm in Tracks)
+        {
+            vm.IsEditMode = false;
+        }
+
+        IsEditMode = false;
+    }
+
+    private async Task SaveTagsAsync()
+    {
+        if (SelectedTrackCollection is null) return;
+
+        var updates = Tracks
+            .Select(vm => new TrackTagUpdate(
+                vm.Track.FilePath,
+                vm.EditName,
+                int.TryParse(vm.EditIndex, out var idx) ? idx : vm.Track.Index))
+            .ToList();
+
+        _messageBus.Publish(new SaveTrackTagsRequestedEvent(
+            SelectedTrackCollection,
+            EditCollectionName,
+            EditCollectionArtist,
+            updates));
+
+        // Update in-memory model so the view reflects the changes immediately.
+        SelectedTrackCollection.Name = EditCollectionName;
+        SelectedTrackCollection.Artist = EditCollectionArtist;
+        foreach (var vm in Tracks)
+        {
+            vm.Track.Name = vm.EditName;
+            if (int.TryParse(vm.EditIndex, out var idx))
+                vm.Track.Index = idx;
+        }
+
+        // Rebuild the track list so TextBlocks pick up the updated Track properties.
+        var updated = Tracks.ToList();
+        Tracks.Clear();
+        Tracks.AddRange(updated.Select(vm => CreateTrackViewModel(vm.Track)));
+
+        this.RaisePropertyChanged(nameof(SelectedTrackCollection));
+
+        IsEditMode = false;
+
+        await Task.CompletedTask;
+    }
+
     private void TrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
     {
         if (e.TrackCollection is not null && e.TrackCollection.CollectionId == SelectedTrackCollection?.CollectionId)
@@ -79,17 +221,22 @@ public class TrackListViewModel : ReactiveObject
             return;
         }
 
+        // Exit edit mode when the collection changes.
+        IsEditMode = false;
+
         SelectedTrackCollection = e.TrackCollection;
         Tracks.Clear();
 
         if (SelectedTrackCollection is not null)
         {
-            Tracks.AddRange(SelectedTrackCollection.OrderedTracks.Select(t => new TrackViewModel(t)));
+            Tracks.AddRange(SelectedTrackCollection.OrderedTracks.Select(CreateTrackViewModel));
         }
 
         TrackChanged(new TrackChangedEvent(_audioPlayService.PlayingTrackIndex));
 
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
+        this.RaisePropertyChanged(nameof(CanEdit));
+        this.RaisePropertyChanged(nameof(ShowEditButton));
     }
 
     private void TrackChanged(TrackChangedEvent e)
