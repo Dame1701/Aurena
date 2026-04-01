@@ -30,11 +30,11 @@ public class TrackListViewModel : ReactiveObject
 
         _audioPlayService = audioPlayService;
 
-        BackToAlbumsCommand = ReactiveCommand.Create(BackToAlbums);
+        BackToMainViewCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
     }
 
-    public ICommand BackToAlbumsCommand { get; }
+    public ICommand BackToMainViewCommand { get; }
 
     public ICommand ItemDoubleClickedCommand { get; }
 

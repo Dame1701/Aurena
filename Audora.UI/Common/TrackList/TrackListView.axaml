@@ -54,7 +54,7 @@
                 Height="40"
                 HorizontalAlignment="Left"
                 VerticalAlignment="Top"
-                Command="{CompiledBinding BackToAlbumsCommand}">
+                Command="{CompiledBinding BackToMainViewCommand}">
             <avalonia:MaterialIcon Width="25" Height="25" Kind="ArrowLeft" />
         </Button>
     </Grid>
