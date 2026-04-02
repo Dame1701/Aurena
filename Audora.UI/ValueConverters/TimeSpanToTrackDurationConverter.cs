@@ -14,10 +14,10 @@ public class TimeSpanToTrackDurationConverter : IValueConverter
     {
         if (value is TimeSpan timeSpan)
         {
-            return timeSpan.ToMinutesSeconds();
+            return timeSpan.ToFormattedTime();
         }
 
-        return TimeSpan.Zero.ToMinutesSeconds();
+        return TimeSpan.Zero.ToFormattedTime();
     }
 
     public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)

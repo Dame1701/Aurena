@@ -6,8 +6,13 @@ namespace Audora.Core.Extensions;
 
 public static class TimeSpanExtensions
 {
-    public static string ToMinutesSeconds(this TimeSpan timeSpan)
+    public static string ToFormattedTime(this TimeSpan timeSpan)
     {
-        return $"{timeSpan.Minutes}:{timeSpan.Seconds:D2}";
+        if (timeSpan.Hours > 0)
+        {
+            return $"{timeSpan.Hours:D2}:{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}";
+        }
+        
+        return $"{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}";
     }
 }
