@@ -20,5 +20,4 @@
 - If no playlist selected automatically select the top one
 - Fix if invalid data entered into year get red exception on screen
 - Encoding profiles editor needs to be more dynamic it is currently manually built, we don't want that
-- Disable save button until any changes are made
 - Playlist editor is broken I think because some stuff is missing from shared models

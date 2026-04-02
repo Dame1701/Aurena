@@ -22,6 +22,9 @@ namespace Playlist.Plugin.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("DiscNumber")
+                        .HasColumnType("INTEGER");
+
                     b.Property<TimeSpan>("Duration")
                         .HasColumnType("TEXT");
 
@@ -59,6 +62,9 @@ namespace Playlist.Plugin.Migrations
                     b.Property<string>("Name")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<uint>("Year")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 

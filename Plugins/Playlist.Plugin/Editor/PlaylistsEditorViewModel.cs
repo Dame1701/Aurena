@@ -201,6 +201,11 @@ public class PlaylistsEditorViewModel : EditorViewModel
                 Playlists.AddRange(e.Playlists
                     .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
                     .Select(a => new PlaylistViewModel(_messageBus, a)));
+
+                if (SelectedPlaylist is null)
+                {
+                    SelectedPlaylist = Playlists.FirstOrDefault();
+                }
             }
             catch (Exception exception)
             {
@@ -239,7 +244,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
             if (SelectedPlaylist == playlist)
             {
-                SelectedPlaylist = null;
+                SelectedPlaylist = Playlists.FirstOrDefault();
             }
         });
     }
