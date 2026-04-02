@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:editor="clr-namespace:Ripper.Plugin.Editor"
              xmlns:ui="clr-namespace:Audora.UI;assembly=Audora.UI"
+             xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
              mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="450"
              x:DataType="editor:EncodingProfilesEditorViewModel"
              x:Class="Ripper.Plugin.Editor.EncodingProfilesEditorView">
@@ -113,19 +114,19 @@
                 </StackPanel>
 
                 <!-- Format selector -->
-                <StackPanel Spacing="4">
+                <StackPanel>
                     <TextBlock Text="Format" FontSize="10" />
                     <StackPanel Orientation="Horizontal">
-                        <RadioButton Content="MP3"
-                                     IsChecked="{CompiledBinding IsMp3Selected, Mode=TwoWay}"
-                                     GroupName="FormatGroup"
-                                     Theme="{StaticResource FormatRadioButtonTheme}"
-                                     CornerRadius="4,0,0,4" />
-                        <RadioButton Content="FLAC"
-                                     IsChecked="{CompiledBinding IsFlacSelected, Mode=TwoWay}"
-                                     GroupName="FormatGroup"
-                                     Theme="{StaticResource FormatRadioButtonTheme}"
-                                     CornerRadius="0,4,4,0" />
+                        <common:ToggleRadioButton
+                            Classes="left"
+                            Content="MP3"
+                            IsChecked="{CompiledBinding IsMp3Selected, Mode=TwoWay}"
+                            GroupName="FormatGroup" />
+                        <common:ToggleRadioButton
+                            Classes="right"
+                            Content="FLAC"
+                            IsChecked="{CompiledBinding IsFlacSelected, Mode=TwoWay}"
+                            GroupName="FormatGroup" />
                     </StackPanel>
                 </StackPanel>
 

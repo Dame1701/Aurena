@@ -23,3 +23,4 @@
 - If no playlist selected automatically select the top one
 - Delete playlist track not working
 - Fix if invalid data entered into year get red exception on screen
+- Encoding profiles editor needs to be more dynamic it is currently manually built, we don't want that
