@@ -16,6 +16,8 @@ public abstract class EditorViewModel : ReactiveObject
 
     public abstract string EditorName { get; }
 
+    public virtual double MinWidth => 520;
+
     public bool IsSelected
     {
         get => _isSelected;

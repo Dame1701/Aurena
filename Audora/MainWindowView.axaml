@@ -17,7 +17,12 @@
         <common:PlayerTransportView Grid.Row="0" Margin="10,10,10,10"
                                     Background="{DynamicResource AudoraPanelBackgroundBrush}" Padding="5"
                                     CornerRadius="5" DataContext="{Binding PlayerTransportViewModel}" />
-        <Grid Grid.Row="1" ColumnDefinitions="1*,5,3*">
+        <Grid Grid.Row="1" x:Name="EditorsGrid">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="1*" />
+                <ColumnDefinition Width="5" />
+                <ColumnDefinition Width="3*" />
+            </Grid.ColumnDefinitions>
             <audora:EditorsHostView
                 Margin="10,0,10,10"
                 Background="{DynamicResource AudoraPanelBackgroundBrush}"

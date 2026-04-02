@@ -26,6 +26,8 @@ public class EditorsHostViewModel : ReactiveObject
 
     public EditorViewModel? SelectedEditor { get; private set; }
 
+    public double SelectedEditorMinWidth => SelectedEditor?.MinWidth ?? 0;
+
     public ObservableCollection<EditorViewModel> AvailableEditors { get; init; }
 
     public ICommand ChangeEditorCommand { get; }
@@ -34,6 +36,7 @@ public class EditorsHostViewModel : ReactiveObject
     {
         SelectEditor(editor);
         this.RaisePropertyChanged(nameof(SelectedEditor));
+        this.RaisePropertyChanged(nameof(SelectedEditorMinWidth));
     }
 
     private ObservableCollection<EditorViewModel> SetupEditors(List<EditorViewModel> editors, string? editorTabOrder)
