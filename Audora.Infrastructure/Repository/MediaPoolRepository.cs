@@ -2,21 +2,15 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core;
 using Audora.Core.Models;
 using Microsoft.EntityFrameworkCore;
 
 namespace Audora.Infrastructure.Repository;
 
-public class MediaPoolRepository
+internal class MediaPoolRepository(AudoraContext context) : IMediaPoolRepository
 {
-    private readonly AudoraContext _context;
-    private readonly DbSet<MediaPool> _dbSet;
-
-    public MediaPoolRepository(AudoraContext context)
-    {
-        _context = context;
-        _dbSet = context.Set<MediaPool>();
-    }
+    private readonly DbSet<MediaPool> _dbSet = context.Set<MediaPool>();
 
     public async Task<List<MediaPool>> GetAllAsync()
     {
@@ -31,7 +25,7 @@ public class MediaPoolRepository
     public async Task AddAsync(MediaPool pool)
     {
         await _dbSet.AddAsync(pool);
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
     }
 
     public async Task UpdateAsync(MediaPool pool)
@@ -42,8 +36,8 @@ public class MediaPoolRepository
             return;
         }
 
-        _context.Entry(existing).CurrentValues.SetValues(pool);
-        await _context.SaveChangesAsync();
+        context.Entry(existing).CurrentValues.SetValues(pool);
+        await context.SaveChangesAsync();
     }
 
     public async Task DeleteAsync(Guid id)
@@ -55,7 +49,7 @@ public class MediaPoolRepository
         }
 
         _dbSet.Remove(pool);
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
     }
 
     public async Task SetDefaultAsync(Guid id)
@@ -66,6 +60,11 @@ public class MediaPoolRepository
             pool.IsDefault = pool.Id == id;
         }
 
-        await _context.SaveChangesAsync();
+        await context.SaveChangesAsync();
+    }
+
+    public async Task<string> ResolvePathAsync(Guid mediaPoolId, string path)
+    {
+        return string.Empty;
     }
 }

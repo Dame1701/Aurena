@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
+using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI;
@@ -16,7 +17,7 @@ public class AlbumGridItemViewModel : ReactiveObject
 {
     private readonly IAlbumArtworkCacheService _albumArtworkCache;
     private readonly IMemoryMessageBus _messageBus;
-
+    
     private Models.Album _album;
 
     public AlbumGridItemViewModel(
@@ -28,7 +29,6 @@ public class AlbumGridItemViewModel : ReactiveObject
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, album.Id);
 
         _messageBus = messageBus;
-
         AlbumSelectedCommand = ReactiveCommand.Create(AlbumSelected);
         GetArtworkCommand = ReactiveCommand.CreateFromTask(GetArtwork);
         RescanAlbumCommand = ReactiveCommand.Create(RescanAlbum);
@@ -101,6 +101,6 @@ public class AlbumGridItemViewModel : ReactiveObject
 
     private void RevealLocation()
     {
-        FileUtilities.OpenFolder(Album.DirectoryPath);
+        FileUtilities.OpenFolder(Album.GetResolvedPath());
     }
 }

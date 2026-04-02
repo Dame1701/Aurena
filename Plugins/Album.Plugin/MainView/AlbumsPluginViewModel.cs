@@ -4,6 +4,7 @@
 
 using System.Collections.ObjectModel;
 using Album.Plugin.Events;
+using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
@@ -37,7 +38,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
 
         _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
-
+        
         _serviceProvider = serviceProvider;
     }
 
@@ -68,8 +69,8 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             try
             {
                 Albums.AddRange(e.Albums
-                    .Where(a => Albums.All(p => p.Album.Id != a.Id))
-                    .Select(a => new AlbumGridItemViewModel(_serviceProvider, _messageBus, a)));
+                    .Where(album => Albums.All(p => p.Album.Id != album.Id))
+                    .Select(album => new AlbumGridItemViewModel(_serviceProvider, _messageBus, album)));
             }
             catch (Exception exception)
             {

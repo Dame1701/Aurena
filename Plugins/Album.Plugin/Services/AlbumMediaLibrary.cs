@@ -119,7 +119,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
-            var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<MediaPoolRepository>();
+            var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
 
             var pools = await mediaPoolRepository.GetAllAsync();
 
@@ -178,7 +178,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
-            var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<MediaPoolRepository>();
+            var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
 
             var pools = (await mediaPoolRepository.GetAllAsync())
                 .ToDictionary(p => p.Id);
@@ -439,7 +439,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
     {
         using var scope = _serviceScopeFactory.CreateScope();
         var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
-        var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<MediaPoolRepository>();
+        var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
 
         var pool = await mediaPoolRepository.GetByIdAsync(e.PoolId);
         if (pool is null)
@@ -596,7 +596,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
-            var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<MediaPoolRepository>();
+            var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
 
             if (albumToRescan.MediaPoolId is null)
             {

@@ -53,7 +53,7 @@ public sealed class Album : TrackCollection
     public Guid? MediaPoolId { get; set; }
 
     public MediaPool? MediaPool { get; set; }
-
+    
     public override string? ArtworkPath { get; set; }
 
     public override List<Track> OrderedTracks
@@ -68,6 +68,11 @@ public sealed class Album : TrackCollection
 
     public override bool IsEditable => true;
 
+    public string GetResolvedPath()
+    {
+        return Path.Combine(MediaPool!.RootPath, DirectoryPath);
+    }
+    
     public string GenerateArtworkPath()
     {
         return FileTypes.CreateArtworkFilename(DirectoryPath);
