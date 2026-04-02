@@ -14,12 +14,17 @@
     <Border>
         <Grid RowDefinitions="*,Auto">
             <Button Grid.Row="0"
+                    Margin="2,2,0,0"
                     ZIndex="1"
+                    Width="35"
+                    Height="35"
+                    HorizontalContentAlignment="Center"
+                    VerticalContentAlignment="Center"
                     HorizontalAlignment="Left"
                     VerticalAlignment="Top"
                     Click="Button_OnClick">
                 <Button.ContextMenu>
-                    <ContextMenu x:Name="AlbumContextMenu">
+                    <ContextMenu x:Name="AlbumContextMenu" Opacity="0.9">
                         <MenuItem Header="Get album artwork" Command="{CompiledBinding GetArtworkCommand}">
                             <MenuItem.Icon>
                                 <mi:MaterialIcon Kind="Palette" />
@@ -37,7 +42,7 @@
                         </MenuItem>
                     </ContextMenu>
                 </Button.ContextMenu>
-                <TextBlock>...</TextBlock>
+                <mi:MaterialIcon Width="25" Height="25" Kind="MenuOpen" />
             </Button>
             <Border Grid.Row="0"
                     CornerRadius="5"
