@@ -33,7 +33,7 @@ public class DiscTrackViewModel : ReactiveObject
     public ICommand TogglePreviewCommand { get; }
 
     public int Number => Track.Number;
-    public string DurationText => Track.Duration.ToString(@"m\:ss");
+    public TimeSpan Duration => Track.Duration;
 
     public string Title
     {

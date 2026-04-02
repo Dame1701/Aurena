@@ -1,31 +1,38 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             xmlns:local="clr-namespace:Ripper.Plugin.MainView"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="400"
-             x:Class="Ripper.Plugin.MainView.DiscTrackListView"
-             x:DataType="local:RipperPluginViewModel">
+<UserControl
+    d:DesignHeight="400"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Ripper.Plugin.MainView.DiscTrackListView"
+    x:DataType="local:RipperPluginViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:Ripper.Plugin.MainView"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters;assembly=Audora.UI"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Design.DataContext>
         <local:RipperPluginViewModelDesign />
     </Design.DataContext>
 
     <UserControl.Resources>
-        <!-- ProgressBar rendered as a fill behind the track title TextBox -->
-        <ControlTheme x:Key="RowProgressBarTheme" TargetType="ProgressBar">
+        <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
+        <!--  ProgressBar rendered as a fill behind the track title TextBox  -->
+        <ControlTheme TargetType="ProgressBar" x:Key="RowProgressBarTheme">
             <Setter Property="MinHeight" Value="0" />
             <Setter Property="CornerRadius" Value="4" />
             <Setter Property="Template">
                 <ControlTemplate>
-                    <Border Name="PART_Track"
-                            Background="Transparent"
-                            CornerRadius="{TemplateBinding CornerRadius}"
-                            ClipToBounds="True">
-                        <Border Name="PART_Indicator"
-                                Background="{DynamicResource AudoraRipProgressFillBrush}"
-                                HorizontalAlignment="Left" />
+                    <Border
+                        Background="Transparent"
+                        ClipToBounds="True"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Name="PART_Track">
+                        <Border
+                            Background="{DynamicResource AudoraRipProgressFillBrush}"
+                            HorizontalAlignment="Left"
+                            Name="PART_Indicator" />
                     </Border>
                 </ControlTemplate>
             </Setter>
@@ -33,7 +40,7 @@
     </UserControl.Resources>
 
     <UserControl.Styles>
-        <!-- Track-row TextBoxes become transparent when ripping so the fill shows through -->
+        <!--  Track-row TextBoxes become transparent when ripping so the fill shows through  -->
         <Style Selector="TextBox.track-field:disabled">
             <Setter Property="Background" Value="Transparent" />
             <Setter Property="BorderBrush" Value="Transparent" />
@@ -41,84 +48,100 @@
         </Style>
     </UserControl.Styles>
 
-    <ScrollViewer VerticalScrollBarVisibility="Auto"
-                  HorizontalScrollBarVisibility="Disabled">
+    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <ItemsControl ItemsSource="{CompiledBinding Tracks}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="local:DiscTrackViewModel">
                     <Border Padding="1.5">
-                        <Grid ColumnDefinitions="28,28,2*,*,52,28,24" VerticalAlignment="Center">
+                        <Grid ColumnDefinitions="28,28,2*,*,52,28,auto" VerticalAlignment="Center">
 
-                            <!-- Checkbox -->
-                            <CheckBox Grid.Column="0"
-                                      IsChecked="{CompiledBinding IsIncluded}"
-                                      IsEnabled="{CompiledBinding IsEditable}"
-                                      VerticalAlignment="Center" />
+                            <!--  Checkbox  -->
+                            <CheckBox
+                                Grid.Column="0"
+                                IsChecked="{CompiledBinding IsIncluded}"
+                                IsEnabled="{CompiledBinding IsEditable}"
+                                VerticalAlignment="Center" />
 
-                            <!-- Track number -->
-                            <TextBlock Grid.Column="1"
-                                       Text="{CompiledBinding Number}"
-                                       FontSize="12"
-                                       VerticalAlignment="Center"
-                                       HorizontalAlignment="Right"
-                                       Margin="0,0,6,0" />
+                            <!--  Track number  -->
+                            <TextBlock
+                                FontSize="12"
+                                Grid.Column="1"
+                                HorizontalAlignment="Right"
+                                Margin="0,0,6,0"
+                                Text="{CompiledBinding Number}"
+                                VerticalAlignment="Center" />
 
-                            <!-- Title: progress fill sits behind the TextBox -->
+                            <!--  Title: progress fill sits behind the TextBox  -->
                             <Grid Grid.Column="2" Margin="0,0,4,0">
-                                <ProgressBar Theme="{StaticResource RowProgressBarTheme}"
-                                             Value="{CompiledBinding Progress}"
-                                             Maximum="100"
-                                             IsVisible="{CompiledBinding ShowProgress}"
-                                             HorizontalAlignment="Stretch"
-                                             VerticalAlignment="Stretch" />
-                                <TextBox Classes="track-field"
-                                         Text="{CompiledBinding Title}"
-                                         IsEnabled="{CompiledBinding IsEditable}"
-                                         FontSize="13" />
+                                <ProgressBar
+                                    HorizontalAlignment="Stretch"
+                                    IsVisible="{CompiledBinding ShowProgress}"
+                                    Maximum="100"
+                                    Theme="{StaticResource RowProgressBarTheme}"
+                                    Value="{CompiledBinding Progress}"
+                                    VerticalAlignment="Stretch" />
+                                <TextBox
+                                    Classes="track-field"
+                                    FontSize="13"
+                                    IsEnabled="{CompiledBinding IsEditable}"
+                                    Text="{CompiledBinding Title}" />
                             </Grid>
 
-                            <!-- Artist -->
-                            <TextBox Grid.Column="3"
-                                     Text="{CompiledBinding Artist}"
-                                     IsEnabled="{CompiledBinding IsEditable}"
-                                     Margin="0,0,4,0"
-                                     FontSize="12" />
+                            <!--  Artist  -->
+                            <TextBox
+                                FontSize="12"
+                                Grid.Column="3"
+                                IsEnabled="{CompiledBinding IsEditable}"
+                                Margin="0,0,4,0"
+                                Text="{CompiledBinding Artist}" />
 
-                            <!-- Duration -->
-                            <TextBlock Grid.Column="4"
-                                       Text="{CompiledBinding DurationText}"
-                                       FontSize="12"
-                                       VerticalAlignment="Center"
-                                       HorizontalAlignment="Right"
-                                       Margin="0,0,6,0" />
+                            <!--  Duration  -->
+                            <TextBlock
+                                FontFamily="{StaticResource SpaceMono-Bold}"
+                                FontSize="12"
+                                Grid.Column="4"
+                                HorizontalAlignment="Right"
+                                Margin="0,0,6,0"
+                                Text="{CompiledBinding Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}"
+                                VerticalAlignment="Center" />
 
-                            <!-- Preview play/stop button -->
-                            <Button Grid.Column="5"
-                                    Command="{CompiledBinding TogglePreviewCommand}"
-                                    IsEnabled="{CompiledBinding IsEditable}"
-                                    Background="Transparent"
-                                    BorderThickness="0"
-                                    Padding="2"
-                                    VerticalAlignment="Center"
-                                    HorizontalAlignment="Center"
-                                    ToolTip.Tip="Preview track">
-                                <mi:MaterialIcon Kind="{CompiledBinding PreviewIcon}"
-                                                 Width="16" Height="16" />
+                            <!--  Preview play/stop button  -->
+                            <Button
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Command="{CompiledBinding TogglePreviewCommand}"
+                                Grid.Column="5"
+                                Height="30"
+                                HorizontalAlignment="Center"
+                                IsEnabled="{CompiledBinding IsEditable}"
+                                Margin="0,0,8,0"
+                                Padding="2"
+                                ToolTip.Tip="Preview track"
+                                VerticalAlignment="Center"
+                                Width="30">
+                                <mi:MaterialIcon
+                                    Height="16"
+                                    Kind="{CompiledBinding PreviewIcon}"
+                                    Width="16" />
                             </Button>
 
-                            <!-- Status icons (only one visible) -->
-                            <mi:MaterialIcon Grid.Column="6"
-                                             Kind="CheckCircle"
-                                             Foreground="{DynamicResource AudoraSuccessForegroundBrush}"
-                                             Width="18" Height="18"
-                                             VerticalAlignment="Center"
-                                             IsVisible="{CompiledBinding IsComplete}" />
-                            <mi:MaterialIcon Grid.Column="6"
-                                             Kind="AlertCircle"
-                                             Foreground="{DynamicResource AudoraErrorForegroundBrush}"
-                                             Width="18" Height="18"
-                                             VerticalAlignment="Center"
-                                             IsVisible="{CompiledBinding HasError}" />
+                            <!--  Status icons (only one visible)  -->
+                            <mi:MaterialIcon
+                                Foreground="{DynamicResource AudoraSuccessForegroundBrush}"
+                                Grid.Column="6"
+                                Height="18"
+                                IsVisible="{CompiledBinding IsComplete}"
+                                Kind="CheckCircle"
+                                VerticalAlignment="Center"
+                                Width="18" />
+                            <mi:MaterialIcon
+                                Foreground="{DynamicResource AudoraErrorForegroundBrush}"
+                                Grid.Column="6"
+                                Height="18"
+                                IsVisible="{CompiledBinding HasError}"
+                                Kind="AlertCircle"
+                                VerticalAlignment="Center"
+                                Width="18" />
                         </Grid>
                     </Border>
                 </DataTemplate>
