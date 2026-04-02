@@ -18,33 +18,45 @@
             CornerRadius="5,0,0,5"
             Grid.Column="0"
             Padding="5,5,5,5">
-            <ItemsControl ItemsSource="{CompiledBinding AvailableEditors}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Vertical" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="editors:EditorViewModel">
-                        <controls:ToggleRadioButton
-                            Background="Transparent"
-                            Command="{CompiledBinding $parent[UserControl].((audora:EditorsHostViewModel)DataContext).ChangeEditorCommand,
-                                                      FallbackValue={x:Null}}"
-                            CommandParameter="{CompiledBinding}"
-                            Height="35"
-                            HorizontalAlignment="Left"
-                            IsChecked="{CompiledBinding IsSelected,
-                                                        Mode=TwoWay}"
-                            Margin="0,0,0,10"
-                            Width="35">
-                            <avalonia:MaterialIcon
-                                Height="25"
-                                Kind="{CompiledBinding Icon}"
-                                Width="25" />
-                        </controls:ToggleRadioButton>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
+            <DockPanel>
+                <Button DockPanel.Dock="Bottom"
+                        Command="{CompiledBinding CollapseCommand}"
+                        Background="Transparent"
+                        BorderThickness="0"
+                        Width="35"
+                        Height="35"
+                        HorizontalAlignment="Center"
+                        ToolTip.Tip="Collapse editor">
+                    <avalonia:MaterialIcon Kind="{CompiledBinding CollapseIcon}" Width="25" Height="25" />
+                </Button>
+                <ItemsControl ItemsSource="{CompiledBinding AvailableEditors}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Vertical" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="editors:EditorViewModel">
+                            <controls:ToggleRadioButton
+                                Background="Transparent"
+                                Command="{CompiledBinding $parent[UserControl].((audora:EditorsHostViewModel)DataContext).ChangeEditorCommand,
+                                                          FallbackValue={x:Null}}"
+                                CommandParameter="{CompiledBinding}"
+                                Height="35"
+                                HorizontalAlignment="Left"
+                                IsChecked="{CompiledBinding IsSelected,
+                                                            Mode=TwoWay}"
+                                Margin="0,0,0,10"
+                                Width="35">
+                                <avalonia:MaterialIcon
+                                    Height="25"
+                                    Kind="{CompiledBinding Icon}"
+                                    Width="25" />
+                            </controls:ToggleRadioButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DockPanel>
         </Border>
         <Border Grid.Column="1" Padding="0,0,0,0">
             <Grid RowDefinitions="auto,*">

@@ -7,6 +7,7 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Windows.Input;
 using Audora.UI.Editors;
+using Material.Icons;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
 
@@ -22,21 +23,44 @@ public class EditorsHostViewModel : ReactiveObject
         SelectEditor(AvailableEditors.FirstOrDefault());
 
         ChangeEditorCommand = ReactiveCommand.Create<EditorViewModel>(ChangeSelectedEditor);
+        CollapseCommand = ReactiveCommand.Create(ToggleCollapsed);
     }
 
     public EditorViewModel? SelectedEditor { get; private set; }
 
     public double SelectedEditorMinWidth => SelectedEditor?.MinWidth ?? 0;
 
+    public bool IsCollapsed { get; private set; }
+
+    public MaterialIconKind CollapseIcon => IsCollapsed
+        ? MaterialIconKind.UnfoldMoreVertical
+        : MaterialIconKind.UnfoldLessVertical;
+
     public ObservableCollection<EditorViewModel> AvailableEditors { get; init; }
 
     public ICommand ChangeEditorCommand { get; }
+
+    public ICommand CollapseCommand { get; }
+
+    private void ToggleCollapsed()
+    {
+        IsCollapsed = !IsCollapsed;
+        this.RaisePropertyChanged(nameof(IsCollapsed));
+        this.RaisePropertyChanged(nameof(CollapseIcon));
+    }
 
     private void ChangeSelectedEditor(EditorViewModel editor)
     {
         SelectEditor(editor);
         this.RaisePropertyChanged(nameof(SelectedEditor));
         this.RaisePropertyChanged(nameof(SelectedEditorMinWidth));
+
+        if (IsCollapsed)
+        {
+            IsCollapsed = false;
+            this.RaisePropertyChanged(nameof(IsCollapsed));
+            this.RaisePropertyChanged(nameof(CollapseIcon));
+        }
     }
 
     private ObservableCollection<EditorViewModel> SetupEditors(List<EditorViewModel> editors, string? editorTabOrder)

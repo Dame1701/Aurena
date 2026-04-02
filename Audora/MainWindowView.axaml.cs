@@ -12,7 +12,12 @@ namespace Audora;
 
 public partial class MainWindowView : Window
 {
+    // Icon bar: 45px (5px padding + 35px button + 5px padding)
+    // EditorsHostView margin: 10px left + 10px right
+    private const double CollapsedColumnWidth = 65.0;
+
     private CancellationTokenSource? _animationCts;
+    private double _expandedColumnWidth;
 
     public MainWindowView()
     {
@@ -31,11 +36,28 @@ public partial class MainWindowView : Window
 
     private void OnEditorsHostPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
-        if (e.PropertyName != nameof(EditorsHostViewModel.SelectedEditorMinWidth))
+        if (DataContext is not MainWindowViewModel vm)
             return;
 
-        if (DataContext is MainWindowViewModel vm)
-            AnimateColumnWidth(vm.EditorsHostViewModel.SelectedEditorMinWidth);
+        if (e.PropertyName == nameof(EditorsHostViewModel.SelectedEditorMinWidth))
+        {
+            if (!vm.EditorsHostViewModel.IsCollapsed)
+                AnimateColumnWidth(vm.EditorsHostViewModel.SelectedEditorMinWidth);
+        }
+        else if (e.PropertyName == nameof(EditorsHostViewModel.IsCollapsed))
+        {
+            if (vm.EditorsHostViewModel.IsCollapsed)
+            {
+                _expandedColumnWidth = EditorsGrid.ColumnDefinitions[0].ActualWidth;
+                AnimateColumnWidth(CollapsedColumnWidth);
+            }
+            else
+            {
+                var editorWidth = vm.EditorsHostViewModel.SelectedEditorMinWidth;
+                var targetWidth = editorWidth > 0 ? editorWidth : _expandedColumnWidth;
+                AnimateColumnWidth(targetWidth);
+            }
+        }
     }
 
     private void AnimateColumnWidth(double targetWidth)
@@ -44,7 +66,9 @@ public partial class MainWindowView : Window
         _animationCts = new CancellationTokenSource();
         var token = _animationCts.Token;
 
-        var startWidth = EditorsGrid.ColumnDefinitions[0].ActualWidth > 0 ? EditorsGrid.ColumnDefinitions[0].ActualWidth : targetWidth;
+        var startWidth = EditorsGrid.ColumnDefinitions[0].ActualWidth > 0
+            ? EditorsGrid.ColumnDefinitions[0].ActualWidth
+            : targetWidth;
         const double durationMs = 250;
         var startTime = DateTime.UtcNow;
 
