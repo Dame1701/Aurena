@@ -13,6 +13,7 @@
     <Application.Styles>
         <StyleInclude Source="/Themes/Audora.axaml" />
         <semi:SemiTheme />
+        <semi:ColorPickerSemiTheme />
         <materialIcons:MaterialIconStyles />
         <StyleInclude Source="/Themes/DialogButtonStyles.axaml" />
     </Application.Styles>

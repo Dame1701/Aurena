@@ -83,30 +83,42 @@ public static class AccentColourService
 
         if (darkDict is not null)
         {
-            darkDict["AudoraListBoxSelectedBrush"] = new SolidColorBrush(darkSel);
-            darkDict["AudoraListBoxSelectedPointerOverBrush"] = new SolidColorBrush(darkSelHover);
+            SetBrush(darkDict, "AudoraListBoxSelectedBrush",          darkSel);
+            SetBrush(darkDict, "AudoraListBoxSelectedPointerOverBrush", darkSelHover);
         }
 
         if (lightDict is not null)
         {
-            lightDict["AudoraListBoxSelectedBrush"] = new SolidColorBrush(lightSel);
-            lightDict["AudoraListBoxSelectedPointerOverBrush"] = new SolidColorBrush(lightSelHover);
+            SetBrush(lightDict, "AudoraListBoxSelectedBrush",           lightSel);
+            SetBrush(lightDict, "AudoraListBoxSelectedPointerOverBrush", lightSelHover);
         }
     }
 
     private static void ApplyToDictionary(ResourceDictionary d, Color[] s)
     {
-        d["SemiColorPrimary"]               = new SolidColorBrush(s[3]);
-        d["SemiColorPrimaryPointerover"]    = new SolidColorBrush(s[4]);
-        d["SemiColorPrimaryActive"]         = new SolidColorBrush(s[5]);
-        d["SemiColorPrimaryDisabled"]       = new SolidColorBrush(s[2]);
-        d["SemiColorPrimaryLight"]          = new SolidColorBrush(s[0]);
-        d["SemiColorPrimaryLightPointerover"] = new SolidColorBrush(s[1]);
-        d["SemiColorPrimaryLightActive"]    = new SolidColorBrush(s[2]);
-        d["SemiColorFocusBorder"]           = new SolidColorBrush(s[3]);
-        d["SemiColorLink"]                  = new SolidColorBrush(s[3]);
-        d["SemiColorLinkPointerover"]       = new SolidColorBrush(s[4]);
-        d["SemiColorLinkActive"]            = new SolidColorBrush(s[5]);
+        SetBrush(d, "SemiColorPrimary",                s[3]);
+        SetBrush(d, "SemiColorPrimaryPointerover",     s[4]);
+        SetBrush(d, "SemiColorPrimaryActive",          s[5]);
+        SetBrush(d, "SemiColorPrimaryDisabled",        s[2]);
+        SetBrush(d, "SemiColorPrimaryLight",           s[0]);
+        SetBrush(d, "SemiColorPrimaryLightPointerover",s[1]);
+        SetBrush(d, "SemiColorPrimaryLightActive",     s[2]);
+        SetBrush(d, "SemiColorFocusBorder",            s[3]);
+        SetBrush(d, "SemiColorLink",                   s[3]);
+        SetBrush(d, "SemiColorLinkPointerover",        s[4]);
+        SetBrush(d, "SemiColorLinkActive",             s[5]);
+    }
+
+    /// <summary>
+    ///     Updates an existing SolidColorBrush's Color in-place (so StaticResource references
+    ///     update) or creates a new entry if the key is not yet present.
+    /// </summary>
+    private static void SetBrush(ResourceDictionary d, string key, Color color)
+    {
+        if (d.TryGetResource(key, null, out var existing) && existing is SolidColorBrush brush)
+            brush.Color = color;
+        else
+            d[key] = new SolidColorBrush(color);
     }
 
     /// <summary>

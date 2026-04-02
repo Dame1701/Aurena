@@ -2,7 +2,9 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Themes;
 using Audora.UI.Common;
+using Audora.UI.Editors;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,6 +15,7 @@ public static class ServiceCollectionExtensions
     public static void AddUiServices(this IServiceCollection services)
     {
         services.AddSingleton<IDispatcher>(Dispatcher.UIThread);
+        services.AddSingleton<IAccentColourService, AppAccentColourService>();
     }
 
     public static void AddViewModels(this IServiceCollection services)

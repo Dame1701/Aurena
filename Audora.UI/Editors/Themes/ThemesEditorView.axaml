@@ -4,22 +4,89 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:editors="clr-namespace:Audora.UI.Editors"
              xmlns:converters="clr-namespace:Avalonia.Controls.Converters;assembly=Avalonia.Controls"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
+             mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="300"
              x:Class="Audora.UI.Editors.ThemesEditorView"
              x:DataType="editors:ThemesEditorViewModel">
     <UserControl.Resources>
         <converters:EnumToBoolConverter x:Key="EnumToBoolConverter" />
     </UserControl.Resources>
-    <Grid VerticalAlignment="Top" ColumnDefinitions="Auto,*">
-        <TextBlock VerticalAlignment="Center">Mode</TextBlock>
-        <StackPanel Grid.Column="1" Orientation="Horizontal" HorizontalAlignment="Right" VerticalAlignment="Center"
-                    Spacing="10">
-            <RadioButton Content="System"
-                         IsChecked="{CompiledBinding SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=System, Mode=TwoWay}" />
-            <RadioButton Content="Light"
-                         IsChecked="{CompiledBinding SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Light, Mode=TwoWay}" />
-            <RadioButton Content="Dark"
-                         IsChecked="{CompiledBinding SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Dark, Mode=TwoWay}" />
-        </StackPanel>
-    </Grid>
+
+    <StackPanel Margin="12,8" Spacing="12">
+
+        <!-- ── Appearance ────────────────────────────────────────────────── -->
+        <TextBlock Text="Appearance"
+                   FontSize="11"
+                   LetterSpacing="1" />
+
+        <!-- Theme mode -->
+        <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Text="Theme mode" FontSize="12" />
+                <TextBlock Text="Controls the light or dark appearance of the application"
+                           FontSize="10"
+                           Margin="0,2,0,0" />
+            </StackPanel>
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="10"
+                        VerticalAlignment="Center"
+                        Margin="12,0,0,0">
+                <RadioButton Content="System"
+                             IsChecked="{CompiledBinding SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=System, Mode=TwoWay}" />
+                <RadioButton Content="Light"
+                             IsChecked="{CompiledBinding SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Light, Mode=TwoWay}" />
+                <RadioButton Content="Dark"
+                             IsChecked="{CompiledBinding SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Dark, Mode=TwoWay}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- ── Accent colour ─────────────────────────────────────────────── -->
+        <TextBlock Text="Accent Colour"
+                   FontSize="11"
+                   LetterSpacing="1"
+                   Margin="0,4,0,0" />
+
+        <!-- Accent source -->
+        <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Text="Accent source" FontSize="12" />
+                <TextBlock Text="Use the system accent colour or choose a custom one"
+                           FontSize="10"
+                           Margin="0,2,0,0" />
+            </StackPanel>
+            <StackPanel Grid.Column="1"
+                        Orientation="Horizontal"
+                        Spacing="10"
+                        VerticalAlignment="Center"
+                        Margin="12,0,0,0">
+                <RadioButton Content="System"
+                             IsChecked="{CompiledBinding SelectedAccentMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=System, Mode=TwoWay}" />
+                <RadioButton Content="Custom"
+                             IsChecked="{CompiledBinding SelectedAccentMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Custom, Mode=TwoWay}" />
+            </StackPanel>
+        </Grid>
+
+        <!-- Custom colour picker (visible only in Custom mode) -->
+        <Grid ColumnDefinitions="*,Auto"
+              IsVisible="{CompiledBinding IsCustomAccentMode}">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock Text="Accent colour" FontSize="12" />
+                <TextBlock Text="Click the colour box to open the colour picker"
+                           FontSize="10"
+                           Margin="0,2,0,0" />
+            </StackPanel>
+            <Button x:Name="AccentSwatchButton"
+                    Grid.Column="1"
+                    Width="36" Height="36"
+                    Padding="4"
+                    VerticalAlignment="Center"
+                    Margin="12,0,0,0"
+                    ToolTip.Tip="Choose accent colour">
+                <Border Width="24" Height="24"
+                        CornerRadius="4"
+                        Background="{CompiledBinding CustomAccentBrush}" />
+            </Button>
+        </Grid>
+
+    </StackPanel>
 </UserControl>

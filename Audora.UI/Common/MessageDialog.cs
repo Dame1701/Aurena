@@ -126,6 +126,58 @@ public static class MessageDialog
         return result;
     }
 
+    /// <summary>
+    ///     Opens a modal colour-picker dialog using Avalonia's ColorView styled by
+    ///     Semi.Avalonia.ColorPicker (ColorPickerSemiTheme must be in Application.Styles).
+    ///     Changes are previewed live via <paramref name="onColorChanged" /> as the user picks.
+    ///     Returns the confirmed colour on OK, or null on Cancel.
+    /// </summary>
+    public static async Task<Color?> ShowColourPickerAsync(
+        Control owner,
+        Color initialColor,
+        Action<Color>? onColorChanged = null)
+    {
+        var parentWindow = TopLevel.GetTopLevel(owner) as Window;
+        if (parentWindow is null)
+            return null;
+
+        var selected = initialColor;
+
+        var colorView = new ColorView
+        {
+            Color = initialColor,
+            IsAlphaVisible = false
+        };
+
+        colorView.ColorChanged += (_, e) =>
+        {
+            selected = e.NewColor;
+            onColorChanged?.Invoke(selected);
+        };
+
+        var ok     = new Button { Content = "OK",     Padding = new Thickness(24, 6), MinWidth = 80 };
+        var cancel = new Button { Content = "Cancel", Padding = new Thickness(24, 6), MinWidth = 80 };
+        ApplyButtonTheme(ok,     "DialogDefaultButtonTheme");
+        ApplyButtonTheme(cancel, "DialogDefaultButtonTheme");
+
+        var buttons = new StackPanel
+        {
+            Orientation = Orientation.Horizontal,
+            HorizontalAlignment = HorizontalAlignment.Right,
+            Spacing = 8,
+            Children = { ok, cancel }
+        };
+
+        var confirmed = false;
+        var dialog = BuildDialog("Choose Accent Colour", 480, 500, colorView, buttons);
+
+        ok.Click     += (_, _) => { confirmed = true; dialog.Close(); };
+        cancel.Click += (_, _) => dialog.Close();
+
+        await dialog.ShowDialog(parentWindow);
+        return confirmed ? selected : null;
+    }
+
     private static TextBlock BuildMessageContent(string message)
     {
         return new TextBlock

@@ -23,6 +23,7 @@
         </PackageReference>
         <PackageReference Include="Avalonia.Xaml.Interactivity" Version="11.3.0.6"/>
         <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions" Version="10.0.5"/>
+        <PackageReference Include="Semi.Avalonia.ColorPicker" Version="11.3.7.3" />
     </ItemGroup>
 
     <ItemGroup>

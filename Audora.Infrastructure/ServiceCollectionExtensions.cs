@@ -49,8 +49,13 @@ public static class ServiceCollectionExtensions
             .GetSection(CrossfadeSettings.SectionName)
             .Get<CrossfadeSettings>() ?? new CrossfadeSettings();
 
+        var themeSettings = configuration
+            .GetSection(ThemeSettings.SectionName)
+            .Get<ThemeSettings>() ?? new ThemeSettings();
+
         services.AddSingleton(mediaEngineSettings);
         services.AddSingleton(crossfadeSettings);
+        services.AddSingleton(themeSettings);
 
         var engineType = Enum.TryParse<MediaEngineType>(mediaEngineSettings.Engine, true, out var parsed)
             ? parsed

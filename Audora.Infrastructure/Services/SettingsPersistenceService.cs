@@ -29,6 +29,39 @@ public class SettingsPersistenceService
         }
 
         messageBus.SubscribeAsync<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChangedAsync);
+        messageBus.SubscribeAsync<ThemeSettingsChangedEvent>(OnThemeSettingsChangedAsync);
+    }
+
+    private async Task OnThemeSettingsChangedAsync(ThemeSettingsChangedEvent e)
+    {
+        await _writeLock.WaitAsync();
+        try
+        {
+            var json = await File.ReadAllTextAsync(_settingsPath);
+            var root = JsonNode.Parse(json)!.AsObject();
+            var theme = root["Theme"]?.AsObject() ?? new JsonObject();
+
+            theme["Mode"] = e.Mode;
+            theme["AccentSource"] = e.AccentSource;
+            if (e.CustomAccentColour is not null)
+                theme["CustomAccentColour"] = e.CustomAccentColour;
+            else
+                theme.Remove("CustomAccentColour");
+            root["Theme"] = theme;
+
+            var options = new JsonSerializerOptions { WriteIndented = true };
+            var tempPath = _settingsPath + ".tmp";
+            await File.WriteAllTextAsync(tempPath, root.ToJsonString(options));
+            File.Move(tempPath, _settingsPath, true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to save theme settings");
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
     }
 
     private async Task OnCrossfadeSettingsChangedAsync(CrossfadeSettingsChangedEvent e)

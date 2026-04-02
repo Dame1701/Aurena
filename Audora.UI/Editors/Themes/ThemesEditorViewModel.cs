@@ -2,9 +2,11 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Configuration;
+using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Avalonia;
-using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Media;
 using Avalonia.Styling;
 using Material.Icons;
 using ReactiveUI;
@@ -13,15 +15,52 @@ namespace Audora.UI.Editors;
 
 public class ThemesEditorViewModel : EditorViewModel
 {
+    private readonly IMemoryMessageBus _messageBus;
+    private readonly IAccentColourService _accentService;
     private ThemeMode _selectedMode;
+    private AccentMode _selectedAccentMode;
+    private Color _customAccentColor;
 
-    public ThemesEditorViewModel(IMemoryMessageBus messageBus)
+    public ThemesEditorViewModel(
+        IMemoryMessageBus messageBus,
+        IAccentColourService accentService,
+        ThemeSettings themeSettings)
     {
+        _messageBus = messageBus;
+        _accentService = accentService;
+
+        // ── Restore persisted theme mode ─────────────────────────────────
+        _selectedMode = Enum.TryParse<ThemeMode>(themeSettings.Mode, out var mode)
+            ? mode
+            : ThemeMode.Dark;
+
+        // Apply at Application level so it works before the main window exists
+        ApplyThemeVariant(_selectedMode);
+
+        // ── Restore persisted accent ─────────────────────────────────────
+        _selectedAccentMode = themeSettings.AccentSource == "Custom"
+            ? AccentMode.Custom
+            : AccentMode.System;
+
+        if (_selectedAccentMode == AccentMode.Custom
+            && themeSettings.CustomAccentColour is { } hex
+            && TryParseColour(hex, out var saved))
+        {
+            _customAccentColor = saved;
+            _accentService.ApplyAccent(_customAccentColor);
+        }
+        else
+        {
+            _customAccentColor = accentService.TryReadSystemAccent() ?? Colors.CornflowerBlue;
+            _selectedAccentMode = AccentMode.System;
+        }
     }
 
     public override MaterialIconKind Icon => MaterialIconKind.ThemeLightDark;
     public override string FriendlyName => "Themes";
     public override string EditorName => "Themes";
+
+    // ── Theme mode ───────────────────────────────────────────────────────
 
     public ThemeMode SelectedMode
     {
@@ -29,34 +68,112 @@ public class ThemesEditorViewModel : EditorViewModel
         set
         {
             this.RaiseAndSetIfChanged(ref _selectedMode, value);
-            UpdateThemeMode();
+            this.RaisePropertyChanged(nameof(IsSystemMode));
+            this.RaisePropertyChanged(nameof(IsLightMode));
+            this.RaisePropertyChanged(nameof(IsDarkMode));
+            ApplyThemeVariant(value);
+            PublishSettings();
         }
     }
 
-    private void UpdateThemeMode()
+    public bool IsSystemMode
     {
-        if (Application.Current?.ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
-        {
-            var app = desktop.MainWindow;
-            if (app is null)
-            {
-                return;
-            }
+        get => _selectedMode == ThemeMode.System;
+        set { if (value) SelectedMode = ThemeMode.System; }
+    }
 
-            app.RequestedThemeVariant = _selectedMode switch
-            {
-                ThemeMode.System => ThemeVariant.Default,
-                ThemeMode.Light => ThemeVariant.Light,
-                ThemeMode.Dark => ThemeVariant.Dark,
-                _ => app.RequestedThemeVariant
-            };
+    public bool IsLightMode
+    {
+        get => _selectedMode == ThemeMode.Light;
+        set { if (value) SelectedMode = ThemeMode.Light; }
+    }
+
+    public bool IsDarkMode
+    {
+        get => _selectedMode == ThemeMode.Dark;
+        set { if (value) SelectedMode = ThemeMode.Dark; }
+    }
+
+    // ── Accent mode ──────────────────────────────────────────────────────
+
+    public AccentMode SelectedAccentMode
+    {
+        get => _selectedAccentMode;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedAccentMode, value);
+            this.RaisePropertyChanged(nameof(IsSystemAccentMode));
+            this.RaisePropertyChanged(nameof(IsCustomAccentMode));
+
+            if (value == AccentMode.System)
+                _accentService.RevertToSystemAccent();
+            else
+                _accentService.ApplyAccent(_customAccentColor);
+
+            PublishSettings();
         }
+    }
+
+    public bool IsSystemAccentMode
+    {
+        get => _selectedAccentMode == AccentMode.System;
+        set { if (value) SelectedAccentMode = AccentMode.System; }
+    }
+
+    public bool IsCustomAccentMode
+    {
+        get => _selectedAccentMode == AccentMode.Custom;
+        set { if (value) SelectedAccentMode = AccentMode.Custom; }
+    }
+
+    public Color CustomAccentColor
+    {
+        get => _customAccentColor;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _customAccentColor, value);
+            this.RaisePropertyChanged(nameof(CustomAccentBrush));
+
+            if (_selectedAccentMode == AccentMode.Custom)
+            {
+                _accentService.ApplyAccent(value);
+                PublishSettings();
+            }
+        }
+    }
+
+    public IBrush CustomAccentBrush => new SolidColorBrush(_customAccentColor);
+
+    // ── Private helpers ──────────────────────────────────────────────────
+
+    private static void ApplyThemeVariant(ThemeMode mode)
+    {
+        if (Application.Current is null) return;
+        Application.Current.RequestedThemeVariant = mode switch
+        {
+            ThemeMode.System => ThemeVariant.Default,
+            ThemeMode.Light  => ThemeVariant.Light,
+            ThemeMode.Dark   => ThemeVariant.Dark,
+            _                => ThemeVariant.Dark
+        };
+    }
+
+    private void PublishSettings()
+    {
+        _messageBus.Publish(new ThemeSettingsChangedEvent(
+            _selectedMode.ToString(),
+            _selectedAccentMode.ToString(),
+            _selectedAccentMode == AccentMode.Custom
+                ? $"#{_customAccentColor.R:X2}{_customAccentColor.G:X2}{_customAccentColor.B:X2}"
+                : null));
+    }
+
+    private static bool TryParseColour(string hex, out Color color)
+    {
+        try { color = Color.Parse(hex); return true; }
+        catch { color = default; return false; }
     }
 }
 
-public enum ThemeMode
-{
-    System = 1,
-    Light = 2,
-    Dark = 3
-}
+public enum ThemeMode  { System = 1, Light = 2, Dark = 3 }
+public enum AccentMode { System = 1, Custom = 2 }
