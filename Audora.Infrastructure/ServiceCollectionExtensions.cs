@@ -18,60 +18,63 @@ namespace Audora.Infrastructure;
 
 public static class ServiceCollectionExtensions
 {
-    public static void AddInfrastructure(this IServiceCollection services)
+    extension(IServiceCollection services)
     {
-        services
-            .AddSingleton(new JsonSerializerOptions
-            {
-                PropertyNameCaseInsensitive = true
-            })
-            .AddHttpClient()
-            .AddDbContext<AudoraContext>()
-            .AddScoped<IMediaPoolRepository, MediaPoolRepository>()
-            .AddSingleton<AudoraDbInitializer>()
-            .AddHostedService<AudoraDbInitializer>(sp => sp.GetRequiredService<AudoraDbInitializer>());
-    }
-
-    public static void AddServices(this IServiceCollection services, IConfiguration configuration)
-    {
-        // Register message bus and serializer
-        services
-            .AddSingleton<IMemoryMessageBus, WeakMemoryMessageBus>()
-            .AddSingleton<IMessageSerializer<byte[]>, MessagePackSerializer>()
-            .AddSingleton<SettingsPersistenceService>();
-
-        // Register media engine based on configuration
-        var mediaEngineSettings = configuration
-            .GetSection(MediaEngineSettings.SectionName)
-            .Get<MediaEngineSettings>() ?? new MediaEngineSettings();
-
-        var crossfadeSettings = configuration
-            .GetSection(CrossfadeSettings.SectionName)
-            .Get<CrossfadeSettings>() ?? new CrossfadeSettings();
-
-        var themeSettings = configuration
-            .GetSection(ThemeSettings.SectionName)
-            .Get<ThemeSettings>() ?? new ThemeSettings();
-
-        services.AddSingleton(mediaEngineSettings);
-        services.AddSingleton(crossfadeSettings);
-        services.AddSingleton(themeSettings);
-
-        var engineType = Enum.TryParse<MediaEngineType>(mediaEngineSettings.Engine, true, out var parsed)
-            ? parsed
-            : MediaEngineType.VLC;
-
-        switch (engineType)
+        public void AddInfrastructure()
         {
-            case MediaEngineType.GStreamer:
-                services.AddSingleton<IMediaPlayerEngine, GStreamerMediaPlayerEngine>();
-                break;
-            case MediaEngineType.VLC:
-            default:
-                services.AddSingleton<IMediaPlayerEngine, VlcMediaPlayerEngine>();
-                break;
+            services
+                .AddSingleton(new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                })
+                .AddHttpClient()
+                .AddDbContext<AudoraContext>()
+                .AddScoped<IMediaPoolRepository, MediaPoolRepository>()
+                .AddSingleton<AudoraDbInitializer>()
+                .AddHostedService<AudoraDbInitializer>(sp => sp.GetRequiredService<AudoraDbInitializer>());
         }
 
-        services.AddSingleton<IAudioPlayService, AudioPlayService>();
+        public void AddServices(IConfiguration configuration)
+        {
+            // Register message bus and serializer
+            services
+                .AddSingleton<IMemoryMessageBus, WeakMemoryMessageBus>()
+                .AddSingleton<IMessageSerializer<byte[]>, MessagePackSerializer>()
+                .AddSingleton<SettingsPersistenceService>();
+
+            // Register media engine based on configuration
+            var mediaEngineSettings = configuration
+                .GetSection(MediaEngineSettings.SectionName)
+                .Get<MediaEngineSettings>() ?? new MediaEngineSettings();
+
+            var crossfadeSettings = configuration
+                .GetSection(CrossfadeSettings.SectionName)
+                .Get<CrossfadeSettings>() ?? new CrossfadeSettings();
+
+            var themeSettings = configuration
+                .GetSection(ThemeSettings.SectionName)
+                .Get<ThemeSettings>() ?? new ThemeSettings();
+
+            services.AddSingleton(mediaEngineSettings);
+            services.AddSingleton(crossfadeSettings);
+            services.AddSingleton(themeSettings);
+
+            var engineType = Enum.TryParse<MediaEngineType>(mediaEngineSettings.Engine, true, out var parsed)
+                ? parsed
+                : MediaEngineType.VLC;
+
+            switch (engineType)
+            {
+                case MediaEngineType.GStreamer:
+                    services.AddSingleton<IMediaPlayerEngine, GStreamerMediaPlayerEngine>();
+                    break;
+                case MediaEngineType.VLC:
+                default:
+                    services.AddSingleton<IMediaPlayerEngine, VlcMediaPlayerEngine>();
+                    break;
+            }
+
+            services.AddSingleton<IAudioPlayService, AudioPlayService>();
+        }
     }
 }

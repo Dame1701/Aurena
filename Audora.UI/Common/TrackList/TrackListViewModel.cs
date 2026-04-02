@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Reactive.Disposables;
 using System.Windows.Input;
 using Audora.Core;
 using Audora.Core.Events;
@@ -23,6 +24,11 @@ public class TrackListViewModel : ReactiveObject
     private string _editCollectionYear = string.Empty;
     private bool _isEditMode;
     private int _selectedTrackIndex;
+    private string _originalName = string.Empty;
+    private string _originalArtist = string.Empty;
+    private string _originalYear = string.Empty;
+    private List<(string FilePath, string Name, string Index)> _originalTrackState = [];
+    private CompositeDisposable _trackEditSubscriptions = new();
 
     public TrackListViewModel(
         IMemoryMessageBus messageBus,
@@ -39,7 +45,8 @@ public class TrackListViewModel : ReactiveObject
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
         EditCommand = ReactiveCommand.Create(EnterEditMode);
         CancelEditCommand = ReactiveCommand.Create(CancelEdit);
-        SaveTagsCommand = ReactiveCommand.CreateFromTask(SaveTagsAsync);
+        var canSave = this.WhenAnyValue(x => x.HasUnsavedChanges);
+        SaveTagsCommand = ReactiveCommand.CreateFromTask(SaveTagsAsync, canSave);
         RenumberCommand = ReactiveCommand.Create(RenumberAndUpdateMoveability);
     }
 
@@ -111,22 +118,54 @@ public class TrackListViewModel : ReactiveObject
 
     public bool ShowEditButton => CanEdit && !_isEditMode;
 
+    public bool HasUnsavedChanges
+    {
+        get
+        {
+            if (!_isEditMode) return false;
+            if (EditCollectionName != _originalName) return true;
+            if (EditCollectionArtist != _originalArtist) return true;
+            if (EditCollectionYear != _originalYear) return true;
+            if (Tracks.Count != _originalTrackState.Count) return true;
+            for (var i = 0; i < Tracks.Count; i++)
+            {
+                var orig = _originalTrackState[i];
+                if (Tracks[i].Track.FilePath != orig.FilePath) return true;
+                if (Tracks[i].EditName != orig.Name) return true;
+                if (Tracks[i].EditIndex != orig.Index) return true;
+            }
+            return false;
+        }
+    }
+
     public string EditCollectionName
     {
         get => _editCollectionName;
-        set => this.RaiseAndSetIfChanged(ref _editCollectionName, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _editCollectionName, value);
+            this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+        }
     }
 
     public string EditCollectionArtist
     {
         get => _editCollectionArtist;
-        set => this.RaiseAndSetIfChanged(ref _editCollectionArtist, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _editCollectionArtist, value);
+            this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+        }
     }
 
     public string EditCollectionYear
     {
         get => _editCollectionYear;
-        set => this.RaiseAndSetIfChanged(ref _editCollectionYear, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _editCollectionYear, value);
+            this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+        }
     }
 
     private bool IsMultiDisc =>
@@ -221,6 +260,7 @@ public class TrackListViewModel : ReactiveObject
         Tracks.Move(index, index - 1);
         UpdateMoveability();
         RebuildItems();
+        this.RaisePropertyChanged(nameof(HasUnsavedChanges));
     }
 
     private void MoveTrackDown(TrackViewModel vm)
@@ -234,6 +274,7 @@ public class TrackListViewModel : ReactiveObject
         Tracks.Move(index, index + 1);
         UpdateMoveability();
         RebuildItems();
+        this.RaisePropertyChanged(nameof(HasUnsavedChanges));
     }
 
     private void UpdateMoveability()
@@ -266,6 +307,8 @@ public class TrackListViewModel : ReactiveObject
             vm.CanMoveUp = i > 0;
             vm.CanMoveDown = i < Tracks.Count - 1;
         }
+
+        this.RaisePropertyChanged(nameof(HasUnsavedChanges));
     }
 
     private void BackToAlbums()
@@ -300,12 +343,34 @@ public class TrackListViewModel : ReactiveObject
             vm.IsEditMode = true;
         }
 
+        _originalName = EditCollectionName;
+        _originalArtist = EditCollectionArtist;
+        _originalYear = EditCollectionYear;
+        _originalTrackState = Tracks
+            .Select(vm => (vm.Track.FilePath, vm.Track.Name ?? string.Empty, vm.Track.Index.ToString()))
+            .ToList();
+
+        _trackEditSubscriptions.Dispose();
+        _trackEditSubscriptions = new CompositeDisposable();
+        foreach (var vm in Tracks)
+        {
+            vm.WhenAnyValue(t => t.EditName)
+                .Subscribe(_ => this.RaisePropertyChanged(nameof(HasUnsavedChanges)))
+                .DisposeWith(_trackEditSubscriptions);
+            vm.WhenAnyValue(t => t.EditIndex)
+                .Subscribe(_ => this.RaisePropertyChanged(nameof(HasUnsavedChanges)))
+                .DisposeWith(_trackEditSubscriptions);
+        }
+
         UpdateMoveability();
         IsEditMode = true;
     }
 
     private void CancelEdit()
     {
+        _trackEditSubscriptions.Dispose();
+        _trackEditSubscriptions = new CompositeDisposable();
+
         foreach (var vm in Tracks)
         {
             vm.IsEditMode = false;
@@ -365,6 +430,8 @@ public class TrackListViewModel : ReactiveObject
         SelectedTrackCollection = savedCollection;
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
 
+        _trackEditSubscriptions.Dispose();
+        _trackEditSubscriptions = new CompositeDisposable();
         IsEditMode = false;
 
         await Task.CompletedTask;
