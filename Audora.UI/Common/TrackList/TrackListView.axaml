@@ -103,8 +103,8 @@
             </ListBox.Styles>
             <ListBox.DataTemplates>
                 <DataTemplate DataType="common:DiscGroupHeaderViewModel">
-                    <Border Padding="10,8,10,4">
-                        <TextBlock FontSize="13"
+                    <Border Padding="10,18,10,4">
+                        <TextBlock FontSize="15"
                                    FontWeight="SemiBold"
                                    Opacity="0.7"
                                    Text="{Binding Label}" />
