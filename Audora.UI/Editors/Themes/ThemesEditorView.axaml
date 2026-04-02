@@ -67,8 +67,10 @@
                         VerticalAlignment="Center"
                         Margin="12,0,0,0">
                 <common:ToggleRadioButton Content="System"
+                                          Classes="left"
                                           IsChecked="{CompiledBinding SelectedAccentMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=System, Mode=TwoWay}" />
                 <common:ToggleRadioButton Content="Custom"
+                                          Classes="right"
                                           IsChecked="{CompiledBinding SelectedAccentMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Custom, Mode=TwoWay}" />
             </StackPanel>
         </Grid>

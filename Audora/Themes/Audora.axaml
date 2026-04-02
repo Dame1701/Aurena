@@ -3,20 +3,25 @@
         xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI">
 
     <!-- ── Toggle Radio Buttons ──────────────────────────────────────────── -->
-    <Style Selector="common|ToggleRadioButton.left">
+    <Style Selector="ToggleButton.left">
         <Setter Property="CornerRadius" Value="5,0,0,5" />
-        <Setter Property="Margin" Value="0,0,-10,0" />
+        <Setter Property="Margin" Value="0,0,-5,0" />
+        <Setter Property="BorderThickness" Value="0,0,0.5,0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeBackgroundBrush}" />
     </Style>
                     
-    <Style Selector="common|ToggleRadioButton.middle">
+    <Style Selector="ToggleButton.middle">
         <Setter Property="CornerRadius" Value="0,0,0,0" />
-        <Setter Property="BorderThickness" Value="1,0,1,0" />
+        <Setter Property="Margin" Value="-5,0,-5,0" />
+        <Setter Property="BorderThickness" Value="0.5,0,0.5,0" />
         <Setter Property="BorderBrush" Value="{DynamicResource ThemeBackgroundBrush}" />
     </Style>
 
-    <Style Selector="common|ToggleRadioButton.right">
+    <Style Selector="ToggleButton.right">
         <Setter Property="CornerRadius" Value="0,5,5,0" />
-        <Setter Property="Margin" Value="-10,0,0,0" />
+        <Setter Property="Margin" Value="-5,0,0,0" />
+        <Setter Property="BorderThickness" Value="0.5,0,0,0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeBackgroundBrush}" />
     </Style>
     
     <Styles.Resources>
