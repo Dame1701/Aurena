@@ -119,7 +119,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
                     existingAlbum.ArtworkUpdated();
                 }
 
-                _messageBus.Publish(new MediaBrowserAlbumUpdatedEvent(e.Album));
+                _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(e.Album));
             }
             catch (Exception exception)
             {

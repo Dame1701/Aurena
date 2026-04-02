@@ -21,7 +21,6 @@
 - Ability to save different equaliser settings and ability to assign them to a particular album if we want
 - Have some equaliser presets for particular genres of music, could auto apply these based on the detected genre
 - If no playlist selected automatically select the top one
-- Delete playlist track not working
 - Fix if invalid data entered into year get red exception on screen
 - Encoding profiles editor needs to be more dynamic it is currently manually built, we don't want that
 - Make it so that the context menu on the album cover appears when you hover over it

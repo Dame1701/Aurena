@@ -614,7 +614,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
             var scannedAlbums = new List<Models.Album>();
             await ScanDirectory(albumRepository, pool, albumToRescan.DirectoryPath, scannedAlbums);
             _searchService.AddAlbumsToSearchIndex(scannedAlbums);
-            _messageBus.Publish(new AlbumUpdatedEvent(albumToRescan));
         });
     }
 
