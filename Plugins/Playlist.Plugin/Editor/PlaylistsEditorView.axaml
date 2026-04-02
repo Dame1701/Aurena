@@ -1,14 +1,17 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:editor="clr-namespace:Playlist.Plugin.Editor"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:DataType="editor:PlaylistsEditorViewModel"
-             x:Class="Playlist.Plugin.Editor.PlaylistsEditorView">
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Playlist.Plugin.Editor.PlaylistsEditorView"
+    x:DataType="editor:PlaylistsEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editor="clr-namespace:Playlist.Plugin.Editor"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid RowDefinitions="*,5,*">
-        <editor:PlaylistsView Grid.Row="0" Margin="5,10,10,5" />
+        <editor:PlaylistsView Grid.Row="0" />
         <GridSplitter Grid.Row="1" />
-        <editor:PlaylistTracksView Grid.Row="2" Margin="5,5,10,10" />
+        <editor:PlaylistTracksView Grid.Row="2" />
     </Grid>
 </UserControl>

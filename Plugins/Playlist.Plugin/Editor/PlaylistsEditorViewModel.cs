@@ -22,7 +22,6 @@ namespace Playlist.Plugin.Editor;
 
 public class PlaylistsEditorViewModel : EditorViewModel
 {
-    private readonly ICommand _deleteTrackCommand;
     private readonly ILogger<PlaylistsEditorViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMessageSerializer<byte[]> _serializer;
@@ -42,8 +41,6 @@ public class PlaylistsEditorViewModel : EditorViewModel
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
         CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
         RemovePlaylistCommand = ReactiveCommand.CreateFromTask(RemovePlaylistAsync);
-
-        _deleteTrackCommand = ReactiveCommand.Create<TrackViewModel>(DeleteTrack);
 
         _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
         _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
@@ -73,7 +70,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
             if (_selectedPlaylist is not null)
             {
                 _playlistTracks.AddRange(
-                    _selectedPlaylist.Playlist.PlaylistTracks.Select(x => new TrackItemViewModel(x)));
+                    _selectedPlaylist.Playlist.PlaylistTracks.Select(x => new TrackItemViewModel(x, DeleteTrack)));
             }
 
             this.RaisePropertyChanged();
@@ -109,11 +106,11 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
         if (position.HasValue)
         {
-            _playlistTracks.Insert(position.Value, new TrackItemViewModel(track));
+            _playlistTracks.Insert(position.Value, new TrackItemViewModel(track, DeleteTrack));
         }
         else
         {
-            _playlistTracks.Add(new TrackItemViewModel(track));
+            _playlistTracks.Add(new TrackItemViewModel(track, DeleteTrack));
         }
 
         _selectedPlaylist.SyncTracks(_playlistTracks);
@@ -249,10 +246,15 @@ public class PlaylistsEditorViewModel : EditorViewModel
         });
     }
 
-    private void DeleteTrack(TrackViewModel track)
+    private void DeleteTrack(TrackItemViewModel track)
     {
         if (SelectedPlaylist is null)
         {
+            return;
         }
+
+        _playlistTracks.Remove(track);
+        SelectedPlaylist.SyncTracks(_playlistTracks);
+        _messageBus.Publish(new PlaylistUpdatedEvent(SelectedPlaylist.Playlist));
     }
 }

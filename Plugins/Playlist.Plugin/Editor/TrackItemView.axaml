@@ -1,49 +1,59 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters;assembly=Audora.UI"
-             xmlns:editor="clr-namespace:Playlist.Plugin.Editor"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:DataType="editor:TrackItemViewModel"
-             x:Class="Playlist.Plugin.Editor.TrackItemView"
-             Background="Transparent"
-             PointerPressed="OnPointerPressed">
+<UserControl
+    Background="Transparent"
+    PointerPressed="OnPointerPressed"
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Playlist.Plugin.Editor.TrackItemView"
+    x:DataType="editor:TrackItemViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editor="clr-namespace:Playlist.Plugin.Editor"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters;assembly=Audora.UI"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
     </UserControl.Resources>
-    <Border Margin="10,0,20,0"
-            Padding="0,10,0,10"
-            BorderThickness="0,0,0,1"
-            VerticalAlignment="Stretch">
+    <Border
+        BorderThickness="0,0,0,1"
+        Margin="0,5,5,5"
+        VerticalAlignment="Stretch">
         <Grid ColumnDefinitions="Auto,*,auto,auto">
-            <TextBlock Grid.Column="0"
-                       FontSize="13"
-                       FontFamily="{StaticResource SpaceMono-Bold}"
-                       Width="16"
-                       TextAlignment="Right"
-                       Margin="0,0,10,0"
-                       VerticalAlignment="Center"
-                       Text="{CompiledBinding Index}" />
-            <TextBlock Grid.Column="1"
-                       FontSize="13"
-                       VerticalAlignment="Center"
-                       Text="{CompiledBinding Name}" />
-            <TextBlock Grid.Column="2"
-                       FontSize="13"
-                       FontFamily="{StaticResource SpaceMono-Bold}"
-                       Margin="10,0,0,0"
-                       VerticalAlignment="Center"
-                       Text="{CompiledBinding Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}" />
+            <TextBlock
+                FontFamily="{StaticResource SpaceMono-Bold}"
+                FontSize="13"
+                Grid.Column="0"
+                Margin="0,0,10,0"
+                Text="{CompiledBinding Index}"
+                TextAlignment="Right"
+                VerticalAlignment="Center"
+                Width="16" />
+            <TextBlock
+                FontSize="13"
+                Grid.Column="1"
+                Text="{CompiledBinding Name}"
+                VerticalAlignment="Center" />
+            <TextBlock
+                FontFamily="{StaticResource SpaceMono-Bold}"
+                FontSize="13"
+                Grid.Column="2"
+                Margin="10,0,0,0"
+                Text="{CompiledBinding Duration,
+                                       Converter={StaticResource TimeSpanToTrackDurationConverter}}"
+                VerticalAlignment="Center" />
             <Border Grid.Column="3" Margin="5,0,0,0">
-                <Button Background="Transparent"
-                        Width="30" Height="30"
-                        HorizontalAlignment="Left"
-                        Margin="0,0,2,0"
-                        Command="{Binding DeleteTrackCommand}"
-                        CommandParameter="{Binding}">
-                    <mi:MaterialIcon Width="25" Height="25" Kind="Delete" />
+                <Button
+                    Background="Transparent"
+                    Command="{CompiledBinding DeleteTrackCommand}"
+                    Height="30"
+                    HorizontalAlignment="Left"
+                    Width="30">
+                    <mi:MaterialIcon
+                        Height="25"
+                        Kind="Delete"
+                        Width="25" />
                 </Button>
             </Border>
         </Grid>
