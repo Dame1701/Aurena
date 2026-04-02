@@ -33,6 +33,7 @@ public class AlbumGridItemViewModel : ReactiveObject
         GetArtworkCommand = ReactiveCommand.CreateFromTask(GetArtwork);
         RescanAlbumCommand = ReactiveCommand.Create(RescanAlbum);
         RevealLocationCommand = ReactiveCommand.Create(RevealLocation);
+        DeleteAlbumCommand = ReactiveCommand.CreateFromTask(DeleteAlbum);
 
         _album = album;
     }
@@ -65,7 +66,11 @@ public class AlbumGridItemViewModel : ReactiveObject
 
     public ICommand RevealLocationCommand { get; }
 
+    public ICommand DeleteAlbumCommand { get; }
+
     public Func<Task<bool>>? ConfirmReplaceArtwork { get; set; }
+
+    public Func<Task<bool>>? ConfirmDeleteAlbum { get; set; }
 
     public void ArtworkUpdated()
     {
@@ -102,5 +107,15 @@ public class AlbumGridItemViewModel : ReactiveObject
     private void RevealLocation()
     {
         FileUtilities.OpenFolder(Album.GetResolvedPath());
+    }
+
+    private async Task DeleteAlbum()
+    {
+        if (ConfirmDeleteAlbum is not null && !await ConfirmDeleteAlbum())
+        {
+            return;
+        }
+
+        _messageBus.Publish(new DeleteAlbumRequestEvent(Album.Id));
     }
 }

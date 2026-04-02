@@ -48,6 +48,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _messageBus.Subscribe<MediaLibrarySearchItemsEvent>(SearchItems);
 
         _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum);
+        _messageBus.Subscribe<DeleteAlbumRequestEvent>(DeleteAlbum);
         _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync);
         _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync);
 
@@ -614,6 +615,33 @@ internal sealed class AlbumMediaLibrary : IHostedService
             await ScanDirectory(albumRepository, pool, albumToRescan.DirectoryPath, scannedAlbums);
             _searchService.AddAlbumsToSearchIndex(scannedAlbums);
             _messageBus.Publish(new AlbumUpdatedEvent(albumToRescan));
+        });
+    }
+
+    private void DeleteAlbum(DeleteAlbumRequestEvent e)
+    {
+        if (!Albums.TryGetValue(e.Id, out var albumToDelete))
+        {
+            _logger.LogWarning("DeleteAlbum: album {Id} not found in cache", e.Id);
+            return;
+        }
+
+        var resolvedPath = albumToDelete.GetResolvedPath();
+
+        Task.Run(async () =>
+        {
+            using var scope = _serviceScopeFactory.CreateScope();
+            var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+
+            await albumRepository.DeleteAlbumAsync(albumToDelete.Id);
+            Albums.TryRemove(e.Id, out _);
+
+            if (Directory.Exists(resolvedPath))
+            {
+                Directory.Delete(resolvedPath, recursive: true);
+            }
+
+            _messageBus.Publish(new AlbumRemovedEvent(albumToDelete.Id));
         });
     }
 

@@ -46,6 +46,10 @@ public partial class AlbumGridItemView : Button
             vm.ConfirmReplaceArtwork = () =>
                 MessageDialog.ShowConfirmAsync(this, "Replace Artwork",
                     "This album already has artwork. Do you want to replace it?");
+
+            vm.ConfirmDeleteAlbum = () =>
+                MessageDialog.ShowConfirmAsync(this, "Delete Album",
+                    $"Are you sure you want to delete \"{vm.Name}\"? This will permanently remove the album and its files from disk.");
         }
 
         if (Parent is ItemsRepeater itemsRepeater)

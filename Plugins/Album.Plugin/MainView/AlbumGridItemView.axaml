@@ -40,6 +40,17 @@
                                 <mi:MaterialIcon Kind="FolderOpen" />
                             </MenuItem.Icon>
                         </MenuItem>
+                        <Separator />
+                        <MenuItem Header="Delete album" Command="{CompiledBinding DeleteAlbumCommand}">
+                            <MenuItem.Icon>
+                                <mi:MaterialIcon Kind="TrashCan" Foreground="Red" />
+                            </MenuItem.Icon>
+                            <MenuItem.Styles>
+                                <Style Selector="MenuItem">
+                                    <Setter Property="Foreground" Value="Red" />
+                                </Style>
+                            </MenuItem.Styles>
+                        </MenuItem>
                     </ContextMenu>
                 </Button.ContextMenu>
                 <mi:MaterialIcon Width="25" Height="25" Kind="MenuOpen" />

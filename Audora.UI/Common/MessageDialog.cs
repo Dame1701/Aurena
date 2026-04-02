@@ -16,8 +16,7 @@ public static class MessageDialog
 {
     public static async Task ShowAsync(Control owner, string title, string message)
     {
-        var parentWindow = TopLevel.GetTopLevel(owner) as Window;
-        if (parentWindow is null)
+        if (TopLevel.GetTopLevel(owner) is not Window parentWindow)
         {
             return;
         }
@@ -39,8 +38,7 @@ public static class MessageDialog
 
     public static async Task<bool> ShowConfirmAsync(Control owner, string title, string message)
     {
-        var parentWindow = TopLevel.GetTopLevel(owner) as Window;
-        if (parentWindow is null)
+        if (TopLevel.GetTopLevel(owner) is not Window parentWindow)
         {
             return false;
         }
@@ -133,13 +131,12 @@ public static class MessageDialog
     ///     Returns the confirmed colour on OK, or null on Cancel.
     /// </summary>
     public static async Task<Color?> ShowColourPickerAsync(
-        Control owner,
-        Color initialColor,
-        Action<Color>? onColorChanged = null)
+        Control owner, Color initialColor, Action<Color>? onColorChanged = null)
     {
-        var parentWindow = TopLevel.GetTopLevel(owner) as Window;
-        if (parentWindow is null)
+        if (TopLevel.GetTopLevel(owner) is not Window parentWindow)
+        {
             return null;
+        }
 
         var selected = initialColor;
 
@@ -155,9 +152,9 @@ public static class MessageDialog
             onColorChanged?.Invoke(selected);
         };
 
-        var ok     = new Button { Content = "OK",     Padding = new Thickness(24, 6), MinWidth = 80 };
+        var ok = new Button { Content = "OK", Padding = new Thickness(24, 6), MinWidth = 80 };
         var cancel = new Button { Content = "Cancel", Padding = new Thickness(24, 6), MinWidth = 80 };
-        ApplyButtonTheme(ok,     "DialogDefaultButtonTheme");
+        ApplyButtonTheme(ok, "DialogDefaultButtonTheme");
         ApplyButtonTheme(cancel, "DialogDefaultButtonTheme");
 
         var buttons = new StackPanel
@@ -171,7 +168,11 @@ public static class MessageDialog
         var confirmed = false;
         var dialog = BuildDialog("Choose Accent Colour", 480, 500, colorView, buttons);
 
-        ok.Click     += (_, _) => { confirmed = true; dialog.Close(); };
+        ok.Click += (_, _) =>
+        {
+            confirmed = true;
+            dialog.Close();
+        };
         cancel.Click += (_, _) => dialog.Close();
 
         await dialog.ShowDialog(parentWindow);
@@ -200,8 +201,8 @@ public static class MessageDialog
         }
     }
 
-    private static Window BuildDialog(string title, double width, double height, Control content,
-        Control? extraDockBottom = null)
+    private static Window BuildDialog(
+        string title, double width, double height, Control content, Control? extraDockBottom = null)
     {
         var dock = new DockPanel
         {
