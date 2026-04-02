@@ -10,6 +10,7 @@ using Audora.UI;
 using Avalonia.Threading;
 using Material.Icons;
 using ReactiveUI;
+using Ripper.Plugin.Events;
 using Ripper.Plugin.Services;
 
 namespace Ripper.Plugin.MainView;
@@ -62,6 +63,8 @@ public class RipperPluginViewModel : MediaPluginViewModel
         EjectCommand = ReactiveCommand.CreateFromTask(EjectDiscAsync);
 
         LoadOptionsAsync(encodingProfileService, mediaPoolService);
+
+        _messageBus.Subscribe<EncodingProfilesChangedEvent>(_ => ReloadProfilesAsync(encodingProfileService));
     }
 
     // ─── MediaPluginViewModel ─────────────────────────────────────────────────
@@ -220,6 +223,25 @@ public class RipperPluginViewModel : MediaPluginViewModel
     }
 
     // ─── Implementation ───────────────────────────────────────────────────────
+
+    private async void ReloadProfilesAsync(IEncodingProfileService encodingProfileService)
+    {
+        var profiles = await encodingProfileService.GetAllAsync();
+        var currentId = SelectedProfile?.Id;
+
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            AvailableProfiles.Clear();
+            foreach (var p in profiles)
+            {
+                AvailableProfiles.Add(p);
+            }
+
+            SelectedProfile = (currentId.HasValue
+                ? AvailableProfiles.FirstOrDefault(p => p.Id == currentId.Value)
+                : null) ?? AvailableProfiles.FirstOrDefault();
+        });
+    }
 
     private async void LoadOptionsAsync(
         IEncodingProfileService encodingProfileService,

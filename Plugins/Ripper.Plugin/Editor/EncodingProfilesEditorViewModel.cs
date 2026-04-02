@@ -5,16 +5,19 @@
 using System.Collections.ObjectModel;
 using System.Text.Json;
 using System.Windows.Input;
+using Audora.Core.MessageBus;
 using Audora.UI;
 using Audora.UI.Editors;
 using Material.Icons;
 using ReactiveUI;
+using Ripper.Plugin.Events;
 using Ripper.Plugin.Models;
 
 namespace Ripper.Plugin.Editor;
 
 public class EncodingProfilesEditorViewModel : EditorViewModel
 {
+    private readonly IMemoryMessageBus _messageBus;
     private readonly IEncodingProfileService _service;
     private ReactiveObject? _currentSettings;
     private string _editName = string.Empty;
@@ -22,9 +25,10 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
     private EncodingFormat _selectedFormat = EncodingFormat.Mp3;
     private EncodingProfileItem? _selectedProfile;
 
-    public EncodingProfilesEditorViewModel(IEncodingProfileService service)
+    public EncodingProfilesEditorViewModel(IEncodingProfileService service, IMemoryMessageBus messageBus)
     {
         _service = service;
+        _messageBus = messageBus;
 
         Profiles = [];
         Mp3Settings = new Mp3SettingsViewModel();
@@ -143,6 +147,7 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
         var added = await _service.AddAsync("New Profile", EncodingFormat.Mp3, data);
         Profiles.Add(added);
         SelectedProfile = added;
+        _messageBus.Publish(new EncodingProfilesChangedEvent());
     }
 
     private async Task SaveProfileAsync()
@@ -167,6 +172,7 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
         }
 
         SelectedProfile = Profiles.FirstOrDefault(p => p.Id == savedId);
+        _messageBus.Publish(new EncodingProfilesChangedEvent());
     }
 
     private async Task DeleteProfileAsync()
@@ -179,6 +185,7 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
         await _service.DeleteAsync(SelectedProfile.Id);
         Profiles.Remove(SelectedProfile);
         SelectedProfile = Profiles.FirstOrDefault();
+        _messageBus.Publish(new EncodingProfilesChangedEvent());
     }
 
     private void LoadSettingsFromData(EncodingProfileItem profile)

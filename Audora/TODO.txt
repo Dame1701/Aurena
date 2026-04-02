@@ -20,4 +20,9 @@
 - If no playlist selected automatically select the top one
 - Fix if invalid data entered into year get red exception on screen
 - Encoding profiles editor needs to be more dynamic it is currently manually built, we don't want that
-- Playlist editor is broken I think because some stuff is missing from shared models
+- Make it so that editors have a default min width that they expand too if too small
+- Ability to move albums from one media pool to another
+- Double click on the profile name text box and it will generate one. Same for the media pools
+- When new encoding profiles added need the ripper profile drop down to be updated
+- Add tool tips to all buttons etc.
+- Export any files from anything e.g album, playlist to an output folder in the selected encoding format
