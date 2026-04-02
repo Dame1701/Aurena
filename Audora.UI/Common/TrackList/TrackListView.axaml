@@ -80,8 +80,8 @@
                  Margin="0,20,0,0"
                  CornerRadius="5"
                  Classes.editMode="{CompiledBinding IsEditMode}"
-                 ItemsSource="{CompiledBinding Tracks}"
-                 SelectedIndex="{CompiledBinding SelectedTrackIndex, Mode=TwoWay}"
+                 ItemsSource="{CompiledBinding Items}"
+                 SelectedIndex="{CompiledBinding SelectedItemIndex, Mode=TwoWay}"
                  behaviors:DoubleClickedBehavior.Command="{CompiledBinding ItemDoubleClickedCommand}"
                  behaviors:DoubleClickedBehavior.CommandParameter="{CompiledBinding SelectedTrackIndex}">
             <ListBox.Styles>
@@ -102,24 +102,37 @@
                     <Setter Property="Background" Value="Transparent" />
                 </Style>
             </ListBox.Styles>
-            <ListBox.ItemTemplate>
-                <DataTemplate>
+            <ListBox.DataTemplates>
+                <DataTemplate DataType="common:DiscGroupHeaderViewModel">
+                    <Border Padding="10,8,10,4">
+                        <TextBlock FontSize="13"
+                                   FontWeight="SemiBold"
+                                   Opacity="0.7"
+                                   Text="{Binding Label}" />
+                    </Border>
+                </DataTemplate>
+                <DataTemplate DataType="common:TrackViewModel">
                     <common:TrackView />
                 </DataTemplate>
-            </ListBox.ItemTemplate>
+            </ListBox.DataTemplates>
         </ListBox>
         <Grid Grid.Row="2" Margin="0,8,0,0" ColumnDefinitions="Auto,*,Auto">
-            <!-- Back button (hidden in edit mode) -->
-            <Button Grid.Column="0"
-                    IsVisible="{CompiledBinding IsNotEditMode}"
-                    Width="40"
-                    Height="40"
-                    VerticalAlignment="Top"
-                    Command="{CompiledBinding BackToMainViewCommand}">
-                <avalonia:MaterialIcon Width="25" Height="25" Kind="ArrowLeft" />
-            </Button>
-            <!-- Right-side buttons -->
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
+            <!-- Left-side buttons -->
+            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
+                <!-- Back button (hidden in edit mode) -->
+                <Button IsVisible="{CompiledBinding IsNotEditMode}"
+                        Width="40"
+                        Height="40"
+                        Command="{CompiledBinding BackToMainViewCommand}">
+                    <avalonia:MaterialIcon Width="25" Height="25" Kind="ArrowLeft" />
+                </Button>
+                <!-- Renumber button (edit mode only) -->
+                <Button IsVisible="{CompiledBinding IsEditMode}"
+                        Width="40"
+                        Height="40"
+                        Command="{CompiledBinding RenumberCommand}">
+                    <avalonia:MaterialIcon Width="25" Height="25" Kind="FormatListNumbered" />
+                </Button>
                 <!-- Save button (edit mode) -->
                 <Button IsVisible="{CompiledBinding IsEditMode}"
                         Width="40"
@@ -127,6 +140,9 @@
                         Command="{CompiledBinding SaveTagsCommand}">
                     <avalonia:MaterialIcon Width="25" Height="25" Kind="ContentSave" />
                 </Button>
+            </StackPanel>
+            <!-- Right-side buttons -->
+            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
                 <!-- Edit button (can edit, view mode) -->
                 <Button IsVisible="{CompiledBinding ShowEditButton}"
                         Width="40"
@@ -139,7 +155,7 @@
                         Width="40"
                         Height="40"
                         Command="{CompiledBinding CancelEditCommand}">
-                    <avalonia:MaterialIcon Width="25" Height="25" Kind="Cancel" />
+                    <avalonia:MaterialIcon Width="25" Height="25" Kind="ExitToApp" />
                 </Button>
             </StackPanel>
         </Grid>

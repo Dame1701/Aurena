@@ -61,7 +61,8 @@ public sealed class Album : TrackCollection
         get
         {
             return Tracks
-                .OrderBy(x => x.Index)
+                .OrderBy(x => x.DiscNumber)
+                .ThenBy(x => x.Index)
                 .ToList();
         }
     }

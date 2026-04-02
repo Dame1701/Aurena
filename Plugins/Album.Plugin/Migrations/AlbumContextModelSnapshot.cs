@@ -89,6 +89,9 @@ namespace Album.Plugin.Migrations
                     b.Property<Guid>("AlbumId")
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("DiscNumber")
+                        .HasColumnType("INTEGER");
+
                     b.Property<TimeSpan>("Duration")
                         .HasColumnType("TEXT");
 

@@ -40,6 +40,7 @@ public class TrackListViewModel : ReactiveObject
         EditCommand = ReactiveCommand.Create(EnterEditMode);
         CancelEditCommand = ReactiveCommand.Create(CancelEdit);
         SaveTagsCommand = ReactiveCommand.CreateFromTask(SaveTagsAsync);
+        RenumberCommand = ReactiveCommand.Create(RenumberAndUpdateMoveability);
     }
 
     public ICommand BackToMainViewCommand { get; }
@@ -52,6 +53,9 @@ public class TrackListViewModel : ReactiveObject
 
     public ICommand SaveTagsCommand { get; }
 
+    public ICommand RenumberCommand { get; }
+
+    // Track index within the flat Tracks list (used for playback).
     public int SelectedTrackIndex
     {
         get => _selectedTrackIndex;
@@ -64,12 +68,31 @@ public class TrackListViewModel : ReactiveObject
 
             _selectedTrackIndex = value;
             this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(SelectedItemIndex));
+        }
+    }
+
+    // UI index in the Items list (includes disc-header rows).
+    public int SelectedItemIndex
+    {
+        get => TrackIndexToItemIndex(_selectedTrackIndex);
+        set
+        {
+            var trackIndex = ItemIndexToTrackIndex(value);
+            if (trackIndex >= 0)
+            {
+                SelectedTrackIndex = trackIndex;
+            }
         }
     }
 
     public TrackCollection? SelectedTrackCollection { get; private set; }
 
+    // Flat list of TrackViewModels — used for all editing / save logic.
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
+
+    // Items list for UI binding — may include DiscGroupHeaderViewModel entries when multi-disc.
+    public ObservableCollection<object> Items { get; } = [];
 
     public bool IsEditMode
     {
@@ -106,6 +129,79 @@ public class TrackListViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _editCollectionYear, value);
     }
 
+    private bool IsMultiDisc =>
+        Tracks.Select(vm => vm.Track.DiscNumber).Distinct().Count(d => d > 0) > 1;
+
+    private void RebuildItems()
+    {
+        Items.Clear();
+
+        if (IsMultiDisc)
+        {
+            var currentDisc = -1;
+            foreach (var vm in Tracks)
+            {
+                if (vm.Track.DiscNumber != currentDisc)
+                {
+                    currentDisc = vm.Track.DiscNumber;
+                    Items.Add(new DiscGroupHeaderViewModel(currentDisc));
+                }
+
+                Items.Add(vm);
+            }
+        }
+        else
+        {
+            foreach (var vm in Tracks)
+            {
+                Items.Add(vm);
+            }
+        }
+    }
+
+    private int TrackIndexToItemIndex(int trackIndex)
+    {
+        var trackCount = 0;
+        for (var i = 0; i < Items.Count; i++)
+        {
+            if (Items[i] is TrackViewModel)
+            {
+                if (trackCount == trackIndex)
+                {
+                    return i;
+                }
+
+                trackCount++;
+            }
+        }
+
+        return -1;
+    }
+
+    private int ItemIndexToTrackIndex(int itemIndex)
+    {
+        if (itemIndex < 0 || itemIndex >= Items.Count)
+        {
+            return -1;
+        }
+
+        if (Items[itemIndex] is not TrackViewModel)
+        {
+            return -1;
+        }
+
+        var trackCount = 0;
+        for (var i = 0; i < itemIndex; i++)
+        {
+            if (Items[i] is TrackViewModel)
+            {
+                trackCount++;
+            }
+        }
+
+        return trackCount;
+    }
+
     private TrackViewModel CreateTrackViewModel(Track track)
     {
         var vm = new TrackViewModel(track);
@@ -123,7 +219,8 @@ public class TrackListViewModel : ReactiveObject
         }
 
         Tracks.Move(index, index - 1);
-        RenumberAndUpdateMoveability();
+        UpdateMoveability();
+        RebuildItems();
     }
 
     private void MoveTrackDown(TrackViewModel vm)
@@ -135,15 +232,37 @@ public class TrackListViewModel : ReactiveObject
         }
 
         Tracks.Move(index, index + 1);
-        RenumberAndUpdateMoveability();
+        UpdateMoveability();
+        RebuildItems();
+    }
+
+    private void UpdateMoveability()
+    {
+        for (var i = 0; i < Tracks.Count; i++)
+        {
+            Tracks[i].CanMoveUp = i > 0;
+            Tracks[i].CanMoveDown = i < Tracks.Count - 1;
+        }
     }
 
     private void RenumberAndUpdateMoveability()
     {
+        var multiDisc = IsMultiDisc;
+        var currentDisc = -1;
+        var discTrackNumber = 0;
+
         for (var i = 0; i < Tracks.Count; i++)
         {
             var vm = Tracks[i];
-            vm.EditIndex = (i + 1).ToString();
+
+            if (multiDisc && vm.Track.DiscNumber != currentDisc)
+            {
+                currentDisc = vm.Track.DiscNumber;
+                discTrackNumber = 0;
+            }
+
+            discTrackNumber++;
+            vm.EditIndex = discTrackNumber.ToString();
             vm.CanMoveUp = i > 0;
             vm.CanMoveDown = i < Tracks.Count - 1;
         }
@@ -181,7 +300,7 @@ public class TrackListViewModel : ReactiveObject
             vm.IsEditMode = true;
         }
 
-        RenumberAndUpdateMoveability();
+        UpdateMoveability();
         IsEditMode = true;
     }
 
@@ -235,6 +354,7 @@ public class TrackListViewModel : ReactiveObject
         var updated = Tracks.ToList();
         Tracks.Clear();
         Tracks.AddRange(updated.Select(vm => CreateTrackViewModel(vm.Track)));
+        RebuildItems();
 
         // Null-reassign forces compiled bindings to re-evaluate sub-property paths
         // (e.g. SelectedTrackCollection.Name) — raising PropertyChanged alone is insufficient
@@ -260,6 +380,7 @@ public class TrackListViewModel : ReactiveObject
             SelectedTrackCollection = e.TrackCollection;
             Tracks.Clear();
             Tracks.AddRange(e.TrackCollection.OrderedTracks.Select(CreateTrackViewModel));
+            RebuildItems();
             AutoFixTrackNumbersIfNeeded();
             return;
         }
@@ -273,7 +394,12 @@ public class TrackListViewModel : ReactiveObject
         if (SelectedTrackCollection is not null)
         {
             Tracks.AddRange(SelectedTrackCollection.OrderedTracks.Select(CreateTrackViewModel));
+            RebuildItems();
             AutoFixTrackNumbersIfNeeded();
+        }
+        else
+        {
+            RebuildItems();
         }
 
         TrackChanged(new TrackChangedEvent(_audioPlayService.PlayingTrackIndex));
@@ -291,17 +417,30 @@ public class TrackListViewModel : ReactiveObject
         }
 
         var hasBrokenNumbers = Tracks.Any(vm => vm.Track.Index <= 0)
-                               || Tracks.GroupBy(vm => vm.Track.Index).Any(g => g.Count() > 1);
+                               || Tracks
+                                   .GroupBy(vm => (vm.Track.DiscNumber, vm.Track.Index))
+                                   .Any(g => g.Count() > 1);
 
         if (!hasBrokenNumbers)
         {
             return;
         }
 
-        // Renumber sequentially in display order and persist to files and DB.
+        // Renumber in display order, resetting to 1 at each disc boundary.
+        var multiDisc = IsMultiDisc;
+        var currentDisc = -1;
+        var discTrackNumber = 0;
+
         for (var i = 0; i < Tracks.Count; i++)
         {
-            Tracks[i].Track.Index = i + 1;
+            if (multiDisc && Tracks[i].Track.DiscNumber != currentDisc)
+            {
+                currentDisc = Tracks[i].Track.DiscNumber;
+                discTrackNumber = 0;
+            }
+
+            discTrackNumber++;
+            Tracks[i].Track.Index = discTrackNumber;
         }
 
         var updates = Tracks

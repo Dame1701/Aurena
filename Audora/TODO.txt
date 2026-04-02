@@ -23,5 +23,4 @@
 - If no playlist selected automatically select the top one
 - Fix if invalid data entered into year get red exception on screen
 - Encoding profiles editor needs to be more dynamic it is currently manually built, we don't want that
-- Make it so that the context menu on the album cover appears when you hover over it
-- Rescan does not update until you restart
+- Make it so that the context menu button on the album cover only appears when you hover over it

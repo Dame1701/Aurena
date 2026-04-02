@@ -12,7 +12,6 @@ using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
-using Audora.Infrastructure.Repository;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -348,6 +347,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
                     artistName = mediaFileMetadata.Tag.GetLikelyArtist();
                     track.Name = mediaFileMetadata.Tag.Title;
                     track.Index = (int)mediaFileMetadata.Tag.Track;
+                    track.DiscNumber = (int)mediaFileMetadata.Tag.Disc;
                     track.Duration = mediaFileMetadata.Properties.Duration;
                 }
             }, taglibCts.Token);
@@ -394,6 +394,13 @@ internal sealed class AlbumMediaLibrary : IHostedService
         if (existingTrack is null)
         {
             album.Tracks.Add(track);
+        }
+        else
+        {
+            existingTrack.Name = track.Name;
+            existingTrack.Index = track.Index;
+            existingTrack.DiscNumber = track.DiscNumber;
+            existingTrack.Duration = track.Duration;
         }
 
         var removedTrackIds = await albumRepository.AddOrUpdateAsync(album);
