@@ -1,6 +1,5 @@
 <Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI">
+        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!-- ── Toggle Radio Buttons ──────────────────────────────────────────── -->
     <Style Selector="ToggleButton.left">
@@ -8,7 +7,7 @@
         <Setter Property="BorderThickness" Value="0,0,0.5,0" />
         <Setter Property="BorderBrush" Value="{DynamicResource ThemeBackgroundBrush}" />
     </Style>
-                    
+
     <Style Selector="ToggleButton.middle">
         <Setter Property="CornerRadius" Value="0,0,0,0" />
         <Setter Property="BorderThickness" Value="0.5,0,0.5,0" />
@@ -20,7 +19,7 @@
         <Setter Property="BorderThickness" Value="0.5,0,0,0" />
         <Setter Property="BorderBrush" Value="{DynamicResource ThemeBackgroundBrush}" />
     </Style>
-    
+
     <Styles.Resources>
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>
@@ -67,7 +66,7 @@
                     <!-- ── ListBox selection ──────────────────────────────────────────── -->
                     <SolidColorBrush x:Key="AudoraListBoxSelectedBrush" Color="#B8D0E8" />
                     <SolidColorBrush x:Key="AudoraListBoxSelectedPointerOverBrush" Color="#A0C0DC" />
-                    
+
                 </ResourceDictionary>
 
                 <ResourceDictionary x:Key="Dark">
@@ -113,7 +112,7 @@
                     <!-- ── ListBox selection ──────────────────────────────────────────── -->
                     <SolidColorBrush x:Key="AudoraListBoxSelectedBrush" Color="#1E3A5A" />
                     <SolidColorBrush x:Key="AudoraListBoxSelectedPointerOverBrush" Color="#254572" />
-                    
+
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>

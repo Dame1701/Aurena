@@ -4,7 +4,6 @@
 
 using System.Collections.ObjectModel;
 using Album.Plugin.Events;
-using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
@@ -38,7 +37,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
 
         _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
-        
+
         _serviceProvider = serviceProvider;
     }
 

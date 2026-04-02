@@ -6,10 +6,7 @@
 - Themes with Json Theamer or similar
 
 - If there is no album artwork you cannot click to open the album.
-- there is no delete album command. Need to add it to the context menu with a warning. Deletion clears the folder 
 - Playing FLAC does not seem to work
-- Need to fix the issue with DoctorWho where there are multiple CDs but they are not going on separate pages. We need to add tabbed pages to the album list if there is more than one CD and you can flick per track or alternatively just split out the exist list and have a disc name above each one. Think that is better as it allows visualisation of everything more easily.
-- There are a few albums where separate discs appear separately which they probably shouldn't
 - Made the Lucene search work with track names too. 
 - Might want to add the context menu to the individual album too
 - Can we have a feature that connects up to services like Amazon music and allows me to download my albums that I have purchased? Not right now it appears

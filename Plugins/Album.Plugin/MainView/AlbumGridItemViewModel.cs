@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI;
@@ -17,7 +16,7 @@ public class AlbumGridItemViewModel : ReactiveObject
 {
     private readonly IAlbumArtworkCacheService _albumArtworkCache;
     private readonly IMemoryMessageBus _messageBus;
-    
+
     private Models.Album _album;
 
     public AlbumGridItemViewModel(

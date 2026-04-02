@@ -14,12 +14,18 @@ namespace Audora.Themes;
 /// </summary>
 public class AppAccentColourService : IAccentColourService
 {
-    public void ApplyAccent(Color accent) =>
+    public void ApplyAccent(Color accent)
+    {
         AccentColourService.ApplyAccentColor(Application.Current!, accent);
+    }
 
-    public void RevertToSystemAccent() =>
+    public void RevertToSystemAccent()
+    {
         AccentColourService.TryApplyPlatformAccent(Application.Current!);
+    }
 
-    public Color? TryReadSystemAccent() =>
-        AccentColourService.TryReadKdeAccentColor();
+    public Color? TryReadSystemAccent()
+    {
+        return AccentColourService.TryReadKdeAccentColor();
+    }
 }

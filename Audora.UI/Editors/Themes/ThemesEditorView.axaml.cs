@@ -19,14 +19,16 @@ public partial class ThemesEditorView : UserControl
     private async void OnAccentSwatchButtonClick(object? sender, RoutedEventArgs e)
     {
         if (DataContext is not ThemesEditorViewModel vm)
+        {
             return;
+        }
 
         var original = vm.CustomAccentColor;
 
         var result = await MessageDialog.ShowColourPickerAsync(
             this,
             original,
-            color => vm.CustomAccentColor = color);   // live preview
+            color => vm.CustomAccentColor = color); // live preview
 
         // Revert to original if cancelled
         vm.CustomAccentColor = result ?? original;

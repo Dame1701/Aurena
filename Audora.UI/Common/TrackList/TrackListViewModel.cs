@@ -375,7 +375,9 @@ public class TrackListViewModel : ReactiveObject
         if (e.TrackCollection is not null && e.TrackCollection.CollectionId == SelectedTrackCollection?.CollectionId)
         {
             if (e.TrackCollection.OrderedTracks.Count == Tracks.Count)
+            {
                 return;
+            }
 
             SelectedTrackCollection = e.TrackCollection;
             Tracks.Clear();

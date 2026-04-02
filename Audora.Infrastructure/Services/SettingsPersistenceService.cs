@@ -44,9 +44,14 @@ public class SettingsPersistenceService
             theme["Mode"] = e.Mode;
             theme["AccentSource"] = e.AccentSource;
             if (e.CustomAccentColour is not null)
+            {
                 theme["CustomAccentColour"] = e.CustomAccentColour;
+            }
             else
+            {
                 theme.Remove("CustomAccentColour");
+            }
+
             root["Theme"] = theme;
 
             var options = new JsonSerializerOptions { WriteIndented = true };

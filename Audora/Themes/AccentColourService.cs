@@ -56,7 +56,9 @@ public static class AccentColourService
 
         var semiTheme = app.Styles.OfType<SemiTheme>().FirstOrDefault();
         if (semiTheme?.Resources is not ResourceDictionary rd)
+        {
             return;
+        }
 
         // Semi stores LightScheme under ThemeVariant.Default, DarkScheme under ThemeVariant.Dark.
         ResourceDictionary? darkDict = null;
@@ -78,35 +80,35 @@ public static class AccentColourService
 
         // Inject muted accent colours for Audora's ListBox selection brushes directly
         // into the Semi dicts (already in hand) so DynamicResource lookup finds them.
-        var (darkSel, darkSelHover) = BuildListBoxSelectionColors(accent, isLight: false);
-        var (lightSel, lightSelHover) = BuildListBoxSelectionColors(accent, isLight: true);
+        var (darkSel, darkSelHover) = BuildListBoxSelectionColors(accent, false);
+        var (lightSel, lightSelHover) = BuildListBoxSelectionColors(accent, true);
 
         if (darkDict is not null)
         {
-            SetBrush(darkDict, "AudoraListBoxSelectedBrush",          darkSel);
+            SetBrush(darkDict, "AudoraListBoxSelectedBrush", darkSel);
             SetBrush(darkDict, "AudoraListBoxSelectedPointerOverBrush", darkSelHover);
         }
 
         if (lightDict is not null)
         {
-            SetBrush(lightDict, "AudoraListBoxSelectedBrush",           lightSel);
+            SetBrush(lightDict, "AudoraListBoxSelectedBrush", lightSel);
             SetBrush(lightDict, "AudoraListBoxSelectedPointerOverBrush", lightSelHover);
         }
     }
 
     private static void ApplyToDictionary(ResourceDictionary d, Color[] s)
     {
-        SetBrush(d, "SemiColorPrimary",                s[3]);
-        SetBrush(d, "SemiColorPrimaryPointerover",     s[4]);
-        SetBrush(d, "SemiColorPrimaryActive",          s[5]);
-        SetBrush(d, "SemiColorPrimaryDisabled",        s[2]);
-        SetBrush(d, "SemiColorPrimaryLight",           s[0]);
-        SetBrush(d, "SemiColorPrimaryLightPointerover",s[1]);
-        SetBrush(d, "SemiColorPrimaryLightActive",     s[2]);
-        SetBrush(d, "SemiColorFocusBorder",            s[3]);
-        SetBrush(d, "SemiColorLink",                   s[3]);
-        SetBrush(d, "SemiColorLinkPointerover",        s[4]);
-        SetBrush(d, "SemiColorLinkActive",             s[5]);
+        SetBrush(d, "SemiColorPrimary", s[3]);
+        SetBrush(d, "SemiColorPrimaryPointerover", s[4]);
+        SetBrush(d, "SemiColorPrimaryActive", s[5]);
+        SetBrush(d, "SemiColorPrimaryDisabled", s[2]);
+        SetBrush(d, "SemiColorPrimaryLight", s[0]);
+        SetBrush(d, "SemiColorPrimaryLightPointerover", s[1]);
+        SetBrush(d, "SemiColorPrimaryLightActive", s[2]);
+        SetBrush(d, "SemiColorFocusBorder", s[3]);
+        SetBrush(d, "SemiColorLink", s[3]);
+        SetBrush(d, "SemiColorLinkPointerover", s[4]);
+        SetBrush(d, "SemiColorLinkActive", s[5]);
     }
 
     /// <summary>
@@ -116,9 +118,13 @@ public static class AccentColourService
     private static void SetBrush(ResourceDictionary d, string key, Color color)
     {
         if (d.TryGetResource(key, null, out var existing) && existing is SolidColorBrush brush)
+        {
             brush.Color = color;
+        }
         else
+        {
             d[key] = new SolidColorBrush(color);
+        }
     }
 
     /// <summary>

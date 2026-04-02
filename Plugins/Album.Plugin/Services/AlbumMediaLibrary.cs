@@ -644,7 +644,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
             if (Directory.Exists(resolvedPath))
             {
-                Directory.Delete(resolvedPath, recursive: true);
+                Directory.Delete(resolvedPath, true);
             }
 
             _messageBus.Publish(new AlbumRemovedEvent(albumToDelete.Id));

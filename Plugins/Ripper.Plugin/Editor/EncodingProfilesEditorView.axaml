@@ -11,24 +11,6 @@
 
     <UserControl.Resources>
         <!-- Format radio button theme — looks like a segmented toggle, behaves like a radio -->
-        <ControlTheme x:Key="FormatRadioButtonTheme" TargetType="RadioButton">
-            <Setter Property="Padding" Value="18,6" />
-            <Setter Property="FontSize" Value="12" />
-            <Setter Property="Cursor" Value="Hand" />
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <Border Background="{TemplateBinding Background}"
-                            BorderBrush="{TemplateBinding BorderBrush}"
-                            BorderThickness="{TemplateBinding BorderThickness}"
-                            CornerRadius="{TemplateBinding CornerRadius}"
-                            Padding="{TemplateBinding Padding}">
-                        <ContentPresenter Content="{TemplateBinding Content}"
-                                          HorizontalAlignment="Center"
-                                          VerticalAlignment="Center" />
-                    </Border>
-                </ControlTemplate>
-            </Setter>
-        </ControlTheme>
 
         <!-- MP3 settings panel -->
         <DataTemplate x:Key="Mp3SettingsTemplate" x:DataType="editor:Mp3SettingsViewModel">

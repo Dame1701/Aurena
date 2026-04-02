@@ -15,11 +15,11 @@ namespace Audora.UI.Editors;
 
 public class ThemesEditorViewModel : EditorViewModel
 {
-    private readonly IMemoryMessageBus _messageBus;
     private readonly IAccentColourService _accentService;
-    private ThemeMode _selectedMode;
-    private AccentMode _selectedAccentMode;
+    private readonly IMemoryMessageBus _messageBus;
     private Color _customAccentColor;
+    private AccentMode _selectedAccentMode;
+    private ThemeMode _selectedMode;
 
     public ThemesEditorViewModel(
         IMemoryMessageBus messageBus,
@@ -79,19 +79,37 @@ public class ThemesEditorViewModel : EditorViewModel
     public bool IsSystemMode
     {
         get => _selectedMode == ThemeMode.System;
-        set { if (value) SelectedMode = ThemeMode.System; }
+        set
+        {
+            if (value)
+            {
+                SelectedMode = ThemeMode.System;
+            }
+        }
     }
 
     public bool IsLightMode
     {
         get => _selectedMode == ThemeMode.Light;
-        set { if (value) SelectedMode = ThemeMode.Light; }
+        set
+        {
+            if (value)
+            {
+                SelectedMode = ThemeMode.Light;
+            }
+        }
     }
 
     public bool IsDarkMode
     {
         get => _selectedMode == ThemeMode.Dark;
-        set { if (value) SelectedMode = ThemeMode.Dark; }
+        set
+        {
+            if (value)
+            {
+                SelectedMode = ThemeMode.Dark;
+            }
+        }
     }
 
     // ── Accent mode ──────────────────────────────────────────────────────
@@ -106,9 +124,13 @@ public class ThemesEditorViewModel : EditorViewModel
             this.RaisePropertyChanged(nameof(IsCustomAccentMode));
 
             if (value == AccentMode.System)
+            {
                 _accentService.RevertToSystemAccent();
+            }
             else
+            {
                 _accentService.ApplyAccent(_customAccentColor);
+            }
 
             PublishSettings();
         }
@@ -117,13 +139,25 @@ public class ThemesEditorViewModel : EditorViewModel
     public bool IsSystemAccentMode
     {
         get => _selectedAccentMode == AccentMode.System;
-        set { if (value) SelectedAccentMode = AccentMode.System; }
+        set
+        {
+            if (value)
+            {
+                SelectedAccentMode = AccentMode.System;
+            }
+        }
     }
 
     public bool IsCustomAccentMode
     {
         get => _selectedAccentMode == AccentMode.Custom;
-        set { if (value) SelectedAccentMode = AccentMode.Custom; }
+        set
+        {
+            if (value)
+            {
+                SelectedAccentMode = AccentMode.Custom;
+            }
+        }
     }
 
     public Color CustomAccentColor
@@ -148,13 +182,17 @@ public class ThemesEditorViewModel : EditorViewModel
 
     private static void ApplyThemeVariant(ThemeMode mode)
     {
-        if (Application.Current is null) return;
+        if (Application.Current is null)
+        {
+            return;
+        }
+
         Application.Current.RequestedThemeVariant = mode switch
         {
             ThemeMode.System => ThemeVariant.Default,
-            ThemeMode.Light  => ThemeVariant.Light,
-            ThemeMode.Dark   => ThemeVariant.Dark,
-            _                => ThemeVariant.Dark
+            ThemeMode.Light => ThemeVariant.Light,
+            ThemeMode.Dark => ThemeVariant.Dark,
+            _ => ThemeVariant.Dark
         };
     }
 
@@ -170,10 +208,28 @@ public class ThemesEditorViewModel : EditorViewModel
 
     private static bool TryParseColour(string hex, out Color color)
     {
-        try { color = Color.Parse(hex); return true; }
-        catch { color = default; return false; }
+        try
+        {
+            color = Color.Parse(hex);
+            return true;
+        }
+        catch
+        {
+            color = default;
+            return false;
+        }
     }
 }
 
-public enum ThemeMode  { System = 1, Light = 2, Dark = 3 }
-public enum AccentMode { System = 1, Custom = 2 }
+public enum ThemeMode
+{
+    System = 1,
+    Light = 2,
+    Dark = 3
+}
+
+public enum AccentMode
+{
+    System = 1,
+    Custom = 2
+}

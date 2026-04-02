@@ -17,8 +17,8 @@ public interface IMediaPoolRepository
     Task UpdateAsync(MediaPool pool);
 
     Task DeleteAsync(Guid id);
-    
+
     Task SetDefaultAsync(Guid id);
-    
+
     Task<string> ResolvePathAsync(Guid mediaPoolId, string path);
 }
