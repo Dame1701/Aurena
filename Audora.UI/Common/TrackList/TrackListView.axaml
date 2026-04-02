@@ -1,88 +1,108 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             xmlns:common="clr-namespace:Audora.UI.Common"
-             xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters"
-             xmlns:behaviors="clr-namespace:Audora.UI.Behaviors"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Audora.UI.Common.TrackListView"
-             x:DataType="common:TrackListViewModel">
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Audora.UI.Common.TrackListView"
+    x:DataType="common:TrackListViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:behaviors="clr-namespace:Audora.UI.Behaviors"
+    xmlns:common="clr-namespace:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <valueConverters:UriToImageConverter x:Key="UriToImageConverter" />
     </UserControl.Resources>
-    <Grid RowDefinitions="Auto, *, Auto" ColumnDefinitions="*" Margin="0,0,0,0">
-        <Grid Grid.Row="0" ColumnDefinitions="Auto,*">
-            <Border Grid.Column="0"
-                    HorizontalAlignment="Left"
-                    CornerRadius="5"
-                    ClipToBounds="True"
-                    Width="200"
-                    Height="200">
-                <Image
-                    Source="{CompiledBinding SelectedTrackCollection.ArtworkPath, FallbackValue='', Converter={StaticResource UriToImageConverter}, TargetNullValue='No Album Selected'}"
-                    Stretch="UniformToFill" />
+    <Grid
+        ColumnDefinitions="*"
+        Margin="0,0,0,0"
+        RowDefinitions="Auto, *, Auto">
+        <Grid ColumnDefinitions="Auto,*" Grid.Row="0">
+            <Border
+                ClipToBounds="True"
+                CornerRadius="5"
+                Grid.Column="0"
+                Height="200"
+                HorizontalAlignment="Left"
+                Width="200">
+                <Image Source="{CompiledBinding SelectedTrackCollection.ArtworkPath, FallbackValue='', Converter={StaticResource UriToImageConverter}, TargetNullValue='No Album Selected'}" Stretch="UniformToFill" />
             </Border>
-            <Grid Grid.Column="1" Margin="12,0,0,0" RowDefinitions="Auto,Auto" VerticalAlignment="Bottom">
+            <Grid
+                Grid.Column="1"
+                Margin="12,0,0,0"
+                RowDefinitions="Auto,Auto"
+                VerticalAlignment="Bottom">
 
-                <!-- View mode: collection name -->
-                <TextBlock Grid.Row="0"
-                           IsVisible="{CompiledBinding IsNotEditMode}"
-                           FontWeight="Bold"
-                           FontSize="24"
-                           Text="{CompiledBinding SelectedTrackCollection.Name, FallbackValue=''}" />
+                <!--  View mode: collection name  -->
+                <TextBlock
+                    FontSize="24"
+                    FontWeight="Bold"
+                    Grid.Row="0"
+                    IsVisible="{CompiledBinding IsNotEditMode}"
+                    Text="{CompiledBinding SelectedTrackCollection.Name,
+                                           FallbackValue=''}" />
 
-                <!-- Edit mode: collection name -->
-                <TextBox Grid.Row="0"
-                         IsVisible="{CompiledBinding IsEditMode}"
-                         FontWeight="Bold"
-                         FontSize="24"
-                         Padding="8,5"
-                         Margin="0,0,0,4"
-                         MinHeight="0"
-                         Text="{CompiledBinding EditCollectionName}" />
+                <!--  Edit mode: collection name  -->
+                <TextBox
+                    FontSize="24"
+                    FontWeight="Bold"
+                    Grid.Row="0"
+                    IsVisible="{CompiledBinding IsEditMode}"
+                    Margin="0,0,0,4"
+                    MinHeight="0"
+                    Padding="8,5"
+                    Text="{CompiledBinding EditCollectionName}" />
 
-                <!-- View mode: collection artist -->
-                <Grid Grid.Row="1" ColumnDefinitions="*,Auto">
-                    <TextBlock Grid.Column="0"
-                               IsVisible="{CompiledBinding IsNotEditMode}"
-                               FontSize="20"
-                               Text="{CompiledBinding SelectedTrackCollection.Artist, FallbackValue=''}" />
+                <!--  View mode: collection artist  -->
+                <Grid ColumnDefinitions="*,Auto" Grid.Row="1">
+                    <TextBlock
+                        FontSize="20"
+                        Grid.Column="0"
+                        IsVisible="{CompiledBinding IsNotEditMode}"
+                        Text="{CompiledBinding SelectedTrackCollection.Artist,
+                                               FallbackValue=''}" />
 
-                    <!-- Edit mode: collection artist -->
-                    <TextBox Grid.Column="0"
-                             IsVisible="{CompiledBinding IsEditMode}"
-                             FontSize="20"
-                             Padding="8,5"
-                             Margin="0"
-                             MinHeight="0"
-                             Text="{CompiledBinding EditCollectionArtist}" />
+                    <!--  Edit mode: collection artist  -->
+                    <TextBox
+                        FontSize="20"
+                        Grid.Column="0"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        Margin="0"
+                        MinHeight="0"
+                        Padding="8,5"
+                        Text="{CompiledBinding EditCollectionArtist}" />
 
-                    <TextBlock Grid.Column="1"
-                               IsVisible="{CompiledBinding IsNotEditMode}"
-                               FontSize="20"
-                               Text="{CompiledBinding SelectedTrackCollection.Year, FallbackValue=''}" />
+                    <TextBlock
+                        FontSize="20"
+                        Grid.Column="1"
+                        IsVisible="{CompiledBinding IsNotEditMode}"
+                        Text="{CompiledBinding SelectedTrackCollection.Year,
+                                               FallbackValue=''}" />
 
-                    <!-- Edit mode: collection year -->
-                    <TextBox Grid.Column="1"
-                             IsVisible="{CompiledBinding IsEditMode}"
-                             FontSize="20"
-                             Padding="8,5"
-                             Margin="4,0,0,0"
-                             MinHeight="0"
-                             Text="{CompiledBinding EditCollectionYear}" />
+                    <!--  Edit mode: collection year  -->
+                    <TextBox
+                        FontSize="20"
+                        Grid.Column="1"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        Margin="4,0,0,0"
+                        MinHeight="0"
+                        Padding="8,5"
+                        Text="{CompiledBinding EditCollectionYear}" />
                 </Grid>
             </Grid>
         </Grid>
-        <ListBox Grid.Row="1"
-                 Margin="0,20,0,0"
-                 CornerRadius="5"
-                 Classes.editMode="{CompiledBinding IsEditMode}"
-                 ItemsSource="{CompiledBinding Items}"
-                 SelectedIndex="{CompiledBinding SelectedItemIndex, Mode=TwoWay}"
-                 behaviors:DoubleClickedBehavior.Command="{CompiledBinding ItemDoubleClickedCommand}"
-                 behaviors:DoubleClickedBehavior.CommandParameter="{CompiledBinding SelectedTrackIndex}">
+        <ListBox
+            Classes.editMode="{CompiledBinding IsEditMode}"
+            CornerRadius="5"
+            Grid.Row="1"
+            ItemsSource="{CompiledBinding Items}"
+            Margin="0,20,0,0"
+            SelectedIndex="{CompiledBinding SelectedItemIndex,
+                                            Mode=TwoWay}"
+            behaviors:DoubleClickedBehavior.Command="{CompiledBinding ItemDoubleClickedCommand}"
+            behaviors:DoubleClickedBehavior.CommandParameter="{CompiledBinding SelectedTrackIndex}">
             <ListBox.Styles>
                 <Style Selector="ListBoxItem">
                     <Setter Property="Padding" Value="0" />
@@ -104,10 +124,11 @@
             <ListBox.DataTemplates>
                 <DataTemplate DataType="common:DiscGroupHeaderViewModel">
                     <Border Padding="10,18,10,4">
-                        <TextBlock FontSize="15"
-                                   FontWeight="SemiBold"
-                                   Opacity="0.7"
-                                   Text="{Binding Label}" />
+                        <TextBlock
+                            FontSize="15"
+                            FontWeight="SemiBold"
+                            Opacity="0.7"
+                            Text="{Binding Label}" />
                     </Border>
                 </DataTemplate>
                 <DataTemplate DataType="common:TrackViewModel">
@@ -115,46 +136,77 @@
                 </DataTemplate>
             </ListBox.DataTemplates>
         </ListBox>
-        <Grid Grid.Row="2" Margin="0,8,0,0" ColumnDefinitions="Auto,*,Auto">
-            <!-- Left-side buttons -->
-            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
-                <!-- Back button (hidden in edit mode) -->
-                <Button IsVisible="{CompiledBinding IsNotEditMode}"
-                        Width="40"
-                        Height="40"
-                        Command="{CompiledBinding BackToMainViewCommand}">
-                    <avalonia:MaterialIcon Width="25" Height="25" Kind="ArrowLeft" />
+        <Grid
+            ColumnDefinitions="Auto,*,Auto"
+            Grid.Row="2"
+            Margin="0,8,0,0">
+            <!--  Left-side buttons  -->
+            <StackPanel
+                Grid.Column="0"
+                Orientation="Horizontal"
+                Spacing="4"
+                VerticalAlignment="Top">
+                <!--  Back button (hidden in edit mode)  -->
+                <Button
+                    Command="{CompiledBinding BackToMainViewCommand}"
+                    Height="40"
+                    IsVisible="{CompiledBinding IsNotEditMode}"
+                    Width="40">
+                    <avalonia:MaterialIcon
+                        Height="25"
+                        Kind="ArrowULeftTop"
+                        Width="25" />
                 </Button>
-                <!-- Renumber button (edit mode only) -->
-                <Button IsVisible="{CompiledBinding IsEditMode}"
-                        Width="40"
-                        Height="40"
-                        Command="{CompiledBinding RenumberCommand}">
-                    <avalonia:MaterialIcon Width="25" Height="25" Kind="FormatListNumbered" />
+                <!--  Renumber button (edit mode only)  -->
+                <Button
+                    Command="{CompiledBinding RenumberCommand}"
+                    Height="40"
+                    IsVisible="{CompiledBinding IsEditMode}"
+                    Width="40">
+                    <avalonia:MaterialIcon
+                        Height="25"
+                        Kind="FormatListNumbered"
+                        Width="25" />
                 </Button>
-                <!-- Save button (edit mode) -->
-                <Button IsVisible="{CompiledBinding IsEditMode}"
-                        Width="40"
-                        Height="40"
-                        Command="{CompiledBinding SaveTagsCommand}">
-                    <avalonia:MaterialIcon Width="25" Height="25" Kind="ContentSave" />
+                <!--  Save button (edit mode)  -->
+                <Button
+                    Command="{CompiledBinding SaveTagsCommand}"
+                    Height="40"
+                    IsVisible="{CompiledBinding IsEditMode}"
+                    Width="40">
+                    <avalonia:MaterialIcon
+                        Height="25"
+                        Kind="ContentSave"
+                        Width="25" />
                 </Button>
             </StackPanel>
-            <!-- Right-side buttons -->
-            <StackPanel Grid.Column="2" Orientation="Horizontal" Spacing="4" VerticalAlignment="Top">
-                <!-- Edit button (can edit, view mode) -->
-                <Button IsVisible="{CompiledBinding ShowEditButton}"
-                        Width="40"
-                        Height="40"
-                        Command="{CompiledBinding EditCommand}">
-                    <avalonia:MaterialIcon Width="25" Height="25" Kind="Pencil" />
+            <!--  Right-side buttons  -->
+            <StackPanel
+                Grid.Column="2"
+                Orientation="Horizontal"
+                Spacing="4"
+                VerticalAlignment="Top">
+                <!--  Edit button (can edit, view mode)  -->
+                <Button
+                    Command="{CompiledBinding EditCommand}"
+                    Height="40"
+                    IsVisible="{CompiledBinding ShowEditButton}"
+                    Width="40">
+                    <avalonia:MaterialIcon
+                        Height="25"
+                        Kind="Pencil"
+                        Width="25" />
                 </Button>
-                <!-- Cancel button (edit mode) -->
-                <Button IsVisible="{CompiledBinding IsEditMode}"
-                        Width="40"
-                        Height="40"
-                        Command="{CompiledBinding CancelEditCommand}">
-                    <avalonia:MaterialIcon Width="25" Height="25" Kind="ExitToApp" />
+                <!--  Cancel button (edit mode)  -->
+                <Button
+                    Command="{CompiledBinding CancelEditCommand}"
+                    Height="40"
+                    IsVisible="{CompiledBinding IsEditMode}"
+                    Width="40">
+                    <avalonia:MaterialIcon
+                        Height="25"
+                        Kind="ExitToApp"
+                        Width="25" />
                 </Button>
             </StackPanel>
         </Grid>

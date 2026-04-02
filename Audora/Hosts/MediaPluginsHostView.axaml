@@ -1,20 +1,30 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
-             xmlns:audora="clr-namespace:Audora"
-             xmlns:ui="clr-namespace:Audora.UI;assembly=Audora.UI"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Audora.MediaPluginsHostView"
-             x:DataType="audora:MediaPluginsHostViewModel">
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Audora.MediaPluginsHostView"
+    x:DataType="audora:MediaPluginsHostViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:audora="clr-namespace:Audora"
+    xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:ui="clr-namespace:Audora.UI;assembly=Audora.UI"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid>
-        <Grid Grid.Row="0" RowDefinitions="Auto, *" MinWidth="200" IsVisible="{Binding ShowMediaPanels}">
-            <Border Grid.Row="0" Background="{DynamicResource IconBarBackgroundBrush}" CornerRadius="5,5,0,0"
-                    Padding="5">
+        <Grid
+            Grid.Row="0"
+            IsVisible="{Binding ShowMediaPanels}"
+            MinWidth="200"
+            RowDefinitions="Auto, *">
+            <Border
+                Background="{DynamicResource IconBarBackgroundBrush}"
+                CornerRadius="5,5,0,0"
+                Grid.Row="0"
+                Padding="5">
                 <Grid ColumnDefinitions="Auto,2*,1*">
-                    <ItemsControl Grid.Column="0" ItemsSource="{CompiledBinding  AvailablePlugins}">
+                    <ItemsControl Grid.Column="0" ItemsSource="{CompiledBinding AvailablePlugins}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
                                 <StackPanel Orientation="Horizontal" />
@@ -24,45 +34,54 @@
                             <DataTemplate x:DataType="ui:MediaPluginViewModel">
                                 <common:ToggleRadioButton
                                     Background="Transparent"
-                                    Width="35"
+                                    Command="{CompiledBinding $parent[UserControl].((audora:MediaPluginsHostViewModel)DataContext).ChangeMediaPluginCommand,
+                                                              FallbackValue={x:Null}}"
+                                    CommandParameter="{CompiledBinding}"
                                     Height="35"
                                     HorizontalAlignment="Left"
+                                    IsChecked="{CompiledBinding IsSelected,
+                                                                Mode=TwoWay}"
                                     Margin="0,0,5,0"
-                                    IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"
-                                    Command="{CompiledBinding $parent[UserControl].((audora:MediaPluginsHostViewModel)DataContext).ChangeMediaPluginCommand, FallbackValue={x:Null}}"
-                                    CommandParameter="{CompiledBinding}">
-                                    <mi:MaterialIcon Width="25" Height="25" Kind="{CompiledBinding Icon}" />
+                                    Width="35">
+                                    <mi:MaterialIcon
+                                        Height="25"
+                                        Kind="{CompiledBinding Icon}"
+                                        Width="25" />
                                 </common:ToggleRadioButton>
                             </DataTemplate>
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <TextBlock
-                        Grid.Column="1"
                         FontSize="16"
-                        VerticalAlignment="Center"
+                        Grid.Column="1"
                         HorizontalAlignment="Center"
-                        Text="{CompiledBinding SelectedPluginFriendlyName}" />
+                        Text="{CompiledBinding SelectedPluginFriendlyName}"
+                        VerticalAlignment="Center" />
                     <Grid Grid.Column="2" HorizontalAlignment="Stretch">
                         <TextBox
                             Grid.Column="0"
                             HorizontalAlignment="Stretch"
-                            VerticalAlignment="Center"
-                            Text="{CompiledBinding SearchText}" />
+                            Padding="26,0,0,0"
+                            Text="{CompiledBinding SearchText}"
+                            VerticalAlignment="Center" />
                         <mi:MaterialIcon
                             Grid.Column="0"
-                            Margin="5,0,0,0"
+                            Height="16"
                             HorizontalAlignment="Left"
-                            ZIndex="1"
-                            Width="22"
-                            Height="22"
-                            Kind="Search" />
+                            Kind="Search"
+                            Margin="6,0,0,0"
+                            Width="16"
+                            ZIndex="1" />
                     </Grid>
                 </Grid>
             </Border>
-            <ContentControl Grid.Row="1" Padding="5" Content="{CompiledBinding SelectedMediaPlugin}" />
+            <ContentControl
+                Content="{CompiledBinding SelectedMediaPlugin}"
+                Grid.Row="1"
+                Padding="5" />
         </Grid>
         <Border Grid.Row="0" IsVisible="{CompiledBinding ShowTracks}">
-            <common:TrackListView Padding="10" DataContext="{CompiledBinding Path=TrackListViewModel}" />
+            <common:TrackListView DataContext="{CompiledBinding Path=TrackListViewModel}" Padding="10" />
         </Border>
     </Grid>
 </UserControl>
