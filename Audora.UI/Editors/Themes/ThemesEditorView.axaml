@@ -4,6 +4,7 @@
              xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
              xmlns:editors="clr-namespace:Audora.UI.Editors"
              xmlns:converters="clr-namespace:Avalonia.Controls.Converters;assembly=Avalonia.Controls"
+             xmlns:common="clr-namespace:Audora.UI.Common"
              mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="300"
              x:Class="Audora.UI.Editors.ThemesEditorView"
              x:DataType="editors:ThemesEditorViewModel">
@@ -31,11 +32,11 @@
                         Spacing="10"
                         VerticalAlignment="Center"
                         Margin="12,0,0,0">
-                <RadioButton Content="System"
+                <common:ToggleRadioButton Content="System"
                              IsChecked="{CompiledBinding SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=System, Mode=TwoWay}" />
-                <RadioButton Content="Light"
+                <common:ToggleRadioButton Content="Light"
                              IsChecked="{CompiledBinding SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Light, Mode=TwoWay}" />
-                <RadioButton Content="Dark"
+                <common:ToggleRadioButton Content="Dark"
                              IsChecked="{CompiledBinding SelectedMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Dark, Mode=TwoWay}" />
             </StackPanel>
         </Grid>
@@ -59,9 +60,9 @@
                         Spacing="10"
                         VerticalAlignment="Center"
                         Margin="12,0,0,0">
-                <RadioButton Content="System"
+                <common:ToggleRadioButton Content="System"
                              IsChecked="{CompiledBinding SelectedAccentMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=System, Mode=TwoWay}" />
-                <RadioButton Content="Custom"
+                <common:ToggleRadioButton Content="Custom"
                              IsChecked="{CompiledBinding SelectedAccentMode, Converter={StaticResource EnumToBoolConverter}, ConverterParameter=Custom, Mode=TwoWay}" />
             </StackPanel>
         </Grid>
