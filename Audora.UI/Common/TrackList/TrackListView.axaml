@@ -69,11 +69,10 @@
                              IsVisible="{CompiledBinding IsEditMode}"
                              FontSize="20"
                              Padding="8,5"
-                             Margin="0"
+                             Margin="4,0,0,0"
                              MinHeight="0"
                              Text="{CompiledBinding EditCollectionYear}" />
                 </Grid>
-
             </Grid>
         </Grid>
         <ListBox Grid.Row="1"
