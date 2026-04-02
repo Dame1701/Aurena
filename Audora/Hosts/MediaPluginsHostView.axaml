@@ -13,7 +13,7 @@
         <Grid Grid.Row="0" RowDefinitions="Auto, *" MinWidth="200" IsVisible="{Binding ShowMediaPanels}">
             <Border Grid.Row="0" Background="{DynamicResource IconBarBackgroundBrush}" CornerRadius="5,5,0,0"
                     Padding="5">
-                <Grid ColumnDefinitions="Auto,*,Auto">
+                <Grid ColumnDefinitions="Auto,2*,1*">
                     <ItemsControl Grid.Column="0" ItemsSource="{CompiledBinding  AvailablePlugins}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -42,17 +42,20 @@
                         VerticalAlignment="Center"
                         HorizontalAlignment="Center"
                         Text="{CompiledBinding SelectedPluginFriendlyName}" />
-                    <Grid Grid.Column="2" ColumnDefinitions="Auto, *" HorizontalAlignment="Right" Width="300">
-                        <mi:MaterialIcon
-                            Grid.Column="0" Margin="0,0,4,0"
-                            Width="26"
-                            Height="26"
-                            Kind="Search" />
+                    <Grid Grid.Column="2" HorizontalAlignment="Stretch">
                         <TextBox
-                            Grid.Column="1"
+                            Grid.Column="0"
                             HorizontalAlignment="Stretch"
                             VerticalAlignment="Center"
                             Text="{CompiledBinding SearchText}" />
+                        <mi:MaterialIcon
+                            Grid.Column="0"
+                            Margin="5,0,0,0"
+                            HorizontalAlignment="Left"
+                            ZIndex="1"
+                            Width="22"
+                            Height="22"
+                            Kind="Search" />
                     </Grid>
                 </Grid>
             </Border>
