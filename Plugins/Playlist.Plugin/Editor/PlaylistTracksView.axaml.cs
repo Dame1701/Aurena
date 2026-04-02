@@ -20,8 +20,10 @@ public partial class PlaylistTracksView : UserControl
     // ReSharper disable once UnusedMember.Local
     private void OnDragOver(object? sender, DragEventArgs e)
     {
+#pragma warning disable CS0618
         if (e.Data.Contains(nameof(TrackItemViewModel)) ||
             e.Data.Contains(nameof(TrackViewModel)))
+#pragma warning restore CS0618
         {
             e.DragEffects = DragDropEffects.Move;
         }
@@ -34,6 +36,7 @@ public partial class PlaylistTracksView : UserControl
     // ReSharper disable once UnusedMember.Local
     private void OnDrop(object? sender, DragEventArgs e)
     {
+#pragma warning disable CS0618
         if (e.Data.Get("Source") is not ListBox source || sender is not ListBox target)
         {
             return;
@@ -85,6 +88,7 @@ public partial class PlaylistTracksView : UserControl
                 playlistsEditorViewModel.AddTrack(new PlaylistTrack(trackVm.Track));
             }
         }
+#pragma warning restore CS0618
     }
 
     private static object? GetItemAtPosition(ListBox listBox, Point position)

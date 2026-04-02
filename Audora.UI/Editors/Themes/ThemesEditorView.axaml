@@ -1,99 +1,118 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:editors="clr-namespace:Audora.UI.Editors"
-             xmlns:common="clr-namespace:Audora.UI.Common"
-             mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="300"
-             x:Class="Audora.UI.Editors.ThemesEditorView"
-             x:DataType="editors:ThemesEditorViewModel">
+<UserControl
+    d:DesignHeight="300"
+    d:DesignWidth="520"
+    mc:Ignorable="d"
+    x:Class="Audora.UI.Editors.ThemesEditorView"
+    x:DataType="editors:ThemesEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="clr-namespace:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="clr-namespace:Audora.UI.Editors"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <StackPanel Margin="12,8" Spacing="12">
 
-        <!-- ── Appearance ────────────────────────────────────────────────── -->
-        <TextBlock Text="Appearance"
-                   FontSize="11"
-                   LetterSpacing="1" />
+        <!--  ── Appearance ──────────────────────────────────────────────────  -->
+        <TextBlock
+            FontSize="11"
+            LetterSpacing="1"
+            Text="Appearance" />
 
-        <!-- Theme mode -->
+        <!--  Theme mode  -->
         <Grid ColumnDefinitions="*,Auto">
             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                <TextBlock Text="Theme mode" FontSize="12" />
-                <TextBlock Text="Controls the light or dark appearance of the application"
-                           FontSize="10"
-                           Margin="0,2,0,0" />
+                <TextBlock FontSize="12" Text="Theme mode" />
+                <TextBlock
+                    FontSize="10"
+                    Margin="0,2,0,0"
+                    Text="Controls the light or dark appearance of the application" />
             </StackPanel>
-            <StackPanel Grid.Column="1"
-                        Orientation="Horizontal"
-                        VerticalAlignment="Center"
-                        Margin="12,0,0,0">
+            <StackPanel
+                Grid.Column="1"
+                Margin="12,0,0,0"
+                Orientation="Horizontal"
+                VerticalAlignment="Center">
                 <common:ToggleRadioButton
                     Classes="left"
                     Content="System"
-                    IsChecked="{CompiledBinding IsSystemMode, Mode=TwoWay}" />
+                    IsChecked="{CompiledBinding IsSystemMode,
+                                                Mode=TwoWay}" />
                 <common:ToggleRadioButton
                     Classes="middle"
                     Content="Light"
-                    IsChecked="{CompiledBinding IsLightMode, Mode=TwoWay}" />
+                    IsChecked="{CompiledBinding IsLightMode,
+                                                Mode=TwoWay}" />
                 <common:ToggleRadioButton
                     Classes="right"
                     Content="Dark"
-                    IsChecked="{CompiledBinding IsDarkMode, Mode=TwoWay}" />
+                    IsChecked="{CompiledBinding IsDarkMode,
+                                                Mode=TwoWay}" />
             </StackPanel>
         </Grid>
 
-        <!-- ── Accent colour ─────────────────────────────────────────────── -->
-        <TextBlock Text="Accent Colour"
-                   FontSize="11"
-                   LetterSpacing="1"
-                   Margin="0,4,0,0" />
+        <!--  ── Accent colour ───────────────────────────────────────────────  -->
+        <TextBlock
+            FontSize="11"
+            LetterSpacing="1"
+            Margin="0,4,0,0"
+            Text="Accent Colour" />
 
-        <!-- Accent source -->
+        <!--  Accent source  -->
         <Grid ColumnDefinitions="*,Auto">
             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                <TextBlock Text="Accent source" FontSize="12" />
-                <TextBlock Text="Use the system accent colour or choose a custom one"
-                           FontSize="10"
-                           Margin="0,2,0,0" />
+                <TextBlock FontSize="12" Text="Accent source" />
+                <TextBlock
+                    FontSize="10"
+                    Margin="0,2,0,0"
+                    Text="Use the system accent colour or choose a custom one" />
             </StackPanel>
-            <StackPanel Grid.Column="1"
-                        Orientation="Horizontal"
-                        VerticalAlignment="Center"
-                        Margin="12,0,0,0">
-                <common:ToggleRadioButton Content="System"
-                                          Classes="left"
-                                          IsChecked="{CompiledBinding IsSystemAccentMode, Mode=TwoWay}" />
-                <common:ToggleRadioButton Content="Custom"
-                                          Classes="right"
-                                          IsChecked="{CompiledBinding IsCustomAccentMode, Mode=TwoWay}" />
+            <StackPanel
+                Grid.Column="1"
+                Margin="12,0,0,0"
+                Orientation="Horizontal"
+                VerticalAlignment="Center">
+                <common:ToggleRadioButton
+                    Classes="left"
+                    Content="System"
+                    IsChecked="{CompiledBinding IsSystemAccentMode,
+                                                Mode=TwoWay}" />
+                <common:ToggleRadioButton
+                    Classes="right"
+                    Content="Custom"
+                    IsChecked="{CompiledBinding IsCustomAccentMode,
+                                                Mode=TwoWay}" />
             </StackPanel>
         </Grid>
 
-        <!-- Custom colour picker (visible only in Custom mode) -->
-        <Grid ColumnDefinitions="*,Auto"
-              IsVisible="{CompiledBinding IsCustomAccentMode}">
+        <!--  Custom colour picker (visible only in Custom mode)  -->
+        <Grid ColumnDefinitions="*,Auto" IsVisible="{CompiledBinding IsCustomAccentMode}">
             <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                <TextBlock Text="Accent colour" FontSize="12" />
-                <TextBlock Text="Click the colour box to open the colour picker"
-                           FontSize="10"
-                           Margin="0,2,0,0" />
+                <TextBlock FontSize="12" Text="Accent colour" />
+                <TextBlock
+                    FontSize="10"
+                    Margin="0,2,0,0"
+                    Text="Click the colour box to open the colour picker" />
             </StackPanel>
-            <Button x:Name="AccentSwatchButton"
-                    Grid.Column="1"
-                    Width="36" Height="36"
-                    Padding="4"
-                    VerticalAlignment="Center"
-                    Margin="12,0,0,0"
-                    ToolTip.Tip="{x:Null}">
+            <Button
+                Grid.Column="1"
+                Height="36"
+                Margin="12,0,0,0"
+                Padding="4"
+                VerticalAlignment="Center"
+                Width="36"
+                x:Name="AccentSwatchButton">
                 <ToolTip.Tip>
                     <StackPanel>
                         <TextBlock FontWeight="Bold" Text="Accent Colour" />
                         <TextBlock Text="Open the colour picker to choose a custom accent colour" />
                     </StackPanel>
                 </ToolTip.Tip>
-                <Border Width="24" Height="24"
-                        CornerRadius="4"
-                        Background="{CompiledBinding CustomAccentBrush}" />
+                <Border
+                    Background="{CompiledBinding CustomAccentBrush}"
+                    CornerRadius="4"
+                    Height="24"
+                    Width="24" />
             </Button>
         </Grid>
 

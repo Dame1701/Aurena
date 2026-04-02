@@ -31,11 +31,13 @@ public partial class TrackItemView : UserControl
                 return;
             }
 
+#pragma warning disable CS0618
             var data = new DataObject();
             data.Set("Source", parentListBox);
             data.Set(nameof(TrackItemViewModel), draggedItem);
 
             await DragDrop.DoDragDrop(e, data, DragDropEffects.Move);
+#pragma warning restore CS0618
         }
     }
 }
