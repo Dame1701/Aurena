@@ -43,6 +43,10 @@
                     <SolidColorBrush x:Key="AudoraDefaultButtonForegroundBrush" Color="#333333" />
                     <SolidColorBrush x:Key="AudoraDefaultButtonPointerOverBrush" Color="#CCCCCC" />
                     <SolidColorBrush x:Key="AudoraDefaultButtonPressedBrush" Color="#BBBBBB" />
+
+                    <!-- ── ListBox selection ──────────────────────────────────────────── -->
+                    <SolidColorBrush x:Key="AudoraListBoxSelectedBrush" Color="#B8D0E8" />
+                    <SolidColorBrush x:Key="AudoraListBoxSelectedPointerOverBrush" Color="#A0C0DC" />
                 </ResourceDictionary>
 
                 <ResourceDictionary x:Key="Dark">
@@ -84,9 +88,21 @@
                     <SolidColorBrush x:Key="AudoraDefaultButtonForegroundBrush" Color="#CCCCCC" />
                     <SolidColorBrush x:Key="AudoraDefaultButtonPointerOverBrush" Color="#4A4A4A" />
                     <SolidColorBrush x:Key="AudoraDefaultButtonPressedBrush" Color="#2A2A2A" />
+
+                    <!-- ── ListBox selection ──────────────────────────────────────────── -->
+                    <SolidColorBrush x:Key="AudoraListBoxSelectedBrush" Color="#1E3A5A" />
+                    <SolidColorBrush x:Key="AudoraListBoxSelectedPointerOverBrush" Color="#254572" />
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
     </Styles.Resources>
+
+    <!-- ── Global ListBox selection highlight ────────────────────────────────── -->
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AudoraListBoxSelectedBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AudoraListBoxSelectedPointerOverBrush}" />
+    </Style>
 
 </Styles>

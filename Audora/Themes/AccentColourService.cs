@@ -7,6 +7,7 @@ using System.IO;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Semi.Avalonia;
@@ -66,6 +67,24 @@ public static class AccentColourService
         if (rd.ThemeDictionaries.TryGetValue(ThemeVariant.Default, out var lightProvider)
             && lightProvider is ResourceDictionary lightDict)
             ApplyToDictionary(lightDict, lightScale);
+
+        // Apply muted accent colours to Audora's ListBox selection brushes.
+        var (darkSel, darkSelHover) = BuildListBoxSelectionColors(accent, isLight: false);
+        var (lightSel, lightSelHover) = BuildListBoxSelectionColors(accent, isLight: true);
+
+        var audoraDark = FindAudoraThemeDictionary(app, ThemeVariant.Dark);
+        if (audoraDark is not null)
+        {
+            audoraDark["AudoraListBoxSelectedBrush"] = new SolidColorBrush(darkSel);
+            audoraDark["AudoraListBoxSelectedPointerOverBrush"] = new SolidColorBrush(darkSelHover);
+        }
+
+        var audoraLight = FindAudoraThemeDictionary(app, ThemeVariant.Light);
+        if (audoraLight is not null)
+        {
+            audoraLight["AudoraListBoxSelectedBrush"] = new SolidColorBrush(lightSel);
+            audoraLight["AudoraListBoxSelectedPointerOverBrush"] = new SolidColorBrush(lightSelHover);
+        }
     }
 
     private static void ApplyToDictionary(ResourceDictionary d, Color[] s)
@@ -81,6 +100,38 @@ public static class AccentColourService
         d["SemiColorLink"]                  = new SolidColorBrush(s[3]);
         d["SemiColorLinkPointerover"]       = new SolidColorBrush(s[4]);
         d["SemiColorLinkActive"]            = new SolidColorBrush(s[5]);
+    }
+
+    /// <summary>
+    ///     Searches app.Styles for the StyleInclude that loaded Audora.axaml and returns
+    ///     the ThemeDictionary ResourceDictionary for the given variant.
+    ///     Identified by the presence of the well-known "AudoraWindowBackgroundBrush" key.
+    /// </summary>
+    private static ResourceDictionary? FindAudoraThemeDictionary(Application app, ThemeVariant variant)
+    {
+        foreach (var style in app.Styles)
+        {
+            if (style is not StyleInclude si) continue;
+            if (si.Loaded is not Styles styles) continue;
+            if (styles.Resources is not ResourceDictionary rd) continue;
+            if (!rd.ThemeDictionaries.TryGetValue(variant, out var provider)) continue;
+            if (provider is not ResourceDictionary dict) continue;
+            if (dict.ContainsKey("AudoraWindowBackgroundBrush")) return dict;
+        }
+        return null;
+    }
+
+    /// <summary>
+    ///     Builds a pair of selection/hover colours derived from the accent:
+    ///     same hue, reduced saturation, very dark (dark mode) or very light (light mode).
+    /// </summary>
+    private static (Color selected, Color selectedHover) BuildListBoxSelectionColors(Color accent, bool isLight)
+    {
+        ColorToHsl(accent, out var h, out var s, out _);
+
+        return isLight
+            ? (HslToColor(h, s * 0.35f, 0.87f), HslToColor(h, s * 0.45f, 0.82f))
+            : (HslToColor(h, s * 0.50f, 0.18f), HslToColor(h, s * 0.55f, 0.23f));
     }
 
     // ── Platform readers ──────────────────────────────────────────────────────
