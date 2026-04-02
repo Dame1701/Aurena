@@ -116,7 +116,14 @@
                     Content="Reset"
                     FontSize="11"
                     Padding="10,3"
-                    Command="{CompiledBinding ResetCommand}" />
+                    Command="{CompiledBinding ResetCommand}">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Reset" />
+                        <TextBlock Text="Reset all equaliser bands to flat (0 dB)" />
+                    </StackPanel>
+                </ToolTip.Tip>
+            </Button>
         </Grid>
 
     </StackPanel>

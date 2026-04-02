@@ -48,6 +48,12 @@
                             HorizontalAlignment="Left"
                             Margin="0,0,2,0"
                             Command="{CompiledBinding NewPlaylistCommand}">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="New Playlist" />
+                                <TextBlock Text="Create a new empty playlist" />
+                            </StackPanel>
+                        </ToolTip.Tip>
                         <mi:MaterialIcon Width="25" Height="25" Kind="PlaylistPlus" />
                     </Button>
                     <Button Background="Transparent"
@@ -55,6 +61,12 @@
                             HorizontalAlignment="Left"
                             Margin="0,0,2,0"
                             Command="{CompiledBinding CopyPlaylistCommand}">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Duplicate Playlist" />
+                                <TextBlock Text="Create a copy of the selected playlist" />
+                            </StackPanel>
+                        </ToolTip.Tip>
                         <mi:MaterialIcon Width="25" Height="25" Kind="ContentCopy" />
                     </Button>
                 </StackPanel>
@@ -64,6 +76,12 @@
                             HorizontalAlignment="Left"
                             Margin="0,0,2,0"
                             Command="{CompiledBinding RemovePlaylistCommand}">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Delete Playlist" />
+                                <TextBlock Text="Remove the selected playlist" />
+                            </StackPanel>
+                        </ToolTip.Tip>
                         <mi:MaterialIcon Width="25" Height="25" Kind="Delete" />
                     </Button>
                 </StackPanel>

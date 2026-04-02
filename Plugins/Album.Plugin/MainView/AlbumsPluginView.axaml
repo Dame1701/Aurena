@@ -39,6 +39,12 @@
                         HorizontalAlignment="Left"
                         Margin="0,0,2,0"
                         Command="{CompiledBinding ScanForMediaCommand}">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Scan Library" />
+                            <TextBlock Text="Scan media pools for new or changed albums" />
+                        </StackPanel>
+                    </ToolTip.Tip>
                     <mi:MaterialIcon Width="25" Height="25" Kind="DatabaseSearch" />
                 </Button>
                 <TextBlock VerticalAlignment="Center"
@@ -62,6 +68,12 @@
                                           Command="{CompiledBinding ChangeSortModeCommand}"
                                           CommandParameter="{x:Static core:AlbumListSortMode.Artist}"
                                           IsChecked="{CompiledBinding SortMode, Converter={StaticResource AlbumListSortModeToBoolConverter}, ConverterParameter={x:Static core:AlbumListSortMode.Artist}, Mode=TwoWay}">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Sort by Artist" />
+                            <TextBlock Text="Order albums alphabetically by artist name" />
+                        </StackPanel>
+                    </ToolTip.Tip>
                     <mi:MaterialIcon Width="25" Height="25" Kind="AccountMusic" />
                 </common:ToggleRadioButton>
                 <common:ToggleRadioButton Background="Transparent"
@@ -71,6 +83,12 @@
                                           Command="{CompiledBinding ChangeSortModeCommand}"
                                           CommandParameter="{x:Static core:AlbumListSortMode.Album}"
                                           IsChecked="{CompiledBinding SortMode, Converter={StaticResource AlbumListSortModeToBoolConverter}, ConverterParameter={x:Static core:AlbumListSortMode.Album}, Mode=TwoWay}">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Sort by Album" />
+                            <TextBlock Text="Order albums alphabetically by album title" />
+                        </StackPanel>
+                    </ToolTip.Tip>
                     <mi:MaterialIcon Width="25" Height="25" Kind="Album" />
                 </common:ToggleRadioButton>
                 <common:ToggleRadioButton Background="Transparent"
@@ -80,6 +98,12 @@
                                           Command="{CompiledBinding ChangeSortModeCommand}"
                                           CommandParameter="{x:Static core:AlbumListSortMode.Year}"
                                           IsChecked="{CompiledBinding SortMode, Converter={StaticResource AlbumListSortModeToBoolConverter}, ConverterParameter={x:Static core:AlbumListSortMode.Year}, Mode=TwoWay}">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Sort by Year" />
+                            <TextBlock Text="Order albums by release year" />
+                        </StackPanel>
+                    </ToolTip.Tip>
                     <mi:MaterialIcon Width="25" Height="25" Kind="CalendarRange" />
                 </common:ToggleRadioButton>
                 <common:ToggleRadioButton Background="Transparent"
@@ -89,6 +113,12 @@
                                           Command="{CompiledBinding ChangeSortModeCommand}"
                                           CommandParameter="{x:Static core:AlbumListSortMode.DateAdded}"
                                           IsChecked="{CompiledBinding SortMode, Converter={StaticResource AlbumListSortModeToBoolConverter}, ConverterParameter={x:Static core:AlbumListSortMode.DateAdded}, Mode=TwoWay}">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Sort by Date Added" />
+                            <TextBlock Text="Order albums by when they were added to the library" />
+                        </StackPanel>
+                    </ToolTip.Tip>
                     <mi:MaterialIcon Width="25" Height="25" Kind="NewBox" />
                 </common:ToggleRadioButton>
             </StackPanel>

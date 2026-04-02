@@ -48,7 +48,14 @@
                             Width="28" Height="28"
                             Padding="0"
                             HorizontalContentAlignment="Center"
-                            Command="{CompiledBinding DecrementDurationCommand}" />
+                            Command="{CompiledBinding DecrementDurationCommand}">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Decrease Duration" />
+                                <TextBlock Text="Reduce the crossfade duration by one second" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                    </Button>
                     <TextBlock Text="{CompiledBinding CrossfadeDurationSeconds}"
                                FontSize="13"
                                Width="22"
@@ -59,7 +66,14 @@
                             Width="28" Height="28"
                             Padding="0"
                             HorizontalContentAlignment="Center"
-                            Command="{CompiledBinding IncrementDurationCommand}" />
+                            Command="{CompiledBinding IncrementDurationCommand}">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Increase Duration" />
+                                <TextBlock Text="Extend the crossfade duration by one second" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                    </Button>
                 </StackPanel>
                 <TextBlock Grid.Column="2"
                            Text="sec"

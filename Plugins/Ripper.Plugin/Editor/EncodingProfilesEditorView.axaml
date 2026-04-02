@@ -78,7 +78,14 @@
                 HorizontalAlignment="Stretch"
                 HorizontalContentAlignment="Center"
                 Margin="0,6,0,12"
-                Padding="0,6" />
+                Padding="0,6">
+            <ToolTip.Tip>
+                <StackPanel>
+                    <TextBlock FontWeight="Bold" Text="New Profile" />
+                    <TextBlock Text="Create a new encoding profile with custom format settings" />
+                </StackPanel>
+            </ToolTip.Tip>
+        </Button>
 
         <!-- ── Edit panel ────────────────────────────────────────────────────── -->
         <StackPanel Grid.Row="2"
@@ -136,13 +143,27 @@
                         FontSize="11"
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Center"
-                        Padding="0,6" />
+                        Padding="0,6">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Save" />
+                            <TextBlock Text="Save changes to the selected encoding profile" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                </Button>
                 <Button Grid.Column="1"
                         Content="Delete"
                         Command="{CompiledBinding DeleteCommand}"
                         FontSize="11"
                         Foreground="{DynamicResource AudoraErrorForegroundBrush}"
-                        Padding="14,6" />
+                        Padding="14,6">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Delete" />
+                            <TextBlock Text="Permanently remove the selected encoding profile" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                </Button>
             </Grid>
 
         </StackPanel>

@@ -31,7 +31,14 @@
             <Button Content="Load CD"
                     HorizontalAlignment="Center"
                     Margin="0,8,0,0"
-                    Command="{CompiledBinding LoadDiscCommand}" />
+                    Command="{CompiledBinding LoadDiscCommand}">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Load CD" />
+                        <TextBlock Text="Read the disc in the drive and load its track listing" />
+                    </StackPanel>
+                </ToolTip.Tip>
+            </Button>
         </StackPanel>
 
         <!-- ── Loading ─────────────────────────────────────────────────────── -->

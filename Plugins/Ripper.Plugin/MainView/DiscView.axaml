@@ -56,14 +56,24 @@
                         Spacing="4">
                 <Button Command="{CompiledBinding RefreshMetadataCommand}"
                         IsEnabled="{CompiledBinding IsNotRipping}"
-                        Padding="6"
-                        ToolTip.Tip="Refresh metadata from MusicBrainz">
+                        Padding="6">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Refresh Metadata" />
+                            <TextBlock Text="Look up disc metadata from MusicBrainz" />
+                        </StackPanel>
+                    </ToolTip.Tip>
                     <mi:MaterialIcon Kind="Refresh" Width="16" Height="16" />
                 </Button>
                 <Button Command="{CompiledBinding EjectCommand}"
                         IsEnabled="{CompiledBinding IsNotRipping}"
-                        Padding="6"
-                        ToolTip.Tip="Eject disc">
+                        Padding="6">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Eject" />
+                            <TextBlock Text="Eject the disc from the drive" />
+                        </StackPanel>
+                    </ToolTip.Tip>
                     <mi:MaterialIcon Kind="Eject" Width="16" Height="16" />
                 </Button>
             </StackPanel>
@@ -104,10 +114,24 @@
                 </ComboBox>
                 <Button Content="Cancel"
                         Command="{CompiledBinding CancelRipCommand}"
-                        IsVisible="{CompiledBinding IsRipping}" />
+                        IsVisible="{CompiledBinding IsRipping}">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Cancel" />
+                            <TextBlock Text="Stop the rip in progress" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                </Button>
                 <Button Content="Rip Selected Tracks"
                         Command="{CompiledBinding RipSelectedCommand}"
-                        IsVisible="{CompiledBinding IsNotRipping}" />
+                        IsVisible="{CompiledBinding IsNotRipping}">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Rip Selected Tracks" />
+                            <TextBlock Text="Encode the checked tracks to the selected pool and format" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                </Button>
             </StackPanel>
         </Grid>
 

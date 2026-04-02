@@ -44,6 +44,12 @@
                         HorizontalAlignment="Left"
                         VerticalAlignment="Top"
                         Click="Button_OnClick">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Album Options" />
+                        <TextBlock Text="Open album actions: artwork, rescan, locate, delete" />
+                    </StackPanel>
+                </ToolTip.Tip>
                 <Button.ContextMenu>
                     <ContextMenu x:Name="AlbumContextMenu" Opacity="0.9">
                         <MenuItem Header="Get album artwork" Command="{CompiledBinding GetArtworkCommand}">

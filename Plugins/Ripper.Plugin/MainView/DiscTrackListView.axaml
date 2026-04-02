@@ -60,7 +60,14 @@
                                 Grid.Column="0"
                                 IsChecked="{CompiledBinding IsIncluded}"
                                 IsEnabled="{CompiledBinding IsEditable}"
-                                VerticalAlignment="Center" />
+                                VerticalAlignment="Center">
+                                <ToolTip.Tip>
+                                    <StackPanel>
+                                        <TextBlock FontWeight="Bold" Text="Include" />
+                                        <TextBlock Text="Include or exclude this track from the rip" />
+                                    </StackPanel>
+                                </ToolTip.Tip>
+                            </CheckBox>
 
                             <!--  Track number  -->
                             <TextBlock
@@ -116,9 +123,14 @@
                                 IsEnabled="{CompiledBinding IsEditable}"
                                 Margin="0,0,8,0"
                                 Padding="2"
-                                ToolTip.Tip="Preview track"
                                 VerticalAlignment="Center"
                                 Width="30">
+                                <ToolTip.Tip>
+                                    <StackPanel>
+                                        <TextBlock FontWeight="Bold" Text="Preview" />
+                                        <TextBlock Text="Play or stop an audio preview of this track" />
+                                    </StackPanel>
+                                </ToolTip.Tip>
                                 <mi:MaterialIcon
                                     Height="16"
                                     Kind="{CompiledBinding PreviewIcon}"

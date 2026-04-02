@@ -86,6 +86,12 @@
                     IsEnabled="{CompiledBinding CanMoveUp}"
                     Padding="0"
                     Width="28">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Move Up" />
+                            <TextBlock Text="Move this track one position earlier in the list" />
+                        </StackPanel>
+                    </ToolTip.Tip>
                     <avalonia:MaterialIcon
                         Height="20"
                         Kind="ArrowUpCircle"
@@ -98,6 +104,12 @@
                     Margin="4,0,0,0"
                     Padding="0"
                     Width="28">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Move Down" />
+                            <TextBlock Text="Move this track one position later in the list" />
+                        </StackPanel>
+                    </ToolTip.Tip>
                     <avalonia:MaterialIcon
                         Height="20"
                         Kind="ArrowDownCircle"

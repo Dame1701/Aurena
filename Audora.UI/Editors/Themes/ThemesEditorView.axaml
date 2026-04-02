@@ -84,7 +84,13 @@
                     Padding="4"
                     VerticalAlignment="Center"
                     Margin="12,0,0,0"
-                    ToolTip.Tip="Choose accent colour">
+                    ToolTip.Tip="{x:Null}">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Accent Colour" />
+                        <TextBlock Text="Open the colour picker to choose a custom accent colour" />
+                    </StackPanel>
+                </ToolTip.Tip>
                 <Border Width="24" Height="24"
                         CornerRadius="4"
                         Background="{CompiledBinding CustomAccentBrush}" />

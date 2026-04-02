@@ -59,6 +59,12 @@
                     HorizontalAlignment="Left"
                     VerticalAlignment="Center"
                     Command="{CompiledBinding SkipPreviousCommand}">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Previous" />
+                        <TextBlock Text="Skip to the previous track" />
+                    </StackPanel>
+                </ToolTip.Tip>
                 <mi:MaterialIcon Width="25" Height="25" Kind="SkipPrevious" />
             </Button>
             <Button Classes="icon"
@@ -67,6 +73,12 @@
                     HorizontalAlignment="Center"
                     VerticalAlignment="Center"
                     Command="{CompiledBinding PlayPauseCommand}">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Play / Pause" />
+                        <TextBlock Text="Start or pause playback" />
+                    </StackPanel>
+                </ToolTip.Tip>
                 <Grid>
                     <mi:MaterialIcon x:Name="PlayPauseIconA"
                                      Width="35" Height="35"
@@ -115,6 +127,12 @@
                     HorizontalAlignment="Right"
                     VerticalAlignment="Center"
                     Command="{CompiledBinding SkipNextCommand}">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Next" />
+                        <TextBlock Text="Skip to the next track" />
+                    </StackPanel>
+                </ToolTip.Tip>
                 <mi:MaterialIcon Width="25" Height="25" Kind="SkipNext" />
             </Button>
         </StackPanel>
@@ -127,6 +145,12 @@
                           HorizontalAlignment="Right"
                           VerticalAlignment="Center"
                           IsChecked="{CompiledBinding TrackPlayMode, Converter={StaticResource TrackPlayModeToBoolConverter}, ConverterParameter={x:Static models:TrackPlayMode.Shuffle}, Mode=TwoWay}">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Shuffle" />
+                        <TextBlock Text="Play tracks in a random order" />
+                    </StackPanel>
+                </ToolTip.Tip>
                 <mi:MaterialIcon Width="24" Height="24" Kind="ShuffleVariant" />
             </ToggleButton>
             <ToggleButton Classes="icon"
@@ -136,6 +160,12 @@
                           HorizontalAlignment="Right"
                           VerticalAlignment="Center"
                           IsChecked="{CompiledBinding TrackPlayMode, Converter={StaticResource  TrackPlayModeToBoolConverter}, ConverterParameter={x:Static models:TrackPlayMode.Repeat}, Mode=TwoWay}">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Repeat" />
+                        <TextBlock Text="Loop the current track or queue" />
+                    </StackPanel>
+                </ToolTip.Tip>
                 <mi:MaterialIcon Width="24" Height="24" Kind="RepeatVariant" />
             </ToggleButton>
         </StackPanel>
@@ -151,7 +181,14 @@
                     Background="Transparent"
                     IsVisible="{CompiledBinding ShowTrackPlayInfo}"
                     Command="{CompiledBinding BackToAlbumCommand}"
-                    Content="{CompiledBinding AlbumTrackName}" />
+                    Content="{CompiledBinding AlbumTrackName}">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Go to Album" />
+                        <TextBlock Text="Open the album for the currently playing track" />
+                    </StackPanel>
+                </ToolTip.Tip>
+            </Button>
             <TextBlock Grid.Column="1" VerticalAlignment="Center"
                        HorizontalAlignment="Right"
                        FontFamily="{StaticResource SpaceMono-Bold}"

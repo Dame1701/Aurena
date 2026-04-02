@@ -152,6 +152,12 @@
                     Height="40"
                     IsVisible="{CompiledBinding IsNotEditMode}"
                     Width="40">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Back" />
+                            <TextBlock Text="Return to the main library view" />
+                        </StackPanel>
+                    </ToolTip.Tip>
                     <avalonia:MaterialIcon
                         Height="25"
                         Kind="ArrowULeftTop"
@@ -163,6 +169,12 @@
                     Height="40"
                     IsVisible="{CompiledBinding IsEditMode}"
                     Width="40">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Renumber" />
+                            <TextBlock Text="Reassign track numbers sequentially from 1" />
+                        </StackPanel>
+                    </ToolTip.Tip>
                     <avalonia:MaterialIcon
                         Height="25"
                         Kind="FormatListNumbered"
@@ -174,6 +186,12 @@
                     Height="40"
                     IsVisible="{CompiledBinding IsEditMode}"
                     Width="40">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Save Tags" />
+                            <TextBlock Text="Write the edited track metadata to file tags" />
+                        </StackPanel>
+                    </ToolTip.Tip>
                     <avalonia:MaterialIcon
                         Height="25"
                         Kind="ContentSave"
@@ -192,6 +210,12 @@
                     Height="40"
                     IsVisible="{CompiledBinding ShowEditButton}"
                     Width="40">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Edit" />
+                            <TextBlock Text="Edit track metadata for this collection" />
+                        </StackPanel>
+                    </ToolTip.Tip>
                     <avalonia:MaterialIcon
                         Height="25"
                         Kind="Pencil"
@@ -203,6 +227,12 @@
                     Height="40"
                     IsVisible="{CompiledBinding IsEditMode}"
                     Width="40">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Cancel" />
+                            <TextBlock Text="Discard changes and exit edit mode" />
+                        </StackPanel>
+                    </ToolTip.Tip>
                     <avalonia:MaterialIcon
                         Height="25"
                         Kind="ArrowULeftTop"

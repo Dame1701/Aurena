@@ -50,6 +50,12 @@
                     Height="30"
                     HorizontalAlignment="Left"
                     Width="30">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Remove Track" />
+                            <TextBlock Text="Remove this track from the playlist" />
+                        </StackPanel>
+                    </ToolTip.Tip>
                     <mi:MaterialIcon
                         Height="25"
                         Kind="Delete"
