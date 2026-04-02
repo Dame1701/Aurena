@@ -7,7 +7,6 @@ using System.IO;
 using System.Linq;
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Markup.Xaml.Styling;
 using Avalonia.Media;
 using Avalonia.Styling;
 using Semi.Avalonia;
@@ -60,30 +59,38 @@ public static class AccentColourService
             return;
 
         // Semi stores LightScheme under ThemeVariant.Default, DarkScheme under ThemeVariant.Dark.
+        ResourceDictionary? darkDict = null;
+        ResourceDictionary? lightDict = null;
+
         if (rd.ThemeDictionaries.TryGetValue(ThemeVariant.Dark, out var darkProvider)
-            && darkProvider is ResourceDictionary darkDict)
+            && darkProvider is ResourceDictionary dd)
+        {
+            darkDict = dd;
             ApplyToDictionary(darkDict, darkScale);
+        }
 
         if (rd.ThemeDictionaries.TryGetValue(ThemeVariant.Default, out var lightProvider)
-            && lightProvider is ResourceDictionary lightDict)
+            && lightProvider is ResourceDictionary ld)
+        {
+            lightDict = ld;
             ApplyToDictionary(lightDict, lightScale);
+        }
 
-        // Apply muted accent colours to Audora's ListBox selection brushes.
+        // Inject muted accent colours for Audora's ListBox selection brushes directly
+        // into the Semi dicts (already in hand) so DynamicResource lookup finds them.
         var (darkSel, darkSelHover) = BuildListBoxSelectionColors(accent, isLight: false);
         var (lightSel, lightSelHover) = BuildListBoxSelectionColors(accent, isLight: true);
 
-        var audoraDark = FindAudoraThemeDictionary(app, ThemeVariant.Dark);
-        if (audoraDark is not null)
+        if (darkDict is not null)
         {
-            audoraDark["AudoraListBoxSelectedBrush"] = new SolidColorBrush(darkSel);
-            audoraDark["AudoraListBoxSelectedPointerOverBrush"] = new SolidColorBrush(darkSelHover);
+            darkDict["AudoraListBoxSelectedBrush"] = new SolidColorBrush(darkSel);
+            darkDict["AudoraListBoxSelectedPointerOverBrush"] = new SolidColorBrush(darkSelHover);
         }
 
-        var audoraLight = FindAudoraThemeDictionary(app, ThemeVariant.Light);
-        if (audoraLight is not null)
+        if (lightDict is not null)
         {
-            audoraLight["AudoraListBoxSelectedBrush"] = new SolidColorBrush(lightSel);
-            audoraLight["AudoraListBoxSelectedPointerOverBrush"] = new SolidColorBrush(lightSelHover);
+            lightDict["AudoraListBoxSelectedBrush"] = new SolidColorBrush(lightSel);
+            lightDict["AudoraListBoxSelectedPointerOverBrush"] = new SolidColorBrush(lightSelHover);
         }
     }
 
@@ -100,25 +107,6 @@ public static class AccentColourService
         d["SemiColorLink"]                  = new SolidColorBrush(s[3]);
         d["SemiColorLinkPointerover"]       = new SolidColorBrush(s[4]);
         d["SemiColorLinkActive"]            = new SolidColorBrush(s[5]);
-    }
-
-    /// <summary>
-    ///     Searches app.Styles for the StyleInclude that loaded Audora.axaml and returns
-    ///     the ThemeDictionary ResourceDictionary for the given variant.
-    ///     Identified by the presence of the well-known "AudoraWindowBackgroundBrush" key.
-    /// </summary>
-    private static ResourceDictionary? FindAudoraThemeDictionary(Application app, ThemeVariant variant)
-    {
-        foreach (var style in app.Styles)
-        {
-            if (style is not StyleInclude si) continue;
-            if (si.Loaded is not Styles styles) continue;
-            if (styles.Resources is not ResourceDictionary rd) continue;
-            if (!rd.ThemeDictionaries.TryGetValue(variant, out var provider)) continue;
-            if (provider is not ResourceDictionary dict) continue;
-            if (dict.ContainsKey("AudoraWindowBackgroundBrush")) return dict;
-        }
-        return null;
     }
 
     /// <summary>
