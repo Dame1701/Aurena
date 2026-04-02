@@ -7,6 +7,7 @@ using Album.Plugin.Events;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
+using Audora.Core.TypedIds;
 using Audora.UI;
 using Avalonia.Threading;
 using DynamicData;
@@ -23,6 +24,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private readonly ILogger<AlbumsPluginViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceProvider _serviceProvider;
+    private AlbumId? _selectedAlbumId;
 
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
@@ -37,6 +39,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
 
         _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
+        _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged);
 
         _serviceProvider = serviceProvider;
     }
@@ -118,7 +121,10 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
                     existingAlbum.ArtworkUpdated();
                 }
 
-                _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(e.Album));
+                if (_selectedAlbumId == e.Album.Id)
+                {
+                    _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(e.Album));
+                }
             }
             catch (Exception exception)
             {
@@ -141,6 +147,11 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
                 _logger.LogError(exception, "Failed to remove album from UI");
             }
         });
+    }
+
+    private void OnTrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
+    {
+        _selectedAlbumId = e.TrackCollection is Models.Album album ? album.Id : null;
     }
 
     private void MediaFileScanned(MediaEngineFileScannedEvent e)

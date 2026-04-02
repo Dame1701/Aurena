@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
+using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI;
@@ -16,6 +17,7 @@ public class AlbumGridItemViewModel : ReactiveObject
 {
     private readonly IAlbumArtworkCacheService _albumArtworkCache;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IServiceProvider _serviceProvider;
 
     private Models.Album _album;
 
@@ -24,6 +26,7 @@ public class AlbumGridItemViewModel : ReactiveObject
         IMemoryMessageBus messageBus,
         Models.Album album)
     {
+        _serviceProvider = serviceProvider;
         _albumArtworkCache = serviceProvider.GetRequiredService<IAlbumArtworkCacheService>();
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, album.Id);
 
@@ -31,7 +34,7 @@ public class AlbumGridItemViewModel : ReactiveObject
         AlbumSelectedCommand = ReactiveCommand.Create(AlbumSelected);
         GetArtworkCommand = ReactiveCommand.CreateFromTask(GetArtwork);
         RescanAlbumCommand = ReactiveCommand.Create(RescanAlbum);
-        RevealLocationCommand = ReactiveCommand.Create(RevealLocation);
+        RevealLocationCommand = ReactiveCommand.CreateFromTask(RevealLocation);
         DeleteAlbumCommand = ReactiveCommand.CreateFromTask(DeleteAlbum);
 
         _album = album;
@@ -103,9 +106,14 @@ public class AlbumGridItemViewModel : ReactiveObject
         _messageBus.Publish(new RescanAlbumRequestEvent(Album.Id));
     }
 
-    private void RevealLocation()
+    private async Task RevealLocation()
     {
-        FileUtilities.OpenFolder(Album.GetResolvedPath());
+        using var scope = _serviceProvider.CreateScope();
+        var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
+        var path = Album.MediaPoolId.HasValue
+            ? await mediaPoolRepository.ResolvePathAsync(Album.MediaPoolId.Value, Album.DirectoryPath)
+            : Album.DirectoryPath;
+        FileUtilities.OpenFolder(path);
     }
 
     private async Task DeleteAlbum()

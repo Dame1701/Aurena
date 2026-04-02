@@ -383,7 +383,6 @@ public class TrackListViewModel : ReactiveObject
             Tracks.Clear();
             Tracks.AddRange(e.TrackCollection.OrderedTracks.Select(CreateTrackViewModel));
             RebuildItems();
-            AutoFixTrackNumbersIfNeeded();
             return;
         }
 

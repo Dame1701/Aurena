@@ -68,14 +68,4 @@ public sealed class Album : TrackCollection
     }
 
     public override bool IsEditable => true;
-
-    public string GetResolvedPath()
-    {
-        return Path.Combine(MediaPool!.RootPath, DirectoryPath);
-    }
-
-    public string GenerateArtworkPath()
-    {
-        return FileTypes.CreateArtworkFilename(DirectoryPath);
-    }
 }

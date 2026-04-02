@@ -65,6 +65,12 @@ internal class MediaPoolRepository(AudoraContext context) : IMediaPoolRepository
 
     public async Task<string> ResolvePathAsync(Guid mediaPoolId, string path)
     {
-        return string.Empty;
+        if (Path.IsPathRooted(path))
+        {
+            return path;
+        }
+
+        var pool = await _dbSet.FindAsync(mediaPoolId);
+        return pool is not null ? Path.Combine(pool.RootPath, path) : path;
     }
 }

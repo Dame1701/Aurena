@@ -21,6 +21,7 @@ internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Models.Album>
 
         builder.HasOne(x => x.MediaPool).WithMany().HasForeignKey(x => x.MediaPoolId).IsRequired(false);
 
+        builder.Property(x => x.DirectoryPath).HasMaxLength(1000);
         builder.HasIndex(x => new { x.DirectoryPath, x.MediaPoolId }).IsUnique();
     }
 }

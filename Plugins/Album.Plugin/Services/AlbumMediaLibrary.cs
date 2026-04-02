@@ -333,7 +333,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             await Task.Run(() =>
             {
-                using var mediaFileMetadata = File.Create(filePath);
+                using var mediaFileMetadata = File.Create(new ReadOnlyFileAbstraction(filePath));
                 if (mediaFileMetadata is not null)
                 {
                     if (mediaFileMetadata.Tag.Album is not null)
@@ -632,15 +632,18 @@ internal sealed class AlbumMediaLibrary : IHostedService
             return;
         }
 
-        var resolvedPath = albumToDelete.GetResolvedPath();
-
         Task.Run(async () =>
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+            var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
 
             await albumRepository.DeleteAlbumAsync(albumToDelete.Id);
             Albums.TryRemove(e.Id, out _);
+
+            var resolvedPath = albumToDelete.MediaPoolId.HasValue
+                ? await mediaPoolRepository.ResolvePathAsync(albumToDelete.MediaPoolId.Value, albumToDelete.DirectoryPath)
+                : albumToDelete.DirectoryPath;
 
             if (Directory.Exists(resolvedPath))
             {
@@ -678,5 +681,13 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             Albums.TryAdd(album.Id, album);
         }
+    }
+
+    private sealed class ReadOnlyFileAbstraction(string path) : File.IFileAbstraction
+    {
+        public string Name => path;
+        public Stream ReadStream => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
+        public Stream WriteStream => throw new NotSupportedException();
+        public void CloseStream(Stream stream) => stream.Close();
     }
 }
