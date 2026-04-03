@@ -19,6 +19,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 {
     private readonly IAudioPlayService _audioPlayService;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IReadOnlyList<ITrackContextAction> _contextActions;
     private string _editCollectionArtist = string.Empty;
     private string _editCollectionName = string.Empty;
 
@@ -33,8 +34,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     public TrackListViewModel(
         IMemoryMessageBus messageBus,
-        IAudioPlayService audioPlayService)
+        IAudioPlayService audioPlayService,
+        IEnumerable<ITrackContextAction> contextActions)
     {
+        _contextActions = contextActions.ToList();
         _messageBus = messageBus;
 
         _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged);
@@ -244,7 +247,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     private TrackViewModel CreateTrackViewModel(Track track)
     {
-        var vm = new TrackViewModel(track);
+        var actions = _contextActions
+            .Where(a => a.CanExecute(track))
+            .Select(a => new TrackContextActionViewModel(a, track))
+            .ToList();
+        var vm = new TrackViewModel(track) { ContextActions = actions };
         vm.MoveUpCommand = ReactiveCommand.Create(() => MoveTrackUp(vm));
         vm.MoveDownCommand = ReactiveCommand.Create(() => MoveTrackDown(vm));
         return vm;

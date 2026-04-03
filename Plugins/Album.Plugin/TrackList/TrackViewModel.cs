@@ -61,6 +61,9 @@ public class TrackViewModel(Track track) : ReactiveObject
     public ICommand MoveUpCommand { get; set; } = ReactiveCommand.Create(() => { });
     public ICommand MoveDownCommand { get; set; } = ReactiveCommand.Create(() => { });
 
+    public IReadOnlyList<TrackContextActionViewModel> ContextActions { get; init; } = [];
+    public bool HasContextActions => ContextActions.Count > 0;
+
     public void ResetEditFields()
     {
         EditName = Track.Name ?? string.Empty;

@@ -1,0 +1,180 @@
+<Window
+    Height="580"
+    MinHeight="480"
+    MinWidth="700"
+    SizeToContent="Manual"
+    Title="{CompiledBinding Title, StringFormat='Extract Tracks — {0}'}"
+    Width="800"
+    WindowStartupLocation="CenterOwner"
+    d:DesignHeight="580"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Ripper.Plugin.TrackSplitter.UI.TrackSplitterWindow"
+    x:DataType="window:TrackSplitterViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:controls="clr-namespace:Ripper.Plugin.TrackSplitter.Controls"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:sys="clr-namespace:System;assembly=System.Runtime"
+    xmlns:window="clr-namespace:Ripper.Plugin.TrackSplitter.UI"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <DockPanel Margin="16">
+
+        <!--  Timeline  -->
+        <controls:TrackTimelineControl
+            DockPanel.Dock="Top"
+            Duration="{CompiledBinding Duration}"
+            Height="60"
+            Margin="0,0,0,12"
+            SplitPoints="{CompiledBinding SplitPoints}" />
+
+        <!--  Split points list  -->
+        <DockPanel DockPanel.Dock="Top" Margin="0,0,0,12">
+            <Button
+                Command="{CompiledBinding AddSplitPointCommand}"
+                DockPanel.Dock="Right"
+                Margin="8,0,0,0"
+                Padding="12,6"
+                VerticalAlignment="Center">
+                + Add
+            </Button>
+            <TextBlock
+                DockPanel.Dock="Left"
+                Margin="0,0,12,0"
+                Text="Split points"
+                VerticalAlignment="Center" />
+            <ItemsControl ItemsSource="{CompiledBinding SplitPoints}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <WrapPanel Orientation="Horizontal" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="sys:TimeSpan">
+                        <TextBlock
+                            Margin="0,0,12,0"
+                            Text="{Binding StringFormat={}{0:hh\\:mm\\:ss\\.f}}"
+                            VerticalAlignment="Center" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+        </DockPanel>
+
+        <!--  Progress + action buttons  -->
+        <DockPanel DockPanel.Dock="Bottom" Margin="0,12,0,0">
+            <StackPanel
+                DockPanel.Dock="Right"
+                Margin="12,0,0,0"
+                Orientation="Horizontal"
+                VerticalAlignment="Center">
+                <Button
+                    Command="{CompiledBinding ExtractCommand}"
+                    IsVisible="{CompiledBinding IsReview}"
+                    Margin="0,0,8,0"
+                    Padding="16,8">
+                    Extract
+                </Button>
+                <Button
+                    Command="{CompiledBinding CancelCommand}"
+                    IsVisible="{CompiledBinding IsBusy}"
+                    Margin="0,0,8,0"
+                    Padding="16,8">
+                    Cancel
+                </Button>
+                <Button
+                    Click="OnCloseClicked"
+                    Padding="16,8">
+                    Close
+                </Button>
+            </StackPanel>
+            <StackPanel VerticalAlignment="Center">
+                <ProgressBar
+                    IsIndeterminate="False"
+                    IsVisible="{CompiledBinding IsBusy}"
+                    Margin="0,0,0,4"
+                    Maximum="100"
+                    Value="{CompiledBinding Progress}" />
+                <TextBlock
+                    FontSize="12"
+                    Opacity="0.7"
+                    Text="{CompiledBinding StatusMessage}" />
+            </StackPanel>
+        </DockPanel>
+
+        <!--  Settings panel  -->
+        <ScrollViewer>
+            <StackPanel Spacing="16">
+
+                <!--  Analysis settings  -->
+                <Border
+                    BorderThickness="0,0,0,1"
+                    Padding="0,0,0,16">
+                    <StackPanel Spacing="8">
+                        <TextBlock FontWeight="SemiBold" Text="Analysis" />
+                        <Grid ColumnDefinitions="Auto,*,Auto,*" RowDefinitions="Auto,Auto">
+                            <TextBlock
+                                Grid.Column="0"
+                                Grid.Row="0"
+                                Margin="0,0,12,0"
+                                Text="Silence threshold"
+                                VerticalAlignment="Center" />
+                            <NumericUpDown
+                                FormatString="0 dB"
+                                Grid.Column="1"
+                                Grid.Row="0"
+                                Increment="1"
+                                Maximum="-1"
+                                Minimum="-100"
+                                Value="{CompiledBinding SilenceThresholdDb}" />
+                            <TextBlock
+                                Grid.Column="2"
+                                Grid.Row="0"
+                                Margin="16,0,12,0"
+                                Text="Min duration"
+                                VerticalAlignment="Center" />
+                            <NumericUpDown
+                                FormatString="0 ms"
+                                Grid.Column="3"
+                                Grid.Row="0"
+                                Increment="100"
+                                Minimum="100"
+                                Value="{CompiledBinding MinimumSilenceMs}" />
+                            <CheckBox
+                                Content="Pre-convert to WAV first (improves seek accuracy for lossy sources)"
+                                Grid.Column="0"
+                                Grid.ColumnSpan="4"
+                                Grid.Row="1"
+                                IsChecked="{CompiledBinding PreConvertToWav}"
+                                Margin="0,8,0,0" />
+                        </Grid>
+                        <Button
+                            Command="{CompiledBinding AnalyseCommand}"
+                            HorizontalAlignment="Right"
+                            Padding="16,8">
+                            Analyse
+                        </Button>
+                    </StackPanel>
+                </Border>
+
+                <!--  Output settings  -->
+                <StackPanel Spacing="8">
+                    <TextBlock FontWeight="SemiBold" Text="Output" />
+                    <DockPanel>
+                        <TextBlock
+                            DockPanel.Dock="Left"
+                            Margin="0,0,12,0"
+                            Text="Encoding profile"
+                            VerticalAlignment="Center" />
+                        <ComboBox
+                            DisplayMemberBinding="{Binding Name}"
+                            ItemsSource="{CompiledBinding AvailableProfiles}"
+                            SelectedItem="{CompiledBinding SelectedProfile}" />
+                    </DockPanel>
+                </StackPanel>
+
+            </StackPanel>
+        </ScrollViewer>
+
+    </DockPanel>
+</Window>

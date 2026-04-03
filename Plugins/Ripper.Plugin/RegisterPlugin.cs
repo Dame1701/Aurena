@@ -13,6 +13,10 @@ using Ripper.Plugin.Editor;
 using Ripper.Plugin.MainView;
 using Ripper.Plugin.Repository;
 using Ripper.Plugin.Services;
+using Ripper.Plugin.TrackSplitter;
+using Ripper.Plugin.TrackSplitter.Actions;
+using Ripper.Plugin.TrackSplitter.Services;
+using Ripper.Plugin.TrackSplitter.UI;
 
 namespace Ripper.Plugin;
 
@@ -37,6 +41,14 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<RipperPluginViewModel>());
 
         services
+            .AddSingleton<SilenceDetectionService>()
+            .AddSingleton<TrackExtractionService>()
+            .AddSingleton<TrackSplitterViewModel>()
+            .AddSingleton<TrackSplitterPluginViewModel>()
+            .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<TrackSplitterPluginViewModel>())
+            .AddSingleton<ITrackContextAction, ExtractTracksAction>();
+
+        services
             .AddDbContext<EncodingProfileContext>()
             .AddSingleton<RipperHostedService>()
             .AddHostedService<RipperHostedService>(sp => sp.GetRequiredService<RipperHostedService>())
@@ -51,6 +63,7 @@ public class RegisterPlugin : IPluginRegistration
     {
         globalDataTemplates
             .RegisterTemplate(typeof(RipperPluginViewModel), typeof(RipperPluginView))
+            .RegisterTemplate(typeof(TrackSplitterPluginViewModel), typeof(TrackSplitterPluginView))
             .RegisterTemplate(typeof(EncodingProfilesEditorViewModel), typeof(EncodingProfilesEditorView));
     }
 }

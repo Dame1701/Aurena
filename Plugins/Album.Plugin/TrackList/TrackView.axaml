@@ -16,6 +16,16 @@
     <UserControl.Resources>
         <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
     </UserControl.Resources>
+    <UserControl.ContextMenu>
+        <ContextMenu ItemsSource="{CompiledBinding ContextActions}">
+            <ContextMenu.ItemContainerTheme>
+                <ControlTheme TargetType="MenuItem">
+                    <Setter Property="Header" Value="{Binding Label}" />
+                    <Setter Property="Command" Value="{Binding Command}" />
+                </ControlTheme>
+            </ContextMenu.ItemContainerTheme>
+        </ContextMenu>
+    </UserControl.ContextMenu>
     <Border
         BorderThickness="0,0,0,1"
         Margin="0,0,12,0"
