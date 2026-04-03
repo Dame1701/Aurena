@@ -1,24 +1,27 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             xmlns:editor="clr-namespace:Playlist.Plugin.Editor"
-             x:Class="Playlist.Plugin.Editor.PlaylistsView"
-             x:DataType="editor:PlaylistsEditorViewModel">
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Playlist.Plugin.Editor.PlaylistsView"
+    x:DataType="editor:PlaylistsEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editor="clr-namespace:Playlist.Plugin.Editor"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid RowDefinitions="*, Auto">
         <mi:MaterialIcon
-            Grid.Row="0"
-            Width="NaN"
-            Height="NaN"
             Foreground="{DynamicResource ThemeEditorBackgroundDecorationBrush}"
-            Kind="PlaylistMusic" />
-        <ListBox Grid.Row="0"
-                 CornerRadius="5"
-                 ZIndex="1"
-                 ItemsSource="{CompiledBinding Playlists}"
-                 SelectedItem="{CompiledBinding SelectedPlaylist}">
+            Grid.Row="0"
+            Height="NaN"
+            Kind="PlaylistMusic"
+            Width="NaN" />
+        <ListBox
+            Grid.Row="0"
+            ItemsSource="{CompiledBinding Playlists}"
+            SelectedItem="{CompiledBinding SelectedPlaylist}"
+            ZIndex="1">
             <ListBox.Styles>
                 <Style Selector="ListBoxItem">
                     <Setter Property="Padding" Value="0" />
@@ -28,13 +31,18 @@
                 <DataTemplate>
                     <Border Padding="5,5,5,5">
                         <Grid ColumnDefinitions="Auto, *">
-                            <mi:MaterialIcon Grid.Column="0" Width="25" Height="25" Kind="PlaylistMusic" />
-                            <TextBlock Grid.Column="1"
-                                       VerticalAlignment="Center"
-                                       HorizontalAlignment="Left"
-                                       Margin="10,0,0,0"
-                                       FontSize="13"
-                                       Text="{CompiledBinding Name}" />
+                            <mi:MaterialIcon
+                                Grid.Column="0"
+                                Height="25"
+                                Kind="PlaylistMusic"
+                                Width="25" />
+                            <TextBlock
+                                FontSize="13"
+                                Grid.Column="1"
+                                HorizontalAlignment="Left"
+                                Margin="10,0,0,0"
+                                Text="{CompiledBinding Name}"
+                                VerticalAlignment="Center" />
                         </Grid>
                     </Border>
                 </DataTemplate>
@@ -43,46 +51,61 @@
         <Border Grid.Row="1" Padding="0,5,0,0">
             <Grid>
                 <StackPanel HorizontalAlignment="Left" Orientation="Horizontal">
-                    <Button Background="Transparent"
-                            Width="35" Height="35"
-                            HorizontalAlignment="Left"
-                            Margin="0,0,2,0"
-                            Command="{CompiledBinding NewPlaylistCommand}">
+                    <Button
+                        Background="Transparent"
+                        Command="{CompiledBinding NewPlaylistCommand}"
+                        Height="35"
+                        HorizontalAlignment="Left"
+                        Margin="0,0,2,0"
+                        Width="35">
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="New Playlist" />
                                 <TextBlock Text="Create a new empty playlist" />
                             </StackPanel>
                         </ToolTip.Tip>
-                        <mi:MaterialIcon Width="25" Height="25" Kind="PlaylistPlus" />
+                        <mi:MaterialIcon
+                            Height="25"
+                            Kind="PlaylistPlus"
+                            Width="25" />
                     </Button>
-                    <Button Background="Transparent"
-                            Width="35" Height="35"
-                            HorizontalAlignment="Left"
-                            Margin="0,0,2,0"
-                            Command="{CompiledBinding CopyPlaylistCommand}">
+                    <Button
+                        Background="Transparent"
+                        Command="{CompiledBinding CopyPlaylistCommand}"
+                        Height="35"
+                        HorizontalAlignment="Left"
+                        Margin="0,0,2,0"
+                        Width="35">
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Duplicate Playlist" />
                                 <TextBlock Text="Create a copy of the selected playlist" />
                             </StackPanel>
                         </ToolTip.Tip>
-                        <mi:MaterialIcon Width="25" Height="25" Kind="ContentCopy" />
+                        <mi:MaterialIcon
+                            Height="25"
+                            Kind="ContentCopy"
+                            Width="25" />
                     </Button>
                 </StackPanel>
                 <StackPanel HorizontalAlignment="Right" Orientation="Horizontal">
-                    <Button Background="Transparent"
-                            Width="35" Height="35"
-                            HorizontalAlignment="Left"
-                            Margin="0,0,2,0"
-                            Command="{CompiledBinding RemovePlaylistCommand}">
+                    <Button
+                        Background="Transparent"
+                        Command="{CompiledBinding RemovePlaylistCommand}"
+                        Height="35"
+                        HorizontalAlignment="Left"
+                        Margin="0,0,2,0"
+                        Width="35">
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Delete Playlist" />
                                 <TextBlock Text="Remove the selected playlist" />
                             </StackPanel>
                         </ToolTip.Tip>
-                        <mi:MaterialIcon Width="25" Height="25" Kind="Delete" />
+                        <mi:MaterialIcon
+                            Height="25"
+                            Kind="Delete"
+                            Width="25" />
                     </Button>
                 </StackPanel>
             </Grid>
