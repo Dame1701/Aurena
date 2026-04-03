@@ -12,22 +12,22 @@ using Avalonia.Media;
 namespace Ripper.Plugin.TrackSplitter.Controls;
 
 /// <summary>
-/// Custom control that renders a timeline bar with draggable split-point markers.
-/// Phase 1: solid coloured rectangle background.
-/// Future phase: swap background rendering to a Skia waveform — everything else unchanged.
+///     Custom control that renders a timeline bar with draggable split-point markers.
+///     Phase 1: solid coloured rectangle background.
+///     Future phase: swap background rendering to a Skia waveform — everything else unchanged.
 /// </summary>
 public class TrackTimelineControl : Control
 {
+    private const double MarkerWidth = 2.0;
+    private const double HandleHeight = 12.0;
+    private const double HandleWidth = 10.0;
+
     public static readonly StyledProperty<TimeSpan> DurationProperty =
         AvaloniaProperty.Register<TrackTimelineControl, TimeSpan>(nameof(Duration));
 
     public static readonly StyledProperty<ObservableCollection<TimeSpan>> SplitPointsProperty =
         AvaloniaProperty.Register<TrackTimelineControl, ObservableCollection<TimeSpan>>(
-            nameof(SplitPoints), defaultValue: []);
-
-    private const double MarkerWidth = 2.0;
-    private const double HandleHeight = 12.0;
-    private const double HandleWidth = 10.0;
+            nameof(SplitPoints), []);
 
     private static readonly IBrush TimelineBrush = new SolidColorBrush(Color.FromRgb(60, 60, 80));
     private static readonly IBrush MarkerBrush = new SolidColorBrush(Color.FromRgb(74, 158, 255));
@@ -176,9 +176,13 @@ public class TrackTimelineControl : Control
         return -1;
     }
 
-    private double TimeToX(TimeSpan time) =>
-        Bounds.Width * (time.TotalSeconds / Duration.TotalSeconds);
+    private double TimeToX(TimeSpan time)
+    {
+        return Bounds.Width * (time.TotalSeconds / Duration.TotalSeconds);
+    }
 
-    private TimeSpan XToTime(double x) =>
-        TimeSpan.FromSeconds(x / Bounds.Width * Duration.TotalSeconds);
+    private TimeSpan XToTime(double x)
+    {
+        return TimeSpan.FromSeconds(x / Bounds.Width * Duration.TotalSeconds);
+    }
 }

@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Models;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;

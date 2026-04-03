@@ -40,7 +40,7 @@ public sealed class Podcast : TrackCollection
     public AlbumId Id { get; init; }
     public override string Name { get; set; }
     public override string Artist { get; set; } = string.Empty;
-    
+
     public uint Disc { get; set; }
 
     public List<Track> Tracks { get; init; } = [];

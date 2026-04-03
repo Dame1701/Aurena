@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.ComponentModel.DataAnnotations.Schema;
-using Audora.Core;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using MessagePack;

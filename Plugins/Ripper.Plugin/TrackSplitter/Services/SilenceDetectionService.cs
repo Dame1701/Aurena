@@ -5,16 +5,17 @@
 using Gst;
 using Gst.App;
 using Application = Gst.Application;
+using Constants = Gst.Constants;
 using Task = System.Threading.Tasks.Task;
 
 namespace Ripper.Plugin.TrackSplitter.Services;
 
 /// <summary>
-/// Detects silence regions in an audio file by decoding to raw F32LE audio and
-/// computing RMS over 100 ms windows via AppSink — avoids the level element's
-/// GST_TYPE_ARRAY marshalling issues in gstreamer-sharp.
-/// Pass 1 (optional): converts the source to WAV for accurate seeking.
-/// Pass 2: computes RMS per window and locates silence regions.
+///     Detects silence regions in an audio file by decoding to raw F32LE audio and
+///     computing RMS over 100 ms windows via AppSink — avoids the level element's
+///     GST_TYPE_ARRAY marshalling issues in gstreamer-sharp.
+///     Pass 1 (optional): converts the source to WAV for accurate seeking.
+///     Pass 2: computes RMS per window and locates silence regions.
 /// </summary>
 public class SilenceDetectionService
 {
@@ -64,7 +65,7 @@ public class SilenceDetectionService
         var pipeline = BuildParsedPipeline(
             $"filesrc location={QuotePath(filePath)} ! decodebin ! audioconvert ! audioresample ! wavenc ! filesink location={QuotePath(outputPath)}");
 
-        await RunToEosAsync(pipeline, progress: null, startNs: 0, totalNs: 0, cancellationToken);
+        await RunToEosAsync(pipeline, null, 0, 0, cancellationToken);
 
         return outputPath;
     }
@@ -83,15 +84,15 @@ public class SilenceDetectionService
         // Build the pipeline manually so we hold a typed AppSink reference —
         // Parse.Launch + GetByName returns Gst.Element which can't be cast to AppSink.
         var src = ElementFactory.Make("filesrc", "src")
-            ?? throw new InvalidOperationException("GStreamer element 'filesrc' not found.");
+                  ?? throw new InvalidOperationException("GStreamer element 'filesrc' not found.");
         var decodebin = ElementFactory.Make("decodebin", "decodebin")
-            ?? throw new InvalidOperationException("GStreamer element 'decodebin' not found.");
+                        ?? throw new InvalidOperationException("GStreamer element 'decodebin' not found.");
         var convert = ElementFactory.Make("audioconvert", "convert")
-            ?? throw new InvalidOperationException("GStreamer element 'audioconvert' not found.");
+                      ?? throw new InvalidOperationException("GStreamer element 'audioconvert' not found.");
         var resample = ElementFactory.Make("audioresample", "resample")
-            ?? throw new InvalidOperationException("GStreamer element 'audioresample' not found.");
+                       ?? throw new InvalidOperationException("GStreamer element 'audioresample' not found.");
         var capsFilter = ElementFactory.Make("capsfilter", "caps")
-            ?? throw new InvalidOperationException("GStreamer element 'capsfilter' not found.");
+                         ?? throw new InvalidOperationException("GStreamer element 'capsfilter' not found.");
         var appsink = new AppSink("sink");
 
         src["location"] = filePath;
@@ -110,7 +111,10 @@ public class SilenceDetectionService
             var pad = args.NewPad;
             var caps = pad.CurrentCaps ?? pad.QueryCaps(null);
             var structure = caps.GetStructure(0);
-            if (!structure.Name.StartsWith("audio/")) return;
+            if (!structure.Name.StartsWith("audio/"))
+            {
+                return;
+            }
 
             var sinkPad = convert.GetStaticPad("sink");
             if (sinkPad is not null && !sinkPad.IsLinked)
@@ -134,9 +138,11 @@ public class SilenceDetectionService
             // Wait briefly for decodebin to pre-roll before querying duration
             for (var attempt = 0; attempt < 20 && totalDuration == TimeSpan.Zero; attempt++)
             {
-                System.Threading.Thread.Sleep(50);
+                Thread.Sleep(50);
                 if (pipeline.QueryDuration(Format.Time, out var dur) && dur > 0)
+                {
                     totalDuration = TimeSpan.FromTicks(dur / 100); // ns → ticks (100 ns each)
+                }
             }
 
             var sampleBuffer = new float[WindowSamples];
@@ -160,7 +166,9 @@ public class SilenceDetectionService
                             }
 
                             if (silenceStart.HasValue && totalDuration > TimeSpan.Zero)
+                            {
                                 silenceRegions.Add((silenceStart.Value, totalDuration));
+                            }
 
                             break;
                         }
@@ -173,15 +181,24 @@ public class SilenceDetectionService
                     }
 
                     // Pull a sample from appsink (100 ms timeout)
-                    var sample = appsink.TryPullSample(Gst.Constants.SECOND / 10);
-                    if (sample is null) continue;
+                    var sample = appsink.TryPullSample(Constants.SECOND / 10);
+                    if (sample is null)
+                    {
+                        continue;
+                    }
 
                     using (sample)
                     {
                         var buffer = sample.Buffer;
-                        if (buffer is null) continue;
+                        if (buffer is null)
+                        {
+                            continue;
+                        }
 
-                        if (!buffer.Map(out var mapInfo, MapFlags.Read)) continue;
+                        if (!buffer.Map(out var mapInfo, MapFlags.Read))
+                        {
+                            continue;
+                        }
 
                         try
                         {
@@ -202,8 +219,10 @@ public class SilenceDetectionService
                             }
 
                             if (totalDuration > TimeSpan.Zero)
+                            {
                                 progress?.Report(Math.Min(
                                     samplePosition.TotalSeconds / totalDuration.TotalSeconds, 1.0));
+                            }
                         }
                         finally
                         {
@@ -248,7 +267,9 @@ public class SilenceDetectionService
         else if (!isSilent && silenceStart is not null)
         {
             if (windowPosition - silenceStart.Value >= minimumSilenceDuration)
+            {
                 silenceRegions.Add((silenceStart.Value, windowPosition));
+            }
 
             silenceStart = null;
         }
@@ -256,11 +277,16 @@ public class SilenceDetectionService
 
     private static double ComputeRmsDb(float[] samples, int count)
     {
-        if (count == 0) return double.MinValue;
+        if (count == 0)
+        {
+            return double.MinValue;
+        }
 
         var sumSq = 0.0;
         for (var i = 0; i < count; i++)
+        {
             sumSq += (double)samples[i] * samples[i];
+        }
 
         var rms = Math.Sqrt(sumSq / count);
         return rms > 0 ? 20.0 * Math.Log10(rms) : double.MinValue;
@@ -271,11 +297,13 @@ public class SilenceDetectionService
     private static Pipeline BuildParsedPipeline(string description)
     {
         return Parse.Launch(description) as Pipeline
-            ?? throw new InvalidOperationException($"Failed to build pipeline: {description}");
+               ?? throw new InvalidOperationException($"Failed to build pipeline: {description}");
     }
 
-    private static string QuotePath(string path) =>
-        $"\"{path.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
+    private static string QuotePath(string path)
+    {
+        return $"\"{path.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
+    }
 
     private static async Task RunToEosAsync(
         Pipeline pipeline,
@@ -293,16 +321,21 @@ public class SilenceDetectionService
             {
                 while (!cancellationToken.IsCancellationRequested)
                 {
-                    var msg = bus.TimedPopFiltered(Gst.Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
+                    var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
                     if (msg is null)
                     {
                         if (totalNs > 0 && pipeline.QueryPosition(Format.Time, out var pos))
+                        {
                             progress?.Report(Math.Clamp((double)(pos - startNs) / totalNs, 0, 1));
+                        }
 
                         continue;
                     }
 
-                    if (msg.Type == MessageType.Eos) break;
+                    if (msg.Type == MessageType.Eos)
+                    {
+                        break;
+                    }
 
                     if (msg.Type == MessageType.Error)
                     {

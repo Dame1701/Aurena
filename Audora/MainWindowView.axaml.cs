@@ -28,21 +28,28 @@ public partial class MainWindowView : Window
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm)
+        {
             return;
+        }
 
         vm.EditorsHostViewModel.PropertyChanged += OnEditorsHostPropertyChanged;
-        EditorsGrid.ColumnDefinitions[0].Width = new GridLength(vm.EditorsHostViewModel.SelectedEditorMinWidth, GridUnitType.Pixel);
+        EditorsGrid.ColumnDefinitions[0].Width =
+            new GridLength(vm.EditorsHostViewModel.SelectedEditorMinWidth, GridUnitType.Pixel);
     }
 
     private void OnEditorsHostPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm)
+        {
             return;
+        }
 
         if (e.PropertyName == nameof(EditorsHostViewModel.SelectedEditorMinWidth))
         {
             if (!vm.EditorsHostViewModel.IsCollapsed)
+            {
                 AnimateColumnWidth(vm.EditorsHostViewModel.SelectedEditorMinWidth);
+            }
         }
         else if (e.PropertyName == nameof(EditorsHostViewModel.IsCollapsed))
         {
@@ -83,10 +90,13 @@ public partial class MainWindowView : Window
 
             var t = Math.Min((DateTime.UtcNow - startTime).TotalMilliseconds / durationMs, 1.0);
             var eased = 1.0 - Math.Pow(1.0 - t, 3); // ease-out cubic
-            EditorsGrid.ColumnDefinitions[0].Width = new GridLength(startWidth + (targetWidth - startWidth) * eased, GridUnitType.Pixel);
+            EditorsGrid.ColumnDefinitions[0].Width =
+                new GridLength(startWidth + (targetWidth - startWidth) * eased, GridUnitType.Pixel);
 
             if (t >= 1.0)
+            {
                 timer.Stop();
+            }
         };
 
         timer.Start();

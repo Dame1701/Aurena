@@ -6,10 +6,9 @@ using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Audora.UI;
 using Avalonia.Threading;
-using TagLib;
 using ReactiveUI;
-using Ripper.Plugin.Services;
 using Ripper.Plugin.TrackSplitter.Services;
+using File = TagLib.File;
 
 namespace Ripper.Plugin.TrackSplitter.UI;
 
@@ -28,16 +27,16 @@ public class TrackSplitterViewModel : ReactiveObject
     private readonly TrackExtractionService _trackExtraction;
 
     private CancellationTokenSource? _cts;
-    private SplitterState _state = SplitterState.Idle;
+    private TimeSpan _duration;
     private string _filePath = string.Empty;
-    private string _title = string.Empty;
-    private string _statusMessage = string.Empty;
-    private double _progress;
-    private double _silenceThresholdDb = -60.0;
     private int _minimumSilenceMs = 1000;
     private bool _preConvertToWav;
-    private TimeSpan _duration;
+    private double _progress;
     private EncodingProfileItem? _selectedProfile;
+    private double _silenceThresholdDb = -60.0;
+    private SplitterState _state = SplitterState.Idle;
+    private string _statusMessage = string.Empty;
+    private string _title = string.Empty;
 
     public TrackSplitterViewModel(
         SilenceDetectionService silenceDetection,
@@ -187,7 +186,7 @@ public class TrackSplitterViewModel : ReactiveObject
 
         try
         {
-            using var tagFile = TagLib.File.Create(filePath);
+            using var tagFile = File.Create(filePath);
             Duration = tagFile.Properties.Duration;
         }
         catch
@@ -300,7 +299,8 @@ public class TrackSplitterViewModel : ReactiveObject
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 var dir = Path.GetDirectoryName(outputPaths.FirstOrDefault()) ?? string.Empty;
-                StatusMessage = $"Done — {outputPaths.Count} track{(outputPaths.Count != 1 ? "s" : "")} written to {dir}";
+                StatusMessage =
+                    $"Done — {outputPaths.Count} track{(outputPaths.Count != 1 ? "s" : "")} written to {dir}";
                 Progress = 100;
                 State = SplitterState.Done;
             });

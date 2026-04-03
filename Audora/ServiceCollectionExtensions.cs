@@ -24,6 +24,5 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<PlayerTransportViewModel>();
         services.AddSingleton<EditorsHostViewModel>();
         services.AddSingleton<MediaPluginsHostViewModel>();
-
     }
 }

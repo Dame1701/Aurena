@@ -10,23 +10,38 @@ namespace Ripper.Plugin.TrackSplitter;
 
 public class TrackSplitterPluginViewModel : MediaPluginViewModel
 {
-    private readonly TrackSplitterViewModel _splitterViewModel;
-
     public TrackSplitterPluginViewModel(TrackSplitterViewModel splitterViewModel)
     {
-        _splitterViewModel = splitterViewModel;
+        SplitterViewModel = splitterViewModel;
     }
 
     public override MaterialIconKind Icon => MaterialIconKind.BoxCutter;
     public override string PluginName => "TrackSplitter";
     public override string FriendlyName => "Track Splitter";
 
-    public TrackSplitterViewModel SplitterViewModel => _splitterViewModel;
+    public TrackSplitterViewModel SplitterViewModel { get; }
 
-    public override void PerformSearch(string searchTerms) { }
-    protected override void ScanForMedia() { }
-    protected override void SortByAlbum() { }
-    protected override void SortByArtist() { }
-    protected override void SortByYear() { }
-    protected override void SortByDateAdded() { }
+    public override void PerformSearch(string searchTerms)
+    {
+    }
+
+    protected override void ScanForMedia()
+    {
+    }
+
+    protected override void SortByAlbum()
+    {
+    }
+
+    protected override void SortByArtist()
+    {
+    }
+
+    protected override void SortByYear()
+    {
+    }
+
+    protected override void SortByDateAdded()
+    {
+    }
 }

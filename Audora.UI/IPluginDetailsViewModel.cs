@@ -4,4 +4,6 @@
 
 namespace Audora.UI;
 
-public interface IPluginDetailsViewModel { }
+public interface IPluginDetailsViewModel
+{
+}

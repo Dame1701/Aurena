@@ -1,8 +1,4 @@
-﻿using GLib;
-using Gst;
-using Application = Gst.Application;
-
-namespace AudioCDReader;
+﻿namespace AudioCDReader;
 
 internal class Program
 {

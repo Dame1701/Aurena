@@ -1,16 +1,21 @@
-<Button xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-        xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
-        xmlns:plugin="clr-namespace:Album.Plugin"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-        Margin="8"
-        Width="{CompiledBinding CalculatedWidth, RelativeSource={RelativeSource Self}}"
-        Height="{CompiledBinding CalculatedHeight, RelativeSource={RelativeSource Self}}"
-        x:Class="Album.Plugin.AlbumGridItemView"
-        x:DataType="plugin:AlbumGridItemViewModel">
+<Button
+    Height="{CompiledBinding CalculatedHeight,
+                             RelativeSource={RelativeSource Self}}"
+    Margin="8"
+    Width="{CompiledBinding CalculatedWidth,
+                            RelativeSource={RelativeSource Self}}"
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Album.Plugin.AlbumGridItemView"
+    x:DataType="plugin:AlbumGridItemViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:plugin="clr-namespace:Album.Plugin"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Border>
         <Grid RowDefinitions="*,Auto">
             <Panel Grid.Row="0">
@@ -19,7 +24,10 @@
                         <Setter Property="Opacity" Value="0" />
                         <Setter Property="Transitions">
                             <Transitions>
-                                <DoubleTransition Property="Opacity" Duration="0:0:0.15" Easing="CubicEaseOut" />
+                                <DoubleTransition
+                                    Duration="0:0:0.15"
+                                    Easing="CubicEaseOut"
+                                    Property="Opacity" />
                             </Transitions>
                         </Setter>
                     </Style>
@@ -27,64 +35,74 @@
                         <Setter Property="Opacity" Value="1" />
                     </Style>
                 </Panel.Styles>
-                <Border CornerRadius="5"
-                        ClipToBounds="True"
-                        Background="{DynamicResource ThemeEditorBackgroundDecorationBrush}">
-                    <common:ArtworkImage
-                        AlbumIdAndService="{CompiledBinding AlbumIdAndService}"
-                        Stretch="UniformToFill" />
+                <Border
+                    Background="{DynamicResource ThemeEditorBackgroundDecorationBrush}"
+                    ClipToBounds="True"
+                    CornerRadius="5">
+                    <common:ArtworkImage AlbumIdAndService="{CompiledBinding AlbumIdAndService}" Stretch="UniformToFill" />
                 </Border>
-                <Button x:Name="ContextMenuButton"
-                        Margin="2,2,0,0"
-                        ZIndex="1"
-                        Width="35"
-                        Height="35"
-                        HorizontalContentAlignment="Center"
-                        VerticalContentAlignment="Center"
-                        HorizontalAlignment="Left"
-                        VerticalAlignment="Top"
-                        Click="Button_OnClick">
-                <ToolTip.Tip>
-                    <StackPanel>
-                        <TextBlock FontWeight="Bold" Text="Album Options" />
-                        <TextBlock Text="Open album actions: artwork, rescan, locate, delete" />
-                    </StackPanel>
-                </ToolTip.Tip>
-                <Button.ContextMenu>
-                    <ContextMenu x:Name="AlbumContextMenu" Opacity="0.9">
-                        <MenuItem Header="Get album artwork" Command="{CompiledBinding GetArtworkCommand}">
-                            <MenuItem.Icon>
-                                <mi:MaterialIcon Kind="Palette" />
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <MenuItem Header="Rescan album" Command="{CompiledBinding RescanAlbumCommand}">
-                            <MenuItem.Icon>
-                                <mi:MaterialIcon Kind="BarcodeScan" />
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <MenuItem Header="Locate in file system" Command="{CompiledBinding RevealLocationCommand}">
-                            <MenuItem.Icon>
-                                <mi:MaterialIcon Kind="FolderOpen" />
-                            </MenuItem.Icon>
-                        </MenuItem>
-                        <Separator />
-                        <MenuItem Header="Delete album" Command="{CompiledBinding DeleteAlbumCommand}">
-                            <MenuItem.Icon>
-                                <mi:MaterialIcon Kind="TrashCan" Foreground="Red" />
-                            </MenuItem.Icon>
-                            <MenuItem.Styles>
-                                <Style Selector="MenuItem">
-                                    <Setter Property="Foreground" Value="Red" />
-                                </Style>
-                            </MenuItem.Styles>
-                        </MenuItem>
-                    </ContextMenu>
-                </Button.ContextMenu>
-                <mi:MaterialIcon Width="25" Height="25" Kind="MenuOpen" />
-            </Button>
+                <Button
+                    Click="Button_OnClick"
+                    Height="35"
+                    HorizontalAlignment="Left"
+                    HorizontalContentAlignment="Center"
+                    Margin="2,2,0,0"
+                    VerticalAlignment="Top"
+                    VerticalContentAlignment="Center"
+                    Width="35"
+                    ZIndex="1"
+                    x:Name="ContextMenuButton">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Album Options" />
+                            <TextBlock Text="Open album actions: artwork, rescan, locate, delete" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <Button.ContextMenu>
+                        <ContextMenu Opacity="0.9" x:Name="AlbumContextMenu">
+                            <MenuItem Command="{CompiledBinding GetArtworkCommand}" Header="Get album artwork">
+                                <MenuItem.Icon>
+                                    <mi:MaterialIcon Kind="Palette" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Command="{CompiledBinding RescanAlbumCommand}" Header="Rescan album">
+                                <MenuItem.Icon>
+                                    <mi:MaterialIcon Kind="BarcodeScan" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <MenuItem Command="{CompiledBinding RevealLocationCommand}" Header="Locate in file system">
+                                <MenuItem.Icon>
+                                    <mi:MaterialIcon Kind="FolderOpen" />
+                                </MenuItem.Icon>
+                            </MenuItem>
+                            <Separator />
+                            <MenuItem Command="{CompiledBinding DeleteAlbumCommand}" Header="Delete album">
+                                <MenuItem.Icon>
+                                    <mi:MaterialIcon Foreground="Red" Kind="TrashCan" />
+                                </MenuItem.Icon>
+                                <MenuItem.Styles>
+                                    <Style Selector="MenuItem">
+                                        <Setter Property="Foreground" Value="Red" />
+                                    </Style>
+                                </MenuItem.Styles>
+                            </MenuItem>
+                        </ContextMenu>
+                    </Button.ContextMenu>
+                    <mi:MaterialIcon
+                        Height="25"
+                        Kind="MenuOpen"
+                        Width="25" />
+                </Button>
             </Panel>
-            <Grid x:Name="AlbumInfoGrid" Grid.Row="1" Margin="0,5,0,0" RowDefinitions="Auto,Auto">
-                <TextBlock Grid.Row="0" FontWeight="Bold" Text="{CompiledBinding Name}" />
+            <Grid
+                Grid.Row="1"
+                Margin="0,5,0,0"
+                RowDefinitions="Auto,Auto"
+                x:Name="AlbumInfoGrid">
+                <TextBlock
+                    FontWeight="Bold"
+                    Grid.Row="0"
+                    Text="{CompiledBinding Name}" />
                 <TextBlock Grid.Row="1" Text="{CompiledBinding Artist}" />
             </Grid>
         </Grid>

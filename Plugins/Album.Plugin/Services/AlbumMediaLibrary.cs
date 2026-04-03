@@ -642,7 +642,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
             Albums.TryRemove(e.Id, out _);
 
             var resolvedPath = albumToDelete.MediaPoolId.HasValue
-                ? await mediaPoolRepository.ResolvePathAsync(albumToDelete.MediaPoolId.Value, albumToDelete.DirectoryPath)
+                ? await mediaPoolRepository.ResolvePathAsync(albumToDelete.MediaPoolId.Value,
+                    albumToDelete.DirectoryPath)
                 : albumToDelete.DirectoryPath;
 
             if (Directory.Exists(resolvedPath))
@@ -688,6 +689,10 @@ internal sealed class AlbumMediaLibrary : IHostedService
         public string Name => path;
         public Stream ReadStream => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         public Stream WriteStream => throw new NotSupportedException();
-        public void CloseStream(Stream stream) => stream.Close();
+
+        public void CloseStream(Stream stream)
+        {
+            stream.Close();
+        }
     }
 }

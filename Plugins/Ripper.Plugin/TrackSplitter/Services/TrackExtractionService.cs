@@ -10,9 +10,9 @@ using Task = System.Threading.Tasks.Task;
 namespace Ripper.Plugin.TrackSplitter.Services;
 
 /// <summary>
-/// Extracts individual track segments from a source audio file using GStreamer.
-/// Uses Parse.Launch so all element lifetimes are managed by the native pipeline.
-/// Uses bus.TimedPopFiltered() polling — no GLib main loop required.
+///     Extracts individual track segments from a source audio file using GStreamer.
+///     Uses Parse.Launch so all element lifetimes are managed by the native pipeline.
+///     Uses bus.TimedPopFiltered() polling — no GLib main loop required.
 /// </summary>
 public class TrackExtractionService
 {
@@ -84,11 +84,11 @@ public class TrackExtractionService
         var encoderDesc = BuildEncoderDescription(profile);
 
         var pipeline = Parse.Launch(
-            $"filesrc location={QuotePath(sourceFile)} ! decodebin ! audioconvert ! audioresample ! {encoderDesc} ! filesink location={QuotePath(outputPath)}")
+                $"filesrc location={QuotePath(sourceFile)} ! decodebin ! audioconvert ! audioresample ! {encoderDesc} ! filesink location={QuotePath(outputPath)}")
             as Pipeline ?? throw new InvalidOperationException("Failed to build extraction pipeline.");
 
-        var startNs = (long)(start.TotalSeconds * Gst.Constants.SECOND);
-        var endNs = (long)(end.TotalSeconds * Gst.Constants.SECOND);
+        var startNs = (long)(start.TotalSeconds * Constants.SECOND);
+        var endNs = (long)(end.TotalSeconds * Constants.SECOND);
         var segmentNs = endNs - startNs;
 
         await Task.Run(() =>
@@ -99,7 +99,7 @@ public class TrackExtractionService
             // Seeking on a pipeline that hasn't pre-rolled silently fails on decodebin
             // pipelines, causing the entire file to be written instead of the segment.
             pipeline.SetState(State.Paused);
-            pipeline.GetState(out _, out _, Gst.Constants.SECOND * 10);
+            pipeline.GetState(out _, out _, Constants.SECOND * 10);
 
             var seekOk = pipeline.Seek(
                 1.0,
@@ -109,8 +109,10 @@ public class TrackExtractionService
                 SeekType.Set, endNs);
 
             if (!seekOk)
+            {
                 throw new InvalidOperationException(
                     $"Seek to [{start}–{end}] failed — pipeline did not accept the seek.");
+            }
 
             pipeline.SetState(State.Playing);
 
@@ -118,7 +120,7 @@ public class TrackExtractionService
             {
                 while (!cancellationToken.IsCancellationRequested)
                 {
-                    var msg = bus.TimedPopFiltered(Gst.Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
+                    var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
                     if (msg is null)
                     {
                         if (segmentNs > 0 && pipeline.QueryPosition(Format.Time, out var pos))
@@ -130,7 +132,10 @@ public class TrackExtractionService
                         continue;
                     }
 
-                    if (msg.Type == MessageType.Eos) break;
+                    if (msg.Type == MessageType.Eos)
+                    {
+                        break;
+                    }
 
                     if (msg.Type == MessageType.Error)
                     {
@@ -151,22 +156,28 @@ public class TrackExtractionService
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
 
-    private static string QuotePath(string path) =>
-        $"\"{path.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
+    private static string QuotePath(string path)
+    {
+        return $"\"{path.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
+    }
 
-    private static string BuildEncoderDescription(EncodingProfileItem profile) =>
-        profile.Format switch
+    private static string BuildEncoderDescription(EncodingProfileItem profile)
+    {
+        return profile.Format switch
         {
             EncodingFormat.Flac => "flacenc",
             EncodingFormat.Mp3 => "lamemp3enc",
             _ => "flacenc"
         };
+    }
 
-    private static string GetExtension(EncodingProfileItem profile) =>
-        profile.Format switch
+    private static string GetExtension(EncodingProfileItem profile)
+    {
+        return profile.Format switch
         {
             EncodingFormat.Flac => "flac",
             EncodingFormat.Mp3 => "mp3",
             _ => "flac"
         };
+    }
 }

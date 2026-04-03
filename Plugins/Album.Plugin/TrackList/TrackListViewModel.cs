@@ -18,18 +18,18 @@ namespace Album.Plugin.TrackList;
 public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 {
     private readonly IAudioPlayService _audioPlayService;
-    private readonly IMemoryMessageBus _messageBus;
     private readonly IReadOnlyList<ITrackContextAction> _contextActions;
+    private readonly IMemoryMessageBus _messageBus;
     private string _editCollectionArtist = string.Empty;
     private string _editCollectionName = string.Empty;
 
     private string _editCollectionYear = string.Empty;
     private bool _isEditMode;
-    private int _selectedTrackIndex;
-    private string _originalName = string.Empty;
     private string _originalArtist = string.Empty;
-    private string _originalYear = string.Empty;
+    private string _originalName = string.Empty;
     private List<(string FilePath, string Name, string Index)> _originalTrackState = [];
+    private string _originalYear = string.Empty;
+    private int _selectedTrackIndex;
     private CompositeDisposable _trackEditSubscriptions = new();
 
     public TrackListViewModel(
@@ -129,18 +129,50 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     {
         get
         {
-            if (!_isEditMode) return false;
-            if (EditCollectionName != _originalName) return true;
-            if (EditCollectionArtist != _originalArtist) return true;
-            if (EditCollectionYear != _originalYear) return true;
-            if (Tracks.Count != _originalTrackState.Count) return true;
+            if (!_isEditMode)
+            {
+                return false;
+            }
+
+            if (EditCollectionName != _originalName)
+            {
+                return true;
+            }
+
+            if (EditCollectionArtist != _originalArtist)
+            {
+                return true;
+            }
+
+            if (EditCollectionYear != _originalYear)
+            {
+                return true;
+            }
+
+            if (Tracks.Count != _originalTrackState.Count)
+            {
+                return true;
+            }
+
             for (var i = 0; i < Tracks.Count; i++)
             {
                 var orig = _originalTrackState[i];
-                if (Tracks[i].Track.FilePath != orig.FilePath) return true;
-                if (Tracks[i].EditName != orig.Name) return true;
-                if (Tracks[i].EditIndex != orig.Index) return true;
+                if (Tracks[i].Track.FilePath != orig.FilePath)
+                {
+                    return true;
+                }
+
+                if (Tracks[i].EditName != orig.Name)
+                {
+                    return true;
+                }
+
+                if (Tracks[i].EditIndex != orig.Index)
+                {
+                    return true;
+                }
             }
+
             return false;
         }
     }

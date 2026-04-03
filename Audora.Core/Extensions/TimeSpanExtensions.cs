@@ -8,8 +8,8 @@ public static class TimeSpanExtensions
 {
     public static string ToFormattedTime(this TimeSpan timeSpan)
     {
-        return timeSpan.Hours > 0 
-            ? $"{timeSpan.Hours:D2}:{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}" 
+        return timeSpan.Hours > 0
+            ? $"{timeSpan.Hours:D2}:{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}"
             : $"{timeSpan.Minutes:D2}:{timeSpan.Seconds:D2}";
     }
 }

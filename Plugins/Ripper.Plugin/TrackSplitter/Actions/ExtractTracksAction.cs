@@ -12,8 +12,8 @@ namespace Ripper.Plugin.TrackSplitter.Actions;
 
 public class ExtractTracksAction : ITrackContextAction
 {
-    private readonly TrackSplitterViewModel _splitterViewModel;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly TrackSplitterViewModel _splitterViewModel;
 
     public ExtractTracksAction(TrackSplitterViewModel splitterViewModel, IMemoryMessageBus messageBus)
     {
@@ -23,8 +23,10 @@ public class ExtractTracksAction : ITrackContextAction
 
     public string Label => "Extract Tracks";
 
-    public bool CanExecute(Track track) =>
-        !string.IsNullOrEmpty(track.FilePath) && File.Exists(track.FilePath);
+    public bool CanExecute(Track track)
+    {
+        return !string.IsNullOrEmpty(track.FilePath) && File.Exists(track.FilePath);
+    }
 
     public void Execute(Track track)
     {
