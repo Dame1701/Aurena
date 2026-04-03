@@ -180,6 +180,23 @@
                         Kind="FormatListNumbered"
                         Width="25" />
                 </Button>
+                <!--  Sort by filename button (edit mode)  -->
+                <Button
+                    Command="{CompiledBinding SortByFilenameCommand}"
+                    Height="40"
+                    IsVisible="{CompiledBinding IsEditMode}"
+                    Width="40">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Sort by Filename" />
+                            <TextBlock Text="Reorder tracks alphabetically by their filename" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <avalonia:MaterialIcon
+                        Height="25"
+                        Kind="SortAlphabeticalAscending"
+                        Width="25" />
+                </Button>
                 <!--  Save button (edit mode)  -->
                 <Button
                     Command="{CompiledBinding SaveTagsCommand}"

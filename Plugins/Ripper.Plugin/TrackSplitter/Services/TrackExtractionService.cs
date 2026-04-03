@@ -87,33 +87,43 @@ public class TrackExtractionService
             $"filesrc location={QuotePath(sourceFile)} ! decodebin ! audioconvert ! audioresample ! {encoderDesc} ! filesink location={QuotePath(outputPath)}")
             as Pipeline ?? throw new InvalidOperationException("Failed to build extraction pipeline.");
 
-        var startNs = (long)(start.TotalSeconds * Constants.SECOND);
-        var endNs = (long)(end.TotalSeconds * Constants.SECOND);
+        var startNs = (long)(start.TotalSeconds * Gst.Constants.SECOND);
+        var endNs = (long)(end.TotalSeconds * Gst.Constants.SECOND);
         var segmentNs = endNs - startNs;
 
         await Task.Run(() =>
         {
             var bus = pipeline.Bus;
 
-            // Set playing then immediately apply a flush+accurate segment seek so only
-            // [startNs, endNs) is decoded and written to the output file.
-            pipeline.SetState(State.Playing);
-            pipeline.Seek(
+            // Pause first so decodebin can pre-roll before we apply the seek.
+            // Seeking on a pipeline that hasn't pre-rolled silently fails on decodebin
+            // pipelines, causing the entire file to be written instead of the segment.
+            pipeline.SetState(State.Paused);
+            pipeline.GetState(out _, out _, Gst.Constants.SECOND * 10);
+
+            var seekOk = pipeline.Seek(
                 1.0,
                 Format.Time,
                 SeekFlags.Flush | SeekFlags.Accurate,
                 SeekType.Set, startNs,
                 SeekType.Set, endNs);
 
+            if (!seekOk)
+                throw new InvalidOperationException(
+                    $"Seek to [{start}–{end}] failed — pipeline did not accept the seek.");
+
+            pipeline.SetState(State.Playing);
+
             try
             {
                 while (!cancellationToken.IsCancellationRequested)
                 {
-                    var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
+                    var msg = bus.TimedPopFiltered(Gst.Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
                     if (msg is null)
                     {
                         if (segmentNs > 0 && pipeline.QueryPosition(Format.Time, out var pos))
                         {
+                            // pos is the absolute stream position (startNs … endNs)
                             progress?.Report(Math.Clamp((double)(pos - startNs) / segmentNs, 0, 1));
                         }
 

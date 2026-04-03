@@ -52,6 +52,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         var canSave = this.WhenAnyValue(x => x.HasUnsavedChanges);
         SaveTagsCommand = ReactiveCommand.CreateFromTask(SaveTagsAsync, canSave);
         RenumberCommand = ReactiveCommand.Create(RenumberAndUpdateMoveability);
+        SortByFilenameCommand = ReactiveCommand.Create(SortByFilename);
     }
 
     public ICommand BackToMainViewCommand { get; }
@@ -65,6 +66,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     public ICommand SaveTagsCommand { get; }
 
     public ICommand RenumberCommand { get; }
+
+    public ICommand SortByFilenameCommand { get; }
 
     // Track index within the flat Tracks list (used for playback).
     public int SelectedTrackIndex
@@ -316,6 +319,19 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             vm.CanMoveDown = i < Tracks.Count - 1;
         }
 
+        this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+    }
+
+    private void SortByFilename()
+    {
+        var sorted = Tracks
+            .OrderBy(vm => Path.GetFileName(vm.Track.FilePath), StringComparer.OrdinalIgnoreCase)
+            .ToList();
+
+        Tracks.Clear();
+        Tracks.AddRange(sorted);
+        UpdateMoveability();
+        RebuildItems();
         this.RaisePropertyChanged(nameof(HasUnsavedChanges));
     }
 
