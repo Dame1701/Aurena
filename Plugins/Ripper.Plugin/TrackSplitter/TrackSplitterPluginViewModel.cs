@@ -17,7 +17,7 @@ public class TrackSplitterPluginViewModel : MediaPluginViewModel
         _splitterViewModel = splitterViewModel;
     }
 
-    public override MaterialIconKind Icon => MaterialIconKind.Scissors;
+    public override MaterialIconKind Icon => MaterialIconKind.BoxCutter;
     public override string PluginName => "TrackSplitter";
     public override string FriendlyName => "Track Splitter";
 
