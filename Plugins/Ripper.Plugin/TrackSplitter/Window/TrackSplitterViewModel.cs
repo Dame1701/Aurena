@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Audora.UI;
 using Avalonia.Threading;
+using TagLib;
 using ReactiveUI;
 using Ripper.Plugin.Services;
 using Ripper.Plugin.TrackSplitter.Services;
@@ -65,8 +66,6 @@ public class TrackSplitterViewModel : ReactiveObject
             AddSplitPoint,
             this.WhenAnyValue(x => x.State, s => s == SplitterState.Review));
 
-        OpenWindowCommand = ReactiveCommand.Create(OpenWindow);
-
         LoadProfilesAsync(encodingProfileService);
     }
 
@@ -99,8 +98,16 @@ public class TrackSplitterViewModel : ReactiveObject
     public string FilePath
     {
         get => _filePath;
-        private set => this.RaiseAndSetIfChanged(ref _filePath, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _filePath, value);
+            this.RaisePropertyChanged(nameof(HasFile));
+            this.RaisePropertyChanged(nameof(NoFile));
+        }
     }
+
+    public bool HasFile => !string.IsNullOrEmpty(_filePath);
+    public bool NoFile => string.IsNullOrEmpty(_filePath);
 
     public string Title
     {
@@ -166,10 +173,6 @@ public class TrackSplitterViewModel : ReactiveObject
     public ICommand ExtractCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand AddSplitPointCommand { get; }
-    public ICommand OpenWindowCommand { get; }
-
-    // Raised by OpenWindowCommand — the View subscribes and opens TrackSplitterWindow
-    public event Action? OpenWindowRequested;
 
     // ─── Public entry point ───────────────────────────────────────────────────
 
@@ -181,6 +184,16 @@ public class TrackSplitterViewModel : ReactiveObject
         StatusMessage = string.Empty;
         Progress = 0;
         State = SplitterState.Idle;
+
+        try
+        {
+            using var tagFile = TagLib.File.Create(filePath);
+            Duration = tagFile.Properties.Duration;
+        }
+        catch
+        {
+            Duration = TimeSpan.Zero;
+        }
     }
 
     // ─── Implementation ───────────────────────────────────────────────────────
@@ -321,6 +334,17 @@ public class TrackSplitterViewModel : ReactiveObject
         StatusMessage = "Cancelling…";
     }
 
+    public void ClearFile()
+    {
+        FilePath = string.Empty;
+        Title = string.Empty;
+        Duration = TimeSpan.Zero;
+        SplitPoints.Clear();
+        StatusMessage = string.Empty;
+        Progress = 0;
+        State = SplitterState.Idle;
+    }
+
     private void AddSplitPoint()
     {
         if (Duration <= TimeSpan.Zero)
@@ -339,11 +363,6 @@ public class TrackSplitterViewModel : ReactiveObject
             .MaxBy(g => g.Length);
 
         SplitPoints.Add(longestGap.Start + TimeSpan.FromTicks(longestGap.Length.Ticks / 2));
-    }
-
-    private void OpenWindow()
-    {
-        OpenWindowRequested?.Invoke();
     }
 
     private async void LoadProfilesAsync(IEncodingProfileService encodingProfileService)

@@ -2,24 +2,26 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using GLib;
 using Gst;
+using Gst.App;
 using Application = Gst.Application;
 using Task = System.Threading.Tasks.Task;
 
 namespace Ripper.Plugin.TrackSplitter.Services;
 
 /// <summary>
-/// Detects silence regions in an audio file using GStreamer.
+/// Detects silence regions in an audio file by decoding to raw F32LE audio and
+/// computing RMS over 100 ms windows via AppSink — avoids the level element's
+/// GST_TYPE_ARRAY marshalling issues in gstreamer-sharp.
 /// Pass 1 (optional): converts the source to WAV for accurate seeking.
-/// Pass 2: decodes audio through the GStreamer `level` element to find silence.
+/// Pass 2: computes RMS per window and locates silence regions.
 /// </summary>
 public class SilenceDetectionService
 {
-    /// <summary>
-    /// Runs silence detection on <paramref name="filePath"/>.
-    /// Returns a list of split-point timestamps (midpoints of silence regions).
-    /// </summary>
+    // 100 ms window at 44100 Hz, mono F32LE → 4410 samples
+    private const int SampleRate = 44100;
+    private const int WindowSamples = SampleRate / 10;
+
     public async Task<List<TimeSpan>> DetectSplitPointsAsync(
         string filePath,
         double thresholdDb,
@@ -58,19 +60,16 @@ public class SilenceDetectionService
         Application.Init();
 
         var outputPath = Path.Combine(Path.GetTempPath(), $"audora_presplit_{Guid.NewGuid():N}.wav");
-        var escapedIn = filePath.Replace("\"", "\\\"");
-        var escapedOut = outputPath.Replace("\"", "\\\"");
 
-        var pipeline = Parse.Launch(
-            $"filesrc location=\"{escapedIn}\" ! decodebin ! audioconvert ! audioresample ! wavenc ! filesink location=\"{escapedOut}\"")
-            as Pipeline ?? throw new InvalidOperationException("Failed to build pre-convert pipeline.");
+        var pipeline = BuildParsedPipeline(
+            $"filesrc location={QuotePath(filePath)} ! decodebin ! audioconvert ! audioresample ! wavenc ! filesink location={QuotePath(outputPath)}");
 
-        await RunPipelineToEosAsync(pipeline, cancellationToken);
+        await RunToEosAsync(pipeline, progress: null, startNs: 0, totalNs: 0, cancellationToken);
 
         return outputPath;
     }
 
-    // ─── Pass 2 — silence detection via `level` element ──────────────────────
+    // ─── Pass 2 — silence detection via AppSink + managed RMS ────────────────
 
     private static async Task<List<TimeSpan>> DetectSilenceAsync(
         string filePath,
@@ -81,182 +80,243 @@ public class SilenceDetectionService
     {
         Application.Init();
 
-        var pipeline = new Pipeline("silence-detect");
-        var src = ElementFactory.Make("filesrc", "src");
-        var decode = ElementFactory.Make("decodebin", "decode");
-        var convert = ElementFactory.Make("audioconvert", "convert");
-        var resample = ElementFactory.Make("audioresample", "resample");
-        var level = ElementFactory.Make("level", "level");
-        var sink = ElementFactory.Make("fakesink", "sink");
-
-        if (src is null || decode is null || convert is null || resample is null || level is null || sink is null)
-        {
-            throw new InvalidOperationException("Failed to create GStreamer elements for silence detection.");
-        }
+        // Build the pipeline manually so we hold a typed AppSink reference —
+        // Parse.Launch + GetByName returns Gst.Element which can't be cast to AppSink.
+        var src = ElementFactory.Make("filesrc", "src")
+            ?? throw new InvalidOperationException("GStreamer element 'filesrc' not found.");
+        var decodebin = ElementFactory.Make("decodebin", "decodebin")
+            ?? throw new InvalidOperationException("GStreamer element 'decodebin' not found.");
+        var convert = ElementFactory.Make("audioconvert", "convert")
+            ?? throw new InvalidOperationException("GStreamer element 'audioconvert' not found.");
+        var resample = ElementFactory.Make("audioresample", "resample")
+            ?? throw new InvalidOperationException("GStreamer element 'audioresample' not found.");
+        var capsFilter = ElementFactory.Make("capsfilter", "caps")
+            ?? throw new InvalidOperationException("GStreamer element 'capsfilter' not found.");
+        var appsink = new AppSink("sink");
 
         src["location"] = filePath;
-        level["interval"] = (ulong)100_000_000; // 100ms in nanoseconds
-        level["post-messages"] = true;
-        sink["sync"] = false;
+        capsFilter["caps"] = Caps.FromString($"audio/x-raw,format=F32LE,channels=1,rate={SampleRate}");
+        appsink.MaxBuffers = 4;
+        appsink.Drop = false;
+        appsink.Sync = false;
+        appsink.EmitSignals = false;
 
-        pipeline.Add(src, decode, convert, resample, level, sink);
-        src.Link(decode);
-        convert.Link(resample);
-        resample.Link(level);
-        level.Link(sink);
-
-        decode.PadAdded += (_, args) =>
+        var pipeline = new Pipeline("silence-detect");
+        pipeline.Add(src, decodebin, convert, resample, capsFilter, appsink);
+        src.Link(decodebin);
+        // decodebin uses dynamic pads — link to audioconvert when a pad appears
+        decodebin.PadAdded += (_, args) =>
         {
+            var pad = args.NewPad;
+            var caps = pad.CurrentCaps ?? pad.QueryCaps(null);
+            var structure = caps.GetStructure(0);
+            if (!structure.Name.StartsWith("audio/")) return;
+
             var sinkPad = convert.GetStaticPad("sink");
-            if (sinkPad is { IsLinked: false })
+            if (sinkPad is not null && !sinkPad.IsLinked)
             {
-                args.NewPad.Link(sinkPad);
+                pad.Link(sinkPad);
             }
         };
+        convert.Link(resample);
+        resample.Link(capsFilter);
+        capsFilter.Link(appsink);
 
-        var silenceRegions = new List<(TimeSpan Start, TimeSpan End)>();
-        TimeSpan? silenceStart = null;
-        var totalDuration = TimeSpan.Zero;
-
-        var tcs = new TaskCompletionSource<bool>();
-        var bus = pipeline.Bus;
-        bus.AddSignalWatch();
-
-        bus.Message += (_, args) =>
+        return await Task.Run(() =>
         {
-            var msg = args.Message;
+            var silenceRegions = new List<(TimeSpan Start, TimeSpan End)>();
+            TimeSpan? silenceStart = null;
+            var totalDuration = TimeSpan.Zero;
 
-            if (msg.Type == MessageType.Element)
+            var bus = pipeline.Bus;
+            pipeline.SetState(State.Playing);
+
+            // Wait briefly for decodebin to pre-roll before querying duration
+            for (var attempt = 0; attempt < 20 && totalDuration == TimeSpan.Zero; attempt++)
             {
-                var structure = msg.Structure;
-                if (structure?.Name != "level")
-                {
-                    return;
-                }
+                System.Threading.Thread.Sleep(50);
+                if (pipeline.QueryDuration(Format.Time, out var dur) && dur > 0)
+                    totalDuration = TimeSpan.FromTicks(dur / 100); // ns → ticks (100 ns each)
+            }
 
-                // Lazily query total duration for progress reporting
-                if (totalDuration == TimeSpan.Zero && pipeline.QueryDuration(Format.Time, out var dur) && dur > 0)
-                {
-                    totalDuration = TimeSpan.FromTicks(dur / 100);
-                }
+            var sampleBuffer = new float[WindowSamples];
+            var accumulated = 0;
+            var samplePosition = TimeSpan.Zero;
 
-                TimeSpan position = TimeSpan.Zero;
-                if (pipeline.QueryPosition(Format.Time, out var pos))
+            try
+            {
+                while (!cancellationToken.IsCancellationRequested)
                 {
-                    position = TimeSpan.FromTicks(pos / 100);
-                }
-
-                var maxRms = GetMaxRmsFromStructure(structure);
-                var isSilent = maxRms <= thresholdDb;
-
-                if (isSilent && silenceStart is null)
-                {
-                    silenceStart = position;
-                }
-                else if (!isSilent && silenceStart is not null)
-                {
-                    var silenceEnd = position;
-                    var duration = silenceEnd - silenceStart.Value;
-                    if (duration >= minimumSilenceDuration)
+                    // Check bus for EOS/error (non-blocking)
+                    var msg = bus.TimedPopFiltered(0, MessageType.Eos | MessageType.Error);
+                    if (msg is not null)
                     {
-                        silenceRegions.Add((silenceStart.Value, silenceEnd));
+                        if (msg.Type == MessageType.Eos)
+                        {
+                            if (accumulated > 0)
+                            {
+                                FlushWindow(sampleBuffer, accumulated, thresholdDb, ref silenceStart,
+                                    minimumSilenceDuration, samplePosition, silenceRegions);
+                            }
+
+                            if (silenceStart.HasValue && totalDuration > TimeSpan.Zero)
+                                silenceRegions.Add((silenceStart.Value, totalDuration));
+
+                            break;
+                        }
+
+                        if (msg.Type == MessageType.Error)
+                        {
+                            msg.ParseError(out var err, out _);
+                            throw new InvalidOperationException($"GStreamer error: {err.Message}");
+                        }
                     }
 
-                    silenceStart = null;
-                }
+                    // Pull a sample from appsink (100 ms timeout)
+                    var sample = appsink.TryPullSample(Gst.Constants.SECOND / 10);
+                    if (sample is null) continue;
 
-                if (totalDuration > TimeSpan.Zero)
-                {
-                    progress?.Report(position.TotalSeconds / totalDuration.TotalSeconds);
+                    using (sample)
+                    {
+                        var buffer = sample.Buffer;
+                        if (buffer is null) continue;
+
+                        if (!buffer.Map(out var mapInfo, MapFlags.Read)) continue;
+
+                        try
+                        {
+                            var bytes = mapInfo.Data;
+                            var floatCount = bytes.Length / 4;
+
+                            for (var i = 0; i < floatCount && !cancellationToken.IsCancellationRequested; i++)
+                            {
+                                sampleBuffer[accumulated++] = BitConverter.ToSingle(bytes, i * 4);
+
+                                if (accumulated >= WindowSamples)
+                                {
+                                    FlushWindow(sampleBuffer, accumulated, thresholdDb, ref silenceStart,
+                                        minimumSilenceDuration, samplePosition, silenceRegions);
+                                    accumulated = 0;
+                                    samplePosition += TimeSpan.FromSeconds(WindowSamples / (double)SampleRate);
+                                }
+                            }
+
+                            if (totalDuration > TimeSpan.Zero)
+                                progress?.Report(Math.Min(
+                                    samplePosition.TotalSeconds / totalDuration.TotalSeconds, 1.0));
+                        }
+                        finally
+                        {
+                            buffer.Unmap(mapInfo);
+                        }
+                    }
                 }
             }
-            else if (msg.Type == MessageType.Eos)
+            finally
             {
-                if (silenceStart is not null && totalDuration > TimeSpan.Zero)
-                {
-                    silenceRegions.Add((silenceStart.Value, totalDuration));
-                }
-
-                tcs.TrySetResult(true);
+                pipeline.SetState(State.Null);
+                bus.Dispose();
+                appsink.Dispose();
+                pipeline.Dispose();
             }
-            else if (msg.Type == MessageType.Error)
-            {
-                msg.ParseError(out var err, out var debug);
-                tcs.TrySetException(new InvalidOperationException($"GStreamer error: {err.Message} ({debug})"));
-            }
-        };
 
-        pipeline.SetState(State.Playing);
-
-        using var reg = cancellationToken.Register(() =>
-        {
-            pipeline.SetState(State.Null);
-            tcs.TrySetCanceled();
-        });
-
-        await tcs.Task;
-        pipeline.SetState(State.Null);
-        pipeline.Dispose();
-
-        return silenceRegions
-            .Select(r => r.Start + TimeSpan.FromTicks((r.End - r.Start).Ticks / 2))
-            .OrderBy(t => t)
-            .ToList();
+            return silenceRegions
+                .Select(r => r.Start + TimeSpan.FromTicks((r.End - r.Start).Ticks / 2))
+                .OrderBy(t => t)
+                .ToList();
+        }, cancellationToken);
     }
 
-    private static double GetMaxRmsFromStructure(Gst.Structure structure)
+    // ─── RMS helpers ─────────────────────────────────────────────────────────
+
+    private static void FlushWindow(
+        float[] samples,
+        int count,
+        double thresholdDb,
+        ref TimeSpan? silenceStart,
+        TimeSpan minimumSilenceDuration,
+        TimeSpan windowPosition,
+        List<(TimeSpan Start, TimeSpan End)> silenceRegions)
     {
-        try
-        {
-            var rmsVal = structure.GetValue("rms");
-            if (rmsVal.Val is double[] arr && arr.Length > 0)
-            {
-                return arr.Max();
-            }
+        var rms = ComputeRmsDb(samples, count);
+        var isSilent = rms <= thresholdDb;
 
-            if (rmsVal.Val is double d)
-            {
-                return d;
-            }
-        }
-        catch
+        if (isSilent && silenceStart is null)
         {
-            // Treat as silence if we can't read the value
+            silenceStart = windowPosition;
         }
+        else if (!isSilent && silenceStart is not null)
+        {
+            if (windowPosition - silenceStart.Value >= minimumSilenceDuration)
+                silenceRegions.Add((silenceStart.Value, windowPosition));
 
-        return double.MinValue;
+            silenceStart = null;
+        }
     }
 
-    private static async Task RunPipelineToEosAsync(Pipeline pipeline, CancellationToken cancellationToken)
+    private static double ComputeRmsDb(float[] samples, int count)
     {
-        var tcs = new TaskCompletionSource<bool>();
-        var bus = pipeline.Bus;
-        bus.AddSignalWatch();
+        if (count == 0) return double.MinValue;
 
-        bus.Message += (_, args) =>
+        var sumSq = 0.0;
+        for (var i = 0; i < count; i++)
+            sumSq += (double)samples[i] * samples[i];
+
+        var rms = Math.Sqrt(sumSq / count);
+        return rms > 0 ? 20.0 * Math.Log10(rms) : double.MinValue;
+    }
+
+    // ─── Shared pipeline helpers ──────────────────────────────────────────────
+
+    private static Pipeline BuildParsedPipeline(string description)
+    {
+        return Parse.Launch(description) as Pipeline
+            ?? throw new InvalidOperationException($"Failed to build pipeline: {description}");
+    }
+
+    private static string QuotePath(string path) =>
+        $"\"{path.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
+
+    private static async Task RunToEosAsync(
+        Pipeline pipeline,
+        IProgress<double>? progress,
+        long startNs,
+        long totalNs,
+        CancellationToken cancellationToken)
+    {
+        await Task.Run(() =>
         {
-            var msg = args.Message;
-            if (msg.Type == MessageType.Eos)
+            var bus = pipeline.Bus;
+            pipeline.SetState(State.Playing);
+
+            try
             {
-                tcs.TrySetResult(true);
+                while (!cancellationToken.IsCancellationRequested)
+                {
+                    var msg = bus.TimedPopFiltered(Gst.Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
+                    if (msg is null)
+                    {
+                        if (totalNs > 0 && pipeline.QueryPosition(Format.Time, out var pos))
+                            progress?.Report(Math.Clamp((double)(pos - startNs) / totalNs, 0, 1));
+
+                        continue;
+                    }
+
+                    if (msg.Type == MessageType.Eos) break;
+
+                    if (msg.Type == MessageType.Error)
+                    {
+                        msg.ParseError(out var err, out var debug);
+                        throw new InvalidOperationException($"GStreamer error: {err.Message} [{debug}]");
+                    }
+                }
             }
-            else if (msg.Type == MessageType.Error)
+            finally
             {
-                msg.ParseError(out var err, out var debug);
-                tcs.TrySetException(new InvalidOperationException($"GStreamer error: {err.Message} ({debug})"));
+                pipeline.SetState(State.Null);
+                bus.Dispose();
+                pipeline.Dispose();
             }
-        };
-
-        pipeline.SetState(State.Playing);
-
-        using var reg = cancellationToken.Register(() =>
-        {
-            pipeline.SetState(State.Null);
-            tcs.TrySetCanceled();
-        });
-
-        await tcs.Task;
-        pipeline.SetState(State.Null);
-        pipeline.Dispose();
+        }, cancellationToken);
     }
 }

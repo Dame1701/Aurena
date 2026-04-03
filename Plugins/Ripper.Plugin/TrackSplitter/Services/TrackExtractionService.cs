@@ -11,15 +11,11 @@ namespace Ripper.Plugin.TrackSplitter.Services;
 
 /// <summary>
 /// Extracts individual track segments from a source audio file using GStreamer.
-/// Each segment is written to its own file using the selected encoding profile.
+/// Uses Parse.Launch so all element lifetimes are managed by the native pipeline.
+/// Uses bus.TimedPopFiltered() polling — no GLib main loop required.
 /// </summary>
 public class TrackExtractionService
 {
-    /// <summary>
-    /// Extracts all segments defined by <paramref name="splitPoints"/> from <paramref name="sourceFile"/>.
-    /// Writes output files to the same directory as the source.
-    /// Returns the list of output file paths.
-    /// </summary>
     public async Task<List<string>> ExtractTracksAsync(
         string sourceFile,
         List<TimeSpan> splitPoints,
@@ -42,8 +38,9 @@ public class TrackExtractionService
             var outputPath = Path.Combine(outputDir, $"{baseName}_{i + 1:D2}.{ext}");
 
             var segmentIndex = i;
+            var segmentCount = segments.Count;
             var segmentProgress = new Progress<double>(pct =>
-                progress?.Report((segmentIndex + pct) / segments.Count));
+                progress?.Report((segmentIndex + pct) / segmentCount));
 
             await ExtractSegmentAsync(sourceFile, outputPath, start, end, profile, segmentProgress, cancellationToken);
             outputPaths.Add(outputPath);
@@ -85,74 +82,67 @@ public class TrackExtractionService
         Application.Init();
 
         var encoderDesc = BuildEncoderDescription(profile);
-        var escapedIn = sourceFile.Replace("\"", "\\\"");
-        var escapedOut = outputPath.Replace("\"", "\\\"");
 
-        // Build pipeline: filesrc → decodebin → audioconvert → audioresample → encoder → filesink
         var pipeline = Parse.Launch(
-            $"filesrc location=\"{escapedIn}\" ! decodebin ! audioconvert ! audioresample ! {encoderDesc} ! filesink location=\"{escapedOut}\"")
+            $"filesrc location={QuotePath(sourceFile)} ! decodebin ! audioconvert ! audioresample ! {encoderDesc} ! filesink location={QuotePath(outputPath)}")
             as Pipeline ?? throw new InvalidOperationException("Failed to build extraction pipeline.");
 
         var startNs = (long)(start.TotalSeconds * Constants.SECOND);
         var endNs = (long)(end.TotalSeconds * Constants.SECOND);
         var segmentNs = endNs - startNs;
 
-        var tcs = new TaskCompletionSource<bool>();
-        var bus = pipeline.Bus;
-        bus.AddSignalWatch();
-        var seekDone = false;
-
-        bus.Message += (_, args) =>
+        await Task.Run(() =>
         {
-            var msg = args.Message;
+            var bus = pipeline.Bus;
 
-            if (msg.Type == MessageType.StateChanged && !seekDone)
+            // Set playing then immediately apply a flush+accurate segment seek so only
+            // [startNs, endNs) is decoded and written to the output file.
+            pipeline.SetState(State.Playing);
+            pipeline.Seek(
+                1.0,
+                Format.Time,
+                SeekFlags.Flush | SeekFlags.Accurate,
+                SeekType.Set, startNs,
+                SeekType.Set, endNs);
+
+            try
             {
-                msg.ParseStateChanged(out Gst.State oldState, out Gst.State newState, out Gst.State pendingState);
-                if (newState == State.Paused)
+                while (!cancellationToken.IsCancellationRequested)
                 {
-                    pipeline.Seek(
-                        1.0,
-                        Format.Time,
-                        SeekFlags.Flush | SeekFlags.Accurate,
-                        SeekType.Set, startNs,
-                        SeekType.Set, endNs);
-                    seekDone = true;
-                    pipeline.SetState(State.Playing);
+                    var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
+                    if (msg is null)
+                    {
+                        if (segmentNs > 0 && pipeline.QueryPosition(Format.Time, out var pos))
+                        {
+                            progress?.Report(Math.Clamp((double)(pos - startNs) / segmentNs, 0, 1));
+                        }
+
+                        continue;
+                    }
+
+                    if (msg.Type == MessageType.Eos) break;
+
+                    if (msg.Type == MessageType.Error)
+                    {
+                        msg.ParseError(out var err, out var debug);
+                        throw new InvalidOperationException(
+                            $"GStreamer extraction error: {err.Message} [{debug}]");
+                    }
                 }
             }
-            else if (msg.Type == MessageType.Eos)
+            finally
             {
-                tcs.TrySetResult(true);
+                pipeline.SetState(State.Null);
+                bus.Dispose();
+                pipeline.Dispose();
             }
-            else if (msg.Type == MessageType.Error)
-            {
-                msg.ParseError(out var err, out var debug);
-                tcs.TrySetException(
-                    new InvalidOperationException($"GStreamer extraction error: {err.Message} ({debug})"));
-            }
-
-            if (seekDone && segmentNs > 0 && pipeline.QueryPosition(Format.Time, out var pos))
-            {
-                var relativePos = Math.Max(0, pos - startNs);
-                progress?.Report(Math.Clamp((double)relativePos / segmentNs, 0, 1));
-            }
-        };
-
-        pipeline.SetState(State.Paused);
-
-        using var reg = cancellationToken.Register(() =>
-        {
-            pipeline.SetState(State.Null);
-            tcs.TrySetCanceled();
-        });
-
-        await tcs.Task;
-        pipeline.SetState(State.Null);
-        pipeline.Dispose();
+        }, cancellationToken);
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
+
+    private static string QuotePath(string path) =>
+        $"\"{path.Replace("\\", "\\\\").Replace("\"", "\\\"")}\"";
 
     private static string BuildEncoderDescription(EncodingProfileItem profile) =>
         profile.Format switch

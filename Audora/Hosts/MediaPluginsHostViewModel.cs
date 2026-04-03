@@ -42,6 +42,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
             .Subscribe(PerformSearch);
 
         messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
+        messageBus.Subscribe<RequestPluginTabChangeEvent>(RequestPluginTabChange);
 
         messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
     }
@@ -66,6 +67,19 @@ public class MediaPluginsHostViewModel : ReactiveObject
     public bool ShowMediaPanels => _selectedMediaBrowserView == MediaBrowserViewType.MediaPanels;
 
     public bool ShowTracks => _selectedMediaBrowserView == MediaBrowserViewType.Tracks;
+
+    private void RequestPluginTabChange(RequestPluginTabChangeEvent args)
+    {
+        var plugin = AvailablePlugins.FirstOrDefault(p => p.PluginName == args.PluginName);
+        if (plugin is null)
+        {
+            return;
+        }
+
+        SelectPlugin(plugin);
+        this.RaisePropertyChanged(nameof(SelectedPluginFriendlyName));
+        this.RaisePropertyChanged(nameof(SelectedMediaPlugin));
+    }
 
     private void AlbumViewChanged(MediaBrowserViewChangedEvent args)
     {

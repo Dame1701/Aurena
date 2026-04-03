@@ -16,9 +16,20 @@ public partial class TrackSplitterPluginView : UserControl
         InitializeComponent();
     }
 
+    // Redirect DataContext from TrackSplitterPluginViewModel to the inner
+    // TrackSplitterViewModel so AXAML bindings can use it directly.
+    protected override void OnDataContextChanged(EventArgs e)
+    {
+        base.OnDataContextChanged(e);
+        if (DataContext is TrackSplitterPluginViewModel pluginVm)
+        {
+            DataContext = pluginVm.SplitterViewModel;
+        }
+    }
+
     private async void OnOpenFileClicked(object? sender, RoutedEventArgs e)
     {
-        if (DataContext is not TrackSplitterPluginViewModel pluginVm)
+        if (DataContext is not TrackSplitterViewModel vm)
         {
             return;
         }
@@ -49,14 +60,17 @@ public partial class TrackSplitterPluginView : UserControl
         }
 
         var path = file.TryGetLocalPath();
-        if (string.IsNullOrEmpty(path))
+        if (!string.IsNullOrEmpty(path))
         {
-            return;
+            vm.LoadFile(path);
         }
+    }
 
-        pluginVm.SplitterViewModel.LoadFile(path);
-
-        var window = new TrackSplitterWindow(pluginVm.SplitterViewModel);
-        window.Show(topLevel as Avalonia.Controls.Window);
+    private void OnClearFileClicked(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is TrackSplitterViewModel vm)
+        {
+            vm.ClearFile();
+        }
     }
 }

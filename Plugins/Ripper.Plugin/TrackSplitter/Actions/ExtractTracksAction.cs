@@ -2,6 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Events;
+using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.UI;
 using Ripper.Plugin.TrackSplitter.UI;
@@ -11,10 +13,12 @@ namespace Ripper.Plugin.TrackSplitter.Actions;
 public class ExtractTracksAction : ITrackContextAction
 {
     private readonly TrackSplitterViewModel _splitterViewModel;
+    private readonly IMemoryMessageBus _messageBus;
 
-    public ExtractTracksAction(TrackSplitterViewModel splitterViewModel)
+    public ExtractTracksAction(TrackSplitterViewModel splitterViewModel, IMemoryMessageBus messageBus)
     {
         _splitterViewModel = splitterViewModel;
+        _messageBus = messageBus;
     }
 
     public string Label => "Extract Tracks";
@@ -25,6 +29,6 @@ public class ExtractTracksAction : ITrackContextAction
     public void Execute(Track track)
     {
         _splitterViewModel.LoadFile(track.FilePath);
-        _splitterViewModel.OpenWindowCommand.Execute(null);
+        _messageBus.Publish(new RequestPluginTabChangeEvent("TrackSplitter"));
     }
 }

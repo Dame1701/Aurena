@@ -46,7 +46,9 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<TrackSplitterViewModel>()
             .AddSingleton<TrackSplitterPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<TrackSplitterPluginViewModel>())
-            .AddSingleton<ITrackContextAction, ExtractTracksAction>();
+            .AddSingleton<ITrackContextAction>(sp => new ExtractTracksAction(
+                sp.GetRequiredService<TrackSplitterViewModel>(),
+                sp.GetRequiredService<IMemoryMessageBus>()));
 
         services
             .AddDbContext<EncodingProfileContext>()
