@@ -42,7 +42,7 @@
                 Text="{CompiledBinding Track.Index}"
                 TextAlignment="Right"
                 VerticalAlignment="Center"
-                Width="16" />
+                Width="24" />
             <!--  Edit mode: track index  -->
             <TextBox
                 FontSize="13"
