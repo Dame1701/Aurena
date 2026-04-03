@@ -8,11 +8,9 @@ namespace Ripper.Plugin.Editor;
 
 public class FlacSettingsViewModel : ReactiveObject
 {
-    private int _compressionLevel = 5;
-
     public int CompressionLevel
     {
-        get => _compressionLevel;
-        set => this.RaiseAndSetIfChanged(ref _compressionLevel, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = 5;
 }

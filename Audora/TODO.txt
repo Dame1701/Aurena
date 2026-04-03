@@ -25,3 +25,4 @@
 - When new encoding profiles added need the ripper profile drop down to be updated
 - Add tool tips to all buttons etc.
 - Export any files from anything e.g album, playlist to an output folder in the selected encoding format
+- Need some VU bars
