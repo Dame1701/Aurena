@@ -23,7 +23,7 @@
             <mi:MaterialIcon
                 Height="80"
                 HorizontalAlignment="Center"
-                Kind="Scissors"
+                Kind="BoxCutter"
                 Width="80" />
             <TextBlock
                 FontSize="15"

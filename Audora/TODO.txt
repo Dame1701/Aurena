@@ -26,4 +26,7 @@
 - Add tool tips to all buttons etc.
 - Export any files from anything e.g album, playlist to an output folder in the selected encoding format
 - Need some VU bars
-- Track extraction, need to write data into tags when extracting files so track number title etc. Take from input file
+- Track extraction, need to write data into tags when extracting files so track number title etc. Take from input file, but write track number from extraction and write the new duration correctly too
+- Add a button that can read the duration of the track as it actually is and write that into a tag
+- There is no context menu for track extraction tool
+- Click on button in transport bar takes us to the album but does not highlight the playing track
