@@ -618,6 +618,17 @@ internal sealed class AlbumMediaLibrary : IHostedService
             }
 
             // albumToRescan.DirectoryPath is already resolved to absolute in memory
+            var currentFileNames = Directory.Exists(albumToRescan.DirectoryPath)
+                ? Directory.GetFiles(albumToRescan.DirectoryPath)
+                    .Where(f => FileTypes.IsSupportedFile(f) && !FileTypes.IsArtworkFile(f))
+                    .Select(Path.GetFileName)
+                    .ToHashSet(StringComparer.OrdinalIgnoreCase)
+                : [];
+
+            var removedIds = await albumRepository.RemoveStaleTracksAsync(albumToRescan.Id, currentFileNames);
+            if (removedIds.Count > 0)
+                _messageBus.Publish(new TracksRemovedEvent(removedIds.ToArray()));
+
             var scannedAlbums = new List<Models.Album>();
             await ScanDirectory(albumRepository, pool, albumToRescan.DirectoryPath, scannedAlbums);
             _searchService.AddAlbumsToSearchIndex(scannedAlbums);

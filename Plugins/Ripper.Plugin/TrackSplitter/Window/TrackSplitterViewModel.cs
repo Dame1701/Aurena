@@ -220,7 +220,7 @@ public class TrackSplitterViewModel : ReactiveObject
 
         try
         {
-            var splitPoints = await _silenceDetection.DetectSplitPointsAsync(
+            var (splitPoints, actualDuration) = await _silenceDetection.DetectSplitPointsAsync(
                 FilePath,
                 SilenceThresholdDb,
                 TimeSpan.FromMilliseconds(MinimumSilenceMs),
@@ -230,6 +230,9 @@ public class TrackSplitterViewModel : ReactiveObject
 
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
+                if (actualDuration > TimeSpan.Zero)
+                    Duration = actualDuration;
+
                 foreach (var pt in splitPoints)
                 {
                     SplitPoints.Add(pt);

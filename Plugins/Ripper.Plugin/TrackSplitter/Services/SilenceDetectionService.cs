@@ -23,7 +23,7 @@ public class SilenceDetectionService
     private const int SampleRate = 44100;
     private const int WindowSamples = SampleRate / 10;
 
-    public async Task<List<TimeSpan>> DetectSplitPointsAsync(
+    public async Task<(List<TimeSpan> SplitPoints, TimeSpan ActualDuration)> DetectSplitPointsAsync(
         string filePath,
         double thresholdDb,
         TimeSpan minimumSilenceDuration,
@@ -72,7 +72,7 @@ public class SilenceDetectionService
 
     // ─── Pass 2 — silence detection via AppSink + managed RMS ────────────────
 
-    private static async Task<List<TimeSpan>> DetectSilenceAsync(
+    private static async Task<(List<TimeSpan> SplitPoints, TimeSpan ActualDuration)> DetectSilenceAsync(
         string filePath,
         double thresholdDb,
         TimeSpan minimumSilenceDuration,
@@ -239,10 +239,12 @@ public class SilenceDetectionService
                 pipeline.Dispose();
             }
 
-            return silenceRegions
+            var splitPoints = silenceRegions
                 .Select(r => r.Start + TimeSpan.FromTicks((r.End - r.Start).Ticks / 2))
                 .OrderBy(t => t)
                 .ToList();
+
+            return (splitPoints, totalDuration);
         }, cancellationToken);
     }
 

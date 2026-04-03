@@ -116,6 +116,22 @@ internal class AlbumRepository
         _context.Entry(album).State = EntityState.Detached;
     }
 
+    public async Task<IReadOnlyList<TrackId>> RemoveStaleTracksAsync(AlbumId albumId, ISet<string> currentFileNames)
+    {
+        var album = await _dbSet.Include(a => a.Tracks).FirstOrDefaultAsync(a => a.Id == albumId);
+        if (album is null)
+            return [];
+
+        var stale = album.Tracks.Where(t => !currentFileNames.Contains(t.FilePath)).ToList();
+        foreach (var track in stale)
+            _context.Remove(track);
+
+        if (stale.Count > 0)
+            await _context.SaveChangesAsync();
+
+        return stale.ConvertAll(t => t.Id);
+    }
+
     public async Task<IReadOnlyList<TrackId>> DeleteAlbumAsync(AlbumId id)
     {
         var album = await _dbSet.Include(a => a.Tracks).FirstOrDefaultAsync(a => a.Id == id);

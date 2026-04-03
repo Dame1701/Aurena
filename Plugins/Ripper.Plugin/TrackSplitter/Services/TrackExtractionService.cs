@@ -4,6 +4,7 @@
 
 using Audora.UI;
 using Gst;
+using TagLib;
 using Application = Gst.Application;
 using Task = System.Threading.Tasks.Task;
 
@@ -43,6 +44,7 @@ public class TrackExtractionService
                 progress?.Report((segmentIndex + pct) / segmentCount));
 
             await ExtractSegmentAsync(sourceFile, outputPath, start, end, profile, segmentProgress, cancellationToken);
+            WriteTags(outputPath, i + 1, segments.Count);
             outputPaths.Add(outputPath);
         }
 
@@ -148,10 +150,28 @@ public class TrackExtractionService
             finally
             {
                 pipeline.SetState(State.Null);
+                pipeline.GetState(out _, out _, Constants.SECOND * 5); // ensure flacenc seekback completes
                 bus.Dispose();
                 pipeline.Dispose();
             }
         }, cancellationToken);
+    }
+
+    // ─── Tag writing ─────────────────────────────────────────────────────────
+
+    private static void WriteTags(string filePath, int trackNumber, int trackCount)
+    {
+        try
+        {
+            using var tagFile = TagLib.File.Create(filePath);
+            tagFile.Tag.Track = (uint)trackNumber;
+            tagFile.Tag.TrackCount = (uint)trackCount;
+            tagFile.Save();
+        }
+        catch
+        {
+            // Tag writing is best-effort — don't fail the extraction
+        }
     }
 
     // ─── Helpers ──────────────────────────────────────────────────────────────
@@ -166,7 +186,7 @@ public class TrackExtractionService
         return profile.Format switch
         {
             EncodingFormat.Flac => "flacenc",
-            EncodingFormat.Mp3 => "lamemp3enc",
+            EncodingFormat.Mp3 => "lamemp3enc ! xingmux",
             _ => "flacenc"
         };
     }
