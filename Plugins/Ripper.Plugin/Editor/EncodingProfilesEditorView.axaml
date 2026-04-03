@@ -1,171 +1,211 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:editor="clr-namespace:Ripper.Plugin.Editor"
-             xmlns:ui="clr-namespace:Audora.UI;assembly=Audora.UI"
-             xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
-             mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="450"
-             x:DataType="editor:EncodingProfilesEditorViewModel"
-             x:Class="Ripper.Plugin.Editor.EncodingProfilesEditorView">
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="520"
+    mc:Ignorable="d"
+    x:Class="Ripper.Plugin.Editor.EncodingProfilesEditorView"
+    x:DataType="editor:EncodingProfilesEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editor="clr-namespace:Ripper.Plugin.Editor"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:ui="clr-namespace:Audora.UI;assembly=Audora.UI"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <UserControl.Resources>
-        <!-- Format radio button theme — looks like a segmented toggle, behaves like a radio -->
+        <!--  Format radio button theme — looks like a segmented toggle, behaves like a radio  -->
 
-        <!-- MP3 settings panel -->
-        <DataTemplate x:Key="Mp3SettingsTemplate" x:DataType="editor:Mp3SettingsViewModel">
+        <!--  MP3 settings panel  -->
+        <DataTemplate x:DataType="editor:Mp3SettingsViewModel" x:Key="Mp3SettingsTemplate">
             <StackPanel Spacing="4">
-                <TextBlock Text="Bitrate (kbps)" FontSize="10" />
-                <ComboBox ItemsSource="{CompiledBinding AvailableBitrates}"
-                          SelectedItem="{CompiledBinding Bitrate, Mode=TwoWay}"
-                          HorizontalAlignment="Left"
-                          MinWidth="120" />
+                <TextBlock FontSize="10" Text="Bitrate (kbps)" />
+                <ComboBox
+                    HorizontalAlignment="Left"
+                    ItemsSource="{CompiledBinding AvailableBitrates}"
+                    MinWidth="120"
+                    SelectedItem="{CompiledBinding Bitrate,
+                                                   Mode=TwoWay}" />
             </StackPanel>
         </DataTemplate>
 
-        <!-- FLAC settings panel -->
-        <DataTemplate x:Key="FlacSettingsTemplate" x:DataType="editor:FlacSettingsViewModel">
+        <!--  FLAC settings panel  -->
+        <DataTemplate x:DataType="editor:FlacSettingsViewModel" x:Key="FlacSettingsTemplate">
             <StackPanel Spacing="4">
                 <Grid ColumnDefinitions="*,Auto">
-                    <TextBlock Grid.Column="0"
-                               Text="Compression level"
-                               FontSize="10"
-                               VerticalAlignment="Center" />
-                    <TextBlock Grid.Column="1"
-                               Text="{CompiledBinding CompressionLevel}"
-                               FontSize="10"
-                               Foreground="{DynamicResource AudoraInfoForegroundBrush}"
-                               VerticalAlignment="Center" />
+                    <TextBlock
+                        FontSize="10"
+                        Grid.Column="0"
+                        Text="Compression level"
+                        VerticalAlignment="Center" />
+                    <TextBlock
+                        FontSize="10"
+                        Foreground="{DynamicResource AudoraInfoForegroundBrush}"
+                        Grid.Column="1"
+                        Text="{CompiledBinding CompressionLevel}"
+                        VerticalAlignment="Center" />
                 </Grid>
-                <Slider Minimum="0"
-                        Maximum="8"
-                        Value="{CompiledBinding CompressionLevel, Mode=TwoWay}"
-                        IsSnapToTickEnabled="True"
-                        TickFrequency="1"
-                        SmallChange="1" />
+                <Slider
+                    IsSnapToTickEnabled="True"
+                    Maximum="8"
+                    Minimum="0"
+                    SmallChange="1"
+                    TickFrequency="1"
+                    Value="{CompiledBinding CompressionLevel,
+                                            Mode=TwoWay}" />
                 <Grid ColumnDefinitions="*,*">
-                    <TextBlock Grid.Column="0" Text="Faster / larger" FontSize="9" />
-                    <TextBlock Grid.Column="1" Text="Slower / smaller" FontSize="9" HorizontalAlignment="Right" />
+                    <TextBlock
+                        FontSize="9"
+                        Grid.Column="0"
+                        Text="Faster / larger" />
+                    <TextBlock
+                        FontSize="9"
+                        Grid.Column="1"
+                        HorizontalAlignment="Right"
+                        Text="Slower / smaller" />
                 </Grid>
             </StackPanel>
         </DataTemplate>
     </UserControl.Resources>
 
-    <Grid RowDefinitions="*,Auto,Auto" Margin="12,8">
-
-        <!-- ── Profile list ──────────────────────────────────────────────────── -->
-        <ListBox Grid.Row="0"
-                 ItemsSource="{CompiledBinding Profiles}"
-                 SelectedItem="{CompiledBinding SelectedProfile, Mode=TwoWay}"
-                 Padding="4">
-            <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="ui:EncodingProfileItem">
-                    <Grid ColumnDefinitions="*,Auto" Margin="4,4">
-                        <TextBlock Grid.Column="0" Text="{CompiledBinding Name}" FontSize="14" />
-                        <TextBlock Grid.Column="1"
-                                   Text="{CompiledBinding Format}"
-                                   FontSize="11"
-                                   VerticalAlignment="Center" />
-                    </Grid>
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
-
-        <Button Grid.Row="1"
-                Content="+ New Profile"
-                Command="{CompiledBinding AddCommand}"
-                FontSize="11"
-                HorizontalAlignment="Stretch"
-                HorizontalContentAlignment="Center"
-                Margin="0,6,0,12"
-                Padding="0,6">
-            <ToolTip.Tip>
-                <StackPanel>
-                    <TextBlock FontWeight="Bold" Text="New Profile" />
-                    <TextBlock Text="Create a new encoding profile with custom format settings" />
+    <Grid RowDefinitions="*,5,*">
+        <!--  ── Profile list ────────────────────────────────────────────────────  -->
+        <Grid
+            Grid.Row="0"
+            Margin="0,0,0,5"
+            RowDefinitions="*,Auto">
+            <ListBox
+                Grid.Row="0"
+                ItemsSource="{CompiledBinding Profiles}"
+                SelectedItem="{CompiledBinding SelectedProfile,
+                                               Mode=TwoWay}">
+                <ListBox.ItemTemplate>
+                    <DataTemplate x:DataType="ui:EncodingProfileItem">
+                        <Grid ColumnDefinitions="*,Auto" Margin="4,4">
+                            <TextBlock
+                                FontSize="14"
+                                Grid.Column="0"
+                                Text="{CompiledBinding Name}" />
+                            <TextBlock
+                                FontSize="11"
+                                Grid.Column="1"
+                                Text="{CompiledBinding Format}"
+                                VerticalAlignment="Center" />
+                        </Grid>
+                    </DataTemplate>
+                </ListBox.ItemTemplate>
+            </ListBox>
+            <Grid ColumnDefinitions="*,*" Grid.Row="1">
+                <StackPanel
+                    Grid.Column="0"
+                    HorizontalAlignment="Left"
+                    Orientation="Horizontal">
+                    <Button
+                        Command="{CompiledBinding DeleteCommand}"
+                        Height="35"
+                        Width="35">
+                        <mi:MaterialIcon
+                            Foreground="DarkRed"
+                            Height="25"
+                            Kind="Trash"
+                            Width="25" />
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Delete" />
+                                <TextBlock Text="Permanently remove the selected encoding profile" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                    </Button>
                 </StackPanel>
-            </ToolTip.Tip>
-        </Button>
+                <StackPanel
+                    Grid.Column="1"
+                    HorizontalAlignment="Right"
+                    Orientation="Horizontal"
+                    Spacing="5">
+                    <Button
+                        Command="{CompiledBinding SaveCommand}"
+                        Height="35"
+                        Width="35">
+                        <mi:MaterialIcon
+                            Height="25"
+                            Kind="ContentSave"
+                            Width="25" />
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Save" />
+                                <TextBlock Text="Save changes to the selected encoding profile" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                    </Button>
+                    <Button
+                        Command="{CompiledBinding AddCommand}"
+                        Height="35"
+                        Width="35">
+                        <mi:MaterialIcon
+                            Height="25"
+                            Kind="NewBox"
+                            Width="25" />
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="New Profile" />
+                                <TextBlock Text="Create a new encoding profile with custom format settings" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                    </Button>
+                </StackPanel>
+            </Grid>
+        </Grid>
 
-        <!-- ── Edit panel ────────────────────────────────────────────────────── -->
-        <StackPanel Grid.Row="2"
-                    Spacing="12"
-                    IsVisible="{CompiledBinding IsEditing}">
+        <GridSplitter Grid.Row="1" />
 
+        <!--  ── Edit panel ──────────────────────────────────────────────────────  -->
+        <StackPanel
+            Grid.Row="2"
+            IsVisible="{CompiledBinding IsEditing}"
+            Margin="0,20,0,0">
             <StackPanel Spacing="14">
 
-                <!-- Name -->
+                <!--  Name  -->
                 <StackPanel Spacing="4">
-                    <TextBlock Text="Name" FontSize="10" />
-                    <TextBox Text="{CompiledBinding EditName, Mode=TwoWay}"
-                             FontSize="12"
-                             Watermark="e.g. High Quality MP3" />
+                    <TextBlock FontSize="10" Text="Name" />
+                    <TextBox
+                        FontSize="12"
+                        Text="{CompiledBinding EditName,
+                                               Mode=TwoWay}"
+                        Watermark="e.g. High Quality MP3" />
                 </StackPanel>
 
-                <!-- Format selector -->
+                <!--  Format selector  -->
                 <StackPanel>
-                    <TextBlock Text="Format" FontSize="10" />
+                    <TextBlock FontSize="10" Text="Format" />
                     <StackPanel Orientation="Horizontal">
                         <common:ToggleRadioButton
                             Classes="left"
                             Content="MP3"
-                            IsChecked="{CompiledBinding IsMp3Selected, Mode=TwoWay}"
-                            GroupName="FormatGroup" />
+                            GroupName="FormatGroup"
+                            IsChecked="{CompiledBinding IsMp3Selected,
+                                                        Mode=TwoWay}" />
                         <common:ToggleRadioButton
                             Classes="right"
                             Content="FLAC"
-                            IsChecked="{CompiledBinding IsFlacSelected, Mode=TwoWay}"
-                            GroupName="FormatGroup" />
+                            GroupName="FormatGroup"
+                            IsChecked="{CompiledBinding IsFlacSelected,
+                                                        Mode=TwoWay}" />
                     </StackPanel>
                 </StackPanel>
 
-                <!-- Format-specific settings -->
+                <!--  Format-specific settings  -->
                 <ContentControl Content="{CompiledBinding CurrentSettings}">
                     <ContentControl.DataTemplates>
                         <DataTemplate x:DataType="editor:Mp3SettingsViewModel">
-                            <ContentControl Content="{CompiledBinding}"
-                                            ContentTemplate="{StaticResource Mp3SettingsTemplate}" />
+                            <ContentControl Content="{CompiledBinding}" ContentTemplate="{StaticResource Mp3SettingsTemplate}" />
                         </DataTemplate>
                         <DataTemplate x:DataType="editor:FlacSettingsViewModel">
-                            <ContentControl Content="{CompiledBinding}"
-                                            ContentTemplate="{StaticResource FlacSettingsTemplate}" />
+                            <ContentControl Content="{CompiledBinding}" ContentTemplate="{StaticResource FlacSettingsTemplate}" />
                         </DataTemplate>
                     </ContentControl.DataTemplates>
                 </ContentControl>
-
             </StackPanel>
-
-            <!-- Actions -->
-            <Grid ColumnDefinitions="*,Auto" ColumnSpacing="8">
-                <Button Grid.Column="0"
-                        Content="Save"
-                        Command="{CompiledBinding SaveCommand}"
-                        FontSize="11"
-                        HorizontalAlignment="Stretch"
-                        HorizontalContentAlignment="Center"
-                        Padding="0,6">
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Save" />
-                            <TextBlock Text="Save changes to the selected encoding profile" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                </Button>
-                <Button Grid.Column="1"
-                        Content="Delete"
-                        Command="{CompiledBinding DeleteCommand}"
-                        FontSize="11"
-                        Foreground="{DynamicResource AudoraErrorForegroundBrush}"
-                        Padding="14,6">
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Delete" />
-                            <TextBlock Text="Permanently remove the selected encoding profile" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                </Button>
-            </Grid>
-
         </StackPanel>
     </Grid>
 </UserControl>
