@@ -27,9 +27,7 @@
                 Height="200"
                 HorizontalAlignment="Left"
                 Width="200">
-                <Image
-                    Source="{CompiledBinding SelectedTrackCollection.ArtworkPath, FallbackValue='', Converter={StaticResource UriToImageConverter}, TargetNullValue='No Album Selected'}"
-                    Stretch="UniformToFill" />
+                <Image Source="{CompiledBinding SelectedTrackCollection.ArtworkPath, FallbackValue='', Converter={StaticResource UriToImageConverter}, TargetNullValue='No Album Selected'}" Stretch="UniformToFill" />
             </Border>
             <Grid
                 Grid.Column="1"
