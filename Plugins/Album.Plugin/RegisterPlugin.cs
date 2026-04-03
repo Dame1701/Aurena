@@ -4,6 +4,7 @@
 
 using Album.Plugin.Repository;
 using Album.Plugin.Services;
+using Album.Plugin.TrackList;
 using Audora.Core;
 using Audora.UI;
 using Audora.UI.Extensions;
@@ -29,11 +30,14 @@ public class RegisterPlugin : IPluginRegistration
             .AddHostedService<AlbumMediaLibrary>(sp => sp.GetRequiredService<AlbumMediaLibrary>())
             .AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>()
             .AddSingleton<ISearchService, SearchService>()
-            .AddSingleton<IMediaPoolService, MediaPoolService>();
+            .AddSingleton<IMediaPoolService, MediaPoolService>()
+            .AddSingleton<TrackListViewModel>()
+            .AddSingleton<IPluginDetailsViewModel>(sp => sp.GetRequiredService<TrackListViewModel>());
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
         globalDataTemplates.RegisterTemplate(typeof(AlbumsPluginViewModel), typeof(AlbumsPluginView));
+        globalDataTemplates.RegisterTemplate(typeof(TrackListViewModel), typeof(TrackListView));
     }
 }

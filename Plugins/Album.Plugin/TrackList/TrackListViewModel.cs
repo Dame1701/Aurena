@@ -9,12 +9,13 @@ using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
+using Audora.UI;
 using DynamicData;
 using ReactiveUI;
 
-namespace Audora.UI.Common;
+namespace Album.Plugin.TrackList;
 
-public class TrackListViewModel : ReactiveObject
+public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 {
     private readonly IAudioPlayService _audioPlayService;
     private readonly IMemoryMessageBus _messageBus;

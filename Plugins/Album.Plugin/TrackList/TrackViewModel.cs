@@ -7,7 +7,7 @@ using Audora.Core.Models;
 using Avalonia;
 using ReactiveUI;
 
-namespace Audora.UI.Common;
+namespace Album.Plugin.TrackList;
 
 public class TrackViewModel(Track track) : ReactiveObject
 {

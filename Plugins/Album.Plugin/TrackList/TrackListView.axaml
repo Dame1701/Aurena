@@ -2,15 +2,15 @@
     d:DesignHeight="450"
     d:DesignWidth="800"
     mc:Ignorable="d"
-    x:Class="Audora.UI.Common.TrackListView"
-    x:DataType="common:TrackListViewModel"
+    x:Class="Album.Plugin.TrackList.TrackListView"
+    x:DataType="trackList:TrackListViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-    xmlns:behaviors="clr-namespace:Audora.UI.Behaviors"
-    xmlns:common="clr-namespace:Audora.UI.Common"
+    xmlns:behaviors="clr-namespace:Audora.UI.Behaviors;assembly=Audora.UI"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters"
+    xmlns:trackList="clr-namespace:Album.Plugin.TrackList"
+    xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters;assembly=Audora.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <valueConverters:UriToImageConverter x:Key="UriToImageConverter" />
@@ -122,7 +122,7 @@
                 </Style>
             </ListBox.Styles>
             <ListBox.DataTemplates>
-                <DataTemplate DataType="common:DiscGroupHeaderViewModel">
+                <DataTemplate DataType="trackList:DiscGroupHeaderViewModel">
                     <Border Padding="10,18,10,4">
                         <TextBlock
                             FontSize="15"
@@ -131,8 +131,8 @@
                             Text="{Binding Label}" />
                     </Border>
                 </DataTemplate>
-                <DataTemplate DataType="common:TrackViewModel">
-                    <common:TrackView />
+                <DataTemplate DataType="trackList:TrackViewModel">
+                    <trackList:TrackView />
                 </DataTemplate>
             </ListBox.DataTemplates>
         </ListBox>

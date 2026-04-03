@@ -11,7 +11,6 @@ using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI;
-using Audora.UI.Common;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
 
@@ -27,12 +26,12 @@ public class MediaPluginsHostViewModel : ReactiveObject
         IConfiguration configuration,
         IMemoryMessageBus messageBus,
         IEnumerable<MediaPluginViewModel> mediaPlugins,
-        TrackListViewModel trackListViewModel)
+        IPluginDetailsViewModel pluginDetailsViewModel)
     {
         AvailablePlugins = SetupPlugins(mediaPlugins.ToList(), configuration["PluginTabOrder"]);
         SelectPlugin(AvailablePlugins.FirstOrDefault());
 
-        TrackListViewModel = trackListViewModel;
+        PluginDetailsViewModel = pluginDetailsViewModel;
 
         ChangeMediaPluginCommand = ReactiveCommand.Create<MediaPluginViewModel>(ChangeSelectedMediaPlugin);
 
@@ -62,7 +61,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
     public string SelectedPluginFriendlyName =>
         SelectedMediaPlugin != null ? SelectedMediaPlugin.FriendlyName : string.Empty;
 
-    public TrackListViewModel TrackListViewModel { get; }
+    public IPluginDetailsViewModel PluginDetailsViewModel { get; }
 
     public bool ShowMediaPanels => _selectedMediaBrowserView == MediaBrowserViewType.MediaPanels;
 

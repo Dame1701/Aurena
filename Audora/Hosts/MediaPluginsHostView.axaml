@@ -81,7 +81,7 @@
                 Padding="5" />
         </Grid>
         <Border Grid.Row="0" IsVisible="{CompiledBinding ShowTracks}">
-            <common:TrackListView DataContext="{CompiledBinding Path=TrackListViewModel}" Padding="10" />
+            <ContentControl Content="{CompiledBinding PluginDetailsViewModel}" Padding="10" />
         </Border>
     </Grid>
 </UserControl>

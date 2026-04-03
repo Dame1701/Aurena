@@ -2,9 +2,14 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Audora.UI.Common;
+using Avalonia.Controls;
 
-public class DiscGroupHeaderViewModel(int discNumber)
+namespace Album.Plugin.TrackList;
+
+public partial class TrackListView : UserControl
 {
-    public string Label { get; } = $"Disc {discNumber}";
+    public TrackListView()
+    {
+        InitializeComponent();
+    }
 }

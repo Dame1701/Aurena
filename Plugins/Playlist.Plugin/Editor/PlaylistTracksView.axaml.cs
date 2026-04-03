@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.UI.Common;
+using Audora.Core.Models;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -22,7 +22,7 @@ public partial class PlaylistTracksView : UserControl
     {
 #pragma warning disable CS0618
         if (e.Data.Contains(nameof(TrackItemViewModel)) ||
-            e.Data.Contains(nameof(TrackViewModel)))
+            e.Data.Contains("AlbumTrack"))
 #pragma warning restore CS0618
         {
             e.DragEffects = DragDropEffects.Move;
@@ -61,7 +61,7 @@ public partial class PlaylistTracksView : UserControl
         }
         else
         {
-            if (e.Data.Get(nameof(TrackViewModel)) is not TrackViewModel trackVm)
+            if (e.Data.Get("AlbumTrack") is not Track track)
             {
                 return;
             }
@@ -79,13 +79,13 @@ public partial class PlaylistTracksView : UserControl
             {
                 // Add the new track at the appropriate position
                 playlistsEditorViewModel.AddTrack(
-                    new PlaylistTrack(trackVm.Track),
+                    new PlaylistTrack(track),
                     playlistsEditorViewModel.PlaylistTracks.IndexOf(targetTrackItemVm));
             }
             else
             {
                 // Add the track to the end if no target is found
-                playlistsEditorViewModel.AddTrack(new PlaylistTrack(trackVm.Track));
+                playlistsEditorViewModel.AddTrack(new PlaylistTrack(track));
             }
         }
 #pragma warning restore CS0618
