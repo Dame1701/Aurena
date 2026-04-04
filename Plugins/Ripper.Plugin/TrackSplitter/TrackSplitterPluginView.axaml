@@ -224,9 +224,7 @@
             </ScrollViewer>
 
             <!--  Track list fills remaining space (Review only)  -->
-            <trackSplitter:TrackSegmentListView
-                IsVisible="{CompiledBinding IsReview}"
-                Margin="0,0,0,8" />
+            <trackSplitter:TrackSegmentListView IsVisible="{CompiledBinding IsReview}" Margin="0,0,0,8" />
         </DockPanel>
     </Grid>
 </UserControl>
