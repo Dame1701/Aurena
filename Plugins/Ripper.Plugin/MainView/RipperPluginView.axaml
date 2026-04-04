@@ -1,37 +1,47 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             xmlns:local="clr-namespace:Ripper.Plugin.MainView"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="600"
-             x:Class="Ripper.Plugin.MainView.RipperPluginView"
-             x:DataType="local:RipperPluginViewModel">
+<UserControl
+    d:DesignHeight="600"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Ripper.Plugin.MainView.RipperPluginView"
+    x:DataType="local:RipperPluginViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="clr-namespace:Ripper.Plugin.MainView"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Grid>
 
-        <!-- ── No Disc ─────────────────────────────────────────────────────── -->
-        <StackPanel IsVisible="{CompiledBinding IsNoDisc}"
-                    VerticalAlignment="Center"
-                    HorizontalAlignment="Center"
-                    Spacing="8">
-            <mi:MaterialIcon Kind="Disc"
-                             Width="80" Height="80"
-                             HorizontalAlignment="Center" />
-            <TextBlock Text="No disc inserted"
-                       FontSize="15"
-                       HorizontalAlignment="Center" />
-            <TextBlock Text="{CompiledBinding StatusMessage}"
-                       Foreground="{DynamicResource AudoraErrorForegroundBrush}"
-                       FontSize="12"
-                       HorizontalAlignment="Center"
-                       TextWrapping="Wrap"
-                       MaxWidth="320"
-                       IsVisible="{CompiledBinding StatusMessage, Converter={x:Static StringConverters.IsNotNullOrEmpty}}" />
-            <Button Content="Load CD"
-                    HorizontalAlignment="Center"
-                    Margin="0,8,0,0"
-                    Command="{CompiledBinding LoadDiscCommand}">
+        <!--  ── No Disc ───────────────────────────────────────────────────────  -->
+        <StackPanel
+            HorizontalAlignment="Center"
+            IsVisible="{CompiledBinding IsNoDisc}"
+            Spacing="8"
+            VerticalAlignment="Center">
+            <mi:MaterialIcon
+                Height="80"
+                HorizontalAlignment="Center"
+                Kind="Disc"
+                Width="80" />
+            <TextBlock
+                FontSize="15"
+                HorizontalAlignment="Center"
+                Text="No disc inserted" />
+            <TextBlock
+                FontSize="12"
+                Foreground="{DynamicResource AudoraErrorForegroundBrush}"
+                HorizontalAlignment="Center"
+                IsVisible="{CompiledBinding StatusMessage,
+                                            Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                MaxWidth="320"
+                Text="{CompiledBinding StatusMessage}"
+                TextWrapping="Wrap" />
+            <Button
+                Command="{CompiledBinding LoadDiscCommand}"
+                Content="Load CD"
+                HorizontalAlignment="Center"
+                Margin="0,8,0,0">
                 <ToolTip.Tip>
                     <StackPanel>
                         <TextBlock FontWeight="Bold" Text="Load CD" />
@@ -41,18 +51,23 @@
             </Button>
         </StackPanel>
 
-        <!-- ── Loading ─────────────────────────────────────────────────────── -->
-        <StackPanel IsVisible="{CompiledBinding IsLoading}"
-                    VerticalAlignment="Center"
-                    HorizontalAlignment="Center"
-                    Spacing="12">
-            <ProgressBar IsIndeterminate="True" Width="200" Height="4" />
-            <TextBlock Text="Reading disc…"
-                       FontSize="14"
-                       HorizontalAlignment="Center" />
+        <!--  ── Loading ───────────────────────────────────────────────────────  -->
+        <StackPanel
+            HorizontalAlignment="Center"
+            IsVisible="{CompiledBinding IsLoading}"
+            Spacing="12"
+            VerticalAlignment="Center">
+            <ProgressBar
+                Height="4"
+                IsIndeterminate="True"
+                Width="200" />
+            <TextBlock
+                FontSize="14"
+                HorizontalAlignment="Center"
+                Text="Reading disc…" />
         </StackPanel>
 
-        <!-- ── Disc Ready (DiscLoaded | Ripping) ───────────────────────────── -->
+        <!--  ── Disc Ready (DiscLoaded | Ripping) ─────────────────────────────  -->
         <local:DiscView IsVisible="{CompiledBinding IsDiscReady}" />
 
     </Grid>

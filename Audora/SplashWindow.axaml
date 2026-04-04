@@ -1,37 +1,44 @@
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:audora="clr-namespace:Audora"
-        Width="400"
-        Height="200"
-        WindowStartupLocation="CenterScreen"
-        CanResize="False"
-        SystemDecorations="None"
-        ShowInTaskbar="False"
-        Background="Transparent"
-        mc:Ignorable="d" d:DesignWidth="400" d:DesignHeight="200"
-        x:Class="Audora.SplashWindow"
-        x:DataType="audora:SplashWindowViewModel"
-        Title="SplashWindow">
+<Window
+    Background="Transparent"
+    CanResize="False"
+    Height="200"
+    ShowInTaskbar="False"
+    SystemDecorations="None"
+    Title="SplashWindow"
+    Width="400"
+    WindowStartupLocation="CenterScreen"
+    d:DesignHeight="200"
+    d:DesignWidth="400"
+    mc:Ignorable="d"
+    x:Class="Audora.SplashWindow"
+    x:DataType="audora:SplashWindowViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:audora="clr-namespace:Audora"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid>
-        <Border BorderBrush="{DynamicResource AudoraSplashBorderBrush}"
-                CornerRadius="6"
-                Background="{DynamicResource AudoraSplashBackgroundBrush}"
-                BorderThickness="1">
+        <Border
+            Background="{DynamicResource AudoraSplashBackgroundBrush}"
+            BorderBrush="{DynamicResource AudoraSplashBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="6">
             <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
-                <TextBlock Text="Audora"
-                           FontSize="60"
-                           Margin="0,20,0,0"
-                           HorizontalAlignment="Center" />
-                <TextBlock Text="Loading plugins..."
-                           FontSize="18"
-                           Margin="0,20,0,0"
-                           HorizontalAlignment="Center" />
-                <TextBlock Text="{CompiledBinding Status}"
-                           FontSize="8"
-                           Margin="0,20,0,0"
-                           HorizontalAlignment="Center" />
+                <TextBlock
+                    FontSize="60"
+                    HorizontalAlignment="Center"
+                    Margin="0,20,0,0"
+                    Text="Audora" />
+                <TextBlock
+                    FontSize="18"
+                    HorizontalAlignment="Center"
+                    Margin="0,20,0,0"
+                    Text="Loading plugins..." />
+                <TextBlock
+                    FontSize="8"
+                    HorizontalAlignment="Center"
+                    Margin="0,20,0,0"
+                    Text="{CompiledBinding Status}" />
             </StackPanel>
         </Border>
     </Grid>

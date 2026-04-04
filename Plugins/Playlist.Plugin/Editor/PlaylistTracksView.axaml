@@ -1,24 +1,29 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             xmlns:editor="clr-namespace:Playlist.Plugin.Editor"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-             x:Class="Playlist.Plugin.Editor.PlaylistTracksView"
-             x:DataType="editor:PlaylistsEditorViewModel">
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Playlist.Plugin.Editor.PlaylistTracksView"
+    x:DataType="editor:PlaylistsEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editor="clr-namespace:Playlist.Plugin.Editor"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid>
         <mi:MaterialIcon
-            Grid.Row="0"
-            Width="Nan"
-            Height="Nan"
             Foreground="{DynamicResource ThemeEditorBackgroundDecorationBrush}"
-            Kind="Music" />
-        <ListBox Grid.Row="0" ItemsSource="{CompiledBinding PlaylistTracks}"
-                 CornerRadius="5"
-                 DragDrop.AllowDrop="True"
-                 DragDrop.DragOver="OnDragOver"
-                 DragDrop.Drop="OnDrop">
+            Grid.Row="0"
+            Height="Nan"
+            Kind="Music"
+            Width="Nan" />
+        <ListBox
+            CornerRadius="5"
+            DragDrop.AllowDrop="True"
+            DragDrop.DragOver="OnDragOver"
+            DragDrop.Drop="OnDrop"
+            Grid.Row="0"
+            ItemsSource="{CompiledBinding PlaylistTracks}">
             <ListBox.Styles>
                 <Style Selector="ListBoxItem">
                     <Setter Property="Padding" Value="0" />

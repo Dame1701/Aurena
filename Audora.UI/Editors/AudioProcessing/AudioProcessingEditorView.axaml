@@ -1,25 +1,29 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:editors="clr-namespace:Audora.UI.Editors"
-             mc:Ignorable="d" d:DesignWidth="520" d:DesignHeight="240"
-             x:DataType="editors:AudioProcessingEditorViewModel"
-             x:Class="Audora.UI.Editors.AudioProcessingEditorView">
+<UserControl
+    d:DesignHeight="240"
+    d:DesignWidth="520"
+    mc:Ignorable="d"
+    x:Class="Audora.UI.Editors.AudioProcessingEditorView"
+    x:DataType="editors:AudioProcessingEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="clr-namespace:Audora.UI.Editors"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Design.DataContext>
         <editors:AudioProcessingEditorViewModel />
     </Design.DataContext>
 
     <UserControl.Resources>
-        <ControlTheme x:Key="EqThumbTheme" TargetType="Thumb">
+        <ControlTheme TargetType="Thumb" x:Key="EqThumbTheme">
             <Setter Property="Template">
                 <ControlTemplate>
-                    <Border Name="ThumbBorder"
-                            Background="{DynamicResource AudoraEqThumbBackgroundBrush}"
-                            BorderBrush="{DynamicResource AudoraEqThumbBorderBrush}"
-                            BorderThickness="2"
-                            CornerRadius="4" />
+                    <Border
+                        Background="{DynamicResource AudoraEqThumbBackgroundBrush}"
+                        BorderBrush="{DynamicResource AudoraEqThumbBorderBrush}"
+                        BorderThickness="2"
+                        CornerRadius="4"
+                        Name="ThumbBorder" />
                 </ControlTemplate>
             </Setter>
             <Style Selector="^:pointerover /template/ Border#ThumbBorder">
@@ -30,7 +34,10 @@
             </Style>
         </ControlTheme>
 
-        <ControlTheme x:Key="EqSliderTheme" TargetType="Slider" BasedOn="{StaticResource {x:Type Slider}}">
+        <ControlTheme
+            BasedOn="{StaticResource {x:Type Slider}}"
+            TargetType="Slider"
+            x:Key="EqSliderTheme">
             <Style Selector="^:vertical /template/ Thumb">
                 <Setter Property="Theme" Value="{StaticResource EqThumbTheme}" />
             </Style>
@@ -42,19 +49,32 @@
 
     <StackPanel Margin="12,8" Spacing="6">
 
-        <!-- EQ area: dB scale + sliders, side by side -->
+        <!--  EQ area: dB scale + sliders, side by side  -->
         <StackPanel Orientation="Horizontal">
 
-            <Grid Width="26" Height="150" Margin="0,18,4,0" VerticalAlignment="Top">
-                <TextBlock Text="+12" FontSize="9"
-                           VerticalAlignment="Top" HorizontalAlignment="Right" />
-                <TextBlock Text="0" FontSize="9"
-                           VerticalAlignment="Center" HorizontalAlignment="Right" />
-                <TextBlock Text="-12" FontSize="9"
-                           VerticalAlignment="Bottom" HorizontalAlignment="Right" />
+            <Grid
+                Height="150"
+                Margin="0,18,4,0"
+                VerticalAlignment="Top"
+                Width="26">
+                <TextBlock
+                    FontSize="9"
+                    HorizontalAlignment="Right"
+                    Text="+12"
+                    VerticalAlignment="Top" />
+                <TextBlock
+                    FontSize="9"
+                    HorizontalAlignment="Right"
+                    Text="0"
+                    VerticalAlignment="Center" />
+                <TextBlock
+                    FontSize="9"
+                    HorizontalAlignment="Right"
+                    Text="-12"
+                    VerticalAlignment="Bottom" />
             </Grid>
 
-            <!-- Bands -->
+            <!--  Bands  -->
             <ItemsControl ItemsSource="{CompiledBinding Bands}">
                 <ItemsControl.ItemsPanel>
                     <ItemsPanelTemplate>
@@ -63,39 +83,43 @@
                 </ItemsControl.ItemsPanel>
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="editors:EqualizerBand">
-                        <StackPanel Width="44" HorizontalAlignment="Center">
+                        <StackPanel HorizontalAlignment="Center" Width="44">
 
                             <Border Padding="0,0,0,2" Width="44">
-                                <TextBlock Text="{CompiledBinding GainLabel}"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Center"
-                                           FontSize="9"
-                                           TextAlignment="Center" />
+                                <TextBlock
+                                    FontSize="9"
+                                    HorizontalAlignment="Center"
+                                    Text="{CompiledBinding GainLabel}"
+                                    TextAlignment="Center"
+                                    VerticalAlignment="Center" />
                             </Border>
 
-                            <Border Width="44" Padding="0,4,0,5">
-                                <Slider Orientation="Vertical"
-                                        Height="150"
-                                        Minimum="-12"
-                                        Width="49"
-                                        TickFrequency="1"
-                                        TickPlacement="Outside"
-                                        Maximum="12"
-                                        Value="{CompiledBinding Gain, Mode=TwoWay}"
-                                        HorizontalAlignment="Center"
-                                        ToolTip.Tip="{CompiledBinding Description}"
-                                        Theme="{StaticResource EqSliderTheme}"
-                                        PointerPressed="OnBandSliderPointerPressed" />
+                            <Border Padding="0,4,0,5" Width="44">
+                                <Slider
+                                    Height="150"
+                                    HorizontalAlignment="Center"
+                                    Maximum="12"
+                                    Minimum="-12"
+                                    Orientation="Vertical"
+                                    PointerPressed="OnBandSliderPointerPressed"
+                                    Theme="{StaticResource EqSliderTheme}"
+                                    TickFrequency="1"
+                                    TickPlacement="Outside"
+                                    ToolTip.Tip="{CompiledBinding Description}"
+                                    Value="{CompiledBinding Gain,
+                                                            Mode=TwoWay}"
+                                    Width="49" />
                             </Border>
 
                             <Grid Height="28">
-                                <TextBlock Text="{CompiledBinding FrequencyLabel}"
-                                           HorizontalAlignment="Center"
-                                           VerticalAlignment="Top"
-                                           Margin="0,2,0,0"
-                                           FontSize="9"
-                                           TextWrapping="Wrap"
-                                           TextAlignment="Center" />
+                                <TextBlock
+                                    FontSize="9"
+                                    HorizontalAlignment="Center"
+                                    Margin="0,2,0,0"
+                                    Text="{CompiledBinding FrequencyLabel}"
+                                    TextAlignment="Center"
+                                    TextWrapping="Wrap"
+                                    VerticalAlignment="Top" />
                             </Grid>
 
                         </StackPanel>
@@ -105,18 +129,23 @@
 
         </StackPanel>
 
-        <!-- Footer: range legend + reset -->
+        <!--  Footer: range legend + reset  -->
         <Grid ColumnDefinitions="Auto,*,Auto">
-            <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="6" VerticalAlignment="Center">
+            <StackPanel
+                Grid.Column="0"
+                Orientation="Horizontal"
+                Spacing="6"
+                VerticalAlignment="Center">
                 <TextBlock FontSize="9" Text="-12 dB" />
                 <TextBlock FontSize="9" Text="↔" />
                 <TextBlock FontSize="9" Text="+12 dB" />
             </StackPanel>
-            <Button Grid.Column="2"
-                    Content="Reset"
-                    FontSize="11"
-                    Padding="10,3"
-                    Command="{CompiledBinding ResetCommand}">
+            <Button
+                Command="{CompiledBinding ResetCommand}"
+                Content="Reset"
+                FontSize="11"
+                Grid.Column="2"
+                Padding="10,3">
                 <ToolTip.Tip>
                     <StackPanel>
                         <TextBlock FontWeight="Bold" Text="Reset" />

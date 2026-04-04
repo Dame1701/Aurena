@@ -1,15 +1,18 @@
-<UserControl xmlns="https://github.com/avaloniaui"
-             xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-             xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-             xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-             xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-             xmlns:models="clr-namespace:Audora.Core.Models;assembly=Audora.Core"
-             xmlns:common="clr-namespace:Audora.UI.Common"
-             xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters"
-             mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="80"
-             x:Class="Audora.UI.Common.PlayerTransportView"
-             x:DataType="common:PlayerTransportViewModel"
-             IsEnabled="{CompiledBinding IsEnabled }">
+<UserControl
+    IsEnabled="{CompiledBinding IsEnabled}"
+    d:DesignHeight="80"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Audora.UI.Common.PlayerTransportView"
+    x:DataType="common:PlayerTransportViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="clr-namespace:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:models="clr-namespace:Audora.Core.Models;assembly=Audora.Core"
+    xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <valueConverters:TrackPlayModeToBoolConverter x:Key="TrackPlayModeToBoolConverter" />
     </UserControl.Resources>
@@ -50,29 +53,39 @@
         </Style>
     </UserControl.Styles>
     <Grid ColumnDefinitions="Auto, Auto, *" RowDefinitions="Auto, Auto">
-        <StackPanel Grid.Row="0" Grid.RowSpan="2" Grid.Column="0" Orientation="Horizontal" VerticalAlignment="Center"
-                    Spacing="32"
-                    Margin="32,0,0,0">
-            <Button Classes="icon"
-                    Width="26"
-                    Height="26"
-                    HorizontalAlignment="Left"
-                    VerticalAlignment="Center"
-                    Command="{CompiledBinding SkipPreviousCommand}">
+        <StackPanel
+            Grid.Column="0"
+            Grid.Row="0"
+            Grid.RowSpan="2"
+            Margin="32,0,0,0"
+            Orientation="Horizontal"
+            Spacing="32"
+            VerticalAlignment="Center">
+            <Button
+                Classes="icon"
+                Command="{CompiledBinding SkipPreviousCommand}"
+                Height="26"
+                HorizontalAlignment="Left"
+                VerticalAlignment="Center"
+                Width="26">
                 <ToolTip.Tip>
                     <StackPanel>
                         <TextBlock FontWeight="Bold" Text="Previous" />
                         <TextBlock Text="Skip to the previous track" />
                     </StackPanel>
                 </ToolTip.Tip>
-                <mi:MaterialIcon Width="25" Height="25" Kind="SkipPrevious" />
+                <mi:MaterialIcon
+                    Height="25"
+                    Kind="SkipPrevious"
+                    Width="25" />
             </Button>
-            <Button Classes="icon"
-                    Width="35"
-                    Height="35"
-                    HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    Command="{CompiledBinding PlayPauseCommand}">
+            <Button
+                Classes="icon"
+                Command="{CompiledBinding PlayPauseCommand}"
+                Height="35"
+                HorizontalAlignment="Center"
+                VerticalAlignment="Center"
+                Width="35">
                 <ToolTip.Tip>
                     <StackPanel>
                         <TextBlock FontWeight="Bold" Text="Play / Pause" />
@@ -80,40 +93,62 @@
                     </StackPanel>
                 </ToolTip.Tip>
                 <Grid>
-                    <mi:MaterialIcon x:Name="PlayPauseIconA"
-                                     Width="35" Height="35"
-                                     RenderTransformOrigin="50%, 50%">
+                    <mi:MaterialIcon
+                        Height="35"
+                        RenderTransformOrigin="50%, 50%"
+                        Width="35"
+                        x:Name="PlayPauseIconA">
                         <mi:MaterialIcon.Transitions>
                             <Transitions>
-                                <DoubleTransition Property="Opacity" Duration="0:0:0.25" Easing="CubicEaseInOut" />
+                                <DoubleTransition
+                                    Duration="0:0:0.25"
+                                    Easing="CubicEaseInOut"
+                                    Property="Opacity" />
                             </Transitions>
                         </mi:MaterialIcon.Transitions>
                         <mi:MaterialIcon.RenderTransform>
                             <ScaleTransform>
                                 <ScaleTransform.Transitions>
                                     <Transitions>
-                                        <DoubleTransition Property="ScaleX" Duration="0:0:0.25" Easing="CubicEaseInOut" />
-                                        <DoubleTransition Property="ScaleY" Duration="0:0:0.25" Easing="CubicEaseInOut" />
+                                        <DoubleTransition
+                                            Duration="0:0:0.25"
+                                            Easing="CubicEaseInOut"
+                                            Property="ScaleX" />
+                                        <DoubleTransition
+                                            Duration="0:0:0.25"
+                                            Easing="CubicEaseInOut"
+                                            Property="ScaleY" />
                                     </Transitions>
                                 </ScaleTransform.Transitions>
                             </ScaleTransform>
                         </mi:MaterialIcon.RenderTransform>
                     </mi:MaterialIcon>
-                    <mi:MaterialIcon x:Name="PlayPauseIconB"
-                                     Width="35" Height="35"
-                                     Opacity="0"
-                                     RenderTransformOrigin="50%, 50%">
+                    <mi:MaterialIcon
+                        Height="35"
+                        Opacity="0"
+                        RenderTransformOrigin="50%, 50%"
+                        Width="35"
+                        x:Name="PlayPauseIconB">
                         <mi:MaterialIcon.Transitions>
                             <Transitions>
-                                <DoubleTransition Property="Opacity" Duration="0:0:0.25" Easing="CubicEaseInOut" />
+                                <DoubleTransition
+                                    Duration="0:0:0.25"
+                                    Easing="CubicEaseInOut"
+                                    Property="Opacity" />
                             </Transitions>
                         </mi:MaterialIcon.Transitions>
                         <mi:MaterialIcon.RenderTransform>
                             <ScaleTransform ScaleX="0" ScaleY="0">
                                 <ScaleTransform.Transitions>
                                     <Transitions>
-                                        <DoubleTransition Property="ScaleX" Duration="0:0:0.25" Easing="CubicEaseInOut" />
-                                        <DoubleTransition Property="ScaleY" Duration="0:0:0.25" Easing="CubicEaseInOut" />
+                                        <DoubleTransition
+                                            Duration="0:0:0.25"
+                                            Easing="CubicEaseInOut"
+                                            Property="ScaleX" />
+                                        <DoubleTransition
+                                            Duration="0:0:0.25"
+                                            Easing="CubicEaseInOut"
+                                            Property="ScaleY" />
                                     </Transitions>
                                 </ScaleTransform.Transitions>
                             </ScaleTransform>
@@ -121,67 +156,102 @@
                     </mi:MaterialIcon>
                 </Grid>
             </Button>
-            <Button Classes="icon"
-                    Width="26"
-                    Height="26"
-                    HorizontalAlignment="Right"
-                    VerticalAlignment="Center"
-                    Command="{CompiledBinding SkipNextCommand}">
+            <Button
+                Classes="icon"
+                Command="{CompiledBinding SkipNextCommand}"
+                Height="26"
+                HorizontalAlignment="Right"
+                VerticalAlignment="Center"
+                Width="26">
                 <ToolTip.Tip>
                     <StackPanel>
                         <TextBlock FontWeight="Bold" Text="Next" />
                         <TextBlock Text="Skip to the next track" />
                     </StackPanel>
                 </ToolTip.Tip>
-                <mi:MaterialIcon Width="25" Height="25" Kind="SkipNext" />
+                <mi:MaterialIcon
+                    Height="25"
+                    Kind="SkipNext"
+                    Width="25" />
             </Button>
         </StackPanel>
-        <StackPanel Grid.Row="0" Grid.Column="1" Margin="32,0,0,0" Orientation="Horizontal"
-                    VerticalAlignment="Center">
-            <ToggleButton Classes="icon"
-                          Margin="2,0,0,0"
-                          Width="40"
-                          Height="40"
-                          HorizontalAlignment="Right"
-                          VerticalAlignment="Center"
-                          IsChecked="{CompiledBinding TrackPlayMode, Converter={StaticResource TrackPlayModeToBoolConverter}, ConverterParameter={x:Static models:TrackPlayMode.Shuffle}, Mode=TwoWay}">
+        <StackPanel
+            Grid.Column="1"
+            Grid.Row="0"
+            Margin="32,0,0,0"
+            Orientation="Horizontal"
+            VerticalAlignment="Center">
+            <ToggleButton
+                Classes="icon"
+                Height="40"
+                HorizontalAlignment="Right"
+                IsChecked="{CompiledBinding TrackPlayMode,
+                                            Converter={StaticResource TrackPlayModeToBoolConverter},
+                                            ConverterParameter={x:Static models:TrackPlayMode.Shuffle},
+                                            Mode=TwoWay}"
+                Margin="2,0,0,0"
+                VerticalAlignment="Center"
+                Width="40">
                 <ToolTip.Tip>
                     <StackPanel>
                         <TextBlock FontWeight="Bold" Text="Shuffle" />
                         <TextBlock Text="Play tracks in a random order" />
                     </StackPanel>
                 </ToolTip.Tip>
-                <mi:MaterialIcon Width="24" Height="24" Kind="ShuffleVariant" />
+                <mi:MaterialIcon
+                    Height="24"
+                    Kind="ShuffleVariant"
+                    Width="24" />
             </ToggleButton>
-            <ToggleButton Classes="icon"
-                          Margin="2,0,0,0"
-                          Width="40"
-                          Height="40"
-                          HorizontalAlignment="Right"
-                          VerticalAlignment="Center"
-                          IsChecked="{CompiledBinding TrackPlayMode, Converter={StaticResource  TrackPlayModeToBoolConverter}, ConverterParameter={x:Static models:TrackPlayMode.Repeat}, Mode=TwoWay}">
+            <ToggleButton
+                Classes="icon"
+                Height="40"
+                HorizontalAlignment="Right"
+                IsChecked="{CompiledBinding TrackPlayMode,
+                                            Converter={StaticResource TrackPlayModeToBoolConverter},
+                                            ConverterParameter={x:Static models:TrackPlayMode.Repeat},
+                                            Mode=TwoWay}"
+                Margin="2,0,0,0"
+                VerticalAlignment="Center"
+                Width="40">
                 <ToolTip.Tip>
                     <StackPanel>
                         <TextBlock FontWeight="Bold" Text="Repeat" />
                         <TextBlock Text="Loop the current track or queue" />
                     </StackPanel>
                 </ToolTip.Tip>
-                <mi:MaterialIcon Width="24" Height="24" Kind="RepeatVariant" />
+                <mi:MaterialIcon
+                    Height="24"
+                    Kind="RepeatVariant"
+                    Width="24" />
             </ToggleButton>
         </StackPanel>
 
-        <Slider x:Name="PositionSlider" Grid.Row="0" Grid.Column="2" VerticalAlignment="Center" Margin="10,0,10,0"
-                Minimum="0"
-                Maximum="100"
-                Value="{CompiledBinding Position, Mode=OneWay}" />
-        <Grid Margin="32,0,10,0" Grid.Row="1" Grid.ColumnSpan="2" Grid.Column="1" ColumnDefinitions="*, Auto">
-            <Button Grid.Column="0" VerticalAlignment="Center"
-                    FontSize="12"
-                    HorizontalAlignment="Left"
-                    Background="Transparent"
-                    IsVisible="{CompiledBinding ShowTrackPlayInfo}"
-                    Command="{CompiledBinding BackToAlbumCommand}"
-                    Content="{CompiledBinding AlbumTrackName}">
+        <Slider
+            Grid.Column="2"
+            Grid.Row="0"
+            Margin="10,0,10,0"
+            Maximum="100"
+            Minimum="0"
+            Value="{CompiledBinding Position,
+                                    Mode=OneWay}"
+            VerticalAlignment="Center"
+            x:Name="PositionSlider" />
+        <Grid
+            ColumnDefinitions="*, Auto"
+            Grid.Column="1"
+            Grid.ColumnSpan="2"
+            Grid.Row="1"
+            Margin="32,0,10,0">
+            <Button
+                Background="Transparent"
+                Command="{CompiledBinding BackToAlbumCommand}"
+                Content="{CompiledBinding AlbumTrackName}"
+                FontSize="12"
+                Grid.Column="0"
+                HorizontalAlignment="Left"
+                IsVisible="{CompiledBinding ShowTrackPlayInfo}"
+                VerticalAlignment="Center">
                 <ToolTip.Tip>
                     <StackPanel>
                         <TextBlock FontWeight="Bold" Text="Go to Album" />
@@ -189,10 +259,12 @@
                     </StackPanel>
                 </ToolTip.Tip>
             </Button>
-            <TextBlock Grid.Column="1" VerticalAlignment="Center"
-                       HorizontalAlignment="Right"
-                       FontFamily="{StaticResource SpaceMono-Bold}"
-                       Text="{CompiledBinding TrackPlayedDuration}" />
+            <TextBlock
+                FontFamily="{StaticResource SpaceMono-Bold}"
+                Grid.Column="1"
+                HorizontalAlignment="Right"
+                Text="{CompiledBinding TrackPlayedDuration}"
+                VerticalAlignment="Center" />
         </Grid>
     </Grid>
 </UserControl>

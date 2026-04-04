@@ -1,9 +1,10 @@
-<Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Styles.Resources>
 
-        <ControlTheme x:Key="DialogWarningButtonTheme" TargetType="Button"
-                      BasedOn="{StaticResource {x:Type Button}}">
+        <ControlTheme
+            BasedOn="{StaticResource {x:Type Button}}"
+            TargetType="Button"
+            x:Key="DialogWarningButtonTheme">
             <Setter Property="Background" Value="{DynamicResource AudoraDangerButtonBackgroundBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource AudoraDangerButtonForegroundBrush}" />
             <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">
@@ -14,8 +15,10 @@
             </Style>
         </ControlTheme>
 
-        <ControlTheme x:Key="DialogDefaultButtonTheme" TargetType="Button"
-                      BasedOn="{StaticResource {x:Type Button}}">
+        <ControlTheme
+            BasedOn="{StaticResource {x:Type Button}}"
+            TargetType="Button"
+            x:Key="DialogDefaultButtonTheme">
             <Setter Property="Background" Value="{DynamicResource AudoraDefaultButtonBackgroundBrush}" />
             <Setter Property="Foreground" Value="{DynamicResource AudoraDefaultButtonForegroundBrush}" />
             <Style Selector="^:pointerover /template/ ContentPresenter#PART_ContentPresenter">

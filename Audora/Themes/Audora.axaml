@@ -1,7 +1,6 @@
-<Styles xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <!-- ── Toggle Radio Buttons ──────────────────────────────────────────── -->
+    <!--  ── Toggle Radio Buttons ────────────────────────────────────────────  -->
     <Style Selector="ToggleButton.left">
         <Setter Property="CornerRadius" Value="5,0,0,5" />
         <Setter Property="BorderThickness" Value="0,0,0.5,0" />
@@ -24,101 +23,101 @@
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
-                    <!-- ── App structure ──────────────────────────────────────────────── -->
-                    <SolidColorBrush x:Key="IconBarBackgroundBrush" Color="#dddddd" />
+                    <!--  ── App structure ────────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#dddddd" x:Key="IconBarBackgroundBrush" />
 
-                    <SolidColorBrush x:Key="ThemeBackgroundBrush" Color="#EEEEEE" />
-                    <SolidColorBrush x:Key="ThemeEditorBackgroundBrush" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="ThemeEditorBackgroundDecorationBrush" Color="#CCCCCC" />
+                    <SolidColorBrush Color="#EEEEEE" x:Key="ThemeBackgroundBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="ThemeEditorBackgroundBrush" />
+                    <SolidColorBrush Color="#CCCCCC" x:Key="ThemeEditorBackgroundDecorationBrush" />
 
-                    <SolidColorBrush x:Key="AudoraWindowBackgroundBrush" Color="#F5F5F5" />
-                    <SolidColorBrush x:Key="AudoraPanelBackgroundBrush" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="AudoraSplashBackgroundBrush" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="AudoraSplashBorderBrush" Color="#CCCCCC" />
+                    <SolidColorBrush Color="#F5F5F5" x:Key="AudoraWindowBackgroundBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="AudoraPanelBackgroundBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="AudoraSplashBackgroundBrush" />
+                    <SolidColorBrush Color="#CCCCCC" x:Key="AudoraSplashBorderBrush" />
 
-                    <!-- ── Status foregrounds ─────────────────────────────────────────── -->
-                    <SolidColorBrush x:Key="AudoraErrorForegroundBrush" Color="#C0392B" />
-                    <SolidColorBrush x:Key="AudoraWarningForegroundBrush" Color="#D35400" />
-                    <SolidColorBrush x:Key="AudoraInfoForegroundBrush" Color="#2980B9" />
-                    <SolidColorBrush x:Key="AudoraSuccessForegroundBrush" Color="#27AE60" />
+                    <!--  ── Status foregrounds ───────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#C0392B" x:Key="AudoraErrorForegroundBrush" />
+                    <SolidColorBrush Color="#D35400" x:Key="AudoraWarningForegroundBrush" />
+                    <SolidColorBrush Color="#2980B9" x:Key="AudoraInfoForegroundBrush" />
+                    <SolidColorBrush Color="#27AE60" x:Key="AudoraSuccessForegroundBrush" />
 
-                    <!-- ── EQ / slider thumb ──────────────────────────────────────────── -->
-                    <SolidColorBrush x:Key="AudoraEqThumbBackgroundBrush" Color="#4A80D9" />
-                    <SolidColorBrush x:Key="AudoraEqThumbPointerOverBrush" Color="#5C90E8" />
-                    <SolidColorBrush x:Key="AudoraEqThumbPressedBrush" Color="#3A6CB8" />
-                    <SolidColorBrush x:Key="AudoraEqThumbBorderBrush" Color="#AAAAAA" />
+                    <!--  ── EQ / slider thumb ────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#4A80D9" x:Key="AudoraEqThumbBackgroundBrush" />
+                    <SolidColorBrush Color="#5C90E8" x:Key="AudoraEqThumbPointerOverBrush" />
+                    <SolidColorBrush Color="#3A6CB8" x:Key="AudoraEqThumbPressedBrush" />
+                    <SolidColorBrush Color="#AAAAAA" x:Key="AudoraEqThumbBorderBrush" />
 
-                    <!-- ── Rip progress fill ──────────────────────────────────────────── -->
-                    <SolidColorBrush x:Key="AudoraRipProgressFillBrush" Color="#3C4A9EFF" />
+                    <!--  ── Rip progress fill ────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#3C4A9EFF" x:Key="AudoraRipProgressFillBrush" />
 
-                    <!-- ── Dialog buttons — danger ────────────────────────────────────── -->
-                    <SolidColorBrush x:Key="AudoraDangerButtonBackgroundBrush" Color="#C0392B" />
-                    <SolidColorBrush x:Key="AudoraDangerButtonForegroundBrush" Color="#FFFFFF" />
-                    <SolidColorBrush x:Key="AudoraDangerButtonPointerOverBrush" Color="#D44032" />
-                    <SolidColorBrush x:Key="AudoraDangerButtonPressedBrush" Color="#A0312A" />
+                    <!--  ── Dialog buttons — danger ──────────────────────────────────────  -->
+                    <SolidColorBrush Color="#C0392B" x:Key="AudoraDangerButtonBackgroundBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="AudoraDangerButtonForegroundBrush" />
+                    <SolidColorBrush Color="#D44032" x:Key="AudoraDangerButtonPointerOverBrush" />
+                    <SolidColorBrush Color="#A0312A" x:Key="AudoraDangerButtonPressedBrush" />
 
-                    <!-- ── Dialog buttons — default ───────────────────────────────────── -->
-                    <SolidColorBrush x:Key="AudoraDefaultButtonBackgroundBrush" Color="#E0E0E0" />
-                    <SolidColorBrush x:Key="AudoraDefaultButtonForegroundBrush" Color="#333333" />
-                    <SolidColorBrush x:Key="AudoraDefaultButtonPointerOverBrush" Color="#CCCCCC" />
-                    <SolidColorBrush x:Key="AudoraDefaultButtonPressedBrush" Color="#BBBBBB" />
+                    <!--  ── Dialog buttons — default ─────────────────────────────────────  -->
+                    <SolidColorBrush Color="#E0E0E0" x:Key="AudoraDefaultButtonBackgroundBrush" />
+                    <SolidColorBrush Color="#333333" x:Key="AudoraDefaultButtonForegroundBrush" />
+                    <SolidColorBrush Color="#CCCCCC" x:Key="AudoraDefaultButtonPointerOverBrush" />
+                    <SolidColorBrush Color="#BBBBBB" x:Key="AudoraDefaultButtonPressedBrush" />
 
-                    <!-- ── ListBox selection ──────────────────────────────────────────── -->
-                    <SolidColorBrush x:Key="AudoraListBoxSelectedBrush" Color="#B8D0E8" />
-                    <SolidColorBrush x:Key="AudoraListBoxSelectedPointerOverBrush" Color="#A0C0DC" />
+                    <!--  ── ListBox selection ────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#B8D0E8" x:Key="AudoraListBoxSelectedBrush" />
+                    <SolidColorBrush Color="#A0C0DC" x:Key="AudoraListBoxSelectedPointerOverBrush" />
 
                 </ResourceDictionary>
 
                 <ResourceDictionary x:Key="Dark">
-                    <!-- ── App structure ──────────────────────────────────────────────── -->
-                    <SolidColorBrush x:Key="IconBarBackgroundBrush" Color="#1B1B1D" />
+                    <!--  ── App structure ────────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#1B1B1D" x:Key="IconBarBackgroundBrush" />
 
-                    <SolidColorBrush x:Key="ThemeBackgroundBrush" Color="#111111" />
-                    <SolidColorBrush x:Key="ThemeEditorBackgroundBrush" Color="#0b0b0b" />
-                    <SolidColorBrush x:Key="ThemeEditorBackgroundDecorationBrush" Color="#0f0f0f" />
+                    <SolidColorBrush Color="#111111" x:Key="ThemeBackgroundBrush" />
+                    <SolidColorBrush Color="#0b0b0b" x:Key="ThemeEditorBackgroundBrush" />
+                    <SolidColorBrush Color="#0f0f0f" x:Key="ThemeEditorBackgroundDecorationBrush" />
 
-                    <SolidColorBrush x:Key="AudoraWindowBackgroundBrush" Color="#000000" />
-                    <SolidColorBrush x:Key="AudoraPanelBackgroundBrush" Color="#0e0e0f" />
-                    <SolidColorBrush x:Key="AudoraSplashBackgroundBrush" Color="#222222" />
-                    <SolidColorBrush x:Key="AudoraSplashBorderBrush" Color="#595c62" />
+                    <SolidColorBrush Color="#000000" x:Key="AudoraWindowBackgroundBrush" />
+                    <SolidColorBrush Color="#0e0e0f" x:Key="AudoraPanelBackgroundBrush" />
+                    <SolidColorBrush Color="#222222" x:Key="AudoraSplashBackgroundBrush" />
+                    <SolidColorBrush Color="#595c62" x:Key="AudoraSplashBorderBrush" />
 
-                    <!-- ── Status foregrounds ─────────────────────────────────────────── -->
-                    <SolidColorBrush x:Key="AudoraErrorForegroundBrush" Color="#CC4444" />
-                    <SolidColorBrush x:Key="AudoraWarningForegroundBrush" Color="#CC6600" />
-                    <SolidColorBrush x:Key="AudoraInfoForegroundBrush" Color="#4A9EFF" />
-                    <SolidColorBrush x:Key="AudoraSuccessForegroundBrush" Color="#44BB44" />
+                    <!--  ── Status foregrounds ───────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#CC4444" x:Key="AudoraErrorForegroundBrush" />
+                    <SolidColorBrush Color="#CC6600" x:Key="AudoraWarningForegroundBrush" />
+                    <SolidColorBrush Color="#4A9EFF" x:Key="AudoraInfoForegroundBrush" />
+                    <SolidColorBrush Color="#44BB44" x:Key="AudoraSuccessForegroundBrush" />
 
-                    <!-- ── EQ / slider thumb ──────────────────────────────────────────── -->
-                    <SolidColorBrush x:Key="AudoraEqThumbBackgroundBrush" Color="#6495ED" />
-                    <SolidColorBrush x:Key="AudoraEqThumbPointerOverBrush" Color="#7AAAF5" />
-                    <SolidColorBrush x:Key="AudoraEqThumbPressedBrush" Color="#4A7AD8" />
-                    <SolidColorBrush x:Key="AudoraEqThumbBorderBrush" Color="#555555" />
+                    <!--  ── EQ / slider thumb ────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#6495ED" x:Key="AudoraEqThumbBackgroundBrush" />
+                    <SolidColorBrush Color="#7AAAF5" x:Key="AudoraEqThumbPointerOverBrush" />
+                    <SolidColorBrush Color="#4A7AD8" x:Key="AudoraEqThumbPressedBrush" />
+                    <SolidColorBrush Color="#555555" x:Key="AudoraEqThumbBorderBrush" />
 
-                    <!-- ── Rip progress fill ──────────────────────────────────────────── -->
-                    <SolidColorBrush x:Key="AudoraRipProgressFillBrush" Color="#3C4A9EFF" />
+                    <!--  ── Rip progress fill ────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#3C4A9EFF" x:Key="AudoraRipProgressFillBrush" />
 
-                    <!-- ── Dialog buttons — danger ────────────────────────────────────── -->
-                    <SolidColorBrush x:Key="AudoraDangerButtonBackgroundBrush" Color="#8B3A3A" />
-                    <SolidColorBrush x:Key="AudoraDangerButtonForegroundBrush" Color="#DDBBBB" />
-                    <SolidColorBrush x:Key="AudoraDangerButtonPointerOverBrush" Color="#A04444" />
-                    <SolidColorBrush x:Key="AudoraDangerButtonPressedBrush" Color="#6B2A2A" />
+                    <!--  ── Dialog buttons — danger ──────────────────────────────────────  -->
+                    <SolidColorBrush Color="#8B3A3A" x:Key="AudoraDangerButtonBackgroundBrush" />
+                    <SolidColorBrush Color="#DDBBBB" x:Key="AudoraDangerButtonForegroundBrush" />
+                    <SolidColorBrush Color="#A04444" x:Key="AudoraDangerButtonPointerOverBrush" />
+                    <SolidColorBrush Color="#6B2A2A" x:Key="AudoraDangerButtonPressedBrush" />
 
-                    <!-- ── Dialog buttons — default ───────────────────────────────────── -->
-                    <SolidColorBrush x:Key="AudoraDefaultButtonBackgroundBrush" Color="#3A3A3A" />
-                    <SolidColorBrush x:Key="AudoraDefaultButtonForegroundBrush" Color="#CCCCCC" />
-                    <SolidColorBrush x:Key="AudoraDefaultButtonPointerOverBrush" Color="#4A4A4A" />
-                    <SolidColorBrush x:Key="AudoraDefaultButtonPressedBrush" Color="#2A2A2A" />
+                    <!--  ── Dialog buttons — default ─────────────────────────────────────  -->
+                    <SolidColorBrush Color="#3A3A3A" x:Key="AudoraDefaultButtonBackgroundBrush" />
+                    <SolidColorBrush Color="#CCCCCC" x:Key="AudoraDefaultButtonForegroundBrush" />
+                    <SolidColorBrush Color="#4A4A4A" x:Key="AudoraDefaultButtonPointerOverBrush" />
+                    <SolidColorBrush Color="#2A2A2A" x:Key="AudoraDefaultButtonPressedBrush" />
 
-                    <!-- ── ListBox selection ──────────────────────────────────────────── -->
-                    <SolidColorBrush x:Key="AudoraListBoxSelectedBrush" Color="#1E3A5A" />
-                    <SolidColorBrush x:Key="AudoraListBoxSelectedPointerOverBrush" Color="#254572" />
+                    <!--  ── ListBox selection ────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#1E3A5A" x:Key="AudoraListBoxSelectedBrush" />
+                    <SolidColorBrush Color="#254572" x:Key="AudoraListBoxSelectedPointerOverBrush" />
 
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
     </Styles.Resources>
 
-    <!-- ── Global ListBox selection highlight ────────────────────────────────── -->
+    <!--  ── Global ListBox selection highlight ──────────────────────────────────  -->
     <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource AudoraListBoxSelectedBrush}" />
     </Style>

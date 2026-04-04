@@ -1,22 +1,29 @@
-<Window xmlns="https://github.com/avaloniaui"
-        xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
-        xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-        xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-        xmlns:audora="clr-namespace:Audora"
-        xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
-        mc:Ignorable="d" d:DesignWidth="800" d:DesignHeight="450"
-        x:Class="Audora.MainWindowView"
-        x:DataType="audora:MainWindowViewModel"
-        WindowStartupLocation="CenterScreen"
-        Width="1440"
-        Height="768"
-        Background="{DynamicResource AudoraWindowBackgroundBrush}"
-        Icon="/Assets/audora.ico"
-        Title="Audora">
+<Window
+    Background="{DynamicResource AudoraWindowBackgroundBrush}"
+    Height="768"
+    Icon="/Assets/audora.ico"
+    Title="Audora"
+    Width="1440"
+    WindowStartupLocation="CenterScreen"
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Audora.MainWindowView"
+    x:DataType="audora:MainWindowViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:audora="clr-namespace:Audora"
+    xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid ColumnDefinitions="*" RowDefinitions="Auto,*">
-        <common:PlayerTransportView Grid.Row="0" Margin="10,10,10,10"
-                                    Background="{DynamicResource AudoraPanelBackgroundBrush}" Padding="5"
-                                    CornerRadius="5" DataContext="{Binding PlayerTransportViewModel}" />
+        <common:PlayerTransportView
+            Background="{DynamicResource AudoraPanelBackgroundBrush}"
+            CornerRadius="5"
+            DataContext="{Binding PlayerTransportViewModel}"
+            Grid.Row="0"
+            Margin="10,10,10,10"
+            Padding="5" />
         <Grid Grid.Row="1" x:Name="EditorsGrid">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="1*" />
@@ -24,18 +31,18 @@
                 <ColumnDefinition Width="3*" />
             </Grid.ColumnDefinitions>
             <audora:EditorsHostView
-                Margin="10,0,10,10"
                 Background="{DynamicResource AudoraPanelBackgroundBrush}"
                 CornerRadius="5"
+                DataContext="{CompiledBinding EditorsHostViewModel}"
                 Grid.Column="0"
-                DataContext="{CompiledBinding EditorsHostViewModel}" />
+                Margin="10,0,10,10" />
             <GridSplitter Grid.Column="1" />
             <audora:MediaPluginsHostView
-                Margin="10,0,10,10"
                 Background="{DynamicResource AudoraPanelBackgroundBrush}"
                 CornerRadius="5"
+                DataContext="{CompiledBinding MediaPluginsHostViewModel}"
                 Grid.Column="2"
-                DataContext="{CompiledBinding MediaPluginsHostViewModel}" />
+                Margin="10,0,10,10" />
         </Grid>
     </Grid>
 </Window>

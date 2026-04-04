@@ -109,7 +109,8 @@
                                 Grid.Column="4"
                                 HorizontalAlignment="Right"
                                 Margin="0,0,6,0"
-                                Text="{CompiledBinding Duration, Converter={StaticResource TimeSpanToTrackDurationConverter}}"
+                                Text="{CompiledBinding Duration,
+                                                       Converter={StaticResource TimeSpanToTrackDurationConverter}}"
                                 VerticalAlignment="Center" />
 
                             <!--  Preview play/stop button  -->
