@@ -43,6 +43,7 @@ public class RegisterPlugin : IPluginRegistration
         services
             .AddSingleton<SilenceDetectionService>()
             .AddSingleton<TrackExtractionService>()
+            .AddSingleton<WaveformSamplingService>()
             .AddSingleton<TrackSplitterViewModel>()
             .AddSingleton<TrackSplitterPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<TrackSplitterPluginViewModel>())

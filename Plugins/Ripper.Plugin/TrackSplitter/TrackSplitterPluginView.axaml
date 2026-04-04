@@ -76,14 +76,15 @@
                     VerticalAlignment="Center" />
             </DockPanel>
 
-            <!--  Timeline (shown once analysed)  -->
+            <!--  Timeline (shown once file is loaded; waveform fills in async)  -->
             <controls:TrackTimelineControl
                 DockPanel.Dock="Top"
                 Duration="{CompiledBinding Duration}"
                 Height="54"
-                IsVisible="{CompiledBinding IsReview}"
+                IsVisible="{CompiledBinding HasFile}"
                 Margin="0,0,0,4"
-                SplitPoints="{CompiledBinding SplitPoints}" />
+                SplitPoints="{CompiledBinding SplitPoints}"
+                WaveformSamples="{CompiledBinding WaveformSamples}" />
 
             <!--  Split points row (shown in Review)  -->
             <DockPanel

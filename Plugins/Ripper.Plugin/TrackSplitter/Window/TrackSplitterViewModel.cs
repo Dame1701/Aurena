@@ -9,6 +9,7 @@ using Avalonia.Threading;
 using ReactiveUI;
 using Ripper.Plugin.TrackSplitter.Services;
 using File = TagLib.File;
+using Task = System.Threading.Tasks.Task;
 
 namespace Ripper.Plugin.TrackSplitter.UI;
 
@@ -25,10 +26,13 @@ public class TrackSplitterViewModel : ReactiveObject
 {
     private readonly SilenceDetectionService _silenceDetection;
     private readonly TrackExtractionService _trackExtraction;
+    private readonly WaveformSamplingService _waveformSampling;
 
     private CancellationTokenSource? _cts;
+    private CancellationTokenSource? _waveformCts;
     private TimeSpan _duration;
     private string _filePath = string.Empty;
+    private bool _isLoadingWaveform;
     private int _minimumSilenceMs = 1000;
     private bool _preConvertToWav;
     private double _progress;
@@ -37,14 +41,17 @@ public class TrackSplitterViewModel : ReactiveObject
     private SplitterState _state = SplitterState.Idle;
     private string _statusMessage = string.Empty;
     private string _title = string.Empty;
+    private float[] _waveformSamples = [];
 
     public TrackSplitterViewModel(
         SilenceDetectionService silenceDetection,
         TrackExtractionService trackExtraction,
+        WaveformSamplingService waveformSampling,
         IEncodingProfileService encodingProfileService)
     {
         _silenceDetection = silenceDetection;
         _trackExtraction = trackExtraction;
+        _waveformSampling = waveformSampling;
 
         AvailableProfiles = [];
         SplitPoints = [];
@@ -107,6 +114,18 @@ public class TrackSplitterViewModel : ReactiveObject
 
     public bool HasFile => !string.IsNullOrEmpty(_filePath);
     public bool NoFile => string.IsNullOrEmpty(_filePath);
+
+    public float[] WaveformSamples
+    {
+        get => _waveformSamples;
+        private set => this.RaiseAndSetIfChanged(ref _waveformSamples, value);
+    }
+
+    public bool IsLoadingWaveform
+    {
+        get => _isLoadingWaveform;
+        private set => this.RaiseAndSetIfChanged(ref _isLoadingWaveform, value);
+    }
 
     public string Title
     {
@@ -177,9 +196,14 @@ public class TrackSplitterViewModel : ReactiveObject
 
     public void LoadFile(string filePath)
     {
+        _waveformCts?.Cancel();
+        _waveformCts?.Dispose();
+        _waveformCts = new CancellationTokenSource();
+
         FilePath = filePath;
         Title = Path.GetFileName(filePath);
         SplitPoints.Clear();
+        WaveformSamples = [];
         StatusMessage = string.Empty;
         Progress = 0;
         State = SplitterState.Idle;
@@ -192,6 +216,34 @@ public class TrackSplitterViewModel : ReactiveObject
         catch
         {
             Duration = TimeSpan.Zero;
+        }
+
+        _ = LoadWaveformAsync(filePath, _waveformCts.Token);
+    }
+
+    private async Task LoadWaveformAsync(string filePath, CancellationToken cancellationToken)
+    {
+        IsLoadingWaveform = true;
+        try
+        {
+            var samples = await _waveformSampling.SampleAsync(filePath, null, cancellationToken);
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                WaveformSamples = samples;
+                IsLoadingWaveform = false;
+            });
+        }
+        catch (OperationCanceledException)
+        {
+            await Dispatcher.UIThread.InvokeAsync(() => IsLoadingWaveform = false);
+        }
+        catch (Exception ex)
+        {
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                StatusMessage = $"Waveform load failed: {ex.Message}";
+                IsLoadingWaveform = false;
+            });
         }
     }
 
@@ -339,10 +391,16 @@ public class TrackSplitterViewModel : ReactiveObject
 
     public void ClearFile()
     {
+        _waveformCts?.Cancel();
+        _waveformCts?.Dispose();
+        _waveformCts = null;
+
         FilePath = string.Empty;
         Title = string.Empty;
         Duration = TimeSpan.Zero;
         SplitPoints.Clear();
+        WaveformSamples = [];
+        IsLoadingWaveform = false;
         StatusMessage = string.Empty;
         Progress = 0;
         State = SplitterState.Idle;
