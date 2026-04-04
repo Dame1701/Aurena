@@ -52,6 +52,9 @@ public class TrackTimelineControl : Control
     public static readonly StyledProperty<ICommand?> RegionSelectedCommandProperty =
         AvaloniaProperty.Register<TrackTimelineControl, ICommand?>(nameof(RegionSelectedCommand));
 
+    public static readonly StyledProperty<ICommand?> SeekToPositionCommandProperty =
+        AvaloniaProperty.Register<TrackTimelineControl, ICommand?>(nameof(SeekToPositionCommand));
+
     public static readonly StyledProperty<TimeSpan?> PlaybackPositionProperty =
         AvaloniaProperty.Register<TrackTimelineControl, TimeSpan?>(nameof(PlaybackPosition));
 
@@ -156,6 +159,12 @@ public class TrackTimelineControl : Control
     {
         get => GetValue(RegionSelectedCommandProperty);
         set => SetValue(RegionSelectedCommandProperty, value);
+    }
+
+    public ICommand? SeekToPositionCommand
+    {
+        get => GetValue(SeekToPositionCommandProperty);
+        set => SetValue(SeekToPositionCommandProperty, value);
     }
 
     public TimeSpan? PlaybackPosition
@@ -489,8 +498,13 @@ public class TrackTimelineControl : Control
             }
             else
             {
+                var clickedTime = XToTime(pos.X);
+
                 // Select the track region at the clicked position
-                RegionSelectedCommand?.Execute(XToTime(pos.X));
+                RegionSelectedCommand?.Execute(clickedTime);
+
+                // Seek preview playback to the clicked position
+                SeekToPositionCommand?.Execute(clickedTime);
 
                 if (_zoom > 1.0)
                 {

@@ -18,6 +18,7 @@ public class TrackPreviewService : IDisposable
 {
     private readonly object _lock = new();
     private CancellationTokenSource? _cts;
+    private Element? _activePipeline; // set while a segment is playing, null otherwise
 
     public void Dispose()
     {
@@ -73,9 +74,34 @@ public class TrackPreviewService : IDisposable
         }
     }
 
+    /// <summary>
+    ///     Seeks the currently-playing pipeline to <paramref name="position" />, keeping
+    ///     <paramref name="segmentEnd" /> as the stop point.  No-op if nothing is playing.
+    /// </summary>
+    public void SeekTo(TimeSpan position, TimeSpan segmentEnd)
+    {
+        Element? pipeline;
+        lock (_lock)
+        {
+            pipeline = _activePipeline;
+        }
+
+        if (pipeline is null)
+        {
+            return;
+        }
+
+        var posNs = (long)(position.TotalSeconds * Constants.SECOND);
+        var endNs = (long)(segmentEnd.TotalSeconds * Constants.SECOND);
+        pipeline.Seek(1.0, Format.Time,
+            SeekFlags.Flush | SeekFlags.Accurate,
+            SeekType.Set, posNs,
+            SeekType.Set, endNs);
+    }
+
     // ─── GStreamer playback ───────────────────────────────────────────────────
 
-    private static void PlayCore(
+    private void PlayCore(
         string filePath,
         TimeSpan start,
         TimeSpan end,
@@ -158,6 +184,12 @@ public class TrackPreviewService : IDisposable
 
             pipeline.SetState(State.Playing);
 
+            // Expose the live pipeline so SeekTo() can send seek events from the UI thread
+            lock (_lock)
+            {
+                _activePipeline = pipeline;
+            }
+
             while (!ct.IsCancellationRequested)
             {
                 var msg = bus.TimedPopFiltered(Constants.SECOND / 10,
@@ -179,6 +211,11 @@ public class TrackPreviewService : IDisposable
         }
         finally
         {
+            lock (_lock)
+            {
+                _activePipeline = null;
+            }
+
             pipeline.SetState(State.Null);
             bus.Dispose();
             pipeline.Dispose();

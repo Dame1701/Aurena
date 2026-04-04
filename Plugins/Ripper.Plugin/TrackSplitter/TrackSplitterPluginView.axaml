@@ -88,6 +88,7 @@
                 Margin="0,0,0,4"
                 PlaybackPosition="{CompiledBinding PlaybackPosition}"
                 RegionSelectedCommand="{CompiledBinding RegionSelectedCommand}"
+                SeekToPositionCommand="{CompiledBinding SeekToPositionCommand}"
                 SelectedSplitIndex="{CompiledBinding SelectedSplitHandleIndex,
                                                      Mode=TwoWay}"
                 SplitPoints="{CompiledBinding SplitPoints}"

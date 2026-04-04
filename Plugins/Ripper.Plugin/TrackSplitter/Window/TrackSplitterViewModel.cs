@@ -35,6 +35,8 @@ public class TrackSplitterViewModel : ReactiveObject
 
     // ─── Playback ─────────────────────────────────────────────────────────────
     private int _playingTrackNumber = -1;
+    private TimeSpan? _pendingSeekOffset;  // position to start from on next play (nothing-playing case)
+    private int _pendingSeekTrackNumber = -1; // which track the pending seek belongs to
     private TrackSegmentViewModel? _selectedSegment;
     private int _selectedSplitHandleIndex = -1;
     private SplitterState _state = SplitterState.Idle;
@@ -68,6 +70,7 @@ public class TrackSplitterViewModel : ReactiveObject
             this.WhenAnyValue(x => x.State, s => s is SplitterState.Analysing or SplitterState.Extracting));
 
         RegionSelectedCommand = ReactiveCommand.Create<TimeSpan>(SelectRegionAt);
+        SeekToPositionCommand = ReactiveCommand.Create<TimeSpan>(SeekToPosition);
 
         _canPlaySegment = this.WhenAnyValue(x => x.State, s => s == SplitterState.Review);
 
@@ -288,6 +291,7 @@ public class TrackSplitterViewModel : ReactiveObject
     public ICommand ExtractCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand RegionSelectedCommand { get; }
+    public ICommand SeekToPositionCommand { get; }
     public ICommand PlaySegmentCommand { get; }
 
     // ─── Public entry point ───────────────────────────────────────────────────
@@ -702,22 +706,65 @@ public class TrackSplitterViewModel : ReactiveObject
 
     // ─── Playback helpers ─────────────────────────────────────────────────────
 
+    private void SeekToPosition(TimeSpan clickedTime)
+    {
+        if (State != SplitterState.Review || Duration <= TimeSpan.Zero)
+        {
+            return;
+        }
+
+        var segment = _allSegments.FirstOrDefault(s => clickedTime >= s.Start && clickedTime < s.End)
+                      ?? _allSegments.LastOrDefault();
+        if (segment is null)
+        {
+            return;
+        }
+
+        if (_playingTrackNumber == segment.TrackNumber)
+        {
+            // Same track is playing — seek within it
+            PlaybackPosition = clickedTime;
+            _previewService.SeekTo(clickedTime, segment.End);
+        }
+        else if (_playingTrackNumber != -1)
+        {
+            // A different track is playing — stop it and start the clicked one from this position
+            PlaySegmentFrom(segment, clickedTime);
+        }
+        else
+        {
+            // Nothing is playing — reposition the playback marker; pressing play will use this offset
+            PlaybackPosition = clickedTime;
+            _pendingSeekOffset = clickedTime;
+            _pendingSeekTrackNumber = segment.TrackNumber;
+        }
+    }
+
     private void TogglePlaySegment(TrackSegmentViewModel segment)
     {
         if (_playingTrackNumber == segment.TrackNumber)
         {
-            // Same track — stop
             StopPlayback();
             return;
         }
 
-        // Different track (or nothing playing) — start
+        // Use a pending seek offset if one was set for this specific segment
+        var startFrom = (_pendingSeekTrackNumber == segment.TrackNumber && _pendingSeekOffset.HasValue)
+            ? _pendingSeekOffset.Value
+            : segment.Start;
+
+        PlaySegmentFrom(segment, startFrom);
+    }
+
+    private void PlaySegmentFrom(TrackSegmentViewModel segment, TimeSpan startFrom)
+    {
+        ClearPendingSeek();
         _playingTrackNumber = segment.TrackNumber;
-        PlaybackPosition = null;
+        PlaybackPosition = startFrom;
         RefreshIsPlayingFlags();
 
         _previewService.PlaySegment(
-            FilePath, segment.Start, segment.End,
+            FilePath, startFrom, segment.End,
             pos => Dispatcher.UIThread.Post(() =>
             {
                 if (_playingTrackNumber == segment.TrackNumber)
@@ -739,7 +786,14 @@ public class TrackSplitterViewModel : ReactiveObject
         _previewService.Stop();
         _playingTrackNumber = -1;
         PlaybackPosition = null;
+        ClearPendingSeek();
         RefreshIsPlayingFlags();
+    }
+
+    private void ClearPendingSeek()
+    {
+        _pendingSeekOffset = null;
+        _pendingSeekTrackNumber = -1;
     }
 
     private void RefreshIsPlayingFlags()
