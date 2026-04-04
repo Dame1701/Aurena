@@ -22,8 +22,8 @@ public class TrackSplitterViewModelDesign : TrackSplitterViewModel
             MakeSegment(5, "Dark Side Of The Moon 05", "00:13:32.0", "00:17:04.0"),
             MakeSegment(6, "Dark Side Of The Moon 06", "00:17:04.0", "00:20:44.0"),
             MakeSegment(7, "Dark Side Of The Moon 07", "00:20:44.0", "00:24:35.0"),
-            MakeSegment(8, "Dark Side Of The Moon 08", "00:24:35.0", "00:27:58.0"),
-            MakeSegment(9, "Dark Side Of The Moon 09", "00:27:58.0", "00:31:44.0")
+            MakeSegment(10, "Dark Side Of The Moon 08", "00:24:35.0", "00:27:58.0"),
+            MakeSegment(100, "Dark Side Of The Moon 09", "00:27:58.0", "00:31:44.0")
         ];
     }
 

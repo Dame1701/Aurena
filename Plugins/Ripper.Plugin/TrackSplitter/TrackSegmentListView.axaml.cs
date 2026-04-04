@@ -7,7 +7,7 @@ using Avalonia.Markup.Xaml;
 
 namespace Ripper.Plugin.TrackSplitter;
 
-public class TrackSegmentListView : UserControl
+public partial class TrackSegmentListView : UserControl
 {
     public TrackSegmentListView()
     {
