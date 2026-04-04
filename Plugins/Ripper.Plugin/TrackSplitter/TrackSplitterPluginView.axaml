@@ -205,6 +205,28 @@
                                 SelectedItem="{CompiledBinding SelectedProfile}" />
                         </DockPanel>
                         <DockPanel>
+                            <TextBlock
+                                DockPanel.Dock="Left"
+                                Margin="0,0,10,0"
+                                Text="Output folder"
+                                VerticalAlignment="Center" />
+                            <Button
+                                Click="OnSelectOutputFolderClicked"
+                                DockPanel.Dock="Right"
+                                Margin="4,0,0,0"
+                                Padding="6,4"
+                                ToolTip.Tip="Choose output folder">
+                                <mi:MaterialIcon
+                                    Height="16"
+                                    Kind="FolderOpen"
+                                    Width="16" />
+                            </Button>
+                            <TextBox
+                                Text="{CompiledBinding OutputFolder}"
+                                VerticalAlignment="Center"
+                                Watermark="Same folder as source file" />
+                        </DockPanel>
+                        <DockPanel>
                             <Button
                                 Command="{CompiledBinding CancelCommand}"
                                 DockPanel.Dock="Right"

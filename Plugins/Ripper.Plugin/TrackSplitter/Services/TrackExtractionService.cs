@@ -19,12 +19,12 @@ public class TrackExtractionService
 {
     public async Task<List<string>> ExtractTracksAsync(
         string sourceFile,
+        string outputDir,
         List<SegmentInfo> segments,
         EncodingProfileItem profile,
         IProgress<double>? progress,
         CancellationToken cancellationToken)
     {
-        var outputDir = Path.GetDirectoryName(sourceFile) ?? Path.GetTempPath();
         var ext = GetExtension(profile);
         var outputPaths = new List<string>();
 

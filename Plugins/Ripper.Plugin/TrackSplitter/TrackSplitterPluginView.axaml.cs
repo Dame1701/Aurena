@@ -73,4 +73,38 @@ public partial class TrackSplitterPluginView : UserControl
             vm.ClearFile();
         }
     }
+
+    private async void OnSelectOutputFolderClicked(object? sender, RoutedEventArgs e)
+    {
+        if (DataContext is not TrackSplitterViewModel vm)
+        {
+            return;
+        }
+
+        var topLevel = TopLevel.GetTopLevel(this);
+        if (topLevel is null)
+        {
+            return;
+        }
+
+        var startLocation = string.IsNullOrEmpty(vm.OutputFolder)
+            ? null
+            : await topLevel.StorageProvider.TryGetFolderFromPathAsync(vm.OutputFolder);
+
+        var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
+        {
+            Title = "Choose Output Folder",
+            AllowMultiple = false,
+            SuggestedStartLocation = startLocation
+        });
+
+        if (folders is [{ } folder])
+        {
+            var path = folder.TryGetLocalPath();
+            if (!string.IsNullOrEmpty(path))
+            {
+                vm.OutputFolder = path;
+            }
+        }
+    }
 }

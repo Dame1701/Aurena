@@ -77,6 +77,10 @@ public class TrackSplitterViewModel : ReactiveObject
         PlaySegmentCommand = ReactiveCommand.Create<TrackSegmentViewModel>(
             TogglePlaySegment, _canPlaySegment);
 
+        StopSegmentCommand = ReactiveCommand.Create(
+            StopPlayback,
+            this.WhenAnyValue(x => x.PlaybackPosition, p => p.HasValue));
+
         LoadProfilesAsync(encodingProfileService);
     }
 
@@ -119,6 +123,17 @@ public class TrackSplitterViewModel : ReactiveObject
 
     public bool HasFile => !string.IsNullOrEmpty(_filePath);
     public bool NoFile => string.IsNullOrEmpty(_filePath);
+
+    /// <summary>
+    ///     Directory where extracted tracks will be written.
+    ///     Defaults to the source file's directory; user can override via the folder picker.
+    ///     Resets to the source directory whenever a new file is loaded.
+    /// </summary>
+    public string OutputFolder
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public float[] WaveformSamples
     {
@@ -293,13 +308,19 @@ public class TrackSplitterViewModel : ReactiveObject
     public ICommand RegionSelectedCommand { get; }
     public ICommand SeekToPositionCommand { get; }
     public ICommand PlaySegmentCommand { get; }
+    public ICommand StopSegmentCommand { get; }
 
     // ─── Public entry point ───────────────────────────────────────────────────
 
     public void LoadFile(string filePath)
     {
+        // Clear old segments first so RebuildAllSegments (triggered by SplitPoints.Clear and
+        // Duration change below) never carries previous-file names into the new file's tracks.
+        _allSegments = [];
+
         FilePath = filePath;
         Title = Path.GetFileName(filePath);
+        OutputFolder = Path.GetDirectoryName(filePath) ?? string.Empty;
         SplitPoints.Clear();
         WaveformSamples = [];
         StatusMessage = string.Empty;
@@ -409,6 +430,10 @@ public class TrackSplitterViewModel : ReactiveObject
             return;
         }
 
+        var outputDir = string.IsNullOrEmpty(OutputFolder)
+            ? Path.GetDirectoryName(FilePath) ?? Path.GetTempPath()
+            : OutputFolder;
+
         _cts = new CancellationTokenSource();
         State = SplitterState.Extracting;
         StatusMessage = "Extracting tracks…";
@@ -429,6 +454,7 @@ public class TrackSplitterViewModel : ReactiveObject
 
             var outputPaths = await _trackExtraction.ExtractTracksAsync(
                 FilePath,
+                outputDir,
                 segments,
                 SelectedProfile,
                 reporter,
@@ -477,6 +503,7 @@ public class TrackSplitterViewModel : ReactiveObject
         StopPlayback();
         FilePath = string.Empty;
         Title = string.Empty;
+        OutputFolder = string.Empty;
         Duration = TimeSpan.Zero;
         SplitPoints.Clear();
         WaveformSamples = [];
@@ -586,9 +613,11 @@ public class TrackSplitterViewModel : ReactiveObject
                     Start = seg.Start,
                     End = seg.End,
                     TrackName = oldNames.TryGetValue(trackNumber, out var n) ? n : defaultName,
-                    IsPlaying = trackNumber == _playingTrackNumber
+                    IsPlaying = trackNumber == _playingTrackNumber,
+                    IsPaused = trackNumber == _pendingSeekTrackNumber && _pendingSeekOffset.HasValue
                 };
                 vm.PlayCommand = ReactiveCommand.Create(() => TogglePlaySegment(vm), _canPlaySegment);
+                vm.StopCommand = StopSegmentCommand;
                 return vm;
             })
             .ToList();
@@ -627,11 +656,8 @@ public class TrackSplitterViewModel : ReactiveObject
         var viewStart = _viewStart;
         var viewEnd = _viewEnd > TimeSpan.Zero ? _viewEnd : Duration;
 
-        // Update IsPlaying flags on all segments (not just visible ones)
-        foreach (var s in _allSegments)
-        {
-            s.IsPlaying = s.TrackNumber == _playingTrackNumber;
-        }
+        // Update flags on all segments (not just visible ones)
+        RefreshSegmentFlags();
 
         _syncingSelection = true;
         try
@@ -744,7 +770,8 @@ public class TrackSplitterViewModel : ReactiveObject
     {
         if (_playingTrackNumber == segment.TrackNumber)
         {
-            StopPlayback();
+            // Same track is playing → pause (keeps position)
+            PausePlayback();
             return;
         }
 
@@ -761,7 +788,7 @@ public class TrackSplitterViewModel : ReactiveObject
         ClearPendingSeek();
         _playingTrackNumber = segment.TrackNumber;
         PlaybackPosition = startFrom;
-        RefreshIsPlayingFlags();
+        RefreshSegmentFlags();
 
         _previewService.PlaySegment(
             FilePath, startFrom, segment.End,
@@ -781,13 +808,28 @@ public class TrackSplitterViewModel : ReactiveObject
             }));
     }
 
+    private void PausePlayback()
+    {
+        var pausedAt = PlaybackPosition;
+        _previewService.Stop();
+        // Keep PlaybackPosition where it is — don't reset it
+        if (pausedAt.HasValue)
+        {
+            _pendingSeekOffset = pausedAt;
+            _pendingSeekTrackNumber = _playingTrackNumber;
+        }
+
+        _playingTrackNumber = -1;
+        RefreshSegmentFlags();
+    }
+
     private void StopPlayback()
     {
         _previewService.Stop();
         _playingTrackNumber = -1;
         PlaybackPosition = null;
         ClearPendingSeek();
-        RefreshIsPlayingFlags();
+        RefreshSegmentFlags();
     }
 
     private void ClearPendingSeek()
@@ -796,11 +838,16 @@ public class TrackSplitterViewModel : ReactiveObject
         _pendingSeekTrackNumber = -1;
     }
 
-    private void RefreshIsPlayingFlags()
+    private void RefreshSegmentFlags()
     {
+        var isPlaying = _playingTrackNumber;
+        var isPausedTrack = _pendingSeekTrackNumber;
+        var hasPendingSeek = _pendingSeekOffset.HasValue;
+
         foreach (var seg in _allSegments)
         {
-            seg.IsPlaying = seg.TrackNumber == _playingTrackNumber;
+            seg.IsPlaying = seg.TrackNumber == isPlaying;
+            seg.IsPaused = !seg.IsPlaying && seg.TrackNumber == isPausedTrack && hasPendingSeek;
         }
     }
 

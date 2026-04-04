@@ -17,7 +17,7 @@
 
         <!--  Column headers  -->
         <Grid
-            ColumnDefinitions="28,*,Auto,Auto,Auto"
+            ColumnDefinitions="28,*,Auto,Auto,Auto,Auto"
             Grid.Row="0"
             Margin="2,0,2,2">
             <TextBlock
@@ -45,7 +45,7 @@
                 FontSize="11"
                 FontWeight="SemiBold"
                 Grid.Column="3"
-                Margin="0,0,38,0"
+                Margin="0,0,8,0"
                 Opacity="0.5"
                 Text="End" />
         </Grid>
@@ -56,7 +56,7 @@
             SelectedItem="{CompiledBinding SelectedSegment}">
             <ListBox.ItemTemplate>
                 <DataTemplate x:DataType="splitter:TrackSegmentViewModel">
-                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto">
+                    <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
                         <!--  Track #  -->
                         <TextBlock
                             FontFamily="Monospace"
@@ -88,10 +88,23 @@
                             Opacity="0.6"
                             Text="{CompiledBinding EndDisplay}"
                             VerticalAlignment="Center" />
-                        <!--  Play / Stop toggle  -->
+                        <!--  Stop — resets position cursor  -->
+                        <Button
+                            Command="{CompiledBinding StopCommand}"
+                            Grid.Column="4"
+                            Height="30"
+                            IsEnabled="{CompiledBinding IsActive}"
+                            Margin="0,0,4,0"
+                            Width="30">
+                            <mi:MaterialIcon
+                                Height="12"
+                                Kind="Stop"
+                                Width="12" />
+                        </Button>
+                        <!--  Play / Pause toggle  -->
                         <Button
                             Command="{CompiledBinding PlayCommand}"
-                            Grid.Column="4"
+                            Grid.Column="5"
                             Height="30"
                             Width="30">
                             <Panel>
@@ -103,7 +116,7 @@
                                 <mi:MaterialIcon
                                     Height="12"
                                     IsVisible="{CompiledBinding IsPlaying}"
-                                    Kind="Stop"
+                                    Kind="Pause"
                                     Width="12" />
                             </Panel>
                         </Button>

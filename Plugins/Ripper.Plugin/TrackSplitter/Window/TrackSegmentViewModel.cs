@@ -25,9 +25,29 @@ public class TrackSegmentViewModel : ReactiveObject
     public bool IsPlaying
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(IsActive));
+        }
     }
 
-    /// <summary>Set by the parent VM — toggles play/stop for this specific segment.</summary>
+    public bool IsPaused
+    {
+        get;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(IsActive));
+        }
+    }
+
+    /// <summary>True when this segment is either playing or paused at a position.</summary>
+    public bool IsActive => IsPlaying || IsPaused;
+
+    /// <summary>Set by the parent VM — toggles play/pause for this specific segment.</summary>
     public ICommand? PlayCommand { get; set; }
+
+    /// <summary>Set by the parent VM — stops playback and resets the position cursor.</summary>
+    public ICommand? StopCommand { get; set; }
 }
