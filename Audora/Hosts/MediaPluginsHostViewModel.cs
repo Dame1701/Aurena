@@ -77,6 +77,9 @@ public class MediaPluginsHostViewModel : ReactiveObject
         }
 
         SelectPlugin(plugin);
+        _selectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
+        this.RaisePropertyChanged(nameof(ShowMediaPanels));
+        this.RaisePropertyChanged(nameof(ShowTracks));
         this.RaisePropertyChanged(nameof(SelectedPluginFriendlyName));
         this.RaisePropertyChanged(nameof(SelectedMediaPlugin));
     }
