@@ -43,6 +43,7 @@ public class TrackSplitterViewModel : ReactiveObject
     private float[] _waveformSamples = [];
     private TimeSpan _viewStart;
     private TimeSpan _viewEnd;
+    private List<TrackSegmentViewModel> _allSegments          = [];
     private List<TrackSegmentViewModel> _visibleTrackSegments = [];
     private int _selectedSplitHandleIndex = -1;
     private TrackSegmentViewModel? _selectedSegment;
@@ -146,7 +147,7 @@ public class TrackSplitterViewModel : ReactiveObject
         private set
         {
             this.RaiseAndSetIfChanged(ref _duration, value);
-            RefreshVisibleSegments();
+            RebuildAllSegments();
         }
     }
 
@@ -171,7 +172,7 @@ public class TrackSplitterViewModel : ReactiveObject
     public List<TrackSegmentViewModel> VisibleTrackSegments
     {
         get => _visibleTrackSegments;
-        private set => this.RaiseAndSetIfChanged(ref _visibleTrackSegments, value);
+        protected set => this.RaiseAndSetIfChanged(ref _visibleTrackSegments, value);
     }
 
     public TimeSpan HighlightStart => _selectedSegment?.Start ?? TimeSpan.Zero;
@@ -409,10 +410,13 @@ public class TrackSplitterViewModel : ReactiveObject
 
         try
         {
+            var segments = _allSegments
+                .Select(s => new TrackExtractionService.SegmentInfo(s.Start, s.End, s.TrackName))
+                .ToList();
+
             var outputPaths = await _trackExtraction.ExtractTracksAsync(
                 FilePath,
-                [.. SplitPoints],
-                Duration,
+                segments,
                 SelectedProfile,
                 reporter,
                 _cts.Token);
@@ -520,12 +524,67 @@ public class TrackSplitterViewModel : ReactiveObject
             _selectedSegment          = null;
         }
 
+        RebuildAllSegments();
+    }
+
+    // ─── Segment building ────────────────────────────────────────────────────
+
+    /// <summary>
+    ///     Rebuilds <see cref="_allSegments"/> from the current split points.
+    ///     Preserves any names the user has already edited (matched by track number).
+    ///     Called whenever the split-point list or duration changes structurally.
+    /// </summary>
+    private void RebuildAllSegments()
+    {
+        if (Duration <= TimeSpan.Zero)
+        {
+            _allSegments = [];
+            RefreshVisibleSegments();
+            return;
+        }
+
+        // Carry forward names the user has edited
+        var oldNames = _allSegments.ToDictionary(s => s.TrackNumber, s => s.TrackName);
+        var baseName = Path.GetFileNameWithoutExtension(_filePath);
+
+        var ordered    = SplitPoints.OrderBy(t => t).ToList();
+        var boundaries = new List<TimeSpan>(ordered.Count + 2) { TimeSpan.Zero };
+        boundaries.AddRange(ordered);
+        boundaries.Add(Duration);
+
+        _allSegments = boundaries
+            .Zip(boundaries.Skip(1), (start, end) => (Start: start, End: end))
+            .Select((seg, idx) =>
+            {
+                var trackNumber = idx + 1;
+                var defaultName = string.IsNullOrEmpty(baseName)
+                    ? $"Track {trackNumber:D2}"
+                    : $"{baseName} {trackNumber:D2}";
+
+                var vm = new TrackSegmentViewModel
+                {
+                    TrackNumber = trackNumber,
+                    Start       = seg.Start,
+                    End         = seg.End,
+                    TrackName   = oldNames.TryGetValue(trackNumber, out var n) ? n : defaultName,
+                    IsPlaying   = trackNumber == _playingTrackNumber
+                };
+                vm.PlayCommand = ReactiveCommand.Create(() => TogglePlaySegment(vm), _canPlaySegment);
+                return vm;
+            })
+            .ToList();
+
         RefreshVisibleSegments();
     }
 
+    /// <summary>
+    ///     Filters <see cref="_allSegments"/> to the current view range and updates
+    ///     <see cref="VisibleTrackSegments"/>.  Reuses existing VM instances so that
+    ///     user-edited <see cref="TrackSegmentViewModel.TrackName"/> values survive zoom/pan.
+    /// </summary>
     private void RefreshVisibleSegments()
     {
-        if (Duration <= TimeSpan.Zero)
+        if (_allSegments.Count == 0)
         {
             _syncingSelection = true;
             try
@@ -542,40 +601,22 @@ public class TrackSplitterViewModel : ReactiveObject
             return;
         }
 
-        var ordered    = SplitPoints.OrderBy(t => t).ToList();
-        var boundaries = new List<TimeSpan>(ordered.Count + 2) { TimeSpan.Zero };
-        boundaries.AddRange(ordered);
-        boundaries.Add(Duration);
-
         var viewStart = _viewStart;
         var viewEnd   = _viewEnd > TimeSpan.Zero ? _viewEnd : Duration;
+
+        // Update IsPlaying flags on all segments (not just visible ones)
+        foreach (var s in _allSegments)
+            s.IsPlaying = s.TrackNumber == _playingTrackNumber;
 
         _syncingSelection = true;
         try
         {
-            VisibleTrackSegments = boundaries
-                .Zip(boundaries.Skip(1), (start, end) => (Start: start, End: end))
-                .Select((seg, idx) =>
-                {
-                    var vm = new TrackSegmentViewModel
-                    {
-                        TrackNumber = idx + 1,
-                        Start       = seg.Start,
-                        End         = seg.End,
-                        IsPlaying   = (idx + 1) == _playingTrackNumber
-                    };
-                    // Capture vm so the command toggles this specific segment
-                    vm.PlayCommand = ReactiveCommand.Create(() => TogglePlaySegment(vm), _canPlaySegment);
-                    return vm;
-                })
+            // Filter without recreating — preserves TrackName edits across zoom/pan
+            VisibleTrackSegments = _allSegments
                 .Where(s => s.Start < viewEnd && s.End > viewStart)
                 .ToList();
 
-            // Determine selected segment.
-            // If a handle is selected, find the track that *starts* at that handle's current
-            // time — this follows the drag position correctly even when handles cross.
-            // If no handle is selected (e.g. Track 1 picked from the list), fall back to
-            // the previous track number so the listbox row stays highlighted.
+            // Restore selection
             if (_selectedSplitHandleIndex >= 0 && _selectedSplitHandleIndex < SplitPoints.Count)
             {
                 var handleTime = SplitPoints[_selectedSplitHandleIndex];
@@ -663,7 +704,7 @@ public class TrackSplitterViewModel : ReactiveObject
 
     private void RefreshIsPlayingFlags()
     {
-        foreach (var seg in _visibleTrackSegments)
+        foreach (var seg in _allSegments)
             seg.IsPlaying = seg.TrackNumber == _playingTrackNumber;
     }
 

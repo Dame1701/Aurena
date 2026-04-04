@@ -145,6 +145,7 @@
         <entry key="Plugins/Ripper.Plugin/MainView/DiscTrackListView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Ripper.Plugin/MainView/DiscView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Ripper.Plugin/MainView/RipperPluginView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Plugins/Ripper.Plugin/TrackSplitter/TrackSegmentListView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Ripper.Plugin/TrackSplitter/TrackSplitterPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Podcast.Plugin/Views/PodcastsPluginView.axaml" value="Audora/Audora.csproj" />
       </map>

@@ -10,7 +10,9 @@
     xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     xmlns:splitter="clr-namespace:Ripper.Plugin.TrackSplitter.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-
+    <Design.DataContext>
+        <splitter:TrackSplitterViewModelDesign />
+    </Design.DataContext>
     <Grid RowDefinitions="Auto,*">
 
         <!--  Column headers  -->
@@ -24,23 +26,29 @@
                 Grid.Column="0"
                 Margin="0,0,8,0"
                 Opacity="0.5"
-                Text="Track #" />
+                Text="#" />
+            <TextBlock
+                FontSize="11"
+                FontWeight="SemiBold"
+                Grid.Column="1"
+                Margin="0,0,8,0"
+                Opacity="0.5"
+                Text="Name" />
             <TextBlock
                 FontSize="11"
                 FontWeight="SemiBold"
                 Grid.Column="2"
                 Margin="0,0,8,0"
                 Opacity="0.5"
-                Text="Start Point" />
+                Text="Start" />
             <TextBlock
                 FontSize="11"
                 FontWeight="SemiBold"
                 Grid.Column="3"
                 Margin="0,0,38,0"
                 Opacity="0.5"
-                Text="End Point" />
+                Text="End" />
         </Grid>
-
         <!--  Track segment list  -->
         <ListBox
             Grid.Row="1"
@@ -57,7 +65,13 @@
                             Opacity="0.5"
                             Text="{CompiledBinding TrackNumber}"
                             VerticalAlignment="Center" />
-                        <!--  Col 1 = spacer  -->
+                        <!--  Editable track name  -->
+                        <TextBox
+                            FontSize="12"
+                            Grid.Column="1"
+                            Margin="0,1,8,1"
+                            Text="{CompiledBinding TrackName}"
+                            VerticalAlignment="Center" />
                         <TextBlock
                             FontFamily="Monospace"
                             FontSize="12"
@@ -96,7 +110,5 @@
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
-
     </Grid>
-
 </UserControl>

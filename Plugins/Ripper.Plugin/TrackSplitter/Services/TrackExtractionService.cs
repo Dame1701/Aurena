@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.UI;
+using Audora.UI.Utilities;
 using Gst;
 using TagLib;
 using Application = Gst.Application;
@@ -17,57 +18,54 @@ namespace Ripper.Plugin.TrackSplitter.Services;
 /// </summary>
 public class TrackExtractionService
 {
+    /// <summary>A segment to extract, with its user-supplied display name.</summary>
+    public record SegmentInfo(TimeSpan Start, TimeSpan End, string Name);
+
     public async Task<List<string>> ExtractTracksAsync(
         string sourceFile,
-        List<TimeSpan> splitPoints,
-        TimeSpan totalDuration,
+        List<SegmentInfo> segments,
         EncodingProfileItem profile,
         IProgress<double>? progress,
         CancellationToken cancellationToken)
     {
-        var segments = BuildSegments(splitPoints, totalDuration);
-        var outputDir = Path.GetDirectoryName(sourceFile) ?? Path.GetTempPath();
-        var baseName = Path.GetFileNameWithoutExtension(sourceFile);
-        var ext = GetExtension(profile);
+        var outputDir  = Path.GetDirectoryName(sourceFile) ?? Path.GetTempPath();
+        var ext        = GetExtension(profile);
         var outputPaths = new List<string>();
 
         for (var i = 0; i < segments.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var (start, end) = segments[i];
-            var outputPath = Path.Combine(outputDir, $"{baseName}_{i + 1:D2}.{ext}");
+            var segment    = segments[i];
+            var safeName   = FileUtilities.SanitizeFileName(segment.Name);
+            var outputPath = UniqueOutputPath(outputDir, safeName, ext);
 
-            var segmentIndex = i;
-            var segmentCount = segments.Count;
+            var idx   = i;
+            var total = segments.Count;
             var segmentProgress = new Progress<double>(pct =>
-                progress?.Report((segmentIndex + pct) / segmentCount));
+                progress?.Report((idx + pct) / total));
 
-            await ExtractSegmentAsync(sourceFile, outputPath, start, end, profile, segmentProgress, cancellationToken);
-            WriteTags(outputPath, i + 1, segments.Count);
+            await ExtractSegmentAsync(sourceFile, outputPath, segment.Start, segment.End,
+                profile, segmentProgress, cancellationToken);
+            WriteTags(outputPath, segment.Name, i + 1, segments.Count);
             outputPaths.Add(outputPath);
         }
 
         return outputPaths;
     }
 
-    // ─── Segment building ─────────────────────────────────────────────────────
-
-    private static List<(TimeSpan Start, TimeSpan End)> BuildSegments(
-        List<TimeSpan> splitPoints,
-        TimeSpan totalDuration)
+    private static string UniqueOutputPath(string dir, string baseName, string ext)
     {
-        var boundaries = new List<TimeSpan> { TimeSpan.Zero };
-        boundaries.AddRange(splitPoints.OrderBy(t => t));
-        boundaries.Add(totalDuration);
+        var path = Path.Combine(dir, $"{baseName}.{ext}");
+        if (!System.IO.File.Exists(path)) return path;
 
-        var segments = new List<(TimeSpan, TimeSpan)>();
-        for (var i = 0; i < boundaries.Count - 1; i++)
+        for (var n = 2; n < 100; n++)
         {
-            segments.Add((boundaries[i], boundaries[i + 1]));
+            path = Path.Combine(dir, $"{baseName} ({n}).{ext}");
+            if (!System.IO.File.Exists(path)) return path;
         }
 
-        return segments;
+        return Path.Combine(dir, $"{baseName}_{Guid.NewGuid():N}.{ext}");
     }
 
     // ─── Single segment extraction ────────────────────────────────────────────
@@ -159,12 +157,13 @@ public class TrackExtractionService
 
     // ─── Tag writing ─────────────────────────────────────────────────────────
 
-    private static void WriteTags(string filePath, int trackNumber, int trackCount)
+    private static void WriteTags(string filePath, string trackName, int trackNumber, int trackCount)
     {
         try
         {
             using var tagFile = TagLib.File.Create(filePath);
-            tagFile.Tag.Track = (uint)trackNumber;
+            tagFile.Tag.Title      = trackName;
+            tagFile.Tag.Track      = (uint)trackNumber;
             tagFile.Tag.TrackCount = (uint)trackCount;
             tagFile.Save();
         }
