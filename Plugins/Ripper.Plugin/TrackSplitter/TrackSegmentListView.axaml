@@ -16,7 +16,7 @@
     <Grid RowDefinitions="Auto,*">
         <!--  Column headers  -->
         <Grid
-            ColumnDefinitions="30,*,Auto,Auto,Auto,30,30"
+            ColumnDefinitions="30,*,Auto,Auto,Auto,30,45"
             Grid.Row="0"
             Margin="0">
             <TextBlock
@@ -65,7 +65,7 @@
         <ListBox
             Grid.Row="1"
             ItemsSource="{CompiledBinding VisibleTrackSegments}"
-            Margin="0,0,0,0"
+            Margin="0,0,15,0"
             SelectedItem="{CompiledBinding SelectedSegment}">
             <ListBox.Styles>
                 <Style Selector="ListBoxItem">
