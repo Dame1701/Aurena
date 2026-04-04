@@ -10,6 +10,7 @@ using Avalonia.Threading;
 using ReactiveUI;
 using Ripper.Plugin.TrackSplitter.Services;
 using File = TagLib.File;
+using Unit = System.Reactive.Unit;
 
 namespace Ripper.Plugin.TrackSplitter.UI;
 
@@ -25,7 +26,8 @@ public enum SplitterState
 public class TrackSplitterViewModel : ReactiveObject
 {
     private readonly SilenceDetectionService _silenceDetection;
-    private readonly TrackExtractionService _trackExtraction;
+    private readonly TrackExtractionService  _trackExtraction;
+    private readonly TrackPreviewService     _previewService = new();
 
     private CancellationTokenSource? _cts;
     private TimeSpan _duration;
@@ -45,6 +47,11 @@ public class TrackSplitterViewModel : ReactiveObject
     private int _selectedSplitHandleIndex = -1;
     private TrackSegmentViewModel? _selectedSegment;
     private bool _syncingSelection;
+
+    // ─── Playback ─────────────────────────────────────────────────────────────
+    private int       _playingTrackNumber = -1;
+    private TimeSpan? _playbackPosition;
+    private readonly IObservable<bool> _canPlaySegment;
 
     public TrackSplitterViewModel(
         SilenceDetectionService silenceDetection,
@@ -70,11 +77,12 @@ public class TrackSplitterViewModel : ReactiveObject
             Cancel,
             this.WhenAnyValue(x => x.State, s => s is SplitterState.Analysing or SplitterState.Extracting));
 
-        AddSplitPointCommand = ReactiveCommand.Create(
-            AddSplitPoint,
-            this.WhenAnyValue(x => x.State, s => s == SplitterState.Review));
-
         RegionSelectedCommand = ReactiveCommand.Create<TimeSpan>(SelectRegionAt);
+
+        _canPlaySegment = this.WhenAnyValue(x => x.State, s => s == SplitterState.Review);
+
+        PlaySegmentCommand = ReactiveCommand.Create<TrackSegmentViewModel>(
+            TogglePlaySegment, _canPlaySegment);
 
         LoadProfilesAsync(encodingProfileService);
     }
@@ -258,13 +266,25 @@ public class TrackSplitterViewModel : ReactiveObject
 
     public ObservableCollection<TimeSpan> SplitPoints { get; }
 
+    // ─── Playback ─────────────────────────────────────────────────────────────
+
+    /// <summary>
+    ///     Current playback position, or <c>null</c> when nothing is playing.
+    ///     Bound to <see cref="Controls.TrackTimelineControl.PlaybackPosition"/>.
+    /// </summary>
+    public TimeSpan? PlaybackPosition
+    {
+        get => _playbackPosition;
+        private set => this.RaiseAndSetIfChanged(ref _playbackPosition, value);
+    }
+
     // ─── Commands ─────────────────────────────────────────────────────────────
 
     public ICommand AnalyseCommand { get; }
     public ICommand ExtractCommand { get; }
     public ICommand CancelCommand { get; }
-    public ICommand AddSplitPointCommand { get; }
     public ICommand RegionSelectedCommand { get; }
+    public ICommand PlaySegmentCommand { get; }
 
     // ─── Public entry point ───────────────────────────────────────────────────
 
@@ -301,6 +321,7 @@ public class TrackSplitterViewModel : ReactiveObject
             return;
         }
 
+        StopPlayback();
         _cts = new CancellationTokenSource();
         State = SplitterState.Analysing;
         StatusMessage = "Detecting silence…";
@@ -436,6 +457,7 @@ public class TrackSplitterViewModel : ReactiveObject
 
     public void ClearFile()
     {
+        StopPlayback();
         FilePath = string.Empty;
         Title = string.Empty;
         Duration = TimeSpan.Zero;
@@ -533,11 +555,18 @@ public class TrackSplitterViewModel : ReactiveObject
         {
             VisibleTrackSegments = boundaries
                 .Zip(boundaries.Skip(1), (start, end) => (Start: start, End: end))
-                .Select((seg, idx) => new TrackSegmentViewModel
+                .Select((seg, idx) =>
                 {
-                    TrackNumber = idx + 1,
-                    Start       = seg.Start,
-                    End         = seg.End
+                    var vm = new TrackSegmentViewModel
+                    {
+                        TrackNumber = idx + 1,
+                        Start       = seg.Start,
+                        End         = seg.End,
+                        IsPlaying   = (idx + 1) == _playingTrackNumber
+                    };
+                    // Capture vm so the command toggles this specific segment
+                    vm.PlayCommand = ReactiveCommand.Create(() => TogglePlaySegment(vm), _canPlaySegment);
+                    return vm;
                 })
                 .Where(s => s.Start < viewEnd && s.End > viewStart)
                 .ToList();
@@ -594,24 +623,48 @@ public class TrackSplitterViewModel : ReactiveObject
         return SplitPoints.IndexOf(sorted[sortedIdx]);
     }
 
-    private void AddSplitPoint()
+    // ─── Playback helpers ─────────────────────────────────────────────────────
+
+    private void TogglePlaySegment(TrackSegmentViewModel segment)
     {
-        if (Duration <= TimeSpan.Zero)
+        if (_playingTrackNumber == segment.TrackNumber)
         {
+            // Same track — stop
+            StopPlayback();
             return;
         }
 
-        // Add a new point at the midpoint of the longest gap
-        var points = SplitPoints.OrderBy(t => t).ToList();
-        var boundaries = new List<TimeSpan> { TimeSpan.Zero };
-        boundaries.AddRange(points);
-        boundaries.Add(Duration);
+        // Different track (or nothing playing) — start
+        _playingTrackNumber = segment.TrackNumber;
+        PlaybackPosition    = null;
+        RefreshIsPlayingFlags();
 
-        var longestGap = boundaries
-            .Zip(boundaries.Skip(1), (a, b) => (Start: a, End: b, Length: b - a))
-            .MaxBy(g => g.Length);
+        _previewService.PlaySegment(
+            FilePath, segment.Start, segment.End,
+            pos => Dispatcher.UIThread.Post(() =>
+            {
+                if (_playingTrackNumber == segment.TrackNumber)
+                    PlaybackPosition = pos;
+            }, DispatcherPriority.Background),
+            () => Dispatcher.UIThread.Post(() =>
+            {
+                if (_playingTrackNumber == segment.TrackNumber)
+                    StopPlayback();
+            }));
+    }
 
-        SplitPoints.Add(longestGap.Start + TimeSpan.FromTicks(longestGap.Length.Ticks / 2));
+    private void StopPlayback()
+    {
+        _previewService.Stop();
+        _playingTrackNumber = -1;
+        PlaybackPosition    = null;
+        RefreshIsPlayingFlags();
+    }
+
+    private void RefreshIsPlayingFlags()
+    {
+        foreach (var seg in _visibleTrackSegments)
+            seg.IsPlaying = seg.TrackNumber == _playingTrackNumber;
     }
 
     private async void LoadProfilesAsync(IEncodingProfileService encodingProfileService)

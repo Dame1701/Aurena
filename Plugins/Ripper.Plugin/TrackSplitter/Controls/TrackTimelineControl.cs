@@ -51,6 +51,9 @@ public class TrackTimelineControl : Control
     public static readonly StyledProperty<ICommand?> RegionSelectedCommandProperty =
         AvaloniaProperty.Register<TrackTimelineControl, ICommand?>(nameof(RegionSelectedCommand));
 
+    public static readonly StyledProperty<TimeSpan?> PlaybackPositionProperty =
+        AvaloniaProperty.Register<TrackTimelineControl, TimeSpan?>(nameof(PlaybackPosition));
+
     // SelectedHandleBrush is always white — needs contrast against both the accent and the background
     private static readonly IBrush SelectedHandleBrush = new SolidColorBrush(Colors.White);
 
@@ -151,6 +154,12 @@ public class TrackTimelineControl : Control
         set => SetValue(RegionSelectedCommandProperty, value);
     }
 
+    public TimeSpan? PlaybackPosition
+    {
+        get => GetValue(PlaybackPositionProperty);
+        set => SetValue(PlaybackPositionProperty, value);
+    }
+
     // ─── Property change ─────────────────────────────────────────────────────
 
     private void EnsureBrushes()
@@ -224,7 +233,8 @@ public class TrackTimelineControl : Control
         }
         else if (change.Property == SelectedSplitIndexProperty  ||
                  change.Property == HighlightStartProperty      ||
-                 change.Property == HighlightEndProperty)
+                 change.Property == HighlightEndProperty        ||
+                 change.Property == PlaybackPositionProperty)
         {
             InvalidateVisual();
         }
@@ -276,6 +286,16 @@ public class TrackTimelineControl : Control
                 new Rect(x - MarkerWidth / 2, 0, MarkerWidth, bounds.Height));
             context.FillRectangle(i == selectedIdx ? SelectedHandleBrush : _handleBrush,
                 new Rect(x - HandleWidth / 2, 0, HandleWidth, HandleHeight));
+        }
+
+        // Playback position line — drawn on top of everything else
+        var playPos = PlaybackPosition;
+        if (playPos.HasValue)
+        {
+            var px = TimeToX(playPos.Value);
+            if (px >= 0 && px <= bounds.Width)
+                context.FillRectangle(Brushes.White,
+                    new Rect(px - 0.75, 0, 1.5, bounds.Height));
         }
     }
 

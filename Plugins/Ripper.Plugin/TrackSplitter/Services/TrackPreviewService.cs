@@ -1,0 +1,142 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Gst;
+using Application = Gst.Application;
+using Constants = Gst.Constants;
+using Task = System.Threading.Tasks.Task;
+
+namespace Ripper.Plugin.TrackSplitter.Services;
+
+/// <summary>
+///     Plays a segment of an audio file (from <c>start</c> to <c>end</c>) via GStreamer's
+///     autoaudiosink.  Only one segment plays at a time; starting a new one cancels the
+///     previous automatically.
+/// </summary>
+public class TrackPreviewService : IDisposable
+{
+    private readonly object                _lock = new();
+    private          CancellationTokenSource? _cts;
+
+    /// <summary>
+    ///     Starts playback of [start, end] in <paramref name="filePath"/>.
+    ///     Cancels any currently-playing segment first.
+    /// </summary>
+    /// <param name="onPosition">Invoked periodically with the current playback position.</param>
+    /// <param name="onStopped">Invoked when playback ends (naturally or cancelled).</param>
+    public void PlaySegment(
+        string       filePath,
+        TimeSpan     start,
+        TimeSpan     end,
+        Action<TimeSpan> onPosition,
+        Action       onStopped)
+    {
+        CancellationTokenSource cts;
+        lock (_lock)
+        {
+            _cts?.Cancel();
+            cts  = new CancellationTokenSource();
+            _cts = cts;
+        }
+
+        Task.Run(() =>
+        {
+            try   { PlayCore(filePath, start, end, onPosition, cts.Token); }
+            catch (OperationCanceledException) { }
+            catch { /* swallow playback errors — don't crash the app */ }
+            finally { onStopped(); }
+        });
+    }
+
+    public void Stop()
+    {
+        lock (_lock) { _cts?.Cancel(); }
+    }
+
+    public void Dispose() => Stop();
+
+    // ─── GStreamer playback ───────────────────────────────────────────────────
+
+    private static void PlayCore(
+        string   filePath,
+        TimeSpan start,
+        TimeSpan end,
+        Action<TimeSpan> onPosition,
+        CancellationToken ct)
+    {
+        Application.Init();
+
+        var src      = ElementFactory.Make("filesrc",      "src")      ?? throw new InvalidOperationException("filesrc not found");
+        var decode   = ElementFactory.Make("decodebin",    "decode")   ?? throw new InvalidOperationException("decodebin not found");
+        var convert  = ElementFactory.Make("audioconvert", "convert")  ?? throw new InvalidOperationException("audioconvert not found");
+        var resample = ElementFactory.Make("audioresample","resample") ?? throw new InvalidOperationException("audioresample not found");
+        var sink     = ElementFactory.Make("autoaudiosink","sink")     ?? throw new InvalidOperationException("autoaudiosink not found");
+
+        src["location"] = filePath;
+
+        var pipeline = new Pipeline("preview");
+        pipeline.Add(src, decode, convert, resample, sink);
+        src.Link(decode);
+
+        decode.PadAdded += (_, args) =>
+        {
+            var pad  = args.NewPad;
+            var caps = pad.CurrentCaps ?? pad.QueryCaps(null);
+            if (!caps.GetStructure(0).Name.StartsWith("audio/")) return;
+            var sinkPad = convert.GetStaticPad("sink");
+            if (sinkPad is not null && !sinkPad.IsLinked) pad.Link(sinkPad);
+        };
+
+        convert.Link(resample);
+        resample.Link(sink);
+
+        var bus = pipeline.Bus;
+
+        try
+        {
+            // Pre-roll to PAUSED so seeking is accurate
+            pipeline.SetState(State.Paused);
+
+            while (!ct.IsCancellationRequested)
+            {
+                var msg = bus.TimedPopFiltered(Constants.SECOND / 2,
+                    MessageType.AsyncDone | MessageType.Error);
+                if (msg is null)         continue;
+                if (msg.Type == MessageType.Error) return;
+                break; // AsyncDone — ready to seek
+            }
+
+            if (ct.IsCancellationRequested) return;
+
+            // Seek to [start, end]; GStreamer emits EOS when stop position is reached
+            long startNs = (long)(start.TotalSeconds * Constants.SECOND);
+            long endNs   = (long)(end.TotalSeconds   * Constants.SECOND);
+            pipeline.Seek(1.0, Format.Time,
+                SeekFlags.Flush | SeekFlags.Accurate,
+                SeekType.Set, startNs,
+                SeekType.Set, endNs);
+
+            pipeline.SetState(State.Playing);
+
+            while (!ct.IsCancellationRequested)
+            {
+                var msg = bus.TimedPopFiltered(Constants.SECOND / 10,
+                    MessageType.Eos | MessageType.Error);
+
+                // Report position every poll cycle
+                if (pipeline.QueryPosition(Format.Time, out var pos) && pos >= 0)
+                    onPosition(TimeSpan.FromTicks(pos / 100));
+
+                if (msg is null) continue;
+                break; // EOS or error — done
+            }
+        }
+        finally
+        {
+            pipeline.SetState(State.Null);
+            bus.Dispose();
+            pipeline.Dispose();
+        }
+    }
+}

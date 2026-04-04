@@ -10,6 +10,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     xmlns:splitter="clr-namespace:Ripper.Plugin.TrackSplitter.UI"
+    xmlns:trackSplitter="clr-namespace:Ripper.Plugin.TrackSplitter"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Grid>
@@ -85,6 +86,7 @@
                 HighlightStart="{CompiledBinding HighlightStart}"
                 IsVisible="{CompiledBinding HasFile}"
                 Margin="0,0,0,4"
+                PlaybackPosition="{CompiledBinding PlaybackPosition}"
                 RegionSelectedCommand="{CompiledBinding RegionSelectedCommand}"
                 SelectedSplitIndex="{CompiledBinding SelectedSplitHandleIndex,
                                                      Mode=TwoWay}"
@@ -222,76 +224,9 @@
             </ScrollViewer>
 
             <!--  Track list fills remaining space (Review only)  -->
-            <Grid
+            <trackSplitter:TrackSegmentListView
                 IsVisible="{CompiledBinding IsReview}"
-                Margin="0,0,0,8"
-                RowDefinitions="Auto,Auto,*">
-
-                <!--  Column headers  -->
-                <Grid
-                    ColumnDefinitions="Auto,*,Auto,Auto"
-                    Grid.Row="1"
-                    Margin="2,0,2,2">
-                    <TextBlock
-                        FontSize="11"
-                        FontWeight="SemiBold"
-                        Grid.Column="0"
-                        Margin="0,0,8,0"
-                        Opacity="0.5"
-                        Text="Track #" />
-                    <TextBlock
-                        FontSize="11"
-                        FontWeight="SemiBold"
-                        Grid.Column="2"
-                        Margin="0,0,8,0"
-                        Opacity="0.5"
-                        Text="Start Point" />
-                    <TextBlock
-                        FontSize="11"
-                        FontWeight="SemiBold"
-                        Grid.Column="3"
-                        Opacity="0.5"
-                        Text="End Point" />
-                </Grid>
-
-                <!--  ListBox (fills Row 2)  -->
-                <ListBox
-                    Grid.Row="2"
-                    ItemsSource="{CompiledBinding VisibleTrackSegments}"
-                    SelectedItem="{Binding SelectedSegment}">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="splitter:TrackSegmentViewModel">
-                            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
-                                <TextBlock
-                                    FontSize="11"
-                                    Grid.Column="0"
-                                    Margin="0,0,8,0"
-                                    Opacity="0.5"
-                                    Text="{CompiledBinding TrackNumber}"
-                                    VerticalAlignment="Center" />
-                                <TextBlock
-                                    FontFamily="Monospace"
-                                    FontSize="12"
-                                    Grid.Column="2"
-                                    Margin="0,0,8,0"
-                                    Text="{CompiledBinding StartDisplay}"
-                                    VerticalAlignment="Center" />
-                                <TextBlock
-                                    FontFamily="Monospace"
-                                    FontSize="12"
-                                    Grid.Column="3"
-                                    Opacity="0.6"
-                                    Text="{CompiledBinding EndDisplay}"
-                                    VerticalAlignment="Center" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-
-            </Grid>
-
+                Margin="0,0,0,8" />
         </DockPanel>
-
     </Grid>
-
 </UserControl>

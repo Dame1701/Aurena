@@ -2,6 +2,8 @@
 
 Bugs
 - If there is no album artwork you cannot click to open the album.
+- Equaliser buttons do not follow the theme they are blue
+- When you hover over the equaliser the groove disappears
 
 Search
 - Make the Lucene search work with track names too. 
@@ -41,7 +43,6 @@ Visualisations
 - Need some VU bars
 
 Track Extractor Plugin
-
 - Ability to create new album with track extraction if for example you select a file from elsewhere. Name should be driven by tags of filename
 - Add a play button by each track in the ListBox so we can play that track.
 - Add track name after track index. Make it an editable TextBox. Use the text to write the tage data and filename when writing out the extraction
