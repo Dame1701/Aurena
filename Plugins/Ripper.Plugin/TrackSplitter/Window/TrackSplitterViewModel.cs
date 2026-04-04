@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Windows.Input;
 using Audora.UI;
+using Audora.UI.Utilities;
 using Avalonia.Threading;
 using ReactiveUI;
 using Ripper.Plugin.TrackSplitter.Services;
@@ -460,14 +461,23 @@ public class TrackSplitterViewModel : ReactiveObject
                 reporter,
                 _cts.Token);
 
+            var sourceDir = Path.GetFullPath(Path.GetDirectoryName(FilePath) ?? string.Empty);
+            var isCustomDir = !string.Equals(
+                Path.GetFullPath(outputDir), sourceDir,
+                StringComparison.OrdinalIgnoreCase);
+
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                var dir = Path.GetDirectoryName(outputPaths.FirstOrDefault()) ?? string.Empty;
                 StatusMessage =
-                    $"Done — {outputPaths.Count} track{(outputPaths.Count != 1 ? "s" : "")} written to {dir}";
+                    $"Done — {outputPaths.Count} track{(outputPaths.Count != 1 ? "s" : "")} written to {outputDir}";
                 Progress = 100;
-                State = SplitterState.Done;
+                State = SplitterState.Review;
             });
+
+            if (isCustomDir)
+            {
+                FileUtilities.OpenFolder(outputDir);
+            }
         }
         catch (OperationCanceledException)
         {

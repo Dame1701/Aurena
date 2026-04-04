@@ -83,8 +83,51 @@ public class TrackExtractionService
     {
         Application.Init();
 
-        var encoderDesc = BuildEncoderDescription(profile);
+        if (profile.Format == EncodingFormat.Flac)
+        {
+            // flacenc does a seekback on EOS to rewrite the STREAMINFO header.  In a
+            // segment-seek pipeline the pipeline's flush/async state conflicts with that
+            // seekback, causing a deadlock.  Fix: extract the segment to a temporary WAV
+            // first (wavenc has no seekback), then encode WAV→FLAC in a plain full-file
+            // pipeline where flacenc gets a clean EOS with no segment-seek state active.
+            var tempWav = Path.Combine(Path.GetTempPath(), $"audora_{Guid.NewGuid():N}.wav");
+            try
+            {
+                await RunSegmentPipelineAsync(sourceFile, tempWav, start, end, "wavenc",
+                    new Progress<double>(p => progress?.Report(p * 0.9)), cancellationToken);
 
+                await RunFullFilePipelineAsync(tempWav, outputPath, "flacenc",
+                    new Progress<double>(p => progress?.Report(0.9 + p * 0.1)), cancellationToken);
+            }
+            finally
+            {
+                if (File.Exists(tempWav))
+                {
+                    try { File.Delete(tempWav); } catch { /* best effort */ }
+                }
+            }
+
+            return;
+        }
+
+        await RunSegmentPipelineAsync(sourceFile, outputPath, start, end,
+            BuildEncoderDescription(profile), progress, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Extracts a segment [<paramref name="start" />, <paramref name="end" />] from
+    ///     <paramref name="sourceFile" /> via a flush-seek pipeline.  Works for any encoder
+    ///     that does NOT require a seekback on EOS (e.g. wavenc, lamemp3enc+xingmux).
+    /// </summary>
+    private static async Task RunSegmentPipelineAsync(
+        string sourceFile,
+        string outputPath,
+        TimeSpan start,
+        TimeSpan end,
+        string encoderDesc,
+        IProgress<double>? progress,
+        CancellationToken cancellationToken)
+    {
         var pipeline = Parse.Launch(
                 $"filesrc location={QuotePath(sourceFile)} ! decodebin ! audioconvert ! audioresample ! {encoderDesc} ! filesink location={QuotePath(outputPath)}")
             as Pipeline ?? throw new InvalidOperationException("Failed to build extraction pipeline.");
@@ -97,15 +140,11 @@ public class TrackExtractionService
         {
             var bus = pipeline.Bus;
 
-            // Pause first so decodebin can pre-roll before we apply the seek.
-            // Seeking on a pipeline that hasn't pre-rolled silently fails on decodebin
-            // pipelines, causing the entire file to be written instead of the segment.
             pipeline.SetState(State.Paused);
             pipeline.GetState(out _, out _, Constants.SECOND * 10);
 
             var seekOk = pipeline.Seek(
-                1.0,
-                Format.Time,
+                1.0, Format.Time,
                 SeekFlags.Flush | SeekFlags.Accurate,
                 SeekType.Set, startNs,
                 SeekType.Set, endNs);
@@ -118,26 +157,38 @@ public class TrackExtractionService
 
             pipeline.SetState(State.Playing);
 
+            // Drain AsyncDone from the flush-seek before entering the EOS loop
+            var sw = System.Diagnostics.Stopwatch.StartNew();
+            while (!cancellationToken.IsCancellationRequested && sw.Elapsed.TotalSeconds < 10)
+            {
+                var m = bus.TimedPop(Constants.SECOND / 2);
+                if (m is null) break;
+                if (m.Type == MessageType.Error)
+                {
+                    m.ParseError(out var e2, out var d2);
+                    throw new InvalidOperationException($"GStreamer pre-roll error: {e2.Message} [{d2}]");
+                }
+
+                if (m.Type == MessageType.AsyncDone) break;
+            }
+
             try
             {
                 while (!cancellationToken.IsCancellationRequested)
                 {
-                    var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
+                    var msg = bus.TimedPop(Constants.SECOND / 2);
                     if (msg is null)
                     {
-                        if (segmentNs > 0 && pipeline.QueryPosition(Format.Time, out var pos))
+                        if (segmentNs > 0 && pipeline.QueryPosition(Format.Time, out var pos) && pos >= 0)
                         {
-                            // pos is the absolute stream position (startNs … endNs)
-                            progress?.Report(Math.Clamp((double)(pos - startNs) / segmentNs, 0, 1));
+                            var relPos = pos >= startNs ? pos - startNs : pos;
+                            progress?.Report(Math.Clamp((double)relPos / segmentNs, 0, 1));
                         }
 
                         continue;
                     }
 
-                    if (msg.Type == MessageType.Eos)
-                    {
-                        break;
-                    }
+                    if (msg.Type == MessageType.Eos) break;
 
                     if (msg.Type == MessageType.Error)
                     {
@@ -150,7 +201,73 @@ public class TrackExtractionService
             finally
             {
                 pipeline.SetState(State.Null);
-                pipeline.GetState(out _, out _, Constants.SECOND * 5); // ensure flacenc seekback completes
+                pipeline.GetState(out _, out _, Constants.SECOND * 5);
+                bus.Dispose();
+                pipeline.Dispose();
+            }
+        }, cancellationToken);
+    }
+
+    /// <summary>
+    ///     Encodes <paramref name="sourceFile" /> in its entirety using
+    ///     <paramref name="encoderDesc" />.  No seeking — suited for flacenc which
+    ///     does a seekback on EOS that is safe only outside a segment-seek context.
+    /// </summary>
+    private static async Task RunFullFilePipelineAsync(
+        string sourceFile,
+        string outputPath,
+        string encoderDesc,
+        IProgress<double>? progress,
+        CancellationToken cancellationToken)
+    {
+        var pipeline = Parse.Launch(
+                $"filesrc location={QuotePath(sourceFile)} ! decodebin ! audioconvert ! audioresample ! {encoderDesc} ! filesink location={QuotePath(outputPath)}")
+            as Pipeline ?? throw new InvalidOperationException("Failed to build encode pipeline.");
+
+        await Task.Run(() =>
+        {
+            var bus = pipeline.Bus;
+            pipeline.SetState(State.Playing);
+
+            long durationNs = -1;
+
+            try
+            {
+                while (!cancellationToken.IsCancellationRequested)
+                {
+                    var msg = bus.TimedPop(Constants.SECOND / 2);
+                    if (msg is null)
+                    {
+                        if (progress is not null)
+                        {
+                            if (durationNs <= 0)
+                            {
+                                pipeline.QueryDuration(Format.Time, out durationNs);
+                            }
+
+                            if (durationNs > 0 && pipeline.QueryPosition(Format.Time, out var pos) && pos >= 0)
+                            {
+                                progress.Report(Math.Clamp((double)pos / durationNs, 0, 1));
+                            }
+                        }
+
+                        continue;
+                    }
+
+                    if (msg.Type == MessageType.Eos) break;
+
+                    if (msg.Type == MessageType.Error)
+                    {
+                        msg.ParseError(out var err, out var debug);
+                        throw new InvalidOperationException(
+                            $"GStreamer encode error: {err.Message} [{debug}]");
+                    }
+                }
+            }
+            finally
+            {
+                pipeline.SetState(State.Null);
+                pipeline.GetState(out _, out _, Constants.SECOND * 10); // flacenc seekback happens here
                 bus.Dispose();
                 pipeline.Dispose();
             }
