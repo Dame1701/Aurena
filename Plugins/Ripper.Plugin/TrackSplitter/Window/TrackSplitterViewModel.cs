@@ -31,27 +31,17 @@ public class TrackSplitterViewModel : ReactiveObject
     private List<TrackSegmentViewModel> _allSegments = [];
 
     private CancellationTokenSource? _cts;
-    private TimeSpan _duration;
     private string _filePath = string.Empty;
-    private int _minimumSilenceMs = 1000;
-    private TimeSpan? _playbackPosition;
 
     // ─── Playback ─────────────────────────────────────────────────────────────
     private int _playingTrackNumber = -1;
-    private bool _preConvertToWav;
-    private double _progress;
-    private EncodingProfileItem? _selectedProfile;
     private TrackSegmentViewModel? _selectedSegment;
     private int _selectedSplitHandleIndex = -1;
-    private double _silenceThresholdDb = -60.0;
     private SplitterState _state = SplitterState.Idle;
-    private string _statusMessage = string.Empty;
     private bool _syncingSelection;
-    private string _title = string.Empty;
     private TimeSpan _viewEnd;
     private TimeSpan _viewStart;
     private List<TrackSegmentViewModel> _visibleTrackSegments = [];
-    private float[] _waveformSamples = [];
 
     public TrackSplitterViewModel(
         SilenceDetectionService silenceDetection,
@@ -129,23 +119,23 @@ public class TrackSplitterViewModel : ReactiveObject
 
     public float[] WaveformSamples
     {
-        get => _waveformSamples;
-        private set => this.RaiseAndSetIfChanged(ref _waveformSamples, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = [];
 
 
     public string Title
     {
-        get => _title;
-        private set => this.RaiseAndSetIfChanged(ref _title, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public TimeSpan Duration
     {
-        get => _duration;
+        get;
         private set
         {
-            this.RaiseAndSetIfChanged(ref _duration, value);
+            this.RaiseAndSetIfChanged(ref field, value);
             RebuildAllSegments();
         }
     }
@@ -238,43 +228,43 @@ public class TrackSplitterViewModel : ReactiveObject
 
     public double SilenceThresholdDb
     {
-        get => _silenceThresholdDb;
-        set => this.RaiseAndSetIfChanged(ref _silenceThresholdDb, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = -60.0;
 
     public int MinimumSilenceMs
     {
-        get => _minimumSilenceMs;
-        set => this.RaiseAndSetIfChanged(ref _minimumSilenceMs, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = 1000;
 
     public bool PreConvertToWav
     {
-        get => _preConvertToWav;
-        set => this.RaiseAndSetIfChanged(ref _preConvertToWav, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public ObservableCollection<EncodingProfileItem> AvailableProfiles { get; }
 
     public EncodingProfileItem? SelectedProfile
     {
-        get => _selectedProfile;
-        set => this.RaiseAndSetIfChanged(ref _selectedProfile, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     // ─── Progress / status ────────────────────────────────────────────────────
 
     public double Progress
     {
-        get => _progress;
-        private set => this.RaiseAndSetIfChanged(ref _progress, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string StatusMessage
     {
-        get => _statusMessage;
-        private set => this.RaiseAndSetIfChanged(ref _statusMessage, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     // ─── Split points ─────────────────────────────────────────────────────────
 
@@ -288,8 +278,8 @@ public class TrackSplitterViewModel : ReactiveObject
     /// </summary>
     public TimeSpan? PlaybackPosition
     {
-        get => _playbackPosition;
-        private set => this.RaiseAndSetIfChanged(ref _playbackPosition, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     // ─── Commands ─────────────────────────────────────────────────────────────
@@ -338,7 +328,7 @@ public class TrackSplitterViewModel : ReactiveObject
         StopPlayback();
         _cts = new CancellationTokenSource();
         State = SplitterState.Analysing;
-        StatusMessage = "Detecting silence…";
+        StatusMessage = "Detecting silence breaks…";
         Progress = 0;
         SplitPoints.Clear();
 
@@ -346,7 +336,7 @@ public class TrackSplitterViewModel : ReactiveObject
             Dispatcher.UIThread.Post(() =>
             {
                 Progress = pct * 100;
-                StatusMessage = $"Detecting silence… {pct:P0}";
+                StatusMessage = $"Detecting silence breaks… {pct:P0}";
             }));
 
         try
