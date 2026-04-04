@@ -13,7 +13,7 @@ Album Plugin
 - Might want to add the context menu to the individual album too
 - Need a cancel media scan button, maybe replacing the scan one...?
 - Ability to move albums from one media pool to another
-- Rescan media when there are a lot of tracks the UI updates are flickery
+- Rescan media when there are a lot of tracks the UI updates are flickery or when opening an album sometimes that has a lot of tracks. Virtualisation?
 - Click on button in transport bar takes us to the album but does not highlight the playing track
 
 Amazon Music etc.
@@ -44,3 +44,8 @@ Visualisations
 
 Track Extractor Plugin
 - Ability to create new album with track extraction if for example you select a file from elsewhere. Name should be driven by tags of filename
+- When extraction is running can we disable the listbox rather than hiding it
+- When extraction starts any playing music from the track list must be stopped first
+- Add duration to the list box items
+- Make the listbox items slightly closer together
+- have a reveal folder next to the extraction path too.
