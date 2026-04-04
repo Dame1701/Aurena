@@ -44,5 +44,3 @@ Visualisations
 
 Track Extractor Plugin
 - Ability to create new album with track extraction if for example you select a file from elsewhere. Name should be driven by tags of filename
-- Add a play button by each track in the ListBox so we can play that track.
-- Add track name after track index. Make it an editable TextBox. Use the text to write the tage data and filename when writing out the extraction

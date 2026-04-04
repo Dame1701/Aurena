@@ -9,15 +9,15 @@ namespace Ripper.Plugin.TrackSplitter.UI;
 
 public class TrackSegmentViewModel : ReactiveObject
 {
-    private bool   _isPlaying;
+    private bool _isPlaying;
     private string _trackName = string.Empty;
 
-    public int      TrackNumber { get; init; }
-    public TimeSpan Start       { get; init; }
-    public TimeSpan End         { get; init; }
+    public int TrackNumber { get; init; }
+    public TimeSpan Start { get; init; }
+    public TimeSpan End { get; init; }
 
     public string StartDisplay => Start.ToString(@"hh\:mm\:ss\.f");
-    public string EndDisplay   => End.ToString(@"hh\:mm\:ss\.f");
+    public string EndDisplay => End.ToString(@"hh\:mm\:ss\.f");
 
     public string TrackName
     {

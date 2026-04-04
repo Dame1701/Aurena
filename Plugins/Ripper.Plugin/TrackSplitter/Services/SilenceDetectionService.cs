@@ -21,17 +21,18 @@ public class SilenceDetectionService
 {
     // 100 ms window at 44100 Hz, mono F32LE → 4410 samples (silence detection)
     //  10 ms window → 441 samples (waveform display — 10× finer for zoom detail)
-    private const int SampleRate          = 44100;
-    private const int WindowSamples       = SampleRate / 10;  // 100 ms
+    private const int SampleRate = 44100;
+    private const int WindowSamples = SampleRate / 10; // 100 ms
     private const int WaveformWindowSamples = SampleRate / 100; // 10 ms
 
-    public async Task<(List<TimeSpan> SplitPoints, TimeSpan ActualDuration, float[] WaveformPeaks)> DetectSplitPointsAsync(
-        string filePath,
-        double thresholdDb,
-        TimeSpan minimumSilenceDuration,
-        bool preConvertToWav,
-        IProgress<double>? progress,
-        CancellationToken cancellationToken)
+    public async Task<(List<TimeSpan> SplitPoints, TimeSpan ActualDuration, float[] WaveformPeaks)>
+        DetectSplitPointsAsync(
+            string filePath,
+            double thresholdDb,
+            TimeSpan minimumSilenceDuration,
+            bool preConvertToWav,
+            IProgress<double>? progress,
+            CancellationToken cancellationToken)
     {
         var workingFile = filePath;
 
@@ -74,12 +75,13 @@ public class SilenceDetectionService
 
     // ─── Pass 2 — silence detection via AppSink + managed RMS ────────────────
 
-    private static async Task<(List<TimeSpan> SplitPoints, TimeSpan ActualDuration, float[] WaveformPeaks)> DetectSilenceAsync(
-        string filePath,
-        double thresholdDb,
-        TimeSpan minimumSilenceDuration,
-        IProgress<double>? progress,
-        CancellationToken cancellationToken)
+    private static async Task<(List<TimeSpan> SplitPoints, TimeSpan ActualDuration, float[] WaveformPeaks)>
+        DetectSilenceAsync(
+            string filePath,
+            double thresholdDb,
+            TimeSpan minimumSilenceDuration,
+            IProgress<double>? progress,
+            CancellationToken cancellationToken)
     {
         Application.Init();
 
@@ -148,9 +150,9 @@ public class SilenceDetectionService
                 }
             }
 
-            var sampleBuffer   = new float[WindowSamples];
+            var sampleBuffer = new float[WindowSamples];
             var waveformBuffer = new float[WaveformWindowSamples];
-            var accumulated         = 0;
+            var accumulated = 0;
             var waveformAccumulated = 0;
             var samplePosition = TimeSpan.Zero;
 
@@ -165,10 +167,15 @@ public class SilenceDetectionService
                         if (msg.Type == MessageType.Eos)
                         {
                             if (waveformAccumulated > 0)
+                            {
                                 peaks.Add(ComputePeak(waveformBuffer, waveformAccumulated));
+                            }
+
                             if (accumulated > 0)
+                            {
                                 FlushWindow(sampleBuffer, accumulated, thresholdDb, ref silenceStart,
                                     minimumSilenceDuration, samplePosition, silenceRegions);
+                            }
 
                             if (silenceStart.HasValue && totalDuration > TimeSpan.Zero)
                             {
@@ -298,8 +305,12 @@ public class SilenceDetectionService
         for (var i = 0; i < count; i++)
         {
             var abs = Math.Abs(samples[i]);
-            if (abs > peak) peak = abs;
+            if (abs > peak)
+            {
+                peak = abs;
+            }
         }
+
         return peak;
     }
 

@@ -120,14 +120,20 @@ internal class AlbumRepository
     {
         var album = await _dbSet.Include(a => a.Tracks).FirstOrDefaultAsync(a => a.Id == albumId);
         if (album is null)
+        {
             return [];
+        }
 
         var stale = album.Tracks.Where(t => !currentFileNames.Contains(t.FilePath)).ToList();
         foreach (var track in stale)
+        {
             _context.Remove(track);
+        }
 
         if (stale.Count > 0)
+        {
             await _context.SaveChangesAsync();
+        }
 
         return stale.ConvertAll(t => t.Id);
     }

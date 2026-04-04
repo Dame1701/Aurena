@@ -19,14 +19,20 @@ public partial class TrackView : UserControl
     private void OnContextMenuOpening(object? sender, CancelEventArgs e)
     {
         if (sender is not ContextMenu menu || DataContext is not TrackViewModel vm)
+        {
             return;
+        }
 
         menu.Items.Clear();
         foreach (var action in vm.ContextActions)
+        {
             menu.Items.Add(new MenuItem { Header = action.Label, Command = action.Command });
+        }
 
         if (menu.Items.Count == 0)
+        {
             e.Cancel = true;
+        }
     }
 
     private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
@@ -37,7 +43,9 @@ public partial class TrackView : UserControl
     private async Task HandlePointerPressedAsync(object? sender, PointerPressedEventArgs e)
     {
         if (!e.GetCurrentPoint(sender as Control).Properties.IsLeftButtonPressed)
+        {
             return;
+        }
 
         if (sender is UserControl userControl)
         {

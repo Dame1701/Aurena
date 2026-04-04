@@ -23,28 +23,41 @@ public class TrackSplitterViewModelDesign : TrackSplitterViewModel
             MakeSegment(6, "Dark Side Of The Moon 06", "00:17:04.0", "00:20:44.0"),
             MakeSegment(7, "Dark Side Of The Moon 07", "00:20:44.0", "00:24:35.0"),
             MakeSegment(8, "Dark Side Of The Moon 08", "00:24:35.0", "00:27:58.0"),
-            MakeSegment(9, "Dark Side Of The Moon 09", "00:27:58.0", "00:31:44.0"),
+            MakeSegment(9, "Dark Side Of The Moon 09", "00:27:58.0", "00:31:44.0")
         ];
     }
 
-    private static TrackSegmentViewModel MakeSegment(int number, string name, string start, string end) =>
-        new()
+    private static TrackSegmentViewModel MakeSegment(int number, string name, string start, string end)
+    {
+        return new TrackSegmentViewModel
         {
             TrackNumber = number,
-            TrackName   = name,
-            Start       = TimeSpan.Parse(start),
-            End         = TimeSpan.Parse(end),
+            TrackName = name,
+            Start = TimeSpan.Parse(start),
+            End = TimeSpan.Parse(end)
         };
+    }
 
     private sealed class NullEncodingProfileService : IEncodingProfileService
     {
-        public Task<List<EncodingProfileItem>> GetAllAsync() =>
-            Task.FromResult(new List<EncodingProfileItem>());
+        public Task<List<EncodingProfileItem>> GetAllAsync()
+        {
+            return Task.FromResult(new List<EncodingProfileItem>());
+        }
 
-        public Task<EncodingProfileItem> AddAsync(string name, EncodingFormat format, string data) =>
+        public Task<EncodingProfileItem> AddAsync(string name, EncodingFormat format, string data)
+        {
             throw new NotSupportedException();
+        }
 
-        public Task UpdateAsync(EncodingProfileItem item) => Task.CompletedTask;
-        public Task DeleteAsync(Guid id)                  => Task.CompletedTask;
+        public Task UpdateAsync(EncodingProfileItem item)
+        {
+            return Task.CompletedTask;
+        }
+
+        public Task DeleteAsync(Guid id)
+        {
+            return Task.CompletedTask;
+        }
     }
 }

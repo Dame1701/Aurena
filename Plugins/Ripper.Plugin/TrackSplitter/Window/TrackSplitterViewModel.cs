@@ -10,7 +10,6 @@ using Avalonia.Threading;
 using ReactiveUI;
 using Ripper.Plugin.TrackSplitter.Services;
 using File = TagLib.File;
-using Unit = System.Reactive.Unit;
 
 namespace Ripper.Plugin.TrackSplitter.UI;
 
@@ -25,34 +24,34 @@ public enum SplitterState
 
 public class TrackSplitterViewModel : ReactiveObject
 {
+    private readonly IObservable<bool> _canPlaySegment;
+    private readonly TrackPreviewService _previewService = new();
     private readonly SilenceDetectionService _silenceDetection;
-    private readonly TrackExtractionService  _trackExtraction;
-    private readonly TrackPreviewService     _previewService = new();
+    private readonly TrackExtractionService _trackExtraction;
+    private List<TrackSegmentViewModel> _allSegments = [];
 
     private CancellationTokenSource? _cts;
     private TimeSpan _duration;
     private string _filePath = string.Empty;
     private int _minimumSilenceMs = 1000;
+    private TimeSpan? _playbackPosition;
+
+    // ─── Playback ─────────────────────────────────────────────────────────────
+    private int _playingTrackNumber = -1;
     private bool _preConvertToWav;
     private double _progress;
     private EncodingProfileItem? _selectedProfile;
+    private TrackSegmentViewModel? _selectedSegment;
+    private int _selectedSplitHandleIndex = -1;
     private double _silenceThresholdDb = -60.0;
     private SplitterState _state = SplitterState.Idle;
     private string _statusMessage = string.Empty;
-    private string _title = string.Empty;
-    private float[] _waveformSamples = [];
-    private TimeSpan _viewStart;
-    private TimeSpan _viewEnd;
-    private List<TrackSegmentViewModel> _allSegments          = [];
-    private List<TrackSegmentViewModel> _visibleTrackSegments = [];
-    private int _selectedSplitHandleIndex = -1;
-    private TrackSegmentViewModel? _selectedSegment;
     private bool _syncingSelection;
-
-    // ─── Playback ─────────────────────────────────────────────────────────────
-    private int       _playingTrackNumber = -1;
-    private TimeSpan? _playbackPosition;
-    private readonly IObservable<bool> _canPlaySegment;
+    private string _title = string.Empty;
+    private TimeSpan _viewEnd;
+    private TimeSpan _viewStart;
+    private List<TrackSegmentViewModel> _visibleTrackSegments = [];
+    private float[] _waveformSamples = [];
 
     public TrackSplitterViewModel(
         SilenceDetectionService silenceDetection,
@@ -176,7 +175,7 @@ public class TrackSplitterViewModel : ReactiveObject
     }
 
     public TimeSpan HighlightStart => _selectedSegment?.Start ?? TimeSpan.Zero;
-    public TimeSpan HighlightEnd   => _selectedSegment?.End   ?? TimeSpan.Zero;
+    public TimeSpan HighlightEnd => _selectedSegment?.End ?? TimeSpan.Zero;
 
     /// <summary>Bound two-way to <c>TrackTimelineControl.SelectedSplitIndex</c>.</summary>
     public int SelectedSplitHandleIndex
@@ -185,7 +184,11 @@ public class TrackSplitterViewModel : ReactiveObject
         set
         {
             this.RaiseAndSetIfChanged(ref _selectedSplitHandleIndex, value);
-            if (_syncingSelection) return;
+            if (_syncingSelection)
+            {
+                return;
+            }
+
             _syncingSelection = true;
             try
             {
@@ -195,7 +198,10 @@ public class TrackSplitterViewModel : ReactiveObject
                 this.RaisePropertyChanged(nameof(HighlightStart));
                 this.RaisePropertyChanged(nameof(HighlightEnd));
             }
-            finally { _syncingSelection = false; }
+            finally
+            {
+                _syncingSelection = false;
+            }
         }
     }
 
@@ -207,7 +213,11 @@ public class TrackSplitterViewModel : ReactiveObject
         {
             // Guard first — during a refresh the ListBox nulls SelectedItem when ItemsSource
             // changes; we don't want that to overwrite the selection we are about to restore.
-            if (_syncingSelection) return;
+            if (_syncingSelection)
+            {
+                return;
+            }
+
             this.RaiseAndSetIfChanged(ref _selectedSegment, value);
             this.RaisePropertyChanged(nameof(HighlightStart));
             this.RaisePropertyChanged(nameof(HighlightEnd));
@@ -217,7 +227,10 @@ public class TrackSplitterViewModel : ReactiveObject
                 _selectedSplitHandleIndex = SortedTrackNumberToRawHandleIndex(value?.TrackNumber ?? -1);
                 this.RaisePropertyChanged(nameof(SelectedSplitHandleIndex));
             }
-            finally { _syncingSelection = false; }
+            finally
+            {
+                _syncingSelection = false;
+            }
         }
     }
 
@@ -271,7 +284,7 @@ public class TrackSplitterViewModel : ReactiveObject
 
     /// <summary>
     ///     Current playback position, or <c>null</c> when nothing is playing.
-    ///     Bound to <see cref="Controls.TrackTimelineControl.PlaybackPosition"/>.
+    ///     Bound to <see cref="Controls.TrackTimelineControl.PlaybackPosition" />.
     /// </summary>
     public TimeSpan? PlaybackPosition
     {
@@ -349,13 +362,19 @@ public class TrackSplitterViewModel : ReactiveObject
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 if (actualDuration > TimeSpan.Zero)
+                {
                     Duration = actualDuration;
+                }
 
                 if (peaks.Length > 0)
+                {
                     WaveformSamples = peaks;
+                }
 
                 foreach (var pt in splitPoints)
+                {
                     SplitPoints.Add(pt);
+                }
 
                 StatusMessage = splitPoints.Count == 0
                     ? "No silence regions found — adjust threshold and try again."
@@ -474,10 +493,13 @@ public class TrackSplitterViewModel : ReactiveObject
 
     private void SelectRegionAt(TimeSpan clickedTime)
     {
-        if (Duration <= TimeSpan.Zero) return;
+        if (Duration <= TimeSpan.Zero)
+        {
+            return;
+        }
 
         // Build sorted boundary list and find which track slot clickedTime falls in.
-        var ordered    = SplitPoints.OrderBy(t => t).ToList();
+        var ordered = SplitPoints.OrderBy(t => t).ToList();
         var boundaries = new List<TimeSpan>(ordered.Count + 2) { TimeSpan.Zero };
         boundaries.AddRange(ordered);
         boundaries.Add(Duration);
@@ -491,14 +513,17 @@ public class TrackSplitterViewModel : ReactiveObject
         _syncingSelection = true;
         try
         {
-            _selectedSegment          = _visibleTrackSegments.FirstOrDefault(s => s.TrackNumber == trackNumber);
+            _selectedSegment = _visibleTrackSegments.FirstOrDefault(s => s.TrackNumber == trackNumber);
             _selectedSplitHandleIndex = SortedTrackNumberToRawHandleIndex(trackNumber);
             this.RaisePropertyChanged(nameof(SelectedSegment));
             this.RaisePropertyChanged(nameof(SelectedSplitHandleIndex));
             this.RaisePropertyChanged(nameof(HighlightStart));
             this.RaisePropertyChanged(nameof(HighlightEnd));
         }
-        finally { _syncingSelection = false; }
+        finally
+        {
+            _syncingSelection = false;
+        }
     }
 
     private void OnSplitPointsChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -511,7 +536,7 @@ public class TrackSplitterViewModel : ReactiveObject
             if (removed == _selectedSplitHandleIndex)
             {
                 _selectedSplitHandleIndex = -1;
-                _selectedSegment          = null;
+                _selectedSegment = null;
             }
             else if (removed < _selectedSplitHandleIndex)
             {
@@ -521,7 +546,7 @@ public class TrackSplitterViewModel : ReactiveObject
         else if (e.Action == NotifyCollectionChangedAction.Reset)
         {
             _selectedSplitHandleIndex = -1;
-            _selectedSegment          = null;
+            _selectedSegment = null;
         }
 
         RebuildAllSegments();
@@ -530,7 +555,7 @@ public class TrackSplitterViewModel : ReactiveObject
     // ─── Segment building ────────────────────────────────────────────────────
 
     /// <summary>
-    ///     Rebuilds <see cref="_allSegments"/> from the current split points.
+    ///     Rebuilds <see cref="_allSegments" /> from the current split points.
     ///     Preserves any names the user has already edited (matched by track number).
     ///     Called whenever the split-point list or duration changes structurally.
     /// </summary>
@@ -547,7 +572,7 @@ public class TrackSplitterViewModel : ReactiveObject
         var oldNames = _allSegments.ToDictionary(s => s.TrackNumber, s => s.TrackName);
         var baseName = Path.GetFileNameWithoutExtension(_filePath);
 
-        var ordered    = SplitPoints.OrderBy(t => t).ToList();
+        var ordered = SplitPoints.OrderBy(t => t).ToList();
         var boundaries = new List<TimeSpan>(ordered.Count + 2) { TimeSpan.Zero };
         boundaries.AddRange(ordered);
         boundaries.Add(Duration);
@@ -564,10 +589,10 @@ public class TrackSplitterViewModel : ReactiveObject
                 var vm = new TrackSegmentViewModel
                 {
                     TrackNumber = trackNumber,
-                    Start       = seg.Start,
-                    End         = seg.End,
-                    TrackName   = oldNames.TryGetValue(trackNumber, out var n) ? n : defaultName,
-                    IsPlaying   = trackNumber == _playingTrackNumber
+                    Start = seg.Start,
+                    End = seg.End,
+                    TrackName = oldNames.TryGetValue(trackNumber, out var n) ? n : defaultName,
+                    IsPlaying = trackNumber == _playingTrackNumber
                 };
                 vm.PlayCommand = ReactiveCommand.Create(() => TogglePlaySegment(vm), _canPlaySegment);
                 return vm;
@@ -578,9 +603,9 @@ public class TrackSplitterViewModel : ReactiveObject
     }
 
     /// <summary>
-    ///     Filters <see cref="_allSegments"/> to the current view range and updates
-    ///     <see cref="VisibleTrackSegments"/>.  Reuses existing VM instances so that
-    ///     user-edited <see cref="TrackSegmentViewModel.TrackName"/> values survive zoom/pan.
+    ///     Filters <see cref="_allSegments" /> to the current view range and updates
+    ///     <see cref="VisibleTrackSegments" />.  Reuses existing VM instances so that
+    ///     user-edited <see cref="TrackSegmentViewModel.TrackName" /> values survive zoom/pan.
     /// </summary>
     private void RefreshVisibleSegments()
     {
@@ -589,24 +614,30 @@ public class TrackSplitterViewModel : ReactiveObject
             _syncingSelection = true;
             try
             {
-                VisibleTrackSegments      = [];
-                _selectedSegment          = null;
+                VisibleTrackSegments = [];
+                _selectedSegment = null;
                 _selectedSplitHandleIndex = -1;
                 this.RaisePropertyChanged(nameof(SelectedSegment));
                 this.RaisePropertyChanged(nameof(HighlightStart));
                 this.RaisePropertyChanged(nameof(HighlightEnd));
                 this.RaisePropertyChanged(nameof(SelectedSplitHandleIndex));
             }
-            finally { _syncingSelection = false; }
+            finally
+            {
+                _syncingSelection = false;
+            }
+
             return;
         }
 
         var viewStart = _viewStart;
-        var viewEnd   = _viewEnd > TimeSpan.Zero ? _viewEnd : Duration;
+        var viewEnd = _viewEnd > TimeSpan.Zero ? _viewEnd : Duration;
 
         // Update IsPlaying flags on all segments (not just visible ones)
         foreach (var s in _allSegments)
+        {
             s.IsPlaying = s.TrackNumber == _playingTrackNumber;
+        }
 
         _syncingSelection = true;
         try
@@ -634,33 +665,48 @@ public class TrackSplitterViewModel : ReactiveObject
             this.RaisePropertyChanged(nameof(HighlightStart));
             this.RaisePropertyChanged(nameof(HighlightEnd));
         }
-        finally { _syncingSelection = false; }
+        finally
+        {
+            _syncingSelection = false;
+        }
     }
 
     // ─── Selection index helpers ──────────────────────────────────────────────
 
     /// <summary>
     ///     Returns the 1-based sorted track number whose start split is at raw collection
-    ///     index <paramref name="rawIndex"/>.  Track 1 has no start split → -1.
+    ///     index <paramref name="rawIndex" />.  Track 1 has no start split → -1.
     /// </summary>
     private int RawHandleIndexToSortedTrackNumber(int rawIndex)
     {
-        if (rawIndex < 0 || rawIndex >= SplitPoints.Count) return -1;
-        var splitTime   = SplitPoints[rawIndex];
-        var sortedRank  = SplitPoints.Count(t => t < splitTime); // 0-based rank in sorted order
+        if (rawIndex < 0 || rawIndex >= SplitPoints.Count)
+        {
+            return -1;
+        }
+
+        var splitTime = SplitPoints[rawIndex];
+        var sortedRank = SplitPoints.Count(t => t < splitTime); // 0-based rank in sorted order
         return sortedRank + 2;
     }
 
     /// <summary>
     ///     Returns the raw collection index of the split that starts
-    ///     <paramref name="trackNumber"/> (sorted track numbers, 1-based).
+    ///     <paramref name="trackNumber" /> (sorted track numbers, 1-based).
     /// </summary>
     private int SortedTrackNumberToRawHandleIndex(int trackNumber)
     {
-        if (trackNumber < 2 || SplitPoints.Count == 0) return -1;
+        if (trackNumber < 2 || SplitPoints.Count == 0)
+        {
+            return -1;
+        }
+
         var sortedIdx = trackNumber - 2;
         var sorted = SplitPoints.OrderBy(t => t).ToList();
-        if (sortedIdx >= sorted.Count) return -1;
+        if (sortedIdx >= sorted.Count)
+        {
+            return -1;
+        }
+
         return SplitPoints.IndexOf(sorted[sortedIdx]);
     }
 
@@ -677,7 +723,7 @@ public class TrackSplitterViewModel : ReactiveObject
 
         // Different track (or nothing playing) — start
         _playingTrackNumber = segment.TrackNumber;
-        PlaybackPosition    = null;
+        PlaybackPosition = null;
         RefreshIsPlayingFlags();
 
         _previewService.PlaySegment(
@@ -685,12 +731,16 @@ public class TrackSplitterViewModel : ReactiveObject
             pos => Dispatcher.UIThread.Post(() =>
             {
                 if (_playingTrackNumber == segment.TrackNumber)
+                {
                     PlaybackPosition = pos;
+                }
             }, DispatcherPriority.Background),
             () => Dispatcher.UIThread.Post(() =>
             {
                 if (_playingTrackNumber == segment.TrackNumber)
+                {
                     StopPlayback();
+                }
             }));
     }
 
@@ -698,14 +748,16 @@ public class TrackSplitterViewModel : ReactiveObject
     {
         _previewService.Stop();
         _playingTrackNumber = -1;
-        PlaybackPosition    = null;
+        PlaybackPosition = null;
         RefreshIsPlayingFlags();
     }
 
     private void RefreshIsPlayingFlags()
     {
         foreach (var seg in _allSegments)
+        {
             seg.IsPlaying = seg.TrackNumber == _playingTrackNumber;
+        }
     }
 
     private async void LoadProfilesAsync(IEncodingProfileService encodingProfileService)

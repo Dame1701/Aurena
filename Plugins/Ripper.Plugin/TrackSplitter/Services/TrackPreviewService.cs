@@ -16,50 +16,67 @@ namespace Ripper.Plugin.TrackSplitter.Services;
 /// </summary>
 public class TrackPreviewService : IDisposable
 {
-    private readonly object                _lock = new();
-    private          CancellationTokenSource? _cts;
+    private readonly object _lock = new();
+    private CancellationTokenSource? _cts;
+
+    public void Dispose()
+    {
+        Stop();
+    }
 
     /// <summary>
-    ///     Starts playback of [start, end] in <paramref name="filePath"/>.
+    ///     Starts playback of [start, end] in <paramref name="filePath" />.
     ///     Cancels any currently-playing segment first.
     /// </summary>
     /// <param name="onPosition">Invoked periodically with the current playback position.</param>
     /// <param name="onStopped">Invoked when playback ends (naturally or cancelled).</param>
     public void PlaySegment(
-        string       filePath,
-        TimeSpan     start,
-        TimeSpan     end,
+        string filePath,
+        TimeSpan start,
+        TimeSpan end,
         Action<TimeSpan> onPosition,
-        Action       onStopped)
+        Action onStopped)
     {
         CancellationTokenSource cts;
         lock (_lock)
         {
             _cts?.Cancel();
-            cts  = new CancellationTokenSource();
+            cts = new CancellationTokenSource();
             _cts = cts;
         }
 
         Task.Run(() =>
         {
-            try   { PlayCore(filePath, start, end, onPosition, cts.Token); }
-            catch (OperationCanceledException) { }
-            catch { /* swallow playback errors — don't crash the app */ }
-            finally { onStopped(); }
+            try
+            {
+                PlayCore(filePath, start, end, onPosition, cts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch
+            {
+                /* swallow playback errors — don't crash the app */
+            }
+            finally
+            {
+                onStopped();
+            }
         });
     }
 
     public void Stop()
     {
-        lock (_lock) { _cts?.Cancel(); }
+        lock (_lock)
+        {
+            _cts?.Cancel();
+        }
     }
-
-    public void Dispose() => Stop();
 
     // ─── GStreamer playback ───────────────────────────────────────────────────
 
     private static void PlayCore(
-        string   filePath,
+        string filePath,
         TimeSpan start,
         TimeSpan end,
         Action<TimeSpan> onPosition,
@@ -67,11 +84,15 @@ public class TrackPreviewService : IDisposable
     {
         Application.Init();
 
-        var src      = ElementFactory.Make("filesrc",      "src")      ?? throw new InvalidOperationException("filesrc not found");
-        var decode   = ElementFactory.Make("decodebin",    "decode")   ?? throw new InvalidOperationException("decodebin not found");
-        var convert  = ElementFactory.Make("audioconvert", "convert")  ?? throw new InvalidOperationException("audioconvert not found");
-        var resample = ElementFactory.Make("audioresample","resample") ?? throw new InvalidOperationException("audioresample not found");
-        var sink     = ElementFactory.Make("autoaudiosink","sink")     ?? throw new InvalidOperationException("autoaudiosink not found");
+        var src = ElementFactory.Make("filesrc", "src") ?? throw new InvalidOperationException("filesrc not found");
+        var decode = ElementFactory.Make("decodebin", "decode") ??
+                     throw new InvalidOperationException("decodebin not found");
+        var convert = ElementFactory.Make("audioconvert", "convert") ??
+                      throw new InvalidOperationException("audioconvert not found");
+        var resample = ElementFactory.Make("audioresample", "resample") ??
+                       throw new InvalidOperationException("audioresample not found");
+        var sink = ElementFactory.Make("autoaudiosink", "sink") ??
+                   throw new InvalidOperationException("autoaudiosink not found");
 
         src["location"] = filePath;
 
@@ -81,11 +102,18 @@ public class TrackPreviewService : IDisposable
 
         decode.PadAdded += (_, args) =>
         {
-            var pad  = args.NewPad;
+            var pad = args.NewPad;
             var caps = pad.CurrentCaps ?? pad.QueryCaps(null);
-            if (!caps.GetStructure(0).Name.StartsWith("audio/")) return;
+            if (!caps.GetStructure(0).Name.StartsWith("audio/"))
+            {
+                return;
+            }
+
             var sinkPad = convert.GetStaticPad("sink");
-            if (sinkPad is not null && !sinkPad.IsLinked) pad.Link(sinkPad);
+            if (sinkPad is not null && !sinkPad.IsLinked)
+            {
+                pad.Link(sinkPad);
+            }
         };
 
         convert.Link(resample);
@@ -102,16 +130,27 @@ public class TrackPreviewService : IDisposable
             {
                 var msg = bus.TimedPopFiltered(Constants.SECOND / 2,
                     MessageType.AsyncDone | MessageType.Error);
-                if (msg is null)         continue;
-                if (msg.Type == MessageType.Error) return;
+                if (msg is null)
+                {
+                    continue;
+                }
+
+                if (msg.Type == MessageType.Error)
+                {
+                    return;
+                }
+
                 break; // AsyncDone — ready to seek
             }
 
-            if (ct.IsCancellationRequested) return;
+            if (ct.IsCancellationRequested)
+            {
+                return;
+            }
 
             // Seek to [start, end]; GStreamer emits EOS when stop position is reached
-            long startNs = (long)(start.TotalSeconds * Constants.SECOND);
-            long endNs   = (long)(end.TotalSeconds   * Constants.SECOND);
+            var startNs = (long)(start.TotalSeconds * Constants.SECOND);
+            var endNs = (long)(end.TotalSeconds * Constants.SECOND);
             pipeline.Seek(1.0, Format.Time,
                 SeekFlags.Flush | SeekFlags.Accurate,
                 SeekType.Set, startNs,
@@ -126,9 +165,15 @@ public class TrackPreviewService : IDisposable
 
                 // Report position every poll cycle
                 if (pipeline.QueryPosition(Format.Time, out var pos) && pos >= 0)
+                {
                     onPosition(TimeSpan.FromTicks(pos / 100));
+                }
 
-                if (msg is null) continue;
+                if (msg is null)
+                {
+                    continue;
+                }
+
                 break; // EOS or error — done
             }
         }

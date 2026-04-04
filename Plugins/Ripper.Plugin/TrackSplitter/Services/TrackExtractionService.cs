@@ -5,7 +5,6 @@
 using Audora.UI;
 using Audora.UI.Utilities;
 using Gst;
-using TagLib;
 using Application = Gst.Application;
 using Task = System.Threading.Tasks.Task;
 
@@ -18,9 +17,6 @@ namespace Ripper.Plugin.TrackSplitter.Services;
 /// </summary>
 public class TrackExtractionService
 {
-    /// <summary>A segment to extract, with its user-supplied display name.</summary>
-    public record SegmentInfo(TimeSpan Start, TimeSpan End, string Name);
-
     public async Task<List<string>> ExtractTracksAsync(
         string sourceFile,
         List<SegmentInfo> segments,
@@ -28,19 +24,19 @@ public class TrackExtractionService
         IProgress<double>? progress,
         CancellationToken cancellationToken)
     {
-        var outputDir  = Path.GetDirectoryName(sourceFile) ?? Path.GetTempPath();
-        var ext        = GetExtension(profile);
+        var outputDir = Path.GetDirectoryName(sourceFile) ?? Path.GetTempPath();
+        var ext = GetExtension(profile);
         var outputPaths = new List<string>();
 
         for (var i = 0; i < segments.Count; i++)
         {
             cancellationToken.ThrowIfCancellationRequested();
 
-            var segment    = segments[i];
-            var safeName   = FileUtilities.SanitizeFileName(segment.Name);
+            var segment = segments[i];
+            var safeName = FileUtilities.SanitizeFileName(segment.Name);
             var outputPath = UniqueOutputPath(outputDir, safeName, ext);
 
-            var idx   = i;
+            var idx = i;
             var total = segments.Count;
             var segmentProgress = new Progress<double>(pct =>
                 progress?.Report((idx + pct) / total));
@@ -57,12 +53,18 @@ public class TrackExtractionService
     private static string UniqueOutputPath(string dir, string baseName, string ext)
     {
         var path = Path.Combine(dir, $"{baseName}.{ext}");
-        if (!System.IO.File.Exists(path)) return path;
+        if (!File.Exists(path))
+        {
+            return path;
+        }
 
         for (var n = 2; n < 100; n++)
         {
             path = Path.Combine(dir, $"{baseName} ({n}).{ext}");
-            if (!System.IO.File.Exists(path)) return path;
+            if (!File.Exists(path))
+            {
+                return path;
+            }
         }
 
         return Path.Combine(dir, $"{baseName}_{Guid.NewGuid():N}.{ext}");
@@ -162,8 +164,8 @@ public class TrackExtractionService
         try
         {
             using var tagFile = TagLib.File.Create(filePath);
-            tagFile.Tag.Title      = trackName;
-            tagFile.Tag.Track      = (uint)trackNumber;
+            tagFile.Tag.Title = trackName;
+            tagFile.Tag.Track = (uint)trackNumber;
             tagFile.Tag.TrackCount = (uint)trackCount;
             tagFile.Save();
         }
@@ -199,4 +201,7 @@ public class TrackExtractionService
             _ => "flac"
         };
     }
+
+    /// <summary>A segment to extract, with its user-supplied display name.</summary>
+    public record SegmentInfo(TimeSpan Start, TimeSpan End, string Name);
 }
