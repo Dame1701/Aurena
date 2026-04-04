@@ -30,6 +30,7 @@ public class SilenceDetectionService
             string filePath,
             double thresholdDb,
             TimeSpan minimumSilenceDuration,
+            TimeSpan minimumTrackDuration,
             bool preConvertToWav,
             IProgress<double>? progress,
             CancellationToken cancellationToken)
@@ -43,8 +44,13 @@ public class SilenceDetectionService
 
         try
         {
-            return await DetectSilenceAsync(
+            var result = await DetectSilenceAsync(
                 workingFile, thresholdDb, minimumSilenceDuration, progress, cancellationToken);
+
+            var filteredSplits = ApplyMinTrackDuration(
+                result.SplitPoints, result.ActualDuration, minimumTrackDuration);
+
+            return (filteredSplits, result.ActualDuration, result.WaveformPeaks);
         }
         finally
         {
@@ -268,6 +274,49 @@ public class SilenceDetectionService
 
             return (splitPoints, totalDuration, peaks.ToArray());
         }, cancellationToken);
+    }
+
+    // ─── Min-track-duration filter ───────────────────────────────────────────
+
+    /// <summary>
+    ///     Removes split points that would produce a track shorter than
+    ///     <paramref name="minTrackDuration" />.  Uses a greedy forward pass: walk the
+    ///     segments left-to-right, accumulating duration until the threshold is met before
+    ///     accepting the next split.  The final segment (trailing the last kept split) is
+    ///     also checked; if it is too short the last split point is dropped so the short
+    ///     tail is merged into the previous track.
+    /// </summary>
+    private static List<TimeSpan> ApplyMinTrackDuration(
+        List<TimeSpan> splitPoints,
+        TimeSpan totalDuration,
+        TimeSpan minTrackDuration)
+    {
+        if (minTrackDuration <= TimeSpan.Zero || splitPoints.Count == 0)
+        {
+            return splitPoints;
+        }
+
+        var result = new List<TimeSpan>(splitPoints.Count);
+        var segmentStart = TimeSpan.Zero;
+
+        foreach (var split in splitPoints.OrderBy(t => t))
+        {
+            if (split - segmentStart >= minTrackDuration)
+            {
+                result.Add(split);
+                segmentStart = split;
+            }
+            // Otherwise this split would create a segment that's too short — skip it
+        }
+
+        // If the tail after the last kept split is shorter than the threshold, drop that
+        // split point so the tail merges back into the preceding track
+        while (result.Count > 0 && totalDuration - result[^1] < minTrackDuration)
+        {
+            result.RemoveAt(result.Count - 1);
+        }
+
+        return result;
     }
 
     // ─── RMS helpers ─────────────────────────────────────────────────────────

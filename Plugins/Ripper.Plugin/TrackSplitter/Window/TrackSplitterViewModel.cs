@@ -257,6 +257,12 @@ public class TrackSplitterViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = 1000;
 
+    public int MinTrackDurationMs
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = 4000;
+
     public bool PreConvertToWav
     {
         get;
@@ -371,6 +377,7 @@ public class TrackSplitterViewModel : ReactiveObject
                 FilePath,
                 SilenceThresholdDb,
                 TimeSpan.FromMilliseconds(MinimumSilenceMs),
+                TimeSpan.FromMilliseconds(MinTrackDurationMs),
                 PreConvertToWav,
                 reporter,
                 _cts.Token);
