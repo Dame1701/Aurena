@@ -19,11 +19,13 @@ namespace Ripper.Plugin.TrackSplitter.Services;
 /// </summary>
 public class SilenceDetectionService
 {
-    // 100 ms window at 44100 Hz, mono F32LE → 4410 samples
-    private const int SampleRate = 44100;
-    private const int WindowSamples = SampleRate / 10;
+    // 100 ms window at 44100 Hz, mono F32LE → 4410 samples (silence detection)
+    //  10 ms window → 441 samples (waveform display — 10× finer for zoom detail)
+    private const int SampleRate          = 44100;
+    private const int WindowSamples       = SampleRate / 10;  // 100 ms
+    private const int WaveformWindowSamples = SampleRate / 100; // 10 ms
 
-    public async Task<(List<TimeSpan> SplitPoints, TimeSpan ActualDuration)> DetectSplitPointsAsync(
+    public async Task<(List<TimeSpan> SplitPoints, TimeSpan ActualDuration, float[] WaveformPeaks)> DetectSplitPointsAsync(
         string filePath,
         double thresholdDb,
         TimeSpan minimumSilenceDuration,
@@ -72,7 +74,7 @@ public class SilenceDetectionService
 
     // ─── Pass 2 — silence detection via AppSink + managed RMS ────────────────
 
-    private static async Task<(List<TimeSpan> SplitPoints, TimeSpan ActualDuration)> DetectSilenceAsync(
+    private static async Task<(List<TimeSpan> SplitPoints, TimeSpan ActualDuration, float[] WaveformPeaks)> DetectSilenceAsync(
         string filePath,
         double thresholdDb,
         TimeSpan minimumSilenceDuration,
@@ -129,6 +131,7 @@ public class SilenceDetectionService
         return await Task.Run(() =>
         {
             var silenceRegions = new List<(TimeSpan Start, TimeSpan End)>();
+            var peaks = new List<float>();
             TimeSpan? silenceStart = null;
             var totalDuration = TimeSpan.Zero;
 
@@ -145,8 +148,10 @@ public class SilenceDetectionService
                 }
             }
 
-            var sampleBuffer = new float[WindowSamples];
-            var accumulated = 0;
+            var sampleBuffer   = new float[WindowSamples];
+            var waveformBuffer = new float[WaveformWindowSamples];
+            var accumulated         = 0;
+            var waveformAccumulated = 0;
             var samplePosition = TimeSpan.Zero;
 
             try
@@ -159,11 +164,11 @@ public class SilenceDetectionService
                     {
                         if (msg.Type == MessageType.Eos)
                         {
+                            if (waveformAccumulated > 0)
+                                peaks.Add(ComputePeak(waveformBuffer, waveformAccumulated));
                             if (accumulated > 0)
-                            {
                                 FlushWindow(sampleBuffer, accumulated, thresholdDb, ref silenceStart,
                                     minimumSilenceDuration, samplePosition, silenceRegions);
-                            }
 
                             if (silenceStart.HasValue && totalDuration > TimeSpan.Zero)
                             {
@@ -207,8 +212,18 @@ public class SilenceDetectionService
 
                             for (var i = 0; i < floatCount && !cancellationToken.IsCancellationRequested; i++)
                             {
-                                sampleBuffer[accumulated++] = BitConverter.ToSingle(bytes, i * 4);
+                                var pcm = BitConverter.ToSingle(bytes, i * 4);
 
+                                // Waveform peak window (10 ms)
+                                waveformBuffer[waveformAccumulated++] = pcm;
+                                if (waveformAccumulated >= WaveformWindowSamples)
+                                {
+                                    peaks.Add(ComputePeak(waveformBuffer, waveformAccumulated));
+                                    waveformAccumulated = 0;
+                                }
+
+                                // Silence detection window (100 ms)
+                                sampleBuffer[accumulated++] = pcm;
                                 if (accumulated >= WindowSamples)
                                 {
                                     FlushWindow(sampleBuffer, accumulated, thresholdDb, ref silenceStart,
@@ -244,7 +259,7 @@ public class SilenceDetectionService
                 .OrderBy(t => t)
                 .ToList();
 
-            return (splitPoints, totalDuration);
+            return (splitPoints, totalDuration, peaks.ToArray());
         }, cancellationToken);
     }
 
@@ -275,6 +290,17 @@ public class SilenceDetectionService
 
             silenceStart = null;
         }
+    }
+
+    private static float ComputePeak(float[] samples, int count)
+    {
+        var peak = 0f;
+        for (var i = 0; i < count; i++)
+        {
+            var abs = Math.Abs(samples[i]);
+            if (abs > peak) peak = abs;
+        }
+        return peak;
     }
 
     private static double ComputeRmsDb(float[] samples, int count)

@@ -3,13 +3,13 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Collections.Specialized;
 using System.Windows.Input;
 using Audora.UI;
 using Avalonia.Threading;
 using ReactiveUI;
 using Ripper.Plugin.TrackSplitter.Services;
 using File = TagLib.File;
-using Task = System.Threading.Tasks.Task;
 
 namespace Ripper.Plugin.TrackSplitter.UI;
 
@@ -26,13 +26,10 @@ public class TrackSplitterViewModel : ReactiveObject
 {
     private readonly SilenceDetectionService _silenceDetection;
     private readonly TrackExtractionService _trackExtraction;
-    private readonly WaveformSamplingService _waveformSampling;
 
     private CancellationTokenSource? _cts;
-    private CancellationTokenSource? _waveformCts;
     private TimeSpan _duration;
     private string _filePath = string.Empty;
-    private bool _isLoadingWaveform;
     private int _minimumSilenceMs = 1000;
     private bool _preConvertToWav;
     private double _progress;
@@ -42,19 +39,24 @@ public class TrackSplitterViewModel : ReactiveObject
     private string _statusMessage = string.Empty;
     private string _title = string.Empty;
     private float[] _waveformSamples = [];
+    private TimeSpan _viewStart;
+    private TimeSpan _viewEnd;
+    private List<TrackSegmentViewModel> _visibleTrackSegments = [];
+    private int _selectedSplitHandleIndex = -1;
+    private TrackSegmentViewModel? _selectedSegment;
+    private bool _syncingSelection;
 
     public TrackSplitterViewModel(
         SilenceDetectionService silenceDetection,
         TrackExtractionService trackExtraction,
-        WaveformSamplingService waveformSampling,
         IEncodingProfileService encodingProfileService)
     {
         _silenceDetection = silenceDetection;
         _trackExtraction = trackExtraction;
-        _waveformSampling = waveformSampling;
 
         AvailableProfiles = [];
         SplitPoints = [];
+        SplitPoints.CollectionChanged += OnSplitPointsChanged;
 
         AnalyseCommand = ReactiveCommand.CreateFromTask(
             AnalyseAsync,
@@ -71,6 +73,8 @@ public class TrackSplitterViewModel : ReactiveObject
         AddSplitPointCommand = ReactiveCommand.Create(
             AddSplitPoint,
             this.WhenAnyValue(x => x.State, s => s == SplitterState.Review));
+
+        RegionSelectedCommand = ReactiveCommand.Create<TimeSpan>(SelectRegionAt);
 
         LoadProfilesAsync(encodingProfileService);
     }
@@ -121,11 +125,6 @@ public class TrackSplitterViewModel : ReactiveObject
         private set => this.RaiseAndSetIfChanged(ref _waveformSamples, value);
     }
 
-    public bool IsLoadingWaveform
-    {
-        get => _isLoadingWaveform;
-        private set => this.RaiseAndSetIfChanged(ref _isLoadingWaveform, value);
-    }
 
     public string Title
     {
@@ -136,7 +135,81 @@ public class TrackSplitterViewModel : ReactiveObject
     public TimeSpan Duration
     {
         get => _duration;
-        private set => this.RaiseAndSetIfChanged(ref _duration, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _duration, value);
+            RefreshVisibleSegments();
+        }
+    }
+
+    // ─── View range (pushed from TrackTimelineControl via OneWayToSource) ─────
+
+    public TimeSpan ViewStart
+    {
+        get => _viewStart;
+        set => this.RaiseAndSetIfChanged(ref _viewStart, value);
+    }
+
+    public TimeSpan ViewEnd
+    {
+        get => _viewEnd;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _viewEnd, value);
+            RefreshVisibleSegments();
+        }
+    }
+
+    public List<TrackSegmentViewModel> VisibleTrackSegments
+    {
+        get => _visibleTrackSegments;
+        private set => this.RaiseAndSetIfChanged(ref _visibleTrackSegments, value);
+    }
+
+    public TimeSpan HighlightStart => _selectedSegment?.Start ?? TimeSpan.Zero;
+    public TimeSpan HighlightEnd   => _selectedSegment?.End   ?? TimeSpan.Zero;
+
+    /// <summary>Bound two-way to <c>TrackTimelineControl.SelectedSplitIndex</c>.</summary>
+    public int SelectedSplitHandleIndex
+    {
+        get => _selectedSplitHandleIndex;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedSplitHandleIndex, value);
+            if (_syncingSelection) return;
+            _syncingSelection = true;
+            try
+            {
+                var trackNumber = RawHandleIndexToSortedTrackNumber(value);
+                _selectedSegment = _visibleTrackSegments.FirstOrDefault(s => s.TrackNumber == trackNumber);
+                this.RaisePropertyChanged(nameof(SelectedSegment));
+                this.RaisePropertyChanged(nameof(HighlightStart));
+                this.RaisePropertyChanged(nameof(HighlightEnd));
+            }
+            finally { _syncingSelection = false; }
+        }
+    }
+
+    /// <summary>Bound two-way to <c>ListBox.SelectedItem</c>.</summary>
+    public TrackSegmentViewModel? SelectedSegment
+    {
+        get => _selectedSegment;
+        set
+        {
+            // Guard first — during a refresh the ListBox nulls SelectedItem when ItemsSource
+            // changes; we don't want that to overwrite the selection we are about to restore.
+            if (_syncingSelection) return;
+            this.RaiseAndSetIfChanged(ref _selectedSegment, value);
+            this.RaisePropertyChanged(nameof(HighlightStart));
+            this.RaisePropertyChanged(nameof(HighlightEnd));
+            _syncingSelection = true;
+            try
+            {
+                _selectedSplitHandleIndex = SortedTrackNumberToRawHandleIndex(value?.TrackNumber ?? -1);
+                this.RaisePropertyChanged(nameof(SelectedSplitHandleIndex));
+            }
+            finally { _syncingSelection = false; }
+        }
     }
 
     // ─── Settings ─────────────────────────────────────────────────────────────
@@ -191,15 +264,12 @@ public class TrackSplitterViewModel : ReactiveObject
     public ICommand ExtractCommand { get; }
     public ICommand CancelCommand { get; }
     public ICommand AddSplitPointCommand { get; }
+    public ICommand RegionSelectedCommand { get; }
 
     // ─── Public entry point ───────────────────────────────────────────────────
 
     public void LoadFile(string filePath)
     {
-        _waveformCts?.Cancel();
-        _waveformCts?.Dispose();
-        _waveformCts = new CancellationTokenSource();
-
         FilePath = filePath;
         Title = Path.GetFileName(filePath);
         SplitPoints.Clear();
@@ -218,33 +288,7 @@ public class TrackSplitterViewModel : ReactiveObject
             Duration = TimeSpan.Zero;
         }
 
-        _ = LoadWaveformAsync(filePath, _waveformCts.Token);
-    }
-
-    private async Task LoadWaveformAsync(string filePath, CancellationToken cancellationToken)
-    {
-        IsLoadingWaveform = true;
-        try
-        {
-            var samples = await _waveformSampling.SampleAsync(filePath, null, cancellationToken);
-            await Dispatcher.UIThread.InvokeAsync(() =>
-            {
-                WaveformSamples = samples;
-                IsLoadingWaveform = false;
-            });
-        }
-        catch (OperationCanceledException)
-        {
-            await Dispatcher.UIThread.InvokeAsync(() => IsLoadingWaveform = false);
-        }
-        catch (Exception ex)
-        {
-            await Dispatcher.UIThread.InvokeAsync(() =>
-            {
-                StatusMessage = $"Waveform load failed: {ex.Message}";
-                IsLoadingWaveform = false;
-            });
-        }
+        _ = AnalyseAsync();
     }
 
     // ─── Implementation ───────────────────────────────────────────────────────
@@ -272,7 +316,7 @@ public class TrackSplitterViewModel : ReactiveObject
 
         try
         {
-            var (splitPoints, actualDuration) = await _silenceDetection.DetectSplitPointsAsync(
+            var (splitPoints, actualDuration, peaks) = await _silenceDetection.DetectSplitPointsAsync(
                 FilePath,
                 SilenceThresholdDb,
                 TimeSpan.FromMilliseconds(MinimumSilenceMs),
@@ -285,10 +329,11 @@ public class TrackSplitterViewModel : ReactiveObject
                 if (actualDuration > TimeSpan.Zero)
                     Duration = actualDuration;
 
+                if (peaks.Length > 0)
+                    WaveformSamples = peaks;
+
                 foreach (var pt in splitPoints)
-                {
                     SplitPoints.Add(pt);
-                }
 
                 StatusMessage = splitPoints.Count == 0
                     ? "No silence regions found — adjust threshold and try again."
@@ -391,19 +436,162 @@ public class TrackSplitterViewModel : ReactiveObject
 
     public void ClearFile()
     {
-        _waveformCts?.Cancel();
-        _waveformCts?.Dispose();
-        _waveformCts = null;
-
         FilePath = string.Empty;
         Title = string.Empty;
         Duration = TimeSpan.Zero;
         SplitPoints.Clear();
         WaveformSamples = [];
-        IsLoadingWaveform = false;
         StatusMessage = string.Empty;
         Progress = 0;
         State = SplitterState.Idle;
+    }
+
+    private void SelectRegionAt(TimeSpan clickedTime)
+    {
+        if (Duration <= TimeSpan.Zero) return;
+
+        // Build sorted boundary list and find which track slot clickedTime falls in.
+        var ordered    = SplitPoints.OrderBy(t => t).ToList();
+        var boundaries = new List<TimeSpan>(ordered.Count + 2) { TimeSpan.Zero };
+        boundaries.AddRange(ordered);
+        boundaries.Add(Duration);
+
+        // Count how many boundaries are ≤ clickedTime; that index is the track number.
+        // Clamped to the last track for clicks exactly at Duration.
+        var trackNumber = Math.Min(
+            boundaries.TakeWhile(b => b <= clickedTime).Count(),
+            boundaries.Count - 1);
+
+        _syncingSelection = true;
+        try
+        {
+            _selectedSegment          = _visibleTrackSegments.FirstOrDefault(s => s.TrackNumber == trackNumber);
+            _selectedSplitHandleIndex = SortedTrackNumberToRawHandleIndex(trackNumber);
+            this.RaisePropertyChanged(nameof(SelectedSegment));
+            this.RaisePropertyChanged(nameof(SelectedSplitHandleIndex));
+            this.RaisePropertyChanged(nameof(HighlightStart));
+            this.RaisePropertyChanged(nameof(HighlightEnd));
+        }
+        finally { _syncingSelection = false; }
+    }
+
+    private void OnSplitPointsChanged(object? sender, NotifyCollectionChangedEventArgs e)
+    {
+        // Keep _selectedSplitHandleIndex valid when splits are removed.
+        // Add/Replace don't change raw indices of existing entries.
+        if (e.Action == NotifyCollectionChangedAction.Remove)
+        {
+            var removed = e.OldStartingIndex;
+            if (removed == _selectedSplitHandleIndex)
+            {
+                _selectedSplitHandleIndex = -1;
+                _selectedSegment          = null;
+            }
+            else if (removed < _selectedSplitHandleIndex)
+            {
+                _selectedSplitHandleIndex--;
+            }
+        }
+        else if (e.Action == NotifyCollectionChangedAction.Reset)
+        {
+            _selectedSplitHandleIndex = -1;
+            _selectedSegment          = null;
+        }
+
+        RefreshVisibleSegments();
+    }
+
+    private void RefreshVisibleSegments()
+    {
+        if (Duration <= TimeSpan.Zero)
+        {
+            _syncingSelection = true;
+            try
+            {
+                VisibleTrackSegments      = [];
+                _selectedSegment          = null;
+                _selectedSplitHandleIndex = -1;
+                this.RaisePropertyChanged(nameof(SelectedSegment));
+                this.RaisePropertyChanged(nameof(HighlightStart));
+                this.RaisePropertyChanged(nameof(HighlightEnd));
+                this.RaisePropertyChanged(nameof(SelectedSplitHandleIndex));
+            }
+            finally { _syncingSelection = false; }
+            return;
+        }
+
+        var ordered    = SplitPoints.OrderBy(t => t).ToList();
+        var boundaries = new List<TimeSpan>(ordered.Count + 2) { TimeSpan.Zero };
+        boundaries.AddRange(ordered);
+        boundaries.Add(Duration);
+
+        var viewStart = _viewStart;
+        var viewEnd   = _viewEnd > TimeSpan.Zero ? _viewEnd : Duration;
+
+        _syncingSelection = true;
+        try
+        {
+            VisibleTrackSegments = boundaries
+                .Zip(boundaries.Skip(1), (start, end) => (Start: start, End: end))
+                .Select((seg, idx) => new TrackSegmentViewModel
+                {
+                    TrackNumber = idx + 1,
+                    Start       = seg.Start,
+                    End         = seg.End
+                })
+                .Where(s => s.Start < viewEnd && s.End > viewStart)
+                .ToList();
+
+            // Determine selected segment.
+            // If a handle is selected, find the track that *starts* at that handle's current
+            // time — this follows the drag position correctly even when handles cross.
+            // If no handle is selected (e.g. Track 1 picked from the list), fall back to
+            // the previous track number so the listbox row stays highlighted.
+            if (_selectedSplitHandleIndex >= 0 && _selectedSplitHandleIndex < SplitPoints.Count)
+            {
+                var handleTime = SplitPoints[_selectedSplitHandleIndex];
+                _selectedSegment = _visibleTrackSegments.FirstOrDefault(s => s.Start == handleTime);
+            }
+            else
+            {
+                var prevTrack = _selectedSegment?.TrackNumber ?? -1;
+                _selectedSegment = prevTrack > 0
+                    ? _visibleTrackSegments.FirstOrDefault(s => s.TrackNumber == prevTrack)
+                    : null;
+            }
+
+            this.RaisePropertyChanged(nameof(SelectedSegment));
+            this.RaisePropertyChanged(nameof(HighlightStart));
+            this.RaisePropertyChanged(nameof(HighlightEnd));
+        }
+        finally { _syncingSelection = false; }
+    }
+
+    // ─── Selection index helpers ──────────────────────────────────────────────
+
+    /// <summary>
+    ///     Returns the 1-based sorted track number whose start split is at raw collection
+    ///     index <paramref name="rawIndex"/>.  Track 1 has no start split → -1.
+    /// </summary>
+    private int RawHandleIndexToSortedTrackNumber(int rawIndex)
+    {
+        if (rawIndex < 0 || rawIndex >= SplitPoints.Count) return -1;
+        var splitTime   = SplitPoints[rawIndex];
+        var sortedRank  = SplitPoints.Count(t => t < splitTime); // 0-based rank in sorted order
+        return sortedRank + 2;
+    }
+
+    /// <summary>
+    ///     Returns the raw collection index of the split that starts
+    ///     <paramref name="trackNumber"/> (sorted track numbers, 1-based).
+    /// </summary>
+    private int SortedTrackNumberToRawHandleIndex(int trackNumber)
+    {
+        if (trackNumber < 2 || SplitPoints.Count == 0) return -1;
+        var sortedIdx = trackNumber - 2;
+        var sorted = SplitPoints.OrderBy(t => t).ToList();
+        if (sortedIdx >= sorted.Count) return -1;
+        return SplitPoints.IndexOf(sorted[sortedIdx]);
     }
 
     private void AddSplitPoint()

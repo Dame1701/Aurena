@@ -4,6 +4,7 @@
 
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -13,14 +14,14 @@ namespace Ripper.Plugin.TrackSplitter.Controls;
 
 /// <summary>
 ///     Custom control that renders an audio waveform with draggable split-point markers.
-///     The waveform is drawn as a filled StreamGeometry polygon (standard Avalonia rendering,
-///     no Skia dependency) and rebuilt only when samples or control width change.
+///     Supports mouse-wheel zoom (centred on cursor) and left-drag panning when zoomed in.
 /// </summary>
 public class TrackTimelineControl : Control
 {
     private const double MarkerWidth  = 2.0;
     private const double HandleHeight = 12.0;
     private const double HandleWidth  = 10.0;
+    private const double MaxZoom      = 200.0;
 
     public static readonly StyledProperty<TimeSpan> DurationProperty =
         AvaloniaProperty.Register<TrackTimelineControl, TimeSpan>(nameof(Duration));
@@ -32,17 +33,49 @@ public class TrackTimelineControl : Control
     public static readonly StyledProperty<float[]> WaveformSamplesProperty =
         AvaloniaProperty.Register<TrackTimelineControl, float[]>(nameof(WaveformSamples), []);
 
-    private static readonly IBrush BackgroundBrush = new SolidColorBrush(Color.FromRgb(45,  45,  60));
-    private static readonly IBrush WaveformBrush   = new SolidColorBrush(Color.FromArgb(200, 100, 160, 220));
-    private static readonly IBrush MarkerBrush     = new SolidColorBrush(Color.FromRgb(74,  158, 255));
-    private static readonly IBrush HandleBrush     = new SolidColorBrush(Color.FromRgb(74,  158, 255));
+    public static readonly StyledProperty<TimeSpan> ViewStartProperty =
+        AvaloniaProperty.Register<TrackTimelineControl, TimeSpan>(nameof(ViewStart));
 
-    // Cached waveform geometry — rebuilt when samples or width changes
+    public static readonly StyledProperty<TimeSpan> ViewEndProperty =
+        AvaloniaProperty.Register<TrackTimelineControl, TimeSpan>(nameof(ViewEnd));
+
+    public static readonly StyledProperty<int> SelectedSplitIndexProperty =
+        AvaloniaProperty.Register<TrackTimelineControl, int>(nameof(SelectedSplitIndex), -1);
+
+    public static readonly StyledProperty<TimeSpan> HighlightStartProperty =
+        AvaloniaProperty.Register<TrackTimelineControl, TimeSpan>(nameof(HighlightStart));
+
+    public static readonly StyledProperty<TimeSpan> HighlightEndProperty =
+        AvaloniaProperty.Register<TrackTimelineControl, TimeSpan>(nameof(HighlightEnd));
+
+    public static readonly StyledProperty<ICommand?> RegionSelectedCommandProperty =
+        AvaloniaProperty.Register<TrackTimelineControl, ICommand?>(nameof(RegionSelectedCommand));
+
+    private static readonly IBrush BackgroundBrush     = new SolidColorBrush(Color.FromRgb(45,  45,  60));
+    private static readonly IBrush WaveformBrush       = new SolidColorBrush(Color.FromArgb(200, 100, 160, 220));
+    private static readonly IBrush MarkerBrush         = new SolidColorBrush(Color.FromRgb(255, 165,  40));
+    private static readonly IBrush HandleBrush         = new SolidColorBrush(Color.FromRgb(74,  158, 255));
+    private static readonly IBrush SelectedHandleBrush = new SolidColorBrush(Color.FromRgb(255, 255, 200));
+    private static readonly IBrush HighlightBrush      = new SolidColorBrush(Color.FromArgb(55,  255, 255, 180));
+
+    // ─── View state ───────────────────────────────────────────────────────────
+    // _zoom: 1.0 = full file visible; 2.0 = half the file visible; etc.
+    // _viewOffset: normalised left-edge position (0..1 - 1/_zoom).
+    private double _zoom       = 1.0;
+    private double _viewOffset = 0.0;
+
+    // ─── Geometry cache ───────────────────────────────────────────────────────
     private StreamGeometry? _waveformGeometry;
     private float[]?        _geometrySamples;
     private double          _geometryWidth;
+    private double          _geometryZoom;
+    private double          _geometryViewOffset;
 
-    private int _draggingIndex = -1;
+    // ─── Interaction state ────────────────────────────────────────────────────
+    private int    _draggingIndex = -1;
+    private bool   _isPanning;
+    private double _panStartX;
+    private double _panStartOffset;
 
     public TrackTimelineControl()
     {
@@ -67,6 +100,44 @@ public class TrackTimelineControl : Control
         set => SetValue(WaveformSamplesProperty, value);
     }
 
+    public TimeSpan ViewStart
+    {
+        get => GetValue(ViewStartProperty);
+        private set => SetValue(ViewStartProperty, value);
+    }
+
+    public TimeSpan ViewEnd
+    {
+        get => GetValue(ViewEndProperty);
+        private set => SetValue(ViewEndProperty, value);
+    }
+
+    public int SelectedSplitIndex
+    {
+        get => GetValue(SelectedSplitIndexProperty);
+        set => SetValue(SelectedSplitIndexProperty, value);
+    }
+
+    public TimeSpan HighlightStart
+    {
+        get => GetValue(HighlightStartProperty);
+        set => SetValue(HighlightStartProperty, value);
+    }
+
+    public TimeSpan HighlightEnd
+    {
+        get => GetValue(HighlightEndProperty);
+        set => SetValue(HighlightEndProperty, value);
+    }
+
+    public ICommand? RegionSelectedCommand
+    {
+        get => GetValue(RegionSelectedCommandProperty);
+        set => SetValue(RegionSelectedCommandProperty, value);
+    }
+
+    // ─── Property change ─────────────────────────────────────────────────────
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -81,10 +152,17 @@ public class TrackTimelineControl : Control
         }
         else if (change.Property == WaveformSamplesProperty)
         {
-            _waveformGeometry = null; // force rebuild
+            _waveformGeometry = null;
             InvalidateVisual();
         }
         else if (change.Property == DurationProperty || change.Property == BoundsProperty)
+        {
+            UpdateViewRange();
+            InvalidateVisual();
+        }
+        else if (change.Property == SelectedSplitIndexProperty  ||
+                 change.Property == HighlightStartProperty      ||
+                 change.Property == HighlightEndProperty)
         {
             InvalidateVisual();
         }
@@ -95,10 +173,11 @@ public class TrackTimelineControl : Control
         InvalidateVisual();
     }
 
+    // ─── Render ──────────────────────────────────────────────────────────────
+
     public override void Render(DrawingContext context)
     {
         var bounds = new Rect(0, 0, Bounds.Width, Bounds.Height);
-
         context.FillRectangle(BackgroundBrush, bounds);
 
         var samples = WaveformSamples;
@@ -111,12 +190,27 @@ public class TrackTimelineControl : Control
         if (Duration <= TimeSpan.Zero)
             return;
 
-        foreach (var point in SplitPoints)
+        // Highlight the selected track region
+        var hlStart = HighlightStart;
+        var hlEnd   = HighlightEnd;
+        if (hlEnd > hlStart)
         {
-            var x = TimeToX(point);
+            var x1 = Math.Max(TimeToX(hlStart), 0);
+            var x2 = Math.Min(TimeToX(hlEnd),   bounds.Width);
+            if (x2 > x1)
+                context.FillRectangle(HighlightBrush, new Rect(x1, 0, x2 - x1, bounds.Height));
+        }
+
+        var selectedIdx = SelectedSplitIndex;
+        for (var i = 0; i < SplitPoints.Count; i++)
+        {
+            var x = TimeToX(SplitPoints[i]);
+            if (x < -HandleWidth / 2 || x > bounds.Width + HandleWidth / 2)
+                continue;
+
             context.FillRectangle(MarkerBrush,
                 new Rect(x - MarkerWidth / 2, 0, MarkerWidth, bounds.Height));
-            context.FillRectangle(HandleBrush,
+            context.FillRectangle(i == selectedIdx ? SelectedHandleBrush : HandleBrush,
                 new Rect(x - HandleWidth / 2, 0, HandleWidth, HandleHeight));
         }
     }
@@ -125,74 +219,168 @@ public class TrackTimelineControl : Control
 
     private StreamGeometry GetOrBuildGeometry(float[] samples, double width, double height)
     {
-        if (_waveformGeometry is not null &&
+        if (_waveformGeometry is not null             &&
             ReferenceEquals(_geometrySamples, samples) &&
-            Math.Abs(_geometryWidth - width) < 0.5)
+            Math.Abs(_geometryWidth      - width)      < 0.5    &&
+            Math.Abs(_geometryZoom       - _zoom)      < 0.0001 &&
+            Math.Abs(_geometryViewOffset - _viewOffset) < 0.0001)
         {
             return _waveformGeometry;
         }
 
-        var geo     = new StreamGeometry();
+        var geo    = new StreamGeometry();
         var centerY = height / 2.0;
         var halfH   = centerY * 0.9;
         var pixelW  = (int)Math.Ceiling(width);
 
         using (var ctx = geo.Open())
         {
-            // Start at left-center
             ctx.BeginFigure(new Point(0, centerY), true);
 
-            // Top edge — left to right
             for (var px = 0; px < pixelW; px++)
             {
-                var peak = SamplePeakForPixel(samples, px, pixelW);
+                var peak = SamplePeakForPixel(samples, px, pixelW, _viewOffset, _zoom);
                 ctx.LineTo(new Point(px, centerY - peak * halfH));
             }
 
-            // Right edge — top to bottom
             ctx.LineTo(new Point(pixelW - 1, centerY));
 
-            // Bottom edge — right to left
             for (var px = pixelW - 1; px >= 0; px--)
             {
-                var peak = SamplePeakForPixel(samples, px, pixelW);
+                var peak = SamplePeakForPixel(samples, px, pixelW, _viewOffset, _zoom);
                 ctx.LineTo(new Point(px, centerY + peak * halfH));
             }
 
             ctx.EndFigure(true);
         }
 
-        _waveformGeometry = geo;
-        _geometrySamples  = samples;
-        _geometryWidth    = width;
+        _waveformGeometry  = geo;
+        _geometrySamples   = samples;
+        _geometryWidth     = width;
+        _geometryZoom      = _zoom;
+        _geometryViewOffset = _viewOffset;
         return geo;
     }
 
-    private static float SamplePeakForPixel(float[] samples, int px, int pixelW)
+    private static float SamplePeakForPixel(float[] samples, int px, int pixelW,
+        double viewOffset, double zoom)
     {
-        var start = (int)(px       * samples.Length / (double)pixelW);
-        var end   = (int)((px + 1) * samples.Length / (double)pixelW);
-        end = Math.Min(end, samples.Length);
-        if (end <= start) end = start + 1;
+        var normStart   = viewOffset + px       / (pixelW * zoom);
+        var normEnd     = viewOffset + (px + 1) / (pixelW * zoom);
+        var startSampleF = normStart * samples.Length;
+        var endSampleF   = normEnd   * samples.Length;
 
-        var peak = 0f;
-        for (var i = start; i < end; i++)
-            if (samples[i] > peak) peak = samples[i];
-        return peak;
+        if (endSampleF - startSampleF >= 1.0)
+        {
+            // Multiple samples per pixel — take the max (best representation of energy)
+            var start = Math.Clamp((int)startSampleF, 0, samples.Length - 1);
+            var end   = Math.Clamp((int)Math.Ceiling(endSampleF), start + 1, samples.Length);
+            var peak = 0f;
+            for (var i = start; i < end; i++)
+                if (samples[i] > peak) peak = samples[i];
+            return peak;
+        }
+        else
+        {
+            // Sub-sample resolution — Catmull-Rom interpolation for a smooth curve
+            var centerPos = (startSampleF + endSampleF) * 0.5;
+            return CatmullRom(samples, centerPos);
+        }
     }
 
-    // ─── Pointer handling ─────────────────────────────────────────────────────
+    /// <summary>Catmull-Rom spline sample — smooth, passes through data points.</summary>
+    private static float CatmullRom(float[] samples, double pos)
+    {
+        var i1 = (int)pos;
+        var t  = (float)(pos - i1);
+
+        var p0 = i1 > 0                  ? samples[i1 - 1] : samples[0];
+        var p1 = samples[i1];
+        var p2 = i1 + 1 < samples.Length ? samples[i1 + 1] : p1;
+        var p3 = i1 + 2 < samples.Length ? samples[i1 + 2] : p2;
+
+        var result = 0.5f * (2f * p1
+            + (-p0 + p2)                   * t
+            + (2f*p0 - 5f*p1 + 4f*p2 - p3) * t * t
+            + (-p0 + 3f*p1 - 3f*p2 + p3)  * t * t * t);
+
+        return Math.Clamp(result, 0f, 1f);
+    }
+
+    // ─── Mouse wheel zoom ────────────────────────────────────────────────────
+
+    protected override void OnPointerWheelChanged(PointerWheelEventArgs e)
+    {
+        base.OnPointerWheelChanged(e);
+        if (Duration <= TimeSpan.Zero || Bounds.Width <= 0) return;
+
+        var cursorX = e.GetPosition(this).X;
+
+        // Normalised timeline position under the cursor
+        var cursorNorm = _viewOffset + cursorX / (Bounds.Width * _zoom);
+
+        // Apply zoom factor
+        var factor = e.Delta.Y > 0 ? 1.25 : 1.0 / 1.25;
+        _zoom = Math.Clamp(_zoom * factor, 1.0, MaxZoom);
+
+        // Reset offset if fully zoomed out
+        if (_zoom <= 1.0)
+        {
+            _zoom       = 1.0;
+            _viewOffset = 0.0;
+        }
+        else
+        {
+            // Keep the time under the cursor at the same screen X
+            _viewOffset = cursorNorm - cursorX / (Bounds.Width * _zoom);
+            ClampViewOffset();
+        }
+
+        _waveformGeometry = null;
+        UpdateViewRange();
+        InvalidateVisual();
+        e.Handled = true;
+    }
+
+    // ─── Pointer interaction ─────────────────────────────────────────────────
 
     protected override void OnPointerPressed(PointerPressedEventArgs e)
     {
         base.OnPointerPressed(e);
-        if (Duration <= TimeSpan.Zero || SplitPoints.Count == 0) return;
+        if (Duration <= TimeSpan.Zero) return;
 
-        var pos = e.GetPosition(this);
-        _draggingIndex = FindMarkerAt(pos.X);
-        if (_draggingIndex >= 0)
+        var pos  = e.GetPosition(this);
+        var prop = e.GetCurrentPoint(this).Properties;
+
+        if (prop.IsLeftButtonPressed)
         {
-            e.Pointer.Capture(this);
+            _draggingIndex = FindMarkerAt(pos.X);
+
+            if (_draggingIndex >= 0)
+            {
+                SelectedSplitIndex = _draggingIndex;
+                e.Pointer.Capture(this);
+                e.Handled = true;
+            }
+            else
+            {
+                // Select the track region at the clicked position
+                RegionSelectedCommand?.Execute(XToTime(pos.X));
+
+                if (_zoom > 1.0)
+                {
+                    _isPanning      = true;
+                    _panStartX      = pos.X;
+                    _panStartOffset = _viewOffset;
+                    e.Pointer.Capture(this);
+                    e.Handled = true;
+                }
+            }
+        }
+        else if (prop.IsRightButtonPressed)
+        {
+            var index = FindMarkerAt(pos.X);
+            ShowContextMenu(index, pos.X);
             e.Handled = true;
         }
     }
@@ -200,39 +388,108 @@ public class TrackTimelineControl : Control
     protected override void OnPointerMoved(PointerEventArgs e)
     {
         base.OnPointerMoved(e);
-        if (_draggingIndex < 0 || Duration <= TimeSpan.Zero) return;
 
-        var x = e.GetPosition(this).X;
-        SplitPoints[_draggingIndex] = XToTime(Math.Clamp(x, 0, Bounds.Width));
-        InvalidateVisual();
-        e.Handled = true;
+        if (_draggingIndex >= 0 && Duration > TimeSpan.Zero)
+        {
+            var x = e.GetPosition(this).X;
+            SplitPoints[_draggingIndex] = XToTime(Math.Clamp(x, 0, Bounds.Width));
+            InvalidateVisual();
+            e.Handled = true;
+        }
+        else if (_isPanning)
+        {
+            var x      = e.GetPosition(this).X;
+            var delta  = (x - _panStartX) / (Bounds.Width * _zoom);
+            _viewOffset = Math.Clamp(_panStartOffset - delta, 0,
+                Math.Max(0, 1.0 - 1.0 / _zoom));
+            _waveformGeometry = null;
+            UpdateViewRange();
+            InvalidateVisual();
+            e.Handled = true;
+        }
     }
 
     protected override void OnPointerReleased(PointerReleasedEventArgs e)
     {
         base.OnPointerReleased(e);
+
         if (_draggingIndex >= 0)
         {
             e.Pointer.Capture(null);
             _draggingIndex = -1;
             e.Handled = true;
         }
+        else if (_isPanning)
+        {
+            _isPanning = false;
+            e.Pointer.Capture(null);
+            e.Handled = true;
+        }
     }
 
     // ─── Helpers ─────────────────────────────────────────────────────────────
+
+    private void ShowContextMenu(int markerIndex, double pointerX)
+    {
+        var menu = new ContextMenu();
+
+        if (markerIndex >= 0)
+        {
+            var deleteItem = new MenuItem { Header = "Delete split" };
+            deleteItem.Click += (_, _) =>
+            {
+                if (markerIndex < SplitPoints.Count)
+                    SplitPoints.RemoveAt(markerIndex);
+            };
+            menu.Items.Add(deleteItem);
+        }
+        else
+        {
+            var time      = XToTime(pointerX);
+            var addItem   = new MenuItem { Header = "Add split" };
+            addItem.Click += (_, _) => SplitPoints.Add(time);
+            menu.Items.Add(addItem);
+        }
+
+        menu.Open(this);
+    }
+
+    private void UpdateViewRange()
+    {
+        if (Duration <= TimeSpan.Zero) return;
+        var totalSecs = Duration.TotalSeconds;
+        ViewStart = TimeSpan.FromSeconds(_viewOffset * totalSecs);
+        ViewEnd   = TimeSpan.FromSeconds((_viewOffset + 1.0 / _zoom) * totalSecs);
+    }
+
+    private void ClampViewOffset()
+    {
+        var maxOffset = Math.Max(0, 1.0 - 1.0 / _zoom);
+        _viewOffset = Math.Clamp(_viewOffset, 0, maxOffset);
+    }
 
     private int FindMarkerAt(double x)
     {
         const double hitRadius = 8.0;
         for (var i = 0; i < SplitPoints.Count; i++)
-            if (Math.Abs(x - TimeToX(SplitPoints[i])) <= hitRadius)
+        {
+            var markerX = TimeToX(SplitPoints[i]);
+            if (markerX >= -hitRadius && markerX <= Bounds.Width + hitRadius &&
+                Math.Abs(x - markerX) <= hitRadius)
                 return i;
+        }
         return -1;
     }
 
-    private double TimeToX(TimeSpan time) =>
-        Bounds.Width * (time.TotalSeconds / Duration.TotalSeconds);
+    private double TimeToX(TimeSpan time)
+    {
+        var norm = time.TotalSeconds / Duration.TotalSeconds;
+        return (norm - _viewOffset) * _zoom * Bounds.Width;
+    }
 
-    private TimeSpan XToTime(double x) =>
-        TimeSpan.FromSeconds(x / Bounds.Width * Duration.TotalSeconds);
+    private TimeSpan XToTime(double x)
+    {
+        var norm = _viewOffset + x / (Bounds.Width * _zoom);
+        return TimeSpan.FromSeconds(Math.Clamp(norm, 0, 1) * Duration.TotalSeconds);
+    }
 }
