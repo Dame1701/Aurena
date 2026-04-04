@@ -78,11 +78,11 @@
                             <Separator />
                             <MenuItem Command="{CompiledBinding DeleteAlbumCommand}" Header="Delete album">
                                 <MenuItem.Icon>
-                                    <mi:MaterialIcon Foreground="Red" Kind="TrashCan" />
+                                    <mi:MaterialIcon Foreground="{DynamicResource AudoraErrorForegroundBrush}" Kind="TrashCan" />
                                 </MenuItem.Icon>
                                 <MenuItem.Styles>
                                     <Style Selector="MenuItem">
-                                        <Setter Property="Foreground" Value="Red" />
+                                        <Setter Property="Foreground" Value="{DynamicResource AudoraErrorForegroundBrush}" />
                                     </Style>
                                 </MenuItem.Styles>
                             </MenuItem>

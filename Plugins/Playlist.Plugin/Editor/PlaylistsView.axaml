@@ -56,6 +56,7 @@
                     Orientation="Horizontal">
                     <Button
                         Command="{CompiledBinding RemovePlaylistCommand}"
+                        Foreground="{DynamicResource AudoraErrorForegroundBrush}"
                         Height="35"
                         HorizontalAlignment="Left"
                         Width="35">
