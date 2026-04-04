@@ -48,7 +48,7 @@
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
-        <Border Grid.Row="1" Padding="0,5,0,0">
+        <Border Grid.Row="1" Padding="0,5,0,5">
             <Grid ColumnDefinitions="*,*">
                 <StackPanel
                     Grid.Column="0"

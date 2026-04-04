@@ -9,11 +9,9 @@
     xmlns:editors="clr-namespace:Audora.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-
     <Design.DataContext>
         <editors:AudioProcessingEditorViewModel />
     </Design.DataContext>
-
     <UserControl.Resources>
         <ControlTheme TargetType="Thumb" x:Key="EqThumbTheme">
             <Setter Property="Template">
@@ -33,7 +31,6 @@
                 <Setter Property="Background" Value="{DynamicResource AudoraEqThumbPressedBrush}" />
             </Style>
         </ControlTheme>
-
         <ControlTheme
             BasedOn="{StaticResource {x:Type Slider}}"
             TargetType="Slider"
@@ -46,12 +43,10 @@
             </Style>
         </ControlTheme>
     </UserControl.Resources>
-
-    <StackPanel Margin="12,8" Spacing="6">
+    <StackPanel Margin="0,8" Spacing="6">
 
         <!--  EQ area: dB scale + sliders, side by side  -->
         <StackPanel Orientation="Horizontal">
-
             <Grid
                 Height="150"
                 Margin="0,18,4,0"
@@ -84,7 +79,6 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate DataType="editors:EqualizerBand">
                         <StackPanel HorizontalAlignment="Center" Width="44">
-
                             <Border Padding="0,0,0,2" Width="44">
                                 <TextBlock
                                     FontSize="9"
@@ -93,7 +87,6 @@
                                     TextAlignment="Center"
                                     VerticalAlignment="Center" />
                             </Border>
-
                             <Border Padding="0,4,0,5" Width="44">
                                 <Slider
                                     Height="150"
@@ -110,7 +103,6 @@
                                                             Mode=TwoWay}"
                                     Width="49" />
                             </Border>
-
                             <Grid Height="28">
                                 <TextBlock
                                     FontSize="9"
@@ -121,25 +113,14 @@
                                     TextWrapping="Wrap"
                                     VerticalAlignment="Top" />
                             </Grid>
-
                         </StackPanel>
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
             </ItemsControl>
-
         </StackPanel>
 
         <!--  Footer: range legend + reset  -->
         <Grid ColumnDefinitions="Auto,*,Auto">
-            <StackPanel
-                Grid.Column="0"
-                Orientation="Horizontal"
-                Spacing="6"
-                VerticalAlignment="Center">
-                <TextBlock FontSize="9" Text="-12 dB" />
-                <TextBlock FontSize="9" Text="↔" />
-                <TextBlock FontSize="9" Text="+12 dB" />
-            </StackPanel>
             <Button
                 Command="{CompiledBinding ResetCommand}"
                 Content="Reset"
@@ -154,6 +135,5 @@
                 </ToolTip.Tip>
             </Button>
         </Grid>
-
     </StackPanel>
 </UserControl>

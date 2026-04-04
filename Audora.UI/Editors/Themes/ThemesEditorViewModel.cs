@@ -60,7 +60,7 @@ public class ThemesEditorViewModel : EditorViewModel
     public override string FriendlyName => "Themes";
     public override string EditorName => "Themes";
 
-    public override double MinWidth => 570;
+    public override double MinWidth => 560;
 
     // ── Theme mode ───────────────────────────────────────────────────────
 

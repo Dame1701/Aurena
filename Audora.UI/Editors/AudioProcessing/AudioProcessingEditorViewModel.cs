@@ -50,7 +50,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     public override MaterialIconKind Icon => MaterialIconKind.EqualiserVertical;
     public override string FriendlyName => "Audio Processing";
     public override string EditorName => "AudioProcessing";
-    public override double MinWidth => 570;
+    public override double MinWidth => 560;
 
     public EqualizerBand[] Bands { get; }
 

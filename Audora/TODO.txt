@@ -49,3 +49,4 @@ Track Extractor Plugin
 - Add duration to the list box items
 - Make the listbox items slightly closer together
 - have a reveal folder next to the extraction path too.
+- Looks like sometimes UI hangs when extracting tracks.
