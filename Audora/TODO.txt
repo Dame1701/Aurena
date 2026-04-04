@@ -11,7 +11,8 @@ Album Plugin
 - Might want to add the context menu to the individual album too
 - Need a cancel media scan button, maybe replacing the scan one...?
 - Ability to move albums from one media pool to another
-- Rescan media when there are a lot of tracks the Ui updates are flickery
+- Rescan media when there are a lot of tracks the UI updates are flickery
+- Click on button in transport bar takes us to the album but does not highlight the playing track
 
 Amazon Music etc.
 - Can we have a feature that connects up to services like Amazon music and allows me to download my albums that I have purchased? Not right now it appears
@@ -28,21 +29,19 @@ Media Pools
 - Double click on the pool name text box and it will generate one
 
 Disc Ripper Plugin
-- Double click on the encoding profile name text box and it will generate one
+- Double-click on the encoding profile name text box and it will generate one
 - When new encoding profiles added need the ripper profile drop down to be updated
 - Encoding profiles editor needs to be more dynamic it is currently manually built, we don't want that
 - Rename plugin as it doesn't just rip CDs. Maybe audio transformation or similar
 
 Export
-- Export any files from anything e.g album, playlist to an output folder in the selected encoding format
+- Export any files from anything e.g. album, playlist to an output folder in the selected encoding format
 
 Visualisations
 - Need some VU bars
 
 Track Extractor Plugin
-- Track extraction, need to write data into tags when extracting files so track number title etc. Take from input file, but write track number from extraction and write the new duration correctly too
-- Add a button that can read the duration of the track as it actually is and write that into a tag
-- There is no context menu for track extraction tool
-- Click on button in transport bar takes us to the album but does not highlight the playing track
+
 - Ability to create new album with track extraction if for example you select a file from elsewhere. Name should be driven by tags of filename
-- Add waveform to UI using Skia
+- Add a play button by each track in the ListBox so we can play that track.
+- Add track name after track index. Make it an editable TextBox. Use the text to write the tage data and filename when writing out the extraction

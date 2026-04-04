@@ -51,12 +51,17 @@ public class TrackTimelineControl : Control
     public static readonly StyledProperty<ICommand?> RegionSelectedCommandProperty =
         AvaloniaProperty.Register<TrackTimelineControl, ICommand?>(nameof(RegionSelectedCommand));
 
-    private static readonly IBrush BackgroundBrush     = new SolidColorBrush(Color.FromRgb(45,  45,  60));
-    private static readonly IBrush WaveformBrush       = new SolidColorBrush(Color.FromArgb(200, 100, 160, 220));
-    private static readonly IBrush MarkerBrush         = new SolidColorBrush(Color.FromRgb(255, 165,  40));
-    private static readonly IBrush HandleBrush         = new SolidColorBrush(Color.FromRgb(74,  158, 255));
-    private static readonly IBrush SelectedHandleBrush = new SolidColorBrush(Color.FromRgb(255, 255, 200));
-    private static readonly IBrush HighlightBrush      = new SolidColorBrush(Color.FromArgb(55,  255, 255, 180));
+    // SelectedHandleBrush is always white — needs contrast against both the accent and the background
+    private static readonly IBrush SelectedHandleBrush = new SolidColorBrush(Colors.White);
+
+    // Accent-derived brushes — rebuilt whenever the accent brush's color changes
+    private SolidColorBrush? _accentBrushRef;   // the live resource brush we're subscribed to
+    private Color             _cachedAccentColor = default;
+    private IBrush _backgroundBrush  = new SolidColorBrush(Color.FromRgb(30, 30, 38));
+    private IBrush _waveformBrush    = new SolidColorBrush(Color.FromArgb(180, 100, 160, 220));
+    private IBrush _markerLineBrush  = new SolidColorBrush(Color.FromRgb(130, 130, 138)); // neutral gray
+    private IBrush _handleBrush      = new SolidColorBrush(Color.FromRgb(74,  158, 255));
+    private IBrush _highlightBrush   = new SolidColorBrush(Color.FromArgb(55,  100, 160, 220));
 
     // ─── View state ───────────────────────────────────────────────────────────
     // _zoom: 1.0 = full file visible; 2.0 = half the file visible; etc.
@@ -80,6 +85,16 @@ public class TrackTimelineControl : Control
     public TrackTimelineControl()
     {
         ClipToBounds = true;
+        ActualThemeVariantChanged += (_, _) =>
+        {
+            // Force EnsureBrushes to re-subscribe (resource may come from a different
+            // theme dictionary) and rebuild all theme-dependent brushes
+            if (_accentBrushRef is not null)
+                _accentBrushRef.PropertyChanged -= OnAccentBrushPropertyChanged;
+            _accentBrushRef    = null;
+            _cachedAccentColor = default;
+            InvalidateVisual();
+        };
     }
 
     public TimeSpan Duration
@@ -138,6 +153,53 @@ public class TrackTimelineControl : Control
 
     // ─── Property change ─────────────────────────────────────────────────────
 
+    private void EnsureBrushes()
+    {
+        // Track the live resource brush so we can subscribe to in-place color mutations
+        // (AccentColourService mutates SolidColorBrush.Color rather than replacing the resource)
+        var resourceBrush = ResolveAccentBrush();
+        if (!ReferenceEquals(resourceBrush, _accentBrushRef))
+        {
+            if (_accentBrushRef is not null)
+                _accentBrushRef.PropertyChanged -= OnAccentBrushPropertyChanged;
+            _accentBrushRef = resourceBrush;
+            if (_accentBrushRef is not null)
+                _accentBrushRef.PropertyChanged += OnAccentBrushPropertyChanged;
+            _cachedAccentColor = default; // force rebuild
+        }
+
+        var accent = resourceBrush?.Color ?? Color.FromRgb(74, 158, 255);
+        if (accent == _cachedAccentColor) return;
+        _cachedAccentColor = accent;
+
+        var isDark = ActualThemeVariant != Avalonia.Styling.ThemeVariant.Light;
+        _backgroundBrush = new SolidColorBrush(isDark
+            ? Color.FromRgb(30,  30,  38)
+            : Color.FromRgb(218, 218, 226));
+        _markerLineBrush = new SolidColorBrush(isDark
+            ? Color.FromRgb(160, 160, 168)   // light grey visible on dark bg
+            : Color.FromRgb(100, 100, 108));  // darker grey visible on light bg
+        _waveformBrush  = new SolidColorBrush(Color.FromArgb(180, accent.R, accent.G, accent.B));
+        _handleBrush    = new SolidColorBrush(accent);
+        _highlightBrush = new SolidColorBrush(Color.FromArgb(55,  accent.R, accent.G, accent.B));
+    }
+
+    private void OnAccentBrushPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
+    {
+        if (e.Property == SolidColorBrush.ColorProperty)
+        {
+            _cachedAccentColor = default;
+            InvalidateVisual();
+        }
+    }
+
+    private SolidColorBrush? ResolveAccentBrush()
+    {
+        if (((IResourceHost)this).TryFindResource("SemiColorPrimary", ActualThemeVariant, out var val))
+            return val as SolidColorBrush;
+        return null;
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -177,14 +239,16 @@ public class TrackTimelineControl : Control
 
     public override void Render(DrawingContext context)
     {
+        EnsureBrushes();
+
         var bounds = new Rect(0, 0, Bounds.Width, Bounds.Height);
-        context.FillRectangle(BackgroundBrush, bounds);
+        context.FillRectangle(_backgroundBrush, bounds);
 
         var samples = WaveformSamples;
         if (samples.Length > 0 && bounds.Width > 0 && bounds.Height > 0)
         {
             var geo = GetOrBuildGeometry(samples, bounds.Width, bounds.Height);
-            context.DrawGeometry(WaveformBrush, null, geo);
+            context.DrawGeometry(_waveformBrush, null, geo);
         }
 
         if (Duration <= TimeSpan.Zero)
@@ -198,7 +262,7 @@ public class TrackTimelineControl : Control
             var x1 = Math.Max(TimeToX(hlStart), 0);
             var x2 = Math.Min(TimeToX(hlEnd),   bounds.Width);
             if (x2 > x1)
-                context.FillRectangle(HighlightBrush, new Rect(x1, 0, x2 - x1, bounds.Height));
+                context.FillRectangle(_highlightBrush, new Rect(x1, 0, x2 - x1, bounds.Height));
         }
 
         var selectedIdx = SelectedSplitIndex;
@@ -208,9 +272,9 @@ public class TrackTimelineControl : Control
             if (x < -HandleWidth / 2 || x > bounds.Width + HandleWidth / 2)
                 continue;
 
-            context.FillRectangle(MarkerBrush,
+            context.FillRectangle(_markerLineBrush,
                 new Rect(x - MarkerWidth / 2, 0, MarkerWidth, bounds.Height));
-            context.FillRectangle(i == selectedIdx ? SelectedHandleBrush : HandleBrush,
+            context.FillRectangle(i == selectedIdx ? SelectedHandleBrush : _handleBrush,
                 new Rect(x - HandleWidth / 2, 0, HandleWidth, HandleHeight));
         }
     }
