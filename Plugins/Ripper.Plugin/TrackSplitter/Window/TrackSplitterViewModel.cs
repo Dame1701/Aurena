@@ -450,6 +450,7 @@ public class TrackSplitterViewModel : ReactiveObject
         try
         {
             var segments = _allSegments
+                .Where(s => s.End > s.Start) // guard against any zero-duration segment
                 .Select(s => new TrackExtractionService.SegmentInfo(s.Start, s.End, s.TrackName))
                 .ToList();
 
@@ -603,7 +604,15 @@ public class TrackSplitterViewModel : ReactiveObject
         var oldNames = _allSegments.ToDictionary(s => s.TrackNumber, s => s.TrackName);
         var baseName = Path.GetFileNameWithoutExtension(_filePath);
 
-        var ordered = SplitPoints.OrderBy(t => t).ToList();
+        // Strip split points at or within one audio frame (23 ms) of the file boundaries.
+        // A handle dragged to Duration creates a (Duration, Duration) pair — a zero-duration
+        // segment that exports as a 0-byte file. Same logic for points at Zero.
+        var minGap = TimeSpan.FromMilliseconds(23);
+        var ordered = SplitPoints
+            .Where(t => t >= minGap && t <= Duration - minGap)
+            .OrderBy(t => t)
+            .ToList();
+
         var boundaries = new List<TimeSpan>(ordered.Count + 2) { TimeSpan.Zero };
         boundaries.AddRange(ordered);
         boundaries.Add(Duration);
