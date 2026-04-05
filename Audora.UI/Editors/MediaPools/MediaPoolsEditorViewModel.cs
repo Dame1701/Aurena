@@ -38,8 +38,11 @@ public class MediaPoolsEditorViewModel : EditorViewModel
                     CancelPathValidation();
                 }
             });
+    }
 
-        LoadPoolsAsync();
+    public override async Task InitialiseAsync()
+    {
+        await LoadPoolsAsync();
     }
 
     public override MaterialIconKind Icon => MaterialIconKind.Harddisk;
@@ -101,7 +104,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     public event Action? BrowseRequested;
     public event Action<string>? ValidationFailed;
 
-    private async void LoadPoolsAsync()
+    private async Task LoadPoolsAsync()
     {
         var pools = await _mediaPoolService.GetAllAsync();
         Pools.Clear();

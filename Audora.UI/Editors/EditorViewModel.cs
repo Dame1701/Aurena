@@ -16,7 +16,7 @@ public abstract class EditorViewModel : ReactiveObject
     public abstract string EditorName { get; }
 
     public virtual double MinWidth => 520;
-
+    
     public bool IsSelected
     {
         get;
@@ -25,5 +25,10 @@ public abstract class EditorViewModel : ReactiveObject
             field = value;
             this.RaisePropertyChanged();
         }
+    }
+
+    public virtual Task InitialiseAsync()
+    {
+        return Task.CompletedTask;
     }
 }

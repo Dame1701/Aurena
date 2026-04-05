@@ -10,10 +10,25 @@ namespace Audora.UI.Editors;
 
 public partial class MediaPoolsEditorView : UserControl
 {
+    private bool _initialized = false;
+    
     public MediaPoolsEditorView()
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
+        
+        Loaded += async (_, __) =>
+        {
+            if (!_initialized)
+            {
+                _initialized = true;
+
+                if (DataContext is MediaPoolsEditorViewModel vm)
+                {
+                    await vm.InitialiseAsync();
+                }
+            }
+        };
     }
 
     private void OnDataContextChanged(object? sender, EventArgs e)
