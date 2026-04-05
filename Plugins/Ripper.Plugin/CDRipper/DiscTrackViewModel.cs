@@ -12,13 +12,9 @@ namespace Ripper.Plugin.MainView;
 public class DiscTrackViewModel : ReactiveObject
 {
     private string _artist;
-    private bool _hasError;
     private bool _isComplete;
-    private bool _isEditable = true;
-    private bool _isIncluded = true;
     private bool _isPlaying;
     private bool _isRipping;
-    private double _progress;
     private string _title;
 
     public DiscTrackViewModel(DiscTrack track, Func<DiscTrackViewModel, Task> togglePreview)
@@ -57,9 +53,9 @@ public class DiscTrackViewModel : ReactiveObject
 
     public bool IsIncluded
     {
-        get => _isIncluded;
-        set => this.RaiseAndSetIfChanged(ref _isIncluded, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = true;
 
     public bool IsPlaying
     {
@@ -76,9 +72,9 @@ public class DiscTrackViewModel : ReactiveObject
     /// <summary>False while a rip is in progress (disables editing).</summary>
     public bool IsEditable
     {
-        get => _isEditable;
-        set => this.RaiseAndSetIfChanged(ref _isEditable, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = true;
 
     public bool IsRipping
     {
@@ -102,15 +98,15 @@ public class DiscTrackViewModel : ReactiveObject
 
     public bool HasError
     {
-        get => _hasError;
-        set => this.RaiseAndSetIfChanged(ref _hasError, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>0–100, updated during ripping.</summary>
     public double Progress
     {
-        get => _progress;
-        set => this.RaiseAndSetIfChanged(ref _progress, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     /// <summary>True while ripping or after completion — shows the progress bar.</summary>

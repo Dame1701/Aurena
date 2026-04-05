@@ -8,8 +8,6 @@ namespace Audora.UI;
 
 public class MediaPoolItem : ReactiveObject
 {
-    private bool _isPathValid = true;
-
     public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;
     public string RootPath { get; set; } = string.Empty;
@@ -17,7 +15,7 @@ public class MediaPoolItem : ReactiveObject
 
     public bool IsPathValid
     {
-        get => _isPathValid;
-        set => this.RaiseAndSetIfChanged(ref _isPathValid, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = true;
 }

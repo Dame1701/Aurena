@@ -20,10 +20,7 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
     private readonly IMemoryMessageBus _messageBus;
     private readonly IEncodingProfileService _service;
     private ReactiveObject? _currentSettings;
-    private string _editName = string.Empty;
-    private bool _isEditing;
     private EncodingFormat _selectedFormat = EncodingFormat.Mp3;
-    private EncodingProfileItem? _selectedProfile;
 
     public EncodingProfilesEditorViewModel(IEncodingProfileService service, IMemoryMessageBus messageBus)
     {
@@ -53,10 +50,10 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
 
     public EncodingProfileItem? SelectedProfile
     {
-        get => _selectedProfile;
+        get;
         set
         {
-            this.RaiseAndSetIfChanged(ref _selectedProfile, value);
+            this.RaiseAndSetIfChanged(ref field, value);
             if (value is not null)
             {
                 EditName = value.Name;
@@ -73,9 +70,9 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
 
     public string EditName
     {
-        get => _editName;
-        set => this.RaiseAndSetIfChanged(ref _editName, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public EncodingFormat SelectedFormat
     {
@@ -121,8 +118,8 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
 
     public bool IsEditing
     {
-        get => _isEditing;
-        set => this.RaiseAndSetIfChanged(ref _isEditing, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public ICommand AddCommand { get; }

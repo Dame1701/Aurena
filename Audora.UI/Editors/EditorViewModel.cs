@@ -9,7 +9,6 @@ namespace Audora.UI.Editors;
 
 public abstract class EditorViewModel : ReactiveObject
 {
-    private bool _isSelected;
     public abstract MaterialIconKind Icon { get; }
 
     public abstract string FriendlyName { get; }
@@ -20,10 +19,10 @@ public abstract class EditorViewModel : ReactiveObject
 
     public bool IsSelected
     {
-        get => _isSelected;
+        get;
         set
         {
-            _isSelected = value;
+            field = value;
             this.RaisePropertyChanged();
         }
     }

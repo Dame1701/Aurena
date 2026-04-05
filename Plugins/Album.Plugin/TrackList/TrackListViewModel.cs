@@ -20,10 +20,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private readonly IAudioPlayService _audioPlayService;
     private readonly IReadOnlyList<ITrackContextAction> _contextActions;
     private readonly IMemoryMessageBus _messageBus;
-    private string _editCollectionArtist = string.Empty;
-    private string _editCollectionName = string.Empty;
 
-    private string _editCollectionYear = string.Empty;
     private bool _isEditMode;
     private string _originalArtist = string.Empty;
     private string _originalName = string.Empty;
@@ -179,33 +176,33 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     public string EditCollectionName
     {
-        get => _editCollectionName;
+        get;
         set
         {
-            this.RaiseAndSetIfChanged(ref _editCollectionName, value);
+            this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(HasUnsavedChanges));
         }
-    }
+    } = string.Empty;
 
     public string EditCollectionArtist
     {
-        get => _editCollectionArtist;
+        get;
         set
         {
-            this.RaiseAndSetIfChanged(ref _editCollectionArtist, value);
+            this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(HasUnsavedChanges));
         }
-    }
+    } = string.Empty;
 
     public string EditCollectionYear
     {
-        get => _editCollectionYear;
+        get;
         set
         {
-            this.RaiseAndSetIfChanged(ref _editCollectionYear, value);
+            this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(HasUnsavedChanges));
         }
-    }
+    } = string.Empty;
 
     private bool IsMultiDisc =>
         Tracks.Select(vm => vm.Track.DiscNumber).Distinct().Count(d => d > 0) > 1;

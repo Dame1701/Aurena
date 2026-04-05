@@ -31,16 +31,10 @@ public class RipperPluginViewModel : MediaPluginViewModel
 
     private bool? _allTracksSelected;
     private DiscTrackViewModel? _currentlyPlayingTrack;
-    private string _discArtist = string.Empty;
-    private string _discTitle = string.Empty;
-    private string _discYearText = string.Empty;
 
     private CancellationTokenSource? _ripCts;
-    private MediaPoolItem? _selectedPool;
-    private EncodingProfileItem? _selectedProfile;
 
     private RipperState _state = RipperState.NoDisc;
-    private string _statusMessage = string.Empty;
 
     public RipperPluginViewModel(
         IDiscService discService,
@@ -99,28 +93,28 @@ public class RipperPluginViewModel : MediaPluginViewModel
 
     public string DiscTitle
     {
-        get => _discTitle;
-        set => this.RaiseAndSetIfChanged(ref _discTitle, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public string DiscArtist
     {
-        get => _discArtist;
-        set => this.RaiseAndSetIfChanged(ref _discArtist, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     /// <summary>Year as an editable string (empty when unknown).</summary>
     public string DiscYearText
     {
-        get => _discYearText;
-        set => this.RaiseAndSetIfChanged(ref _discYearText, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public string StatusMessage
     {
-        get => _statusMessage;
-        private set => this.RaiseAndSetIfChanged(ref _statusMessage, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     // ─── Pool + profile selectors ─────────────────────────────────────────────
 
@@ -128,16 +122,16 @@ public class RipperPluginViewModel : MediaPluginViewModel
 
     public MediaPoolItem? SelectedPool
     {
-        get => _selectedPool;
-        set => this.RaiseAndSetIfChanged(ref _selectedPool, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public ObservableCollection<EncodingProfileItem> AvailableProfiles { get; }
 
     public EncodingProfileItem? SelectedProfile
     {
-        get => _selectedProfile;
-        set => this.RaiseAndSetIfChanged(ref _selectedProfile, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     // ─── Track list ───────────────────────────────────────────────────────────

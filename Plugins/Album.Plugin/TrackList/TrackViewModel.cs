@@ -11,10 +11,6 @@ namespace Album.Plugin.TrackList;
 
 public class TrackViewModel(Track track) : ReactiveObject
 {
-    private bool _canMoveDown;
-    private bool _canMoveUp;
-    private string _editIndex = track.Index.ToString();
-    private string _editName = track.Name ?? string.Empty;
     private bool _isEditMode;
 
     public Track Track { get; } = track;
@@ -36,26 +32,26 @@ public class TrackViewModel(Track track) : ReactiveObject
 
     public string EditName
     {
-        get => _editName;
-        set => this.RaiseAndSetIfChanged(ref _editName, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = track.Name ?? string.Empty;
 
     public string EditIndex
     {
-        get => _editIndex;
-        set => this.RaiseAndSetIfChanged(ref _editIndex, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = track.Index.ToString();
 
     public bool CanMoveUp
     {
-        get => _canMoveUp;
-        set => this.RaiseAndSetIfChanged(ref _canMoveUp, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool CanMoveDown
     {
-        get => _canMoveDown;
-        set => this.RaiseAndSetIfChanged(ref _canMoveDown, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public ICommand MoveUpCommand { get; set; } = ReactiveCommand.Create(() => { });

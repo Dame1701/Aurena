@@ -20,7 +20,6 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
 {
     private readonly ILogger<PlaylistsPluginViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
-    private string _searchText = string.Empty;
 
     public PlaylistsPluginViewModel(IMemoryMessageBus messageBus, ILogger<PlaylistsPluginViewModel> logger)
     {
@@ -42,9 +41,9 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
 
     public string SearchText
     {
-        get => _searchText;
-        set => this.RaiseAndSetIfChanged(ref _searchText, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public void GetPlaylistsFromDb()
     {

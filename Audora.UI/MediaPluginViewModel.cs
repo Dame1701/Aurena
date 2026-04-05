@@ -12,11 +12,6 @@ namespace Audora.UI;
 
 public abstract class MediaPluginViewModel : ReactiveObject
 {
-    private bool _isSelected;
-
-    private string _operationInfo = string.Empty;
-    private bool _showOperationInfoMessage;
-
     protected MediaPluginViewModel()
     {
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
@@ -36,10 +31,10 @@ public abstract class MediaPluginViewModel : ReactiveObject
 
     public bool IsSelected
     {
-        get => _isSelected;
+        get;
         set
         {
-            _isSelected = value;
+            field = value;
             this.RaisePropertyChanged();
         }
     }
@@ -48,18 +43,18 @@ public abstract class MediaPluginViewModel : ReactiveObject
 
     public string OperationInfo
     {
-        get => _operationInfo;
+        get;
         protected set
         {
-            this.RaiseAndSetIfChanged(ref _operationInfo, value);
+            this.RaiseAndSetIfChanged(ref field, value);
             ShowOperationInfoMessage = !string.IsNullOrEmpty(value);
         }
-    }
+    } = string.Empty;
 
     public bool ShowOperationInfoMessage
     {
-        get => _showOperationInfoMessage;
-        protected set => this.RaiseAndSetIfChanged(ref _showOperationInfoMessage, value);
+        get;
+        protected set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public ICommand ChangeSortModeCommand { get; }

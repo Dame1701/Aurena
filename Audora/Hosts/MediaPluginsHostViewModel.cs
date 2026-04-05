@@ -18,8 +18,6 @@ namespace Audora;
 
 public class MediaPluginsHostViewModel : ReactiveObject
 {
-    private string _searchText = string.Empty;
-
     private MediaBrowserViewType _selectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
 
     public MediaPluginsHostViewModel(
@@ -55,9 +53,9 @@ public class MediaPluginsHostViewModel : ReactiveObject
 
     public string SearchText
     {
-        get => _searchText;
-        set => this.RaiseAndSetIfChanged(ref _searchText, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public string SelectedPluginFriendlyName =>
         SelectedMediaPlugin != null ? SelectedMediaPlugin.FriendlyName : string.Empty;

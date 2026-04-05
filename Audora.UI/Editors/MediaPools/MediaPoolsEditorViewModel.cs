@@ -12,11 +12,6 @@ namespace Audora.UI.Editors;
 public class MediaPoolsEditorViewModel : EditorViewModel
 {
     private readonly IMediaPoolService _mediaPoolService;
-    private bool _editIsDefault;
-    private string _editName = string.Empty;
-    private string _editRootPath = string.Empty;
-    private bool _isEditing;
-    private MediaPoolItem? _selectedPool;
     private CancellationTokenSource? _validationCts;
 
     public MediaPoolsEditorViewModel(IMediaPoolService mediaPoolService)
@@ -55,10 +50,10 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 
     public MediaPoolItem? SelectedPool
     {
-        get => _selectedPool;
+        get;
         set
         {
-            this.RaiseAndSetIfChanged(ref _selectedPool, value);
+            this.RaiseAndSetIfChanged(ref field, value);
             if (value is not null)
             {
                 EditName = value.Name;
@@ -75,26 +70,26 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 
     public string EditName
     {
-        get => _editName;
-        set => this.RaiseAndSetIfChanged(ref _editName, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public string EditRootPath
     {
-        get => _editRootPath;
-        set => this.RaiseAndSetIfChanged(ref _editRootPath, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public bool EditIsDefault
     {
-        get => _editIsDefault;
-        set => this.RaiseAndSetIfChanged(ref _editIsDefault, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool IsEditing
     {
-        get => _isEditing;
-        set => this.RaiseAndSetIfChanged(ref _isEditing, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public ICommand AddCommand { get; }
