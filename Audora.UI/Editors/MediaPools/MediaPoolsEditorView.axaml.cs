@@ -2,33 +2,41 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive.Disposables;
+using System.Reactive.Linq;
 using Audora.UI.Common;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
+using Avalonia.ReactiveUI;
+using ReactiveUI;
 
 namespace Audora.UI.Editors;
 
-public partial class MediaPoolsEditorView : UserControl
+public partial class MediaPoolsEditorView : ReactiveUserControl<MediaPoolsEditorViewModel>
 {
-    private bool _initialized = false;
+    private bool _initialized;
     
     public MediaPoolsEditorView()
     {
         InitializeComponent();
         DataContextChanged += OnDataContextChanged;
         
-        Loaded += async (_, __) =>
+        this.WhenActivated(disposables =>
         {
-            if (!_initialized)
+            if (_initialized || ViewModel == null)
             {
-                _initialized = true;
-
-                if (DataContext is MediaPoolsEditorViewModel vm)
-                {
-                    await vm.InitialiseAsync();
-                }
+                return;
             }
-        };
+            _initialized = true;
+
+            Observable
+                .StartAsync(ViewModel.InitialiseAsync)
+                .Subscribe(
+                    _ => { },
+                    ex => Console.WriteLine(ex)
+                )
+                .DisposeWith(disposables);
+        });
     }
 
     private void OnDataContextChanged(object? sender, EventArgs e)
