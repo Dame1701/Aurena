@@ -93,7 +93,7 @@
                     <mi:MaterialIcon
                         Height="25"
                         Kind="ContentSave"
-                        MaxWidth="25" />
+                        Width="25" />
                     <ToolTip.Tip>
                         <StackPanel>
                             <TextBlock FontWeight="Bold" Text="Save" />
