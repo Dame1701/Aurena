@@ -2,12 +2,12 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
+using Avalonia.ReactiveUI;
 
 namespace Ripper.Plugin.MainView;
 
-public partial class DiscView : UserControl
+public partial class DiscView : ReactiveUserControl<RipperPluginViewModel>
 {
     public DiscView()
     {

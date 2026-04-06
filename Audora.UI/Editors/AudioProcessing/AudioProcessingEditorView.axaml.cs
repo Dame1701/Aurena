@@ -4,10 +4,11 @@
 
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.ReactiveUI;
 
 namespace Audora.UI.Editors;
 
-public partial class AudioProcessingEditorView : UserControl
+public partial class AudioProcessingEditorView : ReactiveUserControl<AudioProcessingEditorViewModel>
 {
     public AudioProcessingEditorView()
     {

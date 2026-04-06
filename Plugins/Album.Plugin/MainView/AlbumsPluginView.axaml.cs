@@ -3,11 +3,11 @@
 // --------------------------------------------------------------
 
 using Avalonia;
-using Avalonia.Controls;
+using Avalonia.ReactiveUI;
 
 namespace Album.Plugin;
 
-public partial class AlbumsPluginView : UserControl
+public partial class AlbumsPluginView : ReactiveUserControl<AlbumsPluginViewModel>
 {
     private bool _firstLoad = true;
 

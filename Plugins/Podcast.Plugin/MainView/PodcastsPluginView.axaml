@@ -42,11 +42,14 @@
                 Orientation="Horizontal">
                 <common:ToggleRadioButton
                     Background="Transparent"
-                    Command="{Binding ChangeSortModeCommand}"
+                    Command="{CompiledBinding ChangeSortModeCommand}"
                     CommandParameter="{x:Static core:AlbumListSortMode.Artist}"
                     Height="35"
                     HorizontalAlignment="Left"
-                    IsChecked="{Binding SortMode, Converter={StaticResource AlbumListSortModeToBoolConverter}, ConverterParameter={x:Static core:AlbumListSortMode.Artist}, Mode=TwoWay}"
+                    IsChecked="{CompiledBinding SortMode,
+                                                Converter={StaticResource AlbumListSortModeToBoolConverter},
+                                                ConverterParameter={x:Static core:AlbumListSortMode.Artist},
+                                                Mode=TwoWay}"
                     Margin="0,0,2,0"
                     Width="35">
                     <mi:MaterialIcon
@@ -56,11 +59,14 @@
                 </common:ToggleRadioButton>
                 <common:ToggleRadioButton
                     Background="Transparent"
-                    Command="{Binding ChangeSortModeCommand}"
+                    Command="{CompiledBinding ChangeSortModeCommand}"
                     CommandParameter="{x:Static core:AlbumListSortMode.Album}"
                     Height="35"
                     HorizontalAlignment="Left"
-                    IsChecked="{Binding SortMode, Converter={StaticResource AlbumListSortModeToBoolConverter}, ConverterParameter={x:Static core:AlbumListSortMode.Album}, Mode=TwoWay}"
+                    IsChecked="{CompiledBinding SortMode,
+                                                Converter={StaticResource AlbumListSortModeToBoolConverter},
+                                                ConverterParameter={x:Static core:AlbumListSortMode.Album},
+                                                Mode=TwoWay}"
                     Margin="0,0,2,0"
                     Width="35">
                     <mi:MaterialIcon
@@ -70,11 +76,14 @@
                 </common:ToggleRadioButton>
                 <common:ToggleRadioButton
                     Background="Transparent"
-                    Command="{Binding ChangeSortModeCommand}"
+                    Command="{CompiledBinding ChangeSortModeCommand}"
                     CommandParameter="{x:Static core:AlbumListSortMode.Year}"
                     Height="35"
                     HorizontalAlignment="Left"
-                    IsChecked="{Binding SortMode, Converter={StaticResource AlbumListSortModeToBoolConverter}, ConverterParameter={x:Static core:AlbumListSortMode.Year}, Mode=TwoWay}"
+                    IsChecked="{CompiledBinding SortMode,
+                                                Converter={StaticResource AlbumListSortModeToBoolConverter},
+                                                ConverterParameter={x:Static core:AlbumListSortMode.Year},
+                                                Mode=TwoWay}"
                     Margin="0,0,2,0"
                     Width="35">
                     <mi:MaterialIcon
@@ -84,11 +93,14 @@
                 </common:ToggleRadioButton>
                 <common:ToggleRadioButton
                     Background="Transparent"
-                    Command="{Binding ChangeSortModeCommand}"
+                    Command="{CompiledBinding ChangeSortModeCommand}"
                     CommandParameter="{x:Static core:AlbumListSortMode.DateAdded}"
                     Height="35"
                     HorizontalAlignment="Left"
-                    IsChecked="{Binding SortMode, Converter={StaticResource AlbumListSortModeToBoolConverter}, ConverterParameter={x:Static core:AlbumListSortMode.DateAdded}, Mode=TwoWay}"
+                    IsChecked="{CompiledBinding SortMode,
+                                                Converter={StaticResource AlbumListSortModeToBoolConverter},
+                                                ConverterParameter={x:Static core:AlbumListSortMode.DateAdded},
+                                                Mode=TwoWay}"
                     Margin="0,0,2,0"
                     Width="35">
                     <mi:MaterialIcon

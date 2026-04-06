@@ -27,6 +27,9 @@ General
 - Ability to save different equaliser settings and ability to assign them to a particular album if we want
 - Have some equaliser presets for particular genres of music, could auto apply these based on the detected genre
 - Fix if invalid data entered into year get red exception on screen
+- Fix all of the Async voids by using reactive user controls proeprly
+- Upgrade all UserControls to reactive user controls and implement reactive pattern properly
+- Have InitialiseAsync as somethign that can be inherited from a base control
 
 Media Pools
 - Double click on the pool name text box and it will generate one

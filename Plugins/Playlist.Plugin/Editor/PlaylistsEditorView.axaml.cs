@@ -4,11 +4,11 @@
 
 using Audora.UI.Common;
 using Avalonia;
-using Avalonia.Controls;
+using Avalonia.ReactiveUI;
 
 namespace Playlist.Plugin.Editor;
 
-public partial class PlaylistsEditorView : UserControl
+public partial class PlaylistsEditorView : ReactiveUserControl<PlaylistsEditorViewModel>
 {
     private bool _firstLoad = true;
 

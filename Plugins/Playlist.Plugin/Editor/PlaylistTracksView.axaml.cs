@@ -6,11 +6,12 @@ using Audora.Core.Models;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.ReactiveUI;
 using Playlist.Plugin.Models;
 
 namespace Playlist.Plugin.Editor;
 
-public partial class PlaylistTracksView : UserControl
+public partial class PlaylistTracksView : ReactiveUserControl<PlaylistsEditorViewModel>
 {
     public PlaylistTracksView()
     {

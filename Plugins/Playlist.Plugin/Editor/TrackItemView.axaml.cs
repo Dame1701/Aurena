@@ -4,11 +4,12 @@
 
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.ReactiveUI;
 using Avalonia.VisualTree;
 
 namespace Playlist.Plugin.Editor;
 
-public partial class TrackItemView : UserControl
+public partial class TrackItemView : ReactiveUserControl<TrackItemViewModel>
 {
     public TrackItemView()
     {

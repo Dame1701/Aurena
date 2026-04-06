@@ -4,11 +4,11 @@
 
 using Audora.UI.Editors;
 using Audora.UI.Extensions;
-using Avalonia.Controls;
+using Avalonia.ReactiveUI;
 
 namespace Audora;
 
-public partial class EditorsHostView : UserControl
+public partial class EditorsHostView : ReactiveUserControl<EditorsHostViewModel>
 {
     public EditorsHostView()
     {

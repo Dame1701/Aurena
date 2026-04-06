@@ -5,11 +5,12 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
+using Avalonia.ReactiveUI;
 using Ripper.Plugin.TrackSplitter.UI;
 
 namespace Ripper.Plugin.TrackSplitter;
 
-public partial class TrackSplitterPluginView : UserControl
+public partial class TrackSplitterPluginView : ReactiveUserControl<TrackSplitterPluginViewModel>
 {
     public TrackSplitterPluginView()
     {

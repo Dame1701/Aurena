@@ -3,11 +3,11 @@
 // --------------------------------------------------------------
 
 using Avalonia;
-using Avalonia.Controls;
+using Avalonia.ReactiveUI;
 
 namespace Playlist.Plugin;
 
-public partial class PlaylistsPluginView : UserControl
+public partial class PlaylistsPluginView : ReactiveUserControl<PlaylistsPluginViewModel>
 {
     private bool _firstLoad = true;
 

@@ -3,12 +3,12 @@
 // --------------------------------------------------------------
 
 using Audora.UI.Common;
-using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.ReactiveUI;
 
 namespace Audora.UI.Editors;
 
-public partial class ThemesEditorView : UserControl
+public partial class ThemesEditorView : ReactiveUserControl<ThemesEditorViewModel>
 {
     public ThemesEditorView()
     {

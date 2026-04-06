@@ -5,11 +5,12 @@
 using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.ReactiveUI;
 using Avalonia.VisualTree;
 
 namespace Album.Plugin.TrackList;
 
-public partial class TrackView : UserControl
+public partial class TrackView : ReactiveUserControl<TrackViewModel>
 {
     public TrackView()
     {

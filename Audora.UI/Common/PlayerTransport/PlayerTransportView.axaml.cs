@@ -4,14 +4,14 @@
 
 using System.ComponentModel;
 using Audora.Core;
-using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Media;
+using Avalonia.ReactiveUI;
 using Material.Icons;
 
 namespace Audora.UI.Common;
 
-public partial class PlayerTransportView : UserControl
+public partial class PlayerTransportView : ReactiveUserControl<PlayerTransportViewModel>
 {
     private bool _activeIsA = true;
     private bool _isDragging;
