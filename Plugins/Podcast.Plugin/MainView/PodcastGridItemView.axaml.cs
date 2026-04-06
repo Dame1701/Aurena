@@ -38,16 +38,30 @@ public partial class PodcastGridItemView : Button
         set => SetValue(CalculatedHeightProperty, value);
     }
 
+    private EventHandler<SizeChangedEventArgs>? _sizeChangedHandler;
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         if (Parent is ItemsRepeater itemsRepeater)
         {
             CalculateSize(itemsRepeater);
 
-            itemsRepeater.SizeChanged += (_, _) => { CalculateSize(itemsRepeater); };
+            _sizeChangedHandler = (_, _) => CalculateSize(itemsRepeater);
+            itemsRepeater.SizeChanged += _sizeChangedHandler;
         }
 
         base.OnAttachedToVisualTree(e);
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (Parent is ItemsRepeater itemsRepeater && _sizeChangedHandler is not null)
+        {
+            itemsRepeater.SizeChanged -= _sizeChangedHandler;
+            _sizeChangedHandler = null;
+        }
+
+        base.OnDetachedFromVisualTree(e);
     }
 
     private void CalculateSize(ItemsRepeater itemsRepeater)

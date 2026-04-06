@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -447,15 +448,19 @@ public class RipperPluginViewModel : MediaPluginViewModel
             _currentlyPlayingTrack = trackVm;
 
             // Playback runs in background; reset state when it ends naturally
-            _ = _discService.PlayTrackAsync(trackVm.Track, DefaultDevice)
-                .ContinueWith(_ => Dispatcher.UIThread.Post(() =>
-                {
-                    trackVm.IsPlaying = false;
-                    if (_currentlyPlayingTrack == trackVm)
+            Observable
+                .StartAsync(() => _discService.PlayTrackAsync(trackVm.Track, DefaultDevice))
+                .ObserveOn(RxApp.MainThreadScheduler)
+                .Subscribe(
+                    _ =>
                     {
-                        _currentlyPlayingTrack = null;
-                    }
-                }));
+                        trackVm.IsPlaying = false;
+                        if (_currentlyPlayingTrack == trackVm)
+                        {
+                            _currentlyPlayingTrack = null;
+                        }
+                    },
+                    ex => Console.WriteLine(ex));
         }
     }
 

@@ -25,7 +25,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
         SaveCommand = ReactiveCommand.CreateFromTask(SavePoolAsync);
         DeleteCommand = ReactiveCommand.CreateFromTask(DeletePoolAsync);
 
-        BrowseCommand = ReactiveCommand.Create(() => BrowseRequestedAsync?.Invoke());
+        BrowseCommand = ReactiveCommand.CreateFromTask(() => BrowseRequestedAsync?.Invoke() ?? Task.CompletedTask);
 
         this.WhenAnyValue(x => x.IsSelected)
             .Subscribe(selected =>
@@ -135,14 +135,15 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 
         if (string.IsNullOrWhiteSpace(EditName))
         {
-            ValidationFailedAsync?.Invoke("Please enter a name for the media pool.");
+            if (ValidationFailedAsync != null) await ValidationFailedAsync("Please enter a name for the media pool.");
             return;
         }
 
         if (string.IsNullOrWhiteSpace(EditRootPath) || !Directory.Exists(EditRootPath))
         {
-            ValidationFailedAsync?.Invoke(
-                $"The path '{EditRootPath}' does not exist or is not accessible.\n\nPlease enter a valid directory path.");
+            if (ValidationFailedAsync != null)
+                await ValidationFailedAsync(
+                    $"The path '{EditRootPath}' does not exist or is not accessible.\n\nPlease enter a valid directory path.");
             return;
         }
 
@@ -174,7 +175,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 
         if (Pools.Count <= 1)
         {
-            ValidationFailedAsync?.Invoke("You must have at least one media pool.");
+            if (ValidationFailedAsync != null) await ValidationFailedAsync("You must have at least one media pool.");
             return;
         }
 

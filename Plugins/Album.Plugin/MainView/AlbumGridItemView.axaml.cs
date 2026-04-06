@@ -39,6 +39,8 @@ public partial class AlbumGridItemView : Button
         set => SetValue(CalculatedHeightProperty, value);
     }
 
+    private EventHandler<SizeChangedEventArgs>? _sizeChangedHandler;
+
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
         if (DataContext is AlbumGridItemViewModel vm)
@@ -56,7 +58,8 @@ public partial class AlbumGridItemView : Button
         {
             CalculateSize(itemsRepeater);
 
-            itemsRepeater.SizeChanged += (_, _) => { CalculateSize(itemsRepeater); };
+            _sizeChangedHandler = (_, _) => CalculateSize(itemsRepeater);
+            itemsRepeater.SizeChanged += _sizeChangedHandler;
         }
 
         base.OnAttachedToVisualTree(e);
@@ -68,6 +71,12 @@ public partial class AlbumGridItemView : Button
         {
             vm.ConfirmReplaceArtwork = null;
             vm.ConfirmDeleteAlbum = null;
+        }
+
+        if (Parent is ItemsRepeater itemsRepeater && _sizeChangedHandler is not null)
+        {
+            itemsRepeater.SizeChanged -= _sizeChangedHandler;
+            _sizeChangedHandler = null;
         }
 
         base.OnDetachedFromVisualTree(e);
