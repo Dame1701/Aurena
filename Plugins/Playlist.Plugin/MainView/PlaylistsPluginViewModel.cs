@@ -45,11 +45,11 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
 
-    public void GetPlaylistsFromDb()
+    public override Task InitialiseAsync()
     {
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
+        return Task.CompletedTask;
     }
-
 
     public override void PerformSearch(string searchTerms)
     {

@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Reactive.Disposables;
-using System.Reactive.Linq;
 using Audora.UI.Common;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
@@ -14,40 +13,29 @@ namespace Audora.UI.Editors;
 
 public partial class MediaPoolsEditorView : ReactiveUserControl<MediaPoolsEditorViewModel>
 {
-    private bool _initialised;
-    
     public MediaPoolsEditorView()
     {
         InitializeComponent();
-        DataContextChanged += OnDataContextChanged;
-        
+
         this.WhenActivated(disposables =>
         {
-            if (_initialised || ViewModel == null)
+            if (ViewModel == null)
             {
                 return;
             }
-            _initialised = true;
 
-            Observable
-                .StartAsync(ViewModel.InitialiseAsync)
-                .Subscribe(
-                    _ => { },
-                    ex => Console.WriteLine(ex)
-                )
-                .DisposeWith(disposables);
-        });
-    }
-
-    private void OnDataContextChanged(object? sender, EventArgs e)
-    {
-        if (DataContext is MediaPoolsEditorViewModel vm)
-        {
-            vm.BrowseRequestedAsync += OnBrowseRequestedAsync;
-            vm.ValidationFailedAsync += OnValidationFailedAsync;
-            vm.ConfirmDeleteRequested = async() =>
+            ViewModel.BrowseRequestedAsync += OnBrowseRequestedAsync;
+            ViewModel.ValidationFailedAsync += OnValidationFailedAsync;
+            ViewModel.ConfirmDeleteRequested = async () =>
                 await MessageDialog.ShowConfirmAsync(this, "Delete Media Pool?", "Delete Media Pool?");
-        }
+
+            Disposable.Create(() =>
+            {
+                ViewModel.BrowseRequestedAsync -= OnBrowseRequestedAsync;
+                ViewModel.ValidationFailedAsync -= OnValidationFailedAsync;
+                ViewModel.ConfirmDeleteRequested = null;
+            }).DisposeWith(disposables);
+        });
     }
 
     private async Task OnBrowseRequestedAsync()
@@ -64,9 +52,9 @@ public partial class MediaPoolsEditorView : ReactiveUserControl<MediaPoolsEditor
             AllowMultiple = false
         });
 
-        if (folders.Count >= 1 && DataContext is MediaPoolsEditorViewModel vm)
+        if (folders.Count >= 1 && ViewModel is not null)
         {
-            vm.ApplyBrowsedPath(folders[0].Path.LocalPath);
+            ViewModel.ApplyBrowsedPath(folders[0].Path.LocalPath);
         }
     }
 

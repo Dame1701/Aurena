@@ -39,7 +39,7 @@
                 TextAlignment="Center"
                 TextWrapping="Wrap" />
             <Button
-                Click="OnOpenFileClicked"
+                Command="{CompiledBinding OpenFileCommand}"
                 HorizontalAlignment="Center"
                 Margin="0,8,0,0">
                 Open File…
@@ -62,7 +62,7 @@
                         Width="16" />
                 </Button>
                 <Button
-                    Click="OnOpenFileClicked"
+                    Command="{CompiledBinding OpenFileCommand}"
                     DockPanel.Dock="Right"
                     Margin="0,0,6,0"
                     Padding="8,4"
@@ -224,7 +224,7 @@
                                 Text="Output folder"
                                 VerticalAlignment="Center" />
                             <Button
-                                Click="OnSelectOutputFolderClicked"
+                                Command="{CompiledBinding SelectOutputFolderCommand}"
                                 DockPanel.Dock="Right"
                                 Margin="4,0,0,0"
                                 Padding="6,4"

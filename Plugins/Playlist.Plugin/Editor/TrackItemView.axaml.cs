@@ -2,10 +2,13 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive.Disposables;
+using System.Reactive.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.ReactiveUI;
 using Avalonia.VisualTree;
+using ReactiveUI;
 
 namespace Playlist.Plugin.Editor;
 
@@ -14,11 +17,17 @@ public partial class TrackItemView : ReactiveUserControl<TrackItemViewModel>
     public TrackItemView()
     {
         InitializeComponent();
-    }
 
-    private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        _ = HandlePointerPressedAsync(sender, e);
+        this.WhenActivated(disposables =>
+        {
+            Observable
+                .FromEventPattern<PointerPressedEventArgs>(
+                    h => PointerPressed += h,
+                    h => PointerPressed -= h)
+                .SelectMany(e => Observable.FromAsync(() => HandlePointerPressedAsync(e.Sender, e.EventArgs)))
+                .Subscribe(_ => { }, ex => Console.WriteLine(ex))
+                .DisposeWith(disposables);
+        });
     }
 
     private async Task HandlePointerPressedAsync(object? sender, PointerPressedEventArgs e)

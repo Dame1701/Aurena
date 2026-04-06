@@ -62,6 +62,17 @@ public partial class AlbumGridItemView : Button
         base.OnAttachedToVisualTree(e);
     }
 
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        if (DataContext is AlbumGridItemViewModel vm)
+        {
+            vm.ConfirmReplaceArtwork = null;
+            vm.ConfirmDeleteAlbum = null;
+        }
+
+        base.OnDetachedFromVisualTree(e);
+    }
+
     private void CalculateSize(ItemsRepeater itemsRepeater)
     {
         var actualRepeaterWidth =

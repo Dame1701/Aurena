@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System;
+using System.Reactive.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Animation;
@@ -25,12 +26,13 @@ public partial class SplashWindow : Window
         DataContext = new SplashWindowViewModel();
     }
 
-    protected override async void OnOpened(EventArgs e)
+    protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
 
-        // Fade in
-        await AnimateOpacityAsync(0, 1, TimeSpan.FromMilliseconds(500));
+        // Fade in — fire-and-forget via observable to avoid async void
+        Observable.StartAsync(() => AnimateOpacityAsync(0, 1, TimeSpan.FromMilliseconds(500)))
+            .Subscribe(_ => { }, ex => Console.WriteLine(ex));
     }
 
     private Task AnimateOpacityAsync(double from, double to, TimeSpan duration)

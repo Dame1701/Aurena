@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core.Models;
@@ -10,7 +11,7 @@ using ReactiveUI;
 
 namespace Audora.UI;
 
-public abstract class MediaPluginViewModel : ReactiveObject
+public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewModel
 {
     protected MediaPluginViewModel()
     {
@@ -21,7 +22,17 @@ public abstract class MediaPluginViewModel : ReactiveObject
             .Where(msg => !string.IsNullOrEmpty(msg))
             .Throttle(TimeSpan.FromSeconds(0.1))
             .Subscribe(_ => ShowOperationInfoMessage = false);
+
+        this.WhenActivated(disposables =>
+        {
+            Observable
+                .StartAsync(InitialiseAsync)
+                .Subscribe(_ => { }, ex => Console.WriteLine(ex))
+                .DisposeWith(disposables);
+        });
     }
+
+    public ViewModelActivator Activator { get; } = new();
 
     public abstract MaterialIconKind Icon { get; }
 

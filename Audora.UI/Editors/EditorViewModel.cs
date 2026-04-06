@@ -2,13 +2,28 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive.Disposables;
+using System.Reactive.Linq;
 using Material.Icons;
 using ReactiveUI;
 
 namespace Audora.UI.Editors;
 
-public abstract class EditorViewModel : ReactiveObject
+public abstract class EditorViewModel : ReactiveObject, IActivatableViewModel
 {
+    protected EditorViewModel()
+    {
+        this.WhenActivated(disposables =>
+        {
+            Observable
+                .StartAsync(InitialiseAsync)
+                .Subscribe(_ => { }, ex => Console.WriteLine(ex))
+                .DisposeWith(disposables);
+        });
+    }
+
+    public ViewModelActivator Activator { get; } = new();
+
     public abstract MaterialIconKind Icon { get; }
 
     public abstract string FriendlyName { get; }
@@ -16,7 +31,7 @@ public abstract class EditorViewModel : ReactiveObject
     public abstract string EditorName { get; }
 
     public virtual double MinWidth => 520;
-    
+
     public bool IsSelected
     {
         get;
@@ -27,6 +42,10 @@ public abstract class EditorViewModel : ReactiveObject
         }
     }
 
+    /// <summary>
+    ///     Override to perform async initialisation when the editor is first activated.
+    ///     Called automatically by the ReactiveUI activation pipeline — do not call manually.
+    /// </summary>
     public virtual Task InitialiseAsync()
     {
         return Task.CompletedTask;

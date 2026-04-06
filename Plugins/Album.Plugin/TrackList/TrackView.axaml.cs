@@ -3,10 +3,13 @@
 // --------------------------------------------------------------
 
 using System.ComponentModel;
+using System.Reactive.Disposables;
+using System.Reactive.Linq;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.ReactiveUI;
 using Avalonia.VisualTree;
+using ReactiveUI;
 
 namespace Album.Plugin.TrackList;
 
@@ -15,6 +18,17 @@ public partial class TrackView : ReactiveUserControl<TrackViewModel>
     public TrackView()
     {
         InitializeComponent();
+
+        this.WhenActivated(disposables =>
+        {
+            Observable
+                .FromEventPattern<PointerPressedEventArgs>(
+                    h => PointerPressed += h,
+                    h => PointerPressed -= h)
+                .SelectMany(e => Observable.FromAsync(() => HandlePointerPressedAsync(e.Sender, e.EventArgs)))
+                .Subscribe(_ => { }, ex => Console.WriteLine(ex))
+                .DisposeWith(disposables);
+        });
     }
 
     private void OnContextMenuOpening(object? sender, CancelEventArgs e)
@@ -34,11 +48,6 @@ public partial class TrackView : ReactiveUserControl<TrackViewModel>
         {
             e.Cancel = true;
         }
-    }
-
-    private void OnPointerPressed(object? sender, PointerPressedEventArgs e)
-    {
-        _ = HandlePointerPressedAsync(sender, e);
     }
 
     private async Task HandlePointerPressedAsync(object? sender, PointerPressedEventArgs e)

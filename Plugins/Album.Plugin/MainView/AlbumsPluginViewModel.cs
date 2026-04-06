@@ -50,12 +50,12 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     public override string PluginName => "Albums";
 
-
     public ObservableCollection<AlbumGridItemViewModel> Albums { get; } = [];
 
-    public void GetAlbumsFromDb()
+    public override Task InitialiseAsync()
     {
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
+        return Task.CompletedTask;
     }
 
     public override void PerformSearch(string searchterms)

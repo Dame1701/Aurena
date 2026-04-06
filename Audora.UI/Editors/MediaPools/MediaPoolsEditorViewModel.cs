@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Reactive.Linq;
 using System.Windows.Input;
 using Material.Icons;
 using ReactiveUI;
@@ -206,7 +207,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     {
         _validationCts?.Cancel();
         _validationCts = new CancellationTokenSource();
-        _ = ValidatePathsAsync(_validationCts.Token);
+        Observable.StartAsync(() => ValidatePathsAsync(_validationCts.Token)).Subscribe(_ => { }, ex => Console.WriteLine(ex));
     }
 
     private void CancelPathValidation()

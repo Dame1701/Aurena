@@ -4,6 +4,9 @@
 
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
+using System.Reactive;
+using System.Reactive.Disposables;
+using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.UI;
 using Audora.UI.Utilities;
@@ -23,9 +26,10 @@ public enum SplitterState
     Done
 }
 
-public class TrackSplitterViewModel : ReactiveObject
+public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
 {
     private readonly IObservable<bool> _canPlaySegment;
+    private readonly IEncodingProfileService _encodingProfileService;
     private readonly TrackPreviewService _previewService = new();
     private readonly SilenceDetectionService _silenceDetection;
     private readonly TrackExtractionService _trackExtraction;
@@ -53,6 +57,7 @@ public class TrackSplitterViewModel : ReactiveObject
     {
         _silenceDetection = silenceDetection;
         _trackExtraction = trackExtraction;
+        _encodingProfileService = encodingProfileService;
 
         AvailableProfiles = [];
         SplitPoints = [];
@@ -82,8 +87,27 @@ public class TrackSplitterViewModel : ReactiveObject
             StopPlayback,
             this.WhenAnyValue(x => x.PlaybackPosition, p => p.HasValue));
 
-        LoadProfilesAsync(encodingProfileService);
+        OpenFileInteraction = new Interaction<Unit, string?>();
+        SelectOutputFolderInteraction = new Interaction<string, string?>();
+
+        OpenFileCommand = ReactiveCommand.CreateFromObservable(() =>
+            OpenFileInteraction.Handle(Unit.Default)
+                .Do(path => { if (!string.IsNullOrEmpty(path)) LoadFile(path); }));
+
+        SelectOutputFolderCommand = ReactiveCommand.CreateFromObservable(() =>
+            SelectOutputFolderInteraction.Handle(OutputFolder)
+                .Do(path => { if (!string.IsNullOrEmpty(path)) OutputFolder = path; }));
+
+        this.WhenActivated(disposables =>
+        {
+            Observable
+                .StartAsync(LoadProfilesAsync)
+                .Subscribe(_ => { }, ex => Console.WriteLine(ex))
+                .DisposeWith(disposables);
+        });
     }
+
+    public ViewModelActivator Activator { get; } = new();
 
     // ─── State ────────────────────────────────────────────────────────────────
 
@@ -316,6 +340,13 @@ public class TrackSplitterViewModel : ReactiveObject
     public ICommand SeekToPositionCommand { get; }
     public ICommand PlaySegmentCommand { get; }
     public ICommand StopSegmentCommand { get; }
+    public ICommand OpenFileCommand { get; }
+    public ICommand SelectOutputFolderCommand { get; }
+
+    // ─── Interactions (view registers handlers in WhenActivated) ──────────────
+
+    public Interaction<Unit, string?> OpenFileInteraction { get; }
+    public Interaction<string, string?> SelectOutputFolderInteraction { get; }
 
     // ─── Public entry point ───────────────────────────────────────────────────
 
@@ -344,7 +375,7 @@ public class TrackSplitterViewModel : ReactiveObject
             Duration = TimeSpan.Zero;
         }
 
-        _ = AnalyseAsync();
+        Observable.StartAsync(AnalyseAsync).Subscribe(_ => { }, ex => Console.WriteLine(ex));
     }
 
     // ─── Implementation ───────────────────────────────────────────────────────
@@ -877,9 +908,9 @@ public class TrackSplitterViewModel : ReactiveObject
         }
     }
 
-    private async void LoadProfilesAsync(IEncodingProfileService encodingProfileService)
+    private async Task LoadProfilesAsync()
     {
-        var profiles = await encodingProfileService.GetAllAsync();
+        var profiles = await _encodingProfileService.GetAllAsync();
         foreach (var p in profiles)
         {
             AvailableProfiles.Add(p);

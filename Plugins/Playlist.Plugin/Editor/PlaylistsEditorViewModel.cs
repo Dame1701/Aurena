@@ -91,9 +91,10 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     public ICommand RemovePlaylistCommand { get; }
 
-    public void GetPlaylistsFromDb()
+    public override Task InitialiseAsync()
     {
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
+        return Task.CompletedTask;
     }
 
     public void AddTrack(PlaylistTrack track, int? position = null)
