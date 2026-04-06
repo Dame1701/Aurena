@@ -1,6 +1,28 @@
 <Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Styles.Resources>
 
+        <!--  Override Semi's TextBox context flyout: keep paste always enabled so  -->
+        <!--  rich-text clipboard sources (browser, etc.) don't block the action.   -->
+        <MenuFlyout
+            x:Key="AudoraTextBoxContextFlyout"
+            ShowMode="{OnFormFactor Desktop=Standard, Mobile=Transient}"
+            Placement="Bottom">
+            <MenuItem
+                Command="{Binding $parent[TextBox].Cut}"
+                Header="{DynamicResource STRING_MENU_CUT}"
+                InputGesture="{x:Static TextBox.CutGesture}"
+                IsEnabled="{Binding $parent[TextBox].CanCut}" />
+            <MenuItem
+                Command="{Binding $parent[TextBox].Copy}"
+                Header="{DynamicResource STRING_MENU_COPY}"
+                InputGesture="{x:Static TextBox.CopyGesture}"
+                IsEnabled="{Binding $parent[TextBox].CanCopy}" />
+            <MenuItem
+                Command="{Binding $parent[TextBox].Paste}"
+                Header="{DynamicResource STRING_MENU_PASTE}"
+                InputGesture="{x:Static TextBox.PasteGesture}" />
+        </MenuFlyout>
+
         <ControlTheme
             BasedOn="{StaticResource {x:Type Button}}"
             TargetType="Button"
@@ -30,4 +52,10 @@
         </ControlTheme>
 
     </Styles.Resources>
+
+    <!--  Apply the overridden context flyout to all TextBoxes  -->
+    <Style Selector="TextBox">
+        <Setter Property="ContextFlyout" Value="{StaticResource AudoraTextBoxContextFlyout}" />
+    </Style>
+
 </Styles>
