@@ -28,6 +28,8 @@ public class RipperPluginViewModel : MediaPluginViewModel
     private const string DefaultDevice = "/dev/cdrom";
     private readonly IDiscService _discService;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IEncodingProfileService _encodingProfileService;
+    private readonly IMediaPoolService _mediaPoolService;
 
     private bool? _allTracksSelected;
     private DiscTrackViewModel? _currentlyPlayingTrack;
@@ -45,6 +47,9 @@ public class RipperPluginViewModel : MediaPluginViewModel
         _discService = discService;
         _messageBus = messageBus;
 
+        _encodingProfileService = encodingProfileService;
+        _mediaPoolService = mediaPoolService;
+
         AvailableProfiles = [];
         AvailablePools = [];
 
@@ -55,12 +60,15 @@ public class RipperPluginViewModel : MediaPluginViewModel
         CancelRipCommand = ReactiveCommand.Create(CancelRip);
         RefreshMetadataCommand = ReactiveCommand.CreateFromTask(LoadDiscAsync);
         EjectCommand = ReactiveCommand.CreateFromTask(EjectDiscAsync);
-
-        LoadOptionsAsync(encodingProfileService, mediaPoolService);
-
-        _messageBus.Subscribe<EncodingProfilesChangedEvent>(_ => ReloadProfilesAsync(encodingProfileService));
     }
 
+    public override async Task InitialiseAsync()
+    {
+        await LoadOptionsAsync(_encodingProfileService, _mediaPoolService);
+
+        _messageBus.SubscribeAsync<EncodingProfilesChangedEvent>(async _ => await ReloadProfilesAsync(_encodingProfileService));
+    }
+    
     // ─── MediaPluginViewModel ─────────────────────────────────────────────────
 
     public override MaterialIconKind Icon => MaterialIconKind.Disc;
@@ -218,7 +226,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
 
     // ─── Implementation ───────────────────────────────────────────────────────
 
-    private async void ReloadProfilesAsync(IEncodingProfileService encodingProfileService)
+    private async Task ReloadProfilesAsync(IEncodingProfileService encodingProfileService)
     {
         var profiles = await encodingProfileService.GetAllAsync();
         var currentId = SelectedProfile?.Id;
@@ -237,7 +245,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
         });
     }
 
-    private async void LoadOptionsAsync(
+    private async Task LoadOptionsAsync(
         IEncodingProfileService encodingProfileService,
         IMediaPoolService mediaPoolService)
     {

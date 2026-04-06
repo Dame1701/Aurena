@@ -60,6 +60,11 @@ public abstract class MediaPluginViewModel : ReactiveObject
     public ICommand ChangeSortModeCommand { get; }
     public ICommand ScanForMediaCommand { get; }
 
+    public virtual Task InitialiseAsync()
+    {
+        return Task.CompletedTask;
+    }
+    
     public abstract void PerformSearch(string searchTerms);
     protected abstract void ScanForMedia();
     protected abstract void SortByAlbum();

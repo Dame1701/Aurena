@@ -14,7 +14,7 @@ namespace Audora.UI.Editors;
 
 public partial class MediaPoolsEditorView : ReactiveUserControl<MediaPoolsEditorViewModel>
 {
-    private bool _initialized;
+    private bool _initialised;
     
     public MediaPoolsEditorView()
     {
@@ -23,11 +23,11 @@ public partial class MediaPoolsEditorView : ReactiveUserControl<MediaPoolsEditor
         
         this.WhenActivated(disposables =>
         {
-            if (_initialized || ViewModel == null)
+            if (_initialised || ViewModel == null)
             {
                 return;
             }
-            _initialized = true;
+            _initialised = true;
 
             Observable
                 .StartAsync(ViewModel.InitialiseAsync)
