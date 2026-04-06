@@ -41,11 +41,6 @@ public class MediaPoolsEditorViewModel : EditorViewModel
             });
     }
 
-    public override async Task InitialiseAsync()
-    {
-        await LoadPoolsAsync();
-    }
-
     public override MaterialIconKind Icon => MaterialIconKind.Harddisk;
     public override string FriendlyName => "Media Pools";
     public override string EditorName => "MediaPools";
@@ -102,9 +97,14 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     public ICommand BrowseCommand { get; }
     public Func<Task<bool>>? ConfirmDeleteRequested { get; set; }
 
+    public override async Task InitialiseAsync()
+    {
+        await LoadPoolsAsync();
+    }
+
     public event Func<Task>? BrowseRequestedAsync;
     public event Func<string, Task>? ValidationFailedAsync;
-    
+
     private async Task LoadPoolsAsync()
     {
         var pools = await _mediaPoolService.GetAllAsync();
@@ -135,15 +135,22 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 
         if (string.IsNullOrWhiteSpace(EditName))
         {
-            if (ValidationFailedAsync != null) await ValidationFailedAsync("Please enter a name for the media pool.");
+            if (ValidationFailedAsync != null)
+            {
+                await ValidationFailedAsync("Please enter a name for the media pool.");
+            }
+
             return;
         }
 
         if (string.IsNullOrWhiteSpace(EditRootPath) || !Directory.Exists(EditRootPath))
         {
             if (ValidationFailedAsync != null)
+            {
                 await ValidationFailedAsync(
                     $"The path '{EditRootPath}' does not exist or is not accessible.\n\nPlease enter a valid directory path.");
+            }
+
             return;
         }
 
@@ -175,7 +182,11 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 
         if (Pools.Count <= 1)
         {
-            if (ValidationFailedAsync != null) await ValidationFailedAsync("You must have at least one media pool.");
+            if (ValidationFailedAsync != null)
+            {
+                await ValidationFailedAsync("You must have at least one media pool.");
+            }
+
             return;
         }
 
@@ -208,7 +219,8 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     {
         _validationCts?.Cancel();
         _validationCts = new CancellationTokenSource();
-        Observable.StartAsync(() => ValidatePathsAsync(_validationCts.Token)).Subscribe(_ => { }, ex => Console.WriteLine(ex));
+        Observable.StartAsync(() => ValidatePathsAsync(_validationCts.Token))
+            .Subscribe(_ => { }, ex => Console.WriteLine(ex));
     }
 
     private void CancelPathValidation()

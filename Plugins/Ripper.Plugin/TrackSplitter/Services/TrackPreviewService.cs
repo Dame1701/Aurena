@@ -17,8 +17,8 @@ namespace Ripper.Plugin.TrackSplitter.Services;
 public class TrackPreviewService : IDisposable
 {
     private readonly object _lock = new();
-    private CancellationTokenSource? _cts;
     private Element? _activePipeline; // set while a segment is playing, null otherwise
+    private CancellationTokenSource? _cts;
 
     public void Dispose()
     {

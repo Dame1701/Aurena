@@ -20,6 +20,8 @@ public partial class AlbumGridItemView : Button
     public static readonly StyledProperty<double> CalculatedHeightProperty =
         AvaloniaProperty.Register<AlbumGridItemView, double>(nameof(CalculatedHeight), 100);
 
+    private EventHandler<SizeChangedEventArgs>? _sizeChangedHandler;
+
     public AlbumGridItemView()
     {
         InitializeComponent();
@@ -38,8 +40,6 @@ public partial class AlbumGridItemView : Button
         get => GetValue(CalculatedHeightProperty);
         set => SetValue(CalculatedHeightProperty, value);
     }
-
-    private EventHandler<SizeChangedEventArgs>? _sizeChangedHandler;
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {

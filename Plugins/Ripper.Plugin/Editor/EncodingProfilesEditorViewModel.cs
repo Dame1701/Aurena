@@ -37,8 +37,6 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
         DeleteCommand = ReactiveCommand.CreateFromTask(DeleteProfileAsync);
     }
 
-    public override Task InitialiseAsync() => LoadProfilesAsync();
-
     public override MaterialIconKind Icon => MaterialIconKind.SwapHorizontalBold;
     public override string FriendlyName => "Encoding Profiles";
     public override string EditorName => "EncodingProfiles";
@@ -125,6 +123,11 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
     public ICommand AddCommand { get; }
     public ICommand SaveCommand { get; }
     public ICommand DeleteCommand { get; }
+
+    public override Task InitialiseAsync()
+    {
+        return LoadProfilesAsync();
+    }
 
     private async Task LoadProfilesAsync()
     {

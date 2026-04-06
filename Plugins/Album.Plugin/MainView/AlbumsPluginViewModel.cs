@@ -52,7 +52,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     public ObservableCollection<AlbumGridItemViewModel> Albums { get; } = [];
 
-    public override Task InitialiseAsync()
+    protected override Task InitialiseAsync()
     {
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
         return Task.CompletedTask;

@@ -32,8 +32,6 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
         });
     }
 
-    public ViewModelActivator Activator { get; } = new();
-
     public abstract MaterialIconKind Icon { get; }
 
     public abstract string FriendlyName { get; }
@@ -71,11 +69,13 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
     public ICommand ChangeSortModeCommand { get; }
     public ICommand ScanForMediaCommand { get; }
 
-    public virtual Task InitialiseAsync()
+    public ViewModelActivator Activator { get; } = new();
+
+    protected virtual Task InitialiseAsync()
     {
         return Task.CompletedTask;
     }
-    
+
     public abstract void PerformSearch(string searchTerms);
     protected abstract void ScanForMedia();
     protected abstract void SortByAlbum();

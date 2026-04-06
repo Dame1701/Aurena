@@ -18,6 +18,8 @@ public partial class PlaylistGridItemView : Button
     public static readonly StyledProperty<double> CalculatedHeightProperty =
         AvaloniaProperty.Register<PlaylistGridItemView, double>(nameof(CalculatedHeight), 100);
 
+    private EventHandler<SizeChangedEventArgs>? _sizeChangedHandler;
+
     public PlaylistGridItemView()
     {
         InitializeComponent();
@@ -36,8 +38,6 @@ public partial class PlaylistGridItemView : Button
         get => GetValue(CalculatedHeightProperty);
         set => SetValue(CalculatedHeightProperty, value);
     }
-
-    private EventHandler<SizeChangedEventArgs>? _sizeChangedHandler;
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {

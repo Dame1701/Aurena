@@ -22,8 +22,6 @@ public abstract class EditorViewModel : ReactiveObject, IActivatableViewModel
         });
     }
 
-    public ViewModelActivator Activator { get; } = new();
-
     public abstract MaterialIconKind Icon { get; }
 
     public abstract string FriendlyName { get; }
@@ -41,6 +39,8 @@ public abstract class EditorViewModel : ReactiveObject, IActivatableViewModel
             this.RaisePropertyChanged();
         }
     }
+
+    public ViewModelActivator Activator { get; } = new();
 
     /// <summary>
     ///     Override to perform async initialisation when the editor is first activated.

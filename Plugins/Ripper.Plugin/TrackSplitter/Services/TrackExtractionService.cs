@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Diagnostics;
 using Audora.UI;
 using Audora.UI.Utilities;
 using Gst;
@@ -103,7 +104,14 @@ public class TrackExtractionService
             {
                 if (File.Exists(tempWav))
                 {
-                    try { File.Delete(tempWav); } catch { /* best effort */ }
+                    try
+                    {
+                        File.Delete(tempWav);
+                    }
+                    catch
+                    {
+                        /* best effort */
+                    }
                 }
             }
 
@@ -158,18 +166,25 @@ public class TrackExtractionService
             pipeline.SetState(State.Playing);
 
             // Drain AsyncDone from the flush-seek before entering the EOS loop
-            var sw = System.Diagnostics.Stopwatch.StartNew();
+            var sw = Stopwatch.StartNew();
             while (!cancellationToken.IsCancellationRequested && sw.Elapsed.TotalSeconds < 10)
             {
                 var m = bus.TimedPop(Constants.SECOND / 2);
-                if (m is null) break;
+                if (m is null)
+                {
+                    break;
+                }
+
                 if (m.Type == MessageType.Error)
                 {
                     m.ParseError(out var e2, out var d2);
                     throw new InvalidOperationException($"GStreamer pre-roll error: {e2.Message} [{d2}]");
                 }
 
-                if (m.Type == MessageType.AsyncDone) break;
+                if (m.Type == MessageType.AsyncDone)
+                {
+                    break;
+                }
             }
 
             try
@@ -188,7 +203,10 @@ public class TrackExtractionService
                         continue;
                     }
 
-                    if (msg.Type == MessageType.Eos) break;
+                    if (msg.Type == MessageType.Eos)
+                    {
+                        break;
+                    }
 
                     if (msg.Type == MessageType.Error)
                     {
@@ -254,7 +272,10 @@ public class TrackExtractionService
                         continue;
                     }
 
-                    if (msg.Type == MessageType.Eos) break;
+                    if (msg.Type == MessageType.Eos)
+                    {
+                        break;
+                    }
 
                     if (msg.Type == MessageType.Error)
                     {

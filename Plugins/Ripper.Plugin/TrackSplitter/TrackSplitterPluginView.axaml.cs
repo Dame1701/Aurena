@@ -28,6 +28,7 @@ public partial class TrackSplitterPluginView : ReactiveUserControl<TrackSplitter
             {
                 return;
             }
+
             _interactionsRegistered = true;
 
             _pluginViewModel.SplitterViewModel.OpenFileInteraction

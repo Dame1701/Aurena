@@ -45,7 +45,7 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
 
-    public override Task InitialiseAsync()
+    protected override Task InitialiseAsync()
     {
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.PlaylistMediaLibraryId));
         return Task.CompletedTask;

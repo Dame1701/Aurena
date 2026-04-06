@@ -15,7 +15,7 @@ public class TrackSegmentViewModel : ReactiveObject
 
     public string StartDisplay => Start.ToString(@"hh\:mm\:ss\.f");
     public string EndDisplay => End.ToString(@"hh\:mm\:ss\.f");
-    
+
     public string Duration => (End - Start).ToString(@"hh\:mm\:ss\.f");
 
     public string TrackName

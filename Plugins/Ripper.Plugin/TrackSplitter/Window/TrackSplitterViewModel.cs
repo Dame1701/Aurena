@@ -37,11 +37,11 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
 
     private CancellationTokenSource? _cts;
     private string _filePath = string.Empty;
+    private TimeSpan? _pendingSeekOffset; // position to start from on next play (nothing-playing case)
+    private int _pendingSeekTrackNumber = -1; // which track the pending seek belongs to
 
     // ─── Playback ─────────────────────────────────────────────────────────────
     private int _playingTrackNumber = -1;
-    private TimeSpan? _pendingSeekOffset;  // position to start from on next play (nothing-playing case)
-    private int _pendingSeekTrackNumber = -1; // which track the pending seek belongs to
     private TrackSegmentViewModel? _selectedSegment;
     private int _selectedSplitHandleIndex = -1;
     private SplitterState _state = SplitterState.Idle;
@@ -92,11 +92,23 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
 
         OpenFileCommand = ReactiveCommand.CreateFromObservable(() =>
             OpenFileInteraction.Handle(Unit.Default)
-                .Do(path => { if (!string.IsNullOrEmpty(path)) LoadFile(path); }));
+                .Do(path =>
+                {
+                    if (!string.IsNullOrEmpty(path))
+                    {
+                        LoadFile(path);
+                    }
+                }));
 
         SelectOutputFolderCommand = ReactiveCommand.CreateFromObservable(() =>
             SelectOutputFolderInteraction.Handle(OutputFolder)
-                .Do(path => { if (!string.IsNullOrEmpty(path)) OutputFolder = path; }));
+                .Do(path =>
+                {
+                    if (!string.IsNullOrEmpty(path))
+                    {
+                        OutputFolder = path;
+                    }
+                }));
 
         this.WhenActivated(disposables =>
         {
@@ -106,8 +118,6 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
                 .DisposeWith(disposables);
         });
     }
-
-    public ViewModelActivator Activator { get; } = new();
 
     // ─── State ────────────────────────────────────────────────────────────────
 
@@ -347,6 +357,8 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
 
     public Interaction<Unit, string?> OpenFileInteraction { get; }
     public Interaction<string, string?> SelectOutputFolderInteraction { get; }
+
+    public ViewModelActivator Activator { get; } = new();
 
     // ─── Public entry point ───────────────────────────────────────────────────
 
@@ -833,7 +845,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
         }
 
         // Use a pending seek offset if one was set for this specific segment
-        var startFrom = (_pendingSeekTrackNumber == segment.TrackNumber && _pendingSeekOffset.HasValue)
+        var startFrom = _pendingSeekTrackNumber == segment.TrackNumber && _pendingSeekOffset.HasValue
             ? _pendingSeekOffset.Value
             : segment.Start;
 

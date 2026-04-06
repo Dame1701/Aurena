@@ -28,9 +28,9 @@ public class RipperPluginViewModel : MediaPluginViewModel
 {
     private const string DefaultDevice = "/dev/cdrom";
     private readonly IDiscService _discService;
-    private readonly IMemoryMessageBus _messageBus;
     private readonly IEncodingProfileService _encodingProfileService;
     private readonly IMediaPoolService _mediaPoolService;
+    private readonly IMemoryMessageBus _messageBus;
 
     private bool? _allTracksSelected;
     private DiscTrackViewModel? _currentlyPlayingTrack;
@@ -63,13 +63,6 @@ public class RipperPluginViewModel : MediaPluginViewModel
         EjectCommand = ReactiveCommand.CreateFromTask(EjectDiscAsync);
     }
 
-    public override async Task InitialiseAsync()
-    {
-        await LoadOptionsAsync(_encodingProfileService, _mediaPoolService);
-
-        _messageBus.SubscribeAsync<EncodingProfilesChangedEvent>(async _ => await ReloadProfilesAsync(_encodingProfileService));
-    }
-    
     // ─── MediaPluginViewModel ─────────────────────────────────────────────────
 
     public override MaterialIconKind Icon => MaterialIconKind.Disc;
@@ -180,6 +173,14 @@ public class RipperPluginViewModel : MediaPluginViewModel
     public ICommand CancelRipCommand { get; }
     public ICommand RefreshMetadataCommand { get; }
     public ICommand EjectCommand { get; }
+
+    protected override async Task InitialiseAsync()
+    {
+        await LoadOptionsAsync(_encodingProfileService, _mediaPoolService);
+
+        _messageBus.SubscribeAsync<EncodingProfilesChangedEvent>(async _ =>
+            await ReloadProfilesAsync(_encodingProfileService));
+    }
 
     private void UpdateAllTracksSelected()
     {
