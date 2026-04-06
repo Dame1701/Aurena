@@ -6,7 +6,6 @@ using System.Diagnostics;
 using Audora.UI;
 using Audora.UI.Utilities;
 using Gst;
-using Application = Gst.Application;
 using Task = System.Threading.Tasks.Task;
 
 namespace Ripper.Plugin.TrackSplitter.Services;
@@ -82,7 +81,7 @@ public class TrackExtractionService
         IProgress<double>? progress,
         CancellationToken cancellationToken)
     {
-        Application.Init();
+        GStreamerInit.EnsureInitialized();
 
         if (profile.Format == EncodingFormat.Flac)
         {

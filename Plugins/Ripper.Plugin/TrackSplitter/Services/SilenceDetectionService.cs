@@ -4,7 +4,6 @@
 
 using Gst;
 using Gst.App;
-using Application = Gst.Application;
 using Constants = Gst.Constants;
 using Task = System.Threading.Tasks.Task;
 
@@ -67,7 +66,7 @@ public class SilenceDetectionService
         string filePath,
         CancellationToken cancellationToken)
     {
-        Application.Init();
+        GStreamerInit.EnsureInitialized();
 
         var outputPath = Path.Combine(Path.GetTempPath(), $"audora_presplit_{Guid.NewGuid():N}.wav");
 
@@ -89,7 +88,7 @@ public class SilenceDetectionService
             IProgress<double>? progress,
             CancellationToken cancellationToken)
     {
-        Application.Init();
+        GStreamerInit.EnsureInitialized();
 
         // Build the pipeline manually so we hold a typed AppSink reference —
         // Parse.Launch + GetByName returns Gst.Element which can't be cast to AppSink.
@@ -116,7 +115,8 @@ public class SilenceDetectionService
         pipeline.Add(src, decodebin, convert, resample, capsFilter, appsink);
         src.Link(decodebin);
         // decodebin uses dynamic pads — link to audioconvert when a pad appears
-        decodebin.PadAdded += (_, args) =>
+        // Store handler so it can be removed in finally to avoid a delegate/element leak.
+        PadAddedHandler padAddedHandler = (_, args) =>
         {
             var pad = args.NewPad;
             var caps = pad.CurrentCaps ?? pad.QueryCaps(null);
@@ -132,6 +132,7 @@ public class SilenceDetectionService
                 pad.Link(sinkPad);
             }
         };
+        decodebin.PadAdded += padAddedHandler;
         convert.Link(resample);
         resample.Link(capsFilter);
         capsFilter.Link(appsink);
@@ -261,9 +262,17 @@ public class SilenceDetectionService
             }
             finally
             {
+                decodebin.PadAdded -= padAddedHandler;
                 pipeline.SetState(State.Null);
                 bus.Dispose();
+                // Dispose child elements explicitly so native resources are freed
+                // promptly rather than waiting for the GC finalizer queue.
                 appsink.Dispose();
+                capsFilter.Dispose();
+                resample.Dispose();
+                convert.Dispose();
+                decodebin.Dispose();
+                src.Dispose();
                 pipeline.Dispose();
             }
 

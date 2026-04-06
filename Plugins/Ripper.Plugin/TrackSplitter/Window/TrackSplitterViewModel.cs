@@ -364,8 +364,9 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
 
     public void LoadFile(string filePath)
     {
-        // Clear old segments first so RebuildAllSegments (triggered by SplitPoints.Clear and
-        // Duration change below) never carries previous-file names into the new file's tracks.
+        // Dispose old segment commands before clearing; each PlayCommand holds a subscription
+        // to _canPlaySegment that would otherwise accumulate across analyses.
+        DisposeSegmentCommands(_allSegments);
         _allSegments = [];
 
         FilePath = filePath;
@@ -645,6 +646,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
     {
         if (Duration <= TimeSpan.Zero)
         {
+            DisposeSegmentCommands(_allSegments);
             _allSegments = [];
             RefreshVisibleSegments();
             return;
@@ -667,6 +669,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
         boundaries.AddRange(ordered);
         boundaries.Add(Duration);
 
+        var prevSegments = _allSegments;
         _allSegments = boundaries
             .Zip(boundaries.Skip(1), (start, end) => (Start: start, End: end))
             .Select((seg, idx) =>
@@ -690,6 +693,10 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
                 return vm;
             })
             .ToList();
+
+        // Dispose old commands after building the new list so the new segments are ready
+        // before subscriptions from the old ones are released.
+        DisposeSegmentCommands(prevSegments);
 
         RefreshVisibleSegments();
     }
@@ -757,6 +764,14 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
         finally
         {
             _syncingSelection = false;
+        }
+    }
+
+    private static void DisposeSegmentCommands(List<TrackSegmentViewModel> segments)
+    {
+        foreach (var seg in segments)
+        {
+            (seg.PlayCommand as IDisposable)?.Dispose();
         }
     }
 
