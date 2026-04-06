@@ -43,14 +43,14 @@ public partial class MediaPoolsEditorView : ReactiveUserControl<MediaPoolsEditor
     {
         if (DataContext is MediaPoolsEditorViewModel vm)
         {
-            vm.BrowseRequested += OnBrowseRequested;
-            vm.ValidationFailed += OnValidationFailed;
-            vm.ConfirmDeleteRequested = () =>
-                MessageDialog.ShowConfirmAsync(this, "Delete Media Pool?", "Delete Media Pool?");
+            vm.BrowseRequestedAsync += OnBrowseRequestedAsync;
+            vm.ValidationFailedAsync += OnValidationFailedAsync;
+            vm.ConfirmDeleteRequested = async() =>
+                await MessageDialog.ShowConfirmAsync(this, "Delete Media Pool?", "Delete Media Pool?");
         }
     }
 
-    private async void OnBrowseRequested()
+    private async Task OnBrowseRequestedAsync()
     {
         var topLevel = TopLevel.GetTopLevel(this);
         if (topLevel is null)
@@ -70,7 +70,7 @@ public partial class MediaPoolsEditorView : ReactiveUserControl<MediaPoolsEditor
         }
     }
 
-    private async void OnValidationFailed(string message)
+    private async Task OnValidationFailedAsync(string message)
     {
         await MessageDialog.ShowAsync(this, "Invalid path", message);
     }
