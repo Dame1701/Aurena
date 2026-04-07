@@ -23,6 +23,9 @@ using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Serilog;
+using Serilog.Events;
+using Serilog.Extensions.Logging;
 
 namespace Audora;
 
@@ -67,10 +70,12 @@ public class App : Application
 
             var collection = new ServiceCollection();
 
+            Log.Logger = BuildSerilogLogger(configuration);
+
             collection.AddLogging(logging =>
             {
-                logging.AddDebug();
-                logging.SetMinimumLevel(LogLevel.Debug);
+                logging.ClearProviders();
+                logging.AddSerilog(dispose: true);
             });
 
             collection.AddInfrastructure();
@@ -85,7 +90,7 @@ public class App : Application
             Task.Run(async () =>
             {
                 // Plugins
-                using var pluginLoggerFactory = LoggerFactory.Create(b => b.AddDebug().SetMinimumLevel(LogLevel.Debug));
+                using var pluginLoggerFactory = new SerilogLoggerFactory(Log.Logger);
                 var pluginLogger = pluginLoggerFactory.CreateLogger("PluginManager");
                 PluginManager.ScanAndRegister(
                     "Plugins",
@@ -160,6 +165,54 @@ public class App : Application
             });
         }
     }
+
+    private static Serilog.Core.Logger BuildSerilogLogger(IConfiguration configuration)
+    {
+        var logConfig = new LoggerConfiguration();
+
+        // Map existing Logging:LogLevel entries to Serilog levels
+        var defaultLevel = configuration.GetValue("Logging:LogLevel:Default", "Debug");
+        logConfig.MinimumLevel.Is(ToSerilogLevel(defaultLevel));
+
+        foreach (var entry in configuration.GetSection("Logging:LogLevel").GetChildren()
+                     .Where(c => c.Key != "Default" && c.Value is not null))
+        {
+            logConfig.MinimumLevel.Override(entry.Key, ToSerilogLevel(entry.Value!));
+        }
+
+        logConfig.WriteTo.Debug();
+
+        // Conditionally add file sink
+        var fileSection = configuration.GetSection("FileLogging");
+        if (fileSection.GetValue<bool>("Enabled"))
+        {
+            var path = fileSection["Path"];
+            if (string.IsNullOrWhiteSpace(path))
+            {
+                path = Path.Combine(
+                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
+                    "Audora", "logs", "audora-.log");
+            }
+
+            var rollingInterval = fileSection.GetValue("RollingInterval", RollingInterval.Day);
+            var retainedCount = fileSection.GetValue("RetainedFileCountLimit", 7);
+
+            logConfig.WriteTo.File(path, rollingInterval: rollingInterval, retainedFileCountLimit: retainedCount);
+        }
+
+        return logConfig.CreateLogger();
+    }
+
+    private static LogEventLevel ToSerilogLevel(string melLevel) => melLevel switch
+    {
+        "Trace" => LogEventLevel.Verbose,
+        "Information" => LogEventLevel.Information,
+        "Warning" => LogEventLevel.Warning,
+        "Error" => LogEventLevel.Error,
+        "Critical" => LogEventLevel.Fatal,
+        "None" => LogEventLevel.Fatal,
+        _ => LogEventLevel.Debug
+    };
 
     private void DisableAvaloniaDataAnnotationValidation()
     {
