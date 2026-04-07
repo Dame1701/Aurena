@@ -106,7 +106,15 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         _messageBus = messageBus;
         _crossfadeSettings = crossfadeSettings;
 
+        LogGStreamerPreflightDiagnostics();
+
+        // NOTE: if the process exits after this line with no further log entry,
+        // the GStreamer native libraries are present but crashing during init.
+        // On Windows this is usually a broken installation or missing plugin registry.
+        // Run `gst-inspect-1.0.exe` from a terminal to verify your GStreamer install.
+        _logger.LogDebug("GStreamer: calling Application.Init()");
         Application.Init();
+        _logger.LogDebug("GStreamer: Application.Init() complete");
 
         _glibLoop = new MainLoop();
         var glibThread = new Thread(() => _glibLoop.Run())
@@ -938,6 +946,66 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     // ─────────────────────────────────────────────────────────────────────────
     //  Equalizer
     // ─────────────────────────────────────────────────────────────────────────
+
+    private void LogGStreamerPreflightDiagnostics()
+    {
+        _logger.LogDebug("GStreamer: preflight — OS: {OS}, 64-bit process: {Is64}",
+            Environment.OSVersion, Environment.Is64BitProcess);
+
+        if (OperatingSystem.IsWindows())
+        {
+            // On Windows, GStreamer's official MSI sets these environment variables.
+            // If none are present the installation is likely incomplete or not in PATH.
+            var envVars = new[]
+            {
+                "GSTREAMER_1_0_ROOT_MSVC_X86_64",
+                "GSTREAMER_1_0_ROOT_MSVC_X86",
+                "GSTREAMER_1_0_ROOT_X86_64",
+                "GST_PLUGIN_PATH",
+                "GST_PLUGIN_SYSTEM_PATH",
+                "GST_REGISTRY_1_0"
+            };
+
+            var anyFound = false;
+            foreach (var name in envVars)
+            {
+                var value = Environment.GetEnvironmentVariable(name);
+                if (value is not null)
+                {
+                    _logger.LogDebug("GStreamer: {Var} = {Value}", name, value);
+                    anyFound = true;
+                }
+            }
+
+            if (!anyFound)
+            {
+                _logger.LogWarning(
+                    "GStreamer: none of the expected GStreamer environment variables are set. " +
+                    "GStreamer may not be installed — download the runtime MSI from gstreamer.freedesktop.org " +
+                    "and ensure the install directory is on PATH.");
+            }
+
+            // Log the PATH entries that mention 'gstreamer' so it's clear if the
+            // GStreamer bin folder is present and which one is being used.
+            var path = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+            var gstPathEntries = path
+                .Split(Path.PathSeparator)
+                .Where(p => p.Contains("gstreamer", StringComparison.OrdinalIgnoreCase))
+                .ToList();
+
+            if (gstPathEntries.Count > 0)
+            {
+                foreach (var entry in gstPathEntries)
+                {
+                    _logger.LogDebug("GStreamer: PATH entry: {Entry}", entry);
+                }
+            }
+            else
+            {
+                _logger.LogWarning("GStreamer: no GStreamer entries found in PATH");
+            }
+        }
+    }
 
     private void OnEqualizerBandChanged(EqualizerBandChangedEvent e)
     {

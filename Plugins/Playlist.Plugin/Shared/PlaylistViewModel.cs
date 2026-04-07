@@ -15,8 +15,8 @@ namespace Playlist.Plugin;
 public class PlaylistViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
-    private bool _isRenaming;
     private string _editingName = string.Empty;
+    private bool _isRenaming;
 
     private Models.Playlist _playlist;
 

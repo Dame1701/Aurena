@@ -21,10 +21,10 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
     private readonly IAudioPlayService _audioPlayService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly ITrackStore _trackStore;
-    private int _selectedTrackIndex;
-    private bool _isRenamingPlaylist;
     private string _editingPlaylistName = string.Empty;
+    private bool _isRenamingPlaylist;
     private string _selectedPlaylistName = string.Empty;
+    private int _selectedTrackIndex;
 
     public PlaylistTrackListViewModel(
         IMemoryMessageBus messageBus,

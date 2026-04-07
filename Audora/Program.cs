@@ -6,6 +6,7 @@ using System;
 using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.ReactiveUI;
+using Serilog;
 
 namespace Audora;
 
@@ -27,6 +28,16 @@ internal sealed class Program
                 e.ExceptionObject is AggregateException { InnerException: TaskCanceledException })
             {
                 Environment.Exit(0);
+                return;
+            }
+
+            // Log fatal exceptions. Log.Logger may be a no-op if the crash happened
+            // before App.axaml.cs configured the logger, but if it is set up the
+            // exception will land in the file.
+            if (e.ExceptionObject is Exception ex)
+            {
+                Log.Fatal(ex, "Unhandled exception — terminating: {IsTerminating}", e.IsTerminating);
+                Log.CloseAndFlush();
             }
         };
 

@@ -23,13 +23,14 @@
                 Text="{CompiledBinding SelectedPlaylistName}"
                 behaviors:DoubleClickedBehavior.Command="{CompiledBinding BeginRenamePlaylistCommand}" />
             <TextBox
-                behaviors:FocusWhenVisibleBehavior.FocusOnVisible="True"
                 FontSize="24"
                 FontWeight="Bold"
                 IsVisible="{CompiledBinding IsRenamingPlaylist}"
                 KeyDown="PlaylistRenameTextBox_KeyDown"
                 LostFocus="PlaylistRenameTextBox_LostFocus"
-                Text="{CompiledBinding EditingPlaylistName, Mode=TwoWay}" />
+                Text="{CompiledBinding EditingPlaylistName,
+                                       Mode=TwoWay}"
+                behaviors:FocusWhenVisibleBehavior.FocusOnVisible="True" />
         </Panel>
         <ListBox
             CornerRadius="5"

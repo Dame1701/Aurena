@@ -148,7 +148,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
                 return;
             }
 
-            (_playlistTracks[oldIndex], _playlistTracks[newIndex]) = (_playlistTracks[newIndex], _playlistTracks[oldIndex]);
+            (_playlistTracks[oldIndex], _playlistTracks[newIndex]) =
+                (_playlistTracks[newIndex], _playlistTracks[oldIndex]);
         }
 
         if (_selectedPlaylist is not null)

@@ -4,7 +4,6 @@
 
 using Avalonia;
 using Avalonia.Controls;
-using Avalonia.VisualTree;
 
 namespace Audora.UI.Behaviors;
 
@@ -38,9 +37,13 @@ public class FocusWhenVisibleBehavior : AvaloniaObject
         });
     }
 
-    public static void SetFocusOnVisible(AvaloniaObject element, bool value) =>
+    public static void SetFocusOnVisible(AvaloniaObject element, bool value)
+    {
         element.SetValue(FocusOnVisibleProperty, value);
+    }
 
-    public static bool GetFocusOnVisible(AvaloniaObject element) =>
-        element.GetValue(FocusOnVisibleProperty);
+    public static bool GetFocusOnVisible(AvaloniaObject element)
+    {
+        return element.GetValue(FocusOnVisibleProperty);
+    }
 }

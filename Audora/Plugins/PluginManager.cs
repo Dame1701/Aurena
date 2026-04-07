@@ -51,6 +51,9 @@ internal static class PluginManager
             return;
         }
 
+        logger.LogDebug("Found {Count} directories in plugins folder '{Path}'",
+            pluginDirectories.Length, pluginsDirectoryPath);
+
         foreach (var pluginDirectory in pluginDirectories)
         {
             var pluginAssemblyFile = new FileInfo(
@@ -58,8 +61,11 @@ internal static class PluginManager
 
             if (!pluginAssemblyFile.Exists)
             {
+                logger.LogDebug("Skipping '{Dir}' — no matching .dll found", pluginDirectory.Name);
                 continue;
             }
+
+            logger.LogDebug("Loading plugin assembly '{Path}'", pluginAssemblyFile.FullName);
 
             Assembly assembly;
             try
@@ -108,6 +114,8 @@ internal static class PluginManager
                     var method = implementingType.GetMethodFromRegistrationInfo(registrationMethod);
                     if (method != null)
                     {
+                        logger.LogDebug("Invoking '{Method}' on '{Plugin}'",
+                            registrationMethod.Name, pluginAssemblyFile.Name);
                         method.Invoke(pluginRegistrationInstance,
                             MapTypesToInstances(registrationMethod, [services, dataTemplates]));
                     }
@@ -117,6 +125,8 @@ internal static class PluginManager
                             registrationMethod.Name, pluginAssemblyFile.Name);
                     }
                 }
+
+                logger.LogInformation("Plugin registered: {Plugin}", pluginAssemblyFile.Name);
             }
             catch (Exception ex)
             {
