@@ -15,12 +15,22 @@
         ColumnDefinitions="*"
         Margin="0,0,0,0"
         RowDefinitions="Auto,*,Auto">
-        <TextBlock
-            FontSize="24"
-            FontWeight="Bold"
-            Grid.Row="0"
-            Text="{CompiledBinding SelectedTrackCollection.Name,
-                                   FallbackValue=''}" />
+        <Panel Grid.Row="0">
+            <TextBlock
+                FontSize="24"
+                FontWeight="Bold"
+                IsVisible="{CompiledBinding !IsRenamingPlaylist}"
+                Text="{CompiledBinding SelectedPlaylistName}"
+                behaviors:DoubleClickedBehavior.Command="{CompiledBinding BeginRenamePlaylistCommand}" />
+            <TextBox
+                behaviors:FocusWhenVisibleBehavior.FocusOnVisible="True"
+                FontSize="24"
+                FontWeight="Bold"
+                IsVisible="{CompiledBinding IsRenamingPlaylist}"
+                KeyDown="PlaylistRenameTextBox_KeyDown"
+                LostFocus="PlaylistRenameTextBox_LostFocus"
+                Text="{CompiledBinding EditingPlaylistName, Mode=TwoWay}" />
+        </Panel>
         <ListBox
             CornerRadius="5"
             DragDrop.AllowDrop="True"

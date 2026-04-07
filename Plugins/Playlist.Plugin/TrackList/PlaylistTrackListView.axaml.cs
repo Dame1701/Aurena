@@ -5,6 +5,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
+using Avalonia.Interactivity;
 using Avalonia.ReactiveUI;
 
 namespace Playlist.Plugin.TrackList;
@@ -14,6 +15,36 @@ public partial class PlaylistTrackListView : ReactiveUserControl<PlaylistTrackLi
     public PlaylistTrackListView()
     {
         InitializeComponent();
+    }
+
+    // ReSharper disable once UnusedMember.Local
+    private void PlaylistRenameTextBox_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (sender is not TextBox || DataContext is not PlaylistTrackListViewModel vm)
+        {
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case Key.Return or Key.Enter:
+                vm.CommitRenamePlaylistCommand.Execute(null);
+                e.Handled = true;
+                break;
+            case Key.Escape:
+                vm.CancelRenamePlaylistCommand.Execute(null);
+                e.Handled = true;
+                break;
+        }
+    }
+
+    // ReSharper disable once UnusedMember.Local
+    private void PlaylistRenameTextBox_LostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox && DataContext is PlaylistTrackListViewModel { IsRenamingPlaylist: true } vm)
+        {
+            vm.CommitRenamePlaylistCommand.Execute(null);
+        }
     }
 
     // ReSharper disable once UnusedMember.Local

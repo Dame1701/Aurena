@@ -22,6 +22,9 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
     private readonly IMemoryMessageBus _messageBus;
     private readonly ITrackStore _trackStore;
     private int _selectedTrackIndex;
+    private bool _isRenamingPlaylist;
+    private string _editingPlaylistName = string.Empty;
+    private string _selectedPlaylistName = string.Empty;
 
     public PlaylistTrackListViewModel(
         IMemoryMessageBus messageBus,
@@ -38,10 +41,34 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
 
         BackToMainViewCommand = ReactiveCommand.Create(BackToPlaylists);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
+        BeginRenamePlaylistCommand = ReactiveCommand.Create(BeginRenamePlaylist);
+        CommitRenamePlaylistCommand = ReactiveCommand.Create(CommitRenamePlaylist);
+        CancelRenamePlaylistCommand = ReactiveCommand.Create(CancelRenamePlaylist);
     }
 
     public ICommand BackToMainViewCommand { get; }
     public ICommand ItemDoubleClickedCommand { get; }
+    public ICommand BeginRenamePlaylistCommand { get; }
+    public ICommand CommitRenamePlaylistCommand { get; }
+    public ICommand CancelRenamePlaylistCommand { get; }
+
+    public bool IsRenamingPlaylist
+    {
+        get => _isRenamingPlaylist;
+        private set => this.RaiseAndSetIfChanged(ref _isRenamingPlaylist, value);
+    }
+
+    public string EditingPlaylistName
+    {
+        get => _editingPlaylistName;
+        set => this.RaiseAndSetIfChanged(ref _editingPlaylistName, value);
+    }
+
+    public string SelectedPlaylistName
+    {
+        get => _selectedPlaylistName;
+        private set => this.RaiseAndSetIfChanged(ref _selectedPlaylistName, value);
+    }
 
     public int SelectedTrackIndex
     {
@@ -99,6 +126,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
 
         ResolveTrackPaths(playlist);
         SelectedTrackCollection = playlist;
+        SelectedPlaylistName = playlist.Name;
         Items.Clear();
         Items.AddRange(playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
 
@@ -176,6 +204,8 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         Dispatcher.UIThread.Post(() =>
         {
             SelectedTrackCollection = playlist;
+            SelectedPlaylistName = playlist.Name;
+            this.RaisePropertyChanged(nameof(SelectedTrackCollection));
             Items.Clear();
             Items.AddRange(playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
         });
@@ -199,5 +229,39 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
     private void TrackChanged(TrackChangedEvent e)
     {
         SelectedTrackIndex = e.TrackIndex;
+    }
+
+    private void BeginRenamePlaylist()
+    {
+        if (SelectedTrackCollection is null)
+        {
+            return;
+        }
+
+        EditingPlaylistName = SelectedTrackCollection.Name;
+        IsRenamingPlaylist = true;
+    }
+
+    private void CommitRenamePlaylist()
+    {
+        if (!IsRenamingPlaylist || string.IsNullOrWhiteSpace(EditingPlaylistName))
+        {
+            IsRenamingPlaylist = false;
+            return;
+        }
+
+        if (SelectedTrackCollection is Models.Playlist playlist)
+        {
+            playlist.Name = EditingPlaylistName;
+            SelectedPlaylistName = EditingPlaylistName;
+            _messageBus.Publish(new PlaylistUpdatedEvent(playlist));
+        }
+
+        IsRenamingPlaylist = false;
+    }
+
+    private void CancelRenamePlaylist()
+    {
+        IsRenamingPlaylist = false;
     }
 }

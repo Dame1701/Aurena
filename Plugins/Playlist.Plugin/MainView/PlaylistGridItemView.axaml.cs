@@ -4,6 +4,8 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Input;
+using Avalonia.Interactivity;
 
 namespace Playlist.Plugin;
 
@@ -61,6 +63,36 @@ public partial class PlaylistGridItemView : Button
         }
 
         base.OnDetachedFromVisualTree(e);
+    }
+
+    // ReSharper disable once UnusedMember.Local
+    private void PlaylistRenameTextBox_KeyDown(object? sender, KeyEventArgs e)
+    {
+        if (sender is not TextBox tb || tb.DataContext is not PlaylistViewModel vm)
+        {
+            return;
+        }
+
+        switch (e.Key)
+        {
+            case Key.Return or Key.Enter:
+                vm.CommitRenameCommand.Execute(null);
+                e.Handled = true;
+                break;
+            case Key.Escape:
+                vm.CancelRenameCommand.Execute(null);
+                e.Handled = true;
+                break;
+        }
+    }
+
+    // ReSharper disable once UnusedMember.Local
+    private void PlaylistRenameTextBox_LostFocus(object? sender, RoutedEventArgs e)
+    {
+        if (sender is TextBox { DataContext: PlaylistViewModel vm } && vm.IsRenaming)
+        {
+            vm.CommitRenameCommand.Execute(null);
+        }
     }
 
     private void CalculateSize(ItemsRepeater itemsRepeater)

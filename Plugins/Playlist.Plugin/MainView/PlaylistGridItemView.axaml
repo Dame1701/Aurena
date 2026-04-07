@@ -12,6 +12,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:behaviors="clr-namespace:Audora.UI.Behaviors;assembly=Audora.UI"
     xmlns:plugin="clr-namespace:Playlist.Plugin"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Border>
@@ -26,10 +27,20 @@
                 Margin="0,5,0,0"
                 RowDefinitions="Auto,Auto"
                 x:Name="PlaylistInfoGrid">
-                <TextBlock
-                    FontWeight="Bold"
-                    Grid.Row="0"
-                    Text="{CompiledBinding Name}" />
+                <Panel Grid.Row="0">
+                    <TextBlock
+                        FontWeight="Bold"
+                        IsVisible="{CompiledBinding !IsRenaming}"
+                        Text="{CompiledBinding Name}"
+                        behaviors:DoubleClickedBehavior.Command="{CompiledBinding BeginRenameCommand}" />
+                    <TextBox
+                        behaviors:FocusWhenVisibleBehavior.FocusOnVisible="True"
+                        FontWeight="Bold"
+                        IsVisible="{CompiledBinding IsRenaming}"
+                        KeyDown="PlaylistRenameTextBox_KeyDown"
+                        LostFocus="PlaylistRenameTextBox_LostFocus"
+                        Text="{CompiledBinding EditingName, Mode=TwoWay}" />
+                </Panel>
             </Grid>
         </Grid>
     </Border>

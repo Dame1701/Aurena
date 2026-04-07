@@ -7,6 +7,7 @@ using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Playlist.Plugin.Editor;
+using Playlist.Plugin.Events;
 using ReactiveUI;
 
 namespace Playlist.Plugin;
@@ -14,6 +15,8 @@ namespace Playlist.Plugin;
 public class PlaylistViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
+    private bool _isRenaming;
+    private string _editingName = string.Empty;
 
     private Models.Playlist _playlist;
 
@@ -23,6 +26,9 @@ public class PlaylistViewModel : ReactiveObject
 
         _playlist = playlist;
         PlaylistSelectedCommand = ReactiveCommand.Create(PlaylistSelected);
+        BeginRenameCommand = ReactiveCommand.Create(BeginRename);
+        CommitRenameCommand = ReactiveCommand.Create(CommitRename);
+        CancelRenameCommand = ReactiveCommand.Create(CancelRename);
     }
 
     public Models.Playlist Playlist
@@ -32,10 +38,29 @@ public class PlaylistViewModel : ReactiveObject
         {
             _playlist = value;
             this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(Name));
         }
     }
 
     public ICommand PlaylistSelectedCommand { get; }
+
+    public ICommand BeginRenameCommand { get; }
+
+    public ICommand CommitRenameCommand { get; }
+
+    public ICommand CancelRenameCommand { get; }
+
+    public bool IsRenaming
+    {
+        get => _isRenaming;
+        private set => this.RaiseAndSetIfChanged(ref _isRenaming, value);
+    }
+
+    public string EditingName
+    {
+        get => _editingName;
+        set => this.RaiseAndSetIfChanged(ref _editingName, value);
+    }
 
     public string Name => Playlist.Name;
 
@@ -53,5 +78,28 @@ public class PlaylistViewModel : ReactiveObject
     {
         _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(Playlist));
         _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
+    }
+
+    private void BeginRename()
+    {
+        EditingName = Playlist.Name;
+        IsRenaming = true;
+    }
+
+    private void CommitRename()
+    {
+        if (IsRenaming && !string.IsNullOrWhiteSpace(EditingName))
+        {
+            Playlist.Name = EditingName;
+            this.RaisePropertyChanged(nameof(Name));
+            _messageBus.Publish(new PlaylistUpdatedEvent(Playlist));
+        }
+
+        IsRenaming = false;
+    }
+
+    private void CancelRename()
+    {
+        IsRenaming = false;
     }
 }
