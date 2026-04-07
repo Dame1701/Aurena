@@ -24,6 +24,7 @@
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
                     <!--  ── App structure ────────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#F7F7F7" x:Key="ArtworkBackgroundBrush" />
                     <SolidColorBrush Color="#dddddd" x:Key="IconBarBackgroundBrush" />
 
                     <SolidColorBrush Color="#EEEEEE" x:Key="ThemeBackgroundBrush" />
@@ -70,6 +71,7 @@
 
                 <ResourceDictionary x:Key="Dark">
                     <!--  ── App structure ────────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#070707" x:Key="ArtworkBackgroundBrush" />
                     <SolidColorBrush Color="#1B1B1D" x:Key="IconBarBackgroundBrush" />
 
                     <SolidColorBrush Color="#111111" x:Key="ThemeBackgroundBrush" />

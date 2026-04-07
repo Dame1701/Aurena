@@ -4,6 +4,7 @@
 
 using System.Collections.ObjectModel;
 using Album.Plugin.Events;
+using Album.Plugin.TrackList;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
@@ -24,15 +25,18 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private readonly ILogger<AlbumsPluginViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceProvider _serviceProvider;
+    private readonly TrackListViewModel _trackListViewModel;
     private AlbumId? _selectedAlbumId;
 
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
         IServiceProvider serviceProvider,
+        TrackListViewModel trackListViewModel,
         ILogger<AlbumsPluginViewModel> logger)
     {
         _logger = logger;
         _messageBus = messageBus;
+        _trackListViewModel = trackListViewModel;
         _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded);
         _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded);
         _messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated);
@@ -49,6 +53,8 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     public override string FriendlyName => "Albums";
 
     public override string PluginName => "Albums";
+
+    public override IPluginDetailsViewModel DetailsViewModel => _trackListViewModel;
 
     public ObservableCollection<AlbumGridItemViewModel> Albums { get; } = [];
 

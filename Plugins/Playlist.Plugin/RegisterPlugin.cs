@@ -11,6 +11,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Playlist.Plugin.Editor;
 using Playlist.Plugin.Repository;
 using Playlist.Plugin.Services;
+using Playlist.Plugin.TrackList;
 
 namespace Playlist.Plugin;
 
@@ -27,13 +28,15 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<PlaylistMediaLibrary>()
             .AddHostedService<PlaylistMediaLibrary>(sp => sp.GetRequiredService<PlaylistMediaLibrary>())
             .AddSingleton<PlaylistsEditorViewModel>()
-            .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<PlaylistsEditorViewModel>());
+            .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<PlaylistsEditorViewModel>())
+            .AddSingleton<PlaylistTrackListViewModel>();
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
         globalDataTemplates
             .RegisterTemplate(typeof(PlaylistsPluginViewModel), typeof(PlaylistsPluginView))
-            .RegisterTemplate(typeof(PlaylistsEditorViewModel), typeof(PlaylistsEditorView));
+            .RegisterTemplate(typeof(PlaylistsEditorViewModel), typeof(PlaylistsEditorView))
+            .RegisterTemplate(typeof(PlaylistTrackListViewModel), typeof(PlaylistTrackListView));
     }
 }

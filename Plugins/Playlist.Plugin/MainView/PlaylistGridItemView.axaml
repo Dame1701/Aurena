@@ -17,6 +17,7 @@
     <Border>
         <Grid RowDefinitions="*,Auto">
             <Border
+                Background="{DynamicResource ArtworkBackgroundBrush}"
                 ClipToBounds="True"
                 CornerRadius="5"
                 Grid.Row="0" />

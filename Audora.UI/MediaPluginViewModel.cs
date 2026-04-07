@@ -38,6 +38,8 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
 
     public abstract string PluginName { get; }
 
+    public virtual IPluginDetailsViewModel? DetailsViewModel => null;
+
     public bool IsSelected
     {
         get;

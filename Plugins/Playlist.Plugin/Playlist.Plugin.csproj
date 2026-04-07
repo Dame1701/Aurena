@@ -52,6 +52,14 @@
             <DependentUpon>TrackItemView.axaml</DependentUpon>
             <SubType>Code</SubType>
         </Compile>
+        <Compile Update="TrackList\PlaylistTrackItemView.axaml.cs">
+            <DependentUpon>PlaylistTrackItemView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="TrackList\PlaylistTrackListView.axaml.cs">
+            <DependentUpon>PlaylistTrackListView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
     </ItemGroup>
 
     <ItemGroup>

@@ -12,6 +12,7 @@ using DynamicData;
 using Material.Icons;
 using Microsoft.Extensions.Logging;
 using Playlist.Plugin.Events;
+using Playlist.Plugin.TrackList;
 using ReactiveUI;
 
 namespace Playlist.Plugin;
@@ -20,11 +21,16 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
 {
     private readonly ILogger<PlaylistsPluginViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly PlaylistTrackListViewModel _trackListViewModel;
 
-    public PlaylistsPluginViewModel(IMemoryMessageBus messageBus, ILogger<PlaylistsPluginViewModel> logger)
+    public PlaylistsPluginViewModel(
+        IMemoryMessageBus messageBus,
+        PlaylistTrackListViewModel trackListViewModel,
+        ILogger<PlaylistsPluginViewModel> logger)
     {
         _logger = logger;
         _messageBus = messageBus;
+        _trackListViewModel = trackListViewModel;
         _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
         _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
@@ -36,6 +42,8 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
     public override string PluginName => "Playlists";
 
     public override string FriendlyName => "Playlists";
+
+    public override IPluginDetailsViewModel DetailsViewModel => _trackListViewModel;
 
     public ObservableCollection<PlaylistViewModel> Playlists { get; } = [];
 

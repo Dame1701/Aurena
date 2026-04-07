@@ -1,0 +1,67 @@
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Playlist.Plugin.TrackList.PlaylistTrackListView"
+    x:DataType="trackList:PlaylistTrackListViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:behaviors="clr-namespace:Audora.UI.Behaviors;assembly=Audora.UI"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:trackList="clr-namespace:Playlist.Plugin.TrackList"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid
+        ColumnDefinitions="*"
+        Margin="0,0,0,0"
+        RowDefinitions="Auto,*,Auto">
+        <TextBlock
+            FontSize="24"
+            FontWeight="Bold"
+            Grid.Row="0"
+            Text="{CompiledBinding SelectedTrackCollection.Name,
+                                   FallbackValue=''}" />
+        <ListBox
+            CornerRadius="5"
+            Grid.Row="1"
+            ItemsSource="{CompiledBinding Items}"
+            Margin="0,20,0,0"
+            SelectedIndex="{CompiledBinding SelectedItemIndex,
+                                            Mode=TwoWay}"
+            behaviors:DoubleClickedBehavior.Command="{CompiledBinding ItemDoubleClickedCommand}"
+            behaviors:DoubleClickedBehavior.CommandParameter="{CompiledBinding SelectedTrackIndex}">
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                    <Setter Property="Padding" Value="0" />
+                </Style>
+            </ListBox.Styles>
+            <ListBox.DataTemplates>
+                <DataTemplate DataType="trackList:PlaylistTrackItemViewModel">
+                    <trackList:PlaylistTrackItemView />
+                </DataTemplate>
+            </ListBox.DataTemplates>
+        </ListBox>
+        <StackPanel
+            Grid.Row="2"
+            Margin="0,8,0,0"
+            Orientation="Horizontal"
+            Spacing="4"
+            VerticalAlignment="Top">
+            <Button
+                Command="{CompiledBinding BackToMainViewCommand}"
+                Height="40"
+                Width="40">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Back" />
+                        <TextBlock Text="Return to the main library view" />
+                    </StackPanel>
+                </ToolTip.Tip>
+                <avalonia:MaterialIcon
+                    Height="25"
+                    Kind="ArrowULeftTop"
+                    Width="25" />
+            </Button>
+        </StackPanel>
+    </Grid>
+</UserControl>

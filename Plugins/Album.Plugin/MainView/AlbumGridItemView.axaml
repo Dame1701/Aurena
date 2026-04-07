@@ -36,7 +36,7 @@
                     </Style>
                 </Panel.Styles>
                 <Border
-                    Background="{DynamicResource ThemeEditorBackgroundDecorationBrush}"
+                    Background="{DynamicResource ArtworkBackgroundBrush}"
                     ClipToBounds="True"
                     CornerRadius="5">
                     <common:ArtworkImage AlbumIdAndService="{CompiledBinding AlbumIdAndService}" Stretch="UniformToFill" />

@@ -23,13 +23,10 @@ public class MediaPluginsHostViewModel : ReactiveObject
     public MediaPluginsHostViewModel(
         IConfiguration configuration,
         IMemoryMessageBus messageBus,
-        IEnumerable<MediaPluginViewModel> mediaPlugins,
-        IPluginDetailsViewModel pluginDetailsViewModel)
+        IEnumerable<MediaPluginViewModel> mediaPlugins)
     {
         AvailablePlugins = SetupPlugins(mediaPlugins.ToList(), configuration["PluginTabOrder"]);
         SelectPlugin(AvailablePlugins.FirstOrDefault());
-
-        PluginDetailsViewModel = pluginDetailsViewModel;
 
         ChangeMediaPluginCommand = ReactiveCommand.Create<MediaPluginViewModel>(ChangeSelectedMediaPlugin);
 
@@ -60,7 +57,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
     public string SelectedPluginFriendlyName =>
         SelectedMediaPlugin != null ? SelectedMediaPlugin.FriendlyName : string.Empty;
 
-    public IPluginDetailsViewModel PluginDetailsViewModel { get; }
+    public IPluginDetailsViewModel? PluginDetailsViewModel => SelectedMediaPlugin?.DetailsViewModel;
 
     public bool ShowMediaPanels => _selectedMediaBrowserView == MediaBrowserViewType.MediaPanels;
 
@@ -80,6 +77,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
         this.RaisePropertyChanged(nameof(ShowTracks));
         this.RaisePropertyChanged(nameof(SelectedPluginFriendlyName));
         this.RaisePropertyChanged(nameof(SelectedMediaPlugin));
+        this.RaisePropertyChanged(nameof(PluginDetailsViewModel));
     }
 
     private void AlbumViewChanged(MediaBrowserViewChangedEvent args)
@@ -101,6 +99,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
 
         this.RaisePropertyChanged(nameof(SelectedPluginFriendlyName));
         this.RaisePropertyChanged(nameof(SelectedMediaPlugin));
+        this.RaisePropertyChanged(nameof(PluginDetailsViewModel));
     }
 
     private ObservableCollection<MediaPluginViewModel> SetupPlugins(List<MediaPluginViewModel> plugins,

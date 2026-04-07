@@ -31,8 +31,7 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>()
             .AddSingleton<ISearchService, SearchService>()
             .AddSingleton<IMediaPoolService, MediaPoolService>()
-            .AddSingleton<TrackListViewModel>()
-            .AddSingleton<IPluginDetailsViewModel>(sp => sp.GetRequiredService<TrackListViewModel>());
+            .AddSingleton<TrackListViewModel>();
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
