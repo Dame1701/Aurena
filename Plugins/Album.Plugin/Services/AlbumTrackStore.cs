@@ -6,6 +6,7 @@ using Album.Plugin.Events;
 using Audora.Core;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
+using Audora.Core.TypedIds;
 
 namespace Album.Plugin.Services;
 
@@ -30,5 +31,19 @@ public class AlbumTrackStore : ITrackStore
     public TrackCollection? GetItem(Guid id)
     {
         return _albums.TryGetValue(id, out var album) ? album : null;
+    }
+
+    public string? ResolveTrackFilePath(TrackId trackId)
+    {
+        foreach (var album in _albums.Values)
+        {
+            var track = album.Tracks.FirstOrDefault(t => t.Id == trackId);
+            if (track is not null)
+            {
+                return track.FilePath;
+            }
+        }
+
+        return null;
     }
 }

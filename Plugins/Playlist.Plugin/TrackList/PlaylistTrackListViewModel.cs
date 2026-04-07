@@ -10,6 +10,7 @@ using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.UI;
 using DynamicData;
+using Playlist.Plugin.Events;
 using ReactiveUI;
 
 namespace Playlist.Plugin.TrackList;
@@ -18,16 +19,20 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
 {
     private readonly IAudioPlayService _audioPlayService;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly ITrackStore _trackStore;
     private int _selectedTrackIndex;
 
     public PlaylistTrackListViewModel(
         IMemoryMessageBus messageBus,
-        IAudioPlayService audioPlayService)
+        IAudioPlayService audioPlayService,
+        ITrackStore trackStore)
     {
+        _trackStore = trackStore;
         _messageBus = messageBus;
         _audioPlayService = audioPlayService;
 
         _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged);
+        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
 
         BackToMainViewCommand = ReactiveCommand.Create(BackToPlaylists);
@@ -91,6 +96,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             return;
         }
 
+        ResolveTrackPaths(playlist);
         SelectedTrackCollection = playlist;
         Items.Clear();
         Items.AddRange(playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
@@ -98,6 +104,34 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         TrackChanged(new TrackChangedEvent(_audioPlayService.PlayingTrackIndex));
 
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
+    }
+
+    private void PlaylistUpdated(PlaylistUpdatedEvent e)
+    {
+        if (SelectedTrackCollection is null || e.Playlist.CollectionId != SelectedTrackCollection.CollectionId)
+        {
+            return;
+        }
+
+        ResolveTrackPaths(e.Playlist);
+        SelectedTrackCollection = e.Playlist;
+        Items.Clear();
+        Items.AddRange(e.Playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
+    }
+
+    private void ResolveTrackPaths(Models.Playlist playlist)
+    {
+        foreach (var track in playlist.OrderedTracks)
+        {
+            if (!Path.IsPathRooted(track.FilePath))
+            {
+                var resolved = _trackStore.ResolveTrackFilePath(track.Id);
+                if (resolved is not null)
+                {
+                    track.FilePath = resolved;
+                }
+            }
+        }
     }
 
     private void TrackChanged(TrackChangedEvent e)
