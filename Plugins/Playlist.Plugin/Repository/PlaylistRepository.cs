@@ -65,6 +65,7 @@ internal class PlaylistRepository
             {
                 if (existingTracksMap.TryGetValue(playlistTrack.Id, out var existingTrack))
                 {
+                    existingTrack.Index = playlistTrack.Index;
                     updatedPlaylistTracks.Add(existingTrack);
                 }
                 else

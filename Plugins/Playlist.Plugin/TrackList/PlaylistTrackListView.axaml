@@ -23,6 +23,9 @@
                                    FallbackValue=''}" />
         <ListBox
             CornerRadius="5"
+            DragDrop.AllowDrop="True"
+            DragDrop.DragOver="OnDragOver"
+            DragDrop.Drop="OnDrop"
             Grid.Row="1"
             ItemsSource="{CompiledBinding Items}"
             Margin="0,20,0,0"

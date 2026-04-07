@@ -69,7 +69,9 @@ public class PlaylistsEditorViewModel : EditorViewModel
             if (_selectedPlaylist is not null)
             {
                 _playlistTracks.AddRange(
-                    _selectedPlaylist.Playlist.PlaylistTracks.Select(x => new TrackItemViewModel(x, DeleteTrack)));
+                    _selectedPlaylist.Playlist.PlaylistTracks
+                        .OrderBy(x => x.Index)
+                        .Select(x => new TrackItemViewModel(x, DeleteTrack)));
             }
 
             this.RaisePropertyChanged();
@@ -121,34 +123,33 @@ public class PlaylistsEditorViewModel : EditorViewModel
     public void MoveTrack(TrackItemViewModel oldTrackPosition, TrackItemViewModel? newTrackPosition)
     {
         var oldIndex = PlaylistTracks.IndexOf(oldTrackPosition);
-        int newIndex;
-
-        if (newTrackPosition is null)
+        if (oldIndex < 0)
         {
-            // Dropped in empty space → append at end
-            newIndex = PlaylistTracks.Count;
-        }
-        else
-        {
-            // Insert before the target item
-            newIndex = PlaylistTracks.IndexOf(newTrackPosition);
-        }
-
-        if (oldIndex == newIndex || oldIndex + 1 == newIndex)
-        {
-            // No move necessary (dropped onto itself or immediately after itself)
             return;
         }
 
-        // Remove old item
-        _playlistTracks.RemoveAt(oldIndex);
-
-        if (oldIndex < newIndex)
+        if (newTrackPosition is null)
         {
-            newIndex--; // Adjust for the shift caused by removal
-        }
+            // Dropped in empty space → move to end
+            if (oldIndex == PlaylistTracks.Count - 1)
+            {
+                return;
+            }
 
-        _playlistTracks.Insert(newIndex, oldTrackPosition);
+            _playlistTracks.RemoveAt(oldIndex);
+            _playlistTracks.Add(oldTrackPosition);
+        }
+        else
+        {
+            // Swap with the target item
+            var newIndex = PlaylistTracks.IndexOf(newTrackPosition);
+            if (newIndex < 0 || oldIndex == newIndex)
+            {
+                return;
+            }
+
+            (_playlistTracks[oldIndex], _playlistTracks[newIndex]) = (_playlistTracks[newIndex], _playlistTracks[oldIndex]);
+        }
 
         if (_selectedPlaylist is not null)
         {
@@ -225,6 +226,20 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     private void PlaylistUpdated(PlaylistUpdatedEvent e)
     {
+        if (_selectedPlaylist is null || e.Playlist.Id != _selectedPlaylist.Playlist.Id)
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            _playlistTracks.Clear();
+            _playlistTracks.AddRange(
+                e.Playlist.PlaylistTracks
+                    .OrderBy(x => x.Index)
+                    .Select(x => new TrackItemViewModel(x, DeleteTrack)));
+            this.RaisePropertyChanged(nameof(PlaylistTracks));
+        });
     }
 
     private void PlaylistRemoved(PlaylistRemovedEvent e)

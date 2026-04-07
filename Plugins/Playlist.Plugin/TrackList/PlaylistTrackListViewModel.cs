@@ -9,6 +9,7 @@ using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.UI;
+using Avalonia.Threading;
 using DynamicData;
 using Playlist.Plugin.Events;
 using ReactiveUI;
@@ -106,6 +107,59 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
     }
 
+    public void MoveTrack(PlaylistTrackItemViewModel oldItem, PlaylistTrackItemViewModel? targetItem)
+    {
+        if (SelectedTrackCollection is not Models.Playlist playlist)
+        {
+            return;
+        }
+
+        var oldIndex = Items.IndexOf(oldItem);
+        if (oldIndex < 0)
+        {
+            return;
+        }
+
+        // Compute the new order without touching Items — let PlaylistUpdated rebuild the list
+        // after the drop completes. Mutating Items here while the drag is still active causes
+        // Avalonia to arrange items with stale layout state ("Invalid Arrange rectangle").
+        var reordered = Items.ToList();
+
+        if (targetItem is null)
+        {
+            // Dropped in empty space → move to end
+            if (oldIndex == reordered.Count - 1)
+            {
+                return;
+            }
+
+            reordered.RemoveAt(oldIndex);
+            reordered.Add(oldItem);
+        }
+        else
+        {
+            // Swap with the target item
+            var newIndex = Items.IndexOf(targetItem);
+            if (newIndex < 0 || oldIndex == newIndex)
+            {
+                return;
+            }
+
+            (reordered[oldIndex], reordered[newIndex]) = (reordered[newIndex], reordered[oldIndex]);
+        }
+
+        for (var i = 0; i < reordered.Count; i++)
+        {
+            var pt = playlist.PlaylistTracks.FirstOrDefault(p => p.Track.Id == reordered[i].Track.Id);
+            if (pt is not null)
+            {
+                pt.Index = i;
+            }
+        }
+
+        _messageBus.Publish(new PlaylistUpdatedEvent(playlist));
+    }
+
     private void PlaylistUpdated(PlaylistUpdatedEvent e)
     {
         if (SelectedTrackCollection is null || e.Playlist.CollectionId != SelectedTrackCollection.CollectionId)
@@ -113,10 +167,18 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             return;
         }
 
-        ResolveTrackPaths(e.Playlist);
-        SelectedTrackCollection = e.Playlist;
-        Items.Clear();
-        Items.AddRange(e.Playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
+        var playlist = e.Playlist;
+        ResolveTrackPaths(playlist);
+
+        // Post to the UI thread so this runs after the current drop handler returns,
+        // avoiding layout invalidation ("Invalid Arrange rectangle") from mutating
+        // the collection while Avalonia's drag machinery is still active.
+        Dispatcher.UIThread.Post(() =>
+        {
+            SelectedTrackCollection = playlist;
+            Items.Clear();
+            Items.AddRange(playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
+        });
     }
 
     private void ResolveTrackPaths(Models.Playlist playlist)
