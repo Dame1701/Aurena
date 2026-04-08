@@ -9,6 +9,7 @@ using System.Text.Json;
 using Audora.UI;
 using Gst;
 using Microsoft.Extensions.Logging;
+using Ripper.Plugin.Formats;
 using Ripper.Plugin.Models;
 using Application = Gst.Application;
 using Task = System.Threading.Tasks.Task;
@@ -39,10 +40,16 @@ public class LinuxDiscService : IDiscService
 
     private Pipeline? _playbackPipeline;
 
-    public LinuxDiscService(HttpClient httpClient, ILogger<LinuxDiscService> logger)
+    private readonly IReadOnlyList<IEncodingFormatDescriptor> _formatDescriptors;
+
+    public LinuxDiscService(
+        HttpClient httpClient,
+        ILogger<LinuxDiscService> logger,
+        IEnumerable<IEncodingFormatDescriptor> formatDescriptors)
     {
         _httpClient = httpClient;
         _logger = logger;
+        _formatDescriptors = formatDescriptors.ToList();
         Application.Init(); // idempotent — safe if GStreamer already initialised
     }
 
@@ -337,37 +344,15 @@ public class LinuxDiscService : IDiscService
         }, CancellationToken.None); // CancellationToken.None so finally always runs
     }
 
-    private static Element BuildEncoder(EncodingProfileItem profile)
+    private Element BuildEncoder(EncodingProfileItem profile)
     {
-        return profile.Format switch
-        {
-            EncodingFormat.Mp3 => BuildMp3Encoder(profile.Data),
-            EncodingFormat.Flac => BuildFlacEncoder(profile.Data),
-            _ => ElementFactory.Make("wavenc", "encoder")
-                 ?? throw new InvalidOperationException("GStreamer element 'wavenc' not found.")
-        };
-    }
+        var descriptor = _formatDescriptors.FirstOrDefault(d => d.Format == profile.Format);
+        if (descriptor is not null)
+            return descriptor.BuildGStreamerEncoder(profile.Data);
 
-    private static Element BuildMp3Encoder(string data)
-    {
-        var settings = JsonSerializer.Deserialize<Mp3ProfileSettings>(data) ?? new Mp3ProfileSettings();
-        var encoder = ElementFactory.Make("lamemp3enc", "encoder")
-                      ?? throw new InvalidOperationException(
-                          "GStreamer element 'lamemp3enc' not found. " +
-                          "Install gstreamer1.0-plugins-ugly.");
-        encoder["bitrate"] = settings.Bitrate;
-        return encoder;
-    }
-
-    private static Element BuildFlacEncoder(string data)
-    {
-        var settings = JsonSerializer.Deserialize<FlacProfileSettings>(data) ?? new FlacProfileSettings();
-        var encoder = ElementFactory.Make("flacenc", "encoder")
-                      ?? throw new InvalidOperationException(
-                          "GStreamer element 'flacenc' not found. " +
-                          "Install gstreamer1.0-plugins-good.");
-        encoder["quality"] = (uint)settings.CompressionLevel;
-        return encoder;
+        // Fallback for unrecognised formats — encode as lossless WAV.
+        return ElementFactory.Make("wavenc", "encoder")
+               ?? throw new InvalidOperationException("GStreamer element 'wavenc' not found.");
     }
 
     // ─── P/Invoke ─────────────────────────────────────────────────────────────

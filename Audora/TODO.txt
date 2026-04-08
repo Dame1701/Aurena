@@ -9,7 +9,6 @@ Search
 - Perhaps uses the tracklist UI to show search results
 
 Transport bar
-- Add a global volume and mute control to the left of the duration
 
 Album Plugin
 - Might want to add the context menu to the individual album too
@@ -29,6 +28,7 @@ General
 - Have some equaliser presets for particular genres of music, could auto apply these based on the detected genre
 - Fix if invalid data entered into year get red exception on screen
 - Merge crossfade into Audio Processing Editor - I think.....
+- Need to add AAC audio and the other formats
 
 Media Pools
 - Double-click on the pool name text box and it will generate one
@@ -43,7 +43,6 @@ Export
 - Export any files from anything e.g. album, playlist to an output folder in the selected encoding format
 
 Visualisations
-- Need some VU bars and other things....
 
 Track Extractor Plugin
 - Ability to create new album with track extraction if for example you select a file from elsewhere. Name should be driven by tags of filename

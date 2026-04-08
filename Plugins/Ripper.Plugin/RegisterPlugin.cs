@@ -2,6 +2,7 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reflection;
 using Audora.Core.MessageBus;
 using Audora.UI;
 using Audora.UI.Editors;
@@ -10,6 +11,7 @@ using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 using Ripper.Plugin.Editor;
+using Ripper.Plugin.Formats;
 using Ripper.Plugin.MainView;
 using Ripper.Plugin.Repository;
 using Ripper.Plugin.Services;
@@ -59,6 +61,11 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<IEncodingProfileService>(sp => sp.GetRequiredService<EncodingProfileService>())
             .AddSingleton<EncodingProfilesEditorViewModel>()
             .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<EncodingProfilesEditorViewModel>());
+
+        // Discover and register every IEncodingFormatDescriptor in this assembly.
+        // To add a new format: implement IEncodingFormatDescriptor — no other changes needed.
+        foreach (var type in DiscoverDescriptorTypes())
+            services.AddSingleton(typeof(IEncodingFormatDescriptor), type);
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
@@ -67,5 +74,19 @@ public class RegisterPlugin : IPluginRegistration
             .RegisterTemplate(typeof(RipperPluginViewModel), typeof(RipperPluginView))
             .RegisterTemplate(typeof(TrackSplitterPluginViewModel), typeof(TrackSplitterPluginView))
             .RegisterTemplate(typeof(EncodingProfilesEditorViewModel), typeof(EncodingProfilesEditorView));
+
+        // Register each format's settings View for its settings ViewModel type so that
+        // ContentControl in the editor resolves the right view automatically.
+        foreach (var type in DiscoverDescriptorTypes())
+        {
+            var descriptor = (IEncodingFormatDescriptor)Activator.CreateInstance(type)!;
+            globalDataTemplates.RegisterTemplate(descriptor.ViewModelType, descriptor.ViewType);
+        }
     }
+
+    private static IEnumerable<Type> DiscoverDescriptorTypes() =>
+        Assembly.GetExecutingAssembly()
+            .GetTypes()
+            .Where(t => typeof(IEncodingFormatDescriptor).IsAssignableFrom(t)
+                        && t is { IsInterface: false, IsAbstract: false });
 }

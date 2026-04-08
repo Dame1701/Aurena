@@ -3,16 +3,15 @@
 // --------------------------------------------------------------
 
 using ReactiveUI;
+using Ripper.Plugin.Formats;
 
-namespace Ripper.Plugin.Editor;
+namespace Ripper.Plugin.Formats.Flac;
 
-public class Mp3SettingsViewModel : ReactiveObject
+public class FlacSettingsViewModel : ReactiveObject, IFormatSettingsViewModel
 {
-    public static IReadOnlyList<int> AvailableBitrates { get; } = [128, 192, 256, 320];
-
-    public int Bitrate
+    public int CompressionLevel
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
-    } = 320;
+    } = 5;
 }

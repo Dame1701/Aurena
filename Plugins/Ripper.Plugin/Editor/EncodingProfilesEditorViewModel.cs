@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
-using System.Text.Json;
 using System.Windows.Input;
 using Audora.Core.MessageBus;
 using Audora.UI;
@@ -11,26 +10,30 @@ using Audora.UI.Editors;
 using Material.Icons;
 using ReactiveUI;
 using Ripper.Plugin.Events;
-using Ripper.Plugin.Models;
+using Ripper.Plugin.Formats;
 
 namespace Ripper.Plugin.Editor;
 
 public class EncodingProfilesEditorViewModel : EditorViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IReadOnlyList<IEncodingFormatDescriptor> _descriptors;
     private readonly IEncodingProfileService _service;
-    private ReactiveObject? _currentSettings;
-    private EncodingFormat _selectedFormat = EncodingFormat.Mp3;
+    private IEncodingFormatDescriptor _selectedDescriptor;
+    private IFormatSettingsViewModel? _currentSettings;
 
-    public EncodingProfilesEditorViewModel(IEncodingProfileService service, IMemoryMessageBus messageBus)
+    public EncodingProfilesEditorViewModel(
+        IEncodingProfileService service,
+        IMemoryMessageBus messageBus,
+        IEnumerable<IEncodingFormatDescriptor> descriptors)
     {
         _service = service;
         _messageBus = messageBus;
+        _descriptors = descriptors.ToList();
 
         Profiles = [];
-        Mp3Settings = new Mp3SettingsViewModel();
-        FlacSettings = new FlacSettingsViewModel();
-        _currentSettings = Mp3Settings;
+        _selectedDescriptor = _descriptors[0];
+        _currentSettings = _selectedDescriptor.CreateDefaultViewModel();
 
         AddCommand = ReactiveCommand.CreateFromTask(AddProfileAsync);
         SaveCommand = ReactiveCommand.CreateFromTask(SaveProfileAsync);
@@ -40,13 +43,11 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
     public override MaterialIconKind Icon => MaterialIconKind.SwapHorizontalBold;
     public override string FriendlyName => "Encoding Profiles";
     public override string EditorName => "EncodingProfiles";
-    
     public override bool Resizable => true;
 
-    public ObservableCollection<EncodingProfileItem> Profiles { get; }
+    public IReadOnlyList<IEncodingFormatDescriptor> AvailableFormats => _descriptors;
 
-    public Mp3SettingsViewModel Mp3Settings { get; }
-    public FlacSettingsViewModel FlacSettings { get; }
+    public ObservableCollection<EncodingProfileItem> Profiles { get; }
 
     public EncodingProfileItem? SelectedProfile
     {
@@ -57,8 +58,7 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
             if (value is not null)
             {
                 EditName = value.Name;
-                SelectedFormat = value.Format;
-                LoadSettingsFromData(value);
+                LoadSettingsFromProfile(value);
                 IsEditing = true;
             }
             else
@@ -74,43 +74,17 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
 
-    public EncodingFormat SelectedFormat
+    public IEncodingFormatDescriptor SelectedDescriptor
     {
-        get => _selectedFormat;
+        get => _selectedDescriptor;
         set
         {
-            this.RaiseAndSetIfChanged(ref _selectedFormat, value);
-            CurrentSettings = value == EncodingFormat.Mp3 ? Mp3Settings : FlacSettings;
-            this.RaisePropertyChanged(nameof(IsMp3Selected));
-            this.RaisePropertyChanged(nameof(IsFlacSelected));
+            this.RaiseAndSetIfChanged(ref _selectedDescriptor, value);
+            CurrentSettings = value.CreateDefaultViewModel();
         }
     }
 
-    public bool IsMp3Selected
-    {
-        get => _selectedFormat == EncodingFormat.Mp3;
-        set
-        {
-            if (value)
-            {
-                SelectedFormat = EncodingFormat.Mp3;
-            }
-        }
-    }
-
-    public bool IsFlacSelected
-    {
-        get => _selectedFormat == EncodingFormat.Flac;
-        set
-        {
-            if (value)
-            {
-                SelectedFormat = EncodingFormat.Flac;
-            }
-        }
-    }
-
-    public ReactiveObject? CurrentSettings
+    public IFormatSettingsViewModel? CurrentSettings
     {
         get => _currentSettings;
         private set => this.RaiseAndSetIfChanged(ref _currentSettings, value);
@@ -126,27 +100,22 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
     public ICommand SaveCommand { get; }
     public ICommand DeleteCommand { get; }
 
-    public override Task InitialiseAsync()
-    {
-        return LoadProfilesAsync();
-    }
+    public override Task InitialiseAsync() => LoadProfilesAsync();
 
     private async Task LoadProfilesAsync()
     {
         var profiles = await _service.GetAllAsync();
         Profiles.Clear();
         foreach (var p in profiles)
-        {
             Profiles.Add(p);
-        }
 
         SelectedProfile = Profiles.FirstOrDefault();
     }
 
     private async Task AddProfileAsync()
     {
-        var data = JsonSerializer.Serialize(new Mp3ProfileSettings());
-        var added = await _service.AddAsync("New Profile", EncodingFormat.Mp3, data);
+        var descriptor = _descriptors[0];
+        var added = await _service.AddAsync("New Profile", descriptor.Format, descriptor.CreateDefaultData());
         Profiles.Add(added);
         SelectedProfile = added;
         _messageBus.Publish(new EncodingProfilesChangedEvent());
@@ -154,14 +123,12 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
 
     private async Task SaveProfileAsync()
     {
-        if (SelectedProfile is null || string.IsNullOrWhiteSpace(EditName))
-        {
+        if (SelectedProfile is null || string.IsNullOrWhiteSpace(EditName) || _currentSettings is null)
             return;
-        }
 
         SelectedProfile.Name = EditName;
-        SelectedProfile.Format = SelectedFormat;
-        SelectedProfile.Data = BuildSettingsData();
+        SelectedProfile.Format = _selectedDescriptor.Format;
+        SelectedProfile.Data = _selectedDescriptor.SerializeViewModel(_currentSettings);
 
         await _service.UpdateAsync(SelectedProfile);
 
@@ -169,9 +136,7 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
         var profiles = await _service.GetAllAsync();
         Profiles.Clear();
         foreach (var p in profiles)
-        {
             Profiles.Add(p);
-        }
 
         SelectedProfile = Profiles.FirstOrDefault(p => p.Id == savedId);
         _messageBus.Publish(new EncodingProfilesChangedEvent());
@@ -180,9 +145,7 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
     private async Task DeleteProfileAsync()
     {
         if (SelectedProfile is null)
-        {
             return;
-        }
 
         await _service.DeleteAsync(SelectedProfile.Id);
         Profiles.Remove(SelectedProfile);
@@ -190,30 +153,15 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
         _messageBus.Publish(new EncodingProfilesChangedEvent());
     }
 
-    private void LoadSettingsFromData(EncodingProfileItem profile)
+    private void LoadSettingsFromProfile(EncodingProfileItem profile)
     {
-        if (profile.Format == EncodingFormat.Mp3)
-        {
-            var settings = string.IsNullOrEmpty(profile.Data)
-                ? new Mp3ProfileSettings()
-                : JsonSerializer.Deserialize<Mp3ProfileSettings>(profile.Data) ?? new Mp3ProfileSettings();
-            Mp3Settings.Bitrate = settings.Bitrate;
-            CurrentSettings = Mp3Settings;
-        }
-        else
-        {
-            var settings = string.IsNullOrEmpty(profile.Data)
-                ? new FlacProfileSettings()
-                : JsonSerializer.Deserialize<FlacProfileSettings>(profile.Data) ?? new FlacProfileSettings();
-            FlacSettings.CompressionLevel = settings.CompressionLevel;
-            CurrentSettings = FlacSettings;
-        }
-    }
+        var descriptor = _descriptors.FirstOrDefault(d => d.Format == profile.Format)
+                         ?? _descriptors[0];
+        _selectedDescriptor = descriptor;
+        this.RaisePropertyChanged(nameof(SelectedDescriptor));
 
-    private string BuildSettingsData()
-    {
-        return SelectedFormat == EncodingFormat.Mp3
-            ? JsonSerializer.Serialize(new Mp3ProfileSettings { Bitrate = Mp3Settings.Bitrate })
-            : JsonSerializer.Serialize(new FlacProfileSettings { CompressionLevel = FlacSettings.CompressionLevel });
+        var vm = descriptor.CreateDefaultViewModel();
+        descriptor.PopulateViewModel(vm, profile.Data);
+        CurrentSettings = vm;
     }
 }

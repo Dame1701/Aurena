@@ -1,0 +1,47 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.Text.Json;
+using Audora.UI;
+using Gst;
+
+namespace Ripper.Plugin.Formats.Flac;
+
+public class FlacFormatDescriptor : IEncodingFormatDescriptor
+{
+    public EncodingFormat Format => EncodingFormat.Flac;
+    public string DisplayName => "FLAC";
+    public Type ViewModelType => typeof(FlacSettingsViewModel);
+    public Type ViewType => typeof(FlacSettingsView);
+
+    public IFormatSettingsViewModel CreateDefaultViewModel() => new FlacSettingsViewModel();
+
+    public void PopulateViewModel(IFormatSettingsViewModel vm, string data)
+    {
+        var settings = string.IsNullOrEmpty(data)
+            ? new FlacProfileSettings()
+            : JsonSerializer.Deserialize<FlacProfileSettings>(data) ?? new FlacProfileSettings();
+        ((FlacSettingsViewModel)vm).CompressionLevel = settings.CompressionLevel;
+    }
+
+    public string SerializeViewModel(IFormatSettingsViewModel vm)
+    {
+        var f = (FlacSettingsViewModel)vm;
+        return JsonSerializer.Serialize(new FlacProfileSettings { CompressionLevel = f.CompressionLevel });
+    }
+
+    public string CreateDefaultData() =>
+        JsonSerializer.Serialize(new FlacProfileSettings());
+
+    public Element BuildGStreamerEncoder(string data)
+    {
+        var settings = JsonSerializer.Deserialize<FlacProfileSettings>(data) ?? new FlacProfileSettings();
+        var encoder = ElementFactory.Make("flacenc", "encoder")
+                      ?? throw new InvalidOperationException(
+                          "GStreamer element 'flacenc' not found. " +
+                          "Install gstreamer1.0-plugins-good.");
+        encoder["quality"] = (uint)settings.CompressionLevel;
+        return encoder;
+    }
+}
