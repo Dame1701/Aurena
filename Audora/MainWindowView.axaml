@@ -26,29 +26,23 @@
             Padding="5" />
         <Grid Grid.Row="1" x:Name="EditorsGrid">
             <Grid.ColumnDefinitions>
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="1*" />
+                <ColumnDefinition Width="7" />
+                <ColumnDefinition Width="3*" />
             </Grid.ColumnDefinitions>
             <audora:EditorsHostView
                 Background="{DynamicResource AudoraPanelBackgroundBrush}"
                 CornerRadius="5"
                 DataContext="{CompiledBinding EditorsHostViewModel}"
                 Grid.Column="0"
-                Margin="10,0,0,10" />
-            <Border
-                Background="{DynamicResource AudoraSectionBorderBrush}"
-                CornerRadius="5"
-                Grid.Column="1"
-                HorizontalAlignment="Center"
-                Margin="5,0,5,10"
-                Width="5" />
+                Margin="10,0,10,10" />
+            <GridSplitter Grid.Column="1" Margin="0,0,0,10" />
             <audora:MediaPluginsHostView
                 Background="{DynamicResource AudoraPanelBackgroundBrush}"
                 CornerRadius="5"
                 DataContext="{CompiledBinding MediaPluginsHostViewModel}"
                 Grid.Column="2"
-                Margin="0,0,10,10" />
+                Margin="10,0,10,10" />
         </Grid>
     </Grid>
 </Window>
