@@ -12,7 +12,7 @@
     xmlns:editors="clr-namespace:Audora.UI.Editors;assembly=Audora.UI"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid ColumnDefinitions="Auto,*">
+    <Grid ColumnDefinitions="Auto,Auto">
         <Border
             Background="{DynamicResource IconBarBackgroundBrush}"
             CornerRadius="5,0,0,5"
@@ -67,7 +67,11 @@
                 </ItemsControl>
             </DockPanel>
         </Border>
-        <Border Grid.Column="1" Padding="0,0,0,0">
+        <Border
+            Grid.Column="1"
+            IsVisible="{CompiledBinding !IsCollapsed}"
+            Padding="0,0,0,0"
+            Width="{CompiledBinding SelectedEditorMinWidth}">
             <Grid RowDefinitions="auto,*">
                 <Border
                     Background="{DynamicResource IconBarBackgroundBrush}"
