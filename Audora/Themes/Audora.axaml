@@ -70,6 +70,11 @@
                     <SolidColorBrush Color="#B8D0E8" x:Key="AudoraListBoxSelectedBrush" />
                     <SolidColorBrush Color="#A0C0DC" x:Key="AudoraListBoxSelectedPointerOverBrush" />
 
+                    <!--  ── VU Meter ────────────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#BBBBBB" x:Key="AudoraVuMeterBackgroundBrush" />
+                    <SolidColorBrush Color="#4A80D9" x:Key="AudoraVuMeterBarBrush" />
+                    <SolidColorBrush Color="#82B4F0" x:Key="AudoraVuMeterPeakBrush" />
+
                 </ResourceDictionary>
 
                 <ResourceDictionary x:Key="Dark">
@@ -119,6 +124,11 @@
                     <!--  ── ListBox selection ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#1E3A5A" x:Key="AudoraListBoxSelectedBrush" />
                     <SolidColorBrush Color="#254572" x:Key="AudoraListBoxSelectedPointerOverBrush" />
+
+                    <!--  ── VU Meter ────────────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#2A2A2E" x:Key="AudoraVuMeterBackgroundBrush" />
+                    <SolidColorBrush Color="#6495ED" x:Key="AudoraVuMeterBarBrush" />
+                    <SolidColorBrush Color="#90B8FF" x:Key="AudoraVuMeterPeakBrush" />
 
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>

@@ -9,10 +9,13 @@ namespace Audora;
 
 public class MainWindowViewModel(
     PlayerTransportViewModel playerTransportViewModel,
+    VuMeterViewModel vuMeterViewModel,
     MediaPluginsHostViewModel mediaPluginsHostViewModel,
     EditorsHostViewModel editorsHostViewModel) : ReactiveObject
 {
     public PlayerTransportViewModel PlayerTransportViewModel { get; } = playerTransportViewModel;
+
+    public VuMeterViewModel VuMeterViewModel { get; } = vuMeterViewModel;
 
     public EditorsHostViewModel EditorsHostViewModel { get; } = editorsHostViewModel;
 

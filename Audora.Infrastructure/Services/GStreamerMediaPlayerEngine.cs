@@ -2,6 +2,8 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Globalization;
+using System.Text.RegularExpressions;
 using Audora.Core;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
@@ -20,7 +22,7 @@ using Thread = System.Threading.Thread;
 
 namespace Audora.Infrastructure.Services;
 
-internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposable
+internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 {
     private const int PositionUpdateThrottleMs = 250;
     private const int SeekSettleMs = 500;
@@ -79,6 +81,12 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     // ────────────────────────────────────────────────────────────────────────
 
     private Bus? _bus;
+
+    // ── Audio filter bins (equalizer + spectrum wrapped in a Bin) ────────────
+    // _currentAudioFilter / _nextAudioFilter are set as playbin's "audio-filter".
+    // They may be a Bin (eq+spectrum) or just the raw equalizer, guarded by _lock.
+    private Element? _currentAudioFilter;
+    private Element? _nextAudioFilter;
 
     // ── Crossfade state ─────────────────────────────────────────────────────
     private bool _crossfadeActive;
@@ -154,6 +162,8 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             _isDisposed = true;
             _currentEqualizer = null;
             _nextEqualizer = null;
+            _currentAudioFilter = null;
+            _nextAudioFilter = null;
         }
 
         _positionTimer.Dispose();
@@ -329,6 +339,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             oldPlaybin = _playbin;
             _playbin = null;
             _currentEqualizer = null;
+            _currentAudioFilter = null;
         }
 
         if (oldPlaybin != null)
@@ -352,7 +363,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             return;
         }
 
-        var (newPlaybin, newBus, equalizer) = BuildPipeline(track.FilePath);
+        var (newPlaybin, newBus, audioFilter, equalizer) = BuildPipeline(track.FilePath);
 
         // Apply user volume and mute state — guards against any stale crossfade state.
         double userVolume;
@@ -370,11 +381,12 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             _bus = newBus;
             _lastSeekTime = DateTime.MinValue;
             _currentEqualizer = equalizer;
+            _currentAudioFilter = audioFilter;
 
             ApplyEqualizerGains(equalizer);
         }
 
-        AttachEqualizer(newPlaybin, equalizer);
+        AttachAudioFilter(newPlaybin, audioFilter);
         newPlaybin.SetState(GstState.Paused);
     }
 
@@ -459,7 +471,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             return;
         }
 
-        var (nextPlaybin, nextBus, equalizer) = BuildPipeline(track.FilePath);
+        var (nextPlaybin, nextBus, audioFilter, equalizer) = BuildPipeline(track.FilePath);
 
         // Start silent — volume will ramp to 1 during crossfade.
         try
@@ -479,11 +491,12 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             _nextPlaybin = nextPlaybin;
             _nextBus = nextBus;
             _nextEqualizer = equalizer;
+            _nextAudioFilter = audioFilter;
 
             ApplyEqualizerGains(equalizer);
         }
 
-        AttachEqualizer(nextPlaybin, equalizer);
+        AttachAudioFilter(nextPlaybin, audioFilter);
 
         // Pre-roll the next track into Paused so it is ready to play immediately.
         nextPlaybin.SetState(GstState.Paused);
@@ -493,8 +506,13 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     //  Pipeline helpers
     // ─────────────────────────────────────────────────────────────────────────
 
-    /// <summary>Creates a playbin + bus + equalizer element (equalizer may be null).</summary>
-    private static (Element playbin, Bus bus, Element? equalizer) BuildPipeline(string filePath)
+    /// <summary>
+    ///     Creates a playbin + bus, and builds the audio-filter chain.
+    ///     Returns <c>audioFilter</c> — a Bin containing the equalizer and spectrum
+    ///     element (or just the equalizer if spectrum is unavailable).
+    ///     <c>equalizer</c> is the raw equalizer element for band-gain access.
+    /// </summary>
+    private (Element playbin, Bus bus, Element? audioFilter, Element? equalizer) BuildPipeline(string filePath)
     {
         var playbin = ElementFactory.Make("playbin", null)
                       ?? throw new Exception("Failed to create GStreamer playbin element");
@@ -505,8 +523,73 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         bus.AddSignalWatch();
 
         var equalizer = ElementFactory.Make("equalizer-10bands", null);
+        var spectrum = TryBuildSpectrum();
 
-        return (playbin, bus, equalizer);
+        Element? audioFilter = null;
+
+        if (equalizer != null && spectrum != null)
+        {
+            audioFilter = TryBuildAudioFilterBin(equalizer, spectrum)
+                          ?? equalizer; // fall back to bare equalizer if bin fails
+        }
+        else
+        {
+            audioFilter = equalizer;
+        }
+
+        return (playbin, bus, audioFilter, equalizer);
+    }
+
+    private Element? TryBuildSpectrum()
+    {
+        try
+        {
+            var spectrum = ElementFactory.Make("spectrum", null);
+            if (spectrum == null) return null;
+
+            spectrum["bands"] = (uint)10;
+            spectrum["threshold"] = (int)-80;
+            spectrum["post-messages"] = true;
+            spectrum["interval"] = (ulong)60_000_000; // 60 ms → ~16 fps
+            spectrum["message-magnitude"] = true;
+            spectrum["message-phase"] = false;
+
+            // Logarithmic frequency scale aligns bands with the EQ (GStreamer ≥ 1.14).
+            try { spectrum["frequency-scale"] = (uint)1; }
+            catch { /* older GStreamer — linear spacing is still useful */ }
+
+            return spectrum;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[Spectrum] gst-plugins-good spectrum element unavailable — VU meter disabled");
+            return null;
+        }
+    }
+
+    private Element? TryBuildAudioFilterBin(Element equalizer, Element spectrum)
+    {
+        try
+        {
+            var bin = new Bin("audio-processing");
+            bin.Add(equalizer);
+            bin.Add(spectrum);
+            equalizer.Link(spectrum);
+
+            var sinkPad = equalizer.GetStaticPad("sink");
+            var srcPad = spectrum.GetStaticPad("src");
+            if (sinkPad == null || srcPad == null) return null;
+
+            bin.AddPad(new GhostPad("sink", sinkPad));
+            bin.AddPad(new GhostPad("src", srcPad));
+
+            return bin;
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[Spectrum] Could not build audio-filter bin — falling back to equalizer only");
+            return null;
+        }
     }
 
     private void ApplyEqualizerGains(Element? equalizer)
@@ -523,22 +606,58 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         }
     }
 
-    private void AttachEqualizer(Element playbin, Element? equalizer)
+    private void AttachAudioFilter(Element playbin, Element? audioFilter)
     {
-        if (equalizer == null)
+        if (audioFilter == null)
         {
             return;
         }
 
         try
         {
-            playbin["audio-filter"] = equalizer;
+            playbin["audio-filter"] = audioFilter;
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "[EQ] Failed to set audio-filter");
+            _logger.LogWarning(ex, "[Audio] Failed to set audio-filter");
         }
     }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Spectrum parsing
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private void ParseAndPublishSpectrum(string structStr)
+    {
+        try
+        {
+            // GStreamer structure string: magnitude=(float){ v0, v1, ..., v9 }
+            var match = MagnitudeRegex().Match(structStr);
+            if (!match.Success) return;
+
+            var parts = match.Groups[1].Value
+                .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
+
+            var levels = new float[10];
+            for (var i = 0; i < Math.Min(parts.Length, 10); i++)
+            {
+                if (float.TryParse(parts[i], NumberStyles.Float, CultureInfo.InvariantCulture, out var db))
+                {
+                    // Map dB (threshold=-80 to 0) → 0..1 normalised.
+                    levels[i] = Math.Clamp((db + 80f) / 80f, 0f, 1f);
+                }
+            }
+
+            _messageBus.Publish(new SpectrumLevelChangedEvent(levels));
+        }
+        catch
+        {
+            /* ignore malformed messages */
+        }
+    }
+
+    [GeneratedRegex(@"magnitude=\(float\)\{\s*([^}]+)\}")]
+    private static partial Regex MagnitudeRegex();
 
     // ─────────────────────────────────────────────────────────────────────────
     //  Bus management
@@ -616,6 +735,18 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
                     {
                         HandleStateChange(newState);
                     }
+                }
+
+                break;
+
+            case MessageType.Element:
+                var elemStructure = msg.Structure;
+                if (elemStructure?.Name == "spectrum")
+                {
+                    // Capture the string under the bus callback, then parse off-thread.
+                    var structStr = elemStructure.ToString() ?? string.Empty;
+                    if (structStr.Length > 0)
+                        Task.Run(() => ParseAndPublishSpectrum(structStr));
                 }
 
                 break;
@@ -767,11 +898,13 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             _bus = _nextBus;
             _currentTrack = _nextTrack;
             _currentEqualizer = _nextEqualizer;
+            _currentAudioFilter = _nextAudioFilter;
 
             _nextPlaybin = null;
             _nextBus = null;
             _nextTrack = null;
             _nextEqualizer = null;
+            _nextAudioFilter = null;
 
             // Capture the promoted pipeline inside the lock — reading _playbin after
             // releasing the lock would race with Dispose or a concurrent Load call.
@@ -863,6 +996,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             _nextBus = null;
             _nextTrack = null;
             _nextEqualizer = null;
+            _nextAudioFilter = null;
         }
 
         if (nextBus != null)

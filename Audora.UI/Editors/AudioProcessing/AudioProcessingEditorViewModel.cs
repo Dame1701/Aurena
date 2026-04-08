@@ -6,6 +6,7 @@ using System.Windows.Input;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Audora.UI.Common;
 using Material.Icons;
 using ReactiveUI;
 
@@ -35,15 +36,20 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     private bool _crossfadeEnabled;
 
     // Parameterless constructor for the Avalonia designer
-    public AudioProcessingEditorViewModel() : this(new NullMessageBus(), new CrossfadeSettings())
+    public AudioProcessingEditorViewModel() : this(new NullMessageBus(), new CrossfadeSettings(), null)
     {
     }
 
-    public AudioProcessingEditorViewModel(IMemoryMessageBus messageBus, CrossfadeSettings crossfadeSettings)
+    public AudioProcessingEditorViewModel(
+        IMemoryMessageBus messageBus,
+        CrossfadeSettings crossfadeSettings,
+        VuMeterViewModel? vuMeterViewModel)
     {
         _messageBus = messageBus;
         _crossfadeEnabled = crossfadeSettings.Enabled;
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
+
+        VuMeter = vuMeterViewModel ?? new VuMeterViewModel(messageBus, Avalonia.Threading.Dispatcher.UIThread);
 
         Bands = BandDefinitions
             .Select((band, i) => new EqualizerBand(i, band.Label, band.Description, OnBandGainChanged))
@@ -53,6 +59,8 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         DecrementDurationCommand = ReactiveCommand.Create(() => CrossfadeDurationSeconds--);
         IncrementDurationCommand = ReactiveCommand.Create(() => CrossfadeDurationSeconds++);
     }
+
+    public VuMeterViewModel VuMeter { get; }
 
     public override MaterialIconKind Icon => MaterialIconKind.EqualiserVertical;
     public override string FriendlyName => "Audio Processing";
