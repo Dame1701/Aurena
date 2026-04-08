@@ -21,6 +21,12 @@ public class VuBarsControl : Control
     public static readonly StyledProperty<IReadOnlyList<VuBandViewModel>?> BandsProperty =
         AvaloniaProperty.Register<VuBarsControl, IReadOnlyList<VuBandViewModel>?>(nameof(Bands));
 
+    public static readonly StyledProperty<bool> ShowLabelsProperty =
+        AvaloniaProperty.Register<VuBarsControl, bool>(nameof(ShowLabels), defaultValue: true);
+
+    public static readonly StyledProperty<bool> ShowBarBackgroundProperty =
+        AvaloniaProperty.Register<VuBarsControl, bool>(nameof(ShowBarBackground), defaultValue: true);
+
     private const double BarRadius = 2.0;
     private const double LabelFontSize = 8.5;
     private const double LabelAreaHeight = 14.0;
@@ -33,12 +39,28 @@ public class VuBarsControl : Control
     {
         BandsProperty.Changed.AddClassHandler<VuBarsControl>((o, e) => o.OnBandsChanged(e));
         AffectsRender<VuBarsControl>(BandsProperty);
+        AffectsRender<VuBarsControl>(ShowLabelsProperty);
+        AffectsRender<VuBarsControl>(ShowBarBackgroundProperty);
     }
 
     public IReadOnlyList<VuBandViewModel>? Bands
     {
         get => GetValue(BandsProperty);
         set => SetValue(BandsProperty, value);
+    }
+
+    /// <summary>When <c>false</c> the frequency labels are omitted and bars fill the full height.</summary>
+    public bool ShowLabels
+    {
+        get => GetValue(ShowLabelsProperty);
+        set => SetValue(ShowLabelsProperty, value);
+    }
+
+    /// <summary>When <c>false</c> the dark background track behind each bar is not drawn.</summary>
+    public bool ShowBarBackground
+    {
+        get => GetValue(ShowBarBackgroundProperty);
+        set => SetValue(ShowBarBackgroundProperty, value);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -56,7 +78,9 @@ public class VuBarsControl : Control
         if (w <= 0 || h <= 0)
             return;
 
-        var barAreaH = h - LabelAreaHeight;
+        var showLabels = ShowLabels;
+        var showBarBackground = ShowBarBackground;
+        var barAreaH = h - (showLabels ? LabelAreaHeight : 0);
         if (barAreaH <= 0)
             return;
 
@@ -82,8 +106,9 @@ public class VuBarsControl : Control
             var x = i * (barW + BarGap);
 
             // ── Background track ─────────────────────────────────────────────
-            context.DrawRectangle(bgBrush, null,
-                new RoundedRect(new Rect(x, 0, barW, barAreaH), BarRadius));
+            if (showBarBackground)
+                context.DrawRectangle(bgBrush, null,
+                    new RoundedRect(new Rect(x, 0, barW, barAreaH), BarRadius));
 
             // ── Fill bar (grows from bottom) ─────────────────────────────────
             var fillH = barAreaH * Math.Clamp(band.Level, 0f, 1f);
@@ -103,15 +128,18 @@ public class VuBarsControl : Control
             }
 
             // ── Frequency label ──────────────────────────────────────────────
-            var ft = new FormattedText(
-                band.FrequencyLabel,
-                CultureInfo.CurrentUICulture,
-                FlowDirection.LeftToRight,
-                typeface,
-                LabelFontSize,
-                labelBrush);
+            if (showLabels)
+            {
+                var ft = new FormattedText(
+                    band.FrequencyLabel,
+                    CultureInfo.CurrentUICulture,
+                    FlowDirection.LeftToRight,
+                    typeface,
+                    LabelFontSize,
+                    labelBrush);
 
-            context.DrawText(ft, new Point(x + (barW - ft.Width) / 2.0, barAreaH + 2));
+                context.DrawText(ft, new Point(x + (barW - ft.Width) / 2.0, barAreaH + 2));
+            }
         }
     }
 

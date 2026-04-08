@@ -47,10 +47,12 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         IMemoryMessageBus messageBus,
         IAudioPlayService audioPlayService,
         IDispatcher dispatcher,
-        CrossfadeSettings crossfadeSettings)
+        CrossfadeSettings crossfadeSettings,
+        VuMeterViewModel vuMeterViewModel)
     {
         _audioPlayService = audioPlayService;
         _dispatcher = dispatcher;
+        VuMeter = vuMeterViewModel;
 
         _crossfadeEnabled = crossfadeSettings.Enabled;
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
@@ -68,6 +70,8 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         BackToAlbumCommand = ReactiveCommand.Create(BackToAlbum);
         MuteToggleCommand = ReactiveCommand.Create(MuteToggle);
     }
+
+    public VuMeterViewModel VuMeter { get; }
 
     public TrackPlayMode TrackPlayMode
     {

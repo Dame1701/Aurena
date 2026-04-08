@@ -16,6 +16,8 @@
     <common:VuBarsControl
         Bands="{CompiledBinding Bands}"
         HorizontalAlignment="Stretch"
+        ShowBarBackground="{Binding ShowBarBackground, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
+        ShowLabels="{Binding ShowLabels, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
         VerticalAlignment="Stretch"
         x:Name="VuBars" />
 </UserControl>
