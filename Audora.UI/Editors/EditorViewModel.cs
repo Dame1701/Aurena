@@ -30,6 +30,8 @@ public abstract class EditorViewModel : ReactiveObject, IActivatableViewModel
 
     public virtual double MinWidth => 520;
 
+    public virtual bool Resizable => false;
+
     public bool IsSelected
     {
         get;

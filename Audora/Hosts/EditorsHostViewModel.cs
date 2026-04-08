@@ -30,6 +30,8 @@ public class EditorsHostViewModel : ReactiveObject
 
     public double SelectedEditorMinWidth => SelectedEditor?.MinWidth ?? 0;
 
+    public bool SelectedEditorResizable => SelectedEditor?.Resizable ?? false;
+
     public bool IsCollapsed { get; private set; }
 
     public MaterialIconKind CollapseIcon => IsCollapsed
@@ -54,6 +56,7 @@ public class EditorsHostViewModel : ReactiveObject
         SelectEditor(editor);
         this.RaisePropertyChanged(nameof(SelectedEditor));
         this.RaisePropertyChanged(nameof(SelectedEditorMinWidth));
+        this.RaisePropertyChanged(nameof(SelectedEditorResizable));
 
         if (IsCollapsed)
         {

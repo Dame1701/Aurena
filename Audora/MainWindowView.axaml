@@ -36,7 +36,10 @@
                 DataContext="{CompiledBinding EditorsHostViewModel}"
                 Grid.Column="0"
                 Margin="10,0,10,10" />
-            <GridSplitter Grid.Column="1" Margin="0,0,0,10" />
+            <GridSplitter
+                Grid.Column="1"
+                IsEnabled="{CompiledBinding EditorsHostViewModel.SelectedEditorResizable}"
+                Margin="0,0,0,10" />
             <audora:MediaPluginsHostView
                 Background="{DynamicResource AudoraPanelBackgroundBrush}"
                 CornerRadius="5"

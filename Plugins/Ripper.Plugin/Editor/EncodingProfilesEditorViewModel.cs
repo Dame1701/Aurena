@@ -40,6 +40,8 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
     public override MaterialIconKind Icon => MaterialIconKind.SwapHorizontalBold;
     public override string FriendlyName => "Encoding Profiles";
     public override string EditorName => "EncodingProfiles";
+    
+    public override bool Resizable => true;
 
     public ObservableCollection<EncodingProfileItem> Profiles { get; }
 
