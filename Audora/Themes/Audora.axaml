@@ -63,6 +63,9 @@
                     <SolidColorBrush Color="#CCCCCC" x:Key="AudoraDefaultButtonPointerOverBrush" />
                     <SolidColorBrush Color="#BBBBBB" x:Key="AudoraDefaultButtonPressedBrush" />
 
+                    <!--  ── Section background ────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#DDDDDD" x:Key="AudoraSectionBorderBrush" />
+
                     <!--  ── ListBox selection ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#B8D0E8" x:Key="AudoraListBoxSelectedBrush" />
                     <SolidColorBrush Color="#A0C0DC" x:Key="AudoraListBoxSelectedPointerOverBrush" />
@@ -109,6 +112,9 @@
                     <SolidColorBrush Color="#CCCCCC" x:Key="AudoraDefaultButtonForegroundBrush" />
                     <SolidColorBrush Color="#4A4A4A" x:Key="AudoraDefaultButtonPointerOverBrush" />
                     <SolidColorBrush Color="#2A2A2A" x:Key="AudoraDefaultButtonPressedBrush" />
+
+                    <!--  ── Section background ────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#252528" x:Key="AudoraSectionBorderBrush" />
 
                     <!--  ── ListBox selection ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#1E3A5A" x:Key="AudoraListBoxSelectedBrush" />

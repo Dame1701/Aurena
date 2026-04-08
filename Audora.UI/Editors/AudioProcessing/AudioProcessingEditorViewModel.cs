@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
+using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Material.Icons;
@@ -30,35 +31,69 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     ];
 
     private readonly IMemoryMessageBus _messageBus;
+    private int _crossfadeDurationSeconds;
+    private bool _crossfadeEnabled;
 
     // Parameterless constructor for the Avalonia designer
-    public AudioProcessingEditorViewModel() : this(new NullMessageBus())
+    public AudioProcessingEditorViewModel() : this(new NullMessageBus(), new CrossfadeSettings())
     {
     }
 
-    public AudioProcessingEditorViewModel(IMemoryMessageBus messageBus)
+    public AudioProcessingEditorViewModel(IMemoryMessageBus messageBus, CrossfadeSettings crossfadeSettings)
     {
         _messageBus = messageBus;
+        _crossfadeEnabled = crossfadeSettings.Enabled;
+        _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
 
         Bands = BandDefinitions
             .Select((band, i) => new EqualizerBand(i, band.Label, band.Description, OnBandGainChanged))
             .ToArray();
 
         ResetCommand = ReactiveCommand.Create(ResetAllBands);
+        DecrementDurationCommand = ReactiveCommand.Create(() => CrossfadeDurationSeconds--);
+        IncrementDurationCommand = ReactiveCommand.Create(() => CrossfadeDurationSeconds++);
     }
 
     public override MaterialIconKind Icon => MaterialIconKind.EqualiserVertical;
     public override string FriendlyName => "Audio Processing";
     public override string EditorName => "AudioProcessing";
-    public override double MinWidth => 560;
+    public override double MinWidth => 610;
 
     public EqualizerBand[] Bands { get; }
 
     public ICommand ResetCommand { get; }
+    public ICommand DecrementDurationCommand { get; }
+    public ICommand IncrementDurationCommand { get; }
+
+    public bool CrossfadeEnabled
+    {
+        get => _crossfadeEnabled;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _crossfadeEnabled, value);
+            PublishCrossfadeSettings();
+        }
+    }
+
+    public int CrossfadeDurationSeconds
+    {
+        get => _crossfadeDurationSeconds;
+        set
+        {
+            var clamped = Math.Clamp(value, 1, 30);
+            this.RaiseAndSetIfChanged(ref _crossfadeDurationSeconds, clamped);
+            PublishCrossfadeSettings();
+        }
+    }
 
     private void OnBandGainChanged(int bandIndex, double gain)
     {
         _messageBus.Publish(new EqualizerBandChangedEvent(bandIndex, gain));
+    }
+
+    private void PublishCrossfadeSettings()
+    {
+        _messageBus.Publish(new CrossfadeSettingsChangedEvent(_crossfadeEnabled, _crossfadeDurationSeconds));
     }
 
     private void ResetAllBands()

@@ -1,6 +1,6 @@
 <UserControl
-    d:DesignHeight="240"
-    d:DesignWidth="520"
+    d:DesignHeight="600"
+    d:DesignWidth="530"
     mc:Ignorable="d"
     x:Class="Audora.UI.Editors.AudioProcessingEditorView"
     x:DataType="editors:AudioProcessingEditorViewModel"
@@ -8,6 +8,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="clr-namespace:Audora.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Design.DataContext>
         <editors:AudioProcessingEditorViewModel />
@@ -43,97 +44,200 @@
             </Style>
         </ControlTheme>
     </UserControl.Resources>
-    <StackPanel Margin="0,8" Spacing="6">
+    <StackPanel Margin="12,8">
+        <!--  ── Equaliser ──────────────────────────────────────────────────────  -->
+        <TextBlock
+            FontSize="11"
+            LetterSpacing="1"
+            Margin="0,0,0,5"
+            Text="Equaliser" />
+        <Border
+            Background="{DynamicResource AudoraSectionBorderBrush}"
+            CornerRadius="5"
+            Margin="0,0,0,20"
+            Padding="12,12">
+            <StackPanel Spacing="6">
+                <!--  EQ area: dB scale + sliders, side by side  -->
+                <StackPanel Orientation="Horizontal">
+                    <Grid
+                        Height="150"
+                        Margin="0,18,4,0"
+                        VerticalAlignment="Top"
+                        Width="26">
+                        <TextBlock
+                            FontSize="9"
+                            HorizontalAlignment="Right"
+                            Text="+12"
+                            VerticalAlignment="Top" />
+                        <TextBlock
+                            FontSize="9"
+                            HorizontalAlignment="Right"
+                            Text="0"
+                            VerticalAlignment="Center" />
+                        <TextBlock
+                            FontSize="9"
+                            HorizontalAlignment="Right"
+                            Text="-12"
+                            VerticalAlignment="Bottom" />
+                    </Grid>
 
-        <!--  EQ area: dB scale + sliders, side by side  -->
-        <StackPanel Orientation="Horizontal">
-            <Grid
-                Height="150"
-                Margin="0,18,4,0"
-                VerticalAlignment="Top"
-                Width="26">
-                <TextBlock
-                    FontSize="9"
-                    HorizontalAlignment="Right"
-                    Text="+12"
-                    VerticalAlignment="Top" />
-                <TextBlock
-                    FontSize="9"
-                    HorizontalAlignment="Right"
-                    Text="0"
-                    VerticalAlignment="Center" />
-                <TextBlock
-                    FontSize="9"
-                    HorizontalAlignment="Right"
-                    Text="-12"
-                    VerticalAlignment="Bottom" />
-            </Grid>
+                    <!--  Bands  -->
+                    <ItemsControl ItemsSource="{CompiledBinding Bands}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="2" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate DataType="editors:EqualizerBand">
+                                <StackPanel
+                                    HorizontalAlignment="Center"
+                                    Margin="0,0,0,10"
+                                    Width="44">
+                                    <TextBlock
+                                        FontSize="9"
+                                        HorizontalAlignment="Center"
+                                        Margin="0,2,0,0"
+                                        Text="{CompiledBinding GainLabel}"
+                                        TextAlignment="Center"
+                                        TextWrapping="Wrap"
+                                        VerticalAlignment="Top" />
+                                    <Slider
+                                        Height="150"
+                                        HorizontalAlignment="Center"
+                                        Margin="0,5,0,5"
+                                        Maximum="12"
+                                        Minimum="-12"
+                                        Orientation="Vertical"
+                                        PointerPressed="OnBandSliderPointerPressed"
+                                        Theme="{StaticResource EqSliderTheme}"
+                                        TickFrequency="1"
+                                        TickPlacement="Outside"
+                                        ToolTip.Tip="{CompiledBinding Description}"
+                                        Value="{CompiledBinding Gain,
+                                                                Mode=TwoWay}" />
+                                    <TextBlock
+                                        FontSize="9"
+                                        HorizontalAlignment="Center"
+                                        Margin="0,2,0,0"
+                                        Text="{CompiledBinding FrequencyLabel}"
+                                        TextAlignment="Center"
+                                        TextWrapping="Wrap"
+                                        VerticalAlignment="Top" />
+                                </StackPanel>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
 
-            <!--  Bands  -->
-            <ItemsControl ItemsSource="{CompiledBinding Bands}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" Spacing="2" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate DataType="editors:EqualizerBand">
-                        <StackPanel HorizontalAlignment="Center" Width="44">
-                            <Border Padding="0,0,0,2" Width="44">
-                                <TextBlock
-                                    FontSize="9"
-                                    HorizontalAlignment="Center"
-                                    Text="{CompiledBinding GainLabel}"
-                                    TextAlignment="Center"
-                                    VerticalAlignment="Center" />
-                            </Border>
-                            <Border Padding="0,4,0,5" Width="44">
-                                <Slider
-                                    Height="150"
-                                    HorizontalAlignment="Center"
-                                    Maximum="12"
-                                    Minimum="-12"
-                                    Orientation="Vertical"
-                                    PointerPressed="OnBandSliderPointerPressed"
-                                    Theme="{StaticResource EqSliderTheme}"
-                                    TickFrequency="1"
-                                    TickPlacement="Outside"
-                                    ToolTip.Tip="{CompiledBinding Description}"
-                                    Value="{CompiledBinding Gain,
-                                                            Mode=TwoWay}"
-                                    Width="49" />
-                            </Border>
-                            <Grid Height="28">
-                                <TextBlock
-                                    FontSize="9"
-                                    HorizontalAlignment="Center"
-                                    Margin="0,2,0,0"
-                                    Text="{CompiledBinding FrequencyLabel}"
-                                    TextAlignment="Center"
-                                    TextWrapping="Wrap"
-                                    VerticalAlignment="Top" />
-                            </Grid>
+                <!--  Reset  -->
+                <Button
+                    Command="{CompiledBinding ResetCommand}"
+                    FontSize="11"
+                    Height="35"
+                    HorizontalAlignment="Right"
+                    Width="35">
+                    <mi:MaterialIcon
+                        Height="25"
+                        Kind="Restore"
+                        Width="25" />
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Reset" />
+                            <TextBlock Text="Reset all equaliser bands to flat (0 dB)" />
                         </StackPanel>
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </StackPanel>
+                    </ToolTip.Tip>
+                </Button>
+            </StackPanel>
+        </Border>
 
-        <!--  Footer: range legend + reset  -->
-        <Grid ColumnDefinitions="Auto,*,Auto">
-            <Button
-                Command="{CompiledBinding ResetCommand}"
-                Content="Reset"
-                FontSize="11"
-                Grid.Column="2"
-                Padding="10,3">
-                <ToolTip.Tip>
-                    <StackPanel>
-                        <TextBlock FontWeight="Bold" Text="Reset" />
-                        <TextBlock Text="Reset all equaliser bands to flat (0 dB)" />
+        <!--  ── Crossfade ───────────────────────────────────────────────────  -->
+        <TextBlock
+            FontSize="11"
+            LetterSpacing="1"
+            Margin="0,0,0,5"
+            Text="Crossfade" />
+        <Border
+            Background="{DynamicResource AudoraSectionBorderBrush}"
+            CornerRadius="5"
+            Padding="12,12">
+            <StackPanel Spacing="10">
+                <!--  Enable toggle  -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock FontSize="12" Text="Enable crossfade" />
+                        <TextBlock
+                            FontSize="10"
+                            Margin="0,2,0,0"
+                            Text="Blend between tracks for seamless playback" />
                     </StackPanel>
-                </ToolTip.Tip>
-            </Button>
-        </Grid>
+                    <CheckBox
+                        Grid.Column="1"
+                        IsChecked="{CompiledBinding CrossfadeEnabled,
+                                                    Mode=TwoWay}"
+                        VerticalAlignment="Center" />
+                </Grid>
+
+                <!--  Duration  -->
+                <Grid ColumnDefinitions="*,Auto" IsEnabled="{CompiledBinding CrossfadeEnabled}">
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock FontSize="12" Text="Crossfade duration (seconds)" />
+                        <TextBlock
+                            FontSize="10"
+                            Margin="0,2,0,0"
+                            Text="Seconds before track end to start fading" />
+                    </StackPanel>
+                    <StackPanel
+                        Grid.Column="1"
+                        Margin="8,0,0,0"
+                        Orientation="Horizontal"
+                        Spacing="4"
+                        VerticalAlignment="Center">
+                        <Button
+                            Command="{CompiledBinding DecrementDurationCommand}"
+                            FontSize="11"
+                            Height="35"
+                            HorizontalAlignment="Right"
+                            Width="35">
+                            <mi:MaterialIcon
+                                Height="10"
+                                Kind="Minus"
+                                Width="10" />
+                            <ToolTip.Tip>
+                                <StackPanel>
+                                    <TextBlock FontWeight="Bold" Text="Decrease Duration" />
+                                    <TextBlock Text="Reduce the crossfade duration by one second" />
+                                </StackPanel>
+                            </ToolTip.Tip>
+                        </Button>
+                        <TextBlock
+                            FontSize="13"
+                            Text="{CompiledBinding CrossfadeDurationSeconds}"
+                            TextAlignment="Center"
+                            VerticalAlignment="Center"
+                            Width="22" />
+                        <Button
+                            Command="{CompiledBinding IncrementDurationCommand}"
+                            FontSize="11"
+                            Height="35"
+                            HorizontalAlignment="Right"
+                            Width="35">
+                            <mi:MaterialIcon
+                                Height="10"
+                                Kind="Plus"
+                                Width="10" />
+                            <ToolTip.Tip>
+                                <StackPanel>
+                                    <TextBlock FontWeight="Bold" Text="Increase Duration" />
+                                    <TextBlock Text="Extend the crossfade duration by one second" />
+                                </StackPanel>
+                            </ToolTip.Tip>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+
+            </StackPanel>
+        </Border>
+
     </StackPanel>
 </UserControl>

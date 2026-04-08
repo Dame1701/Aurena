@@ -1,14 +1,15 @@
 - Themes with Json Theamer or similar
 
 Bugs
-- If there is no album artwork you cannot click to open the album.
 - Equaliser buttons do not follow the theme they are blue
 - When you hover over the equaliser the groove disappears
-- Fix async voids introduced by Claude in UI
 
 Search
 - Make the Lucene search work with track names too. 
 - Perhaps uses the tracklist UI to show search results
+
+Transport bar
+- Add a global volume and mute control to the left of the duration
 
 Album Plugin
 - Might want to add the context menu to the individual album too
@@ -27,12 +28,10 @@ General
 - Ability to save different equaliser settings and ability to assign them to a particular album if we want
 - Have some equaliser presets for particular genres of music, could auto apply these based on the detected genre
 - Fix if invalid data entered into year get red exception on screen
-- Fix all of the Async voids by using reactive user controls proeprly
-- Upgrade all UserControls to reactive user controls and implement reactive pattern properly
-- Have InitialiseAsync as somethign that can be inherited from a base control
+- Merge crossfade into Audio Processing Editor - I think.....
 
 Media Pools
-- Double click on the pool name text box and it will generate one
+- Double-click on the pool name text box and it will generate one
 
 Disc Ripper Plugin
 - Double-click on the encoding profile name text box and it will generate one
@@ -44,13 +43,21 @@ Export
 - Export any files from anything e.g. album, playlist to an output folder in the selected encoding format
 
 Visualisations
-- Need some VU bars
+- Need some VU bars and other things....
 
 Track Extractor Plugin
 - Ability to create new album with track extraction if for example you select a file from elsewhere. Name should be driven by tags of filename
 - When extraction is running can we disable the listbox rather than hiding it
 - When extraction starts any playing music from the track list must be stopped first
-- Add duration to the list box items
-- Make the listbox items slightly closer together
 - have a reveal folder next to the extraction path too.
-- Looks like sometimes UI hangs when extracting tracks.
+
+Jukebox
+- Have ability to connect or run a mini webserver that can be used by phones etc. to pick songs from the library / search for them then send them for playback
+
+Extra features
+- Amiga module playback
+- SID music playback
+- Online radio stations e.g. LastFM
+- Phone remote control of the player so we can select different tracks etc.
+- Might be able to make a version that runs on a PI
+- Add rest API to control the app play tracks, skip tracks, display albums, tracks, search etc. so we can remote control from a phone.
