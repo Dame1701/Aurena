@@ -134,8 +134,9 @@ public class VuBarsControl : Control
             var fillH = barAreaH * Math.Clamp(levels[i], 0f, 1f);
             if (fillH > 0)
             {
+                var fillRadius = Math.Min(BarRadius, fillH / 2.0);
                 context.DrawRectangle(fillBrush, null,
-                    new RoundedRect(new Rect(x, barAreaH - fillH, barW, fillH), BarRadius));
+                    new RoundedRect(new Rect(x, barAreaH - fillH, barW, fillH), fillRadius));
             }
 
             // ── Peak marker ──────────────────────────────────────────────────

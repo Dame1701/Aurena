@@ -17,16 +17,18 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
     private static readonly string[] FrequencyLabels =
         ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
 
-    private const float DecayPerTick = 0.025f;      // bar drop per 33 ms tick
-    private const float PeakDecayPerTick = 0.004f;   // peak hold drops more slowly
-    private const double SignalTimeoutSeconds = 0.15; // decay starts after this silence gap
+    private const float DecayPerTick = 0.025f;          // bar fall per 33 ms tick  (~0.75/s)
+    private const float PeakFallPerTick = 0.014f;       // peak fall per 33 ms tick (~0.42/s)
+    private const double SignalTimeoutSeconds = 0.15;    // bar decay starts after this silence gap
+    private static readonly TimeSpan PeakHoldDuration = TimeSpan.FromSeconds(1.2);
 
     private readonly IDispatcher _dispatcher;
     private readonly IDisposable _decaySubscription;
+    private readonly DateTime[] _peakSetTimes;   // when each band's peak was last raised
     private DateTime _lastSpectrumUpdate = DateTime.MinValue;
 
     // Designer constructor
-    public VuMeterViewModel() : this(new NullMessageBus(), Avalonia.Threading.Dispatcher.UIThread)
+    public VuMeterViewModel() : this(new NullMessageBus(), Dispatcher.UIThread)
     {
     }
 
@@ -35,11 +37,12 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
         _dispatcher = dispatcher;
 
         Bands = FrequencyLabels.Select(l => new VuBandViewModel(l)).ToArray();
+        _peakSetTimes = new DateTime[Bands.Length];
 
         messageBus.Subscribe<SpectrumLevelChangedEvent>(OnSpectrumLevelChanged);
         messageBus.Subscribe<MediaPlayerStateChangedEvent>(OnMediaPlayerStateChanged);
 
-        // ~30 fps decay ticker.
+        // ~30 fps tick drives both bar decay and peak fall.
         _decaySubscription = Observable
             .Interval(TimeSpan.FromMilliseconds(33))
             .ObserveOn(RxApp.MainThreadScheduler)
@@ -58,15 +61,21 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
     {
         _dispatcher.Post(() =>
         {
-            _lastSpectrumUpdate = DateTime.UtcNow;
+            var now = DateTime.UtcNow;
+            _lastSpectrumUpdate = now;
 
             for (var i = 0; i < Math.Min(e.Levels.Length, Bands.Length); i++)
             {
                 var level = e.Levels[i];
                 Bands[i].Level = level;
 
+                // Only raise the peak — never lower it here.
+                // Lowering is handled by TickDecay after the hold expires.
                 if (level > Bands[i].PeakLevel)
+                {
                     Bands[i].PeakLevel = level;
+                    _peakSetTimes[i] = now;
+                }
             }
         });
     }
@@ -78,29 +87,39 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    //  Decay
+    //  Decay / peak fall
     // ─────────────────────────────────────────────────────────────────────────
 
     private void TickDecay()
     {
-        var timeSinceUpdate = (DateTime.UtcNow - _lastSpectrumUpdate).TotalSeconds;
-        if (timeSinceUpdate < SignalTimeoutSeconds)
-            return;
+        var now = DateTime.UtcNow;
+        var timeSinceSignal = (now - _lastSpectrumUpdate).TotalSeconds;
+        var barsDecaying = timeSinceSignal >= SignalTimeoutSeconds;
 
-        foreach (var band in Bands)
+        for (var i = 0; i < Bands.Length; i++)
         {
-            band.Level = Math.Max(0f, band.Level - DecayPerTick);
-            band.PeakLevel = Math.Max(0f, band.PeakLevel - PeakDecayPerTick);
+            var band = Bands[i];
+
+            // Bar falls once signal goes quiet.
+            if (barsDecaying)
+                band.Level = Math.Max(0f, band.Level - DecayPerTick);
+
+            // Peak: hold for PeakHoldDuration after it was last pushed higher,
+            // then fall steadily regardless of whether signal is active.
+            if (band.PeakLevel > 0f && (now - _peakSetTimes[i]) > PeakHoldDuration)
+                band.PeakLevel = Math.Max(0f, band.PeakLevel - PeakFallPerTick);
         }
     }
 
     private void ResetLevels()
     {
         _lastSpectrumUpdate = DateTime.MinValue;
-        foreach (var band in Bands)
+        var epoch = DateTime.MinValue;
+        for (var i = 0; i < Bands.Length; i++)
         {
-            band.Level = 0f;
-            band.PeakLevel = 0f;
+            Bands[i].Level = 0f;
+            Bands[i].PeakLevel = 0f;
+            _peakSetTimes[i] = epoch;
         }
     }
 
