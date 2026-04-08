@@ -77,6 +77,18 @@ internal sealed class VlcMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         set => _mediaPlayer.Position = value / 100;
     }
 
+    public float Volume
+    {
+        get => _mediaPlayer.Volume / 100f;
+        set => _mediaPlayer.Volume = (int)Math.Clamp(value * 100, 0, 100);
+    }
+
+    public bool IsMuted
+    {
+        get => _mediaPlayer.Mute;
+        set => _mediaPlayer.Mute = value;
+    }
+
     public void Load(Track track)
     {
         _currentTrack = track;

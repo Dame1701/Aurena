@@ -18,6 +18,10 @@ public interface IAudioPlayService
 
     public float Position { get; set; }
 
+    public float Volume { get; set; }
+
+    public bool IsMuted { get; set; }
+
     public Track? GetTrackFromIndex(int index);
 
     public void Play();

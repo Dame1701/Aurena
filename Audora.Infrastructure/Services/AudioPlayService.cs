@@ -64,6 +64,18 @@ internal class AudioPlayService : IAudioPlayService
         set => _playerEngine.Position = value;
     }
 
+    public float Volume
+    {
+        get => _playerEngine.Volume;
+        set => _playerEngine.Volume = value;
+    }
+
+    public bool IsMuted
+    {
+        get => _playerEngine.IsMuted;
+        set => _playerEngine.IsMuted = value;
+    }
+
     public TrackCollection? PlayingTrackCollection { get; private set; }
 
     public Track? GetTrackFromIndex(int index)

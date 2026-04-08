@@ -66,6 +66,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
         SkipNextCommand = ReactiveCommand.Create(SkipNext);
         BackToAlbumCommand = ReactiveCommand.Create(BackToAlbum);
+        MuteToggleCommand = ReactiveCommand.Create(MuteToggle);
     }
 
     public TrackPlayMode TrackPlayMode
@@ -92,7 +93,32 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     public ICommand BackToAlbumCommand { get; }
 
+    public ICommand MuteToggleCommand { get; }
+
     public PlayerState State => _audioPlayService.State;
+
+    public float Volume
+    {
+        get => _audioPlayService.Volume * 100f;
+        set
+        {
+            _audioPlayService.Volume = value / 100f;
+            this.RaisePropertyChanged();
+        }
+    }
+
+    public bool IsMuted
+    {
+        get => _audioPlayService.IsMuted;
+        set
+        {
+            _audioPlayService.IsMuted = value;
+            this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(IsNotMuted));
+        }
+    }
+
+    public bool IsNotMuted => !_audioPlayService.IsMuted;
 
     public float Position
     {
@@ -200,6 +226,11 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private void SkipNext()
     {
         _audioPlayService.SkipNextTrack();
+    }
+
+    private void MuteToggle()
+    {
+        IsMuted = !IsMuted;
     }
 
     private void BackToAlbum()

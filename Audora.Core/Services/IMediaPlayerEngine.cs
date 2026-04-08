@@ -10,6 +10,8 @@ public interface IMediaPlayerEngine
 {
     PlayerState State { get; }
     float Position { get; set; }
+    float Volume { get; set; }
+    bool IsMuted { get; set; }
     void Load(Track track);
     void Play();
     void Pause();

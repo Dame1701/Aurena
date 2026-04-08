@@ -238,7 +238,7 @@
             VerticalAlignment="Center"
             x:Name="PositionSlider" />
         <Grid
-            ColumnDefinitions="*, Auto"
+            ColumnDefinitions="*, Auto, Auto"
             Grid.Column="1"
             Grid.ColumnSpan="2"
             Grid.Row="1"
@@ -259,12 +259,53 @@
                     </StackPanel>
                 </ToolTip.Tip>
             </Button>
+            <StackPanel
+                Grid.Column="1"
+                Margin="8,0"
+                Orientation="Horizontal"
+                Spacing="4"
+                VerticalAlignment="Center">
+                <Button
+                    Classes="icon"
+                    Command="{CompiledBinding MuteToggleCommand}"
+                    Height="24"
+                    VerticalAlignment="Center"
+                    Width="24">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Mute / Unmute" />
+                            <TextBlock Text="Toggle audio mute" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <Grid>
+                        <mi:MaterialIcon
+                            Height="20"
+                            IsVisible="{CompiledBinding IsNotMuted}"
+                            Kind="VolumeHigh"
+                            Width="20" />
+                        <mi:MaterialIcon
+                            Height="20"
+                            IsVisible="{CompiledBinding IsMuted}"
+                            Kind="VolumeOff"
+                            Width="20" />
+                    </Grid>
+                </Button>
+                <Slider
+                    Maximum="100"
+                    Minimum="0"
+                    Value="{CompiledBinding Volume,
+                                            Mode=TwoWay}"
+                    VerticalAlignment="Center"
+                    Width="90" />
+            </StackPanel>
             <TextBlock
                 FontFamily="{StaticResource SpaceMono-Bold}"
-                Grid.Column="1"
+                Grid.Column="2"
                 HorizontalAlignment="Right"
                 Text="{CompiledBinding TrackPlayedDuration}"
-                VerticalAlignment="Center" />
+                TextAlignment="Right"
+                VerticalAlignment="Center"
+                Width="100" />
         </Grid>
     </Grid>
 </UserControl>

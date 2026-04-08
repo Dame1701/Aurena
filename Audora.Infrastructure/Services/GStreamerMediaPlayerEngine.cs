@@ -30,6 +30,10 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     // ── Misc ─────────────────────────────────────────────────────────────────
     private readonly double[] _equalizerGains = new double[10]; // guarded by _lock
 
+    // ── Volume / mute — guarded by _lock ────────────────────────────────────
+    private double _userVolume = 1.0;
+    private bool _isMuted;
+
     // All fields below are guarded by _lock unless noted otherwise
     private readonly Lock _lock = new();
 
@@ -244,6 +248,63 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         }
     }
 
+    public float Volume
+    {
+        get
+        {
+            lock (_lock) { return (float)_userVolume; }
+        }
+        set
+        {
+            Element? playbin;
+            Element? nextPlaybin;
+            bool isMuted;
+            lock (_lock)
+            {
+                _userVolume = Math.Clamp(value, 0f, 1f);
+                playbin = _crossfadeActive ? null : _playbin;
+                nextPlaybin = null;
+                isMuted = _isMuted;
+            }
+
+            if (playbin != null && !isMuted)
+            {
+                try { playbin["volume"] = _userVolume; } catch { /* ignore */ }
+            }
+        }
+    }
+
+    public bool IsMuted
+    {
+        get
+        {
+            lock (_lock) { return _isMuted; }
+        }
+        set
+        {
+            Element? playbin;
+            lock (_lock)
+            {
+                _isMuted = value;
+                playbin = _playbin;
+            }
+
+            if (playbin != null)
+            {
+                try { playbin["mute"] = value; } catch { /* ignore */ }
+            }
+
+            if (!value)
+            {
+                lock (_lock) { playbin = _playbin; }
+                if (playbin != null)
+                {
+                    try { playbin["volume"] = _userVolume; } catch { /* ignore */ }
+                }
+            }
+        }
+    }
+
     public void Load(Track track)
     {
         // Cancel any in-progress crossfade / pre-load: we are starting fresh.
@@ -293,15 +354,12 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
         var (newPlaybin, newBus, equalizer) = BuildPipeline(track.FilePath);
 
-        // Ensure full volume — guards against any stale crossfade state.
-        try
-        {
-            newPlaybin["volume"] = 1.0;
-        }
-        catch
-        {
-            /* ignore */
-        }
+        // Apply user volume and mute state — guards against any stale crossfade state.
+        double userVolume;
+        bool isMuted;
+        lock (_lock) { userVolume = _userVolume; isMuted = _isMuted; }
+        try { newPlaybin["volume"] = isMuted ? 0.0 : userVolume; } catch { /* ignore */ }
+        try { newPlaybin["mute"] = isMuted; } catch { /* ignore */ }
 
         newBus.Message += OnBusMessage;
 
@@ -629,7 +687,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
     private void FadeTimerTick()
     {
-        double elapsed, duration;
+        double elapsed, duration, userVolume;
         Element? playbin, nextPlaybin;
 
         lock (_lock)
@@ -643,6 +701,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             duration = Math.Max(_crossfadeSettings.DurationSeconds, 1);
             playbin = _playbin;
             nextPlaybin = _nextPlaybin;
+            userVolume = _userVolume;
         }
 
         if (playbin == null || nextPlaybin == null)
@@ -655,7 +714,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
         try
         {
-            playbin["volume"] = 1.0 - progress;
+            playbin["volume"] = userVolume * (1.0 - progress);
         }
         catch
         {
@@ -664,7 +723,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
         try
         {
-            nextPlaybin["volume"] = progress;
+            nextPlaybin["volume"] = userVolume * progress;
         }
         catch
         {
@@ -724,17 +783,14 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         // FadeTimerTick which also acquires _lock.
         timerToDispose?.Dispose();
 
-        // Restore full volume on the new current pipeline.
+        // Restore user volume on the new current pipeline.
+        double userVol;
+        bool muted;
+        lock (_lock) { userVol = _userVolume; muted = _isMuted; }
         if (restoredPlaybin != null)
         {
-            try
-            {
-                restoredPlaybin["volume"] = 1.0;
-            }
-            catch
-            {
-                /* ignore */
-            }
+            try { restoredPlaybin["volume"] = muted ? 0.0 : userVol; } catch { /* ignore */ }
+            try { restoredPlaybin["mute"] = muted; } catch { /* ignore */ }
         }
 
         // Rewire bus: new current bus listens to OnBusMessage instead of OnNextBusMessage.
@@ -784,16 +840,13 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         timerToDispose?.Dispose();
 
         // Restore current pipeline volume in case it was partially faded.
+        double userVol2;
+        bool muted2;
+        lock (_lock) { userVol2 = _userVolume; muted2 = _isMuted; }
         if (playbin != null)
         {
-            try
-            {
-                playbin["volume"] = 1.0;
-            }
-            catch
-            {
-                /* ignore */
-            }
+            try { playbin["volume"] = muted2 ? 0.0 : userVol2; } catch { /* ignore */ }
+            try { playbin["mute"] = muted2; } catch { /* ignore */ }
         }
     }
 

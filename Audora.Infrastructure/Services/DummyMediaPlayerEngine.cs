@@ -21,6 +21,10 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
 
     public PlayerState State { get; private set; } = PlayerState.NoMedia;
 
+    public float Volume { get; set; } = 1.0f;
+
+    public bool IsMuted { get; set; }
+
     public float Position
     {
         get
