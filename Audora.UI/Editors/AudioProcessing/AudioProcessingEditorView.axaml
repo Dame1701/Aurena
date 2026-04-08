@@ -5,46 +5,15 @@
     x:Class="Audora.UI.Editors.AudioProcessingEditorView"
     x:DataType="editors:AudioProcessingEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="clr-namespace:Audora.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
     xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Design.DataContext>
         <editors:AudioProcessingEditorViewModel />
     </Design.DataContext>
-    <UserControl.Resources>
-        <ControlTheme TargetType="Thumb" x:Key="EqThumbTheme">
-            <Setter Property="Template">
-                <ControlTemplate>
-                    <Border
-                        Background="{DynamicResource AudoraEqThumbBackgroundBrush}"
-                        BorderBrush="{DynamicResource AudoraEqThumbBorderBrush}"
-                        BorderThickness="2"
-                        CornerRadius="4"
-                        Name="ThumbBorder" />
-                </ControlTemplate>
-            </Setter>
-            <Style Selector="^:pointerover /template/ Border#ThumbBorder">
-                <Setter Property="Background" Value="{DynamicResource AudoraEqThumbPointerOverBrush}" />
-            </Style>
-            <Style Selector="^:pressed /template/ Border#ThumbBorder">
-                <Setter Property="Background" Value="{DynamicResource AudoraEqThumbPressedBrush}" />
-            </Style>
-        </ControlTheme>
-        <ControlTheme
-            BasedOn="{StaticResource {x:Type Slider}}"
-            TargetType="Slider"
-            x:Key="EqSliderTheme">
-            <Style Selector="^:vertical /template/ Thumb">
-                <Setter Property="Theme" Value="{StaticResource EqThumbTheme}" />
-            </Style>
-            <Style Selector="^:pointerover /template/ RepeatButton#PART_DecreaseButton">
-                <Setter Property="Background" Value="{DynamicResource SliderTrackFillPointerOver}" />
-            </Style>
-        </ControlTheme>
-    </UserControl.Resources>
     <StackPanel Margin="12,8">
         <!--  ── Spectrum VU Meter ──────────────────────────────────────────────  -->
         <TextBlock
