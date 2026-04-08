@@ -43,6 +43,9 @@ Export
 - Export any files from anything e.g. album, playlist to an output folder in the selected encoding format
 
 Visualisations
+- Put the VU meters in audio processing behind the equaliser control and have an option to disable it
+- Make it so that when audio is cut off the dropping bits carry on dropping
+- VU bars seem to be lagging the audio or they are not respecting the cross fade volume changes. Maybe it needs to monitor that?
 
 Track Extractor Plugin
 - Ability to create new album with track extraction if for example you select a file from elsewhere. Name should be driven by tags of filename
