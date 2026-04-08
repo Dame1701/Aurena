@@ -125,6 +125,25 @@
         </ResourceDictionary>
     </Styles.Resources>
 
+    <!--  ── GridSplitter rounded handle ─────────────────────────────────────────  -->
+    <Style Selector="GridSplitter">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid Background="Transparent">
+                    <Border
+                        Background="{DynamicResource ThemeEditorBackgroundDecorationBrush}"
+                        CornerRadius="5"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Stretch"
+                        Width="5" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="GridSplitter:pointerover /template/ Border">
+        <Setter Property="Background" Value="{DynamicResource AudoraInfoForegroundBrush}" />
+    </Style>
+
     <!--  ── Global ListBox selection highlight ──────────────────────────────────  -->
     <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource AudoraListBoxSelectedBrush}" />
