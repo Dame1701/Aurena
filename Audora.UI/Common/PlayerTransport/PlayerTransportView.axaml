@@ -57,6 +57,7 @@
 
         <!--  ── VU meter background — behind all transport controls ──────────  -->
         <vuMeter:VuMeterView
+            BarCount="80"
             DataContext="{CompiledBinding VuMeter}"
             Grid.Column="1"
             Grid.ColumnSpan="2"

@@ -15,6 +15,9 @@ public partial class VuMeterView : ReactiveUserControl<VuMeterViewModel>
     public static readonly StyledProperty<bool> ShowBarBackgroundProperty =
         AvaloniaProperty.Register<VuMeterView, bool>(nameof(ShowBarBackground), defaultValue: true);
 
+    public static readonly StyledProperty<int> BarCountProperty =
+        AvaloniaProperty.Register<VuMeterView, int>(nameof(BarCount), defaultValue: 0);
+
     public VuMeterView()
     {
         InitializeComponent();
@@ -30,5 +33,11 @@ public partial class VuMeterView : ReactiveUserControl<VuMeterViewModel>
     {
         get => GetValue(ShowBarBackgroundProperty);
         set => SetValue(ShowBarBackgroundProperty, value);
+    }
+
+    public int BarCount
+    {
+        get => GetValue(BarCountProperty);
+        set => SetValue(BarCountProperty, value);
     }
 }

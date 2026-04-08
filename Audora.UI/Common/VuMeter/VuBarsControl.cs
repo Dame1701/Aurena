@@ -27,6 +27,14 @@ public class VuBarsControl : Control
     public static readonly StyledProperty<bool> ShowBarBackgroundProperty =
         AvaloniaProperty.Register<VuBarsControl, bool>(nameof(ShowBarBackground), defaultValue: true);
 
+    /// <summary>
+    ///     Number of bars to display.  0 (default) uses one bar per entry in <see cref="Bands" />.
+    ///     Any other positive value resamples the source band data to that count via linear
+    ///     interpolation, so you can set e.g. 40 or 100 for a denser decorative display.
+    /// </summary>
+    public static readonly StyledProperty<int> BarCountProperty =
+        AvaloniaProperty.Register<VuBarsControl, int>(nameof(BarCount), defaultValue: 0);
+
     private const double BarRadius = 2.0;
     private const double LabelFontSize = 8.5;
     private const double LabelAreaHeight = 14.0;
@@ -41,6 +49,7 @@ public class VuBarsControl : Control
         AffectsRender<VuBarsControl>(BandsProperty);
         AffectsRender<VuBarsControl>(ShowLabelsProperty);
         AffectsRender<VuBarsControl>(ShowBarBackgroundProperty);
+        AffectsRender<VuBarsControl>(BarCountProperty);
     }
 
     public IReadOnlyList<VuBandViewModel>? Bands
@@ -61,6 +70,13 @@ public class VuBarsControl : Control
     {
         get => GetValue(ShowBarBackgroundProperty);
         set => SetValue(ShowBarBackgroundProperty, value);
+    }
+
+    /// <inheritdoc cref="BarCountProperty" />
+    public int BarCount
+    {
+        get => GetValue(BarCountProperty);
+        set => SetValue(BarCountProperty, value);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -84,7 +100,12 @@ public class VuBarsControl : Control
         if (barAreaH <= 0)
             return;
 
-        var n = bands.Count;
+        // Resolve display count and resample source band data if needed.
+        var requestedCount = BarCount;
+        var n = (requestedCount > 0) ? requestedCount : bands.Count;
+        var levels = ResampleLevels(bands, n, peak: false);
+        var peaks = ResampleLevels(bands, n, peak: true);
+
         var totalGap = BarGap * (n - 1);
         var barW = (w - totalGap) / n;
         if (barW <= 0)
@@ -102,7 +123,6 @@ public class VuBarsControl : Control
 
         for (var i = 0; i < n; i++)
         {
-            var band = bands[i];
             var x = i * (barW + BarGap);
 
             // ── Background track ─────────────────────────────────────────────
@@ -111,7 +131,7 @@ public class VuBarsControl : Control
                     new RoundedRect(new Rect(x, 0, barW, barAreaH), BarRadius));
 
             // ── Fill bar (grows from bottom) ─────────────────────────────────
-            var fillH = barAreaH * Math.Clamp(band.Level, 0f, 1f);
+            var fillH = barAreaH * Math.Clamp(levels[i], 0f, 1f);
             if (fillH > 0)
             {
                 context.DrawRectangle(fillBrush, null,
@@ -119,19 +139,19 @@ public class VuBarsControl : Control
             }
 
             // ── Peak marker ──────────────────────────────────────────────────
-            if (band.PeakLevel > 0.01f)
+            if (peaks[i] > 0.01f)
             {
-                var peakY = barAreaH - barAreaH * Math.Clamp(band.PeakLevel, 0f, 1f) - PeakMarkerHeight;
+                var peakY = barAreaH - barAreaH * Math.Clamp(peaks[i], 0f, 1f) - PeakMarkerHeight;
                 if (peakY >= 0)
                     context.DrawRectangle(peakBrush, null,
                         new Rect(x, peakY, barW, PeakMarkerHeight));
             }
 
-            // ── Frequency label ──────────────────────────────────────────────
-            if (showLabels)
+            // ── Frequency label (only when not resampled and labels enabled) ─
+            if (showLabels && n == bands.Count)
             {
                 var ft = new FormattedText(
-                    band.FrequencyLabel,
+                    bands[i].FrequencyLabel,
                     CultureInfo.CurrentUICulture,
                     FlowDirection.LeftToRight,
                     typeface,
@@ -141,6 +161,37 @@ public class VuBarsControl : Control
                 context.DrawText(ft, new Point(x + (barW - ft.Width) / 2.0, barAreaH + 2));
             }
         }
+    }
+
+    /// <summary>
+    ///     Linearly resamples band levels to <paramref name="targetCount" /> values.
+    ///     When <paramref name="targetCount" /> equals the source count the source values
+    ///     are returned directly with no allocation.
+    /// </summary>
+    private static float[] ResampleLevels(IReadOnlyList<VuBandViewModel> bands, int targetCount, bool peak)
+    {
+        var src = bands.Count;
+        if (targetCount == src)
+        {
+            // Fast path — no resampling needed.
+            var direct = new float[src];
+            for (var i = 0; i < src; i++)
+                direct[i] = peak ? bands[i].PeakLevel : bands[i].Level;
+            return direct;
+        }
+
+        var result = new float[targetCount];
+        for (var i = 0; i < targetCount; i++)
+        {
+            var t = (double)i / (targetCount - 1) * (src - 1);
+            var lo = (int)t;
+            var hi = Math.Min(lo + 1, src - 1);
+            var frac = (float)(t - lo);
+            var loVal = peak ? bands[lo].PeakLevel : bands[lo].Level;
+            var hiVal = peak ? bands[hi].PeakLevel : bands[hi].Level;
+            result[i] = loVal * (1f - frac) + hiVal * frac;
+        }
+        return result;
     }
 
     // ─────────────────────────────────────────────────────────────────────────

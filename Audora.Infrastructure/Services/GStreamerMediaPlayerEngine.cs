@@ -550,7 +550,7 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
             spectrum["bands"] = (uint)10;
             spectrum["threshold"] = (int)-80;
             spectrum["post-messages"] = true;
-            spectrum["interval"] = (ulong)60_000_000; // 60 ms → ~16 fps
+            spectrum["interval"] = (ulong)33_000_000; // 33 ms → ~30 fps
             spectrum["message-magnitude"] = true;
             spectrum["message-phase"] = false;
 
