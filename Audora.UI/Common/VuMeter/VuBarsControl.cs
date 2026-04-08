@@ -39,7 +39,7 @@ public class VuBarsControl : Control
     private const double LabelFontSize = 8.5;
     private const double LabelAreaHeight = 14.0;
     private const double PeakMarkerHeight = 2.0;
-    private const double BarGap = 3.0;
+    private const double BarGap = 1.5;
 
     private readonly List<IDisposable> _bandSubscriptions = new();
 
@@ -132,7 +132,7 @@ public class VuBarsControl : Control
 
             // ── Fill bar (grows from bottom) ─────────────────────────────────
             var fillH = barAreaH * Math.Clamp(levels[i], 0f, 1f);
-            if (fillH > 0)
+            if (fillH >= 1.0)   // skip sub-pixel heights — they produce AA smear artifacts
             {
                 var fillRadius = Math.Min(BarRadius, fillH / 2.0);
                 context.DrawRectangle(fillBrush, null,
@@ -140,10 +140,14 @@ public class VuBarsControl : Control
             }
 
             // ── Peak marker ──────────────────────────────────────────────────
-            if (peaks[i] > 0.01f)
+            // Only draw when the peak is high enough that the marker won't appear
+            // at the very bottom edge of the bar (where it reads as a border artifact).
+            var peakFrac = Math.Clamp(peaks[i], 0f, 1f);
+            if (peakFrac > 0f)
             {
-                var peakY = barAreaH - barAreaH * Math.Clamp(peaks[i], 0f, 1f) - PeakMarkerHeight;
-                if (peakY >= 0)
+                var peakY = barAreaH - barAreaH * peakFrac - PeakMarkerHeight;
+                // Require at least one full marker-height of clearance from the bottom.
+                if (peakY >= PeakMarkerHeight)
                     context.DrawRectangle(peakBrush, null,
                         new Rect(x, peakY, barW, PeakMarkerHeight));
             }
