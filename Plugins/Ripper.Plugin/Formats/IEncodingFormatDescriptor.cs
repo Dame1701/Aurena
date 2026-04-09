@@ -20,6 +20,9 @@ public interface IEncodingFormatDescriptor
     /// <summary>Human-readable label shown in the format selector, e.g. "MP3".</summary>
     string DisplayName { get; }
 
+    /// <summary>File extension for ripped output files, without the dot, e.g. "mp3".</summary>
+    string FileExtension { get; }
+
     /// <summary>Concrete type of the settings ViewModel (used for DataTemplate registration).</summary>
     Type ViewModelType { get; }
 

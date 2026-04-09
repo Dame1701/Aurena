@@ -4,6 +4,7 @@
 
 using Audora.Core.MessageBus;
 using Audora.UI;
+using Ripper.Plugin.Formats;
 using Ripper.Plugin.Models;
 using Ripper.Plugin.Services;
 
@@ -14,7 +15,7 @@ public class RipperPluginViewModelDesign : RipperPluginViewModel
 {
     public RipperPluginViewModelDesign()
         : base(new NullDiscService(), new NullEncodingProfileService(), new NullMediaPoolService(),
-            new NullMessageBus())
+            new NullMessageBus(), [])
     {
         DiscTitle = "Nevermind";
         DiscArtist = "Nirvana";

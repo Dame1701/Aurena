@@ -12,6 +12,7 @@ using Avalonia.Threading;
 using Material.Icons;
 using ReactiveUI;
 using Ripper.Plugin.Events;
+using Ripper.Plugin.Formats;
 using Ripper.Plugin.Services;
 
 namespace Ripper.Plugin.MainView;
@@ -29,6 +30,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
     private const string DefaultDevice = "/dev/cdrom";
     private readonly IDiscService _discService;
     private readonly IEncodingProfileService _encodingProfileService;
+    private readonly IReadOnlyList<IEncodingFormatDescriptor> _formatDescriptors;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
 
@@ -43,13 +45,14 @@ public class RipperPluginViewModel : MediaPluginViewModel
         IDiscService discService,
         IEncodingProfileService encodingProfileService,
         IMediaPoolService mediaPoolService,
-        IMemoryMessageBus messageBus)
+        IMemoryMessageBus messageBus,
+        IEnumerable<IEncodingFormatDescriptor> formatDescriptors)
     {
         _discService = discService;
         _messageBus = messageBus;
-
         _encodingProfileService = encodingProfileService;
         _mediaPoolService = mediaPoolService;
+        _formatDescriptors = formatDescriptors.ToList();
 
         AvailableProfiles = [];
         AvailablePools = [];
@@ -338,7 +341,8 @@ public class RipperPluginViewModel : MediaPluginViewModel
         var outputDir = Path.Combine(SelectedPool.RootPath, safeArtist, safeTitle);
         Directory.CreateDirectory(outputDir);
 
-        var ext = SelectedProfile.Format == EncodingFormat.Mp3 ? "mp3" : "flac";
+        var ext = _formatDescriptors.FirstOrDefault(d => d.Format == SelectedProfile.Format)?.FileExtension
+                  ?? SelectedProfile.Format.ToString().ToLowerInvariant();
 
         // Stop any in-progress preview before ripping
         if (_currentlyPlayingTrack is { } playing)

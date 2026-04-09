@@ -12,6 +12,7 @@ public class FlacFormatDescriptor : IEncodingFormatDescriptor
 {
     public EncodingFormat Format => EncodingFormat.Flac;
     public string DisplayName => "FLAC";
+    public string FileExtension => "flac";
     public Type ViewModelType => typeof(FlacSettingsViewModel);
     public Type ViewType => typeof(FlacSettingsView);
 

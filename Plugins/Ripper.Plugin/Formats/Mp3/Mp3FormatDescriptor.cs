@@ -12,6 +12,7 @@ public class Mp3FormatDescriptor : IEncodingFormatDescriptor
 {
     public EncodingFormat Format => EncodingFormat.Mp3;
     public string DisplayName => "MP3";
+    public string FileExtension => "mp3";
     public Type ViewModelType => typeof(Mp3SettingsViewModel);
     public Type ViewType => typeof(Mp3SettingsView);
 

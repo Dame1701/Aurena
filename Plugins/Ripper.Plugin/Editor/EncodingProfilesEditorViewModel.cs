@@ -35,6 +35,9 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
         _selectedDescriptor = _descriptors[0];
         _currentSettings = _selectedDescriptor.CreateDefaultViewModel();
 
+        FormatItems = BuildFormatItems();
+        FormatItems[0].IsSelected = true;
+
         AddCommand = ReactiveCommand.CreateFromTask(AddProfileAsync);
         SaveCommand = ReactiveCommand.CreateFromTask(SaveProfileAsync);
         DeleteCommand = ReactiveCommand.CreateFromTask(DeleteProfileAsync);
@@ -46,6 +49,8 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
     public override bool Resizable => true;
 
     public IReadOnlyList<IEncodingFormatDescriptor> AvailableFormats => _descriptors;
+
+    public IReadOnlyList<FormatSelectorItemViewModel> FormatItems { get; }
 
     public ObservableCollection<EncodingProfileItem> Profiles { get; }
 
@@ -81,6 +86,7 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
         {
             this.RaiseAndSetIfChanged(ref _selectedDescriptor, value);
             CurrentSettings = value.CreateDefaultViewModel();
+            SyncFormatItems(value);
         }
     }
 
@@ -159,9 +165,28 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
                          ?? _descriptors[0];
         _selectedDescriptor = descriptor;
         this.RaisePropertyChanged(nameof(SelectedDescriptor));
+        SyncFormatItems(descriptor);
 
         var vm = descriptor.CreateDefaultViewModel();
         descriptor.PopulateViewModel(vm, profile.Data);
         CurrentSettings = vm;
+    }
+
+    private IReadOnlyList<FormatSelectorItemViewModel> BuildFormatItems()
+    {
+        var count = _descriptors.Count;
+        return _descriptors.Select((d, i) =>
+            new FormatSelectorItemViewModel(
+                d,
+                desc => SelectedDescriptor = desc,
+                isFirst: i == 0,
+                isLast: i == count - 1))
+            .ToList();
+    }
+
+    private void SyncFormatItems(IEncodingFormatDescriptor selected)
+    {
+        foreach (var item in FormatItems)
+            item.IsSelected = item.Descriptor == selected;
     }
 }

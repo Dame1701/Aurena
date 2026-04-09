@@ -7,5 +7,7 @@ namespace Audora.UI;
 public enum EncodingFormat
 {
     Mp3,
-    Flac
+    Flac,
+    Ogg,
+    Aac
 }

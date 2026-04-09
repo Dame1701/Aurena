@@ -39,7 +39,8 @@ public class RegisterPlugin : IPluginRegistration
                 sp.GetRequiredService<IDiscService>(),
                 sp.GetRequiredService<IEncodingProfileService>(),
                 sp.GetRequiredService<IMediaPoolService>(),
-                sp.GetRequiredService<IMemoryMessageBus>()))
+                sp.GetRequiredService<IMemoryMessageBus>(),
+                sp.GetRequiredService<IEnumerable<IEncodingFormatDescriptor>>()))
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<RipperPluginViewModel>());
 
         services

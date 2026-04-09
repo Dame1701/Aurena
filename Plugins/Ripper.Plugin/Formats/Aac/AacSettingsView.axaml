@@ -1,0 +1,22 @@
+<UserControl
+    d:DesignHeight="80"
+    d:DesignWidth="300"
+    mc:Ignorable="d"
+    x:Class="Ripper.Plugin.Formats.Aac.AacSettingsView"
+    x:DataType="aac:AacSettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:aac="clr-namespace:Ripper.Plugin.Formats.Aac"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel Spacing="4">
+        <TextBlock FontSize="10" Text="Bitrate (kbps)" />
+        <ComboBox
+            HorizontalAlignment="Left"
+            ItemsSource="{CompiledBinding AvailableBitrates}"
+            MinWidth="120"
+            SelectedItem="{CompiledBinding Bitrate,
+                                           Mode=TwoWay}" />
+    </StackPanel>
+</UserControl>

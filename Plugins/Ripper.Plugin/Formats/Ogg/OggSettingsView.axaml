@@ -1,0 +1,47 @@
+<UserControl
+    d:DesignHeight="100"
+    d:DesignWidth="300"
+    mc:Ignorable="d"
+    x:Class="Ripper.Plugin.Formats.Ogg.OggSettingsView"
+    x:DataType="ogg:OggSettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ogg="clr-namespace:Ripper.Plugin.Formats.Ogg"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel Spacing="4">
+        <Grid ColumnDefinitions="*,Auto">
+            <TextBlock
+                FontSize="10"
+                Grid.Column="0"
+                Text="Quality"
+                VerticalAlignment="Center" />
+            <TextBlock
+                FontSize="10"
+                Foreground="{DynamicResource AudoraInfoForegroundBrush}"
+                Grid.Column="1"
+                Text="{CompiledBinding Quality}"
+                VerticalAlignment="Center" />
+        </Grid>
+        <Slider
+            IsSnapToTickEnabled="True"
+            Maximum="10"
+            Minimum="0"
+            SmallChange="1"
+            TickFrequency="1"
+            Value="{CompiledBinding Quality,
+                                    Mode=TwoWay}" />
+        <Grid ColumnDefinitions="*,*">
+            <TextBlock
+                FontSize="9"
+                Grid.Column="0"
+                Text="Smaller / lower quality" />
+            <TextBlock
+                FontSize="9"
+                Grid.Column="1"
+                HorizontalAlignment="Right"
+                Text="Larger / higher quality" />
+        </Grid>
+    </StackPanel>
+</UserControl>
