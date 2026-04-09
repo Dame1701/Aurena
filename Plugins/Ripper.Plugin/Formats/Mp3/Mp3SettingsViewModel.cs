@@ -12,7 +12,7 @@ public class Mp3SettingsViewModel : ReactiveObject, IFormatSettingsViewModel
     public static IReadOnlyList<int> AvailableBitrates { get; } =
         [32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
 
-    public static IReadOnlyList<int> AvailableMinMaxBitrates { get; } =
+    public static IReadOnlyList<int> AllMinMaxBitrates { get; } =
         [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
 
     public static IReadOnlyList<Mp3Mode> AvailableModes { get; } =
@@ -55,8 +55,24 @@ public class Mp3SettingsViewModel : ReactiveObject, IFormatSettingsViewModel
     public int AbrMeanBitrate
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(AbrAvailableMinBitrates));
+            this.RaisePropertyChanged(nameof(AbrAvailableMaxBitrates));
+            // Clamp selected values so they stay valid after the target changes.
+            if (VbrMinBitrate > value) VbrMinBitrate = 0;
+            if (VbrMaxBitrate != 0 && VbrMaxBitrate < value) VbrMaxBitrate = 0;
+        }
     } = 192;
+
+    /// <summary>Min bitrate options: 0 (off) plus all values at or below the ABR target.</summary>
+    public IReadOnlyList<int> AbrAvailableMinBitrates =>
+        AllMinMaxBitrates.Where(b => b == 0 || b <= AbrMeanBitrate).ToList();
+
+    /// <summary>Max bitrate options: 0 (off) plus all values at or above the ABR target.</summary>
+    public IReadOnlyList<int> AbrAvailableMaxBitrates =>
+        AllMinMaxBitrates.Where(b => b == 0 || b >= AbrMeanBitrate).ToList();
 
     public int VbrMinBitrate
     {

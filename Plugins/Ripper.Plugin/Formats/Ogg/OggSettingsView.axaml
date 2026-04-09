@@ -5,10 +5,15 @@
     x:Class="Ripper.Plugin.Formats.Ogg.OggSettingsView"
     x:DataType="ogg:OggSettingsViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:converters="clr-namespace:Ripper.Plugin.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ogg="clr-namespace:Ripper.Plugin.Formats.Ogg"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Resources>
+        <converters:ZeroBitrateToDisabledConverter x:Key="ZeroBitrateToDisabled" />
+    </UserControl.Resources>
 
     <StackPanel Spacing="10">
 
@@ -62,18 +67,30 @@
                 ItemsSource="{CompiledBinding AvailableBitrates}"
                 MinWidth="120"
                 SelectedItem="{CompiledBinding TargetBitrate, Mode=TwoWay}" />
-            <TextBlock FontSize="10" Text="Min bitrate (kbps, 0 = auto)" />
+            <TextBlock FontSize="10" Text="Min bitrate (kbps)" />
             <ComboBox
                 HorizontalAlignment="Left"
                 ItemsSource="{CompiledBinding AvailableMinMaxBitrates}"
                 MinWidth="120"
-                SelectedItem="{CompiledBinding MinBitrate, Mode=TwoWay}" />
-            <TextBlock FontSize="10" Text="Max bitrate (kbps, 0 = auto)" />
+                SelectedItem="{CompiledBinding MinBitrate, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
+            <TextBlock FontSize="10" Text="Max bitrate (kbps)" />
             <ComboBox
                 HorizontalAlignment="Left"
                 ItemsSource="{CompiledBinding AvailableMinMaxBitrates}"
                 MinWidth="120"
-                SelectedItem="{CompiledBinding MaxBitrate, Mode=TwoWay}" />
+                SelectedItem="{CompiledBinding MaxBitrate, Mode=TwoWay}">
+                <ComboBox.ItemTemplate>
+                    <DataTemplate>
+                        <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
+                    </DataTemplate>
+                </ComboBox.ItemTemplate>
+            </ComboBox>
         </StackPanel>
 
     </StackPanel>
