@@ -13,13 +13,9 @@
     xmlns:ui="clr-namespace:Audora.UI;assembly=Audora.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Grid RowDefinitions="*, Auto">
-
+    <Grid Margin="12,8" RowDefinitions="*, Auto">
         <!--  ── Profile list ────────────────────────────────────────────────────  -->
-        <common:SectionPanel
-            Grid.Row="0"
-            Margin="12,8,12,4"
-            Title="Profiles">
+        <common:SectionPanel Grid.Row="0" Title="Profiles">
             <Grid RowDefinitions="*,Auto">
                 <ListBox
                     Grid.Row="0"
@@ -105,13 +101,8 @@
         </common:SectionPanel>
 
         <!--  ── Settings ─────────────────────────────────────────────────────────  -->
-        <common:SectionPanel
-            Grid.Row="1"
-            Margin="12,4,12,8"
-            Title="Settings">
-            <StackPanel
-                IsVisible="{CompiledBinding IsEditing}"
-                Spacing="14">
+        <common:SectionPanel Grid.Row="1" Title="Settings">
+            <StackPanel IsVisible="{CompiledBinding IsEditing}" Spacing="14">
 
                 <!--  Name  -->
                 <StackPanel Spacing="4">
@@ -150,6 +141,5 @@
                 <common:AnimatedHeightContentControl Content="{CompiledBinding CurrentSettings}" />
             </StackPanel>
         </common:SectionPanel>
-
     </Grid>
 </UserControl>

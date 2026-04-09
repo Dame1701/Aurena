@@ -154,22 +154,20 @@
                     causes the border to stretch; in a StackPanel / Auto row the
                     * row collapses to its content height — both behaviours correct.
                 -->
-                <Grid RowDefinitions="Auto,*">
+                <Grid Margin="0,0,0,20" RowDefinitions="Auto,*">
                     <TextBlock
-                        Grid.Row="0"
                         FontSize="11"
+                        Grid.Row="0"
                         LetterSpacing="1"
                         Margin="0,0,0,5"
                         Text="{TemplateBinding Title}" />
                     <Border
-                        Grid.Row="1"
                         Background="{DynamicResource AudoraSectionBorderBrush}"
                         CornerRadius="5"
+                        Grid.Row="1"
                         Height="{TemplateBinding ContentHeight}"
                         Padding="{TemplateBinding Padding}">
-                        <ContentPresenter
-                            Content="{TemplateBinding Content}"
-                            ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
                     </Border>
                 </Grid>
             </ControlTemplate>
