@@ -24,6 +24,8 @@
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
                     <!--  ── App structure ────────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#DDDDDD" x:Key="DividerForegroundBrush" />
+
                     <SolidColorBrush Color="#F7F7F7" x:Key="ArtworkBackgroundBrush" />
                     <SolidColorBrush Color="#dddddd" x:Key="IconBarBackgroundBrush" />
 
@@ -79,6 +81,8 @@
 
                 <ResourceDictionary x:Key="Dark">
                     <!--  ── App structure ────────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#252528" x:Key="DividerForegroundBrush" />
+
                     <SolidColorBrush Color="#070707" x:Key="ArtworkBackgroundBrush" />
                     <SolidColorBrush Color="#1B1B1D" x:Key="IconBarBackgroundBrush" />
 
@@ -152,6 +156,22 @@
     </Style>
     <Style Selector="GridSplitter:pointerover /template/ Border">
         <Setter Property="Background" Value="{DynamicResource AudoraInfoForegroundBrush}" />
+    </Style>
+
+    <!--  Horizontal variant — used where only a visual divider is needed (non-adjustable)  -->
+    <Style Selector="GridSplitter.horizontal">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid Background="Transparent">
+                    <Border
+                        Background="{DynamicResource AudoraSectionBorderBrush}"
+                        CornerRadius="5"
+                        Height="3"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Center" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
     </Style>
 
     <!--  ── Global ListBox selection highlight ──────────────────────────────────  -->
