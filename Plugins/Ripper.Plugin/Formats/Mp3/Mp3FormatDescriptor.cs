@@ -23,13 +23,31 @@ public class Mp3FormatDescriptor : IEncodingFormatDescriptor
         var settings = string.IsNullOrEmpty(data)
             ? new Mp3ProfileSettings()
             : JsonSerializer.Deserialize<Mp3ProfileSettings>(data) ?? new Mp3ProfileSettings();
-        ((Mp3SettingsViewModel)vm).Bitrate = settings.Bitrate;
+        var m = (Mp3SettingsViewModel)vm;
+        m.Mode = settings.Mode;
+        m.CbrBitrate = settings.CbrBitrate;
+        m.VbrQuality = settings.VbrQuality;
+        m.AbrMeanBitrate = settings.AbrMeanBitrate;
+        m.VbrMinBitrate = settings.VbrMinBitrate;
+        m.VbrMaxBitrate = settings.VbrMaxBitrate;
+        m.EngineQuality = settings.EngineQuality;
+        m.Mono = settings.Mono;
     }
 
     public string SerializeViewModel(IFormatSettingsViewModel vm)
     {
         var m = (Mp3SettingsViewModel)vm;
-        return JsonSerializer.Serialize(new Mp3ProfileSettings { Bitrate = m.Bitrate });
+        return JsonSerializer.Serialize(new Mp3ProfileSettings
+        {
+            Mode = m.Mode,
+            CbrBitrate = m.CbrBitrate,
+            VbrQuality = m.VbrQuality,
+            AbrMeanBitrate = m.AbrMeanBitrate,
+            VbrMinBitrate = m.VbrMinBitrate,
+            VbrMaxBitrate = m.VbrMaxBitrate,
+            EngineQuality = m.EngineQuality,
+            Mono = m.Mono
+        });
     }
 
     public string CreateDefaultData() =>
@@ -42,7 +60,32 @@ public class Mp3FormatDescriptor : IEncodingFormatDescriptor
                       ?? throw new InvalidOperationException(
                           "GStreamer element 'lamemp3enc' not found. " +
                           "Install gstreamer1.0-plugins-ugly.");
-        encoder["bitrate"] = settings.Bitrate;
+
+        // lamemp3enc vbr enum: 0=off (CBR), 3=abr, 4=vbr-new
+        switch (settings.Mode)
+        {
+            case Mp3Mode.CBR:
+                encoder["vbr"] = 0;
+                encoder["bitrate"] = settings.CbrBitrate;
+                break;
+            case Mp3Mode.VBR:
+                encoder["vbr"] = 4;
+                encoder["vbr-quality"] = settings.VbrQuality;
+                if (settings.VbrMinBitrate > 0) encoder["vbr-min-bitrate"] = settings.VbrMinBitrate;
+                if (settings.VbrMaxBitrate > 0) encoder["vbr-max-bitrate"] = settings.VbrMaxBitrate;
+                break;
+            case Mp3Mode.ABR:
+                encoder["vbr"] = 3;
+                encoder["vbr-mean-bitrate"] = settings.AbrMeanBitrate;
+                if (settings.VbrMinBitrate > 0) encoder["vbr-min-bitrate"] = settings.VbrMinBitrate;
+                if (settings.VbrMaxBitrate > 0) encoder["vbr-max-bitrate"] = settings.VbrMaxBitrate;
+                break;
+        }
+
+        // encoding-engine-quality: 0=fast, 1=standard, 2=best
+        encoder["encoding-engine-quality"] = (int)settings.EngineQuality;
+        encoder["mono"] = settings.Mono;
+
         return encoder;
     }
 }

@@ -1,5 +1,5 @@
 <UserControl
-    d:DesignHeight="100"
+    d:DesignHeight="200"
     d:DesignWidth="300"
     mc:Ignorable="d"
     x:Class="Ripper.Plugin.Formats.Flac.FlacSettingsView"
@@ -10,34 +10,46 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <StackPanel Spacing="4">
-        <Grid ColumnDefinitions="*,Auto">
-            <TextBlock
-                FontSize="10"
-                Grid.Column="0"
-                Text="Compression level"
-                VerticalAlignment="Center" />
-            <TextBlock
-                FontSize="10"
-                Foreground="{DynamicResource AudoraInfoForegroundBrush}"
-                Grid.Column="1"
-                Text="{CompiledBinding CompressionLevel}"
-                VerticalAlignment="Center" />
-        </Grid>
-        <Slider
-            IsSnapToTickEnabled="True"
-            Maximum="8"
-            Minimum="0"
-            SmallChange="1"
-            TickFrequency="1"
-            Value="{CompiledBinding CompressionLevel, Mode=TwoWay}" />
-        <Grid ColumnDefinitions="*,*">
-            <TextBlock FontSize="9" Grid.Column="0" Text="Faster / larger" />
-            <TextBlock
-                FontSize="9"
-                Grid.Column="1"
-                HorizontalAlignment="Right"
-                Text="Slower / smaller" />
-        </Grid>
+    <StackPanel Spacing="10">
+
+        <!--  Compression level  -->
+        <StackPanel Spacing="4">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    FontSize="10"
+                    Grid.Column="0"
+                    Text="Compression level"
+                    VerticalAlignment="Center" />
+                <TextBlock
+                    FontSize="10"
+                    Foreground="{DynamicResource AudoraInfoForegroundBrush}"
+                    Grid.Column="1"
+                    Text="{CompiledBinding CompressionLevel}"
+                    VerticalAlignment="Center" />
+            </Grid>
+            <Slider
+                IsSnapToTickEnabled="True"
+                Maximum="8"
+                Minimum="0"
+                SmallChange="1"
+                TickFrequency="1"
+                Value="{CompiledBinding CompressionLevel, Mode=TwoWay}" />
+            <Grid ColumnDefinitions="*,*">
+                <TextBlock FontSize="9" Grid.Column="0" Text="Faster / larger" />
+                <TextBlock
+                    FontSize="9"
+                    Grid.Column="1"
+                    HorizontalAlignment="Right"
+                    Text="Slower / smaller" />
+            </Grid>
+        </StackPanel>
+
+        <!--  Stereo options  -->
+        <CheckBox Content="Mid-side stereo" IsChecked="{CompiledBinding MidSideStereo, Mode=TwoWay}" />
+        <CheckBox Content="Loose mid-side stereo" IsChecked="{CompiledBinding LooseMidSideStereo, Mode=TwoWay}" />
+
+        <!--  Compatibility  -->
+        <CheckBox Content="Streamable subset (recommended)" IsChecked="{CompiledBinding StreamableSubset, Mode=TwoWay}" />
+
     </StackPanel>
 </UserControl>

@@ -23,13 +23,25 @@ public class OggFormatDescriptor : IEncodingFormatDescriptor
         var settings = string.IsNullOrEmpty(data)
             ? new OggProfileSettings()
             : JsonSerializer.Deserialize<OggProfileSettings>(data) ?? new OggProfileSettings();
-        ((OggSettingsViewModel)vm).Quality = settings.Quality;
+        var o = (OggSettingsViewModel)vm;
+        o.Mode = settings.Mode;
+        o.Quality = settings.Quality;
+        o.TargetBitrate = settings.TargetBitrate;
+        o.MinBitrate = settings.MinBitrate;
+        o.MaxBitrate = settings.MaxBitrate;
     }
 
     public string SerializeViewModel(IFormatSettingsViewModel vm)
     {
         var o = (OggSettingsViewModel)vm;
-        return JsonSerializer.Serialize(new OggProfileSettings { Quality = o.Quality });
+        return JsonSerializer.Serialize(new OggProfileSettings
+        {
+            Mode = o.Mode,
+            Quality = o.Quality,
+            TargetBitrate = o.TargetBitrate,
+            MinBitrate = o.MinBitrate,
+            MaxBitrate = o.MaxBitrate
+        });
     }
 
     public string CreateDefaultData() =>
@@ -48,8 +60,17 @@ public class OggFormatDescriptor : IEncodingFormatDescriptor
                          "GStreamer element 'oggmux' not found. " +
                          "Install gstreamer1.0-plugins-base.");
 
-        // Map quality 0–10 → vorbisenc quality 0.0–1.0
-        vorbisenc["quality"] = (float)settings.Quality / 10.0f;
+        if (settings.Mode == OggMode.Bitrate)
+        {
+            vorbisenc["managed"] = true;
+            vorbisenc["bitrate"] = settings.TargetBitrate * 1000;
+            if (settings.MinBitrate > 0) vorbisenc["min-bitrate"] = settings.MinBitrate * 1000;
+            if (settings.MaxBitrate > 0) vorbisenc["max-bitrate"] = settings.MaxBitrate * 1000;
+        }
+        else
+        {
+            vorbisenc["quality"] = (float)settings.Quality / 10.0f;
+        }
 
         var bin = new Bin("encoder");
         bin.Add(vorbisenc, oggmux);

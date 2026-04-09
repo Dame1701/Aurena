@@ -1,5 +1,5 @@
 <UserControl
-    d:DesignHeight="80"
+    d:DesignHeight="340"
     d:DesignWidth="300"
     mc:Ignorable="d"
     x:Class="Ripper.Plugin.Formats.Mp3.Mp3SettingsView"
@@ -10,12 +10,98 @@
     xmlns:mp3="clr-namespace:Ripper.Plugin.Formats.Mp3"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <StackPanel Spacing="4">
-        <TextBlock FontSize="10" Text="Bitrate (kbps)" />
-        <ComboBox
-            HorizontalAlignment="Left"
-            ItemsSource="{CompiledBinding AvailableBitrates}"
-            MinWidth="120"
-            SelectedItem="{CompiledBinding Bitrate, Mode=TwoWay}" />
+    <StackPanel Spacing="10">
+
+        <!--  Mode  -->
+        <StackPanel Spacing="4">
+            <TextBlock FontSize="10" Text="Mode" />
+            <ComboBox
+                HorizontalAlignment="Left"
+                ItemsSource="{CompiledBinding AvailableModes}"
+                MinWidth="160"
+                SelectedItem="{CompiledBinding Mode, Mode=TwoWay}" />
+        </StackPanel>
+
+        <!--  CBR: Bitrate  -->
+        <StackPanel IsVisible="{CompiledBinding IsCbrMode}" Spacing="4">
+            <TextBlock FontSize="10" Text="Bitrate (kbps)" />
+            <ComboBox
+                HorizontalAlignment="Left"
+                ItemsSource="{CompiledBinding AvailableBitrates}"
+                MinWidth="120"
+                SelectedItem="{CompiledBinding CbrBitrate, Mode=TwoWay}" />
+        </StackPanel>
+
+        <!--  VBR: Quality  -->
+        <StackPanel IsVisible="{CompiledBinding IsVbrMode}" Spacing="4">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    FontSize="10"
+                    Grid.Column="0"
+                    Text="VBR Quality"
+                    VerticalAlignment="Center" />
+                <TextBlock
+                    FontSize="10"
+                    Foreground="{DynamicResource AudoraInfoForegroundBrush}"
+                    Grid.Column="1"
+                    Text="{CompiledBinding VbrQuality}"
+                    VerticalAlignment="Center" />
+            </Grid>
+            <Slider
+                IsSnapToTickEnabled="True"
+                Maximum="9"
+                Minimum="0"
+                SmallChange="1"
+                TickFrequency="1"
+                Value="{CompiledBinding VbrQuality, Mode=TwoWay}" />
+            <Grid ColumnDefinitions="*,*">
+                <TextBlock FontSize="9" Grid.Column="0" Text="Best quality" />
+                <TextBlock
+                    FontSize="9"
+                    Grid.Column="1"
+                    HorizontalAlignment="Right"
+                    Text="Smallest file" />
+            </Grid>
+        </StackPanel>
+
+        <!--  ABR: Target bitrate  -->
+        <StackPanel IsVisible="{CompiledBinding IsAbrMode}" Spacing="4">
+            <TextBlock FontSize="10" Text="Target bitrate (kbps)" />
+            <ComboBox
+                HorizontalAlignment="Left"
+                ItemsSource="{CompiledBinding AvailableBitrates}"
+                MinWidth="120"
+                SelectedItem="{CompiledBinding AbrMeanBitrate, Mode=TwoWay}" />
+        </StackPanel>
+
+        <!--  VBR / ABR: Min / Max clamps  -->
+        <StackPanel IsVisible="{CompiledBinding IsVbrOrAbr}" Spacing="4">
+            <TextBlock FontSize="10" Text="Min bitrate (kbps, 0 = no limit)" />
+            <ComboBox
+                HorizontalAlignment="Left"
+                ItemsSource="{CompiledBinding AvailableMinMaxBitrates}"
+                MinWidth="120"
+                SelectedItem="{CompiledBinding VbrMinBitrate, Mode=TwoWay}" />
+            <TextBlock FontSize="10" Text="Max bitrate (kbps, 0 = no limit)" />
+            <ComboBox
+                HorizontalAlignment="Left"
+                ItemsSource="{CompiledBinding AvailableMinMaxBitrates}"
+                MinWidth="120"
+                SelectedItem="{CompiledBinding VbrMaxBitrate, Mode=TwoWay}" />
+        </StackPanel>
+
+        <!--  Encoding speed  -->
+        <StackPanel Spacing="4">
+            <TextBlock FontSize="10" Text="Encoding speed" />
+            <ComboBox
+                HorizontalAlignment="Left"
+                ItemsSource="{CompiledBinding AvailableEngineQualities}"
+                MinWidth="120"
+                SelectedItem="{CompiledBinding EngineQuality, Mode=TwoWay}" />
+        </StackPanel>
+
+        <!--  Mono  -->
+        <CheckBox Content="Mono output" IsChecked="{CompiledBinding Mono, Mode=TwoWay}" />
+
     </StackPanel>
 </UserControl>

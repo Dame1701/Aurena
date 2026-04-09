@@ -1,5 +1,5 @@
 <UserControl
-    d:DesignHeight="80"
+    d:DesignHeight="220"
     d:DesignWidth="300"
     mc:Ignorable="d"
     x:Class="Ripper.Plugin.Formats.Aac.AacSettingsView"
@@ -10,13 +10,48 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <StackPanel Spacing="4">
-        <TextBlock FontSize="10" Text="Bitrate (kbps)" />
-        <ComboBox
-            HorizontalAlignment="Left"
-            ItemsSource="{CompiledBinding AvailableBitrates}"
-            MinWidth="120"
-            SelectedItem="{CompiledBinding Bitrate,
-                                           Mode=TwoWay}" />
+    <StackPanel Spacing="10">
+
+        <!--  Rate control  -->
+        <StackPanel Spacing="4">
+            <TextBlock FontSize="10" Text="Rate control" />
+            <ComboBox
+                HorizontalAlignment="Left"
+                ItemsSource="{CompiledBinding AvailableRateControls}"
+                MinWidth="160"
+                SelectedItem="{CompiledBinding RateControl, Mode=TwoWay}" />
+        </StackPanel>
+
+        <!--  CBR: Bitrate  -->
+        <StackPanel IsVisible="{CompiledBinding IsCbrMode}" Spacing="4">
+            <TextBlock FontSize="10" Text="Bitrate (kbps)" />
+            <ComboBox
+                HorizontalAlignment="Left"
+                ItemsSource="{CompiledBinding AvailableBitrates}"
+                MinWidth="120"
+                SelectedItem="{CompiledBinding Bitrate, Mode=TwoWay}" />
+        </StackPanel>
+
+        <!--  VBR: Preset + peak bitrate (fdkaacenc only)  -->
+        <StackPanel IsVisible="{CompiledBinding IsVbrMode}" Spacing="4">
+            <TextBlock FontSize="10" Text="VBR preset (1 = lowest, 5 = highest)" />
+            <ComboBox
+                HorizontalAlignment="Left"
+                ItemsSource="{CompiledBinding AvailableVbrPresets}"
+                MinWidth="120"
+                SelectedItem="{CompiledBinding VbrPreset, Mode=TwoWay}" />
+            <TextBlock FontSize="10" Text="Peak bitrate (kbps, 0 = no limit)" />
+            <ComboBox
+                HorizontalAlignment="Left"
+                ItemsSource="{CompiledBinding AvailablePeakBitrates}"
+                MinWidth="120"
+                SelectedItem="{CompiledBinding PeakBitrate, Mode=TwoWay}" />
+            <TextBlock
+                FontSize="9"
+                Foreground="{DynamicResource AudoraInfoForegroundBrush}"
+                Text="VBR requires fdkaacenc. Falls back to CBR bitrate with avenc_aac."
+                TextWrapping="Wrap" />
+        </StackPanel>
+
     </StackPanel>
 </UserControl>

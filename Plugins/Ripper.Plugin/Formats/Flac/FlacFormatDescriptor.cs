@@ -23,13 +23,23 @@ public class FlacFormatDescriptor : IEncodingFormatDescriptor
         var settings = string.IsNullOrEmpty(data)
             ? new FlacProfileSettings()
             : JsonSerializer.Deserialize<FlacProfileSettings>(data) ?? new FlacProfileSettings();
-        ((FlacSettingsViewModel)vm).CompressionLevel = settings.CompressionLevel;
+        var f = (FlacSettingsViewModel)vm;
+        f.CompressionLevel = settings.CompressionLevel;
+        f.MidSideStereo = settings.MidSideStereo;
+        f.LooseMidSideStereo = settings.LooseMidSideStereo;
+        f.StreamableSubset = settings.StreamableSubset;
     }
 
     public string SerializeViewModel(IFormatSettingsViewModel vm)
     {
         var f = (FlacSettingsViewModel)vm;
-        return JsonSerializer.Serialize(new FlacProfileSettings { CompressionLevel = f.CompressionLevel });
+        return JsonSerializer.Serialize(new FlacProfileSettings
+        {
+            CompressionLevel = f.CompressionLevel,
+            MidSideStereo = f.MidSideStereo,
+            LooseMidSideStereo = f.LooseMidSideStereo,
+            StreamableSubset = f.StreamableSubset
+        });
     }
 
     public string CreateDefaultData() =>
@@ -43,6 +53,9 @@ public class FlacFormatDescriptor : IEncodingFormatDescriptor
                           "GStreamer element 'flacenc' not found. " +
                           "Install gstreamer1.0-plugins-good.");
         encoder["quality"] = (uint)settings.CompressionLevel;
+        encoder["mid-side-stereo"] = settings.MidSideStereo;
+        encoder["loose-mid-side-stereo"] = settings.LooseMidSideStereo;
+        encoder["streamable-subset"] = settings.StreamableSubset;
         return encoder;
     }
 }

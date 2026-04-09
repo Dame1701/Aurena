@@ -1,5 +1,5 @@
 <UserControl
-    d:DesignHeight="100"
+    d:DesignHeight="240"
     d:DesignWidth="300"
     mc:Ignorable="d"
     x:Class="Ripper.Plugin.Formats.Ogg.OggSettingsView"
@@ -10,38 +10,71 @@
     xmlns:ogg="clr-namespace:Ripper.Plugin.Formats.Ogg"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <StackPanel Spacing="4">
-        <Grid ColumnDefinitions="*,Auto">
-            <TextBlock
-                FontSize="10"
-                Grid.Column="0"
-                Text="Quality"
-                VerticalAlignment="Center" />
-            <TextBlock
-                FontSize="10"
-                Foreground="{DynamicResource AudoraInfoForegroundBrush}"
-                Grid.Column="1"
-                Text="{CompiledBinding Quality}"
-                VerticalAlignment="Center" />
-        </Grid>
-        <Slider
-            IsSnapToTickEnabled="True"
-            Maximum="10"
-            Minimum="0"
-            SmallChange="1"
-            TickFrequency="1"
-            Value="{CompiledBinding Quality,
-                                    Mode=TwoWay}" />
-        <Grid ColumnDefinitions="*,*">
-            <TextBlock
-                FontSize="9"
-                Grid.Column="0"
-                Text="Smaller / lower quality" />
-            <TextBlock
-                FontSize="9"
-                Grid.Column="1"
-                HorizontalAlignment="Right"
-                Text="Larger / higher quality" />
-        </Grid>
+    <StackPanel Spacing="10">
+
+        <!--  Mode  -->
+        <StackPanel Spacing="4">
+            <TextBlock FontSize="10" Text="Mode" />
+            <ComboBox
+                HorizontalAlignment="Left"
+                ItemsSource="{CompiledBinding AvailableModes}"
+                MinWidth="160"
+                SelectedItem="{CompiledBinding Mode, Mode=TwoWay}" />
+        </StackPanel>
+
+        <!--  Quality mode  -->
+        <StackPanel IsVisible="{CompiledBinding IsQualityMode}" Spacing="4">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    FontSize="10"
+                    Grid.Column="0"
+                    Text="Quality"
+                    VerticalAlignment="Center" />
+                <TextBlock
+                    FontSize="10"
+                    Foreground="{DynamicResource AudoraInfoForegroundBrush}"
+                    Grid.Column="1"
+                    Text="{CompiledBinding Quality}"
+                    VerticalAlignment="Center" />
+            </Grid>
+            <Slider
+                IsSnapToTickEnabled="True"
+                Maximum="10"
+                Minimum="0"
+                SmallChange="1"
+                TickFrequency="1"
+                Value="{CompiledBinding Quality, Mode=TwoWay}" />
+            <Grid ColumnDefinitions="*,*">
+                <TextBlock FontSize="9" Grid.Column="0" Text="Smaller / lower quality" />
+                <TextBlock
+                    FontSize="9"
+                    Grid.Column="1"
+                    HorizontalAlignment="Right"
+                    Text="Larger / higher quality" />
+            </Grid>
+        </StackPanel>
+
+        <!--  Bitrate mode  -->
+        <StackPanel IsVisible="{CompiledBinding IsBitrateMode}" Spacing="4">
+            <TextBlock FontSize="10" Text="Target bitrate (kbps)" />
+            <ComboBox
+                HorizontalAlignment="Left"
+                ItemsSource="{CompiledBinding AvailableBitrates}"
+                MinWidth="120"
+                SelectedItem="{CompiledBinding TargetBitrate, Mode=TwoWay}" />
+            <TextBlock FontSize="10" Text="Min bitrate (kbps, 0 = auto)" />
+            <ComboBox
+                HorizontalAlignment="Left"
+                ItemsSource="{CompiledBinding AvailableMinMaxBitrates}"
+                MinWidth="120"
+                SelectedItem="{CompiledBinding MinBitrate, Mode=TwoWay}" />
+            <TextBlock FontSize="10" Text="Max bitrate (kbps, 0 = auto)" />
+            <ComboBox
+                HorizontalAlignment="Left"
+                ItemsSource="{CompiledBinding AvailableMinMaxBitrates}"
+                MinWidth="120"
+                SelectedItem="{CompiledBinding MaxBitrate, Mode=TwoWay}" />
+        </StackPanel>
+
     </StackPanel>
 </UserControl>
