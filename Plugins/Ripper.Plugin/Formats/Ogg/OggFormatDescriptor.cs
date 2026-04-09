@@ -11,7 +11,7 @@ namespace Ripper.Plugin.Formats.Ogg;
 public class OggFormatDescriptor : IEncodingFormatDescriptor
 {
     public EncodingFormat Format => EncodingFormat.Ogg;
-    public string DisplayName => "OGG Vorbis";
+    public string DisplayName => "OGG";
     public string FileExtension => "ogg";
     public Type ViewModelType => typeof(OggSettingsViewModel);
     public Type ViewType => typeof(OggSettingsView);

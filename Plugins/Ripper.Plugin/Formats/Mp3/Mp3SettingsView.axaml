@@ -5,8 +5,10 @@
     x:Class="Ripper.Plugin.Formats.Mp3.Mp3SettingsView"
     x:DataType="mp3:Mp3SettingsViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
     xmlns:converters="clr-namespace:Ripper.Plugin.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editor="clr-namespace:Ripper.Plugin.Editor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:mp3="clr-namespace:Ripper.Plugin.Formats.Mp3"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -15,17 +17,27 @@
         <converters:ZeroBitrateToDisabledConverter x:Key="ZeroBitrateToDisabled" />
     </UserControl.Resources>
 
-    <StackPanel Spacing="10">
-
+    <StackPanel Spacing="20">
         <!--  Mode  -->
         <StackPanel Spacing="4">
             <TextBlock FontSize="10" Text="Mode" />
-            <ComboBox
-                HorizontalAlignment="Left"
-                ItemsSource="{CompiledBinding AvailableModes}"
-                MinWidth="160"
-                SelectedItem="{CompiledBinding Mode,
-                                               Mode=TwoWay}" />
+            <ItemsControl ItemsSource="{CompiledBinding ModeItems}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="0" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="editor:SegmentedButtonItem">
+                        <common:ToggleRadioButton
+                            BorderThickness="{CompiledBinding BorderThickness}"
+                            Content="{CompiledBinding Label}"
+                            CornerRadius="{CompiledBinding CornerRadius}"
+                            GroupName="Mp3ModeGroup"
+                            IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </StackPanel>
 
         <!--  CBR: Bitrate  -->
@@ -86,68 +98,42 @@
                                                Mode=TwoWay}" />
         </StackPanel>
 
-        <!--  VBR: Min / Max clamps (full range)  -->
-        <StackPanel IsVisible="{CompiledBinding IsVbrMode}" Spacing="4">
-            <TextBlock FontSize="10" Text="Override: min bitrate (kbps)" />
-            <ComboBox
-                HorizontalAlignment="Left"
-                ItemsSource="{CompiledBinding AllMinMaxBitrates}"
-                MinWidth="120"
-                SelectedItem="{CompiledBinding VbrMinBitrate,
-                                               Mode=TwoWay}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <TextBlock FontSize="10" Text="Override: max bitrate (kbps)" />
-            <ComboBox
-                HorizontalAlignment="Left"
-                ItemsSource="{CompiledBinding AllMinMaxBitrates}"
-                MinWidth="120"
-                SelectedItem="{CompiledBinding VbrMaxBitrate,
-                                               Mode=TwoWay}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-        </StackPanel>
-
-        <!--  ABR: Min / Max clamps (filtered to valid range around target)  -->
-        <StackPanel IsVisible="{CompiledBinding IsAbrMode}" Spacing="4">
-            <TextBlock FontSize="10" Text="Override: min bitrate (kbps)" />
-            <ComboBox
-                HorizontalAlignment="Left"
-                ItemsSource="{CompiledBinding AbrAvailableMinBitrates}"
-                MinWidth="120"
-                SelectedItem="{CompiledBinding VbrMinBitrate,
-                                               Mode=TwoWay}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <TextBlock FontSize="10" Text="Override: max bitrate (kbps)" />
-            <ComboBox
-                HorizontalAlignment="Left"
-                ItemsSource="{CompiledBinding AbrAvailableMaxBitrates}"
-                MinWidth="120"
-                SelectedItem="{CompiledBinding VbrMaxBitrate,
-                                               Mode=TwoWay}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-        </StackPanel>
+        <!--  VBR / ABR: Min / Max overrides  -->
+        <Grid ColumnDefinitions="*,20,*" IsVisible="{CompiledBinding IsVbrOrAbr}">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock FontSize="10" Text="Override: min bitrate (kbps)" />
+                <ComboBox
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{CompiledBinding AvailableMinBitrates}"
+                    MinWidth="120"
+                    SelectedItem="{CompiledBinding VbrMinBitrate,
+                                                   Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="4">
+                <TextBlock FontSize="10" Text="Override: max bitrate (kbps)" />
+                <ComboBox
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{CompiledBinding AvailableMaxBitrates}"
+                    MinWidth="120"
+                    SelectedItem="{CompiledBinding VbrMaxBitrate,
+                                                   Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+        </Grid>
 
         <!--  Encoding speed  -->
-        <Grid ColumnDefinitions="*,5,*">
+        <Grid ColumnDefinitions="*,20,*">
             <StackPanel Grid.Column="0" Spacing="4">
                 <TextBlock FontSize="10" Text="Encoding speed" />
                 <ComboBox
