@@ -7,7 +7,6 @@ using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
-using Audora.Core.Serializers;
 using Audora.UI.Editors;
 using Avalonia.Threading;
 using DynamicData;
@@ -23,20 +22,18 @@ public class PlaylistsEditorViewModel : EditorViewModel
 {
     private readonly ILogger<PlaylistsEditorViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IMessageSerializer<byte[]> _serializer;
+
     private PlaylistViewModel? _selectedPlaylist;
 
     public PlaylistsEditorViewModel(
         IMemoryMessageBus messageBus,
-        IMessageSerializer<byte[]> serializer,
         ILogger<PlaylistsEditorViewModel> logger)
     {
         PlaylistTracks = new ReadOnlyObservableCollection<TrackItemViewModel>(_playlistTracks);
 
         _logger = logger;
         _messageBus = messageBus;
-        _serializer = serializer;
-
+        
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
         CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
         RemovePlaylistCommand = ReactiveCommand.CreateFromTask(RemovePlaylistAsync);

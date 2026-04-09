@@ -5,19 +5,13 @@
     x:Class="Playlist.Plugin.Editor.PlaylistsView"
     x:DataType="editor:PlaylistsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:behaviors="clr-namespace:Audora.UI.Behaviors;assembly=Audora.UI"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editor="clr-namespace:Playlist.Plugin.Editor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:behaviors="clr-namespace:Audora.UI.Behaviors;assembly=Audora.UI"
     xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid RowDefinitions="*, Auto">
-        <mi:MaterialIcon
-            Foreground="{DynamicResource ThemeEditorBackgroundDecorationBrush}"
-            Grid.Row="0"
-            Height="NaN"
-            Kind="PlaylistMusic"
-            Width="NaN" />
         <ListBox
             Grid.Row="0"
             ItemsSource="{CompiledBinding Playlists}"
@@ -51,12 +45,13 @@
                                     Text="{CompiledBinding Name}"
                                     VerticalAlignment="Center" />
                                 <TextBox
-                                    behaviors:FocusWhenVisibleBehavior.FocusOnVisible="True"
                                     FontSize="13"
                                     IsVisible="{CompiledBinding IsRenaming}"
                                     KeyDown="PlaylistRenameTextBox_KeyDown"
                                     LostFocus="PlaylistRenameTextBox_LostFocus"
-                                    Text="{CompiledBinding EditingName, Mode=TwoWay}" />
+                                    Text="{CompiledBinding EditingName,
+                                                           Mode=TwoWay}"
+                                    behaviors:FocusWhenVisibleBehavior.FocusOnVisible="True" />
                             </Panel>
                         </Grid>
                     </Border>

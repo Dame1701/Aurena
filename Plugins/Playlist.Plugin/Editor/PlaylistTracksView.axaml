@@ -11,12 +11,6 @@
     xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid>
-        <mi:MaterialIcon
-            Foreground="{DynamicResource ThemeEditorBackgroundDecorationBrush}"
-            Grid.Row="0"
-            Height="Nan"
-            Kind="Music"
-            Width="Nan" />
         <ListBox
             CornerRadius="5"
             DragDrop.AllowDrop="True"
