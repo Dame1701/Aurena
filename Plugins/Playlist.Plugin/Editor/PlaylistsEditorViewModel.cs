@@ -56,6 +56,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
     public override string EditorName => "Playlists";
 
     public override bool Resizable => true;
+    
+    public override double MinWidth => 610;
 
     public ObservableCollection<PlaylistViewModel> Playlists { get; } = [];
 

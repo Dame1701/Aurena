@@ -5,13 +5,18 @@
     x:Class="Playlist.Plugin.Editor.PlaylistsEditorView"
     x:DataType="editor:PlaylistsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editor="clr-namespace:Playlist.Plugin.Editor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid RowDefinitions="*,5,*">
-        <editor:PlaylistsView Grid.Row="0" />
-        <GridSplitter Grid.Row="1" />
-        <editor:PlaylistTracksView Grid.Row="2" />
+    <Grid Margin="12,8" RowDefinitions="*,5,*">
+        <common:SectionPanel Grid.Row="0" Title="Playlists">
+            <editor:PlaylistsView />
+        </common:SectionPanel>
+        <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" />
+        <common:SectionPanel Grid.Row="2" Title="Selected Playlist Tracks">
+            <editor:PlaylistTracksView />
+        </common:SectionPanel>
     </Grid>
 </UserControl>
