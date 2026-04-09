@@ -122,7 +122,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         _messageBus.Publish(new PlaylistUpdatedEvent(_selectedPlaylist.Playlist));
     }
 
-    public void MoveTrack(TrackItemViewModel oldTrackPosition, TrackItemViewModel? newTrackPosition)
+    public void MoveTrack(TrackItemViewModel oldTrackPosition, TrackItemViewModel? newTrackPosition, bool insertBefore)
     {
         var oldIndex = PlaylistTracks.IndexOf(oldTrackPosition);
         if (oldIndex < 0)
@@ -130,28 +130,40 @@ public class PlaylistsEditorViewModel : EditorViewModel
             return;
         }
 
-        if (newTrackPosition is null)
+        if (newTrackPosition is null || newTrackPosition == oldTrackPosition)
         {
-            // Dropped in empty space → move to end
-            if (oldIndex == PlaylistTracks.Count - 1)
+            if (newTrackPosition is null)
+            {
+                // Dropped in empty space → move to end
+                if (oldIndex == PlaylistTracks.Count - 1)
+                {
+                    return;
+                }
+
+                _playlistTracks.RemoveAt(oldIndex);
+                _playlistTracks.Add(oldTrackPosition);
+            }
+            else
             {
                 return;
             }
-
-            _playlistTracks.RemoveAt(oldIndex);
-            _playlistTracks.Add(oldTrackPosition);
         }
         else
         {
-            // Swap with the target item
-            var newIndex = PlaylistTracks.IndexOf(newTrackPosition);
-            if (newIndex < 0 || oldIndex == newIndex)
+            var targetIndex = PlaylistTracks.IndexOf(newTrackPosition);
+            if (targetIndex < 0)
             {
                 return;
             }
 
-            (_playlistTracks[oldIndex], _playlistTracks[newIndex]) =
-                (_playlistTracks[newIndex], _playlistTracks[oldIndex]);
+            var insertIndex = insertBefore ? targetIndex : targetIndex + 1;
+            _playlistTracks.RemoveAt(oldIndex);
+            if (oldIndex < insertIndex)
+            {
+                insertIndex--;
+            }
+
+            _playlistTracks.Insert(Math.Clamp(insertIndex, 0, _playlistTracks.Count), oldTrackPosition);
         }
 
         if (_selectedPlaylist is not null)

@@ -50,4 +50,22 @@ public partial class TrackItemView : ReactiveUserControl<TrackItemViewModel>
 #pragma warning restore CS0618
         }
     }
+
+    public void ShowDropBefore()
+    {
+        DropBeforeIndicator.IsVisible = true;
+        DropAfterIndicator.IsVisible = false;
+    }
+
+    public void ShowDropAfter()
+    {
+        DropBeforeIndicator.IsVisible = false;
+        DropAfterIndicator.IsVisible = true;
+    }
+
+    public void ClearDropIndicator()
+    {
+        DropBeforeIndicator.IsVisible = false;
+        DropAfterIndicator.IsVisible = false;
+    }
 }

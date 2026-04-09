@@ -1,8 +1,12 @@
 - Themes with Json Theamer or similar
 
 Bugs
-- Equaliser buttons do not follow the theme they are blue
 - When you hover over the equaliser the groove disappears
+- When you clear the audio extractor the memory is not reclaimed
+- Playlist if you rearrange tracks they don't seem to get updated for the player immediately
+- Playlist the drop to swap is fine but only if tracks are next to each other. Need to insert otherwise
+- Mozart Eine Klien won't play
+- Fix the splitter in main view, it can go further then editor buttons to left and go off the screen to the right
 
 Search
 - Make the Lucene search work with track names too. 
@@ -47,6 +51,7 @@ Visualisations
 - Make it so that when audio is cut off the dropping bits carry on dropping
 - VU bars seem to be lagging the audio or they are not respecting the cross-fade volume changes. Maybe it needs to monitor that?
 - Maybe fade the bars out when then audio stops too so it looks like a vaccume tube
+- Not following the accent theme colour
 
 Track Extractor Plugin
 - Ability to create new album with track extraction if for example you select a file from elsewhere. Name should be driven by tags of filename
@@ -56,6 +61,13 @@ Track Extractor Plugin
 
 Jukebox
 - Have ability to connect or run a mini webserver that can be used by phones etc. to pick songs from the library / search for them then send them for playback
+
+Playlists
+- Have undo and redo feature for moving tracks?
+- Export playlists including tracks in the selected format with track renumber and writing of metadata
+- Selected and next track selected UI seems to get confused sometimes it seems you try to play a track but you get a different one to what's selected
+- I think the album view does not suit, maybe a list instead...? Or if we keep the album picture ability?
+- Keep the album image maybe create a collage of all albums included in the playlist for the tiled view but fade in album covers in the track view when switching
 
 Extra features
 - Amiga module playback

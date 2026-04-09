@@ -14,34 +14,50 @@
     <UserControl.Resources>
         <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
     </UserControl.Resources>
-    <Border
-        BorderThickness="0,0,0,1"
-        Margin="0,0,12,0"
-        Padding="0,10,0,10"
-        VerticalAlignment="Stretch">
-        <Grid ColumnDefinitions="Auto,*,Auto">
-            <TextBlock
-                FontFamily="{StaticResource SpaceMono-Bold}"
-                FontSize="13"
-                Grid.Column="0"
-                Margin="0,0,10,0"
-                Text="{CompiledBinding Track.Index}"
-                TextAlignment="Right"
-                VerticalAlignment="Center"
-                Width="24" />
-            <TextBlock
-                FontSize="13"
-                Grid.Column="1"
-                Text="{CompiledBinding Track.Name}"
-                VerticalAlignment="Center" />
-            <TextBlock
-                FontFamily="{StaticResource SpaceMono-Bold}"
-                FontSize="13"
-                Grid.Column="2"
-                Margin="10,0,0,0"
-                Text="{CompiledBinding Track.Duration,
-                                       Converter={StaticResource TimeSpanToTrackDurationConverter}}"
-                VerticalAlignment="Center" />
-        </Grid>
-    </Border>
+    <Panel>
+        <Border
+            x:Name="DropBeforeIndicator"
+            Background="{DynamicResource AudoraInfoForegroundBrush}"
+            Height="2"
+            IsVisible="False"
+            VerticalAlignment="Top"
+            ZIndex="10" />
+        <Border
+            BorderThickness="0,0,0,1"
+            Margin="0,0,12,0"
+            Padding="0,10,0,10"
+            VerticalAlignment="Stretch">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <TextBlock
+                    FontFamily="{StaticResource SpaceMono-Bold}"
+                    FontSize="13"
+                    Grid.Column="0"
+                    Margin="0,0,10,0"
+                    Text="{CompiledBinding Track.Index}"
+                    TextAlignment="Right"
+                    VerticalAlignment="Center"
+                    Width="24" />
+                <TextBlock
+                    FontSize="13"
+                    Grid.Column="1"
+                    Text="{CompiledBinding Track.Name}"
+                    VerticalAlignment="Center" />
+                <TextBlock
+                    FontFamily="{StaticResource SpaceMono-Bold}"
+                    FontSize="13"
+                    Grid.Column="2"
+                    Margin="10,0,0,0"
+                    Text="{CompiledBinding Track.Duration,
+                                           Converter={StaticResource TimeSpanToTrackDurationConverter}}"
+                    VerticalAlignment="Center" />
+            </Grid>
+        </Border>
+        <Border
+            x:Name="DropAfterIndicator"
+            Background="{DynamicResource AudoraInfoForegroundBrush}"
+            Height="2"
+            IsVisible="False"
+            VerticalAlignment="Bottom"
+            ZIndex="10" />
+    </Panel>
 </UserControl>

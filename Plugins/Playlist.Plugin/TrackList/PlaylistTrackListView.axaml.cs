@@ -7,11 +7,14 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.ReactiveUI;
+using Avalonia.VisualTree;
 
 namespace Playlist.Plugin.TrackList;
 
 public partial class PlaylistTrackListView : ReactiveUserControl<PlaylistTrackListViewModel>
 {
+    private PlaylistTrackItemView? _currentDropTarget;
+
     public PlaylistTrackListView()
     {
         InitializeComponent();
@@ -51,20 +54,50 @@ public partial class PlaylistTrackListView : ReactiveUserControl<PlaylistTrackLi
     private void OnDragOver(object? sender, DragEventArgs e)
     {
 #pragma warning disable CS0618
-        if (e.Data.Contains(nameof(PlaylistTrackItemViewModel)))
+        if (!e.Data.Contains(nameof(PlaylistTrackItemViewModel)))
 #pragma warning restore CS0618
         {
-            e.DragEffects = DragDropEffects.Move;
-        }
-        else
-        {
             e.DragEffects = DragDropEffects.None;
+            return;
         }
+
+        e.DragEffects = DragDropEffects.Move;
+
+        if (sender is not ListBox listBox)
+        {
+            return;
+        }
+
+        var (itemView, insertBefore) = FindInsertionTarget(listBox, e);
+
+        if (_currentDropTarget != itemView)
+        {
+            _currentDropTarget?.ClearDropIndicator();
+            _currentDropTarget = itemView;
+        }
+
+        if (itemView is not null)
+        {
+            if (insertBefore)
+                itemView.ShowDropBefore();
+            else
+                itemView.ShowDropAfter();
+        }
+    }
+
+    // ReSharper disable once UnusedMember.Local
+    private void OnDragLeave(object? sender, DragEventArgs e)
+    {
+        _currentDropTarget?.ClearDropIndicator();
+        _currentDropTarget = null;
     }
 
     // ReSharper disable once UnusedMember.Local
     private void OnDrop(object? sender, DragEventArgs e)
     {
+        _currentDropTarget?.ClearDropIndicator();
+        _currentDropTarget = null;
+
 #pragma warning disable CS0618
         if (e.Data.Get("Source") is not ListBox source || sender is not ListBox target)
         {
@@ -87,15 +120,36 @@ public partial class PlaylistTrackListView : ReactiveUserControl<PlaylistTrackLi
             return;
         }
 
-        var position = e.GetPosition(target);
-        var newItem = GetItemAtPosition(target, position) as PlaylistTrackItemViewModel;
+        var (itemView, insertBefore) = FindInsertionTarget(target, e);
+        var newItem = itemView?.DataContext as PlaylistTrackItemViewModel;
 
-        vm.MoveTrack(oldItem, newItem);
+        vm.MoveTrack(oldItem, newItem, insertBefore);
     }
 
-    private static object? GetItemAtPosition(ListBox listBox, Point position)
+    private static (PlaylistTrackItemView? view, bool insertBefore) FindInsertionTarget(ListBox listBox, DragEventArgs e)
     {
-        var element = listBox.InputHitTest(position) as Control;
-        return element?.DataContext;
+        var listBoxPos = e.GetPosition(listBox);
+        var element = listBox.InputHitTest(listBoxPos) as Control;
+
+        var current = element;
+        while (current is not null && current is not PlaylistTrackItemView)
+        {
+            current = current.Parent as Control;
+        }
+
+        if (current is not PlaylistTrackItemView itemView)
+        {
+            return (null, false);
+        }
+
+        var itemOrigin = itemView.TranslatePoint(new Point(0, 0), listBox);
+        if (!itemOrigin.HasValue)
+        {
+            return (itemView, true);
+        }
+
+        var relY = listBoxPos.Y - itemOrigin.Value.Y;
+        var insertBefore = relY < itemView.Bounds.Height / 2;
+        return (itemView, insertBefore);
     }
 }

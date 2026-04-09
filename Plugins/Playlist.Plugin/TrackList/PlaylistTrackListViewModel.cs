@@ -135,7 +135,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
     }
 
-    public void MoveTrack(PlaylistTrackItemViewModel oldItem, PlaylistTrackItemViewModel? targetItem)
+    public void MoveTrack(PlaylistTrackItemViewModel oldItem, PlaylistTrackItemViewModel? targetItem, bool insertBefore)
     {
         if (SelectedTrackCollection is not Models.Playlist playlist)
         {
@@ -153,27 +153,40 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         // Avalonia to arrange items with stale layout state ("Invalid Arrange rectangle").
         var reordered = Items.ToList();
 
-        if (targetItem is null)
+        if (targetItem is null || targetItem == oldItem)
         {
-            // Dropped in empty space → move to end
-            if (oldIndex == reordered.Count - 1)
+            if (targetItem is null)
+            {
+                // Dropped in empty space → move to end
+                if (oldIndex == reordered.Count - 1)
+                {
+                    return;
+                }
+
+                reordered.RemoveAt(oldIndex);
+                reordered.Add(oldItem);
+            }
+            else
             {
                 return;
             }
-
-            reordered.RemoveAt(oldIndex);
-            reordered.Add(oldItem);
         }
         else
         {
-            // Swap with the target item
-            var newIndex = Items.IndexOf(targetItem);
-            if (newIndex < 0 || oldIndex == newIndex)
+            var targetIndex = Items.IndexOf(targetItem);
+            if (targetIndex < 0)
             {
                 return;
             }
 
-            (reordered[oldIndex], reordered[newIndex]) = (reordered[newIndex], reordered[oldIndex]);
+            var insertIndex = insertBefore ? targetIndex : targetIndex + 1;
+            reordered.RemoveAt(oldIndex);
+            if (oldIndex < insertIndex)
+            {
+                insertIndex--;
+            }
+
+            reordered.Insert(Math.Clamp(insertIndex, 0, reordered.Count), oldItem);
         }
 
         for (var i = 0; i < reordered.Count; i++)
