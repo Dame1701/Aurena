@@ -47,7 +47,7 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
     public override string FriendlyName => "Encoding Profiles";
     public override string EditorName => "EncodingProfiles";
     public override bool Resizable => true;
-    public override double MinWidth => 650;
+    public override double MinWidth => 610;
 
     public IReadOnlyList<IEncodingFormatDescriptor> AvailableFormats => _descriptors;
 

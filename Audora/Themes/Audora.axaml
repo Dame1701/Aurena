@@ -1,4 +1,7 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--  ── Toggle Radio Buttons ────────────────────────────────────────────  -->
     <Style Selector="ToggleButton.left">
@@ -138,6 +141,40 @@
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
     </Styles.Resources>
+
+    <!--  ── SectionPanel ────────────────────────────────────────────────────────  -->
+    <Style Selector="common|SectionPanel">
+        <!--  Default padding matches the most common usage; override per-instance for others  -->
+        <Setter Property="Padding" Value="10,8" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <!--
+                    Auto,* means: title label takes its natural height (Auto),
+                    border takes the remaining height (*).  In a * Grid row this
+                    causes the border to stretch; in a StackPanel / Auto row the
+                    * row collapses to its content height — both behaviours correct.
+                -->
+                <Grid RowDefinitions="Auto,*">
+                    <TextBlock
+                        Grid.Row="0"
+                        FontSize="11"
+                        LetterSpacing="1"
+                        Margin="0,0,0,5"
+                        Text="{TemplateBinding Title}" />
+                    <Border
+                        Grid.Row="1"
+                        Background="{DynamicResource AudoraSectionBorderBrush}"
+                        CornerRadius="5"
+                        Height="{TemplateBinding ContentHeight}"
+                        Padding="{TemplateBinding Padding}">
+                        <ContentPresenter
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}" />
+                    </Border>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
 
     <!--  ── GridSplitter rounded handle ─────────────────────────────────────────  -->
     <Style Selector="GridSplitter">

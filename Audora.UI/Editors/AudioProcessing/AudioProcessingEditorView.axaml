@@ -14,33 +14,16 @@
     <Design.DataContext>
         <editors:AudioProcessingEditorViewModel />
     </Design.DataContext>
-    <StackPanel Margin="12,8">
+
+    <StackPanel Margin="12,8" Spacing="20">
+
         <!--  ── Spectrum VU Meter ──────────────────────────────────────────────  -->
-        <TextBlock
-            FontSize="11"
-            LetterSpacing="1"
-            Margin="0,0,0,5"
-            Text="Spectrum" />
-        <Border
-            Background="{DynamicResource AudoraSectionBorderBrush}"
-            CornerRadius="5"
-            Height="120"
-            Margin="0,0,0,20"
-            Padding="10,8">
+        <common:SectionPanel ContentHeight="120" Title="Spectrum">
             <common:VuMeterView DataContext="{CompiledBinding VuMeter}" />
-        </Border>
+        </common:SectionPanel>
 
         <!--  ── Equaliser ──────────────────────────────────────────────────────  -->
-        <TextBlock
-            FontSize="11"
-            LetterSpacing="1"
-            Margin="0,0,0,5"
-            Text="Equaliser" />
-        <Border
-            Background="{DynamicResource AudoraSectionBorderBrush}"
-            CornerRadius="5"
-            Margin="0,0,0,20"
-            Padding="12,12">
+        <common:SectionPanel Padding="12,12" Title="Equaliser">
             <StackPanel Spacing="6">
                 <!--  EQ area: dB scale + sliders, side by side  -->
                 <StackPanel Orientation="Horizontal">
@@ -134,18 +117,10 @@
                     </ToolTip.Tip>
                 </Button>
             </StackPanel>
-        </Border>
+        </common:SectionPanel>
 
-        <!--  ── Crossfade ───────────────────────────────────────────────────  -->
-        <TextBlock
-            FontSize="11"
-            LetterSpacing="1"
-            Margin="0,0,0,5"
-            Text="Crossfade" />
-        <Border
-            Background="{DynamicResource AudoraSectionBorderBrush}"
-            CornerRadius="5"
-            Padding="12,12">
+        <!--  ── Crossfade ───────────────────────────────────────────────────────  -->
+        <common:SectionPanel Padding="12,12" Title="Crossfade">
             <StackPanel Spacing="10">
                 <!--  Enable toggle  -->
                 <Grid ColumnDefinitions="*,Auto">
@@ -220,9 +195,8 @@
                         </Button>
                     </StackPanel>
                 </Grid>
-
             </StackPanel>
-        </Border>
+        </common:SectionPanel>
 
     </StackPanel>
 </UserControl>
