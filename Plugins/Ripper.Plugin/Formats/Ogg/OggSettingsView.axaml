@@ -59,39 +59,46 @@
             </Grid>
         </StackPanel>
 
-        <!--  Bitrate mode  -->
-        <StackPanel IsVisible="{CompiledBinding IsBitrateMode}" Spacing="4">
-            <TextBlock FontSize="10" Text="Target bitrate (kbps)" />
-            <ComboBox
-                HorizontalAlignment="Left"
-                ItemsSource="{CompiledBinding AvailableBitrates}"
-                MinWidth="120"
-                SelectedItem="{CompiledBinding TargetBitrate, Mode=TwoWay}" />
-            <TextBlock FontSize="10" Text="Min bitrate (kbps)" />
-            <ComboBox
-                HorizontalAlignment="Left"
-                ItemsSource="{CompiledBinding AvailableMinMaxBitrates}"
-                MinWidth="120"
-                SelectedItem="{CompiledBinding MinBitrate, Mode=TwoWay}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-            <TextBlock FontSize="10" Text="Max bitrate (kbps)" />
-            <ComboBox
-                HorizontalAlignment="Left"
-                ItemsSource="{CompiledBinding AvailableMinMaxBitrates}"
-                MinWidth="120"
-                SelectedItem="{CompiledBinding MaxBitrate, Mode=TwoWay}">
-                <ComboBox.ItemTemplate>
-                    <DataTemplate>
-                        <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
-                    </DataTemplate>
-                </ComboBox.ItemTemplate>
-            </ComboBox>
-        </StackPanel>
+        <!--  Bitrate mode: target (half-width)  -->
+        <Grid ColumnDefinitions="*,20,*" IsVisible="{CompiledBinding IsBitrateMode}">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock FontSize="10" Text="Target bitrate (kbps)" />
+                <ComboBox
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{CompiledBinding AvailableBitrates}"
+                    SelectedItem="{CompiledBinding TargetBitrate, Mode=TwoWay}" />
+            </StackPanel>
+        </Grid>
+
+        <!--  Bitrate mode: min / max side-by-side  -->
+        <Grid ColumnDefinitions="*,20,*" IsVisible="{CompiledBinding IsBitrateMode}">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock FontSize="10" Text="Min bitrate (kbps)" />
+                <ComboBox
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{CompiledBinding AvailableMinMaxBitrates}"
+                    SelectedItem="{CompiledBinding MinBitrate, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="4">
+                <TextBlock FontSize="10" Text="Max bitrate (kbps)" />
+                <ComboBox
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{CompiledBinding AvailableMinMaxBitrates}"
+                    SelectedItem="{CompiledBinding MaxBitrate, Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+        </Grid>
 
     </StackPanel>
 </UserControl>

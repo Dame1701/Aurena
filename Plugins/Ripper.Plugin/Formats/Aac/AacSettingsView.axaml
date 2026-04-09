@@ -6,9 +6,14 @@
     x:DataType="aac:AacSettingsViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:aac="clr-namespace:Ripper.Plugin.Formats.Aac"
+    xmlns:converters="clr-namespace:Ripper.Plugin.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Resources>
+        <converters:ZeroBitrateToDisabledConverter x:Key="ZeroBitrateToDisabled" />
+    </UserControl.Resources>
 
     <StackPanel Spacing="10">
 
@@ -22,30 +27,41 @@
                 SelectedItem="{CompiledBinding RateControl, Mode=TwoWay}" />
         </StackPanel>
 
-        <!--  CBR: Bitrate  -->
-        <StackPanel IsVisible="{CompiledBinding IsCbrMode}" Spacing="4">
-            <TextBlock FontSize="10" Text="Bitrate (kbps)" />
-            <ComboBox
-                HorizontalAlignment="Left"
-                ItemsSource="{CompiledBinding AvailableBitrates}"
-                MinWidth="120"
-                SelectedItem="{CompiledBinding Bitrate, Mode=TwoWay}" />
-        </StackPanel>
+        <!--  CBR: Bitrate (half-width)  -->
+        <Grid ColumnDefinitions="*,20,*" IsVisible="{CompiledBinding IsCbrMode}">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock FontSize="10" Text="Bitrate (kbps)" />
+                <ComboBox
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{CompiledBinding AvailableBitrates}"
+                    SelectedItem="{CompiledBinding Bitrate, Mode=TwoWay}" />
+            </StackPanel>
+        </Grid>
 
-        <!--  VBR: Preset + peak bitrate (fdkaacenc only)  -->
-        <StackPanel IsVisible="{CompiledBinding IsVbrMode}" Spacing="4">
-            <TextBlock FontSize="10" Text="VBR preset (1 = lowest, 5 = highest)" />
-            <ComboBox
-                HorizontalAlignment="Left"
-                ItemsSource="{CompiledBinding AvailableVbrPresets}"
-                MinWidth="120"
-                SelectedItem="{CompiledBinding VbrPreset, Mode=TwoWay}" />
-            <TextBlock FontSize="10" Text="Peak bitrate (kbps, 0 = no limit)" />
-            <ComboBox
-                HorizontalAlignment="Left"
-                ItemsSource="{CompiledBinding AvailablePeakBitrates}"
-                MinWidth="120"
-                SelectedItem="{CompiledBinding PeakBitrate, Mode=TwoWay}" />
+        <!--  VBR: Preset (half-width) / Peak bitrate (half-width)  -->
+        <StackPanel IsVisible="{CompiledBinding IsVbrMode}" Spacing="10">
+            <Grid ColumnDefinitions="*,20,*">
+                <StackPanel Grid.Column="0" Spacing="4">
+                    <TextBlock FontSize="10" Text="VBR preset (1–5)" />
+                    <ComboBox
+                        HorizontalAlignment="Stretch"
+                        ItemsSource="{CompiledBinding AvailableVbrPresets}"
+                        SelectedItem="{CompiledBinding VbrPreset, Mode=TwoWay}" />
+                </StackPanel>
+                <StackPanel Grid.Column="2" Spacing="4">
+                    <TextBlock FontSize="10" Text="Peak bitrate (kbps)" />
+                    <ComboBox
+                        HorizontalAlignment="Stretch"
+                        ItemsSource="{CompiledBinding AvailablePeakBitrates}"
+                        SelectedItem="{CompiledBinding PeakBitrate, Mode=TwoWay}">
+                        <ComboBox.ItemTemplate>
+                            <DataTemplate>
+                                <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
+                            </DataTemplate>
+                        </ComboBox.ItemTemplate>
+                    </ComboBox>
+                </StackPanel>
+            </Grid>
             <TextBlock
                 FontSize="9"
                 Foreground="{DynamicResource AudoraInfoForegroundBrush}"

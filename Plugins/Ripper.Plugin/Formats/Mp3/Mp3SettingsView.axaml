@@ -41,15 +41,15 @@
         </StackPanel>
 
         <!--  CBR: Bitrate  -->
-        <StackPanel IsVisible="{CompiledBinding IsCbrMode}" Spacing="4">
-            <TextBlock FontSize="10" Text="Bitrate (kbps)" />
-            <ComboBox
-                HorizontalAlignment="Left"
-                ItemsSource="{CompiledBinding AvailableBitrates}"
-                MinWidth="120"
-                SelectedItem="{CompiledBinding CbrBitrate,
-                                               Mode=TwoWay}" />
-        </StackPanel>
+        <Grid ColumnDefinitions="*,20,*" IsVisible="{CompiledBinding IsCbrMode}">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock FontSize="10" Text="Bitrate (kbps)" />
+                <ComboBox
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{CompiledBinding AvailableBitrates}"
+                    SelectedItem="{CompiledBinding CbrBitrate, Mode=TwoWay}" />
+            </StackPanel>
+        </Grid>
 
         <!--  VBR: Quality  -->
         <StackPanel IsVisible="{CompiledBinding IsVbrMode}" Spacing="4">
@@ -88,15 +88,15 @@
         </StackPanel>
 
         <!--  ABR: Target bitrate  -->
-        <StackPanel IsVisible="{CompiledBinding IsAbrMode}" Spacing="4">
-            <TextBlock FontSize="10" Text="Target bitrate (kbps)" />
-            <ComboBox
-                HorizontalAlignment="Left"
-                ItemsSource="{CompiledBinding AvailableBitrates}"
-                MinWidth="120"
-                SelectedItem="{CompiledBinding AbrMeanBitrate,
-                                               Mode=TwoWay}" />
-        </StackPanel>
+        <Grid ColumnDefinitions="*,20,*" IsVisible="{CompiledBinding IsAbrMode}">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock FontSize="10" Text="Target bitrate (kbps)" />
+                <ComboBox
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{CompiledBinding AvailableBitrates}"
+                    SelectedItem="{CompiledBinding AbrMeanBitrate, Mode=TwoWay}" />
+            </StackPanel>
+        </Grid>
 
         <!--  VBR / ABR: Min / Max overrides  -->
         <Grid ColumnDefinitions="*,20,*" IsVisible="{CompiledBinding IsVbrOrAbr}">
