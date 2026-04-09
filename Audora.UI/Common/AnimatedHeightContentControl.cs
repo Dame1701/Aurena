@@ -123,17 +123,16 @@ public class AnimatedHeightContentControl : ContentControl
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
         timer.Tick += (_, _) =>
         {
-            if (token.IsCancellationRequested) { Finish(); return; }
+            if (token.IsCancellationRequested) { timer.Stop(); return; }
 
             var t = Math.Min((DateTime.UtcNow - startTime).TotalMilliseconds / durationMs, 1.0);
             var eased = 1.0 - Math.Pow(1.0 - t, 3); // cubic ease-out
             _animatedHeight = startHeight + (endHeight - startHeight) * eased;
             InvalidateMeasure();
 
-            if (t >= 1.0) Finish();
-
-            void Finish()
+            if (t >= 1.0)
             {
+                // Normal completion — release the clamp and let layout settle naturally.
                 timer.Stop();
                 _animatedHeight = null;
                 _displayedHeight = endHeight;

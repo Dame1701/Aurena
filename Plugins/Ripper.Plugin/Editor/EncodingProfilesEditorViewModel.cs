@@ -47,6 +47,7 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
     public override string FriendlyName => "Encoding Profiles";
     public override string EditorName => "EncodingProfiles";
     public override bool Resizable => true;
+    public override double MinWidth => 650;
 
     public IReadOnlyList<IEncodingFormatDescriptor> AvailableFormats => _descriptors;
 
@@ -84,8 +85,14 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
         get => _selectedDescriptor;
         set
         {
+            var changed = !ReferenceEquals(_selectedDescriptor, value);
             this.RaiseAndSetIfChanged(ref _selectedDescriptor, value);
-            CurrentSettings = value.CreateDefaultViewModel();
+            // Only create a new settings VM when the descriptor genuinely changes.
+            // When LoadSettingsFromProfile pre-sets the backing field and then SyncFormatItems
+            // calls back into this setter with the same reference, we must not overwrite the
+            // fully-populated VM that LoadSettingsFromProfile is about to assign.
+            if (changed)
+                CurrentSettings = value.CreateDefaultViewModel();
             SyncFormatItems(value);
         }
     }
