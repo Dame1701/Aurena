@@ -43,6 +43,12 @@ public class SegmentedButtonItem : ReactiveObject
     public CornerRadius CornerRadius { get; }
     public Thickness BorderThickness { get; }
 
+    public bool IsEnabled
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = true;
+
     public bool IsSelected
     {
         get => _isSelected;

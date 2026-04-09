@@ -2,15 +2,36 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Gst;
 using ReactiveUI;
+using Ripper.Plugin.Editor;
 using Ripper.Plugin.Formats;
 
 namespace Ripper.Plugin.Formats.Aac;
 
 public class AacSettingsViewModel : ReactiveObject, IFormatSettingsViewModel
 {
+    private static readonly (AacRateControl Mode, string Label)[] RateControls =
+        [(AacRateControl.CBR, "CBR"), (AacRateControl.VBR, "VBR")];
+
+    public static bool IsFdkAacAvailable { get; } = ElementFactory.Find("fdkaacenc") is not null;
+
+    public AacSettingsViewModel()
+    {
+        var count = RateControls.Length;
+        RateControlItems = RateControls.Select((m, i) =>
+        {
+            var item = new SegmentedButtonItem(m.Label, () => RateControl = m.Mode, isFirst: i == 0, isLast: i == count - 1);
+            if (m.Mode == AacRateControl.VBR && !IsFdkAacAvailable)
+                item.IsEnabled = false;
+            return item;
+        }).ToList();
+        RateControlItems[0].IsSelected = true;
+    }
+
+    public IReadOnlyList<SegmentedButtonItem> RateControlItems { get; }
+
     public static IReadOnlyList<int> AvailableBitrates { get; } = [64, 96, 128, 160, 192, 256, 320];
-    public static IReadOnlyList<AacRateControl> AvailableRateControls { get; } = [AacRateControl.CBR, AacRateControl.VBR];
     public static IReadOnlyList<int> AvailableVbrPresets { get; } = [1, 2, 3, 4, 5];
     public static IReadOnlyList<int> AvailablePeakBitrates { get; } = [0, 128, 160, 192, 256, 320, 400, 500];
 
@@ -22,6 +43,7 @@ public class AacSettingsViewModel : ReactiveObject, IFormatSettingsViewModel
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(IsCbrMode));
             this.RaisePropertyChanged(nameof(IsVbrMode));
+            SyncRateControlItems(value);
         }
     } = AacRateControl.CBR;
 
@@ -47,4 +69,10 @@ public class AacSettingsViewModel : ReactiveObject, IFormatSettingsViewModel
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = 0;
+
+    private void SyncRateControlItems(AacRateControl selected)
+    {
+        foreach (var (item, mode) in RateControlItems.Zip(RateControls.Select(m => m.Mode)))
+            item.IsSelected = mode == selected;
+    }
 }

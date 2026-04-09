@@ -1,12 +1,14 @@
 <UserControl
-    d:DesignHeight="240"
+    d:DesignHeight="260"
     d:DesignWidth="300"
     mc:Ignorable="d"
     x:Class="Ripper.Plugin.Formats.Ogg.OggSettingsView"
     x:DataType="ogg:OggSettingsViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
     xmlns:converters="clr-namespace:Ripper.Plugin.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editor="clr-namespace:Ripper.Plugin.Editor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ogg="clr-namespace:Ripper.Plugin.Formats.Ogg"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -15,19 +17,31 @@
         <converters:ZeroBitrateToDisabledConverter x:Key="ZeroBitrateToDisabled" />
     </UserControl.Resources>
 
-    <StackPanel Spacing="10">
+    <StackPanel Spacing="20">
 
         <!--  Mode  -->
         <StackPanel Spacing="4">
             <TextBlock FontSize="10" Text="Mode" />
-            <ComboBox
-                HorizontalAlignment="Left"
-                ItemsSource="{CompiledBinding AvailableModes}"
-                MinWidth="160"
-                SelectedItem="{CompiledBinding Mode, Mode=TwoWay}" />
+            <ItemsControl ItemsSource="{CompiledBinding ModeItems}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" Spacing="0" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="editor:SegmentedButtonItem">
+                        <common:ToggleRadioButton
+                            BorderThickness="{CompiledBinding BorderThickness}"
+                            Content="{CompiledBinding Label}"
+                            CornerRadius="{CompiledBinding CornerRadius}"
+                            GroupName="OggModeGroup"
+                            IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}" />
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </StackPanel>
 
-        <!--  Quality mode  -->
+        <!--  Quality mode: full-width slider  -->
         <StackPanel IsVisible="{CompiledBinding IsQualityMode}" Spacing="4">
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock

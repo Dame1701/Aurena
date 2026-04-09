@@ -63,6 +63,51 @@ sudo zypper install kio-extras
 
 ---
 
+## Optional: AAC VBR encoding (fdkaacenc)
+
+AAC VBR mode requires the `fdkaacenc` GStreamer element, which wraps the Fraunhofer FDK AAC
+library. Due to patent licensing, this is not always included in the default packages above.
+If it is not available, AAC encoding falls back to CBR-only mode and the VBR option will be
+disabled in the UI.
+
+### Ubuntu / Debian / Linux Mint
+
+Ubuntu's official `gstreamer1.0-plugins-bad` package is not compiled with FDK AAC support,
+even if `libfdk-aac2` is installed. **fdkaacenc is not practically available on Ubuntu without
+building GStreamer from source.** AAC encoding will work in CBR mode via `avenc_aac`
+(`gstreamer1.0-libav`, already installed above), and VBR will simply remain disabled in the UI.
+
+### Fedora / RHEL / Rocky
+
+`fdkaacenc` is not included in the free variant. Enable RPM Fusion non-free first:
+
+```bash
+sudo dnf install \
+    https://mirrors.rpmfusion.org/nonfree/fedora/rpmfusion-nonfree-release-$(rpm -E %fedora).noarch.rpm
+sudo dnf install gstreamer1-plugins-bad-nonfree
+```
+
+### openSUSE
+
+`fdkaacenc` is available via the Packman repository:
+
+```bash
+sudo zypper addrepo -cfp 90 https://ftp.gwdg.de/pub/linux/misc/packman/suse/openSUSE_Tumbleweed/ Packman
+sudo zypper refresh
+sudo zypper install --from Packman gstreamer-plugins-bad
+```
+
+### Verifying
+
+```bash
+gst-inspect-1.0 fdkaacenc
+```
+
+If this returns `No such element or plugin`, fdkaacenc is not available on your system and
+AAC VBR will remain disabled in the UI.
+
+---
+
 ## Device permissions
 
 Your user account must have read access to the CD drive. If you get a permission error,
