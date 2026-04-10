@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Reactive.Linq;
+using Audora.Core;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -22,6 +23,9 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
     private const double SignalTimeoutSeconds = 0.15;    // bar decay starts after this silence gap
     private static readonly TimeSpan PeakHoldDuration = TimeSpan.FromSeconds(1.2);
 
+    private const double FadeOutPerTick = 0.04;   // ~0.8 s fade out
+    private const double FadeInPerTick  = 0.10;   // ~0.3 s fade in (snappier)
+
     // +3 dB per octave correction for each of the 10 bands (0..9), normalised to 0–1 scale
     // where 1.0 = 0 dBFS and 0.0 = −80 dBFS.  Band i is boosted by (i × 3 dB) / 80.
     private static readonly float[] PinkNoiseBandBoosts =
@@ -32,6 +36,8 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
     private readonly DateTime[] _peakSetTimes;   // when each band's peak was last raised
     private DateTime _lastSpectrumUpdate = DateTime.MinValue;
     private bool _pinkNoiseCorrection;
+    private double _opacity = 1.0;
+    private double _targetOpacity = 1.0;
 
     // Designer constructor
     public VuMeterViewModel() : this(new NullMessageBus(), Dispatcher.UIThread, new VuMeterSettings())
@@ -47,9 +53,10 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
         _peakSetTimes = new DateTime[Bands.Length];
 
         messageBus.Subscribe<SpectrumLevelChangedEvent>(OnSpectrumLevelChanged);
+        messageBus.Subscribe<MediaPlayerStateChangedEvent>(OnMediaPlayerStateChanged);
         messageBus.Subscribe<VuMeterSettingsChangedEvent>(OnVuMeterSettingsChanged);
 
-        // ~30 fps tick drives both bar decay and peak fall.
+        // ~30 fps tick drives bar decay, peak fall, and opacity fade.
         _decaySubscription = Observable
             .Interval(TimeSpan.FromMilliseconds(33))
             .ObserveOn(RxApp.MainThreadScheduler)
@@ -57,6 +64,12 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
     }
 
     public VuBandViewModel[] Bands { get; }
+
+    public double Opacity
+    {
+        get => _opacity;
+        private set => this.RaiseAndSetIfChanged(ref _opacity, value);
+    }
 
     public void Dispose() => _decaySubscription.Dispose();
 
@@ -90,13 +103,19 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
         });
     }
 
+    private void OnMediaPlayerStateChanged(MediaPlayerStateChangedEvent e)
+    {
+        _dispatcher.Post(() =>
+            _targetOpacity = e.State == PlayerState.Playing ? 1.0 : 0.0);
+    }
+
     private void OnVuMeterSettingsChanged(VuMeterSettingsChangedEvent e)
     {
         _dispatcher.Post(() => _pinkNoiseCorrection = e.PinkNoiseCorrection);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
-    //  Decay / peak fall
+    //  Decay / peak fall / opacity fade
     // ─────────────────────────────────────────────────────────────────────────
 
     private void TickDecay()
@@ -118,17 +137,14 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
             if (band.PeakLevel > 0f && (now - _peakSetTimes[i]) > PeakHoldDuration)
                 band.PeakLevel = Math.Max(0f, band.PeakLevel - PeakFallPerTick);
         }
-    }
 
-    private void ResetLevels()
-    {
-        _lastSpectrumUpdate = DateTime.MinValue;
-        var epoch = DateTime.MinValue;
-        for (var i = 0; i < Bands.Length; i++)
+        // Opacity fade toward target.
+        if (_opacity != _targetOpacity)
         {
-            Bands[i].Level = 0f;
-            Bands[i].PeakLevel = 0f;
-            _peakSetTimes[i] = epoch;
+            var step = _targetOpacity > _opacity ? FadeInPerTick : FadeOutPerTick;
+            Opacity = _targetOpacity > _opacity
+                ? Math.Min(_targetOpacity, _opacity + step)
+                : Math.Max(_targetOpacity, _opacity - step);
         }
     }
 
