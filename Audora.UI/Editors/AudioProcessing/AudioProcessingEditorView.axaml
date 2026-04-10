@@ -48,7 +48,9 @@
                     <Grid>
                         <common:VuMeterView
                             DataContext="{CompiledBinding VuMeter}"
+                            Margin="0,18,0,26"
                             Opacity="0.2"
+                            ShowLabels="False"
                             ZIndex="0" />
                         <ItemsControl
                             Background="Transparent"

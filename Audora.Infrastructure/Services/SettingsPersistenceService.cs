@@ -30,6 +30,7 @@ public class SettingsPersistenceService
 
         messageBus.SubscribeAsync<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChangedAsync);
         messageBus.SubscribeAsync<ThemeSettingsChangedEvent>(OnThemeSettingsChangedAsync);
+        messageBus.SubscribeAsync<VuMeterSettingsChangedEvent>(OnVuMeterSettingsChangedAsync);
     }
 
     private async Task OnThemeSettingsChangedAsync(ThemeSettingsChangedEvent e)
@@ -62,6 +63,33 @@ public class SettingsPersistenceService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to save theme settings");
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+
+    private async Task OnVuMeterSettingsChangedAsync(VuMeterSettingsChangedEvent e)
+    {
+        await _writeLock.WaitAsync();
+        try
+        {
+            var json = await File.ReadAllTextAsync(_settingsPath);
+            var root = JsonNode.Parse(json)!.AsObject();
+            var vuMeter = root["VuMeter"]?.AsObject() ?? new JsonObject();
+
+            vuMeter["PinkNoiseCorrection"] = e.PinkNoiseCorrection;
+            root["VuMeter"] = vuMeter;
+
+            var options = new JsonSerializerOptions { WriteIndented = true };
+            var tempPath = _settingsPath + ".tmp";
+            await File.WriteAllTextAsync(tempPath, root.ToJsonString(options));
+            File.Move(tempPath, _settingsPath, true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to save VU meter settings");
         }
         finally
         {

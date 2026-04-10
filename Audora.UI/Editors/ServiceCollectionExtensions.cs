@@ -21,7 +21,10 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<MediaPoolsEditorViewModel>();
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<MediaPoolsEditorViewModel>());
 
-        services.AddSingleton<SettingsEditorViewModel>();
+        services.AddSingleton<SettingsEditorViewModel>(sp =>
+            new SettingsEditorViewModel(
+                sp.GetRequiredService<Audora.Core.MessageBus.IMemoryMessageBus>(),
+                sp.GetRequiredService<Audora.Core.Configuration.VuMeterSettings>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<SettingsEditorViewModel>());
 
         services.AddSingleton<ThemesEditorViewModel>();

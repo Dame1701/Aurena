@@ -4,6 +4,7 @@
 
 using System.Reactive.Linq;
 using Audora.Core;
+using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Avalonia.Threading;
@@ -22,25 +23,33 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
     private const double SignalTimeoutSeconds = 0.15;    // bar decay starts after this silence gap
     private static readonly TimeSpan PeakHoldDuration = TimeSpan.FromSeconds(1.2);
 
+    // +3 dB per octave correction for each of the 10 bands (0..9), normalised to 0–1 scale
+    // where 1.0 = 0 dBFS and 0.0 = −80 dBFS.  Band i is boosted by (i × 3 dB) / 80.
+    private static readonly float[] PinkNoiseBandBoosts =
+        Enumerable.Range(0, 10).Select(i => i * 3f / 80f).ToArray();
+
     private readonly IDispatcher _dispatcher;
     private readonly IDisposable _decaySubscription;
     private readonly DateTime[] _peakSetTimes;   // when each band's peak was last raised
     private DateTime _lastSpectrumUpdate = DateTime.MinValue;
+    private bool _pinkNoiseCorrection;
 
     // Designer constructor
-    public VuMeterViewModel() : this(new NullMessageBus(), Dispatcher.UIThread)
+    public VuMeterViewModel() : this(new NullMessageBus(), Dispatcher.UIThread, new VuMeterSettings())
     {
     }
 
-    public VuMeterViewModel(IMemoryMessageBus messageBus, IDispatcher dispatcher)
+    public VuMeterViewModel(IMemoryMessageBus messageBus, IDispatcher dispatcher, VuMeterSettings settings)
     {
         _dispatcher = dispatcher;
+        _pinkNoiseCorrection = settings.PinkNoiseCorrection;
 
         Bands = FrequencyLabels.Select(l => new VuBandViewModel(l)).ToArray();
         _peakSetTimes = new DateTime[Bands.Length];
 
         messageBus.Subscribe<SpectrumLevelChangedEvent>(OnSpectrumLevelChanged);
         messageBus.Subscribe<MediaPlayerStateChangedEvent>(OnMediaPlayerStateChanged);
+        messageBus.Subscribe<VuMeterSettingsChangedEvent>(OnVuMeterSettingsChanged);
 
         // ~30 fps tick drives both bar decay and peak fall.
         _decaySubscription = Observable
@@ -66,7 +75,10 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
 
             for (var i = 0; i < Math.Min(e.Levels.Length, Bands.Length); i++)
             {
-                var level = e.Levels[i];
+                var level = _pinkNoiseCorrection
+                    ? Math.Clamp(e.Levels[i] + PinkNoiseBandBoosts[i], 0f, 1f)
+                    : e.Levels[i];
+
                 Bands[i].Level = level;
 
                 // Only raise the peak — never lower it here.
@@ -78,6 +90,11 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
                 }
             }
         });
+    }
+
+    private void OnVuMeterSettingsChanged(VuMeterSettingsChangedEvent e)
+    {
+        _dispatcher.Post(() => _pinkNoiseCorrection = e.PinkNoiseCorrection);
     }
 
     private void OnMediaPlayerStateChanged(MediaPlayerStateChangedEvent e)

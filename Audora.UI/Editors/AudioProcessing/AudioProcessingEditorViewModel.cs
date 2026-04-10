@@ -49,7 +49,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         _crossfadeEnabled = crossfadeSettings.Enabled;
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
 
-        VuMeter = vuMeterViewModel ?? new VuMeterViewModel(messageBus, Avalonia.Threading.Dispatcher.UIThread);
+        VuMeter = vuMeterViewModel ?? new VuMeterViewModel(messageBus, Avalonia.Threading.Dispatcher.UIThread, new VuMeterSettings());
 
         Bands = BandDefinitions
             .Select((band, i) => new EqualizerBand(i, band.Label, band.Description, OnBandGainChanged))

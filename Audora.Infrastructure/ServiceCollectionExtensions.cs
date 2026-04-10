@@ -55,9 +55,14 @@ public static class ServiceCollectionExtensions
                 .GetSection(ThemeSettings.SectionName)
                 .Get<ThemeSettings>() ?? new ThemeSettings();
 
+            var vuMeterSettings = configuration
+                .GetSection(VuMeterSettings.SectionName)
+                .Get<VuMeterSettings>() ?? new VuMeterSettings();
+
             services.AddSingleton(mediaEngineSettings);
             services.AddSingleton(crossfadeSettings);
             services.AddSingleton(themeSettings);
+            services.AddSingleton(vuMeterSettings);
 
             var engineType = Enum.TryParse<MediaEngineType>(mediaEngineSettings.Engine, true, out var parsed)
                 ? parsed
