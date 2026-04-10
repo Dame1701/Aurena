@@ -40,7 +40,6 @@ Media Pools
 Disc Ripper Plugin
 - Double-click on the encoding profile name text box and it will generate one
 - When new encoding profiles added need the ripper profile drop down to be updated
-- Encoding profiles editor needs to be more dynamic it is currently manually built, we don't want that
 - Rename plugin as it doesn't just rip CDs. Maybe audio transformation or similar
 
 Export
@@ -60,7 +59,6 @@ Jukebox
 Playlists
 - Have undo and redo feature for moving tracks?
 - Export playlists including tracks in the selected format with track renumber and writing of metadata
-- Selected and next track selected UI seems to get confused sometimes it seems you try to play a track but you get a different one to what's selected
 - I think the album view does not suit, maybe a list instead...? Or if we keep the album picture ability?
 - Keep the album image maybe create a collage of all albums included in the playlist for the tiled view but fade in album covers in the track view when switching
 
