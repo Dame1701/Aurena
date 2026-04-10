@@ -10,6 +10,7 @@ using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.UI;
+using Avalonia.Threading;
 using DynamicData;
 using ReactiveUI;
 
@@ -523,7 +524,21 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             RebuildItems();
         }
 
-        TrackChanged(new TrackChangedEvent(_audioPlayService.PlayingTrackIndex));
+        if (e.InitialTrackId.HasValue)
+        {
+            var trackId = e.InitialTrackId.Value;
+            Dispatcher.UIThread.Post(() =>
+            {
+                var trackIndex = Tracks
+                    .Select((vm, i) => (vm, i))
+                    .FirstOrDefault(x => x.vm.Track.Id == trackId).i;
+                SelectedTrackIndex = trackIndex;
+            }, DispatcherPriority.Background);
+        }
+        else
+        {
+            TrackChanged(new TrackChangedEvent(_audioPlayService.PlayingTrackIndex));
+        }
 
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
         this.RaisePropertyChanged(nameof(CanEdit));

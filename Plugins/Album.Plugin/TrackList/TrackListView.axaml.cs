@@ -2,7 +2,10 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive.Disposables;
 using Avalonia.ReactiveUI;
+using Avalonia.Threading;
+using ReactiveUI;
 
 namespace Album.Plugin.TrackList;
 
@@ -11,5 +14,25 @@ public partial class TrackListView : ReactiveUserControl<TrackListViewModel>
     public TrackListView()
     {
         InitializeComponent();
+
+        this.WhenActivated(d =>
+        {
+            if (ViewModel is null)
+            {
+                return;
+            }
+
+            ViewModel.WhenAnyValue(x => x.SelectedItemIndex)
+                .Subscribe(index =>
+                {
+                    if (index >= 0)
+                    {
+                        Dispatcher.UIThread.Post(
+                            () => TrackListBox.ScrollIntoView(index),
+                            DispatcherPriority.Background);
+                    }
+                })
+                .DisposeWith(d);
+        });
     }
 }

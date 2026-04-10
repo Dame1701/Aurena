@@ -23,12 +23,15 @@ public class MediaPluginsHostViewModel : ReactiveObject
     public MediaPluginsHostViewModel(
         IConfiguration configuration,
         IMemoryMessageBus messageBus,
-        IEnumerable<MediaPluginViewModel> mediaPlugins)
+        IEnumerable<MediaPluginViewModel> mediaPlugins,
+        ISearchResultsViewModel searchResultsViewModel)
     {
+        SearchResultsViewModel = searchResultsViewModel;
         AvailablePlugins = SetupPlugins(mediaPlugins.ToList(), configuration["PluginTabOrder"]);
         SelectPlugin(AvailablePlugins.FirstOrDefault());
 
         ChangeMediaPluginCommand = ReactiveCommand.Create<MediaPluginViewModel>(ChangeSelectedMediaPlugin);
+        ClearSearchCommand = ReactiveCommand.Create(() => SearchText = string.Empty);
 
         this.WhenAnyValue(x => x.SearchText)
             .Throttle(TimeSpan.FromMilliseconds(300))
@@ -48,6 +51,10 @@ public class MediaPluginsHostViewModel : ReactiveObject
 
     public ICommand ChangeMediaPluginCommand { get; }
 
+    public ICommand ClearSearchCommand { get; }
+
+    public ISearchResultsViewModel SearchResultsViewModel { get; }
+
     public string SearchText
     {
         get;
@@ -63,6 +70,8 @@ public class MediaPluginsHostViewModel : ReactiveObject
 
     public bool ShowTracks => _selectedMediaBrowserView == MediaBrowserViewType.Tracks;
 
+    public bool ShowSearchResults => _selectedMediaBrowserView == MediaBrowserViewType.SearchResults;
+
     private void RequestPluginTabChange(RequestPluginTabChangeEvent args)
     {
         var plugin = AvailablePlugins.FirstOrDefault(p => p.PluginName == args.PluginName);
@@ -73,8 +82,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
 
         SelectPlugin(plugin);
         _selectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
-        this.RaisePropertyChanged(nameof(ShowMediaPanels));
-        this.RaisePropertyChanged(nameof(ShowTracks));
+        RaiseViewPropertyChanges();
         this.RaisePropertyChanged(nameof(SelectedPluginFriendlyName));
         this.RaisePropertyChanged(nameof(SelectedMediaPlugin));
         this.RaisePropertyChanged(nameof(PluginDetailsViewModel));
@@ -82,15 +90,42 @@ public class MediaPluginsHostViewModel : ReactiveObject
 
     private void AlbumViewChanged(MediaBrowserViewChangedEvent args)
     {
-        _selectedMediaBrowserView = args.ViewType;
+        // If returning to the media panels while a search is still active,
+        // go back to search results instead (covers both: direct back from
+        // search results, and back from a track opened via search results).
+        if (args.ViewType == MediaBrowserViewType.MediaPanels && !string.IsNullOrEmpty(SearchText))
+        {
+            _selectedMediaBrowserView = MediaBrowserViewType.SearchResults;
+        }
+        else
+        {
+            _selectedMediaBrowserView = args.ViewType;
+        }
 
-        this.RaisePropertyChanged(nameof(ShowMediaPanels));
-        this.RaisePropertyChanged(nameof(ShowTracks));
+        RaiseViewPropertyChanges();
     }
 
     private void PerformSearch(string searchText)
     {
+        if (string.IsNullOrEmpty(searchText))
+        {
+            SearchResultsViewModel.Clear();
+            _selectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
+        }
+        else
+        {
+            _selectedMediaBrowserView = MediaBrowserViewType.SearchResults;
+        }
+
+        RaiseViewPropertyChanges();
         SelectedMediaPlugin?.PerformSearch(searchText);
+    }
+
+    private void RaiseViewPropertyChanges()
+    {
+        this.RaisePropertyChanged(nameof(ShowMediaPanels));
+        this.RaisePropertyChanged(nameof(ShowTracks));
+        this.RaisePropertyChanged(nameof(ShowSearchResults));
     }
 
     private void ChangeSelectedMediaPlugin(MediaPluginViewModel mediaPlugin)

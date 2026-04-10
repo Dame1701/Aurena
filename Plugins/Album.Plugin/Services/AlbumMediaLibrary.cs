@@ -17,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using File = TagLib.File;
+using TrackSearchResult = Album.Plugin.Events.TrackSearchResult;
 
 namespace Album.Plugin.Services;
 
@@ -154,6 +155,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             _messageBus.Publish(new MediaEngineFileScannedEvent(null));
 
             _searchService.AddAlbumsToSearchIndex(scannedAlbums);
+            _searchService.AddTracksToSearchIndex(scannedAlbums.SelectMany(a => a.Tracks.Select(t => (t, a))));
 
             State = ScannerState.RetrievingArtwork;
             await _artworkService.RetrieveAllArtwork();
@@ -191,6 +193,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
                 {
                     AddAlbums(retrievedBatch);
                     _searchService.AddAlbumsToSearchIndex(retrievedBatch);
+                    _searchService.AddTracksToSearchIndex(retrievedBatch.SelectMany(a => a.Tracks.Select(t => (t, a))));
                     _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch));
 
                     counter = 0;
@@ -205,6 +208,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             {
                 AddAlbums(retrievedBatch);
                 _searchService.AddAlbumsToSearchIndex(retrievedBatch);
+                _searchService.AddTracksToSearchIndex(retrievedBatch.SelectMany(a => a.Tracks.Select(t => (t, a))));
                 _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch));
             }
         }
@@ -230,19 +234,34 @@ internal sealed class AlbumMediaLibrary : IHostedService
         }
 
         var albumIds = _searchService.SearchAlbums(e.SearchTerms);
-        if (albumIds.Count > 0)
+        var albumResults = new List<Models.Album>();
+        foreach (var albumId in albumIds)
         {
-            var albums = new List<Models.Album>();
-            foreach (var albumId in albumIds)
+            if (Albums.TryGetValue(albumId, out var value))
             {
-                if (Albums.TryGetValue(albumId, out var value))
-                {
-                    albums.Add(value);
-                }
+                albumResults.Add(value);
+            }
+        }
+
+        _messageBus.Publish(new AlbumSearchResultsEvent(albumResults));
+
+        var trackPairs = _searchService.SearchTracks(e.SearchTerms);
+        var trackResults = new List<TrackSearchResult>();
+        foreach (var (trackId, albumId) in trackPairs)
+        {
+            if (!Albums.TryGetValue(albumId, out var album))
+            {
+                continue;
             }
 
-            _messageBus.Publish(new AlbumsAddedEvent(albums));
+            var track = album.Tracks.FirstOrDefault(t => t.Id == trackId);
+            if (track is not null)
+            {
+                trackResults.Add(new TrackSearchResult(track, album));
+            }
         }
+
+        _messageBus.Publish(new TrackSearchResultsEvent(trackResults));
     }
 
     private async Task ScanDirectory(AlbumRepository albumRepository, MediaPool pool, string absolutePath,
@@ -458,6 +477,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         var scannedAlbums = new List<Models.Album>();
         await ScanDirectory(albumRepository, pool, e.OutputDirectory, scannedAlbums);
         _searchService.AddAlbumsToSearchIndex(scannedAlbums);
+        _searchService.AddTracksToSearchIndex(scannedAlbums.SelectMany(a => a.Tracks.Select(t => (t, a))));
 
         // Find the album we just added and retrieve its artwork
         var relDir = Path.GetRelativePath(pool.RootPath, e.OutputDirectory);
@@ -634,6 +654,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             var scannedAlbums = new List<Models.Album>();
             await ScanDirectory(albumRepository, pool, albumToRescan.DirectoryPath, scannedAlbums);
             _searchService.AddAlbumsToSearchIndex(scannedAlbums);
+            _searchService.AddTracksToSearchIndex(scannedAlbums.SelectMany(a => a.Tracks.Select(t => (t, a))));
         });
     }
 

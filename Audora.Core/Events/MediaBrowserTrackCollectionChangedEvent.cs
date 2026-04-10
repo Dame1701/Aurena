@@ -3,9 +3,12 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Models;
+using Audora.Core.TypedIds;
 using MessagePack;
 
 namespace Audora.Core.Events;
 
 [MessagePackObject(true)]
-public sealed record MediaBrowserTrackCollectionChangedEvent(TrackCollection? TrackCollection) : AppEvent;
+public sealed record MediaBrowserTrackCollectionChangedEvent(
+    TrackCollection? TrackCollection,
+    TrackId? InitialTrackId = null) : AppEvent;

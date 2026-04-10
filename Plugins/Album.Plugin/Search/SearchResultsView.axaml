@@ -1,0 +1,112 @@
+<UserControl
+    d:DesignHeight="600"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Album.Plugin.Search.SearchResultsView"
+    x:DataType="search:SearchResultsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:plugin="clr-namespace:Album.Plugin"
+    xmlns:search="clr-namespace:Album.Plugin.Search"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Margin="5" Spacing="15">
+
+            <!-- Albums section -->
+            <StackPanel IsVisible="{CompiledBinding HasAlbumResults}" Spacing="8">
+                <TextBlock
+                    FontSize="13"
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource SemiColorPrimary}"
+                    Text="Albums" />
+                <ItemsRepeater ItemsSource="{CompiledBinding AlbumResults}">
+                    <ItemsRepeater.Layout>
+                        <WrapLayout HorizontalSpacing="0" VerticalSpacing="0" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="plugin:AlbumGridItemViewModel">
+                            <plugin:AlbumGridItemView />
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+            </StackPanel>
+
+            <!-- Tracks section -->
+            <StackPanel IsVisible="{CompiledBinding HasTrackResults}" Spacing="8">
+                <TextBlock
+                    FontSize="13"
+                    FontWeight="SemiBold"
+                    Foreground="{DynamicResource SemiColorPrimary}"
+                    Text="Tracks" />
+                <ItemsControl ItemsSource="{CompiledBinding TrackResults}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="search:TrackSearchResultViewModel">
+                            <Button
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Command="{CompiledBinding NavigateToAlbumCommand}"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Stretch"
+                                Padding="8,6">
+                                <Grid ColumnDefinitions="*,Auto,Auto">
+                                    <StackPanel Grid.Column="0" Spacing="2">
+                                        <TextBlock
+                                            FontWeight="SemiBold"
+                                            Text="{CompiledBinding TrackName}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            FontSize="11"
+                                            Opacity="0.6"
+                                            Text="{CompiledBinding AlbumName}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        Grid.Column="1"
+                                        Margin="12,0"
+                                        Opacity="0.5"
+                                        Text="{CompiledBinding Artist}"
+                                        TextTrimming="CharacterEllipsis"
+                                        VerticalAlignment="Center" />
+                                    <TextBlock
+                                        FontFamily="Monospace"
+                                        FontSize="12"
+                                        Grid.Column="2"
+                                        Opacity="0.6"
+                                        Text="{CompiledBinding DurationFormatted}"
+                                        VerticalAlignment="Center" />
+                                </Grid>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!-- Empty state -->
+            <StackPanel
+                HorizontalAlignment="Center"
+                IsVisible="{CompiledBinding !HasAlbumResults}"
+                Margin="0,40,0,0"
+                Spacing="8">
+                <StackPanel.IsVisible>
+                    <MultiBinding Converter="{x:Static BoolConverters.And}">
+                        <CompiledBinding Path="!HasAlbumResults" />
+                        <CompiledBinding Path="!HasTrackResults" />
+                    </MultiBinding>
+                </StackPanel.IsVisible>
+                <mi:MaterialIcon
+                    Height="48"
+                    HorizontalAlignment="Center"
+                    Kind="MagnifyClose"
+                    Opacity="0.3"
+                    Width="48" />
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    Opacity="0.5"
+                    Text="No results found" />
+            </StackPanel>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

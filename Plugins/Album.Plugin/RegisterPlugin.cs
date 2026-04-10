@@ -3,11 +3,13 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Repository;
+using Album.Plugin.Search;
 using Album.Plugin.Services;
 using Album.Plugin.TrackList;
 using Audora.Core;
 using Audora.UI;
 using Audora.UI.Extensions;
+using ISearchResultsViewModel = Audora.UI.ISearchResultsViewModel;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,12 +33,15 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>()
             .AddSingleton<ISearchService, SearchService>()
             .AddSingleton<IMediaPoolService, MediaPoolService>()
-            .AddSingleton<TrackListViewModel>();
+            .AddSingleton<TrackListViewModel>()
+            .AddSingleton<SearchResultsViewModel>()
+            .AddSingleton<ISearchResultsViewModel>(sp => sp.GetRequiredService<SearchResultsViewModel>());
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
         globalDataTemplates.RegisterTemplate(typeof(AlbumsPluginViewModel), typeof(AlbumsPluginView));
         globalDataTemplates.RegisterTemplate(typeof(TrackListViewModel), typeof(TrackListView));
+        globalDataTemplates.RegisterTemplate(typeof(SearchResultsViewModel), typeof(SearchResultsView));
     }
 }

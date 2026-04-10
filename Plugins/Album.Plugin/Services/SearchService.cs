@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Lucene.Net.Analysis.Standard;
 using Lucene.Net.Documents;
@@ -19,26 +20,35 @@ internal sealed class SearchService : ISearchService
     private const LuceneVersion AppLuceneVersion = LuceneVersion.LUCENE_48;
     private const int MaxSearchResults = 20;
 
-    private readonly RAMDirectory _directory;
+    // Album index
+    private readonly RAMDirectory _albumDirectory;
+    private readonly string[] _albumSearchFields = ["Name", "Artist"];
+    private readonly IndexWriter _albumWriter;
+    private DirectoryReader _albumReader;
+    private IndexSearcher _albumSearcher;
 
-    private readonly string[] _searchFields = ["Name", "Artist"];
+    // Track index
+    private readonly RAMDirectory _trackDirectory;
+    private readonly string[] _trackSearchFields = ["Name", "Album", "Artist"];
+    private readonly IndexWriter _trackWriter;
+    private DirectoryReader _trackReader;
+    private IndexSearcher _trackSearcher;
+
     private readonly Lock _sync = new();
-    private readonly IndexWriter _writer;
-
-    private DirectoryReader _reader;
-    private IndexSearcher _searcher;
 
     public SearchService()
     {
         var analyzer = new StandardAnalyzer(AppLuceneVersion);
-        var indexConfig = new IndexWriterConfig(AppLuceneVersion, analyzer);
 
-        _directory = new RAMDirectory();
-        _writer = new IndexWriter(_directory, indexConfig);
+        _albumDirectory = new RAMDirectory();
+        _albumWriter = new IndexWriter(_albumDirectory, new IndexWriterConfig(AppLuceneVersion, analyzer));
+        _albumReader = DirectoryReader.Open(_albumWriter, true);
+        _albumSearcher = new IndexSearcher(_albumReader);
 
-        // Open initial reader and searcher based on the writer.
-        _reader = DirectoryReader.Open(_writer, true);
-        _searcher = new IndexSearcher(_reader);
+        _trackDirectory = new RAMDirectory();
+        _trackWriter = new IndexWriter(_trackDirectory, new IndexWriterConfig(AppLuceneVersion, new StandardAnalyzer(AppLuceneVersion)));
+        _trackReader = DirectoryReader.Open(_trackWriter, true);
+        _trackSearcher = new IndexSearcher(_trackReader);
     }
 
     public List<AlbumId> SearchAlbums(string searchTerms)
@@ -53,41 +63,78 @@ internal sealed class SearchService : ISearchService
 
         lock (_sync)
         {
-            RefreshSearcher();
+            RefreshAlbumSearcher();
 
             var booleanQuery = new BooleanQuery();
             foreach (var term in terms)
             {
-                // Escape to prevent special characters from interfering.
                 var escapedTerm = QueryParserBase.Escape(term);
 
-                foreach (var field in _searchFields)
+                foreach (var field in _albumSearchFields)
                 {
-                    // Using PrefixQuery for terms starting with the entered string.
-                    var prefixQuery = new PrefixQuery(new Term(field, escapedTerm))
-                    {
-                        Boost = 1.5f
-                    };
+                    var prefixQuery = new PrefixQuery(new Term(field, escapedTerm)) { Boost = 1.5f };
                     booleanQuery.Add(prefixQuery, Occur.SHOULD);
 
-                    // FuzzyQuery to allow for small typos.
-                    var fuzzyQuery = new FuzzyQuery(new Term(field, escapedTerm), 1)
-                    {
-                        Boost = 1.0f
-                    };
+                    var fuzzyQuery = new FuzzyQuery(new Term(field, escapedTerm), 1) { Boost = 1.0f };
                     booleanQuery.Add(fuzzyQuery, Occur.SHOULD);
                 }
             }
 
-            var hits = _searcher.Search(booleanQuery, MaxSearchResults).ScoreDocs;
+            var hits = _albumSearcher.Search(booleanQuery, MaxSearchResults).ScoreDocs;
 
             foreach (var hit in hits)
             {
-                var foundDoc = _searcher.Doc(hit.Doc);
+                var foundDoc = _albumSearcher.Doc(hit.Doc);
                 var albumIdStr = foundDoc.Get("AlbumId");
                 if (!string.IsNullOrEmpty(albumIdStr))
                 {
                     foundIds.Add(AlbumId.Parse(albumIdStr));
+                }
+            }
+        }
+
+        return foundIds;
+    }
+
+    public List<(TrackId TrackId, AlbumId AlbumId)> SearchTracks(string searchTerms)
+    {
+        if (string.IsNullOrWhiteSpace(searchTerms))
+        {
+            return [];
+        }
+
+        var terms = searchTerms.Split([' ', ',', ';'], StringSplitOptions.RemoveEmptyEntries);
+        var foundIds = new List<(TrackId, AlbumId)>();
+
+        lock (_sync)
+        {
+            RefreshTrackSearcher();
+
+            var booleanQuery = new BooleanQuery();
+            foreach (var term in terms)
+            {
+                var escapedTerm = QueryParserBase.Escape(term);
+
+                foreach (var field in _trackSearchFields)
+                {
+                    var prefixQuery = new PrefixQuery(new Term(field, escapedTerm)) { Boost = 1.5f };
+                    booleanQuery.Add(prefixQuery, Occur.SHOULD);
+
+                    var fuzzyQuery = new FuzzyQuery(new Term(field, escapedTerm), 1) { Boost = 1.0f };
+                    booleanQuery.Add(fuzzyQuery, Occur.SHOULD);
+                }
+            }
+
+            var hits = _trackSearcher.Search(booleanQuery, MaxSearchResults).ScoreDocs;
+
+            foreach (var hit in hits)
+            {
+                var foundDoc = _trackSearcher.Doc(hit.Doc);
+                var trackIdStr = foundDoc.Get("TrackId");
+                var albumIdStr = foundDoc.Get("AlbumId");
+                if (!string.IsNullOrEmpty(trackIdStr) && !string.IsNullOrEmpty(albumIdStr))
+                {
+                    foundIds.Add((TrackId.Parse(trackIdStr), AlbumId.Parse(albumIdStr)));
                 }
             }
         }
@@ -112,11 +159,11 @@ internal sealed class SearchService : ISearchService
                     fields.Add(new TextField("Artist", album.Artist, Field.Store.YES));
                 }
 
-                _writer.AddDocument(fields);
+                _albumWriter.AddDocument(fields);
             }
 
-            _writer.Commit();
-            RefreshSearcher();
+            _albumWriter.Commit();
+            RefreshAlbumSearcher();
         }
     }
 
@@ -126,31 +173,93 @@ internal sealed class SearchService : ISearchService
         {
             foreach (var album in albums)
             {
-                _writer.DeleteDocuments(new Term("AlbumId", album.Id.ToString()));
+                _albumWriter.DeleteDocuments(new Term("AlbumId", album.Id.ToString()));
             }
 
-            _writer.Commit();
-            RefreshSearcher();
+            _albumWriter.Commit();
+            RefreshAlbumSearcher();
+        }
+    }
+
+    public void AddTracksToSearchIndex(IEnumerable<(Track track, Models.Album album)> tracks)
+    {
+        lock (_sync)
+        {
+            foreach (var (track, album) in tracks)
+            {
+                var trackName = track.Name ?? string.Empty;
+                if (string.IsNullOrWhiteSpace(trackName))
+                {
+                    continue;
+                }
+
+                var fields = new List<Field>
+                {
+                    new StringField("TrackId", track.Id.ToString(), Field.Store.YES),
+                    new StringField("AlbumId", album.Id.ToString(), Field.Store.YES),
+                    new TextField("Name", trackName, Field.Store.YES)
+                };
+
+                if (!string.IsNullOrEmpty(album.Name))
+                {
+                    fields.Add(new TextField("Album", album.Name, Field.Store.YES));
+                }
+
+                if (!string.IsNullOrEmpty(album.Artist))
+                {
+                    fields.Add(new TextField("Artist", album.Artist, Field.Store.YES));
+                }
+
+                _trackWriter.AddDocument(fields);
+            }
+
+            _trackWriter.Commit();
+            RefreshTrackSearcher();
+        }
+    }
+
+    public void RemoveTracksFromSearchIndex(IEnumerable<TrackId> trackIds)
+    {
+        lock (_sync)
+        {
+            foreach (var trackId in trackIds)
+            {
+                _trackWriter.DeleteDocuments(new Term("TrackId", trackId.ToString()));
+            }
+
+            _trackWriter.Commit();
+            RefreshTrackSearcher();
         }
     }
 
     public void Dispose()
     {
-        _writer.Dispose();
-        _reader.Dispose();
-        _directory.Dispose();
+        _albumWriter.Dispose();
+        _albumReader.Dispose();
+        _albumDirectory.Dispose();
+
+        _trackWriter.Dispose();
+        _trackReader.Dispose();
+        _trackDirectory.Dispose();
     }
 
-    private void RefreshSearcher()
+    private void RefreshAlbumSearcher()
     {
-        var newReader = DirectoryReader.OpenIfChanged(_reader, _writer, true);
-        if (newReader is null)
-        {
-            return;
-        }
+        var newReader = DirectoryReader.OpenIfChanged(_albumReader, _albumWriter, true);
+        if (newReader is null) return;
 
-        _reader.Dispose();
-        _reader = newReader;
-        _searcher = new IndexSearcher(_reader);
+        _albumReader.Dispose();
+        _albumReader = newReader;
+        _albumSearcher = new IndexSearcher(_albumReader);
+    }
+
+    private void RefreshTrackSearcher()
+    {
+        var newReader = DirectoryReader.OpenIfChanged(_trackReader, _trackWriter, true);
+        if (newReader is null) return;
+
+        _trackReader.Dispose();
+        _trackReader = newReader;
+        _trackSearcher = new IndexSearcher(_trackReader);
     }
 }

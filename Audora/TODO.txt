@@ -1,7 +1,6 @@
 - Themes with Json Theamer or similar
 
 Bugs
-- Fix the splitter in main view, it can go further then editor buttons to left and go off the screen to the right
 
 Search
 - Make the Lucene search work with track names too. 
