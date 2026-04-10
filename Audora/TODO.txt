@@ -4,13 +4,17 @@ Bugs
 
 Album Plugin
 - Might want to add the context menu to the individual album too
-- Need a cancel media scan button, maybe replacing the scan one...? Also when media scan starts I think it clears everything out
+- Need a cancel media scan button, maybe replacing the scan one...? Also when media scan starts I think it clears everything out it shouldn't
 - Ability to move albums from one media pool to another
 - Rescan media when there are a lot of tracks the UI updates are flickery or when opening an album sometimes that has a lot of tracks. Virtualisation?
 - Click on button in transport bar takes us to the album but does not highlight the playing track
 
 Amazon Music etc.
 - Can we have a feature that connects up to services like Amazon music and allows me to download my albums that I have purchased? Not right now it appears
+
+Search
+- When you click on an album in the search it should open it up like normal
+- Multiple identical albums appear in search. Should be max of 1
 
 General
 - Ability to hide search box on some views e.g. CD Ripper
@@ -24,7 +28,6 @@ Media Pools
 - Double-click on the pool name text box and it will generate one
 
 Disc Ripper Plugin
-- Double-click on the encoding profile name text box and it will generate one
 - When new encoding profiles added need the ripper profile drop down to be updated
 - Rename plugin as it doesn't just rip CDs. Maybe audio transformation or similar
 

@@ -159,7 +159,7 @@ internal sealed class SearchService : ISearchService
                     fields.Add(new TextField("Artist", album.Artist, Field.Store.YES));
                 }
 
-                _albumWriter.AddDocument(fields);
+                _albumWriter.UpdateDocument(new Term("AlbumId", album.Id.ToString()), fields);
             }
 
             _albumWriter.Commit();
@@ -210,7 +210,7 @@ internal sealed class SearchService : ISearchService
                     fields.Add(new TextField("Artist", album.Artist, Field.Store.YES));
                 }
 
-                _trackWriter.AddDocument(fields);
+                _trackWriter.UpdateDocument(new Term("TrackId", track.Id.ToString()), fields);
             }
 
             _trackWriter.Commit();
