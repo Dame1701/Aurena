@@ -48,6 +48,7 @@ Playlists
 - I think the album view does not suit, maybe a list instead...? Or if we keep the album picture ability?
 - Keep the album image maybe create a collage of all albums included in the playlist for the tiled view but fade in album covers in the track view when switching
 - When reorganisaing tracks the selected track gets incorrectly set sometimes
+- Make it possible to drag a track from the search into a playlist
 
 Extra features
 - Amiga module playback
