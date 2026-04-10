@@ -114,6 +114,7 @@ public partial class AlbumGridItemView : Button
 
     private void Button_OnClick(object? sender, RoutedEventArgs e)
     {
+        e.Handled = true;
         AlbumContextMenu?.Open(sender as Control);
     }
 }

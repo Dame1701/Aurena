@@ -1,4 +1,5 @@
 <Button
+    Command="{CompiledBinding AlbumSelectedCommand}"
     Height="{CompiledBinding CalculatedHeight,
                              RelativeSource={RelativeSource Self}}"
     Margin="8"

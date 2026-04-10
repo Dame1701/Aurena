@@ -1,6 +1,5 @@
-- Themes with Json Theamer or similar
-
-Bugs
+Bugs / Features
+---------------
 
 Album Plugin
 - Might want to add the context menu to the individual album too
@@ -13,8 +12,7 @@ Amazon Music etc.
 - Can we have a feature that connects up to services like Amazon music and allows me to download my albums that I have purchased? Not right now it appears
 
 Search
-- When you click on an album in the search it should open it up like normal
-- Multiple identical albums appear in search. Should be max of 1
+- Search box should only show in Albums and Podcasts windows. Hidden in all others
 
 General
 - Ability to hide search box on some views e.g. CD Ripper
@@ -35,6 +33,7 @@ Export
 - Export any files from anything e.g. album, playlist to an output folder in the selected encoding format
 
 Visualisations
+- Add some nice patterned visualisations?
 
 Track Extractor Plugin
 - Ability to create new album with track extraction if for example you select a file from elsewhere. Name should be driven by tags of filename
@@ -60,3 +59,6 @@ Extra features
 - Phone remote control of the player so we can select different tracks etc.
 - Might be able to make a version that runs on a PI
 - Add rest API to control the app play tracks, skip tracks, display albums, tracks, search etc. so we can remote control from a phone.
+
+Themes
+- Themes with Json Theamer or similar
