@@ -19,6 +19,7 @@ using Task = System.Threading.Tasks.Task;
 using GstState = Gst.State;
 using SeekType = Gst.SeekType;
 using Thread = System.Threading.Thread;
+using Uri = System.Uri;
 
 namespace Audora.Infrastructure.Services;
 
@@ -521,7 +522,7 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
         var playbin = ElementFactory.Make("playbin", null)
                       ?? throw new Exception("Failed to create GStreamer playbin element");
 
-        playbin["uri"] = $"file://{Path.GetFullPath(filePath)}";
+        playbin["uri"] = new Uri(Path.GetFullPath(filePath)).AbsoluteUri;
 
         var bus = playbin.Bus ?? throw new Exception("Failed to get playbin bus");
         bus.AddSignalWatch();

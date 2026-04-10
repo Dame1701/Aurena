@@ -1,10 +1,6 @@
 - Themes with Json Theamer or similar
 
 Bugs
-- When you clear the audio extractor the memory is not reclaimed
-- Playlist if you rearrange tracks they don't seem to get updated for the player immediately
-- Playlist the drop to swap is fine but only if tracks are next to each other. Need to insert otherwise
-- Mozart Eine Klien won't play
 - Fix the splitter in main view, it can go further then editor buttons to left and go off the screen to the right
 
 Search
@@ -30,8 +26,6 @@ General
 - Ability to save different equaliser settings and ability to assign them to a particular album if we want
 - Have some equaliser presets for particular genres of music, could auto apply these based on the detected genre
 - Fix if invalid data entered into year get red exception on screen
-- Merge crossfade into Audio Processing Editor - I think.....
-- Need to add AAC audio and the other formats
 
 Media Pools
 - Double-click on the pool name text box and it will generate one
