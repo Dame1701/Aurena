@@ -16,12 +16,7 @@
     </Design.DataContext>
 
     <StackPanel Margin="12,8">
-
-        <!--  ── Spectrum VU Meter ──────────────────────────────────────────────  -->
-        <common:SectionPanel ContentHeight="120" Title="Spectrum">
-            <common:VuMeterView DataContext="{CompiledBinding VuMeter}" />
-        </common:SectionPanel>
-
+        
         <!--  ── Equaliser ──────────────────────────────────────────────────────  -->
         <common:SectionPanel Padding="12,12" Title="Equaliser">
             <StackPanel Spacing="6">
@@ -50,52 +45,62 @@
                     </Grid>
 
                     <!--  Bands  -->
-                    <ItemsControl ItemsSource="{CompiledBinding Bands}">
-                        <ItemsControl.ItemsPanel>
-                            <ItemsPanelTemplate>
-                                <StackPanel Orientation="Horizontal" Spacing="2" />
-                            </ItemsPanelTemplate>
-                        </ItemsControl.ItemsPanel>
-                        <ItemsControl.ItemTemplate>
-                            <DataTemplate DataType="editors:EqualizerBand">
-                                <StackPanel
-                                    HorizontalAlignment="Center"
-                                    Margin="0,0,0,10"
-                                    Width="44">
-                                    <TextBlock
-                                        FontSize="9"
+                    <Grid>
+                        <common:VuMeterView
+                            DataContext="{CompiledBinding VuMeter}"
+                            Opacity="0.2"
+                            ZIndex="0" />
+                        <ItemsControl
+                            Background="Transparent"
+                            ItemsSource="{CompiledBinding Bands}"
+                            ZIndex="1">
+                            <ItemsControl.ItemsPanel>
+                                <ItemsPanelTemplate>
+                                    <StackPanel Orientation="Horizontal" Spacing="2" />
+                                </ItemsPanelTemplate>
+                            </ItemsControl.ItemsPanel>
+                            <ItemsControl.ItemTemplate>
+                                <DataTemplate DataType="editors:EqualizerBand">
+                                    <StackPanel
+                                        Background="Transparent"
                                         HorizontalAlignment="Center"
-                                        Margin="0,2,0,0"
-                                        Text="{CompiledBinding GainLabel}"
-                                        TextAlignment="Center"
-                                        TextWrapping="Wrap"
-                                        VerticalAlignment="Top" />
-                                    <Slider
-                                        Height="150"
-                                        HorizontalAlignment="Center"
-                                        Margin="0,5,0,5"
-                                        Maximum="12"
-                                        Minimum="-12"
-                                        Orientation="Vertical"
-                                        PointerPressed="OnBandSliderPointerPressed"
-                                        Theme="{StaticResource EqSliderTheme}"
-                                        TickFrequency="1"
-                                        TickPlacement="Outside"
-                                        ToolTip.Tip="{CompiledBinding Description}"
-                                        Value="{CompiledBinding Gain,
-                                                                Mode=TwoWay}" />
-                                    <TextBlock
-                                        FontSize="9"
-                                        HorizontalAlignment="Center"
-                                        Margin="0,2,0,0"
-                                        Text="{CompiledBinding FrequencyLabel}"
-                                        TextAlignment="Center"
-                                        TextWrapping="Wrap"
-                                        VerticalAlignment="Top" />
-                                </StackPanel>
-                            </DataTemplate>
-                        </ItemsControl.ItemTemplate>
-                    </ItemsControl>
+                                        Margin="0,0,0,10"
+                                        Width="44">
+                                        <TextBlock
+                                            FontSize="9"
+                                            HorizontalAlignment="Center"
+                                            Margin="0,2,0,0"
+                                            Text="{CompiledBinding GainLabel}"
+                                            TextAlignment="Center"
+                                            TextWrapping="Wrap"
+                                            VerticalAlignment="Top" />
+                                        <Slider
+                                            Height="150"
+                                            HorizontalAlignment="Center"
+                                            Margin="0,5,0,5"
+                                            Maximum="12"
+                                            Minimum="-12"
+                                            Orientation="Vertical"
+                                            PointerPressed="OnBandSliderPointerPressed"
+                                            Theme="{StaticResource EqSliderTheme}"
+                                            TickFrequency="1"
+                                            TickPlacement="Outside"
+                                            ToolTip.Tip="{CompiledBinding Description}"
+                                            Value="{CompiledBinding Gain,
+                                                                    Mode=TwoWay}" />
+                                        <TextBlock
+                                            FontSize="9"
+                                            HorizontalAlignment="Center"
+                                            Margin="0,2,0,0"
+                                            Text="{CompiledBinding FrequencyLabel}"
+                                            TextAlignment="Center"
+                                            TextWrapping="Wrap"
+                                            VerticalAlignment="Top" />
+                                    </StackPanel>
+                                </DataTemplate>
+                            </ItemsControl.ItemTemplate>
+                        </ItemsControl>
+                    </Grid>
                 </StackPanel>
 
                 <!--  Reset  -->
