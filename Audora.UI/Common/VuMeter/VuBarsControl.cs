@@ -111,11 +111,11 @@ public class VuBarsControl : Control
         if (barW <= 0)
             return;
 
-        var fillBrush = ResolveBrush("AudoraVuMeterBarBrush")
+        var fillBrush = ResolveBrush("SemiColorPrimary")
                         ?? new SolidColorBrush(Color.Parse("#6495ED"));
         var bgBrush = ResolveBrush("AudoraVuMeterBackgroundBrush")
                       ?? new SolidColorBrush(Color.Parse("#252528"));
-        var peakBrush = ResolveBrush("AudoraVuMeterPeakBrush")
+        var peakBrush = ResolveBrush("SemiColorPrimaryPointerover")
                         ?? new SolidColorBrush(Color.Parse("#90B8FF"));
         IBrush labelBrush = Brushes.Gray;
 

@@ -77,8 +77,6 @@
 
                     <!--  ── VU Meter ────────────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#BBBBBB" x:Key="AudoraVuMeterBackgroundBrush" />
-                    <SolidColorBrush Color="#4A80D9" x:Key="AudoraVuMeterBarBrush" />
-                    <SolidColorBrush Color="#82B4F0" x:Key="AudoraVuMeterPeakBrush" />
 
                 </ResourceDictionary>
 
@@ -134,8 +132,6 @@
 
                     <!--  ── VU Meter ────────────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#2A2A2E" x:Key="AudoraVuMeterBackgroundBrush" />
-                    <SolidColorBrush Color="#6495ED" x:Key="AudoraVuMeterBarBrush" />
-                    <SolidColorBrush Color="#90B8FF" x:Key="AudoraVuMeterPeakBrush" />
 
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
