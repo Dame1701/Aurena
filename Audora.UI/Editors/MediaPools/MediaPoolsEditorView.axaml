@@ -56,10 +56,7 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
                 <!--  Actions  -->
-                <Grid
-                    ColumnDefinitions="*,*"
-                    Grid.Row="1"
-                    Margin="0,0,0,20">
+                <Grid ColumnDefinitions="*,*" Grid.Row="1">
                     <StackPanel
                         Grid.Column="0"
                         HorizontalAlignment="Left"
