@@ -109,6 +109,10 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
     private Track? _nextTrack;
     private Element? _playbin;
 
+    // ── Spectrum levels for VU meter blending during crossfade ───────────────
+    private float[] _currentSpectrumLevels = new float[10];
+    private float[] _nextSpectrumLevels = new float[10];
+
     public GStreamerMediaPlayerEngine(
         IMemoryMessageBus messageBus,
         CrossfadeSettings crossfadeSettings,
@@ -627,7 +631,7 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
     //  Spectrum parsing
     // ─────────────────────────────────────────────────────────────────────────
 
-    private void ParseAndPublishSpectrum(string structStr)
+    private void ParseAndPublishSpectrum(string structStr, bool isNext = false)
     {
         try
         {
@@ -648,7 +652,22 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
                 }
             }
 
-            _messageBus.Publish(new SpectrumLevelChangedEvent(levels));
+            // During crossfade both pipelines contribute to the output.
+            // Merge per-band maximums so the VU meter reflects the full mixed signal.
+            float[] merged;
+            lock (_lock)
+            {
+                if (isNext)
+                    _nextSpectrumLevels = levels;
+                else
+                    _currentSpectrumLevels = levels;
+
+                merged = new float[10];
+                for (var i = 0; i < 10; i++)
+                    merged[i] = Math.Max(_currentSpectrumLevels[i], _nextSpectrumLevels[i]);
+            }
+
+            _messageBus.Publish(new SpectrumLevelChangedEvent(merged));
         }
         catch
         {
@@ -767,6 +786,17 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
                 _logger.LogError("[GStreamer] Next pipeline error: {Error}", err.Message);
                 CancelCrossfade();
                 ClearNextPipeline();
+                break;
+
+            case MessageType.Element:
+                var elemStructure = args.Message.Structure;
+                if (elemStructure?.Name == "spectrum")
+                {
+                    var structStr = elemStructure.ToString() ?? string.Empty;
+                    if (structStr.Length > 0)
+                        Task.Run(() => ParseAndPublishSpectrum(structStr, isNext: true));
+                }
+
                 break;
         }
     }
@@ -905,6 +935,8 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
             _nextTrack = null;
             _nextEqualizer = null;
             _nextAudioFilter = null;
+            _currentSpectrumLevels = _nextSpectrumLevels; // promoted pipeline becomes current
+            _nextSpectrumLevels = new float[10];
 
             // Capture the promoted pipeline inside the lock — reading _playbin after
             // releasing the lock would race with Dispose or a concurrent Load call.
@@ -997,6 +1029,7 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
             _nextTrack = null;
             _nextEqualizer = null;
             _nextAudioFilter = null;
+            _nextSpectrumLevels = new float[10];
         }
 
         if (nextBus != null)

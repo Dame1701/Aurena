@@ -16,7 +16,7 @@
     </Design.DataContext>
 
     <StackPanel Margin="12,8">
-        
+
         <!--  ── Equaliser ──────────────────────────────────────────────────────  -->
         <common:SectionPanel Padding="12,12" Title="Equaliser">
             <StackPanel Spacing="6">
