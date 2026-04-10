@@ -554,7 +554,7 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
             spectrum["bands"] = (uint)10;
             spectrum["threshold"] = (int)-80;
             spectrum["post-messages"] = true;
-            spectrum["interval"] = (ulong)33_000_000; // 33 ms → ~30 fps
+            spectrum["interval"] = (ulong)16_000_000; // 16 ms → ~60 fps
             spectrum["message-magnitude"] = true;
             spectrum["message-phase"] = false;
 
@@ -762,10 +762,9 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
                 var elemStructure = msg.Structure;
                 if (elemStructure?.Name == "spectrum")
                 {
-                    // Capture the string under the bus callback, then parse off-thread.
                     var structStr = elemStructure.ToString() ?? string.Empty;
                     if (structStr.Length > 0)
-                        Task.Run(() => ParseAndPublishSpectrum(structStr));
+                        ParseAndPublishSpectrum(structStr);
                 }
 
                 break;
@@ -794,7 +793,7 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
                 {
                     var structStr = elemStructure.ToString() ?? string.Empty;
                     if (structStr.Length > 0)
-                        Task.Run(() => ParseAndPublishSpectrum(structStr, isNext: true));
+                        ParseAndPublishSpectrum(structStr, isNext: true);
                 }
 
                 break;
