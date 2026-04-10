@@ -16,7 +16,10 @@ public class Mp3FormatDescriptor : IEncodingFormatDescriptor
     public Type ViewModelType => typeof(Mp3SettingsViewModel);
     public Type ViewType => typeof(Mp3SettingsView);
 
-    public IFormatSettingsViewModel CreateDefaultViewModel() => new Mp3SettingsViewModel();
+    public IFormatSettingsViewModel CreateDefaultViewModel()
+    {
+        return new Mp3SettingsViewModel();
+    }
 
     public void PopulateViewModel(IFormatSettingsViewModel vm, string data)
     {
@@ -50,8 +53,10 @@ public class Mp3FormatDescriptor : IEncodingFormatDescriptor
         });
     }
 
-    public string CreateDefaultData() =>
-        JsonSerializer.Serialize(new Mp3ProfileSettings());
+    public string CreateDefaultData()
+    {
+        return JsonSerializer.Serialize(new Mp3ProfileSettings());
+    }
 
     public Element BuildGStreamerEncoder(string data)
     {
@@ -71,14 +76,30 @@ public class Mp3FormatDescriptor : IEncodingFormatDescriptor
             case Mp3Mode.VBR:
                 encoder["vbr"] = 4;
                 encoder["vbr-quality"] = settings.VbrQuality;
-                if (settings.VbrMinBitrate > 0) encoder["vbr-min-bitrate"] = settings.VbrMinBitrate;
-                if (settings.VbrMaxBitrate > 0) encoder["vbr-max-bitrate"] = settings.VbrMaxBitrate;
+                if (settings.VbrMinBitrate > 0)
+                {
+                    encoder["vbr-min-bitrate"] = settings.VbrMinBitrate;
+                }
+
+                if (settings.VbrMaxBitrate > 0)
+                {
+                    encoder["vbr-max-bitrate"] = settings.VbrMaxBitrate;
+                }
+
                 break;
             case Mp3Mode.ABR:
                 encoder["vbr"] = 3;
                 encoder["vbr-mean-bitrate"] = settings.AbrMeanBitrate;
-                if (settings.VbrMinBitrate > 0) encoder["vbr-min-bitrate"] = settings.VbrMinBitrate;
-                if (settings.VbrMaxBitrate > 0) encoder["vbr-max-bitrate"] = settings.VbrMaxBitrate;
+                if (settings.VbrMinBitrate > 0)
+                {
+                    encoder["vbr-min-bitrate"] = settings.VbrMinBitrate;
+                }
+
+                if (settings.VbrMaxBitrate > 0)
+                {
+                    encoder["vbr-max-bitrate"] = settings.VbrMaxBitrate;
+                }
+
                 break;
         }
 

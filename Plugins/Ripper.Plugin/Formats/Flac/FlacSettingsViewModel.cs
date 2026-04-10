@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using ReactiveUI;
-using Ripper.Plugin.Formats;
 
 namespace Ripper.Plugin.Formats.Flac;
 

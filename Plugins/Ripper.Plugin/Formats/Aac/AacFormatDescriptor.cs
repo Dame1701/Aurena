@@ -16,7 +16,10 @@ public class AacFormatDescriptor : IEncodingFormatDescriptor
     public Type ViewModelType => typeof(AacSettingsViewModel);
     public Type ViewType => typeof(AacSettingsView);
 
-    public IFormatSettingsViewModel CreateDefaultViewModel() => new AacSettingsViewModel();
+    public IFormatSettingsViewModel CreateDefaultViewModel()
+    {
+        return new AacSettingsViewModel();
+    }
 
     public void PopulateViewModel(IFormatSettingsViewModel vm, string data)
     {
@@ -42,8 +45,10 @@ public class AacFormatDescriptor : IEncodingFormatDescriptor
         });
     }
 
-    public string CreateDefaultData() =>
-        JsonSerializer.Serialize(new AacProfileSettings());
+    public string CreateDefaultData()
+    {
+        return JsonSerializer.Serialize(new AacProfileSettings());
+    }
 
     public Element BuildGStreamerEncoder(string data)
     {
@@ -58,13 +63,16 @@ public class AacFormatDescriptor : IEncodingFormatDescriptor
                 fdkEncoder["rate-control"] = 1; // VBR
                 fdkEncoder["vbr-preset"] = settings.VbrPreset;
                 if (settings.PeakBitrate > 0)
+                {
                     fdkEncoder["peak-bitrate"] = settings.PeakBitrate * 1000;
+                }
             }
             else
             {
                 fdkEncoder["rate-control"] = 0; // CBR
                 fdkEncoder["bitrate"] = settings.Bitrate * 1000;
             }
+
             return fdkEncoder;
         }
 

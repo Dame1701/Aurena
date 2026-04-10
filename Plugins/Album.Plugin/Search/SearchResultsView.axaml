@@ -14,7 +14,7 @@
     <ScrollViewer>
         <StackPanel Margin="5" Spacing="15">
 
-            <!-- Albums section -->
+            <!--  Albums section  -->
             <StackPanel IsVisible="{CompiledBinding HasAlbumResults}" Spacing="8">
                 <TextBlock
                     FontSize="13"
@@ -33,7 +33,7 @@
                 </ItemsRepeater>
             </StackPanel>
 
-            <!-- Tracks section -->
+            <!--  Tracks section  -->
             <StackPanel IsVisible="{CompiledBinding HasTrackResults}" Spacing="8">
                 <TextBlock
                     FontSize="13"
@@ -83,7 +83,7 @@
                 </ItemsControl>
             </StackPanel>
 
-            <!-- Empty state -->
+            <!--  Empty state  -->
             <StackPanel
                 HorizontalAlignment="Center"
                 IsVisible="{CompiledBinding !HasAlbumResults}"

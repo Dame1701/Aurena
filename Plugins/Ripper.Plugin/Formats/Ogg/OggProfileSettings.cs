@@ -4,7 +4,11 @@
 
 namespace Ripper.Plugin.Formats.Ogg;
 
-public enum OggMode { Quality, Bitrate }
+public enum OggMode
+{
+    Quality,
+    Bitrate
+}
 
 public class OggProfileSettings
 {

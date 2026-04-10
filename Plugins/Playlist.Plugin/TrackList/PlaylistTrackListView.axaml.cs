@@ -7,7 +7,6 @@ using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
 using Avalonia.ReactiveUI;
-using Avalonia.VisualTree;
 
 namespace Playlist.Plugin.TrackList;
 
@@ -79,9 +78,13 @@ public partial class PlaylistTrackListView : ReactiveUserControl<PlaylistTrackLi
         if (itemView is not null)
         {
             if (insertBefore)
+            {
                 itemView.ShowDropBefore();
+            }
             else
+            {
                 itemView.ShowDropAfter();
+            }
         }
     }
 
@@ -126,7 +129,8 @@ public partial class PlaylistTrackListView : ReactiveUserControl<PlaylistTrackLi
         vm.MoveTrack(oldItem, newItem, insertBefore);
     }
 
-    private static (PlaylistTrackItemView? view, bool insertBefore) FindInsertionTarget(ListBox listBox, DragEventArgs e)
+    private static (PlaylistTrackItemView? view, bool insertBefore) FindInsertionTarget(ListBox listBox,
+        DragEventArgs e)
     {
         var listBoxPos = e.GetPosition(listBox);
         var element = listBox.InputHitTest(listBoxPos) as Control;

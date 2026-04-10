@@ -15,11 +15,11 @@ namespace Audora.UI.Common;
 /// </summary>
 public class AnimatedHeightContentControl : ContentControl
 {
-    private double? _animatedHeight;   // null = free layout; set = clamp to this value
-    private double _displayedHeight;   // height last committed to the screen
-    private double _naturalHeight;     // most recent unconstrained natural height
-    private bool _animationPending;    // a within-content post is queued
+    private double? _animatedHeight; // null = free layout; set = clamp to this value
+    private bool _animationPending; // a within-content post is queued
     private CancellationTokenSource? _cts;
+    private double _displayedHeight; // height last committed to the screen
+    private double _naturalHeight; // most recent unconstrained natural height
 
     public AnimatedHeightContentControl()
     {
@@ -49,7 +49,11 @@ public class AnimatedHeightContentControl : ContentControl
                 // If a content swap fired between the MeasureOverride detection and now,
                 // OnPropertyChanged will have reset _animationPending to false — bail out
                 // so the content-swap animation takes over cleanly.
-                if (!_animationPending) return;
+                if (!_animationPending)
+                {
+                    return;
+                }
+
                 _animationPending = false;
                 StartAnimation(startH, _naturalHeight);
             }, DispatcherPriority.Background);
@@ -66,7 +70,9 @@ public class AnimatedHeightContentControl : ContentControl
         // reliable baseline.  Only update while not animating (during animation finalSize
         // is the clamped value, not the natural height we want to animate toward).
         if (!_animatedHeight.HasValue)
+        {
             _displayedHeight = finalSize.Height;
+        }
 
         // Arrange the content presenter at its full natural height so controls are not
         // squished during the animation — ClipToBounds handles hiding the overflow.
@@ -123,7 +129,11 @@ public class AnimatedHeightContentControl : ContentControl
         var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
         timer.Tick += (_, _) =>
         {
-            if (token.IsCancellationRequested) { timer.Stop(); return; }
+            if (token.IsCancellationRequested)
+            {
+                timer.Stop();
+                return;
+            }
 
             var t = Math.Min((DateTime.UtcNow - startTime).TotalMilliseconds / durationMs, 1.0);
             var eased = 1.0 - Math.Pow(1.0 - t, 3); // cubic ease-out

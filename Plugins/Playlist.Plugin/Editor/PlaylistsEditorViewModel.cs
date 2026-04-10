@@ -33,7 +33,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
         _logger = logger;
         _messageBus = messageBus;
-        
+
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
         CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
         RemovePlaylistCommand = ReactiveCommand.CreateFromTask(RemovePlaylistAsync);
@@ -53,7 +53,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     public override string EditorName => "Playlists";
 
     public override bool Resizable => true;
-    
+
     public override double MinWidth => 610;
 
     public ObservableCollection<PlaylistViewModel> Playlists { get; } = [];

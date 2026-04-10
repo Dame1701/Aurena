@@ -16,7 +16,10 @@ public class OggFormatDescriptor : IEncodingFormatDescriptor
     public Type ViewModelType => typeof(OggSettingsViewModel);
     public Type ViewType => typeof(OggSettingsView);
 
-    public IFormatSettingsViewModel CreateDefaultViewModel() => new OggSettingsViewModel();
+    public IFormatSettingsViewModel CreateDefaultViewModel()
+    {
+        return new OggSettingsViewModel();
+    }
 
     public void PopulateViewModel(IFormatSettingsViewModel vm, string data)
     {
@@ -44,8 +47,10 @@ public class OggFormatDescriptor : IEncodingFormatDescriptor
         });
     }
 
-    public string CreateDefaultData() =>
-        JsonSerializer.Serialize(new OggProfileSettings());
+    public string CreateDefaultData()
+    {
+        return JsonSerializer.Serialize(new OggProfileSettings());
+    }
 
     public Element BuildGStreamerEncoder(string data)
     {
@@ -64,12 +69,19 @@ public class OggFormatDescriptor : IEncodingFormatDescriptor
         {
             vorbisenc["managed"] = true;
             vorbisenc["bitrate"] = settings.TargetBitrate * 1000;
-            if (settings.MinBitrate > 0) vorbisenc["min-bitrate"] = settings.MinBitrate * 1000;
-            if (settings.MaxBitrate > 0) vorbisenc["max-bitrate"] = settings.MaxBitrate * 1000;
+            if (settings.MinBitrate > 0)
+            {
+                vorbisenc["min-bitrate"] = settings.MinBitrate * 1000;
+            }
+
+            if (settings.MaxBitrate > 0)
+            {
+                vorbisenc["max-bitrate"] = settings.MaxBitrate * 1000;
+            }
         }
         else
         {
-            vorbisenc["quality"] = (float)settings.Quality / 10.0f;
+            vorbisenc["quality"] = settings.Quality / 10.0f;
         }
 
         var bin = new Bin("encoder");

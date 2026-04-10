@@ -66,7 +66,9 @@ public class RegisterPlugin : IPluginRegistration
         // Discover and register every IEncodingFormatDescriptor in this assembly.
         // To add a new format: implement IEncodingFormatDescriptor — no other changes needed.
         foreach (var type in DiscoverDescriptorTypes())
+        {
             services.AddSingleton(typeof(IEncodingFormatDescriptor), type);
+        }
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
@@ -85,9 +87,11 @@ public class RegisterPlugin : IPluginRegistration
         }
     }
 
-    private static IEnumerable<Type> DiscoverDescriptorTypes() =>
-        Assembly.GetExecutingAssembly()
+    private static IEnumerable<Type> DiscoverDescriptorTypes()
+    {
+        return Assembly.GetExecutingAssembly()
             .GetTypes()
             .Where(t => typeof(IEncodingFormatDescriptor).IsAssignableFrom(t)
                         && t is { IsInterface: false, IsAbstract: false });
+    }
 }

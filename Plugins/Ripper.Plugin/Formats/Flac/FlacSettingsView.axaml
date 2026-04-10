@@ -33,9 +33,13 @@
                 Minimum="0"
                 SmallChange="1"
                 TickFrequency="1"
-                Value="{CompiledBinding CompressionLevel, Mode=TwoWay}" />
+                Value="{CompiledBinding CompressionLevel,
+                                        Mode=TwoWay}" />
             <Grid ColumnDefinitions="*,*">
-                <TextBlock FontSize="9" Grid.Column="0" Text="Faster / larger" />
+                <TextBlock
+                    FontSize="9"
+                    Grid.Column="0"
+                    Text="Faster / larger" />
                 <TextBlock
                     FontSize="9"
                     Grid.Column="1"
@@ -49,11 +53,13 @@
             <CheckBox
                 Content="Mid-side stereo"
                 Grid.Column="0"
-                IsChecked="{CompiledBinding MidSideStereo, Mode=TwoWay}" />
+                IsChecked="{CompiledBinding MidSideStereo,
+                                            Mode=TwoWay}" />
             <CheckBox
                 Content="Loose mid-side"
                 Grid.Column="2"
-                IsChecked="{CompiledBinding LooseMidSideStereo, Mode=TwoWay}" />
+                IsChecked="{CompiledBinding LooseMidSideStereo,
+                                            Mode=TwoWay}" />
         </Grid>
 
         <!--  Streamable subset: half-width  -->
@@ -61,7 +67,8 @@
             <CheckBox
                 Content="Streamable subset (recommended)"
                 Grid.Column="0"
-                IsChecked="{CompiledBinding StreamableSubset, Mode=TwoWay}" />
+                IsChecked="{CompiledBinding StreamableSubset,
+                                            Mode=TwoWay}" />
         </Grid>
 
     </StackPanel>

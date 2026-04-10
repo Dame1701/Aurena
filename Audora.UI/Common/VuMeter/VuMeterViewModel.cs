@@ -14,29 +14,32 @@ namespace Audora.UI.Common;
 
 public class VuMeterViewModel : ReactiveObject, IDisposable
 {
+    private const float DecayPerTick = 0.025f; // bar fall per 33 ms tick  (~0.75/s)
+    private const float PeakFallPerTick = 0.014f; // peak fall per 33 ms tick (~0.42/s)
+    private const double SignalTimeoutSeconds = 0.15; // bar decay starts after this silence gap
+
+    private const double FadeOutPerTick = 0.04; // ~0.8 s fade out
+
+    private const double FadeInPerTick = 0.10; // ~0.3 s fade in (snappier)
+
     // Match the ISO octave-band labels used by the equaliser.
     private static readonly string[] FrequencyLabels =
         ["31", "62", "125", "250", "500", "1k", "2k", "4k", "8k", "16k"];
 
-    private const float DecayPerTick = 0.025f;          // bar fall per 33 ms tick  (~0.75/s)
-    private const float PeakFallPerTick = 0.014f;       // peak fall per 33 ms tick (~0.42/s)
-    private const double SignalTimeoutSeconds = 0.15;    // bar decay starts after this silence gap
     private static readonly TimeSpan PeakHoldDuration = TimeSpan.FromSeconds(1.2);
-
-    private const double FadeOutPerTick = 0.04;   // ~0.8 s fade out
-    private const double FadeInPerTick  = 0.10;   // ~0.3 s fade in (snappier)
 
     // +3 dB per octave correction for each of the 10 bands (0..9), normalised to 0–1 scale
     // where 1.0 = 0 dBFS and 0.0 = −80 dBFS.  Band i is boosted by (i × 3 dB) / 80.
     private static readonly float[] PinkNoiseBandBoosts =
         Enumerable.Range(0, 10).Select(i => i * 3f / 80f).ToArray();
 
-    private readonly IDispatcher _dispatcher;
     private readonly IDisposable _decaySubscription;
-    private readonly DateTime[] _peakSetTimes;   // when each band's peak was last raised
+
+    private readonly IDispatcher _dispatcher;
+    private readonly DateTime[] _peakSetTimes; // when each band's peak was last raised
     private DateTime _lastSpectrumUpdate = DateTime.MinValue;
-    private bool _pinkNoiseCorrection;
     private double _opacity = 1.0;
+    private bool _pinkNoiseCorrection;
     private double _targetOpacity = 1.0;
 
     // Designer constructor
@@ -71,7 +74,10 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
         private set => this.RaiseAndSetIfChanged(ref _opacity, value);
     }
 
-    public void Dispose() => _decaySubscription.Dispose();
+    public void Dispose()
+    {
+        _decaySubscription.Dispose();
+    }
 
     // ─────────────────────────────────────────────────────────────────────────
     //  Event handlers
@@ -130,12 +136,16 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
 
             // Bar falls once signal goes quiet.
             if (barsDecaying)
+            {
                 band.Level = Math.Max(0f, band.Level - DecayPerTick);
+            }
 
             // Peak: hold for PeakHoldDuration after it was last pushed higher,
             // then fall steadily regardless of whether signal is active.
-            if (band.PeakLevel > 0f && (now - _peakSetTimes[i]) > PeakHoldDuration)
+            if (band.PeakLevel > 0f && now - _peakSetTimes[i] > PeakHoldDuration)
+            {
                 band.PeakLevel = Math.Max(0f, band.PeakLevel - PeakFallPerTick);
+            }
         }
 
         // Opacity fade toward target.
@@ -154,8 +164,16 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
 
     private sealed class NullMessageBus : IMemoryMessageBus
     {
-        public void Subscribe<T>(Action<T> handler) { }
-        public void SubscribeAsync<T>(Func<T, Task> handler) { }
-        public void Publish<T>(T domainEvent) where T : class { }
+        public void Subscribe<T>(Action<T> handler)
+        {
+        }
+
+        public void SubscribeAsync<T>(Func<T, Task> handler)
+        {
+        }
+
+        public void Publish<T>(T domainEvent) where T : class
+        {
+        }
     }
 }

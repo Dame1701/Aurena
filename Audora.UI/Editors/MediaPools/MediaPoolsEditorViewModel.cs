@@ -45,7 +45,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     public override string FriendlyName => "Media Pools";
     public override string EditorName => "MediaPools";
     public override double MinWidth => 610;
-    
+
     public override bool Resizable => true;
 
     public ObservableCollection<MediaPoolItem> Pools { get; }

@@ -18,7 +18,7 @@ public class TrackSearchResultViewModel : ReactiveObject
     {
         _messageBus = messageBus;
         Track = track;
-        TrackName = track.Name ?? System.IO.Path.GetFileNameWithoutExtension(track.FilePath);
+        TrackName = track.Name ?? Path.GetFileNameWithoutExtension(track.FilePath);
         AlbumName = album.Name;
         Artist = album.Artist;
         Duration = track.Duration;

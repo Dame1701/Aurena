@@ -10,13 +10,13 @@ namespace Audora.UI.Common;
 public partial class VuMeterView : ReactiveUserControl<VuMeterViewModel>
 {
     public static readonly StyledProperty<bool> ShowLabelsProperty =
-        AvaloniaProperty.Register<VuMeterView, bool>(nameof(ShowLabels), defaultValue: true);
+        AvaloniaProperty.Register<VuMeterView, bool>(nameof(ShowLabels), true);
 
     public static readonly StyledProperty<bool> ShowBarBackgroundProperty =
-        AvaloniaProperty.Register<VuMeterView, bool>(nameof(ShowBarBackground), defaultValue: true);
+        AvaloniaProperty.Register<VuMeterView, bool>(nameof(ShowBarBackground), true);
 
     public static readonly StyledProperty<int> BarCountProperty =
-        AvaloniaProperty.Register<VuMeterView, int>(nameof(BarCount), defaultValue: 0);
+        AvaloniaProperty.Register<VuMeterView, int>(nameof(BarCount), 0);
 
     public VuMeterView()
     {

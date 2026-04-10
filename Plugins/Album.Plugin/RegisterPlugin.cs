@@ -9,10 +9,10 @@ using Album.Plugin.TrackList;
 using Audora.Core;
 using Audora.UI;
 using Audora.UI.Extensions;
-using ISearchResultsViewModel = Audora.UI.ISearchResultsViewModel;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
+using ISearchResultsViewModel = Audora.UI.ISearchResultsViewModel;
 
 namespace Album.Plugin;
 

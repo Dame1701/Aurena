@@ -5,7 +5,6 @@
 using Gst;
 using ReactiveUI;
 using Ripper.Plugin.Editor;
-using Ripper.Plugin.Formats;
 
 namespace Ripper.Plugin.Formats.Aac;
 
@@ -14,20 +13,23 @@ public class AacSettingsViewModel : ReactiveObject, IFormatSettingsViewModel
     private static readonly (AacRateControl Mode, string Label)[] RateControls =
         [(AacRateControl.CBR, "CBR"), (AacRateControl.VBR, "VBR")];
 
-    public static bool IsFdkAacAvailable { get; } = ElementFactory.Find("fdkaacenc") is not null;
-
     public AacSettingsViewModel()
     {
         var count = RateControls.Length;
         RateControlItems = RateControls.Select((m, i) =>
         {
-            var item = new SegmentedButtonItem(m.Label, () => RateControl = m.Mode, isFirst: i == 0, isLast: i == count - 1);
+            var item = new SegmentedButtonItem(m.Label, () => RateControl = m.Mode, i == 0, i == count - 1);
             if (m.Mode == AacRateControl.VBR && !IsFdkAacAvailable)
+            {
                 item.IsEnabled = false;
+            }
+
             return item;
         }).ToList();
         RateControlItems[0].IsSelected = true;
     }
+
+    public static bool IsFdkAacAvailable { get; } = ElementFactory.Find("fdkaacenc") is not null;
 
     public IReadOnlyList<SegmentedButtonItem> RateControlItems { get; }
 
@@ -73,6 +75,8 @@ public class AacSettingsViewModel : ReactiveObject, IFormatSettingsViewModel
     private void SyncRateControlItems(AacRateControl selected)
     {
         foreach (var (item, mode) in RateControlItems.Zip(RateControls.Select(m => m.Mode)))
+        {
             item.IsSelected = mode == selected;
+        }
     }
 }

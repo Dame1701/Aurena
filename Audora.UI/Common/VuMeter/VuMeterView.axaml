@@ -14,8 +14,8 @@
     </Design.DataContext>
 
     <common:VuBarsControl
-        BarCount="{Binding BarCount, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
         Bands="{CompiledBinding Bands}"
+        BarCount="{Binding BarCount, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
         HorizontalAlignment="Stretch"
         Opacity="{CompiledBinding Opacity}"
         ShowBarBackground="{Binding ShowBarBackground, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"

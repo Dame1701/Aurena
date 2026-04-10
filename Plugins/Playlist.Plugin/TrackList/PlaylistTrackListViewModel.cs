@@ -227,7 +227,9 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             {
                 var newIdx = _audioPlayService.PlayingTrackIndex;
                 if (newIdx >= 0 && newIdx < Items.Count)
+                {
                     SelectedTrackIndex = newIdx;
+                }
             }
         });
     }

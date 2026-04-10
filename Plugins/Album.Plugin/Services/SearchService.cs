@@ -24,17 +24,17 @@ internal sealed class SearchService : ISearchService
     private readonly RAMDirectory _albumDirectory;
     private readonly string[] _albumSearchFields = ["Name", "Artist"];
     private readonly IndexWriter _albumWriter;
-    private DirectoryReader _albumReader;
-    private IndexSearcher _albumSearcher;
+
+    private readonly Lock _sync = new();
 
     // Track index
     private readonly RAMDirectory _trackDirectory;
     private readonly string[] _trackSearchFields = ["Name", "Album", "Artist"];
     private readonly IndexWriter _trackWriter;
+    private DirectoryReader _albumReader;
+    private IndexSearcher _albumSearcher;
     private DirectoryReader _trackReader;
     private IndexSearcher _trackSearcher;
-
-    private readonly Lock _sync = new();
 
     public SearchService()
     {
@@ -46,7 +46,8 @@ internal sealed class SearchService : ISearchService
         _albumSearcher = new IndexSearcher(_albumReader);
 
         _trackDirectory = new RAMDirectory();
-        _trackWriter = new IndexWriter(_trackDirectory, new IndexWriterConfig(AppLuceneVersion, new StandardAnalyzer(AppLuceneVersion)));
+        _trackWriter = new IndexWriter(_trackDirectory,
+            new IndexWriterConfig(AppLuceneVersion, new StandardAnalyzer(AppLuceneVersion)));
         _trackReader = DirectoryReader.Open(_trackWriter, true);
         _trackSearcher = new IndexSearcher(_trackReader);
     }
@@ -246,7 +247,10 @@ internal sealed class SearchService : ISearchService
     private void RefreshAlbumSearcher()
     {
         var newReader = DirectoryReader.OpenIfChanged(_albumReader, _albumWriter, true);
-        if (newReader is null) return;
+        if (newReader is null)
+        {
+            return;
+        }
 
         _albumReader.Dispose();
         _albumReader = newReader;
@@ -256,7 +260,10 @@ internal sealed class SearchService : ISearchService
     private void RefreshTrackSearcher()
     {
         var newReader = DirectoryReader.OpenIfChanged(_trackReader, _trackWriter, true);
-        if (newReader is null) return;
+        if (newReader is null)
+        {
+            return;
+        }
 
         _trackReader.Dispose();
         _trackReader = newReader;

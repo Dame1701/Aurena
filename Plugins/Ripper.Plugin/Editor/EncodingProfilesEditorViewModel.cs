@@ -22,10 +22,9 @@ namespace Ripper.Plugin.Editor;
 public class EncodingProfilesEditorViewModel : EditorViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IReadOnlyList<IEncodingFormatDescriptor> _descriptors;
     private readonly IEncodingProfileService _service;
-    private IEncodingFormatDescriptor _selectedDescriptor;
     private IFormatSettingsViewModel? _currentSettings;
+    private IEncodingFormatDescriptor _selectedDescriptor;
 
     public EncodingProfilesEditorViewModel(
         IEncodingProfileService service,
@@ -34,10 +33,10 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
     {
         _service = service;
         _messageBus = messageBus;
-        _descriptors = descriptors.ToList();
+        AvailableFormats = descriptors.ToList();
 
         Profiles = [];
-        _selectedDescriptor = _descriptors[0];
+        _selectedDescriptor = AvailableFormats[0];
         _currentSettings = _selectedDescriptor.CreateDefaultViewModel();
 
         FormatItems = BuildFormatItems();
@@ -55,7 +54,7 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
     public override bool Resizable => true;
     public override double MinWidth => 610;
 
-    public IReadOnlyList<IEncodingFormatDescriptor> AvailableFormats => _descriptors;
+    public IReadOnlyList<IEncodingFormatDescriptor> AvailableFormats { get; }
 
     public IReadOnlyList<FormatSelectorItemViewModel> FormatItems { get; }
 
@@ -98,7 +97,10 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
             // calls back into this setter with the same reference, we must not overwrite the
             // fully-populated VM that LoadSettingsFromProfile is about to assign.
             if (changed)
+            {
                 CurrentSettings = value.CreateDefaultViewModel();
+            }
+
             SyncFormatItems(value);
         }
     }
@@ -120,14 +122,19 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
     public ICommand DeleteCommand { get; }
     public ICommand SuggestNameCommand { get; }
 
-    public override Task InitialiseAsync() => LoadProfilesAsync();
+    public override Task InitialiseAsync()
+    {
+        return LoadProfilesAsync();
+    }
 
     private async Task LoadProfilesAsync()
     {
         var profiles = await _service.GetAllAsync();
         Profiles.Clear();
         foreach (var p in profiles)
+        {
             Profiles.Add(p);
+        }
 
         SelectedProfile = Profiles.FirstOrDefault();
     }
@@ -149,7 +156,9 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
     private async Task SaveProfileAsync()
     {
         if (SelectedProfile is null || string.IsNullOrWhiteSpace(EditName) || _currentSettings is null)
+        {
             return;
+        }
 
         SelectedProfile.Name = EditName;
         SelectedProfile.Format = _selectedDescriptor.Format;
@@ -161,7 +170,9 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
         var profiles = await _service.GetAllAsync();
         Profiles.Clear();
         foreach (var p in profiles)
+        {
             Profiles.Add(p);
+        }
 
         SelectedProfile = Profiles.FirstOrDefault(p => p.Id == savedId);
         _messageBus.Publish(new EncodingProfilesChangedEvent());
@@ -170,7 +181,9 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
     private async Task DeleteProfileAsync()
     {
         if (SelectedProfile is null)
+        {
             return;
+        }
 
         var index = Profiles.IndexOf(SelectedProfile);
         await _service.DeleteAsync(SelectedProfile.Id);
@@ -185,7 +198,11 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
 
     private void SuggestName()
     {
-        if (_currentSettings is null) return;
+        if (_currentSettings is null)
+        {
+            return;
+        }
+
         EditName = BuildSuggestedName(_selectedDescriptor, _currentSettings);
     }
 
@@ -211,8 +228,12 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
                         AppendMinMax(sb, mp3.VbrMinBitrate, mp3.VbrMaxBitrate);
                         break;
                 }
+
                 if (mp3.EngineQuality != Mp3EncodingEngineQuality.Standard)
+                {
                     sb.Append($" ({mp3.EngineQuality})");
+                }
+
                 break;
 
             case AacSettingsViewModel aac:
@@ -224,8 +245,11 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
                 {
                     sb.Append($"VBR Preset {aac.VbrPreset}");
                     if (aac.PeakBitrate > 0)
+                    {
                         sb.Append($" Peak {aac.PeakBitrate}kbps");
+                    }
                 }
+
                 break;
 
             case FlacSettingsViewModel flac:
@@ -242,6 +266,7 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
                     sb.Append($"{ogg.TargetBitrate}kbps");
                     AppendMinMax(sb, ogg.MinBitrate, ogg.MaxBitrate);
                 }
+
                 break;
 
             default:
@@ -256,17 +281,23 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
     private static void AppendMinMax(StringBuilder sb, int min, int max)
     {
         if (min > 0 && max > 0)
+        {
             sb.Append($" ({min}-{max}kbps)");
+        }
         else if (min > 0)
+        {
             sb.Append($" (min {min}kbps)");
+        }
         else if (max > 0)
+        {
             sb.Append($" (max {max}kbps)");
+        }
     }
 
     private void LoadSettingsFromProfile(EncodingProfileItem profile)
     {
-        var descriptor = _descriptors.FirstOrDefault(d => d.Format == profile.Format)
-                         ?? _descriptors[0];
+        var descriptor = AvailableFormats.FirstOrDefault(d => d.Format == profile.Format)
+                         ?? AvailableFormats[0];
         _selectedDescriptor = descriptor;
         this.RaisePropertyChanged(nameof(SelectedDescriptor));
         SyncFormatItems(descriptor);
@@ -278,19 +309,21 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
 
     private IReadOnlyList<FormatSelectorItemViewModel> BuildFormatItems()
     {
-        var count = _descriptors.Count;
-        return _descriptors.Select((d, i) =>
-            new FormatSelectorItemViewModel(
-                d,
-                desc => SelectedDescriptor = desc,
-                isFirst: i == 0,
-                isLast: i == count - 1))
+        var count = AvailableFormats.Count;
+        return AvailableFormats.Select((d, i) =>
+                new FormatSelectorItemViewModel(
+                    d,
+                    desc => SelectedDescriptor = desc,
+                    i == 0,
+                    i == count - 1))
             .ToList();
     }
 
     private void SyncFormatItems(IEncodingFormatDescriptor selected)
     {
         foreach (var item in FormatItems)
+        {
             item.IsSelected = item.Descriptor == selected;
+        }
     }
 }

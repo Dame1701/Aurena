@@ -36,14 +36,18 @@
                                 Content="{CompiledBinding Label}"
                                 CornerRadius="{CompiledBinding CornerRadius}"
                                 GroupName="OggModeGroup"
-                                IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}" />
+                                IsChecked="{CompiledBinding IsSelected,
+                                                            Mode=TwoWay}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
             </StackPanel>
 
             <!--  Quality mode: slider  -->
-            <StackPanel Grid.Column="2" IsVisible="{CompiledBinding IsQualityMode}" Spacing="4">
+            <StackPanel
+                Grid.Column="2"
+                IsVisible="{CompiledBinding IsQualityMode}"
+                Spacing="4">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock
                         FontSize="10"
@@ -63,9 +67,13 @@
                     Minimum="0"
                     SmallChange="1"
                     TickFrequency="1"
-                    Value="{CompiledBinding Quality, Mode=TwoWay}" />
+                    Value="{CompiledBinding Quality,
+                                            Mode=TwoWay}" />
                 <Grid ColumnDefinitions="*,*">
-                    <TextBlock FontSize="9" Grid.Column="0" Text="Smaller / lower quality" />
+                    <TextBlock
+                        FontSize="9"
+                        Grid.Column="0"
+                        Text="Smaller / lower quality" />
                     <TextBlock
                         FontSize="9"
                         Grid.Column="1"
@@ -75,12 +83,16 @@
             </StackPanel>
 
             <!--  Bitrate mode: target  -->
-            <StackPanel Grid.Column="2" IsVisible="{CompiledBinding IsBitrateMode}" Spacing="4">
+            <StackPanel
+                Grid.Column="2"
+                IsVisible="{CompiledBinding IsBitrateMode}"
+                Spacing="4">
                 <TextBlock FontSize="10" Text="Target bitrate (kbps)" />
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailableBitrates}"
-                    SelectedItem="{CompiledBinding TargetBitrate, Mode=TwoWay}" />
+                    SelectedItem="{CompiledBinding TargetBitrate,
+                                                   Mode=TwoWay}" />
             </StackPanel>
         </Grid>
 
@@ -91,7 +103,8 @@
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailableMinMaxBitrates}"
-                    SelectedItem="{CompiledBinding MinBitrate, Mode=TwoWay}">
+                    SelectedItem="{CompiledBinding MinBitrate,
+                                                   Mode=TwoWay}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate>
                             <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
@@ -104,7 +117,8 @@
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailableMinMaxBitrates}"
-                    SelectedItem="{CompiledBinding MaxBitrate, Mode=TwoWay}">
+                    SelectedItem="{CompiledBinding MaxBitrate,
+                                                   Mode=TwoWay}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate>
                             <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />

@@ -56,9 +56,13 @@ public partial class PlaylistTracksView : ReactiveUserControl<PlaylistsEditorVie
         if (itemView is not null)
         {
             if (insertBefore)
+            {
                 itemView.ShowDropBefore();
+            }
             else
+            {
                 itemView.ShowDropAfter();
+            }
         }
     }
 

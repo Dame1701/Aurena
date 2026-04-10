@@ -33,14 +33,14 @@ public class LinuxDiscService : IDiscService
     private const int OrdOnly = 0;
     private const int OrdOnlyNonBlock = 0x800; // O_RDONLY | O_NONBLOCK — required for eject ioctl
 
+    private readonly IReadOnlyList<IEncodingFormatDescriptor> _formatDescriptors;
+
     private readonly HttpClient _httpClient;
     private readonly ILogger<LinuxDiscService> _logger;
     private readonly SemaphoreSlim _playbackLock = new(1, 1);
     private CancellationTokenSource? _playbackCts;
 
     private Pipeline? _playbackPipeline;
-
-    private readonly IReadOnlyList<IEncodingFormatDescriptor> _formatDescriptors;
 
     public LinuxDiscService(
         HttpClient httpClient,
@@ -348,7 +348,9 @@ public class LinuxDiscService : IDiscService
     {
         var descriptor = _formatDescriptors.FirstOrDefault(d => d.Format == profile.Format);
         if (descriptor is not null)
+        {
             return descriptor.BuildGStreamerEncoder(profile.Data);
+        }
 
         // Fallback for unrecognised formats — encode as lossless WAV.
         return ElementFactory.Make("wavenc", "encoder")

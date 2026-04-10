@@ -31,18 +31,18 @@ public class FormatSelectorItemViewModel : ReactiveObject
 
         CornerRadius = (isFirst, isLast) switch
         {
-            (true, true)  => new CornerRadius(5),
+            (true, true) => new CornerRadius(5),
             (true, false) => new CornerRadius(5, 0, 0, 5),
             (false, true) => new CornerRadius(0, 5, 5, 0),
-            _             => new CornerRadius(0)
+            _ => new CornerRadius(0)
         };
 
         BorderThickness = (isFirst, isLast) switch
         {
-            (true, true)  => new Thickness(0),
+            (true, true) => new Thickness(0),
             (true, false) => new Thickness(0, 0, 0.5, 0),
             (false, true) => new Thickness(0.5, 0, 0, 0),
-            _             => new Thickness(0.5, 0, 0.5, 0)
+            _ => new Thickness(0.5, 0, 0.5, 0)
         };
     }
 
@@ -58,7 +58,10 @@ public class FormatSelectorItemViewModel : ReactiveObject
         {
             var old = _isSelected;
             this.RaiseAndSetIfChanged(ref _isSelected, value);
-            if (value && !old) _onSelected(Descriptor);
+            if (value && !old)
+            {
+                _onSelected(Descriptor);
+            }
         }
     }
 }

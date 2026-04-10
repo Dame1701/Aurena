@@ -31,9 +31,9 @@ internal class AudioPlayService : IAudioPlayService
 
     // Index of the track that will become current after the next crossfade.
     private int _nextCrossfadeIndex = -1;
+    private volatile Track? _playingTrack;
 
     private volatile int _playingTrackIndex;
-    private volatile Track? _playingTrack;
     private Queue<int> _shuffleQueue = new();
 
     public AudioPlayService(
@@ -55,6 +55,7 @@ internal class AudioPlayService : IAudioPlayService
     }
 
     public TrackPlayMode TrackPlayMode { get; set; }
+
     public int PlayingTrackIndex
     {
         get
@@ -64,7 +65,9 @@ internal class AudioPlayService : IAudioPlayService
                 var tracks = PlayingTrackCollection.OrderedTracks;
                 var idx = tracks.FindIndex(t => t.Id == _playingTrack.Id);
                 if (idx >= 0)
+                {
                     return idx;
+                }
             }
 
             return _playingTrackIndex;

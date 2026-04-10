@@ -14,7 +14,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid MinWidth="200" RowDefinitions="Auto,*">
 
-        <!-- Header bar: always visible except when viewing a track list -->
+        <!--  Header bar: always visible except when viewing a track list  -->
         <Border
             Background="{DynamicResource IconBarBackgroundBrush}"
             CornerRadius="5,5,0,0"
@@ -96,7 +96,7 @@
             </Grid>
         </Border>
 
-        <!-- Content area -->
+        <!--  Content area  -->
         <Grid Grid.Row="1">
             <ContentControl
                 Content="{CompiledBinding SelectedMediaPlugin}"

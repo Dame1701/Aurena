@@ -33,10 +33,6 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
     // ── Misc ─────────────────────────────────────────────────────────────────
     private readonly double[] _equalizerGains = new double[10]; // guarded by _lock
 
-    // ── Volume / mute — guarded by _lock ────────────────────────────────────
-    private double _userVolume = 1.0;
-    private bool _isMuted;
-
     // All fields below are guarded by _lock unless noted otherwise
     private readonly Lock _lock = new();
 
@@ -83,16 +79,18 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
 
     private Bus? _bus;
 
+    // ── Crossfade state ─────────────────────────────────────────────────────
+    private bool _crossfadeActive;
+    private DateTime _crossfadeStartTime;
+
     // ── Audio filter bins (equalizer + spectrum wrapped in a Bin) ────────────
     // _currentAudioFilter / _nextAudioFilter are set as playbin's "audio-filter".
     // They may be a Bin (eq+spectrum) or just the raw equalizer, guarded by _lock.
     private Element? _currentAudioFilter;
-    private Element? _nextAudioFilter;
-
-    // ── Crossfade state ─────────────────────────────────────────────────────
-    private bool _crossfadeActive;
-    private DateTime _crossfadeStartTime;
     private Element? _currentEqualizer;
+
+    // ── Spectrum levels for VU meter blending during crossfade ───────────────
+    private float[] _currentSpectrumLevels = new float[10];
 
     // ── Current track pipeline ──────────────────────────────────────────────
     private Track? _currentTrack;
@@ -100,19 +98,21 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
 
     private MainLoop? _glibLoop;
     private bool _isDisposed;
+    private bool _isMuted;
     private DateTime _lastPositionUpdate = DateTime.MinValue; // timer-thread only
     private DateTime _lastSeekTime = DateTime.MinValue;
+    private Element? _nextAudioFilter;
     private Bus? _nextBus;
     private Element? _nextEqualizer;
     private Element? _nextPlaybin;
+    private float[] _nextSpectrumLevels = new float[10];
 
     // ── Next track pipeline (crossfade pre-load) ────────────────────────────
     private Track? _nextTrack;
     private Element? _playbin;
 
-    // ── Spectrum levels for VU meter blending during crossfade ───────────────
-    private float[] _currentSpectrumLevels = new float[10];
-    private float[] _nextSpectrumLevels = new float[10];
+    // ── Volume / mute — guarded by _lock ────────────────────────────────────
+    private double _userVolume = 1.0;
 
     public GStreamerMediaPlayerEngine(
         IMemoryMessageBus messageBus,
@@ -267,7 +267,10 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
     {
         get
         {
-            lock (_lock) { return (float)_userVolume; }
+            lock (_lock)
+            {
+                return (float)_userVolume;
+            }
         }
         set
         {
@@ -284,7 +287,14 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
 
             if (playbin != null && !isMuted)
             {
-                try { playbin["volume"] = _userVolume; } catch { /* ignore */ }
+                try
+                {
+                    playbin["volume"] = _userVolume;
+                }
+                catch
+                {
+                    /* ignore */
+                }
             }
         }
     }
@@ -293,7 +303,10 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
     {
         get
         {
-            lock (_lock) { return _isMuted; }
+            lock (_lock)
+            {
+                return _isMuted;
+            }
         }
         set
         {
@@ -306,15 +319,33 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
 
             if (playbin != null)
             {
-                try { playbin["mute"] = value; } catch { /* ignore */ }
+                try
+                {
+                    playbin["mute"] = value;
+                }
+                catch
+                {
+                    /* ignore */
+                }
             }
 
             if (!value)
             {
-                lock (_lock) { playbin = _playbin; }
+                lock (_lock)
+                {
+                    playbin = _playbin;
+                }
+
                 if (playbin != null)
                 {
-                    try { playbin["volume"] = _userVolume; } catch { /* ignore */ }
+                    try
+                    {
+                        playbin["volume"] = _userVolume;
+                    }
+                    catch
+                    {
+                        /* ignore */
+                    }
                 }
             }
         }
@@ -373,9 +404,29 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
         // Apply user volume and mute state — guards against any stale crossfade state.
         double userVolume;
         bool isMuted;
-        lock (_lock) { userVolume = _userVolume; isMuted = _isMuted; }
-        try { newPlaybin["volume"] = isMuted ? 0.0 : userVolume; } catch { /* ignore */ }
-        try { newPlaybin["mute"] = isMuted; } catch { /* ignore */ }
+        lock (_lock)
+        {
+            userVolume = _userVolume;
+            isMuted = _isMuted;
+        }
+
+        try
+        {
+            newPlaybin["volume"] = isMuted ? 0.0 : userVolume;
+        }
+        catch
+        {
+            /* ignore */
+        }
+
+        try
+        {
+            newPlaybin["mute"] = isMuted;
+        }
+        catch
+        {
+            /* ignore */
+        }
 
         newBus.Message += OnBusMessage;
 
@@ -550,18 +601,27 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
         try
         {
             var spectrum = ElementFactory.Make("spectrum", null);
-            if (spectrum == null) return null;
+            if (spectrum == null)
+            {
+                return null;
+            }
 
             spectrum["bands"] = (uint)10;
-            spectrum["threshold"] = (int)-80;
+            spectrum["threshold"] = -80;
             spectrum["post-messages"] = true;
             spectrum["interval"] = (ulong)16_000_000; // 16 ms → ~60 fps
             spectrum["message-magnitude"] = true;
             spectrum["message-phase"] = false;
 
             // Logarithmic frequency scale aligns bands with the EQ (GStreamer ≥ 1.14).
-            try { spectrum["frequency-scale"] = (uint)1; }
-            catch { /* older GStreamer — linear spacing is still useful */ }
+            try
+            {
+                spectrum["frequency-scale"] = (uint)1;
+            }
+            catch
+            {
+                /* older GStreamer — linear spacing is still useful */
+            }
 
             return spectrum;
         }
@@ -583,7 +643,10 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
 
             var sinkPad = equalizer.GetStaticPad("sink");
             var srcPad = spectrum.GetStaticPad("src");
-            if (sinkPad == null || srcPad == null) return null;
+            if (sinkPad == null || srcPad == null)
+            {
+                return null;
+            }
 
             bin.AddPad(new GhostPad("sink", sinkPad));
             bin.AddPad(new GhostPad("src", srcPad));
@@ -638,7 +701,10 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
         {
             // GStreamer structure string: magnitude=(float){ v0, v1, ..., v9 }
             var match = MagnitudeRegex().Match(structStr);
-            if (!match.Success) return;
+            if (!match.Success)
+            {
+                return;
+            }
 
             var parts = match.Groups[1].Value
                 .Split(',', StringSplitOptions.TrimEntries | StringSplitOptions.RemoveEmptyEntries);
@@ -659,13 +725,19 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
             lock (_lock)
             {
                 if (isNext)
+                {
                     _nextSpectrumLevels = levels;
+                }
                 else
+                {
                     _currentSpectrumLevels = levels;
+                }
 
                 merged = new float[10];
                 for (var i = 0; i < 10; i++)
+                {
                     merged[i] = Math.Max(_currentSpectrumLevels[i], _nextSpectrumLevels[i]);
+                }
             }
 
             _messageBus.Publish(new SpectrumLevelChangedEvent(merged));
@@ -765,7 +837,9 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
                 {
                     var structStr = elemStructure.ToString() ?? string.Empty;
                     if (structStr.Length > 0)
+                    {
                         ParseAndPublishSpectrum(structStr);
+                    }
                 }
 
                 break;
@@ -794,7 +868,9 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
                 {
                     var structStr = elemStructure.ToString() ?? string.Empty;
                     if (structStr.Length > 0)
-                        ParseAndPublishSpectrum(structStr, isNext: true);
+                    {
+                        ParseAndPublishSpectrum(structStr, true);
+                    }
                 }
 
                 break;
@@ -951,11 +1027,31 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
         // Restore user volume on the new current pipeline.
         double userVol;
         bool muted;
-        lock (_lock) { userVol = _userVolume; muted = _isMuted; }
+        lock (_lock)
+        {
+            userVol = _userVolume;
+            muted = _isMuted;
+        }
+
         if (restoredPlaybin != null)
         {
-            try { restoredPlaybin["volume"] = muted ? 0.0 : userVol; } catch { /* ignore */ }
-            try { restoredPlaybin["mute"] = muted; } catch { /* ignore */ }
+            try
+            {
+                restoredPlaybin["volume"] = muted ? 0.0 : userVol;
+            }
+            catch
+            {
+                /* ignore */
+            }
+
+            try
+            {
+                restoredPlaybin["mute"] = muted;
+            }
+            catch
+            {
+                /* ignore */
+            }
         }
 
         // Rewire bus: new current bus listens to OnBusMessage instead of OnNextBusMessage.
@@ -1007,11 +1103,31 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
         // Restore current pipeline volume in case it was partially faded.
         double userVol2;
         bool muted2;
-        lock (_lock) { userVol2 = _userVolume; muted2 = _isMuted; }
+        lock (_lock)
+        {
+            userVol2 = _userVolume;
+            muted2 = _isMuted;
+        }
+
         if (playbin != null)
         {
-            try { playbin["volume"] = muted2 ? 0.0 : userVol2; } catch { /* ignore */ }
-            try { playbin["mute"] = muted2; } catch { /* ignore */ }
+            try
+            {
+                playbin["volume"] = muted2 ? 0.0 : userVol2;
+            }
+            catch
+            {
+                /* ignore */
+            }
+
+            try
+            {
+                playbin["mute"] = muted2;
+            }
+            catch
+            {
+                /* ignore */
+            }
         }
     }
 

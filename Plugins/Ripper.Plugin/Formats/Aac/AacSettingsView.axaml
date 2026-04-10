@@ -36,7 +36,8 @@
                                 Content="{CompiledBinding Label}"
                                 CornerRadius="{CompiledBinding CornerRadius}"
                                 GroupName="AacRateControlGroup"
-                                IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"
+                                IsChecked="{CompiledBinding IsSelected,
+                                                            Mode=TwoWay}"
                                 IsEnabled="{CompiledBinding IsEnabled}" />
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -50,12 +51,16 @@
             </StackPanel>
 
             <!--  CBR: Bitrate  -->
-            <StackPanel Grid.Column="2" IsVisible="{CompiledBinding IsCbrMode}" Spacing="4">
+            <StackPanel
+                Grid.Column="2"
+                IsVisible="{CompiledBinding IsCbrMode}"
+                Spacing="4">
                 <TextBlock FontSize="10" Text="Bitrate (kbps)" />
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailableBitrates}"
-                    SelectedItem="{CompiledBinding Bitrate, Mode=TwoWay}" />
+                    SelectedItem="{CompiledBinding Bitrate,
+                                                   Mode=TwoWay}" />
             </StackPanel>
         </Grid>
 
@@ -66,14 +71,16 @@
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailableVbrPresets}"
-                    SelectedItem="{CompiledBinding VbrPreset, Mode=TwoWay}" />
+                    SelectedItem="{CompiledBinding VbrPreset,
+                                                   Mode=TwoWay}" />
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="4">
                 <TextBlock FontSize="10" Text="Peak bitrate (kbps)" />
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailablePeakBitrates}"
-                    SelectedItem="{CompiledBinding PeakBitrate, Mode=TwoWay}">
+                    SelectedItem="{CompiledBinding PeakBitrate,
+                                                   Mode=TwoWay}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate>
                             <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />

@@ -4,7 +4,6 @@
 
 using Audora.Core.MessageBus;
 using Audora.UI;
-using Ripper.Plugin.Formats;
 using Ripper.Plugin.Models;
 using Ripper.Plugin.Services;
 

@@ -4,7 +4,6 @@
 
 using ReactiveUI;
 using Ripper.Plugin.Editor;
-using Ripper.Plugin.Formats;
 
 namespace Ripper.Plugin.Formats.Mp3;
 
@@ -14,19 +13,22 @@ public class Mp3SettingsViewModel : ReactiveObject, IFormatSettingsViewModel
         [(Mp3Mode.CBR, "CBR"), (Mp3Mode.VBR, "VBR"), (Mp3Mode.ABR, "ABR")];
 
     private static readonly (Mp3EncodingEngineQuality Quality, string Label)[] Qualities =
-        [(Mp3EncodingEngineQuality.Fast, "Fast"), (Mp3EncodingEngineQuality.Standard, "Standard"), (Mp3EncodingEngineQuality.Best, "Best")];
+    [
+        (Mp3EncodingEngineQuality.Fast, "Fast"), (Mp3EncodingEngineQuality.Standard, "Standard"),
+        (Mp3EncodingEngineQuality.Best, "Best")
+    ];
 
     public Mp3SettingsViewModel()
     {
         var modeCount = Modes.Length;
         ModeItems = Modes.Select((m, i) =>
-            new SegmentedButtonItem(m.Label, () => Mode = m.Mode, isFirst: i == 0, isLast: i == modeCount - 1))
+                new SegmentedButtonItem(m.Label, () => Mode = m.Mode, i == 0, i == modeCount - 1))
             .ToList();
         ModeItems[0].IsSelected = true;
 
         var qualityCount = Qualities.Length;
         EngineQualityItems = Qualities.Select((q, i) =>
-            new SegmentedButtonItem(q.Label, () => EngineQuality = q.Quality, isFirst: i == 0, isLast: i == qualityCount - 1))
+                new SegmentedButtonItem(q.Label, () => EngineQuality = q.Quality, i == 0, i == qualityCount - 1))
             .ToList();
         // Default is Standard (index 1)
         EngineQualityItems[1].IsSelected = true;
@@ -41,7 +43,7 @@ public class Mp3SettingsViewModel : ReactiveObject, IFormatSettingsViewModel
     public static IReadOnlyList<int> AllMinMaxBitrates { get; } =
         [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
 
-public Mp3Mode Mode
+    public Mp3Mode Mode
     {
         get;
         set
@@ -56,12 +58,6 @@ public Mp3Mode Mode
             SyncModeItems(value);
         }
     } = Mp3Mode.CBR;
-
-    private void SyncModeItems(Mp3Mode selected)
-    {
-        foreach (var (item, mode) in ModeItems.Zip(Modes.Select(m => m.Mode)))
-            item.IsSelected = mode == selected;
-    }
 
     public bool IsCbrMode => Mode == Mp3Mode.CBR;
     public bool IsVbrMode => Mode == Mp3Mode.VBR;
@@ -90,8 +86,15 @@ public Mp3Mode Mode
             this.RaisePropertyChanged(nameof(AvailableMinBitrates));
             this.RaisePropertyChanged(nameof(AvailableMaxBitrates));
             // Clamp selected values so they stay valid after the target changes.
-            if (VbrMinBitrate > value) VbrMinBitrate = 0;
-            if (VbrMaxBitrate != 0 && VbrMaxBitrate < value) VbrMaxBitrate = 0;
+            if (VbrMinBitrate > value)
+            {
+                VbrMinBitrate = 0;
+            }
+
+            if (VbrMaxBitrate != 0 && VbrMaxBitrate < value)
+            {
+                VbrMaxBitrate = 0;
+            }
         }
     } = 192;
 
@@ -127,15 +130,25 @@ public Mp3Mode Mode
         }
     } = Mp3EncodingEngineQuality.Standard;
 
-    private void SyncEngineQualityItems(Mp3EncodingEngineQuality selected)
-    {
-        foreach (var (item, quality) in EngineQualityItems.Zip(Qualities.Select(q => q.Quality)))
-            item.IsSelected = quality == selected;
-    }
-
     public bool Mono
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = false;
+
+    private void SyncModeItems(Mp3Mode selected)
+    {
+        foreach (var (item, mode) in ModeItems.Zip(Modes.Select(m => m.Mode)))
+        {
+            item.IsSelected = mode == selected;
+        }
+    }
+
+    private void SyncEngineQualityItems(Mp3EncodingEngineQuality selected)
+    {
+        foreach (var (item, quality) in EngineQualityItems.Zip(Qualities.Select(q => q.Quality)))
+        {
+            item.IsSelected = quality == selected;
+        }
+    }
 }

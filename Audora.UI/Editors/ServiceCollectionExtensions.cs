@@ -2,6 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Configuration;
+using Audora.Core.MessageBus;
 using Audora.UI.Common;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -13,9 +15,9 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton<AudioProcessingEditorViewModel>(sp =>
             new AudioProcessingEditorViewModel(
-                sp.GetRequiredService<Audora.Core.MessageBus.IMemoryMessageBus>(),
-                sp.GetRequiredService<Audora.Core.Configuration.CrossfadeSettings>(),
-                sp.GetRequiredService<Audora.Core.Configuration.VuMeterSettings>(),
+                sp.GetRequiredService<IMemoryMessageBus>(),
+                sp.GetRequiredService<CrossfadeSettings>(),
+                sp.GetRequiredService<VuMeterSettings>(),
                 sp.GetRequiredService<VuMeterViewModel>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<AudioProcessingEditorViewModel>());
 
@@ -24,8 +26,8 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<SettingsEditorViewModel>(sp =>
             new SettingsEditorViewModel(
-                sp.GetRequiredService<Audora.Core.MessageBus.IMemoryMessageBus>(),
-                sp.GetRequiredService<Audora.Core.Configuration.VuMeterSettings>()));
+                sp.GetRequiredService<IMemoryMessageBus>(),
+                sp.GetRequiredService<VuMeterSettings>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<SettingsEditorViewModel>());
 
         services.AddSingleton<ThemesEditorViewModel>();

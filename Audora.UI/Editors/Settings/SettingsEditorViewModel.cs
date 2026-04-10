@@ -45,8 +45,16 @@ public class SettingsEditorViewModel : EditorViewModel
 
     private sealed class NullMessageBus : IMemoryMessageBus
     {
-        public void Subscribe<T>(Action<T> handler) { }
-        public void SubscribeAsync<T>(Func<T, Task> handler) { }
-        public void Publish<T>(T domainEvent) where T : class { }
+        public void Subscribe<T>(Action<T> handler)
+        {
+        }
+
+        public void SubscribeAsync<T>(Func<T, Task> handler)
+        {
+        }
+
+        public void Publish<T>(T domainEvent) where T : class
+        {
+        }
     }
 }

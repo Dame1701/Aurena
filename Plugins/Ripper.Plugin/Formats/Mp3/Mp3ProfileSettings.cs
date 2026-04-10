@@ -4,9 +4,19 @@
 
 namespace Ripper.Plugin.Formats.Mp3;
 
-public enum Mp3Mode { CBR, VBR, ABR }
+public enum Mp3Mode
+{
+    CBR,
+    VBR,
+    ABR
+}
 
-public enum Mp3EncodingEngineQuality { Fast, Standard, Best }
+public enum Mp3EncodingEngineQuality
+{
+    Fast,
+    Standard,
+    Best
+}
 
 public class Mp3ProfileSettings
 {

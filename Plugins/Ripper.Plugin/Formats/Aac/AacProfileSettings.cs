@@ -4,7 +4,11 @@
 
 namespace Ripper.Plugin.Formats.Aac;
 
-public enum AacRateControl { CBR, VBR }
+public enum AacRateControl
+{
+    CBR,
+    VBR
+}
 
 public class AacProfileSettings
 {

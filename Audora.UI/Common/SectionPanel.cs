@@ -25,14 +25,14 @@ namespace Audora.UI.Common;
 public class SectionPanel : ContentControl
 {
     public static readonly StyledProperty<string> TitleProperty =
-        AvaloniaProperty.Register<SectionPanel, string>(nameof(Title), defaultValue: string.Empty);
+        AvaloniaProperty.Register<SectionPanel, string>(nameof(Title), string.Empty);
 
     /// <summary>
     ///     Optional fixed height for the content border.  Defaults to
     ///     <see cref="double.NaN" /> which lets the border auto-size to its content.
     /// </summary>
     public static readonly StyledProperty<double> ContentHeightProperty =
-        AvaloniaProperty.Register<SectionPanel, double>(nameof(ContentHeight), defaultValue: double.NaN);
+        AvaloniaProperty.Register<SectionPanel, double>(nameof(ContentHeight), double.NaN);
 
     public string Title
     {

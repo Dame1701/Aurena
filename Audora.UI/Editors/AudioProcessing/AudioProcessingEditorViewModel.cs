@@ -7,6 +7,7 @@ using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI.Common;
+using Avalonia.Threading;
 using Material.Icons;
 using ReactiveUI;
 
@@ -38,7 +39,8 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     private bool _showVuMeter;
 
     // Parameterless constructor for the Avalonia designer
-    public AudioProcessingEditorViewModel() : this(new NullMessageBus(), new CrossfadeSettings(), new VuMeterSettings(), null)
+    public AudioProcessingEditorViewModel() : this(new NullMessageBus(), new CrossfadeSettings(), new VuMeterSettings(),
+        null)
     {
     }
 
@@ -54,7 +56,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
         _showVuMeter = vuMeterSettings.ShowEqVuMeter;
 
-        VuMeter = vuMeterViewModel ?? new VuMeterViewModel(messageBus, Avalonia.Threading.Dispatcher.UIThread, new VuMeterSettings());
+        VuMeter = vuMeterViewModel ?? new VuMeterViewModel(messageBus, Dispatcher.UIThread, new VuMeterSettings());
 
         Bands = BandDefinitions
             .Select((band, i) => new EqualizerBand(i, band.Label, band.Description, OnBandGainChanged))

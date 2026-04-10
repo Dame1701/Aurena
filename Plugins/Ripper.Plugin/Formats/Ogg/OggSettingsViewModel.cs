@@ -4,7 +4,6 @@
 
 using ReactiveUI;
 using Ripper.Plugin.Editor;
-using Ripper.Plugin.Formats;
 
 namespace Ripper.Plugin.Formats.Ogg;
 
@@ -17,7 +16,7 @@ public class OggSettingsViewModel : ReactiveObject, IFormatSettingsViewModel
     {
         var count = Modes.Length;
         ModeItems = Modes.Select((m, i) =>
-            new SegmentedButtonItem(m.Label, () => Mode = m.Mode, isFirst: i == 0, isLast: i == count - 1))
+                new SegmentedButtonItem(m.Label, () => Mode = m.Mode, i == 0, i == count - 1))
             .ToList();
         ModeItems[0].IsSelected = true;
     }
@@ -72,6 +71,8 @@ public class OggSettingsViewModel : ReactiveObject, IFormatSettingsViewModel
     private void SyncModeItems(OggMode selected)
     {
         foreach (var (item, mode) in ModeItems.Zip(Modes.Select(m => m.Mode)))
+        {
             item.IsSelected = mode == selected;
+        }
     }
 }

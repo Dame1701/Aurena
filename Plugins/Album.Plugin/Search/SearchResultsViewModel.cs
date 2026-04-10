@@ -15,9 +15,9 @@ namespace Album.Plugin.Search;
 
 public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 {
+    private readonly ILogger<SearchResultsViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceProvider _serviceProvider;
-    private readonly ILogger<SearchResultsViewModel> _logger;
 
     public SearchResultsViewModel(
         IMemoryMessageBus messageBus,

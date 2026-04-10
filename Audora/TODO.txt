@@ -7,6 +7,11 @@ Album Plugin
 - Ability to move albums from one media pool to another
 - Rescan media when there are a lot of tracks the UI updates are flickery or when opening an album sometimes that has a lot of tracks. Virtualisation?
 - Click on button in transport bar takes us to the album but does not highlight the playing track
+- When you leave a playlist of album tracklist and go back in,  the currently selected / playing track is lost
+- When you click on the player transport button it doesn't highlight the playing track. Also when origin is album go to album. When playlist go to playlist
+- Show genre in tracklikst and any other useful info. 
+- Allow traCK ratings
+- Allow AI to build playlists based on prompts
 
 Amazon Music etc.
 - Can we have a feature that connects up to services like Amazon music and allows me to download my albums that I have purchased? Not right now it appears
@@ -49,7 +54,7 @@ Playlists
 - Export playlists including tracks in the selected format with track renumber and writing of metadata
 - I think the album view does not suit, maybe a list instead...? Or if we keep the album picture ability?
 - Keep the album image maybe create a collage of all albums included in the playlist for the tiled view but fade in album covers in the track view when switching
-- When reorganisaing tracks the selected track gets incorrectly set sometimes
+- When reorganising tracks the selected track gets incorrectly set sometimes
 - Make it possible to drag a track from the search into a playlist
 
 Extra features
@@ -62,3 +67,12 @@ Extra features
 
 Themes
 - Themes with Json Theamer or similar
+
+AI
+- Playlist generation using AudioMuse local llm. Figure out what interface I need to provide it with
+
+MediaServer
+- Support some standard media server protocols so I can be driven by the amp, playstation, xbox or whatever
+
+Features
+- Need to get Claude to crawl the codebase and make a sectioned list of features for this app

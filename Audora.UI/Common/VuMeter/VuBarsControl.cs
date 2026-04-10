@@ -18,14 +18,20 @@ namespace Audora.UI.Common;
 /// </summary>
 public class VuBarsControl : Control
 {
+    private const double BarRadius = 2.0;
+    private const double LabelFontSize = 8.5;
+    private const double LabelAreaHeight = 14.0;
+    private const double PeakMarkerHeight = 2.0;
+    private const double BarGap = 1.5;
+
     public static readonly StyledProperty<IReadOnlyList<VuBandViewModel>?> BandsProperty =
         AvaloniaProperty.Register<VuBarsControl, IReadOnlyList<VuBandViewModel>?>(nameof(Bands));
 
     public static readonly StyledProperty<bool> ShowLabelsProperty =
-        AvaloniaProperty.Register<VuBarsControl, bool>(nameof(ShowLabels), defaultValue: true);
+        AvaloniaProperty.Register<VuBarsControl, bool>(nameof(ShowLabels), true);
 
     public static readonly StyledProperty<bool> ShowBarBackgroundProperty =
-        AvaloniaProperty.Register<VuBarsControl, bool>(nameof(ShowBarBackground), defaultValue: true);
+        AvaloniaProperty.Register<VuBarsControl, bool>(nameof(ShowBarBackground), true);
 
     /// <summary>
     ///     Number of bars to display.  0 (default) uses one bar per entry in <see cref="Bands" />.
@@ -33,13 +39,7 @@ public class VuBarsControl : Control
     ///     interpolation, so you can set e.g. 40 or 100 for a denser decorative display.
     /// </summary>
     public static readonly StyledProperty<int> BarCountProperty =
-        AvaloniaProperty.Register<VuBarsControl, int>(nameof(BarCount), defaultValue: 0);
-
-    private const double BarRadius = 2.0;
-    private const double LabelFontSize = 8.5;
-    private const double LabelAreaHeight = 14.0;
-    private const double PeakMarkerHeight = 2.0;
-    private const double BarGap = 1.5;
+        AvaloniaProperty.Register<VuBarsControl, int>(nameof(BarCount), 0);
 
     private readonly List<IDisposable> _bandSubscriptions = new();
 
@@ -87,29 +87,37 @@ public class VuBarsControl : Control
     {
         var bands = Bands;
         if (bands == null || bands.Count == 0)
+        {
             return;
+        }
 
         var w = Bounds.Width;
         var h = Bounds.Height;
         if (w <= 0 || h <= 0)
+        {
             return;
+        }
 
         var showLabels = ShowLabels;
         var showBarBackground = ShowBarBackground;
         var barAreaH = h - (showLabels ? LabelAreaHeight : 0);
         if (barAreaH <= 0)
+        {
             return;
+        }
 
         // Resolve display count and resample source band data if needed.
         var requestedCount = BarCount;
-        var n = (requestedCount > 0) ? requestedCount : bands.Count;
-        var levels = ResampleLevels(bands, n, peak: false);
-        var peaks = ResampleLevels(bands, n, peak: true);
+        var n = requestedCount > 0 ? requestedCount : bands.Count;
+        var levels = ResampleLevels(bands, n, false);
+        var peaks = ResampleLevels(bands, n, true);
 
         var totalGap = BarGap * (n - 1);
         var barW = (w - totalGap) / n;
         if (barW <= 0)
+        {
             return;
+        }
 
         var fillBrush = ResolveBrush("SemiColorPrimary")
                         ?? new SolidColorBrush(Color.Parse("#6495ED"));
@@ -127,12 +135,14 @@ public class VuBarsControl : Control
 
             // ── Background track ─────────────────────────────────────────────
             if (showBarBackground)
+            {
                 context.DrawRectangle(bgBrush, null,
                     new RoundedRect(new Rect(x, 0, barW, barAreaH), BarRadius));
+            }
 
             // ── Fill bar (grows from bottom) ─────────────────────────────────
             var fillH = barAreaH * Math.Clamp(levels[i], 0f, 1f);
-            if (fillH >= 1.0)   // skip sub-pixel heights — they produce AA smear artifacts
+            if (fillH >= 1.0) // skip sub-pixel heights — they produce AA smear artifacts
             {
                 var fillRadius = Math.Min(BarRadius, fillH / 2.0);
                 context.DrawRectangle(fillBrush, null,
@@ -148,8 +158,10 @@ public class VuBarsControl : Control
                 var peakY = barAreaH - barAreaH * peakFrac - PeakMarkerHeight;
                 // Require at least one full marker-height of clearance from the bottom.
                 if (peakY >= PeakMarkerHeight)
+                {
                     context.DrawRectangle(peakBrush, null,
                         new Rect(x, peakY, barW, PeakMarkerHeight));
+                }
             }
 
             // ── Frequency label (only when not resampled and labels enabled) ─
@@ -181,7 +193,10 @@ public class VuBarsControl : Control
             // Fast path — no resampling needed.
             var direct = new float[src];
             for (var i = 0; i < src; i++)
+            {
                 direct[i] = peak ? bands[i].PeakLevel : bands[i].Level;
+            }
+
             return direct;
         }
 
@@ -196,6 +211,7 @@ public class VuBarsControl : Control
             var hiVal = peak ? bands[hi].PeakLevel : bands[hi].Level;
             result[i] = loVal * (1f - frac) + hiVal * frac;
         }
+
         return result;
     }
 
@@ -206,11 +222,16 @@ public class VuBarsControl : Control
     private void OnBandsChanged(AvaloniaPropertyChangedEventArgs e)
     {
         foreach (var sub in _bandSubscriptions)
+        {
             sub.Dispose();
+        }
+
         _bandSubscriptions.Clear();
 
         if (e.NewValue is not IReadOnlyList<VuBandViewModel> newBands)
+        {
             return;
+        }
 
         foreach (var band in newBands)
         {
