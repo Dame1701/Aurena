@@ -562,6 +562,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
 
     public void ClearFile()
     {
+        _cts?.Cancel();
         StopPlayback();
         FilePath = string.Empty;
         Title = string.Empty;

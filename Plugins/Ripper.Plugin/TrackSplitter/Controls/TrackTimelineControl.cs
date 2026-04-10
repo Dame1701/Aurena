@@ -256,6 +256,7 @@ public class TrackTimelineControl : Control
         else if (change.Property == WaveformSamplesProperty)
         {
             _waveformGeometry = null;
+            _geometrySamples = null;
             InvalidateVisual();
         }
         else if (change.Property == DurationProperty || change.Property == BoundsProperty)

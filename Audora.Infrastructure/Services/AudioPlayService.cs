@@ -281,15 +281,17 @@ internal class AudioPlayService : IAudioPlayService
         await _trackChangeLock.WaitAsync();
         try
         {
-            _playingTrackIndex = e.TrackIndex;
-
             if (e.TrackCollection.CollectionId != PlayingTrackCollection?.CollectionId)
             {
                 PlayingTrackCollection = e.TrackCollection;
             }
 
-            var track = PlayingTrackCollection.OrderedTracks[_playingTrackIndex];
+            // Set _playingTrack before _playingTrackIndex so that PlayingTrackIndex (which
+            // prefers the ID-based lookup) is never in a state where _playingTrackIndex has
+            // advanced but _playingTrack still refers to the previous track.
+            var track = e.TrackCollection.OrderedTracks[e.TrackIndex];
             _playingTrack = track;
+            _playingTrackIndex = e.TrackIndex;
             _logger.LogDebug("Loading track [{Index}] '{Name}' from collection '{Collection}'",
                 _playingTrackIndex, track.Name, PlayingTrackCollection.Name);
 
@@ -352,6 +354,7 @@ internal class AudioPlayService : IAudioPlayService
             // Advance the logical track index immediately so the UI transitions to
             // the new track at 0:00 right as the crossfade begins, not after it ends.
             _playingTrackIndex = _nextCrossfadeIndex;
+            _playingTrack = GetTrackFromIndex(_playingTrackIndex);
             _logger.LogDebug("Crossfade started, advancing to track index {Index}", _playingTrackIndex);
             _messageBus.Publish(new TrackChangedEvent(_playingTrackIndex));
         }

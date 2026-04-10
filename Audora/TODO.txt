@@ -1,7 +1,6 @@
 - Themes with Json Theamer or similar
 
 Bugs
-- When you hover over the equaliser the groove disappears
 - When you clear the audio extractor the memory is not reclaimed
 - Playlist if you rearrange tracks they don't seem to get updated for the player immediately
 - Playlist the drop to swap is fine but only if tracks are next to each other. Need to insert otherwise
@@ -61,6 +60,7 @@ Playlists
 - Export playlists including tracks in the selected format with track renumber and writing of metadata
 - I think the album view does not suit, maybe a list instead...? Or if we keep the album picture ability?
 - Keep the album image maybe create a collage of all albums included in the playlist for the tiled view but fade in album covers in the track view when switching
+- When reorganisaing tracks the selected track gets incorrectly set sometimes
 
 Extra features
 - Amiga module playback
