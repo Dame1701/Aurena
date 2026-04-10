@@ -19,63 +19,63 @@
 
     <StackPanel Spacing="20">
 
-        <!--  Mode  -->
-        <StackPanel Spacing="4">
-            <TextBlock FontSize="10" Text="Mode" />
-            <ItemsControl ItemsSource="{CompiledBinding ModeItems}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" Spacing="0" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="editor:SegmentedButtonItem">
-                        <common:ToggleRadioButton
-                            BorderThickness="{CompiledBinding BorderThickness}"
-                            Content="{CompiledBinding Label}"
-                            CornerRadius="{CompiledBinding CornerRadius}"
-                            GroupName="OggModeGroup"
-                            IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}" />
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </StackPanel>
-
-        <!--  Quality mode: full-width slider  -->
-        <StackPanel IsVisible="{CompiledBinding IsQualityMode}" Spacing="4">
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBlock
-                    FontSize="10"
-                    Grid.Column="0"
-                    Text="Quality"
-                    VerticalAlignment="Center" />
-                <TextBlock
-                    FontSize="10"
-                    Foreground="{DynamicResource AudoraInfoForegroundBrush}"
-                    Grid.Column="1"
-                    Text="{CompiledBinding Quality}"
-                    VerticalAlignment="Center" />
-            </Grid>
-            <Slider
-                IsSnapToTickEnabled="True"
-                Maximum="10"
-                Minimum="0"
-                SmallChange="1"
-                TickFrequency="1"
-                Value="{CompiledBinding Quality, Mode=TwoWay}" />
-            <Grid ColumnDefinitions="*,*">
-                <TextBlock FontSize="9" Grid.Column="0" Text="Smaller / lower quality" />
-                <TextBlock
-                    FontSize="9"
-                    Grid.Column="1"
-                    HorizontalAlignment="Right"
-                    Text="Larger / higher quality" />
-            </Grid>
-        </StackPanel>
-
-        <!--  Bitrate mode: target (half-width)  -->
-        <Grid ColumnDefinitions="*,20,*" IsVisible="{CompiledBinding IsBitrateMode}">
+        <!--  Mode + mode-specific control  -->
+        <Grid ColumnDefinitions="*,20,*">
             <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock FontSize="10" Text="Mode" />
+                <ItemsControl ItemsSource="{CompiledBinding ModeItems}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="0" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="editor:SegmentedButtonItem">
+                            <common:ToggleRadioButton
+                                BorderThickness="{CompiledBinding BorderThickness}"
+                                Content="{CompiledBinding Label}"
+                                CornerRadius="{CompiledBinding CornerRadius}"
+                                GroupName="OggModeGroup"
+                                IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!--  Quality mode: slider  -->
+            <StackPanel Grid.Column="2" IsVisible="{CompiledBinding IsQualityMode}" Spacing="4">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock
+                        FontSize="10"
+                        Grid.Column="0"
+                        Text="Quality"
+                        VerticalAlignment="Center" />
+                    <TextBlock
+                        FontSize="10"
+                        Foreground="{DynamicResource AudoraInfoForegroundBrush}"
+                        Grid.Column="1"
+                        Text="{CompiledBinding Quality}"
+                        VerticalAlignment="Center" />
+                </Grid>
+                <Slider
+                    IsSnapToTickEnabled="True"
+                    Maximum="10"
+                    Minimum="0"
+                    SmallChange="1"
+                    TickFrequency="1"
+                    Value="{CompiledBinding Quality, Mode=TwoWay}" />
+                <Grid ColumnDefinitions="*,*">
+                    <TextBlock FontSize="9" Grid.Column="0" Text="Smaller / lower quality" />
+                    <TextBlock
+                        FontSize="9"
+                        Grid.Column="1"
+                        HorizontalAlignment="Right"
+                        Text="Larger / higher quality" />
+                </Grid>
+            </StackPanel>
+
+            <!--  Bitrate mode: target  -->
+            <StackPanel Grid.Column="2" IsVisible="{CompiledBinding IsBitrateMode}" Spacing="4">
                 <TextBlock FontSize="10" Text="Target bitrate (kbps)" />
                 <ComboBox
                     HorizontalAlignment="Stretch"

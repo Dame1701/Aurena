@@ -19,38 +19,38 @@
 
     <StackPanel Spacing="20">
 
-        <!--  Rate control  -->
-        <StackPanel Spacing="4">
-            <TextBlock FontSize="10" Text="Rate control" />
-            <ItemsControl ItemsSource="{CompiledBinding RateControlItems}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" Spacing="0" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="editor:SegmentedButtonItem">
-                        <common:ToggleRadioButton
-                            BorderThickness="{CompiledBinding BorderThickness}"
-                            Content="{CompiledBinding Label}"
-                            CornerRadius="{CompiledBinding CornerRadius}"
-                            GroupName="AacRateControlGroup"
-                            IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"
-                            IsEnabled="{CompiledBinding IsEnabled}" />
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-            <TextBlock
-                FontSize="9"
-                Foreground="{DynamicResource AudoraInfoForegroundBrush}"
-                IsVisible="{CompiledBinding !IsFdkAacAvailable}"
-                Text="VBR requires fdkaacenc, which is not installed."
-                TextWrapping="Wrap" />
-        </StackPanel>
-
-        <!--  CBR: Bitrate (half-width)  -->
-        <Grid ColumnDefinitions="*,20,*" IsVisible="{CompiledBinding IsCbrMode}">
+        <!--  Rate control + mode-specific control  -->
+        <Grid ColumnDefinitions="*,20,*">
             <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock FontSize="10" Text="Rate control" />
+                <ItemsControl ItemsSource="{CompiledBinding RateControlItems}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="0" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="editor:SegmentedButtonItem">
+                            <common:ToggleRadioButton
+                                BorderThickness="{CompiledBinding BorderThickness}"
+                                Content="{CompiledBinding Label}"
+                                CornerRadius="{CompiledBinding CornerRadius}"
+                                GroupName="AacRateControlGroup"
+                                IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}"
+                                IsEnabled="{CompiledBinding IsEnabled}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+                <TextBlock
+                    FontSize="9"
+                    Foreground="{DynamicResource AudoraInfoForegroundBrush}"
+                    IsVisible="{CompiledBinding !IsFdkAacAvailable}"
+                    Text="VBR requires fdkaacenc, which is not installed."
+                    TextWrapping="Wrap" />
+            </StackPanel>
+
+            <!--  CBR: Bitrate  -->
+            <StackPanel Grid.Column="2" IsVisible="{CompiledBinding IsCbrMode}" Spacing="4">
                 <TextBlock FontSize="10" Text="Bitrate (kbps)" />
                 <ComboBox
                     HorizontalAlignment="Stretch"

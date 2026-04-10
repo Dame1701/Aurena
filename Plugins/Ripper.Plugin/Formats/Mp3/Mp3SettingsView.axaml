@@ -18,78 +18,72 @@
     </UserControl.Resources>
 
     <StackPanel Spacing="20">
-        <!--  Mode  -->
-        <StackPanel Spacing="4">
-            <TextBlock FontSize="10" Text="Mode" />
-            <ItemsControl ItemsSource="{CompiledBinding ModeItems}">
-                <ItemsControl.ItemsPanel>
-                    <ItemsPanelTemplate>
-                        <StackPanel Orientation="Horizontal" Spacing="0" />
-                    </ItemsPanelTemplate>
-                </ItemsControl.ItemsPanel>
-                <ItemsControl.ItemTemplate>
-                    <DataTemplate x:DataType="editor:SegmentedButtonItem">
-                        <common:ToggleRadioButton
-                            BorderThickness="{CompiledBinding BorderThickness}"
-                            Content="{CompiledBinding Label}"
-                            CornerRadius="{CompiledBinding CornerRadius}"
-                            GroupName="Mp3ModeGroup"
-                            IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}" />
-                    </DataTemplate>
-                </ItemsControl.ItemTemplate>
-            </ItemsControl>
-        </StackPanel>
-
-        <!--  CBR: Bitrate  -->
-        <Grid ColumnDefinitions="*,20,*" IsVisible="{CompiledBinding IsCbrMode}">
+        <!--  Mode + mode-specific control  -->
+        <Grid ColumnDefinitions="*,20,*">
             <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock FontSize="10" Text="Mode" />
+                <ItemsControl ItemsSource="{CompiledBinding ModeItems}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="0" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="editor:SegmentedButtonItem">
+                            <common:ToggleRadioButton
+                                BorderThickness="{CompiledBinding BorderThickness}"
+                                Content="{CompiledBinding Label}"
+                                CornerRadius="{CompiledBinding CornerRadius}"
+                                GroupName="Mp3ModeGroup"
+                                IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!--  CBR: Bitrate  -->
+            <StackPanel Grid.Column="2" IsVisible="{CompiledBinding IsCbrMode}" Spacing="4">
                 <TextBlock FontSize="10" Text="Bitrate (kbps)" />
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailableBitrates}"
                     SelectedItem="{CompiledBinding CbrBitrate, Mode=TwoWay}" />
             </StackPanel>
-        </Grid>
 
-        <!--  VBR: Quality  -->
-        <StackPanel IsVisible="{CompiledBinding IsVbrMode}" Spacing="4">
-            <Grid ColumnDefinitions="*,Auto">
-                <TextBlock
-                    FontSize="10"
-                    Grid.Column="0"
-                    Text="VBR Quality"
-                    VerticalAlignment="Center" />
-                <TextBlock
-                    FontSize="10"
-                    Foreground="{DynamicResource AudoraInfoForegroundBrush}"
-                    Grid.Column="1"
-                    Text="{CompiledBinding VbrQuality}"
-                    VerticalAlignment="Center" />
-            </Grid>
-            <Slider
-                IsSnapToTickEnabled="True"
-                Maximum="9"
-                Minimum="0"
-                SmallChange="1"
-                TickFrequency="1"
-                Value="{CompiledBinding VbrQuality,
-                                        Mode=TwoWay}" />
-            <Grid ColumnDefinitions="*,*">
-                <TextBlock
-                    FontSize="9"
-                    Grid.Column="0"
-                    Text="Best quality" />
-                <TextBlock
-                    FontSize="9"
-                    Grid.Column="1"
-                    HorizontalAlignment="Right"
-                    Text="Smallest file" />
-            </Grid>
-        </StackPanel>
+            <!--  VBR: Quality  -->
+            <StackPanel Grid.Column="2" IsVisible="{CompiledBinding IsVbrMode}" Spacing="4">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock
+                        FontSize="10"
+                        Grid.Column="0"
+                        Text="VBR Quality"
+                        VerticalAlignment="Center" />
+                    <TextBlock
+                        FontSize="10"
+                        Foreground="{DynamicResource AudoraInfoForegroundBrush}"
+                        Grid.Column="1"
+                        Text="{CompiledBinding VbrQuality}"
+                        VerticalAlignment="Center" />
+                </Grid>
+                <Slider
+                    IsSnapToTickEnabled="True"
+                    Maximum="9"
+                    Minimum="0"
+                    SmallChange="1"
+                    TickFrequency="1"
+                    Value="{CompiledBinding VbrQuality, Mode=TwoWay}" />
+                <Grid ColumnDefinitions="*,*">
+                    <TextBlock FontSize="9" Grid.Column="0" Text="Best quality" />
+                    <TextBlock
+                        FontSize="9"
+                        Grid.Column="1"
+                        HorizontalAlignment="Right"
+                        Text="Smallest file" />
+                </Grid>
+            </StackPanel>
 
-        <!--  ABR: Target bitrate  -->
-        <Grid ColumnDefinitions="*,20,*" IsVisible="{CompiledBinding IsAbrMode}">
-            <StackPanel Grid.Column="0" Spacing="4">
+            <!--  ABR: Target bitrate  -->
+            <StackPanel Grid.Column="2" IsVisible="{CompiledBinding IsAbrMode}" Spacing="4">
                 <TextBlock FontSize="10" Text="Target bitrate (kbps)" />
                 <ComboBox
                     HorizontalAlignment="Stretch"
