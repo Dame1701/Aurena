@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Reactive.Linq;
-using Audora.Core;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -48,7 +47,6 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
         _peakSetTimes = new DateTime[Bands.Length];
 
         messageBus.Subscribe<SpectrumLevelChangedEvent>(OnSpectrumLevelChanged);
-        messageBus.Subscribe<MediaPlayerStateChangedEvent>(OnMediaPlayerStateChanged);
         messageBus.Subscribe<VuMeterSettingsChangedEvent>(OnVuMeterSettingsChanged);
 
         // ~30 fps tick drives both bar decay and peak fall.
@@ -95,12 +93,6 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
     private void OnVuMeterSettingsChanged(VuMeterSettingsChangedEvent e)
     {
         _dispatcher.Post(() => _pinkNoiseCorrection = e.PinkNoiseCorrection);
-    }
-
-    private void OnMediaPlayerStateChanged(MediaPlayerStateChangedEvent e)
-    {
-        if (e.State is PlayerState.NoMedia or PlayerState.Paused)
-            _dispatcher.Post(ResetLevels);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
