@@ -24,7 +24,7 @@
                     <TextBlock
                         FontSize="10"
                         Margin="0,2,0,0"
-                        Text="Boosts higher frequency bands (+3 dB/octave) to compensate for the natural bass-heavy slope of most music" />
+                        Text="Compensate for pink noise's bass-heavy slope (+3 dB/octave)" />
                 </StackPanel>
                 <CheckBox
                     Grid.Column="1"
