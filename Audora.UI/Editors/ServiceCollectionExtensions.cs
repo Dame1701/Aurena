@@ -15,6 +15,7 @@ public static class ServiceCollectionExtensions
             new AudioProcessingEditorViewModel(
                 sp.GetRequiredService<Audora.Core.MessageBus.IMemoryMessageBus>(),
                 sp.GetRequiredService<Audora.Core.Configuration.CrossfadeSettings>(),
+                sp.GetRequiredService<Audora.Core.Configuration.VuMeterSettings>(),
                 sp.GetRequiredService<VuMeterViewModel>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<AudioProcessingEditorViewModel>());
 

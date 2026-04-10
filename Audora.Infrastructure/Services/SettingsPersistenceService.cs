@@ -80,6 +80,7 @@ public class SettingsPersistenceService
             var vuMeter = root["VuMeter"]?.AsObject() ?? new JsonObject();
 
             vuMeter["PinkNoiseCorrection"] = e.PinkNoiseCorrection;
+            vuMeter["ShowEqVuMeter"] = e.ShowEqVuMeter;
             root["VuMeter"] = vuMeter;
 
             var options = new JsonSerializerOptions { WriteIndented = true };

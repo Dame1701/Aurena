@@ -15,4 +15,6 @@ public class VuMeterSettings
     /// </summary>
     public bool PinkNoiseCorrection { get; set; } = false;
 
+    /// <summary>Whether the VU meter overlay is shown behind the equaliser bands.</summary>
+    public bool ShowEqVuMeter { get; set; } = true;
 }

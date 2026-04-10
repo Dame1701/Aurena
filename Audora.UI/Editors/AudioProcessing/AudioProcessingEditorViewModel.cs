@@ -32,22 +32,27 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     ];
 
     private readonly IMemoryMessageBus _messageBus;
+    private readonly VuMeterSettings _vuMeterSettings;
     private int _crossfadeDurationSeconds;
     private bool _crossfadeEnabled;
+    private bool _showVuMeter;
 
     // Parameterless constructor for the Avalonia designer
-    public AudioProcessingEditorViewModel() : this(new NullMessageBus(), new CrossfadeSettings(), null)
+    public AudioProcessingEditorViewModel() : this(new NullMessageBus(), new CrossfadeSettings(), new VuMeterSettings(), null)
     {
     }
 
     public AudioProcessingEditorViewModel(
         IMemoryMessageBus messageBus,
         CrossfadeSettings crossfadeSettings,
+        VuMeterSettings vuMeterSettings,
         VuMeterViewModel? vuMeterViewModel)
     {
         _messageBus = messageBus;
+        _vuMeterSettings = vuMeterSettings;
         _crossfadeEnabled = crossfadeSettings.Enabled;
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
+        _showVuMeter = vuMeterSettings.ShowEqVuMeter;
 
         VuMeter = vuMeterViewModel ?? new VuMeterViewModel(messageBus, Avalonia.Threading.Dispatcher.UIThread, new VuMeterSettings());
 
@@ -72,6 +77,17 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     public ICommand ResetCommand { get; }
     public ICommand DecrementDurationCommand { get; }
     public ICommand IncrementDurationCommand { get; }
+
+    public bool ShowVuMeter
+    {
+        get => _showVuMeter;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _showVuMeter, value);
+            _vuMeterSettings.ShowEqVuMeter = value;
+            _messageBus.Publish(new VuMeterSettingsChangedEvent(_vuMeterSettings.PinkNoiseCorrection, value));
+        }
+    }
 
     public bool CrossfadeEnabled
     {

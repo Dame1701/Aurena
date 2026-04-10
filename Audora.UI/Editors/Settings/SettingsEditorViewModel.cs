@@ -13,6 +13,7 @@ namespace Audora.UI.Editors;
 public class SettingsEditorViewModel : EditorViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
+    private readonly VuMeterSettings _vuMeterSettings;
     private bool _pinkNoiseCorrection;
 
     // Designer constructor
@@ -23,6 +24,7 @@ public class SettingsEditorViewModel : EditorViewModel
     public SettingsEditorViewModel(IMemoryMessageBus messageBus, VuMeterSettings vuMeterSettings)
     {
         _messageBus = messageBus;
+        _vuMeterSettings = vuMeterSettings;
         _pinkNoiseCorrection = vuMeterSettings.PinkNoiseCorrection;
     }
 
@@ -36,7 +38,7 @@ public class SettingsEditorViewModel : EditorViewModel
         set
         {
             this.RaiseAndSetIfChanged(ref _pinkNoiseCorrection, value);
-            _messageBus.Publish(new VuMeterSettingsChangedEvent(value));
+            _messageBus.Publish(new VuMeterSettingsChangedEvent(value, _vuMeterSettings.ShowEqVuMeter));
         }
     }
 

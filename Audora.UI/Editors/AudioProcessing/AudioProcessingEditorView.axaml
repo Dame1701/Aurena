@@ -15,6 +15,28 @@
         <editors:AudioProcessingEditorViewModel />
     </Design.DataContext>
 
+    <UserControl.Styles>
+        <Style Selector="ToggleButton.vu-toggle">
+            <Setter Property="Foreground" Value="Gray" />
+        </Style>
+        <Style Selector="ToggleButton.vu-toggle:checked">
+            <Setter Property="Background" Value="{DynamicResource ButtonDefaultBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ButtonDefaultBorderBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource SemiColorPrimary}" />
+        </Style>
+        <Style Selector="ToggleButton.vu-toggle:checked /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ButtonDefaultBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ButtonDefaultBorderBrush}" />
+        </Style>
+        <Style Selector="ToggleButton.vu-toggle:checked:pointerover /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ButtonDefaultPointeroverBackground}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource ButtonDefaultPointeroverBorderBrush}" />
+        </Style>
+        <Style Selector="ToggleButton.vu-toggle:checked:pressed /template/ ContentPresenter#PART_ContentPresenter">
+            <Setter Property="Background" Value="{DynamicResource ButtonDefaultPressedBackground}" />
+        </Style>
+    </UserControl.Styles>
+
     <StackPanel Margin="12,8">
 
         <!--  ── Equaliser ──────────────────────────────────────────────────────  -->
@@ -46,12 +68,13 @@
 
                     <!--  Bands  -->
                     <Grid>
-                        <common:VuMeterView
-                            DataContext="{CompiledBinding VuMeter}"
-                            Margin="0,18,0,26"
-                            Opacity="0.2"
-                            ShowLabels="False"
-                            ZIndex="0" />
+                        <Panel IsVisible="{CompiledBinding ShowVuMeter}" ZIndex="0">
+                            <common:VuMeterView
+                                DataContext="{CompiledBinding VuMeter}"
+                                Margin="0,18,0,26"
+                                Opacity="0.2"
+                                ShowLabels="False" />
+                        </Panel>
                         <ItemsControl
                             Background="Transparent"
                             ItemsSource="{CompiledBinding Bands}"
@@ -106,24 +129,44 @@
                     </Grid>
                 </StackPanel>
 
-                <!--  Reset  -->
-                <Button
-                    Command="{CompiledBinding ResetCommand}"
-                    FontSize="11"
-                    Height="35"
-                    HorizontalAlignment="Right"
-                    Width="35">
-                    <mi:MaterialIcon
-                        Height="25"
-                        Kind="Restore"
-                        Width="25" />
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Reset" />
-                            <TextBlock Text="Reset all equaliser bands to flat (0 dB)" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                </Button>
+                <!--  Button row: VU toggle left, Reset right  -->
+                <Grid ColumnDefinitions="Auto,*,Auto">
+                    <ToggleButton
+                        Classes="vu-toggle"
+                        Grid.Column="0"
+                        Height="35"
+                        IsChecked="{CompiledBinding ShowVuMeter,
+                                                    Mode=TwoWay}"
+                        Width="35">
+                        <mi:MaterialIcon
+                            Height="25"
+                            Kind="Poll"
+                            Width="25" />
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="VU Meter" />
+                                <TextBlock Text="Show or hide the VU meter behind the equaliser bands" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                    </ToggleButton>
+                    <Button
+                        Command="{CompiledBinding ResetCommand}"
+                        FontSize="11"
+                        Grid.Column="2"
+                        Height="35"
+                        Width="35">
+                        <mi:MaterialIcon
+                            Height="25"
+                            Kind="Restore"
+                            Width="25" />
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Reset" />
+                                <TextBlock Text="Reset all equaliser bands to flat (0 dB)" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                    </Button>
+                </Grid>
             </StackPanel>
         </common:SectionPanel>
 

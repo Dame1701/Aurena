@@ -7,4 +7,4 @@ using MessagePack;
 namespace Audora.Core.Events;
 
 [MessagePackObject(true)]
-public sealed record VuMeterSettingsChangedEvent(bool PinkNoiseCorrection) : AppEvent;
+public sealed record VuMeterSettingsChangedEvent(bool PinkNoiseCorrection, bool ShowEqVuMeter) : AppEvent;
