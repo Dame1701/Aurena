@@ -221,6 +221,14 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             this.RaisePropertyChanged(nameof(SelectedTrackCollection));
             Items.Clear();
             Items.AddRange(playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
+
+            // Re-sync the "now playing" highlight after a reorder.
+            if (_audioPlayService.PlayingTrackCollection?.CollectionId == playlist.CollectionId)
+            {
+                var newIdx = _audioPlayService.PlayingTrackIndex;
+                if (newIdx >= 0 && newIdx < Items.Count)
+                    SelectedTrackIndex = newIdx;
+            }
         });
     }
 

@@ -33,6 +33,7 @@ internal class AudioPlayService : IAudioPlayService
     private int _nextCrossfadeIndex = -1;
 
     private volatile int _playingTrackIndex;
+    private volatile Track? _playingTrack;
     private Queue<int> _shuffleQueue = new();
 
     public AudioPlayService(
@@ -54,7 +55,21 @@ internal class AudioPlayService : IAudioPlayService
     }
 
     public TrackPlayMode TrackPlayMode { get; set; }
-    public int PlayingTrackIndex => _playingTrackIndex;
+    public int PlayingTrackIndex
+    {
+        get
+        {
+            if (_playingTrack is not null && PlayingTrackCollection is not null)
+            {
+                var tracks = PlayingTrackCollection.OrderedTracks;
+                var idx = tracks.FindIndex(t => t.Id == _playingTrack.Id);
+                if (idx >= 0)
+                    return idx;
+            }
+
+            return _playingTrackIndex;
+        }
+    }
 
     public PlayerState State => _playerEngine.State;
 
@@ -274,6 +289,7 @@ internal class AudioPlayService : IAudioPlayService
             }
 
             var track = PlayingTrackCollection.OrderedTracks[_playingTrackIndex];
+            _playingTrack = track;
             _logger.LogDebug("Loading track [{Index}] '{Name}' from collection '{Collection}'",
                 _playingTrackIndex, track.Name, PlayingTrackCollection.Name);
 
