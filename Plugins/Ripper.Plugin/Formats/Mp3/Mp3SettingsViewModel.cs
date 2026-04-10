@@ -13,16 +13,27 @@ public class Mp3SettingsViewModel : ReactiveObject, IFormatSettingsViewModel
     private static readonly (Mp3Mode Mode, string Label)[] Modes =
         [(Mp3Mode.CBR, "CBR"), (Mp3Mode.VBR, "VBR"), (Mp3Mode.ABR, "ABR")];
 
+    private static readonly (Mp3EncodingEngineQuality Quality, string Label)[] Qualities =
+        [(Mp3EncodingEngineQuality.Fast, "Fast"), (Mp3EncodingEngineQuality.Standard, "Standard"), (Mp3EncodingEngineQuality.Best, "Best")];
+
     public Mp3SettingsViewModel()
     {
-        var count = Modes.Length;
+        var modeCount = Modes.Length;
         ModeItems = Modes.Select((m, i) =>
-            new SegmentedButtonItem(m.Label, () => Mode = m.Mode, isFirst: i == 0, isLast: i == count - 1))
+            new SegmentedButtonItem(m.Label, () => Mode = m.Mode, isFirst: i == 0, isLast: i == modeCount - 1))
             .ToList();
         ModeItems[0].IsSelected = true;
+
+        var qualityCount = Qualities.Length;
+        EngineQualityItems = Qualities.Select((q, i) =>
+            new SegmentedButtonItem(q.Label, () => EngineQuality = q.Quality, isFirst: i == 0, isLast: i == qualityCount - 1))
+            .ToList();
+        // Default is Standard (index 1)
+        EngineQualityItems[1].IsSelected = true;
     }
 
     public IReadOnlyList<SegmentedButtonItem> ModeItems { get; }
+    public IReadOnlyList<SegmentedButtonItem> EngineQualityItems { get; }
 
     public static IReadOnlyList<int> AvailableBitrates { get; } =
         [32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
@@ -30,10 +41,7 @@ public class Mp3SettingsViewModel : ReactiveObject, IFormatSettingsViewModel
     public static IReadOnlyList<int> AllMinMaxBitrates { get; } =
         [0, 32, 40, 48, 56, 64, 80, 96, 112, 128, 160, 192, 224, 256, 320];
 
-    public static IReadOnlyList<Mp3EncodingEngineQuality> AvailableEngineQualities { get; } =
-        [Mp3EncodingEngineQuality.Fast, Mp3EncodingEngineQuality.Standard, Mp3EncodingEngineQuality.Best];
-
-    public Mp3Mode Mode
+public Mp3Mode Mode
     {
         get;
         set
@@ -112,8 +120,18 @@ public class Mp3SettingsViewModel : ReactiveObject, IFormatSettingsViewModel
     public Mp3EncodingEngineQuality EngineQuality
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            SyncEngineQualityItems(value);
+        }
     } = Mp3EncodingEngineQuality.Standard;
+
+    private void SyncEngineQualityItems(Mp3EncodingEngineQuality selected)
+    {
+        foreach (var (item, quality) in EngineQualityItems.Zip(Qualities.Select(q => q.Quality)))
+            item.IsSelected = quality == selected;
+    }
 
     public bool Mono
     {

@@ -132,16 +132,27 @@
             </StackPanel>
         </Grid>
 
-        <!--  Encoding speed  -->
+        <!--  Encoding speed + Channel mode  -->
         <Grid ColumnDefinitions="*,20,*">
             <StackPanel Grid.Column="0" Spacing="4">
                 <TextBlock FontSize="10" Text="Encoding speed" />
-                <ComboBox
-                    HorizontalAlignment="Stretch"
-                    ItemsSource="{CompiledBinding AvailableEngineQualities}"
-                    MinWidth="120"
-                    SelectedItem="{CompiledBinding EngineQuality,
-                                                   Mode=TwoWay}" />
+                <ItemsControl ItemsSource="{CompiledBinding EngineQualityItems}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="0" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="editor:SegmentedButtonItem">
+                            <common:ToggleRadioButton
+                                BorderThickness="{CompiledBinding BorderThickness}"
+                                Content="{CompiledBinding Label}"
+                                CornerRadius="{CompiledBinding CornerRadius}"
+                                GroupName="Mp3QualityGroup"
+                                IsChecked="{CompiledBinding IsSelected, Mode=TwoWay}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="4">
                 <TextBlock FontSize="10" Text="Channel mode" />

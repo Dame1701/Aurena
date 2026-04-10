@@ -108,9 +108,11 @@
                 <StackPanel Spacing="4">
                     <TextBlock FontSize="10" Text="Name" />
                     <TextBox
+                        DoubleTapped="NameBox_DoubleTapped"
                         FontSize="12"
                         Text="{CompiledBinding EditName,
                                                Mode=TwoWay}"
+                        ToolTip.Tip="Double-click to auto-generate a name from the current settings"
                         Watermark="e.g. High Quality MP3" />
                 </StackPanel>
 

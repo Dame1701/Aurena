@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Text;
 using System.Windows.Input;
 using Audora.Core.MessageBus;
 using Audora.UI;
@@ -11,6 +12,10 @@ using Material.Icons;
 using ReactiveUI;
 using Ripper.Plugin.Events;
 using Ripper.Plugin.Formats;
+using Ripper.Plugin.Formats.Aac;
+using Ripper.Plugin.Formats.Flac;
+using Ripper.Plugin.Formats.Mp3;
+using Ripper.Plugin.Formats.Ogg;
 
 namespace Ripper.Plugin.Editor;
 
@@ -41,6 +46,7 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
         AddCommand = ReactiveCommand.CreateFromTask(AddProfileAsync);
         SaveCommand = ReactiveCommand.CreateFromTask(SaveProfileAsync);
         DeleteCommand = ReactiveCommand.CreateFromTask(DeleteProfileAsync);
+        SuggestNameCommand = ReactiveCommand.Create(SuggestName);
     }
 
     public override MaterialIconKind Icon => MaterialIconKind.SwapHorizontalBold;
@@ -112,6 +118,7 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
     public ICommand AddCommand { get; }
     public ICommand SaveCommand { get; }
     public ICommand DeleteCommand { get; }
+    public ICommand SuggestNameCommand { get; }
 
     public override Task InitialiseAsync() => LoadProfilesAsync();
 
@@ -127,8 +134,13 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
 
     private async Task AddProfileAsync()
     {
-        var descriptor = _descriptors[0];
-        var added = await _service.AddAsync("New Profile", descriptor.Format, descriptor.CreateDefaultData());
+        var descriptor = _selectedDescriptor;
+        var settings = _currentSettings ?? descriptor.CreateDefaultViewModel();
+        var data = descriptor.SerializeViewModel(settings);
+        var name = string.IsNullOrWhiteSpace(EditName)
+            ? BuildSuggestedName(descriptor, settings)
+            : EditName;
+        var added = await _service.AddAsync(name, descriptor.Format, data);
         Profiles.Add(added);
         SelectedProfile = added;
         _messageBus.Publish(new EncodingProfilesChangedEvent());
@@ -160,10 +172,95 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
         if (SelectedProfile is null)
             return;
 
+        var index = Profiles.IndexOf(SelectedProfile);
         await _service.DeleteAsync(SelectedProfile.Id);
         Profiles.Remove(SelectedProfile);
-        SelectedProfile = Profiles.FirstOrDefault();
+
+        SelectedProfile = Profiles.Count == 0
+            ? null
+            : Profiles[Math.Max(0, index - 1)];
+
         _messageBus.Publish(new EncodingProfilesChangedEvent());
+    }
+
+    private void SuggestName()
+    {
+        if (_currentSettings is null) return;
+        EditName = BuildSuggestedName(_selectedDescriptor, _currentSettings);
+    }
+
+    private static string BuildSuggestedName(IEncodingFormatDescriptor descriptor, IFormatSettingsViewModel settings)
+    {
+        var sb = new StringBuilder(descriptor.DisplayName);
+        sb.Append(' ');
+
+        switch (settings)
+        {
+            case Mp3SettingsViewModel mp3:
+                switch (mp3.Mode)
+                {
+                    case Mp3Mode.CBR:
+                        sb.Append($"{mp3.CbrBitrate}kbps CBR");
+                        break;
+                    case Mp3Mode.VBR:
+                        sb.Append($"VBR Q{mp3.VbrQuality}");
+                        AppendMinMax(sb, mp3.VbrMinBitrate, mp3.VbrMaxBitrate);
+                        break;
+                    case Mp3Mode.ABR:
+                        sb.Append($"{mp3.AbrMeanBitrate}kbps ABR");
+                        AppendMinMax(sb, mp3.VbrMinBitrate, mp3.VbrMaxBitrate);
+                        break;
+                }
+                if (mp3.EngineQuality != Mp3EncodingEngineQuality.Standard)
+                    sb.Append($" ({mp3.EngineQuality})");
+                break;
+
+            case AacSettingsViewModel aac:
+                if (aac.RateControl == AacRateControl.CBR)
+                {
+                    sb.Append($"{aac.Bitrate}kbps CBR");
+                }
+                else
+                {
+                    sb.Append($"VBR Preset {aac.VbrPreset}");
+                    if (aac.PeakBitrate > 0)
+                        sb.Append($" Peak {aac.PeakBitrate}kbps");
+                }
+                break;
+
+            case FlacSettingsViewModel flac:
+                sb.Append($"Level {flac.CompressionLevel}");
+                break;
+
+            case OggSettingsViewModel ogg:
+                if (ogg.Mode == OggMode.Quality)
+                {
+                    sb.Append($"Q{ogg.Quality}");
+                }
+                else
+                {
+                    sb.Append($"{ogg.TargetBitrate}kbps");
+                    AppendMinMax(sb, ogg.MinBitrate, ogg.MaxBitrate);
+                }
+                break;
+
+            default:
+                // Trim the trailing space we added above for the fallback case.
+                sb.Length--;
+                break;
+        }
+
+        return sb.ToString();
+    }
+
+    private static void AppendMinMax(StringBuilder sb, int min, int max)
+    {
+        if (min > 0 && max > 0)
+            sb.Append($" ({min}-{max}kbps)");
+        else if (min > 0)
+            sb.Append($" (min {min}kbps)");
+        else if (max > 0)
+            sb.Append($" (max {max}kbps)");
     }
 
     private void LoadSettingsFromProfile(EncodingProfileItem profile)

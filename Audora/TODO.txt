@@ -2,15 +2,9 @@
 
 Bugs
 
-Search
-- Make the Lucene search work with track names too. 
-- Perhaps uses the tracklist UI to show search results
-
-Transport bar
-
 Album Plugin
 - Might want to add the context menu to the individual album too
-- Need a cancel media scan button, maybe replacing the scan one...?
+- Need a cancel media scan button, maybe replacing the scan one...? Also when media scan starts I think it clears everything out
 - Ability to move albums from one media pool to another
 - Rescan media when there are a lot of tracks the UI updates are flickery or when opening an album sometimes that has a lot of tracks. Virtualisation?
 - Click on button in transport bar takes us to the album but does not highlight the playing track
