@@ -16,22 +16,43 @@ public class SettingsEditorViewModel : EditorViewModel
     private readonly VuMeterSettings _vuMeterSettings;
     private bool _pinkNoiseCorrection;
 
+    // Subsonic fields
+    private bool _subsonicEnabled;
+    private int _subsonicPort;
+    private string _subsonicUsername = string.Empty;
+    private string _subsonicPassword = string.Empty;
+    private string _subsonicStatus = string.Empty;
+
     // Designer constructor
-    public SettingsEditorViewModel() : this(new NullMessageBus(), new VuMeterSettings())
+    public SettingsEditorViewModel() : this(new NullMessageBus(), new VuMeterSettings(), new SubsonicSettings())
     {
     }
 
-    public SettingsEditorViewModel(IMemoryMessageBus messageBus, VuMeterSettings vuMeterSettings)
+    public SettingsEditorViewModel(
+        IMemoryMessageBus messageBus,
+        VuMeterSettings vuMeterSettings,
+        SubsonicSettings subsonicSettings)
     {
         _messageBus = messageBus;
         _vuMeterSettings = vuMeterSettings;
         _pinkNoiseCorrection = vuMeterSettings.PinkNoiseCorrection;
+
+        _subsonicEnabled = subsonicSettings.Enabled;
+        _subsonicPort = subsonicSettings.Port;
+        _subsonicUsername = subsonicSettings.Username;
+        _subsonicPassword = subsonicSettings.Password;
+
+        ApplySubsonicCommand = ReactiveCommand.Create(ApplySubsonic);
+
+        messageBus.Subscribe<SubsonicServerStateChangedEvent>(OnServerStateChanged);
     }
 
     public override MaterialIconKind Icon => MaterialIconKind.Cog;
     public override string FriendlyName => "Settings";
     public override string EditorName => "Settings";
     public override double MinWidth => 610;
+
+    // ── VU Meter ──────────────────────────────────────────────────────────────
 
     public bool PinkNoiseCorrection
     {
@@ -41,6 +62,63 @@ public class SettingsEditorViewModel : EditorViewModel
             this.RaiseAndSetIfChanged(ref _pinkNoiseCorrection, value);
             _messageBus.Publish(new VuMeterSettingsChangedEvent(value, _vuMeterSettings.ShowEqVuMeter));
         }
+    }
+
+    // ── Subsonic Server ───────────────────────────────────────────────────────
+
+    public bool SubsonicEnabled
+    {
+        get => _subsonicEnabled;
+        set => this.RaiseAndSetIfChanged(ref _subsonicEnabled, value);
+    }
+
+    public int SubsonicPort
+    {
+        get => _subsonicPort;
+        set => this.RaiseAndSetIfChanged(ref _subsonicPort, value);
+    }
+
+    public string SubsonicUsername
+    {
+        get => _subsonicUsername;
+        set => this.RaiseAndSetIfChanged(ref _subsonicUsername, value);
+    }
+
+    public string SubsonicPassword
+    {
+        get => _subsonicPassword;
+        set => this.RaiseAndSetIfChanged(ref _subsonicPassword, value);
+    }
+
+    public string SubsonicStatus
+    {
+        get => _subsonicStatus;
+        set => this.RaiseAndSetIfChanged(ref _subsonicStatus, value);
+    }
+
+    public ReactiveCommand<System.Reactive.Unit, System.Reactive.Unit> ApplySubsonicCommand { get; }
+
+    private void ApplySubsonic()
+    {
+        _messageBus.Publish(new SubsonicServerSettingsChangedEvent(
+            _subsonicEnabled,
+            _subsonicPort,
+            _subsonicUsername,
+            _subsonicPassword));
+
+        SubsonicStatus = _subsonicEnabled ? "Applying…" : "Stopping…";
+    }
+
+    private void OnServerStateChanged(SubsonicServerStateChangedEvent e)
+    {
+        SubsonicStatus = e.State switch
+        {
+            SubsonicServerState.Running => $"Running on port {_subsonicPort}",
+            SubsonicServerState.Stopped => "Stopped",
+            SubsonicServerState.Starting => "Starting…",
+            SubsonicServerState.Failed => $"Failed: {e.ErrorMessage}",
+            _ => string.Empty
+        };
     }
 
     private sealed class NullMessageBus : IMemoryMessageBus

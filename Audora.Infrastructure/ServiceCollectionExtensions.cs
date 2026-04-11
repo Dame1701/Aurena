@@ -59,10 +59,15 @@ public static class ServiceCollectionExtensions
                 .GetSection(VuMeterSettings.SectionName)
                 .Get<VuMeterSettings>() ?? new VuMeterSettings();
 
+            var subsonicSettings = configuration
+                .GetSection(SubsonicSettings.SectionName)
+                .Get<SubsonicSettings>() ?? new SubsonicSettings();
+
             services.AddSingleton(mediaEngineSettings);
             services.AddSingleton(crossfadeSettings);
             services.AddSingleton(themeSettings);
             services.AddSingleton(vuMeterSettings);
+            services.AddSingleton(subsonicSettings);
 
             var engineType = Enum.TryParse<MediaEngineType>(mediaEngineSettings.Engine, true, out var parsed)
                 ? parsed

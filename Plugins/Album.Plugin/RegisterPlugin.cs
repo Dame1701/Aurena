@@ -5,8 +5,10 @@
 using Album.Plugin.Repository;
 using Album.Plugin.Search;
 using Album.Plugin.Services;
+using Album.Plugin.Subsonic;
 using Album.Plugin.TrackList;
 using Audora.Core;
+using Audora.Services.Subsonic;
 using Audora.UI;
 using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
@@ -35,7 +37,8 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<IMediaPoolService, MediaPoolService>()
             .AddSingleton<TrackListViewModel>()
             .AddSingleton<SearchResultsViewModel>()
-            .AddSingleton<ISearchResultsViewModel>(sp => sp.GetRequiredService<SearchResultsViewModel>());
+            .AddSingleton<ISearchResultsViewModel>(sp => sp.GetRequiredService<SearchResultsViewModel>())
+            .AddSingleton<ISubsonicLibraryService, SubsonicAlbumService>();
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)

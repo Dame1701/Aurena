@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Services.Subsonic;
 using Audora.UI;
 using Audora.UI.Editors;
 using Audora.UI.Extensions;
@@ -11,6 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Playlist.Plugin.Editor;
 using Playlist.Plugin.Repository;
 using Playlist.Plugin.Services;
+using Playlist.Plugin.Subsonic;
 using Playlist.Plugin.TrackList;
 
 namespace Playlist.Plugin;
@@ -29,7 +31,8 @@ public class RegisterPlugin : IPluginRegistration
             .AddHostedService<PlaylistMediaLibrary>(sp => sp.GetRequiredService<PlaylistMediaLibrary>())
             .AddSingleton<PlaylistsEditorViewModel>()
             .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<PlaylistsEditorViewModel>())
-            .AddSingleton<PlaylistTrackListViewModel>();
+            .AddSingleton<PlaylistTrackListViewModel>()
+            .AddSingleton<ISubsonicPlaylistService, SubsonicPlaylistService>();
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
