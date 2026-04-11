@@ -56,6 +56,8 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     public override IPluginDetailsViewModel DetailsViewModel => _trackListViewModel;
 
+    public override bool SupportsSearch => true;
+
     public ObservableCollection<AlbumGridItemViewModel> Albums { get; } = [];
 
     protected override Task InitialiseAsync()

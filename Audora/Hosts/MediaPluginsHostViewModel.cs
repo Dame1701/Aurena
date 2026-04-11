@@ -72,6 +72,8 @@ public class MediaPluginsHostViewModel : ReactiveObject
 
     public bool ShowSearchResults => _selectedMediaBrowserView == MediaBrowserViewType.SearchResults;
 
+    public bool ShowSearch => SelectedMediaPlugin?.SupportsSearch == true;
+
     private void RequestPluginTabChange(RequestPluginTabChangeEvent args)
     {
         var plugin = AvailablePlugins.FirstOrDefault(p => p.PluginName == args.PluginName);
@@ -80,12 +82,18 @@ public class MediaPluginsHostViewModel : ReactiveObject
             return;
         }
 
+        if (!plugin.SupportsSearch && !string.IsNullOrEmpty(SearchText))
+        {
+            SearchText = string.Empty;
+        }
+
         SelectPlugin(plugin);
         _selectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
         RaiseViewPropertyChanges();
         this.RaisePropertyChanged(nameof(SelectedPluginFriendlyName));
         this.RaisePropertyChanged(nameof(SelectedMediaPlugin));
         this.RaisePropertyChanged(nameof(PluginDetailsViewModel));
+        this.RaisePropertyChanged(nameof(ShowSearch));
     }
 
     private void AlbumViewChanged(MediaBrowserViewChangedEvent args)
@@ -130,11 +138,17 @@ public class MediaPluginsHostViewModel : ReactiveObject
 
     private void ChangeSelectedMediaPlugin(MediaPluginViewModel mediaPlugin)
     {
+        if (!mediaPlugin.SupportsSearch && !string.IsNullOrEmpty(SearchText))
+        {
+            SearchText = string.Empty;
+        }
+
         SelectPlugin(mediaPlugin);
 
         this.RaisePropertyChanged(nameof(SelectedPluginFriendlyName));
         this.RaisePropertyChanged(nameof(SelectedMediaPlugin));
         this.RaisePropertyChanged(nameof(PluginDetailsViewModel));
+        this.RaisePropertyChanged(nameof(ShowSearch));
     }
 
     private ObservableCollection<MediaPluginViewModel> SetupPlugins(List<MediaPluginViewModel> plugins,

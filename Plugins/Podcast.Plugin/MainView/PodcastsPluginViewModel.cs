@@ -24,6 +24,8 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
 
     public override string FriendlyName => "Podcasts";
 
+    public override bool SupportsSearch => true;
+
     public ObservableCollection<PodcastViewModel> Podcasts { get; } = [];
 
 

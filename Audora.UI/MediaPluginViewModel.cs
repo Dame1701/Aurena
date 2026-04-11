@@ -40,6 +40,8 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
 
     public virtual IPluginDetailsViewModel? DetailsViewModel => null;
 
+    public virtual bool SupportsSearch => false;
+
     public bool IsSelected
     {
         get;

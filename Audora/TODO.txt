@@ -20,7 +20,6 @@ Search
 - Search box should only show in Albums and Podcasts windows. Hidden in all others
 
 General
-- Ability to hide search box on some views e.g. CD Ripper
 - Eject not ejecting disc
 - Need a setting to specify CD drive
 - Ability to save different equaliser settings and ability to assign them to a particular album if we want
@@ -55,7 +54,6 @@ Playlists
 - I think the album view does not suit, maybe a list instead...? Or if we keep the album picture ability?
 - Keep the album image maybe create a collage of all albums included in the playlist for the tiled view but fade in album covers in the track view when switching
 - When reorganising tracks the selected track gets incorrectly set sometimes
-- Make it possible to drag a track from the search into a playlist
 
 Extra features
 - Amiga module playback

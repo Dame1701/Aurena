@@ -55,7 +55,7 @@
                     HorizontalAlignment="Center"
                     Text="{CompiledBinding SelectedPluginFriendlyName}"
                     VerticalAlignment="Center" />
-                <Grid Grid.Column="2" HorizontalAlignment="Stretch">
+                <Grid Grid.Column="2" HorizontalAlignment="Stretch" IsVisible="{CompiledBinding ShowSearch}">
                     <TextBox
                         HorizontalAlignment="Stretch"
                         Padding="26,0,24,0"
