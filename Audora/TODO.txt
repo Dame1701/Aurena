@@ -10,8 +10,9 @@ Album Plugin
 - When you leave a playlist of album tracklist and go back in,  the currently selected / playing track is lost
 - When you click on the player transport button it doesn't highlight the playing track. Also when origin is album go to album. When playlist go to playlist
 - Show genre in tracklikst and any other useful info. 
-- Allow traCK ratings
+- Allow track ratings
 - Allow AI to build playlists based on prompts
+- When I return to the albums list there seems to be a bit of a momentary Ui glitch, the context menu icon flickers of the currently hovered over album and clicking on it is not responsive at first i.e. it takes a while to open the track list.
 
 Amazon Music etc.
 - Can we have a feature that connects up to services like Amazon music and allows me to download my albums that I have purchased? Not right now it appears
@@ -74,3 +75,12 @@ MediaServer
 
 Features
 - Need to get Claude to crawl the codebase and make a sectioned list of features for this app
+
+Architecture
+Message publishing out of order
+- The root cause (Task.Run per Publish → no ordering guarantee)                                                                                                                                                                                                              
+- The fix pattern (consolidate multiple publishes into one combined event)                                                                                                                                                                                                   
+- Where to look for the same issue (any method with sequential Publish calls where handlers share mutable state)                                                                                                                                                             
+- The secondary throttle issue that was also fixed                                                                                                                                                                                                                           
+
+When you're ready to audit the rest of the app, a good starting point is grepping for methods that contain two or more _messageBus.Publish calls in close proximity.     

@@ -130,7 +130,13 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         Items.Clear();
         Items.AddRange(playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
 
-        TrackChanged(new TrackChangedEvent(_audioPlayService.PlayingTrackIndex));
+        // Reset the backing index so the setter always fires PropertyChanged, even if the
+        // playing track index hasn't changed since the last visit (Items.Clear resets the
+        // ListBox to SelectedIndex -1 and the guard would otherwise swallow the re-apply).
+        _selectedTrackIndex = -1;
+        Dispatcher.UIThread.Post(
+            () => SelectedTrackIndex = _audioPlayService.PlayingTrackIndex,
+            DispatcherPriority.Background);
 
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
     }
@@ -240,6 +246,9 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
                 var newIdx = _audioPlayService.PlayingTrackIndex;
                 if (newIdx >= 0 && newIdx < Items.Count)
                 {
+                    // Reset backing field so the setter always fires PropertyChanged even
+                    // when the index hasn't changed (Items.Clear reset the ListBox to -1).
+                    _selectedTrackIndex = -1;
                     SelectedTrackIndex = newIdx;
                 }
             }

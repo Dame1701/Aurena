@@ -497,6 +497,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         {
             if (e.TrackCollection.OrderedTracks.Count == Tracks.Count)
             {
+                // Items unchanged — just re-sync selection in case the ListBox reset while hidden.
+                Dispatcher.UIThread.Post(
+                    () => this.RaisePropertyChanged(nameof(SelectedItemIndex)),
+                    DispatcherPriority.Background);
                 return;
             }
 
@@ -504,6 +508,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             Tracks.Clear();
             Tracks.AddRange(e.TrackCollection.OrderedTracks.Select(CreateTrackViewModel));
             RebuildItems();
+            // Restore selection after the ListBox has processed the new items.
+            _selectedTrackIndex = -1;
+            Dispatcher.UIThread.Post(
+                () => SelectedTrackIndex = _audioPlayService.PlayingTrackIndex,
+                DispatcherPriority.Background);
             return;
         }
 
@@ -537,7 +546,14 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         }
         else
         {
-            TrackChanged(new TrackChangedEvent(_audioPlayService.PlayingTrackIndex));
+            // Reset the backing field so the setter always fires PropertyChanged even when the
+            // playing track index hasn't changed since the last visit (e.g. the user navigated
+            // to a playlist and back — Tracks.Clear() reset the ListBox to -1 but left
+            // _selectedTrackIndex at its old value, so a same-value set would be swallowed).
+            _selectedTrackIndex = -1;
+            Dispatcher.UIThread.Post(
+                () => SelectedTrackIndex = _audioPlayService.PlayingTrackIndex,
+                DispatcherPriority.Background);
         }
 
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));

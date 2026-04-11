@@ -22,4 +22,10 @@ public class TrackCollection
     public virtual List<Track> OrderedTracks { get; set; } = [];
 
     public virtual bool IsEditable => false;
+
+    /// <summary>
+    /// The plugin name that owns this collection type, used to switch to the correct
+    /// plugin tab when navigating back from the transport bar.
+    /// </summary>
+    public virtual string SourcePluginName => string.Empty;
 }
