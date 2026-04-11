@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Models;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
@@ -53,14 +54,22 @@ public partial class PlaylistTrackListView : ReactiveUserControl<PlaylistTrackLi
     private void OnDragOver(object? sender, DragEventArgs e)
     {
 #pragma warning disable CS0618
-        if (!e.Data.Contains(nameof(PlaylistTrackItemViewModel)))
+        var hasTrackReorder = e.Data.Contains(nameof(PlaylistTrackItemViewModel));
+        var hasAlbumTrack = e.Data.Contains("AlbumTrack");
 #pragma warning restore CS0618
+
+        if (!hasTrackReorder && !hasAlbumTrack)
         {
             e.DragEffects = DragDropEffects.None;
             return;
         }
 
         e.DragEffects = DragDropEffects.Move;
+
+        if (hasAlbumTrack)
+        {
+            return;
+        }
 
         if (sender is not ListBox listBox)
         {
@@ -101,13 +110,21 @@ public partial class PlaylistTrackListView : ReactiveUserControl<PlaylistTrackLi
         _currentDropTarget?.ClearDropIndicator();
         _currentDropTarget = null;
 
-#pragma warning disable CS0618
-        if (e.Data.Get("Source") is not ListBox source || sender is not ListBox target)
+        if (sender is not ListBox target || target.DataContext is not PlaylistTrackListViewModel vm)
         {
             return;
         }
 
-        if (source != target)
+#pragma warning disable CS0618
+        // Drop from search results or album track list → add to end of playlist
+        if (e.Data.Get("AlbumTrack") is Audora.Core.Models.Track droppedTrack)
+        {
+            vm.AddTrack(droppedTrack);
+            return;
+        }
+
+        // Internal reorder drop
+        if (e.Data.Get("Source") is not ListBox source || source != target)
         {
             return;
         }
@@ -117,11 +134,6 @@ public partial class PlaylistTrackListView : ReactiveUserControl<PlaylistTrackLi
             return;
         }
 #pragma warning restore CS0618
-
-        if (target.DataContext is not PlaylistTrackListViewModel vm)
-        {
-            return;
-        }
 
         var (itemView, insertBefore) = FindInsertionTarget(target, e);
         var newItem = itemView?.DataContext as PlaylistTrackItemViewModel;

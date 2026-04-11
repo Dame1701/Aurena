@@ -79,20 +79,23 @@ public partial class PlaylistTracksView : ReactiveUserControl<PlaylistsEditorVie
         _currentDropTarget?.ClearDropIndicator();
         _currentDropTarget = null;
 
-#pragma warning disable CS0618
-        if (e.Data.Get("Source") is not ListBox source || sender is not ListBox target)
+        if (sender is not ListBox target)
         {
             return;
         }
 
+        if (target.DataContext is not PlaylistsEditorViewModel playlistsEditorViewModel)
+        {
+            return;
+        }
+
+#pragma warning disable CS0618
+        var source = e.Data.Get("Source") as ListBox;
+
         if (source == target)
         {
+            // Internal reorder
             if (e.Data.Get(nameof(TrackItemViewModel)) is not TrackItemViewModel oldTrackPosition)
-            {
-                return;
-            }
-
-            if (target.DataContext is not PlaylistsEditorViewModel playlistsEditorViewModel)
             {
                 return;
             }
@@ -104,12 +107,8 @@ public partial class PlaylistTracksView : ReactiveUserControl<PlaylistsEditorVie
         }
         else
         {
+            // External drop (album track list, search results, etc.)
             if (e.Data.Get("AlbumTrack") is not Track track)
-            {
-                return;
-            }
-
-            if (target.DataContext is not PlaylistsEditorViewModel playlistsEditorViewModel)
             {
                 return;
             }

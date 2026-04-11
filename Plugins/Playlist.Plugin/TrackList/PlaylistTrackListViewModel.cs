@@ -135,6 +135,18 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
     }
 
+    public void AddTrack(Track track)
+    {
+        if (SelectedTrackCollection is not Models.Playlist playlist)
+        {
+            return;
+        }
+
+        var playlistTrack = new Models.PlaylistTrack(track) { Index = playlist.PlaylistTracks.Count };
+        playlist.PlaylistTracks.Add(playlistTrack);
+        _messageBus.Publish(new PlaylistUpdatedEvent(playlist));
+    }
+
     public void MoveTrack(PlaylistTrackItemViewModel oldItem, PlaylistTrackItemViewModel? targetItem, bool insertBefore)
     {
         if (SelectedTrackCollection is not Models.Playlist playlist)

@@ -49,6 +49,10 @@
             <DependentUpon>TrackView.axaml</DependentUpon>
             <SubType>Code</SubType>
         </Compile>
+        <Compile Update="Search\SearchTrackResultView.axaml.cs">
+            <DependentUpon>SearchTrackResultView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
     </ItemGroup>
 
     <ItemGroup>
