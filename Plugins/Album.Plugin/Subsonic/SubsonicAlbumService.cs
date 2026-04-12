@@ -22,7 +22,8 @@ public class SubsonicAlbumService : ISubsonicLibraryService
         _trackStore = trackStore;
     }
 
-    public async Task<IReadOnlyList<SubsonicAlbumSummary>> GetAlbumListAsync(int size, int offset, string? musicFolderId = null)
+    public async Task<IReadOnlyList<SubsonicAlbumSummary>> GetAlbumListAsync(int size, int offset,
+        string? musicFolderId = null)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
@@ -48,14 +49,18 @@ public class SubsonicAlbumService : ISubsonicLibraryService
     public async Task<(SubsonicAlbumSummary Album, IReadOnlyList<SubsonicSong> Songs)?> GetAlbumAsync(string albumId)
     {
         if (!AlbumId.TryParse(albumId, out var id))
+        {
             return null;
+        }
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
 
         var album = await repo.GetAlbumByIdAsync(id);
         if (album is null)
+        {
             return null;
+        }
 
         var summary = new SubsonicAlbumSummary(
             album.Id.ToString(),
@@ -117,7 +122,9 @@ public class SubsonicAlbumService : ISubsonicLibraryService
     public async Task<SubsonicSong?> GetSongAsync(string songId)
     {
         if (!TrackId.TryParse(songId, out var trackId))
+        {
             return null;
+        }
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
@@ -127,10 +134,16 @@ public class SubsonicAlbumService : ISubsonicLibraryService
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.Tracks.Any(t => t.Id == trackId));
 
-        if (album is null) return null;
+        if (album is null)
+        {
+            return null;
+        }
 
         var track = album.Tracks.FirstOrDefault(t => t.Id == trackId);
-        if (track is null) return null;
+        if (track is null)
+        {
+            return null;
+        }
 
         return new SubsonicSong(
             track.Id.ToString(),

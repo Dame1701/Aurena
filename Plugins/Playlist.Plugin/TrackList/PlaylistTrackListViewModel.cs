@@ -12,6 +12,7 @@ using Audora.UI;
 using Avalonia.Threading;
 using DynamicData;
 using Playlist.Plugin.Events;
+using Playlist.Plugin.Models;
 using ReactiveUI;
 
 namespace Playlist.Plugin.TrackList;
@@ -148,7 +149,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             return;
         }
 
-        var playlistTrack = new Models.PlaylistTrack(track) { Index = playlist.PlaylistTracks.Count };
+        var playlistTrack = new PlaylistTrack(track) { Index = playlist.PlaylistTracks.Count };
         playlist.PlaylistTracks.Add(playlistTrack);
         _messageBus.Publish(new PlaylistUpdatedEvent(playlist));
     }

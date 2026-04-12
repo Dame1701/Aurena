@@ -17,7 +17,7 @@ public class AudioMuseSettings
     ///     Leave empty to use AudioMuse's server-side default.
     /// </summary>
     public string AiProvider { get; set; } = string.Empty;
-    
+
     /// <summary>
     ///     AI model sent to AudioMuse in each request (OLLAMA, GEMINI, OPENAI, MISTRAL).
     ///     Leave empty to use AudioMuse's server-side default.

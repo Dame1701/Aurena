@@ -54,14 +54,19 @@ public class SubsonicPlaylistService : ISubsonicPlaylistService
     public async Task UpdatePlaylistAsync(string playlistId, IReadOnlyList<string> songIdsToAdd)
     {
         if (!PlaylistId.TryParse(playlistId, out var id))
+        {
             return;
+        }
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
         var repo = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
 
         var playlist = await repo.GetPlaylistByIdAsync(id);
-        if (playlist is null) return;
+        if (playlist is null)
+        {
+            return;
+        }
 
         var newTracks = await ResolveTracksAsync(context, songIdsToAdd);
 
@@ -82,7 +87,9 @@ public class SubsonicPlaylistService : ISubsonicPlaylistService
     public async Task DeletePlaylistAsync(string playlistId)
     {
         if (!PlaylistId.TryParse(playlistId, out var id))
+        {
             return;
+        }
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();

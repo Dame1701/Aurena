@@ -3,10 +3,12 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Net;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
+using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Audora.UI.Editors;
 using Avalonia.Threading;
@@ -25,19 +27,19 @@ namespace Playlist.Plugin.Editor;
 
 public class PlaylistsEditorViewModel : EditorViewModel
 {
+    private readonly AudioMuseClient _audioMuseClient;
     private readonly ILogger<PlaylistsEditorViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly AudioMuseClient _audioMuseClient;
     private readonly IServiceScopeFactory _scopeFactory;
+    private string? _aiError;
+    private string _aiPrompt = string.Empty;
+    private CancellationTokenSource? _generateCts;
+    private bool _isAiPanelOpen;
+    private bool _isGenerating;
+    private int _maxSongs = 25;
+    private bool _maxSongsEnabled;
 
     private PlaylistViewModel? _selectedPlaylist;
-    private bool _isAiPanelOpen;
-    private string _aiPrompt = string.Empty;
-    private bool _isGenerating;
-    private string? _aiError;
-    private int _maxSongs = 25;
-    private bool _maxSongsEnabled = false;
-    private CancellationTokenSource? _generateCts;
 
     public PlaylistsEditorViewModel(
         IMemoryMessageBus messageBus,
@@ -261,10 +263,15 @@ public class PlaylistsEditorViewModel : EditorViewModel
     {
         IsAiPanelOpen = !IsAiPanelOpen;
         if (IsAiPanelOpen)
+        {
             FocusAiPrompt?.Invoke();
+        }
     }
 
-    private void CancelGenerate() => _generateCts?.Cancel();
+    private void CancelGenerate()
+    {
+        _generateCts?.Cancel();
+    }
 
     private async Task GeneratePlaylistAsync(CancellationToken ct)
     {
@@ -277,10 +284,12 @@ public class PlaylistsEditorViewModel : EditorViewModel
         {
             var all = await _audioMuseClient.GeneratePlaylistAsync(AiPrompt, cts.Token);
             var songs = MaxSongsEnabled ? all.Take(MaxSongs).ToList() : all;
-            _logger.LogInformation("AudioMuse returned {Count} songs (limit {Limit})", songs.Count, MaxSongsEnabled ? MaxSongs : "none");
+            _logger.LogInformation("AudioMuse returned {Count} songs (limit {Limit})", songs.Count,
+                MaxSongsEnabled ? MaxSongs : "none");
             if (songs.Count == 0)
             {
-                AiError = "AudioMuse returned no songs. Check that the library has been analysed and an AI provider is configured.";
+                AiError =
+                    "AudioMuse returned no songs. Check that the library has been analysed and an AI provider is configured.";
                 return;
             }
 
@@ -293,18 +302,20 @@ public class PlaylistsEditorViewModel : EditorViewModel
                 .Select(t => t!.Value)
                 .ToList();
 
-            _logger.LogInformation("Parsed {Parsed}/{Total} AudioMuse IDs as Audora TrackIds", trackIds.Count, songIds.Count);
+            _logger.LogInformation("Parsed {Parsed}/{Total} AudioMuse IDs as Audora TrackIds", trackIds.Count,
+                songIds.Count);
 
             if (trackIds.Count == 0)
             {
-                AiError = $"AudioMuse returned songs but their IDs don't match Audora's format. First ID received: '{songIds.FirstOrDefault()}'. Make sure Audora's Subsonic server is enabled so AudioMuse enumerates this library.";
+                AiError =
+                    $"AudioMuse returned songs but their IDs don't match Audora's format. First ID received: '{songIds.FirstOrDefault()}'. Make sure Audora's Subsonic server is enabled so AudioMuse enumerates this library.";
                 return;
             }
 
             await using var scope = _scopeFactory.CreateAsyncScope();
             var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
 
-            var tracks = await context.Set<Audora.Core.Models.Track>()
+            var tracks = await context.Set<Track>()
                 .Where(t => trackIds.Contains(t.Id))
                 .AsNoTracking()
                 .ToListAsync(ct);
@@ -338,7 +349,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         {
             // User cancelled — no action needed.
         }
-        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        catch (HttpRequestException ex) when (ex.StatusCode == HttpStatusCode.Unauthorized)
         {
             AiError = "Authentication failed — check your AudioMuse API token in appsettings.json.";
             _logger.LogWarning("AudioMuse returned 401 Unauthorized");
@@ -453,15 +464,19 @@ public class PlaylistsEditorViewModel : EditorViewModel
         {
             var playlist = Playlists.FirstOrDefault(p => p.Playlist.Id == e.Id);
             if (playlist is null)
+            {
                 return;
+            }
 
             var index = Playlists.IndexOf(playlist);
             Playlists.Remove(playlist);
 
             if (SelectedPlaylist == playlist)
+            {
                 SelectedPlaylist = Playlists.Count > 0
                     ? Playlists[Math.Max(0, index - 1)]
                     : null;
+            }
         });
     }
 

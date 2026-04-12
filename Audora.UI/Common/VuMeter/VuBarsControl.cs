@@ -39,7 +39,7 @@ public class VuBarsControl : Control
     ///     interpolation, so you can set e.g. 40 or 100 for a denser decorative display.
     /// </summary>
     public static readonly StyledProperty<int> BarCountProperty =
-        AvaloniaProperty.Register<VuBarsControl, int>(nameof(BarCount), 0);
+        AvaloniaProperty.Register<VuBarsControl, int>(nameof(BarCount));
 
     private readonly List<IDisposable> _bandSubscriptions = new();
 

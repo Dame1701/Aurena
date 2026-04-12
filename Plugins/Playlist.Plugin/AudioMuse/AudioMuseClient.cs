@@ -14,15 +14,16 @@ using Microsoft.Extensions.Logging;
 namespace Playlist.Plugin.AudioMuse;
 
 public sealed record AudioMuseSong(
-    [property: JsonPropertyName("item_id")] string ItemId,
+    [property: JsonPropertyName("item_id")]
+    string ItemId,
     [property: JsonPropertyName("title")] string Title,
     [property: JsonPropertyName("artist")] string Artist);
 
 public sealed class AudioMuseClient
 {
     private readonly HttpClient _http = new() { Timeout = TimeSpan.FromMinutes(2) };
-    private readonly AudioMuseSettings _settings;
     private readonly ILogger<AudioMuseClient> _logger;
+    private readonly AudioMuseSettings _settings;
 
     public AudioMuseClient(AudioMuseSettings settings, IMemoryMessageBus messageBus, ILogger<AudioMuseClient> logger)
     {
@@ -43,7 +44,7 @@ public sealed class AudioMuseClient
         var payload = BuildPayload(prompt);
 
         var request = $"{_settings.Url.TrimEnd('/')}/chat/api/chatPlaylist";
-        
+
         var response = await _http.PostAsJsonAsync(
             request,
             payload,
@@ -72,12 +73,12 @@ public sealed class AudioMuseClient
         {
             d["ai_model"] = _settings.AiModel;
         }
-        
+
         if (!string.IsNullOrWhiteSpace(_settings.AiProvider))
         {
             d["ai_provider"] = _settings.AiProvider;
         }
-        
+
         if (!string.IsNullOrWhiteSpace(_settings.OllamaServerUrl))
         {
             d["ollama_server_url"] = $"{_settings.OllamaServerUrl}/api/generate";
@@ -97,13 +98,11 @@ public sealed class AudioMuseClient
 
     private sealed class ChatPlaylistResponse
     {
-        [JsonPropertyName("response")]
-        public ChatPlaylistInner? Response { get; set; }
+        [JsonPropertyName("response")] public ChatPlaylistInner? Response { get; set; }
     }
 
     private sealed class ChatPlaylistInner
     {
-        [JsonPropertyName("query_results")]
-        public List<AudioMuseSong>? QueryResults { get; set; }
+        [JsonPropertyName("query_results")] public List<AudioMuseSong>? QueryResults { get; set; }
     }
 }

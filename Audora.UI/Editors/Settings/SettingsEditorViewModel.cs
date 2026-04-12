@@ -3,10 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
-using System.Net;
-using System.Net.Http.Headers;
 using System.Reactive;
-using System.Text;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -19,29 +16,30 @@ namespace Audora.UI.Editors;
 public class SettingsEditorViewModel : EditorViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
+
+    private readonly HttpClient _verifyHttp = new() { Timeout = TimeSpan.FromSeconds(10) };
     private readonly VuMeterSettings _vuMeterSettings;
+    private string _audioMuseAiModel;
+    private string _audioMuseAiProvider;
+    private string _audioMuseApiToken;
+    private string _audioMuseOllamaServerUrl;
+
+    // AudioMuse fields
+    private string _audioMuseUrl;
+    private bool _isApiTokenVisible;
+    private bool _isVerifying;
     private bool _pinkNoiseCorrection;
 
     // Subsonic fields
     private bool _subsonicEnabled;
-    private int _subsonicPort;
-    private string _subsonicUsername;
     private string _subsonicPassword;
+    private int _subsonicPort;
     private string _subsonicStatus = string.Empty;
-
-    // AudioMuse fields
-    private string _audioMuseUrl;
-    private string _audioMuseApiToken;
-    private string _audioMuseAiProvider;
-    private string _audioMuseAiModel;
-    private string _audioMuseOllamaServerUrl;
-    private bool _isApiTokenVisible;
-    private bool _isVerifying;
-
-    private readonly HttpClient _verifyHttp = new() { Timeout = TimeSpan.FromSeconds(10) };
+    private string _subsonicUsername;
 
     // Designer constructor
-    public SettingsEditorViewModel() : this(new NullMessageBus(), new VuMeterSettings(), new SubsonicSettings(), new AudioMuseSettings())
+    public SettingsEditorViewModel() : this(new NullMessageBus(), new VuMeterSettings(), new SubsonicSettings(),
+        new AudioMuseSettings())
     {
     }
 
@@ -185,7 +183,8 @@ public class SettingsEditorViewModel : EditorViewModel
     // '\0' disables masking in Avalonia's TextBox.
     public char ApiTokenPasswordChar => _isApiTokenVisible ? '\0' : '•';
 
-    public MaterialIconKind ApiTokenToggleIconKind => _isApiTokenVisible ? MaterialIconKind.EyeOff : MaterialIconKind.Eye;
+    public MaterialIconKind ApiTokenToggleIconKind =>
+        _isApiTokenVisible ? MaterialIconKind.EyeOff : MaterialIconKind.Eye;
 
     public override Task InitialiseAsync()
     {
@@ -194,11 +193,15 @@ public class SettingsEditorViewModel : EditorViewModel
         return Task.CompletedTask;
     }
 
-    private void ToggleApiTokenVisibility() => IsApiTokenVisible = !IsApiTokenVisible;
+    private void ToggleApiTokenVisibility()
+    {
+        IsApiTokenVisible = !IsApiTokenVisible;
+    }
 
     private void SaveAudioMuse()
     {
-        _messageBus.Publish(new AudioMuseSettingsChangedEvent(_audioMuseUrl, _audioMuseApiToken, _audioMuseAiProvider, _audioMuseAiModel, _audioMuseOllamaServerUrl));
+        _messageBus.Publish(new AudioMuseSettingsChangedEvent(_audioMuseUrl, _audioMuseApiToken, _audioMuseAiProvider,
+            _audioMuseAiModel, _audioMuseOllamaServerUrl));
     }
 
     private void ApplySubsonic()
@@ -263,10 +266,14 @@ public class SettingsEditorViewModel : EditorViewModel
                     {
                         var json = await r.Content.ReadAsStringAsync();
                         if (json.Contains($"\"{model}\"") || json.Contains($"{model}:"))
+                        {
                             AddCheck($"Model '{model}' loaded", true, "Found in Ollama");
+                        }
                         else
+                        {
                             AddCheck($"Model '{model}' loaded", false,
                                 $"Not found — run: docker exec audiomuse-ollama ollama pull {model}");
+                        }
                     }
                 }
                 else
@@ -288,8 +295,10 @@ public class SettingsEditorViewModel : EditorViewModel
         }
     }
 
-    private void AddCheck(string label, bool passed, string detail) =>
+    private void AddCheck(string label, bool passed, string detail)
+    {
         Dispatcher.UIThread.InvokeAsync(() => VerificationChecks.Add(new VerificationCheck(label, passed, detail)));
+    }
 
     private sealed class NullMessageBus : IMemoryMessageBus
     {

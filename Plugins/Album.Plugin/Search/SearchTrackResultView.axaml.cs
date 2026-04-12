@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.ReactiveUI;
 
@@ -12,8 +11,8 @@ namespace Album.Plugin.Search;
 public partial class SearchTrackResultView : ReactiveUserControl<TrackSearchResultViewModel>
 {
     private const double DragThreshold = 5.0;
-    private Point? _pressPosition;
     private PointerPressedEventArgs? _pressArgs;
+    private Point? _pressPosition;
 
     public SearchTrackResultView()
     {
@@ -71,5 +70,4 @@ public partial class SearchTrackResultView : ReactiveUserControl<TrackSearchResu
         _pressPosition = null;
         _pressArgs = null;
     }
-
 }

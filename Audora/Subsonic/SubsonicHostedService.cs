@@ -6,6 +6,7 @@ using System;
 using System.Collections.Generic;
 using System.IO;
 using System.Linq;
+using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
@@ -50,7 +51,9 @@ public class SubsonicHostedService : IHostedService
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         if (_settings.Enabled)
+        {
             await StartServerAsync(_settings.Port, _settings.Username, _settings.Password);
+        }
     }
 
     public async Task StopAsync(CancellationToken cancellationToken)
@@ -68,9 +71,13 @@ public class SubsonicHostedService : IHostedService
     {
         await StopServerAsync();
         if (e.Enabled)
+        {
             await StartServerAsync(e.Port, e.Username, e.Password);
+        }
         else
+        {
             _messageBus.Publish(new SubsonicServerStateChangedEvent(SubsonicServerState.Stopped));
+        }
     }
 
     private async Task StartServerAsync(int port, string username, string password)
@@ -93,7 +100,11 @@ public class SubsonicHostedService : IHostedService
 
     private async Task StopServerAsync()
     {
-        if (_app is null) return;
+        if (_app is null)
+        {
+            return;
+        }
+
         try
         {
             _cts?.Cancel();
@@ -113,7 +124,7 @@ public class SubsonicHostedService : IHostedService
 
     private WebApplication BuildWebApp(int port, string username, string password)
     {
-        var builder = WebApplication.CreateSlimBuilder(new string[] { $"--urls=http://0.0.0.0:{port}" });
+        var builder = WebApplication.CreateSlimBuilder(new[] { $"--urls=http://0.0.0.0:{port}" });
 
         // Suppress ASP.NET Core's own logging to avoid noise in Audora's log output.
         builder.Logging.ClearProviders();
@@ -436,31 +447,37 @@ public class SubsonicHostedService : IHostedService
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private static object MapAlbum(SubsonicAlbumSummary a) => new
+    private static object MapAlbum(SubsonicAlbumSummary a)
     {
-        id = a.Id,
-        name = a.Name,
-        artist = a.Artist,
-        artistId = a.Id,
-        songCount = a.SongCount,
-        duration = a.DurationSeconds,
-        year = a.Year
-    };
+        return new
+        {
+            id = a.Id,
+            name = a.Name,
+            artist = a.Artist,
+            artistId = a.Id,
+            songCount = a.SongCount,
+            duration = a.DurationSeconds,
+            year = a.Year
+        };
+    }
 
-    private static object MapSong(SubsonicSong s) => new
+    private static object MapSong(SubsonicSong s)
     {
-        id = s.Id,
-        title = s.Title,
-        artist = s.Artist,
-        artistId = s.ArtistId,
-        albumArtist = s.AlbumArtist,
-        album = s.Album,
-        albumId = s.AlbumId,
-        year = s.Year,
-        duration = s.DurationSeconds,
-        path = s.FilePath,
-        isVideo = false
-    };
+        return new
+        {
+            id = s.Id,
+            title = s.Title,
+            artist = s.Artist,
+            artistId = s.ArtistId,
+            albumArtist = s.AlbumArtist,
+            album = s.Album,
+            albumId = s.AlbumId,
+            year = s.Year,
+            duration = s.DurationSeconds,
+            path = s.FilePath,
+            isVideo = false
+        };
+    }
 
     private static Task WriteOkAsync(HttpContext ctx)
     {
@@ -496,7 +513,10 @@ public class SubsonicHostedService : IHostedService
     {
         var bytes = new byte[hex.Length / 2];
         for (var i = 0; i < bytes.Length; i++)
+        {
             bytes[i] = Convert.ToByte(hex.Substring(i * 2, 2), 16);
-        return System.Text.Encoding.UTF8.GetString(bytes);
+        }
+
+        return Encoding.UTF8.GetString(bytes);
     }
 }

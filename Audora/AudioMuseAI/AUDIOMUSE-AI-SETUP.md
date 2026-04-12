@@ -23,6 +23,7 @@ You can grab the files directly from the AudioMuse-AI GitHub repository,
 or copy them from wherever you have stored them.
 
 The files you need are:
+
 - `docker-compose-navidrome.yaml`
 - `env.development` (you will rename/copy this to `.env`)
 
@@ -210,6 +211,7 @@ htop                   # live per-core usage (press q to quit)
 ```
 
 As a starting point:
+
 - Each worker uses roughly 1–2 cores during CLAP analysis
 - Leave 2–4 cores free for the rest of the system
 - On a 16-core machine, **6–8 workers** is a reasonable ceiling
@@ -308,12 +310,12 @@ A working response looks like:
 {"model":"llama3.2","response":"OK","done":true,"done_reason":"stop",...}
 ```
 
-| Result | Meaning |
-|---|---|
-| JSON response with `"response":"OK"` | Working correctly |
-| `404 Not Found` | Model is not loaded — run `ollama pull llama3.2` |
-| `Could not resolve host: ollama` | Containers are not on the same network — bring the stack down and up together |
-| Connection refused / timeout | Ollama container is not running — check `docker compose ps` |
+| Result                               | Meaning                                                                       |
+|--------------------------------------|-------------------------------------------------------------------------------|
+| JSON response with `"response":"OK"` | Working correctly                                                             |
+| `404 Not Found`                      | Model is not loaded — run `ollama pull llama3.2`                              |
+| `Could not resolve host: ollama`     | Containers are not on the same network — bring the stack down and up together |
+| Connection refused / timeout         | Ollama container is not running — check `docker compose ps`                   |
 
 > **Note:** On CPU-only machines (no GPU), inference takes 10–30 seconds even for short
 > prompts. With a GPU it drops to 1–3 seconds. The first request after startup is always
@@ -323,13 +325,13 @@ A working response looks like:
 
 ### Common things to look for
 
-| Log message | What it means |
-|---|---|
-| `Connection to host.docker.internal timed out` | Firewall rule is missing — see Step 3 |
-| `could not translate host name "postgres"` | Transient startup race — usually self-resolves |
-| `404 Not Found for url '.../api/generate'` | Ollama model not loaded — run `docker exec audiomuse-ollama ollama pull llama3.2` |
+| Log message                                            | What it means                                                                          |
+|--------------------------------------------------------|----------------------------------------------------------------------------------------|
+| `Connection to host.docker.internal timed out`         | Firewall rule is missing — see Step 3                                                  |
+| `could not translate host name "postgres"`             | Transient startup race — usually self-resolves                                         |
+| `404 Not Found for url '.../api/generate'`             | Ollama model not loaded — run `docker exec audiomuse-ollama ollama pull llama3.2`      |
 | `job stopped by user, moving job to FailedJobRegistry` | A worker job was killed mid-run (usually a restart) — normal after a container restart |
-| `Max retries exceeded` | Container cannot reach Audora — check firewall and that Audora is running |
+| `Max retries exceeded`                                 | Container cannot reach Audora — check firewall and that Audora is running              |
 
 ---
 
@@ -397,11 +399,11 @@ CLAP can match against.
 The quality of the LLM affects how well your prompt is interpreted. The models ranked
 from best to worst for this task on typical hardware:
 
-| Model | Size | VRAM needed | Quality |
-|---|---|---|---|
-| Gemini (via API) | Cloud | None | Best — large model, excellent instruction following |
-| `llama3.1:8b` | 8B params | ~5 GB | Good — recommended for local use |
-| `llama3.2:latest` | 3B params | ~2 GB | Basic — designed for edge/mobile devices, limited reasoning |
+| Model             | Size      | VRAM needed | Quality                                                     |
+|-------------------|-----------|-------------|-------------------------------------------------------------|
+| Gemini (via API)  | Cloud     | None        | Best — large model, excellent instruction following         |
+| `llama3.1:8b`     | 8B params | ~5 GB       | Good — recommended for local use                            |
+| `llama3.2:latest` | 3B params | ~2 GB       | Basic — designed for edge/mobile devices, limited reasoning |
 
 With a GTX 1080 (8 GB VRAM), `llama3.1:8b` is the largest Llama model that fits and
 gives significantly better results than `llama3.2`. Despite the lower version number,
@@ -434,15 +436,15 @@ If every prompt returns identical results, work through these checks in order:
 
 ## Troubleshooting
 
-| Symptom | Likely cause | Fix |
-|---|---|---|
-| Status stays "Applying…" in Audora Settings | The server failed to bind | Check the Audora log for errors; try a different port |
-| `No new albums to analyze` immediately | Container cannot reach Audora | Step 3 — firewall rule |
-| Curl from container times out | Firewall rule missing or wrong subnet | Repeat Step 3 and verify the rule is in place |
-| Curl returns `{"status":"failed","error":{"code":40}}` | Wrong username or password | Check NAVIDROME_USER / NAVIDROME_PASSWORD match Audora Settings |
-| Analysis restarts from scratch after a reboot | Firewall rule was not persisted | Step 3 — make the rule survive reboots |
-| Analysis says completed but playlist results are poor | Ollama model was missing during analysis — CLAP embeddings stored but LLM calls failed | Re-run analysis; check logs for Ollama 404 errors |
-| Playlists don't appear in Audora | Playlist plugin not loaded | Ensure the Playlists plugin tab is visible in Audora |
+| Symptom                                                | Likely cause                                                                           | Fix                                                             |
+|--------------------------------------------------------|----------------------------------------------------------------------------------------|-----------------------------------------------------------------|
+| Status stays "Applying…" in Audora Settings            | The server failed to bind                                                              | Check the Audora log for errors; try a different port           |
+| `No new albums to analyze` immediately                 | Container cannot reach Audora                                                          | Step 3 — firewall rule                                          |
+| Curl from container times out                          | Firewall rule missing or wrong subnet                                                  | Repeat Step 3 and verify the rule is in place                   |
+| Curl returns `{"status":"failed","error":{"code":40}}` | Wrong username or password                                                             | Check NAVIDROME_USER / NAVIDROME_PASSWORD match Audora Settings |
+| Analysis restarts from scratch after a reboot          | Firewall rule was not persisted                                                        | Step 3 — make the rule survive reboots                          |
+| Analysis says completed but playlist results are poor  | Ollama model was missing during analysis — CLAP embeddings stored but LLM calls failed | Re-run analysis; check logs for Ollama 404 errors               |
+| Playlists don't appear in Audora                       | Playlist plugin not loaded                                                             | Ensure the Playlists plugin tab is visible in Audora            |
 
 ---
 

@@ -117,7 +117,7 @@ public partial class PlaylistTrackListView : ReactiveUserControl<PlaylistTrackLi
 
 #pragma warning disable CS0618
         // Drop from search results or album track list → add to end of playlist
-        if (e.Data.Get("AlbumTrack") is Audora.Core.Models.Track droppedTrack)
+        if (e.Data.Get("AlbumTrack") is Track droppedTrack)
         {
             vm.AddTrack(droppedTrack);
             return;
