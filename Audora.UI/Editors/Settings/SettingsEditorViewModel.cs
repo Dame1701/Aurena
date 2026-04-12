@@ -2,9 +2,15 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.ObjectModel;
+using System.Net;
+using System.Net.Http.Headers;
+using System.Reactive;
+using System.Text;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Avalonia.Threading;
 using Material.Icons;
 using ReactiveUI;
 
@@ -30,6 +36,9 @@ public class SettingsEditorViewModel : EditorViewModel
     private string _audioMuseAiModel;
     private string _audioMuseOllamaServerUrl;
     private bool _isApiTokenVisible;
+    private bool _isVerifying;
+
+    private readonly HttpClient _verifyHttp = new() { Timeout = TimeSpan.FromSeconds(10) };
 
     // Designer constructor
     public SettingsEditorViewModel() : this(new NullMessageBus(), new VuMeterSettings(), new SubsonicSettings(), new AudioMuseSettings())
@@ -60,6 +69,7 @@ public class SettingsEditorViewModel : EditorViewModel
         ApplySubsonicCommand = ReactiveCommand.Create(ApplySubsonic);
         SaveAudioMuseCommand = ReactiveCommand.Create(SaveAudioMuse);
         ToggleApiTokenVisibilityCommand = ReactiveCommand.Create(ToggleApiTokenVisibility);
+        VerifyAudioMuseCommand = ReactiveCommand.CreateFromTask(VerifyAudioMuseAsync);
 
         messageBus.Subscribe<SubsonicServerStateChangedEvent>(OnServerStateChanged);
     }
@@ -113,7 +123,7 @@ public class SettingsEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref _subsonicStatus, value);
     }
 
-    public ReactiveCommand<System.Reactive.Unit, System.Reactive.Unit> ApplySubsonicCommand { get; }
+    public ReactiveCommand<Unit, Unit> ApplySubsonicCommand { get; }
 
     // ── AudioMuse ─────────────────────────────────────────────────────────────
 
@@ -147,9 +157,19 @@ public class SettingsEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref _audioMuseOllamaServerUrl, value);
     }
 
-    public ReactiveCommand<System.Reactive.Unit, System.Reactive.Unit> SaveAudioMuseCommand { get; }
+    public ReactiveCommand<Unit, Unit> SaveAudioMuseCommand { get; }
 
-    public ReactiveCommand<System.Reactive.Unit, System.Reactive.Unit> ToggleApiTokenVisibilityCommand { get; }
+    public ReactiveCommand<Unit, Unit> ToggleApiTokenVisibilityCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> VerifyAudioMuseCommand { get; }
+
+    public bool IsVerifying
+    {
+        get => _isVerifying;
+        private set => this.RaiseAndSetIfChanged(ref _isVerifying, value);
+    }
+
+    public ObservableCollection<VerificationCheck> VerificationChecks { get; } = [];
 
     public bool IsApiTokenVisible
     {
@@ -204,6 +224,73 @@ public class SettingsEditorViewModel : EditorViewModel
         };
     }
 
+    private async Task VerifyAudioMuseAsync()
+    {
+        Dispatcher.UIThread.Invoke(() => VerificationChecks.Clear());
+        IsVerifying = true;
+
+        try
+        {
+            var baseUrl = _audioMuseUrl.TrimEnd('/');
+
+            // ── Step 1: AudioMuse reachable ───────────────────────────────────
+            try
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                var r = await _verifyHttp.GetAsync(baseUrl, HttpCompletionOption.ResponseHeadersRead, cts.Token);
+                AddCheck("AudioMuse reachable", true, $"HTTP {(int)r.StatusCode}");
+            }
+            catch (Exception ex)
+            {
+                var msg = ex is TaskCanceledException ? "Timed out" : "Connection refused — check the URL";
+                AddCheck("AudioMuse reachable", false, msg);
+            }
+
+            // ── Step 2: Ollama reachable from host ────────────────────────────
+            try
+            {
+                using var cts = new CancellationTokenSource(TimeSpan.FromSeconds(5));
+                var r = await _verifyHttp.GetAsync("http://localhost:11434/api/tags",
+                    HttpCompletionOption.ResponseContentRead, cts.Token);
+
+                if (r.IsSuccessStatusCode)
+                {
+                    AddCheck("Ollama reachable", true, "Running on localhost:11434");
+
+                    // ── Step 4: Model loaded ──────────────────────────────────
+                    var model = _audioMuseAiModel?.Trim() ?? string.Empty;
+                    if (!string.IsNullOrWhiteSpace(model))
+                    {
+                        var json = await r.Content.ReadAsStringAsync();
+                        if (json.Contains($"\"{model}\"") || json.Contains($"{model}:"))
+                            AddCheck($"Model '{model}' loaded", true, "Found in Ollama");
+                        else
+                            AddCheck($"Model '{model}' loaded", false,
+                                $"Not found — run: docker exec audiomuse-ollama ollama pull {model}");
+                    }
+                }
+                else
+                {
+                    AddCheck("Ollama reachable", false, $"HTTP {(int)r.StatusCode}");
+                }
+            }
+            catch (Exception ex)
+            {
+                var msg = ex is TaskCanceledException
+                    ? "Timed out — is Ollama running?"
+                    : "Cannot connect to localhost:11434 — check Docker port mapping";
+                AddCheck("Ollama reachable", false, msg);
+            }
+        }
+        finally
+        {
+            IsVerifying = false;
+        }
+    }
+
+    private void AddCheck(string label, bool passed, string detail) =>
+        Dispatcher.UIThread.InvokeAsync(() => VerificationChecks.Add(new VerificationCheck(label, passed, detail)));
+
     private sealed class NullMessageBus : IMemoryMessageBus
     {
         public void Subscribe<T>(Action<T> handler)
@@ -218,4 +305,18 @@ public class SettingsEditorViewModel : EditorViewModel
         {
         }
     }
+}
+
+public sealed class VerificationCheck
+{
+    public VerificationCheck(string label, bool passed, string detail)
+    {
+        Label = label;
+        Passed = passed;
+        Detail = detail;
+    }
+
+    public string Label { get; }
+    public bool Passed { get; }
+    public string Detail { get; }
 }
