@@ -14,6 +14,13 @@ public partial class PlaylistsView : ReactiveUserControl<PlaylistsEditorViewMode
     public PlaylistsView()
     {
         InitializeComponent();
+        DataContextChanged += OnDataContextChanged;
+    }
+
+    private void OnDataContextChanged(object? sender, EventArgs e)
+    {
+        if (DataContext is PlaylistsEditorViewModel vm)
+            vm.ScrollPlaylistIntoView = playlist => PlaylistListBox.ScrollIntoView(playlist);
     }
 
     // ReSharper disable once UnusedMember.Local

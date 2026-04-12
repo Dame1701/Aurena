@@ -36,6 +36,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private bool _isGenerating;
     private string? _aiError;
     private int _maxSongs = 25;
+    private bool _maxSongsEnabled = false;
+    private CancellationTokenSource? _generateCts;
 
     public PlaylistsEditorViewModel(
         IMemoryMessageBus messageBus,
@@ -60,6 +62,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
             x => x.IsGenerating,
             (prompt, generating) => !string.IsNullOrWhiteSpace(prompt) && !generating);
         GeneratePlaylistCommand = ReactiveCommand.CreateFromTask(GeneratePlaylistAsync, canGenerate);
+        CancelGenerateCommand = ReactiveCommand.Create(CancelGenerate);
 
         _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
         _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
@@ -111,6 +114,11 @@ public class PlaylistsEditorViewModel : EditorViewModel
     /// </summary>
     public Func<Task<bool>>? ConfirmDeletePlaylist { get; set; }
 
+    /// <summary>
+    ///     Set by the View to scroll a playlist into view in the ListBox when it is selected.
+    /// </summary>
+    public Action<PlaylistViewModel>? ScrollPlaylistIntoView { get; set; }
+
     public bool IsAiPanelOpen
     {
         get => _isAiPanelOpen;
@@ -121,8 +129,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
         }
     }
 
-    // Drives the MaxHeight animation in the view — 0 collapses, 200 expands (fits TextBox + max songs row + error label).
-    public double AiPanelMaxHeight => _isAiPanelOpen ? 200 : 0;
+    // Drives the MaxHeight animation in the view — 0 collapses, 160 expands (fits TextBox + controls row + error label).
+    public double AiPanelMaxHeight => _isAiPanelOpen ? 160 : 0;
 
     public string? AiError
     {
@@ -142,6 +150,12 @@ public class PlaylistsEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref _maxSongs, Math.Clamp(value, 1, 500));
     }
 
+    public bool MaxSongsEnabled
+    {
+        get => _maxSongsEnabled;
+        set => this.RaiseAndSetIfChanged(ref _maxSongsEnabled, value);
+    }
+
     public bool IsGenerating
     {
         get => _isGenerating;
@@ -157,6 +171,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
     public ICommand ToggleAiPanelCommand { get; }
 
     public ICommand GeneratePlaylistCommand { get; }
+
+    public ICommand CancelGenerateCommand { get; }
 
     public override Task InitialiseAsync()
     {
@@ -241,16 +257,20 @@ public class PlaylistsEditorViewModel : EditorViewModel
         IsAiPanelOpen = !IsAiPanelOpen;
     }
 
+    private void CancelGenerate() => _generateCts?.Cancel();
+
     private async Task GeneratePlaylistAsync(CancellationToken ct)
     {
+        using var cts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        _generateCts = cts;
+
         IsGenerating = true;
         AiError = null;
         try
         {
-            var songs = (await _audioMuseClient.GeneratePlaylistAsync(AiPrompt, ct))
-                .Take(MaxSongs)
-                .ToList();
-            _logger.LogInformation("AudioMuse returned {Count} songs (capped at {Max})", songs.Count, MaxSongs);
+            var all = await _audioMuseClient.GeneratePlaylistAsync(AiPrompt, cts.Token);
+            var songs = MaxSongsEnabled ? all.Take(MaxSongs).ToList() : all;
+            _logger.LogInformation("AudioMuse returned {Count} songs (limit {Limit})", songs.Count, MaxSongsEnabled ? MaxSongs : "none");
             if (songs.Count == 0)
             {
                 AiError = "AudioMuse returned no songs. Check that the library has been analysed and an AI provider is configured.";
@@ -330,6 +350,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         }
         finally
         {
+            _generateCts = null;
             IsGenerating = false;
         }
     }
@@ -397,6 +418,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
             SelectedPlaylist = playlistVm;
             this.RaisePropertyChanged(nameof(SelectedPlaylist));
+            ScrollPlaylistIntoView?.Invoke(playlistVm);
         });
     }
 

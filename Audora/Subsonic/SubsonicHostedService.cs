@@ -44,6 +44,7 @@ public class SubsonicHostedService : IHostedService
         _serviceProvider = serviceProvider;
 
         messageBus.SubscribeAsync<SubsonicServerSettingsChangedEvent>(OnSettingsChangedAsync);
+        messageBus.Subscribe<SubsonicServerStateRequestedEvent>(_ => PublishCurrentState());
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -55,6 +56,12 @@ public class SubsonicHostedService : IHostedService
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         await StopServerAsync();
+    }
+
+    private void PublishCurrentState()
+    {
+        var state = _app is not null ? SubsonicServerState.Running : SubsonicServerState.Stopped;
+        _messageBus.Publish(new SubsonicServerStateChangedEvent(state));
     }
 
     private async Task OnSettingsChangedAsync(SubsonicServerSettingsChangedEvent e)

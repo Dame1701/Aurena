@@ -19,15 +19,16 @@ public class SettingsEditorViewModel : EditorViewModel
     // Subsonic fields
     private bool _subsonicEnabled;
     private int _subsonicPort;
-    private string _subsonicUsername = string.Empty;
-    private string _subsonicPassword = string.Empty;
+    private string _subsonicUsername;
+    private string _subsonicPassword;
     private string _subsonicStatus = string.Empty;
 
     // AudioMuse fields
-    private string _audioMuseUrl = string.Empty;
-    private string _audioMuseApiToken = string.Empty;
-    private string _audioMuseAiProvider = string.Empty;
-    private string _audioMuseOllamaServerUrl = string.Empty;
+    private string _audioMuseUrl;
+    private string _audioMuseApiToken;
+    private string _audioMuseAiProvider;
+    private string _audioMuseAiModel;
+    private string _audioMuseOllamaServerUrl;
     private bool _isApiTokenVisible;
 
     // Designer constructor
@@ -53,6 +54,7 @@ public class SettingsEditorViewModel : EditorViewModel
         _audioMuseUrl = audioMuseSettings.Url;
         _audioMuseApiToken = audioMuseSettings.ApiToken;
         _audioMuseAiProvider = audioMuseSettings.AiProvider;
+        _audioMuseAiModel = audioMuseSettings.AiModel;
         _audioMuseOllamaServerUrl = audioMuseSettings.OllamaServerUrl;
 
         ApplySubsonicCommand = ReactiveCommand.Create(ApplySubsonic);
@@ -65,7 +67,7 @@ public class SettingsEditorViewModel : EditorViewModel
     public override MaterialIconKind Icon => MaterialIconKind.Cog;
     public override string FriendlyName => "Settings";
     public override string EditorName => "Settings";
-    public override double MinWidth => 610;
+    public override double MinWidth => 660;
 
     // ── VU Meter ──────────────────────────────────────────────────────────────
 
@@ -133,6 +135,12 @@ public class SettingsEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref _audioMuseAiProvider, value);
     }
 
+    public string AudioMuseAiModel
+    {
+        get => _audioMuseAiModel;
+        set => this.RaiseAndSetIfChanged(ref _audioMuseAiModel, value);
+    }
+
     public string AudioMuseOllamaServerUrl
     {
         get => _audioMuseOllamaServerUrl;
@@ -162,6 +170,7 @@ public class SettingsEditorViewModel : EditorViewModel
     public override Task InitialiseAsync()
     {
         IsApiTokenVisible = false;
+        _messageBus.Publish(new SubsonicServerStateRequestedEvent());
         return Task.CompletedTask;
     }
 
@@ -169,7 +178,7 @@ public class SettingsEditorViewModel : EditorViewModel
 
     private void SaveAudioMuse()
     {
-        _messageBus.Publish(new AudioMuseSettingsChangedEvent(_audioMuseUrl, _audioMuseApiToken, _audioMuseAiProvider, _audioMuseOllamaServerUrl));
+        _messageBus.Publish(new AudioMuseSettingsChangedEvent(_audioMuseUrl, _audioMuseApiToken, _audioMuseAiProvider, _audioMuseAiModel, _audioMuseOllamaServerUrl));
     }
 
     private void ApplySubsonic()

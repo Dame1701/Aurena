@@ -142,6 +142,7 @@ public class SettingsPersistenceService
             audioMuse["Url"] = e.Url;
             audioMuse["ApiToken"] = e.ApiToken;
             audioMuse["AiProvider"] = e.AiProvider;
+            audioMuse["AiModel"] = e.AiModel;
             audioMuse["OllamaServerUrl"] = e.OllamaServerUrl;
             root["AudioMuse"] = audioMuse;
 

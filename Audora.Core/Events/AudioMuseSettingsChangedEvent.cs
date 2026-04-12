@@ -11,4 +11,5 @@ public sealed record AudioMuseSettingsChangedEvent(
     string Url,
     string ApiToken,
     string AiProvider,
+    string AiModel,
     string OllamaServerUrl) : AppEvent;

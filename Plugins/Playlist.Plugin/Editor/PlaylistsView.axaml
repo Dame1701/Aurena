@@ -13,6 +13,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid RowDefinitions="*, Auto">
         <ListBox
+            x:Name="PlaylistListBox"
             Grid.Row="0"
             ItemsSource="{CompiledBinding Playlists}"
             SelectedItem="{CompiledBinding SelectedPlaylist}"
@@ -148,26 +149,44 @@
                 <Border.Transitions>
                     <Transitions>
                         <DoubleTransition
+                            Duration="0:0:0.2"
                             Easing="CubicEaseOut"
-                            Property="MaxHeight"
-                            Duration="0:0:0.2" />
+                            Property="MaxHeight" />
                     </Transitions>
                 </Border.Transitions>
                 <StackPanel>
+                    <!--  Prompt + cancel/generate button  -->
                     <Grid ColumnDefinitions="*, Auto">
                         <TextBox
                             Grid.Column="0"
                             AcceptsReturn="True"
-                            Height="80"
                             Text="{CompiledBinding AiPrompt, Mode=TwoWay}"
                             TextWrapping="Wrap"
+                            VerticalContentAlignment="Center"
                             Watermark="Describe the playlist you want to create…" />
+
+                        <!--  Cancel button — shown while generating  -->
                         <Button
+                            Command="{CompiledBinding CancelGenerateCommand}"
                             Grid.Column="1"
-                            Command="{CompiledBinding GeneratePlaylistCommand}"
-                            Height="80"
+                            Height="35"
+                            IsVisible="{CompiledBinding IsGenerating}"
                             Margin="5,0,0,0"
-                            VerticalAlignment="Top"
+                            Width="35">
+                            <ToolTip.Tip>Cancel generation</ToolTip.Tip>
+                            <mi:MaterialIcon
+                                Height="20"
+                                Kind="Cancel"
+                                Width="20" />
+                        </Button>
+
+                        <!--  Generate button — shown when idle  -->
+                        <Button
+                            Command="{CompiledBinding GeneratePlaylistCommand}"
+                            Grid.Column="1"
+                            Height="35"
+                            IsVisible="{CompiledBinding !IsGenerating}"
+                            Margin="5,0,0,0"
                             Width="35">
                             <ToolTip.Tip>
                                 <StackPanel>
@@ -181,23 +200,14 @@
                                 Width="20" />
                         </Button>
                     </Grid>
-                    <Grid
-                        ColumnDefinitions="Auto, Auto"
-                        Margin="0,5,0,0">
-                        <TextBlock
-                            Grid.Column="0"
-                            FontSize="12"
-                            Text="Max songs:"
-                            VerticalAlignment="Center" />
-                        <NumericUpDown
-                            Grid.Column="1"
-                            FormatString="0"
-                            Margin="8,0,0,0"
-                            Maximum="500"
-                            Minimum="1"
-                            Value="{CompiledBinding MaxSongs, Mode=TwoWay}"
-                            Width="80" />
-                    </Grid>
+
+                    <!--  Progress bar — full width, visible while generating  -->
+                    <ProgressBar
+                        IsIndeterminate="True"
+                        IsVisible="{CompiledBinding IsGenerating}"
+                        Margin="0,4,0,0" />
+
+                    <!--  Error  -->
                     <TextBlock
                         FontSize="12"
                         Foreground="{DynamicResource AudoraErrorForegroundBrush}"

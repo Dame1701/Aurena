@@ -68,7 +68,7 @@ public sealed class AudioMuseClient
         // avoiding overriding AudioMuse's configured defaults with empty strings.
         var d = new Dictionary<string, object> { ["userInput"] = prompt };
 
-        if (!string.IsNullOrWhiteSpace(_settings.AiProvider))
+        if (!string.IsNullOrWhiteSpace(_settings.AiModel))
         {
             d["ai_model"] = _settings.AiModel;
         }
@@ -91,6 +91,7 @@ public sealed class AudioMuseClient
         _settings.Url = e.Url;
         _settings.ApiToken = e.ApiToken;
         _settings.AiProvider = e.AiProvider;
+        _settings.AiModel = e.AiModel;
         _settings.OllamaServerUrl = e.OllamaServerUrl;
     }
 
