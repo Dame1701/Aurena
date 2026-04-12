@@ -58,69 +58,155 @@
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
-        <Border Grid.Row="1" Padding="0,5,0,5">
-            <Grid ColumnDefinitions="*,*">
-                <StackPanel
-                    Grid.Column="0"
-                    HorizontalAlignment="Left"
-                    Orientation="Horizontal">
-                    <Button
-                        Command="{CompiledBinding RemovePlaylistCommand}"
+        <StackPanel Grid.Row="1">
+            <Border Padding="0,5,0,5">
+                <Grid ColumnDefinitions="*,*">
+                    <StackPanel
+                        Grid.Column="0"
+                        HorizontalAlignment="Left"
+                        Orientation="Horizontal">
+                        <Button
+                            Command="{CompiledBinding RemovePlaylistCommand}"
+                            Foreground="{DynamicResource AudoraErrorForegroundBrush}"
+                            Height="35"
+                            HorizontalAlignment="Left"
+                            Width="35">
+                            <ToolTip.Tip>
+                                <StackPanel>
+                                    <TextBlock FontWeight="Bold" Text="Delete Playlist" />
+                                    <TextBlock Text="Remove the selected playlist" />
+                                </StackPanel>
+                            </ToolTip.Tip>
+                            <mi:MaterialIcon
+                                Height="25"
+                                Kind="Delete"
+                                Width="25" />
+                        </Button>
+                    </StackPanel>
+                    <StackPanel
+                        Grid.Column="1"
+                        HorizontalAlignment="Right"
+                        Orientation="Horizontal"
+                        Spacing="5">
+                        <Button
+                            Command="{CompiledBinding CopyPlaylistCommand}"
+                            Height="35"
+                            HorizontalAlignment="Left"
+                            Width="35">
+                            <ToolTip.Tip>
+                                <StackPanel>
+                                    <TextBlock FontWeight="Bold" Text="Duplicate Playlist" />
+                                    <TextBlock Text="Create a copy of the selected playlist" />
+                                </StackPanel>
+                            </ToolTip.Tip>
+                            <mi:MaterialIcon
+                                Height="25"
+                                Kind="ContentCopy"
+                                Width="25" />
+                        </Button>
+                        <Button
+                            Command="{CompiledBinding ToggleAiPanelCommand}"
+                            Height="35"
+                            HorizontalAlignment="Left"
+                            Width="35">
+                            <ToolTip.Tip>
+                                <StackPanel>
+                                    <TextBlock FontWeight="Bold" Text="Generate with AI" />
+                                    <TextBlock Text="Create a playlist from a text prompt using AudioMuse" />
+                                </StackPanel>
+                            </ToolTip.Tip>
+                            <mi:MaterialIcon
+                                Height="25"
+                                Kind="AutoAwesome"
+                                Width="25" />
+                        </Button>
+                        <Button
+                            Command="{CompiledBinding NewPlaylistCommand}"
+                            Height="35"
+                            HorizontalAlignment="Left"
+                            Width="35">
+                            <ToolTip.Tip>
+                                <StackPanel>
+                                    <TextBlock FontWeight="Bold" Text="New Playlist" />
+                                    <TextBlock Text="Create a new empty playlist" />
+                                </StackPanel>
+                            </ToolTip.Tip>
+                            <mi:MaterialIcon
+                                Height="25"
+                                Kind="PlaylistPlus"
+                                Width="25" />
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Border>
+
+            <!--  Expanding AI prompt panel — animated via MaxHeight transition  -->
+            <Border
+                ClipToBounds="True"
+                MaxHeight="{CompiledBinding AiPanelMaxHeight}"
+                Padding="0,0,0,5">
+                <Border.Transitions>
+                    <Transitions>
+                        <DoubleTransition
+                            Easing="CubicEaseOut"
+                            Property="MaxHeight"
+                            Duration="0:0:0.2" />
+                    </Transitions>
+                </Border.Transitions>
+                <StackPanel>
+                    <Grid ColumnDefinitions="*, Auto">
+                        <TextBox
+                            Grid.Column="0"
+                            AcceptsReturn="True"
+                            Height="80"
+                            Text="{CompiledBinding AiPrompt, Mode=TwoWay}"
+                            TextWrapping="Wrap"
+                            Watermark="Describe the playlist you want to create…" />
+                        <Button
+                            Grid.Column="1"
+                            Command="{CompiledBinding GeneratePlaylistCommand}"
+                            Height="80"
+                            Margin="5,0,0,0"
+                            VerticalAlignment="Top"
+                            Width="35">
+                            <ToolTip.Tip>
+                                <StackPanel>
+                                    <TextBlock FontWeight="Bold" Text="Generate Playlist" />
+                                    <TextBlock Text="Send prompt to AudioMuse" />
+                                </StackPanel>
+                            </ToolTip.Tip>
+                            <mi:MaterialIcon
+                                Height="20"
+                                Kind="Send"
+                                Width="20" />
+                        </Button>
+                    </Grid>
+                    <Grid
+                        ColumnDefinitions="Auto, Auto"
+                        Margin="0,5,0,0">
+                        <TextBlock
+                            Grid.Column="0"
+                            FontSize="12"
+                            Text="Max songs:"
+                            VerticalAlignment="Center" />
+                        <NumericUpDown
+                            Grid.Column="1"
+                            FormatString="0"
+                            Margin="8,0,0,0"
+                            Maximum="500"
+                            Minimum="1"
+                            Value="{CompiledBinding MaxSongs, Mode=TwoWay}"
+                            Width="80" />
+                    </Grid>
+                    <TextBlock
+                        FontSize="12"
                         Foreground="{DynamicResource AudoraErrorForegroundBrush}"
-                        Height="35"
-                        HorizontalAlignment="Left"
-                        Width="35">
-                        <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Delete Playlist" />
-                                <TextBlock Text="Remove the selected playlist" />
-                            </StackPanel>
-                        </ToolTip.Tip>
-                        <mi:MaterialIcon
-                            Height="25"
-                            Kind="Delete"
-                            Width="25" />
-                    </Button>
+                        IsVisible="{CompiledBinding AiError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Margin="0,5,0,0"
+                        Text="{CompiledBinding AiError}"
+                        TextWrapping="Wrap" />
                 </StackPanel>
-                <StackPanel
-                    Grid.Column="1"
-                    HorizontalAlignment="Right"
-                    Orientation="Horizontal"
-                    Spacing="5">
-                    <Button
-                        Command="{CompiledBinding CopyPlaylistCommand}"
-                        Height="35"
-                        HorizontalAlignment="Left"
-                        Width="35">
-                        <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Duplicate Playlist" />
-                                <TextBlock Text="Create a copy of the selected playlist" />
-                            </StackPanel>
-                        </ToolTip.Tip>
-                        <mi:MaterialIcon
-                            Height="25"
-                            Kind="ContentCopy"
-                            Width="25" />
-                    </Button>
-                    <Button
-                        Command="{CompiledBinding NewPlaylistCommand}"
-                        Height="35"
-                        HorizontalAlignment="Left"
-                        Width="35">
-                        <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="New Playlist" />
-                                <TextBlock Text="Create a new empty playlist" />
-                            </StackPanel>
-                        </ToolTip.Tip>
-                        <mi:MaterialIcon
-                            Height="25"
-                            Kind="PlaylistPlus"
-                            Width="25" />
-                    </Button>
-                </StackPanel>
-            </Grid>
-        </Border>
+            </Border>
+        </StackPanel>
     </Grid>
 </UserControl>

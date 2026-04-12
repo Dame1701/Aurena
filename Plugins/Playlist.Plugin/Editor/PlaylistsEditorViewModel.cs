@@ -7,13 +7,18 @@ using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
+using Audora.Core.TypedIds;
 using Audora.UI.Editors;
 using Avalonia.Threading;
 using DynamicData;
 using Material.Icons;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Playlist.Plugin.AudioMuse;
 using Playlist.Plugin.Events;
 using Playlist.Plugin.Models;
+using Playlist.Plugin.Repository;
 using ReactiveUI;
 
 namespace Playlist.Plugin.Editor;
@@ -22,21 +27,39 @@ public class PlaylistsEditorViewModel : EditorViewModel
 {
     private readonly ILogger<PlaylistsEditorViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly AudioMuseClient _audioMuseClient;
+    private readonly IServiceScopeFactory _scopeFactory;
 
     private PlaylistViewModel? _selectedPlaylist;
+    private bool _isAiPanelOpen;
+    private string _aiPrompt = string.Empty;
+    private bool _isGenerating;
+    private string? _aiError;
+    private int _maxSongs = 25;
 
     public PlaylistsEditorViewModel(
         IMemoryMessageBus messageBus,
-        ILogger<PlaylistsEditorViewModel> logger)
+        ILogger<PlaylistsEditorViewModel> logger,
+        AudioMuseClient audioMuseClient,
+        IServiceScopeFactory scopeFactory)
     {
         PlaylistTracks = new ReadOnlyObservableCollection<TrackItemViewModel>(_playlistTracks);
 
         _logger = logger;
         _messageBus = messageBus;
+        _audioMuseClient = audioMuseClient;
+        _scopeFactory = scopeFactory;
 
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
         CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
         RemovePlaylistCommand = ReactiveCommand.CreateFromTask(RemovePlaylistAsync);
+        ToggleAiPanelCommand = ReactiveCommand.Create(ToggleAiPanel);
+
+        var canGenerate = this.WhenAnyValue(
+            x => x.AiPrompt,
+            x => x.IsGenerating,
+            (prompt, generating) => !string.IsNullOrWhiteSpace(prompt) && !generating);
+        GeneratePlaylistCommand = ReactiveCommand.CreateFromTask(GeneratePlaylistAsync, canGenerate);
 
         _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
         _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
@@ -88,11 +111,52 @@ public class PlaylistsEditorViewModel : EditorViewModel
     /// </summary>
     public Func<Task<bool>>? ConfirmDeletePlaylist { get; set; }
 
+    public bool IsAiPanelOpen
+    {
+        get => _isAiPanelOpen;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isAiPanelOpen, value);
+            this.RaisePropertyChanged(nameof(AiPanelMaxHeight));
+        }
+    }
+
+    // Drives the MaxHeight animation in the view — 0 collapses, 200 expands (fits TextBox + max songs row + error label).
+    public double AiPanelMaxHeight => _isAiPanelOpen ? 200 : 0;
+
+    public string? AiError
+    {
+        get => _aiError;
+        private set => this.RaiseAndSetIfChanged(ref _aiError, value);
+    }
+
+    public string AiPrompt
+    {
+        get => _aiPrompt;
+        set => this.RaiseAndSetIfChanged(ref _aiPrompt, value);
+    }
+
+    public int MaxSongs
+    {
+        get => _maxSongs;
+        set => this.RaiseAndSetIfChanged(ref _maxSongs, Math.Clamp(value, 1, 500));
+    }
+
+    public bool IsGenerating
+    {
+        get => _isGenerating;
+        private set => this.RaiseAndSetIfChanged(ref _isGenerating, value);
+    }
+
     public ICommand NewPlaylistCommand { get; }
 
     public ICommand CopyPlaylistCommand { get; }
 
     public ICommand RemovePlaylistCommand { get; }
+
+    public ICommand ToggleAiPanelCommand { get; }
+
+    public ICommand GeneratePlaylistCommand { get; }
 
     public override Task InitialiseAsync()
     {
@@ -169,6 +233,104 @@ public class PlaylistsEditorViewModel : EditorViewModel
         {
             _selectedPlaylist.SyncTracks(_playlistTracks);
             _messageBus.Publish(new PlaylistUpdatedEvent(_selectedPlaylist.Playlist));
+        }
+    }
+
+    private void ToggleAiPanel()
+    {
+        IsAiPanelOpen = !IsAiPanelOpen;
+    }
+
+    private async Task GeneratePlaylistAsync(CancellationToken ct)
+    {
+        IsGenerating = true;
+        AiError = null;
+        try
+        {
+            var songs = (await _audioMuseClient.GeneratePlaylistAsync(AiPrompt, ct))
+                .Take(MaxSongs)
+                .ToList();
+            _logger.LogInformation("AudioMuse returned {Count} songs (capped at {Max})", songs.Count, MaxSongs);
+            if (songs.Count == 0)
+            {
+                AiError = "AudioMuse returned no songs. Check that the library has been analysed and an AI provider is configured.";
+                return;
+            }
+
+            var songIds = songs.Select(s => s.ItemId).ToList();
+            _logger.LogDebug("First 3 item_ids from AudioMuse: {Ids}", string.Join(", ", songIds.Take(3)));
+
+            var trackIds = songIds
+                .Select(s => TrackId.TryParse(s, out var tid) ? (TrackId?)tid : null)
+                .Where(t => t.HasValue)
+                .Select(t => t!.Value)
+                .ToList();
+
+            _logger.LogInformation("Parsed {Parsed}/{Total} AudioMuse IDs as Audora TrackIds", trackIds.Count, songIds.Count);
+
+            if (trackIds.Count == 0)
+            {
+                AiError = $"AudioMuse returned songs but their IDs don't match Audora's format. First ID received: '{songIds.FirstOrDefault()}'. Make sure Audora's Subsonic server is enabled so AudioMuse enumerates this library.";
+                return;
+            }
+
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
+
+            var tracks = await context.Set<Audora.Core.Models.Track>()
+                .Where(t => trackIds.Contains(t.Id))
+                .AsNoTracking()
+                .ToListAsync(ct);
+
+            _logger.LogInformation("Resolved {Found}/{Requested} tracks from database", tracks.Count, trackIds.Count);
+
+            // Preserve AudioMuse's ordering
+            var trackMap = tracks.ToDictionary(t => t.Id.ToString());
+            var playlistTracks = songIds
+                .Select((id, i) => trackMap.TryGetValue(id, out var t) ? new PlaylistTrack(t) { Index = i } : null)
+                .Where(pt => pt is not null)
+                .Cast<PlaylistTrack>()
+                .ToList();
+
+            if (playlistTracks.Count == 0)
+            {
+                AiError = "Songs were returned but none matched tracks in Audora's library.";
+                return;
+            }
+
+            var name = AiPrompt.Length > 50 ? AiPrompt[..50] + "…" : AiPrompt;
+            var playlist = new Models.Playlist(name);
+            playlist.SyncTracks(playlistTracks);
+
+            _messageBus.Publish(new AddPlaylistEvent(playlist));
+
+            AiPrompt = string.Empty;
+            IsAiPanelOpen = false;
+        }
+        catch (OperationCanceledException)
+        {
+            // User cancelled — no action needed.
+        }
+        catch (HttpRequestException ex) when (ex.StatusCode == System.Net.HttpStatusCode.Unauthorized)
+        {
+            AiError = "Authentication failed — check your AudioMuse API token in appsettings.json.";
+            _logger.LogWarning("AudioMuse returned 401 Unauthorized");
+        }
+        catch (HttpRequestException ex)
+        {
+            AiError = ex.StatusCode.HasValue
+                ? $"AudioMuse returned HTTP {(int)ex.StatusCode} ({ex.StatusCode})."
+                : "Could not connect to AudioMuse — check the URL in appsettings.json.";
+            _logger.LogError(ex, "AudioMuse request failed");
+        }
+        catch (Exception ex)
+        {
+            AiError = "Generation failed — see logs for details.";
+            _logger.LogError(ex, "AudioMuse playlist generation failed");
+        }
+        finally
+        {
+            IsGenerating = false;
         }
     }
 

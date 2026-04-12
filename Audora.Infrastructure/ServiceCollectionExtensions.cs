@@ -63,11 +63,16 @@ public static class ServiceCollectionExtensions
                 .GetSection(SubsonicSettings.SectionName)
                 .Get<SubsonicSettings>() ?? new SubsonicSettings();
 
+            var audioMuseSettings = configuration
+                .GetSection(AudioMuseSettings.SectionName)
+                .Get<AudioMuseSettings>() ?? new AudioMuseSettings();
+
             services.AddSingleton(mediaEngineSettings);
             services.AddSingleton(crossfadeSettings);
             services.AddSingleton(themeSettings);
             services.AddSingleton(vuMeterSettings);
             services.AddSingleton(subsonicSettings);
+            services.AddSingleton(audioMuseSettings);
 
             var engineType = Enum.TryParse<MediaEngineType>(mediaEngineSettings.Engine, true, out var parsed)
                 ? parsed

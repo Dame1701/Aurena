@@ -32,6 +32,7 @@ public class SettingsPersistenceService
         messageBus.SubscribeAsync<ThemeSettingsChangedEvent>(OnThemeSettingsChangedAsync);
         messageBus.SubscribeAsync<VuMeterSettingsChangedEvent>(OnVuMeterSettingsChangedAsync);
         messageBus.SubscribeAsync<SubsonicServerSettingsChangedEvent>(OnSubsonicSettingsChangedAsync);
+        messageBus.SubscribeAsync<AudioMuseSettingsChangedEvent>(OnAudioMuseSettingsChangedAsync);
     }
 
     private async Task OnThemeSettingsChangedAsync(ThemeSettingsChangedEvent e)
@@ -122,6 +123,36 @@ public class SettingsPersistenceService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to save Subsonic server settings");
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+
+    private async Task OnAudioMuseSettingsChangedAsync(AudioMuseSettingsChangedEvent e)
+    {
+        await _writeLock.WaitAsync();
+        try
+        {
+            var json = await File.ReadAllTextAsync(_settingsPath);
+            var root = JsonNode.Parse(json)!.AsObject();
+            var audioMuse = root["AudioMuse"]?.AsObject() ?? new JsonObject();
+
+            audioMuse["Url"] = e.Url;
+            audioMuse["ApiToken"] = e.ApiToken;
+            audioMuse["AiProvider"] = e.AiProvider;
+            audioMuse["OllamaServerUrl"] = e.OllamaServerUrl;
+            root["AudioMuse"] = audioMuse;
+
+            var options = new JsonSerializerOptions { WriteIndented = true };
+            var tempPath = _settingsPath + ".tmp";
+            await File.WriteAllTextAsync(tempPath, root.ToJsonString(options));
+            File.Move(tempPath, _settingsPath, true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to save AudioMuse settings");
         }
         finally
         {

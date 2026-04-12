@@ -28,7 +28,8 @@ public static class ServiceCollectionExtensions
             new SettingsEditorViewModel(
                 sp.GetRequiredService<IMemoryMessageBus>(),
                 sp.GetRequiredService<VuMeterSettings>(),
-                sp.GetRequiredService<SubsonicSettings>()));
+                sp.GetRequiredService<SubsonicSettings>(),
+                sp.GetRequiredService<AudioMuseSettings>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<SettingsEditorViewModel>());
 
         services.AddSingleton<ThemesEditorViewModel>();

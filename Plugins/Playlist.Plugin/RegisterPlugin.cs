@@ -9,6 +9,7 @@ using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
+using Playlist.Plugin.AudioMuse;
 using Playlist.Plugin.Editor;
 using Playlist.Plugin.Repository;
 using Playlist.Plugin.Services;
@@ -23,6 +24,7 @@ public class RegisterPlugin : IPluginRegistration
     public void RegisterServices(ServiceCollection services)
     {
         services
+            .AddSingleton<AudioMuseClient>()
             .AddDbContext<PlaylistContext>()
             .AddScoped<PlaylistRepository>()
             .AddSingleton<PlaylistsPluginViewModel>()

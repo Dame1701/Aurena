@@ -23,15 +23,23 @@ public class SettingsEditorViewModel : EditorViewModel
     private string _subsonicPassword = string.Empty;
     private string _subsonicStatus = string.Empty;
 
+    // AudioMuse fields
+    private string _audioMuseUrl = string.Empty;
+    private string _audioMuseApiToken = string.Empty;
+    private string _audioMuseAiProvider = string.Empty;
+    private string _audioMuseOllamaServerUrl = string.Empty;
+    private bool _isApiTokenVisible;
+
     // Designer constructor
-    public SettingsEditorViewModel() : this(new NullMessageBus(), new VuMeterSettings(), new SubsonicSettings())
+    public SettingsEditorViewModel() : this(new NullMessageBus(), new VuMeterSettings(), new SubsonicSettings(), new AudioMuseSettings())
     {
     }
 
     public SettingsEditorViewModel(
         IMemoryMessageBus messageBus,
         VuMeterSettings vuMeterSettings,
-        SubsonicSettings subsonicSettings)
+        SubsonicSettings subsonicSettings,
+        AudioMuseSettings audioMuseSettings)
     {
         _messageBus = messageBus;
         _vuMeterSettings = vuMeterSettings;
@@ -42,7 +50,14 @@ public class SettingsEditorViewModel : EditorViewModel
         _subsonicUsername = subsonicSettings.Username;
         _subsonicPassword = subsonicSettings.Password;
 
+        _audioMuseUrl = audioMuseSettings.Url;
+        _audioMuseApiToken = audioMuseSettings.ApiToken;
+        _audioMuseAiProvider = audioMuseSettings.AiProvider;
+        _audioMuseOllamaServerUrl = audioMuseSettings.OllamaServerUrl;
+
         ApplySubsonicCommand = ReactiveCommand.Create(ApplySubsonic);
+        SaveAudioMuseCommand = ReactiveCommand.Create(SaveAudioMuse);
+        ToggleApiTokenVisibilityCommand = ReactiveCommand.Create(ToggleApiTokenVisibility);
 
         messageBus.Subscribe<SubsonicServerStateChangedEvent>(OnServerStateChanged);
     }
@@ -97,6 +112,65 @@ public class SettingsEditorViewModel : EditorViewModel
     }
 
     public ReactiveCommand<System.Reactive.Unit, System.Reactive.Unit> ApplySubsonicCommand { get; }
+
+    // ── AudioMuse ─────────────────────────────────────────────────────────────
+
+    public string AudioMuseUrl
+    {
+        get => _audioMuseUrl;
+        set => this.RaiseAndSetIfChanged(ref _audioMuseUrl, value);
+    }
+
+    public string AudioMuseApiToken
+    {
+        get => _audioMuseApiToken;
+        set => this.RaiseAndSetIfChanged(ref _audioMuseApiToken, value);
+    }
+
+    public string AudioMuseAiProvider
+    {
+        get => _audioMuseAiProvider;
+        set => this.RaiseAndSetIfChanged(ref _audioMuseAiProvider, value);
+    }
+
+    public string AudioMuseOllamaServerUrl
+    {
+        get => _audioMuseOllamaServerUrl;
+        set => this.RaiseAndSetIfChanged(ref _audioMuseOllamaServerUrl, value);
+    }
+
+    public ReactiveCommand<System.Reactive.Unit, System.Reactive.Unit> SaveAudioMuseCommand { get; }
+
+    public ReactiveCommand<System.Reactive.Unit, System.Reactive.Unit> ToggleApiTokenVisibilityCommand { get; }
+
+    public bool IsApiTokenVisible
+    {
+        get => _isApiTokenVisible;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isApiTokenVisible, value);
+            this.RaisePropertyChanged(nameof(ApiTokenPasswordChar));
+            this.RaisePropertyChanged(nameof(ApiTokenToggleIconKind));
+        }
+    }
+
+    // '\0' disables masking in Avalonia's TextBox.
+    public char ApiTokenPasswordChar => _isApiTokenVisible ? '\0' : '•';
+
+    public MaterialIconKind ApiTokenToggleIconKind => _isApiTokenVisible ? MaterialIconKind.EyeOff : MaterialIconKind.Eye;
+
+    public override Task InitialiseAsync()
+    {
+        IsApiTokenVisible = false;
+        return Task.CompletedTask;
+    }
+
+    private void ToggleApiTokenVisibility() => IsApiTokenVisible = !IsApiTokenVisible;
+
+    private void SaveAudioMuse()
+    {
+        _messageBus.Publish(new AudioMuseSettingsChangedEvent(_audioMuseUrl, _audioMuseApiToken, _audioMuseAiProvider, _audioMuseOllamaServerUrl));
+    }
 
     private void ApplySubsonic()
     {

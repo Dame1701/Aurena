@@ -9,6 +9,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="clr-namespace:Audora.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Design.DataContext>
         <editors:SettingsEditorViewModel />
@@ -107,6 +108,112 @@
                         Command="{CompiledBinding ApplySubsonicCommand}"
                         Content="Apply"
                         HorizontalAlignment="Right" />
+                </Grid>
+
+            </StackPanel>
+        </common:SectionPanel>
+
+        <!--  ── AudioMuse AI ───────────────────────────────────────────────────────  -->
+        <common:SectionPanel Padding="12,12" Title="AudioMuse AI">
+            <StackPanel Spacing="10">
+
+                <!--  URL  -->
+                <Grid ColumnDefinitions="*,200">
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock FontSize="12" Text="URL" />
+                        <TextBlock
+                            FontSize="10"
+                            Margin="0,2,0,0"
+                            Text="Address of your AudioMuse instance (e.g. http://localhost:8000)" />
+                    </StackPanel>
+                    <TextBox
+                        Grid.Column="1"
+                        Text="{CompiledBinding AudioMuseUrl, Mode=TwoWay}"
+                        VerticalAlignment="Center" />
+                </Grid>
+
+                <!--  AI Provider  -->
+                <Grid ColumnDefinitions="*,200">
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock FontSize="12" Text="AI Provider" />
+                        <TextBlock
+                            FontSize="10"
+                            Margin="0,2,0,0"
+                            Text="OLLAMA, GEMINI, OPENAI, or MISTRAL — overrides AudioMuse's default" />
+                    </StackPanel>
+                    <TextBox
+                        Grid.Column="1"
+                        Text="{CompiledBinding AudioMuseAiProvider, Mode=TwoWay}"
+                        VerticalAlignment="Center" />
+                </Grid>
+
+                <!--  Ollama Server URL  -->
+                <Grid ColumnDefinitions="*,200">
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock FontSize="12" Text="Ollama Server URL" />
+                        <TextBlock
+                            FontSize="10"
+                            Margin="0,2,0,0"
+                            Text="Overrides AudioMuse's stored Ollama URL (e.g. http://ollama:11434)" />
+                    </StackPanel>
+                    <TextBox
+                        Grid.Column="1"
+                        Text="{CompiledBinding AudioMuseOllamaServerUrl, Mode=TwoWay}"
+                        VerticalAlignment="Center" />
+                </Grid>
+
+                <!--  API Token  -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock FontSize="12" Text="API Token" />
+                        <TextBlock
+                            FontSize="10"
+                            Margin="0,2,0,0"
+                            Text="Matches API_TOKEN in your AudioMuse .env file" />
+                    </StackPanel>
+                    <Grid
+                        Grid.Column="1"
+                        ColumnDefinitions="200, Auto"
+                        VerticalAlignment="Center">
+                        <TextBox
+                            Grid.Column="0"
+                            PasswordChar="{CompiledBinding ApiTokenPasswordChar}"
+                            Text="{CompiledBinding AudioMuseApiToken, Mode=TwoWay}" />
+                        <Button
+                            Grid.Column="1"
+                            Command="{CompiledBinding ToggleApiTokenVisibilityCommand}"
+                            Height="35"
+                            Margin="5,0,0,0"
+                            Width="35">
+                            <ToolTip.Tip>Show / hide token</ToolTip.Tip>
+                            <mi:MaterialIcon
+                                Height="18"
+                                Kind="{CompiledBinding ApiTokenToggleIconKind}"
+                                Width="18" />
+                        </Button>
+                    </Grid>
+                </Grid>
+
+                <!--  Save  -->
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock
+                        Grid.Column="0"
+                        FontSize="11"
+                        Foreground="{DynamicResource SemiColorSecondary}"
+                        Text="Changes take effect immediately"
+                        VerticalAlignment="Center" />
+                    <Button
+                        Grid.Column="1"
+                        Command="{CompiledBinding SaveAudioMuseCommand}"
+                        Height="35"
+                        HorizontalAlignment="Right"
+                        Width="35">
+                        <ToolTip.Tip>Save AudioMuse settings</ToolTip.Tip>
+                        <mi:MaterialIcon
+                            Height="20"
+                            Kind="ContentSave"
+                            Width="20" />
+                    </Button>
                 </Grid>
 
             </StackPanel>
