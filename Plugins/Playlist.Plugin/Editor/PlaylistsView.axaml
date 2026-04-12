@@ -158,6 +158,7 @@
                     <!--  Prompt + cancel/generate button  -->
                     <Grid ColumnDefinitions="*, Auto">
                         <TextBox
+                            x:Name="AiPromptTextBox"
                             Grid.Column="0"
                             AcceptsReturn="True"
                             Text="{CompiledBinding AiPrompt, Mode=TwoWay}"

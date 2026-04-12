@@ -119,6 +119,11 @@ public class PlaylistsEditorViewModel : EditorViewModel
     /// </summary>
     public Action<PlaylistViewModel>? ScrollPlaylistIntoView { get; set; }
 
+    /// <summary>
+    ///     Set by the View to focus the AI prompt TextBox when the panel opens.
+    /// </summary>
+    public Action? FocusAiPrompt { get; set; }
+
     public bool IsAiPanelOpen
     {
         get => _isAiPanelOpen;
@@ -255,6 +260,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private void ToggleAiPanel()
     {
         IsAiPanelOpen = !IsAiPanelOpen;
+        if (IsAiPanelOpen)
+            FocusAiPrompt?.Invoke();
     }
 
     private void CancelGenerate() => _generateCts?.Cancel();
@@ -446,16 +453,15 @@ public class PlaylistsEditorViewModel : EditorViewModel
         {
             var playlist = Playlists.FirstOrDefault(p => p.Playlist.Id == e.Id);
             if (playlist is null)
-            {
                 return;
-            }
 
+            var index = Playlists.IndexOf(playlist);
             Playlists.Remove(playlist);
 
             if (SelectedPlaylist == playlist)
-            {
-                SelectedPlaylist = Playlists.FirstOrDefault();
-            }
+                SelectedPlaylist = Playlists.Count > 0
+                    ? Playlists[Math.Max(0, index - 1)]
+                    : null;
         });
     }
 

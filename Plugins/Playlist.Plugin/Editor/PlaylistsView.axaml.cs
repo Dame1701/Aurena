@@ -20,7 +20,10 @@ public partial class PlaylistsView : ReactiveUserControl<PlaylistsEditorViewMode
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
         if (DataContext is PlaylistsEditorViewModel vm)
+        {
             vm.ScrollPlaylistIntoView = playlist => PlaylistListBox.ScrollIntoView(playlist);
+            vm.FocusAiPrompt = () => AiPromptTextBox.Focus();
+        }
     }
 
     // ReSharper disable once UnusedMember.Local
