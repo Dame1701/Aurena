@@ -70,12 +70,17 @@ public sealed class AudioMuseClient
 
         if (!string.IsNullOrWhiteSpace(_settings.AiProvider))
         {
+            d["ai_model"] = _settings.AiModel;
+        }
+        
+        if (!string.IsNullOrWhiteSpace(_settings.AiProvider))
+        {
             d["ai_provider"] = _settings.AiProvider;
         }
-
+        
         if (!string.IsNullOrWhiteSpace(_settings.OllamaServerUrl))
         {
-            d["ollama_server_url"] = $"{_settings.OllamaServerUrl}/v1/chat/completions";
+            d["ollama_server_url"] = $"{_settings.OllamaServerUrl}/api/generate";
         }
 
         return d;
