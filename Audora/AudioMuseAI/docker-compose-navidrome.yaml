@@ -24,6 +24,30 @@ services:
       - postgres-data:/var/lib/postgresql/data # Persistent storage for PostgreSQL data
     restart: unless-stopped
 
+  # Ollama — local LLM server (used when AI_MODEL_PROVIDER=OLLAMA)
+  # Models are stored in ollama-data so they survive container restarts.
+  # After first start, pull a model:
+  #   docker exec audiomuse-ollama ollama pull llama3.2
+  # Other good options for a 16-core / 62GB machine:
+  #   llama3.1:8b  mistral  gemma3:12b  qwen2.5:14b
+  ollama:
+    image: ollama/ollama
+    container_name: audiomuse-ollama
+    ports:
+      - "${OLLAMA_PORT:-11434}:11434"
+    volumes:
+      - ollama-data:/root/.ollama
+    # ── Uncomment the block below once NVIDIA Container Toolkit is installed ──
+    # deploy:
+    #   resources:
+    #     reservations:
+    #       devices:
+    #         - driver: nvidia
+    #           count: all
+    #           capabilities: [gpu]
+    # ─────────────────────────────────────────────────────────────────────────
+    restart: unless-stopped
+
   # AudioMuse-AI Flask application service
   audiomuse-ai-flask:
     image: ghcr.io/neptunehub/audiomuse-ai:latest
@@ -47,11 +71,11 @@ services:
       REDIS_URL: "${REDIS_URL:-redis://redis:6379/0}"
       AI_MODEL_PROVIDER: "${AI_MODEL_PROVIDER}"
       OPENAI_API_KEY: "${OPENAI_API_KEY}"
-      OPENAI_SERVER_URL: "${OPENAI_SERVER_URL}"
+      OPENAI_SERVER_URL: "${OPENAI_SERVER_URL:-http://ollama:11434/v1/chat/completions}"
       OPENAI_MODEL_NAME: "${OPENAI_MODEL_NAME}"
       GEMINI_API_KEY: "${GEMINI_API_KEY}"
       MISTRAL_API_KEY: "${MISTRAL_API_KEY}"
-      CLAP_ENABLED: "${CLAP_ENABLED:-true}" # Enable CLAP text search (set to false for slower systems)
+      CLAP_ENABLED: "${CLAP_ENABLED:-true}"
       TEMP_DIR: "/app/temp_audio"
       API_TOKEN: "${API_TOKEN:-}"
       AUDIOMUSE_USER: "${AUDIOMUSE_USER:-}"
@@ -63,6 +87,7 @@ services:
     depends_on:
       - redis
       - postgres
+      - ollama
     restart: unless-stopped
 
   # AudioMuse-AI RQ Worker service
@@ -87,11 +112,11 @@ services:
       REDIS_URL: "${REDIS_URL:-redis://redis:6379/0}"
       AI_MODEL_PROVIDER: "${AI_MODEL_PROVIDER}"
       OPENAI_API_KEY: "${OPENAI_API_KEY}"
-      OPENAI_SERVER_URL: "${OPENAI_SERVER_URL}"
+      OPENAI_SERVER_URL: "${OPENAI_SERVER_URL:-http://ollama:11434/v1/chat/completions}"
       OPENAI_MODEL_NAME: "${OPENAI_MODEL_NAME}"
       GEMINI_API_KEY: "${GEMINI_API_KEY}"
       MISTRAL_API_KEY: "${MISTRAL_API_KEY}"
-      CLAP_ENABLED: "${CLAP_ENABLED:-true}" # Enable CLAP text search (set to false for slower systems)
+      CLAP_ENABLED: "${CLAP_ENABLED:-true}"
       TEMP_DIR: "/app/temp_audio"
       API_TOKEN: "${API_TOKEN:-}"
       AUDIOMUSE_USER: "${AUDIOMUSE_USER:-}"
@@ -103,6 +128,7 @@ services:
     depends_on:
       - redis
       - postgres
+      - ollama
     restart: unless-stopped
 
 # Define volumes for persistent data and temporary files
@@ -111,6 +137,7 @@ volumes:
   postgres-data:
   temp-audio-flask:
   temp-audio-worker:
+  ollama-data: # Persists downloaded models across container restarts
 
 # Fixed subnet so the iptables rule on the host never needs updating.
 # Rule to add once (survives reboots when saved):
