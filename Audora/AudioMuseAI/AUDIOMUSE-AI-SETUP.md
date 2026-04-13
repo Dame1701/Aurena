@@ -286,28 +286,28 @@ Check the model is present:
 docker exec audiomuse-ollama ollama list
 ```
 
-You should see `llama3.2:latest` in the list. If it is missing, pull it:
+You should see `llama3.1:8b` in the list. If it is missing, pull it:
 
 ```bash
-docker exec audiomuse-ollama ollama pull llama3.2
+docker exec audiomuse-ollama ollama pull llama3.1:8b
 ```
 
 Test inference from the host:
 
 ```bash
-curl -s http://localhost:11434/api/generate -d '{"model":"llama3.2","prompt":"Reply with only the word OK","stream":false}'
+curl -s http://localhost:11434/api/generate -d '{"model":"llama3.1:8b","prompt":"Reply with only the word OK","stream":false}'
 ```
 
 More importantly, test from inside the flask container — this is what AudioMuse actually uses:
 
 ```bash
-docker exec audiomuse-ai-flask-app curl -s http://ollama:11434/api/generate -d '{"model":"llama3.2","prompt":"Reply with only the word OK","stream":false}'
+docker exec audiomuse-ai-flask-app curl -s http://ollama:11434/api/generate -d '{"model":"llama3.1:8b","prompt":"Reply with only the word OK","stream":false}'
 ```
 
 A working response looks like:
 
 ```
-{"model":"llama3.2","response":"OK","done":true,"done_reason":"stop",...}
+{"model":"llama3.1:8b","response":"OK","done":true,"done_reason":"stop",...}
 ```
 
 | Result                               | Meaning                                                                       |
