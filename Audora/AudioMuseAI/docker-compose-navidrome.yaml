@@ -1,4 +1,3 @@
-version: '3.8'
 services:
   # Redis service for RQ (task queue)
   redis:
@@ -38,13 +37,13 @@ services:
     volumes:
       - ollama-data:/root/.ollama
     # ── Uncomment the block below once NVIDIA Container Toolkit is installed ──
-    # deploy:
-    #   resources:
-    #     reservations:
-    #       devices:
-    #         - driver: nvidia
-    #           count: all
-    #           capabilities: [gpu]
+    deploy:
+      resources:
+        reservations:
+          devices:
+            - driver: nvidia
+              count: all
+              capabilities: [ gpu ]
     # ─────────────────────────────────────────────────────────────────────────
     restart: unless-stopped
 

@@ -11,21 +11,12 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin.Subsonic;
 
-public class SubsonicAlbumService : ISubsonicLibraryService
+public class SubsonicAlbumService(IServiceScopeFactory scopeFactory, ITrackStore trackStore) : ISubsonicLibraryService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
-    private readonly ITrackStore _trackStore;
-
-    public SubsonicAlbumService(IServiceScopeFactory scopeFactory, ITrackStore trackStore)
+    public async Task<IReadOnlyList<SubsonicAlbumSummary>> GetAlbumListAsync(
+        int size, int offset, string? musicFolderId = null)
     {
-        _scopeFactory = scopeFactory;
-        _trackStore = trackStore;
-    }
-
-    public async Task<IReadOnlyList<SubsonicAlbumSummary>> GetAlbumListAsync(int size, int offset,
-        string? musicFolderId = null)
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
+        await using var scope = scopeFactory.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
 
         var albums = await repo.GetAllAlbumsAsync();
@@ -53,7 +44,7 @@ public class SubsonicAlbumService : ISubsonicLibraryService
             return null;
         }
 
-        await using var scope = _scopeFactory.CreateAsyncScope();
+        await using var scope = scopeFactory.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
 
         var album = await repo.GetAlbumByIdAsync(id);
@@ -79,7 +70,7 @@ public class SubsonicAlbumService : ISubsonicLibraryService
                 album.Artist,
                 album.Name,
                 album.Id.ToString(),
-                _trackStore.ResolveTrackFilePath(t.Id) ?? t.FilePath,
+                trackStore.ResolveTrackFilePath(t.Id) ?? t.FilePath,
                 album.Year,
                 (int)t.Duration.TotalSeconds))
             .ToList();
@@ -89,7 +80,7 @@ public class SubsonicAlbumService : ISubsonicLibraryService
 
     public async Task<IReadOnlyList<SubsonicSong>> SearchSongsAsync(string query, int count, int offset)
     {
-        await using var scope = _scopeFactory.CreateAsyncScope();
+        await using var scope = scopeFactory.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
 
         var lower = query.ToLowerInvariant();
@@ -111,7 +102,7 @@ public class SubsonicAlbumService : ISubsonicLibraryService
                     a.Artist,
                     a.Name,
                     a.Id.ToString(),
-                    _trackStore.ResolveTrackFilePath(t.Id) ?? t.FilePath,
+                    trackStore.ResolveTrackFilePath(t.Id) ?? t.FilePath,
                     a.Year,
                     (int)t.Duration.TotalSeconds)))
             .Skip(offset)
@@ -126,7 +117,7 @@ public class SubsonicAlbumService : ISubsonicLibraryService
             return null;
         }
 
-        await using var scope = _scopeFactory.CreateAsyncScope();
+        await using var scope = scopeFactory.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
 
         var album = await context.Set<Models.Album>()
@@ -153,7 +144,7 @@ public class SubsonicAlbumService : ISubsonicLibraryService
             album.Artist,
             album.Name,
             album.Id.ToString(),
-            _trackStore.ResolveTrackFilePath(track.Id) ?? track.FilePath,
+            trackStore.ResolveTrackFilePath(track.Id) ?? track.FilePath,
             album.Year,
             (int)track.Duration.TotalSeconds);
     }
