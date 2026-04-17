@@ -35,6 +35,7 @@
         <entry key="Audora.UI/Common/TrackList/TrackListView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Common/VuMeter/VuMeterView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Editors/AudioProcessing/AudioProcessingEditorView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.UI/Editors/AudioProcessing/EqualiserSettingsView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Editors/MediaPools/MediaPoolsEditorView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Editors/Settings/SettingsEditorView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Editors/Themes/AccentColourSettingsView.axaml" value="Audora/Audora.csproj" />
