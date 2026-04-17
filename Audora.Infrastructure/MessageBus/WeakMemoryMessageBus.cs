@@ -6,16 +6,10 @@ using Microsoft.Extensions.Logging;
 
 namespace Audora.Infrastructure.MessageBus;
 
-public class WeakMemoryMessageBus : IMemoryMessageBus
+public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemoryMessageBus
 {
     // Per-event-type list of handlers. List mutations are guarded by locking the list itself.
     private readonly ConcurrentDictionary<Type, List<WeakAction>> _handlers = new();
-    private readonly ILogger<WeakMemoryMessageBus> _logger;
-
-    public WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger)
-    {
-        _logger = logger;
-    }
 
     public IDisposable Subscribe<T>(Action<T> handler)
     {
@@ -72,7 +66,7 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "Handler execution failed for event type {EventType}", typeof(T).Name);
+                    logger.LogError(ex, "Handler execution failed for event type {EventType}", typeof(T).Name);
                 }
             }
         });
@@ -148,17 +142,9 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
         }
     }
 
-    private sealed class Subscription : IDisposable
+    private sealed class Subscription(List<WeakAction> list, WeakAction action) : IDisposable
     {
-        private readonly WeakAction _action;
-        private readonly List<WeakAction> _list;
         private int _disposed;
-
-        public Subscription(List<WeakAction> list, WeakAction action)
-        {
-            _list = list;
-            _action = action;
-        }
 
         public void Dispose()
         {
@@ -167,9 +153,9 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
                 return;
             }
 
-            lock (_list)
+            lock (list)
             {
-                _list.Remove(_action);
+                list.Remove(action);
             }
         }
     }
