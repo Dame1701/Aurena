@@ -1,10 +1,5 @@
-<Button
-    Command="{CompiledBinding AlbumSelectedCommand}"
-    Height="{CompiledBinding CalculatedHeight,
-                             RelativeSource={RelativeSource Self}}"
+<UserControl
     Margin="8"
-    Width="{CompiledBinding CalculatedWidth,
-                            RelativeSource={RelativeSource Self}}"
     d:DesignHeight="450"
     d:DesignWidth="800"
     mc:Ignorable="d"
@@ -17,6 +12,15 @@
     xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     xmlns:plugin="clr-namespace:Album.Plugin"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Button
+        Background="Transparent"
+        BorderThickness="0"
+        Command="{CompiledBinding AlbumSelectedCommand}"
+        Height="{CompiledBinding CalculatedHeight,
+                                 RelativeSource={RelativeSource AncestorType=plugin:AlbumGridItemView}}"
+        Padding="0"
+        Width="{CompiledBinding CalculatedWidth,
+                                RelativeSource={RelativeSource AncestorType=plugin:AlbumGridItemView}}">
     <Border>
         <Grid RowDefinitions="*,Auto">
             <Panel Grid.Row="0">
@@ -108,4 +112,5 @@
             </Grid>
         </Grid>
     </Border>
-</Button>
+    </Button>
+</UserControl>

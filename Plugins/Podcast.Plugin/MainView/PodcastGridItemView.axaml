@@ -1,9 +1,5 @@
-<Button
-    Height="{CompiledBinding CalculatedHeight,
-                             RelativeSource={RelativeSource Self}}"
+<UserControl
     Margin="8"
-    Width="{CompiledBinding CalculatedWidth,
-                            RelativeSource={RelativeSource Self}}"
     d:DesignHeight="450"
     d:DesignWidth="800"
     mc:Ignorable="d"
@@ -16,6 +12,14 @@
     xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
     xmlns:plugin="clr-namespace:Podcast.Plugin"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Button
+        Background="Transparent"
+        BorderThickness="0"
+        Height="{CompiledBinding CalculatedHeight,
+                                 RelativeSource={RelativeSource AncestorType=plugin:PodcastGridItemView}}"
+        Padding="0"
+        Width="{CompiledBinding CalculatedWidth,
+                                RelativeSource={RelativeSource AncestorType=plugin:PodcastGridItemView}}">
     <Border>
         <Grid>
             <Grid.RowDefinitions>
@@ -71,4 +75,5 @@
             </Grid>
         </Grid>
     </Border>
-</Button>
+    </Button>
+</UserControl>

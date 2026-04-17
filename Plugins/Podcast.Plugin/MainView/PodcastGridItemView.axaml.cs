@@ -5,10 +5,11 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.ReactiveUI;
 
 namespace Podcast.Plugin;
 
-public partial class PodcastGridItemView : Button
+public partial class PodcastGridItemView : ReactiveUserControl<PodcastGridItemViewModel>
 {
     // TODO find a way to get the scrollbar width programatically
     private const double ScrollBarWidth = 18;

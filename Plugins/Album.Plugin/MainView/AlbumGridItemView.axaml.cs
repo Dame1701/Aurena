@@ -6,10 +6,11 @@ using Audora.UI.Common;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
+using Avalonia.ReactiveUI;
 
 namespace Album.Plugin;
 
-public partial class AlbumGridItemView : Button
+public partial class AlbumGridItemView : ReactiveUserControl<AlbumGridItemViewModel>
 {
     // TODO find a way to get the scrollbar width programatically
     private const double ScrollBarWidth = 18;

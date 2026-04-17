@@ -6,10 +6,11 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.ReactiveUI;
 
 namespace Playlist.Plugin;
 
-public partial class PlaylistGridItemView : Button
+public partial class PlaylistGridItemView : ReactiveUserControl<PlaylistViewModel>
 {
     // TODO find a way to get the scrollbar width programatically
     private const double ScrollBarWidth = 18;
