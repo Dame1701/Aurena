@@ -2,12 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Reactive.Disposables;
-using System.Reactive.Linq;
-using Audora.UI.Common;
-using Avalonia.Interactivity;
 using Avalonia.ReactiveUI;
-using ReactiveUI;
 
 namespace Audora.UI.Editors;
 
@@ -16,34 +11,5 @@ public partial class ThemesEditorView : ReactiveUserControl<ThemesEditorViewMode
     public ThemesEditorView()
     {
         InitializeComponent();
-
-        this.WhenActivated(disposables =>
-        {
-            Observable
-                .FromEventPattern<RoutedEventArgs>(
-                    h => AccentSwatchButton.Click += h,
-                    h => AccentSwatchButton.Click -= h)
-                .SelectMany(_ => Observable.FromAsync(HandleAccentSwatchClickAsync))
-                .Subscribe(_ => { }, ex => Console.WriteLine(ex))
-                .DisposeWith(disposables);
-        });
-    }
-
-    private async Task HandleAccentSwatchClickAsync()
-    {
-        if (ViewModel is null)
-        {
-            return;
-        }
-
-        var original = ViewModel.CustomAccentColor;
-
-        var result = await MessageDialog.ShowColourPickerAsync(
-            this,
-            original,
-            color => ViewModel.CustomAccentColor = color); // live preview
-
-        // Revert to original if cancelled
-        ViewModel.CustomAccentColor = result ?? original;
     }
 }

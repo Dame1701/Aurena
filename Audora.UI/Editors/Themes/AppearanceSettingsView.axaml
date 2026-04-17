@@ -1,0 +1,45 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Audora.UI.Editors.AppearanceSettingsView"
+    x:DataType="editors:ThemesEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="clr-namespace:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="clr-namespace:Audora.UI.Editors"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <common:SectionPanel Title="Appearance">
+        <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock FontSize="12" Text="Theme mode" />
+                <TextBlock
+                    FontSize="10"
+                    Margin="0,2,0,0"
+                    Text="Controls the light or dark appearance of the application" />
+            </StackPanel>
+            <StackPanel
+                Grid.Column="1"
+                Margin="12,0,0,0"
+                Orientation="Horizontal"
+                VerticalAlignment="Center">
+                <common:ToggleRadioButton
+                    Classes="left"
+                    Content="System"
+                    IsChecked="{CompiledBinding IsSystemMode,
+                                                Mode=TwoWay}" />
+                <common:ToggleRadioButton
+                    Classes="middle"
+                    Content="Light"
+                    IsChecked="{CompiledBinding IsLightMode,
+                                                Mode=TwoWay}" />
+                <common:ToggleRadioButton
+                    Classes="right"
+                    Content="Dark"
+                    IsChecked="{CompiledBinding IsDarkMode,
+                                                Mode=TwoWay}" />
+            </StackPanel>
+        </Grid>
+    </common:SectionPanel>
+
+</UserControl>
