@@ -41,7 +41,7 @@ public class VuBarsControl : Control
     public static readonly StyledProperty<int> BarCountProperty =
         AvaloniaProperty.Register<VuBarsControl, int>(nameof(BarCount));
 
-    private readonly List<IDisposable> _bandSubscriptions = new();
+    private readonly List<IDisposable> _bandSubscriptions = [];
 
     static VuBarsControl()
     {
