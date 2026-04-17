@@ -37,6 +37,7 @@
         <entry key="Audora.UI/Editors/AudioProcessing/AudioProcessingEditorView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Editors/MediaPools/MediaPoolsEditorView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Editors/Settings/SettingsEditorView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.UI/Editors/Themes/AccentColourSettingsView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Editors/Themes/ThemesEditorView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/Common/Album/AlbumView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/Common/AlbumView.axaml" value="Audora/Audora.csproj" />
