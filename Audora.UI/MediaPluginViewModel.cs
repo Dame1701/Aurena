@@ -52,7 +52,11 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
         }
     }
 
-    public AlbumListSortMode SortMode { get; set; } = AlbumListSortMode.Album;
+    public AlbumListSortMode SortMode
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = AlbumListSortMode.Album;
 
     public string OperationInfo
     {
@@ -91,7 +95,6 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
     {
         SortMode = mode;
         UpdateSort();
-        this.RaisePropertyChanged(nameof(SortMode));
     }
 
     protected void UpdateSort()

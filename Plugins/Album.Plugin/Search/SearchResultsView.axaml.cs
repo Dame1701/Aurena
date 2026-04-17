@@ -2,20 +2,14 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
+using Avalonia.ReactiveUI;
 
 namespace Album.Plugin.Search;
 
-public partial class SearchResultsView : UserControl
+public partial class SearchResultsView : ReactiveUserControl<SearchResultsViewModel>
 {
     public SearchResultsView()
     {
         InitializeComponent();
-    }
-
-    private void InitializeComponent()
-    {
-        AvaloniaXamlLoader.Load(this);
     }
 }

@@ -9,7 +9,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.TrackList;
 
-public class TrackContextActionViewModel
+public class TrackContextActionViewModel : ReactiveObject
 {
     public TrackContextActionViewModel(ITrackContextAction action, Track track)
     {

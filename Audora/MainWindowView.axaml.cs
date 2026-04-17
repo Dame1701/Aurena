@@ -6,11 +6,12 @@ using System;
 using System.ComponentModel;
 using System.Threading;
 using Avalonia.Controls;
+using Avalonia.ReactiveUI;
 using Avalonia.Threading;
 
 namespace Audora;
 
-public partial class MainWindowView : Window
+public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
 {
     // Icon bar: 45px (5px padding + 35px button + 5px padding)
     // EditorsHostView margin: 10px left + 10px right

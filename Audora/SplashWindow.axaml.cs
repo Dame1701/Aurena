@@ -7,22 +7,16 @@ using System.Reactive.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Animation;
-using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
+using Avalonia.ReactiveUI;
 using Avalonia.Styling;
 
 namespace Audora;
 
-public partial class SplashWindow : Window
+public partial class SplashWindow : ReactiveWindow<SplashWindowViewModel>
 {
     public SplashWindow()
     {
         InitializeComponent();
-    }
-
-    private void InitializeComponent()
-    {
-        AvaloniaXamlLoader.Load(this);
         DataContext = new SplashWindowViewModel();
     }
 

@@ -54,8 +54,17 @@ public class TrackViewModel(Track track) : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public ICommand MoveUpCommand { get; set; } = ReactiveCommand.Create(() => { });
-    public ICommand MoveDownCommand { get; set; } = ReactiveCommand.Create(() => { });
+    public ICommand MoveUpCommand
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = ReactiveCommand.Create(() => { });
+
+    public ICommand MoveDownCommand
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = ReactiveCommand.Create(() => { });
 
     public IReadOnlyList<TrackContextActionViewModel> ContextActions { get; init; } = [];
     public bool HasContextActions => ContextActions.Count > 0;
