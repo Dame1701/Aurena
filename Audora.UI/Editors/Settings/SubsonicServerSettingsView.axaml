@@ -1,0 +1,98 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Audora.UI.Editors.SubsonicServerSettingsView"
+    x:DataType="editors:SettingsEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="clr-namespace:Audora.UI.Editors"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <common:SectionPanel Padding="12,12" Title="Subsonic Server (AudioMuse-AI / Navidrome)">
+        <StackPanel Spacing="10">
+
+            <!--  Enabled toggle  -->
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock FontSize="12" Text="Enable Subsonic server" />
+                    <TextBlock
+                        FontSize="10"
+                        Margin="0,2,0,0"
+                        Text="Exposes a Navidrome-compatible REST API so AudioMuse-AI can connect" />
+                </StackPanel>
+                <CheckBox
+                    Grid.Column="1"
+                    IsChecked="{CompiledBinding SubsonicEnabled,
+                                                Mode=TwoWay}"
+                    VerticalAlignment="Center" />
+            </Grid>
+
+            <!--  Port  -->
+            <Grid ColumnDefinitions="*,120">
+                <TextBlock
+                    FontSize="12"
+                    Grid.Column="0"
+                    Text="Port"
+                    VerticalAlignment="Center" />
+                <NumericUpDown
+                    FormatString="0"
+                    Grid.Column="1"
+                    Increment="1"
+                    Maximum="65535"
+                    Minimum="1024"
+                    Value="{CompiledBinding SubsonicPort,
+                                            Mode=TwoWay}" />
+            </Grid>
+
+            <!--  Username  -->
+            <Grid ColumnDefinitions="*,200">
+                <TextBlock
+                    FontSize="12"
+                    Grid.Column="0"
+                    Text="Username"
+                    VerticalAlignment="Center" />
+                <TextBox Grid.Column="1" Text="{CompiledBinding SubsonicUsername, Mode=TwoWay}" />
+            </Grid>
+
+            <!--  Password  -->
+            <Grid ColumnDefinitions="*,200">
+                <TextBlock
+                    FontSize="12"
+                    Grid.Column="0"
+                    Text="Password"
+                    VerticalAlignment="Center" />
+                <TextBox
+                    Grid.Column="1"
+                    PasswordChar="•"
+                    Text="{CompiledBinding SubsonicPassword,
+                                           Mode=TwoWay}" />
+            </Grid>
+
+            <!--  Apply + status  -->
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    FontSize="11"
+                    Foreground="{DynamicResource SemiColorSecondary}"
+                    Grid.Column="0"
+                    Text="{CompiledBinding SubsonicStatus}"
+                    VerticalAlignment="Center" />
+                <Button
+                    Command="{CompiledBinding ApplySubsonicCommand}"
+                    Grid.Column="1"
+                    Height="35"
+                    HorizontalAlignment="Right"
+                    Width="35">
+                    <ToolTip.Tip>Apply Subsonic settings</ToolTip.Tip>
+                    <mi:MaterialIcon
+                        Height="20"
+                        Kind="ContentSave"
+                        Width="20" />
+                </Button>
+            </Grid>
+
+        </StackPanel>
+    </common:SectionPanel>
+
+</UserControl>

@@ -1,0 +1,29 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Audora.UI.Editors.VuMeterSettingsView"
+    x:DataType="editors:SettingsEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="clr-namespace:Audora.UI.Editors"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <common:SectionPanel Padding="12,12" Title="VU Meter">
+        <Grid ColumnDefinitions="*,Auto">
+            <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                <TextBlock FontSize="12" Text="Pink noise correction" />
+                <TextBlock
+                    FontSize="10"
+                    Margin="0,2,0,0"
+                    Text="Compensate for pink noise's bass-heavy slope (+3 dB/octave)" />
+            </StackPanel>
+            <CheckBox
+                Grid.Column="1"
+                IsChecked="{CompiledBinding PinkNoiseCorrection,
+                                            Mode=TwoWay}"
+                VerticalAlignment="Center" />
+        </Grid>
+    </common:SectionPanel>
+
+</UserControl>
