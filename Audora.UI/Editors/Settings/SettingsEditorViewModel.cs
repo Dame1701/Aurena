@@ -3,8 +3,8 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
-using System.Reactive.Disposables;
 using System.Reactive;
+using System.Reactive.Disposables;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -303,11 +303,19 @@ public class SettingsEditorViewModel : EditorViewModel
 
     private sealed class NullMessageBus : IMemoryMessageBus
     {
-        public IDisposable Subscribe<T>(Action<T> handler) => Disposable.Empty;
+        public IDisposable Subscribe<T>(Action<T> handler)
+        {
+            return Disposable.Empty;
+        }
 
-        public IDisposable SubscribeAsync<T>(Func<T, Task> handler) => Disposable.Empty;
+        public IDisposable SubscribeAsync<T>(Func<T, Task> handler)
+        {
+            return Disposable.Empty;
+        }
 
-        public void Publish<T>(T domainEvent) where T : class { }
+        public void Publish<T>(T domainEvent) where T : class
+        {
+        }
     }
 }
 

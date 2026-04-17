@@ -21,96 +21,96 @@
         Padding="0"
         Width="{CompiledBinding CalculatedWidth,
                                 RelativeSource={RelativeSource AncestorType=plugin:AlbumGridItemView}}">
-    <Border>
-        <Grid RowDefinitions="*,Auto">
-            <Panel Grid.Row="0">
-                <Panel.Styles>
-                    <Style Selector="Button#ContextMenuButton">
-                        <Setter Property="Opacity" Value="0" />
-                        <Setter Property="Transitions">
-                            <Transitions>
-                                <DoubleTransition
-                                    Duration="0:0:0.15"
-                                    Easing="CubicEaseOut"
-                                    Property="Opacity" />
-                            </Transitions>
-                        </Setter>
-                    </Style>
-                    <Style Selector="Panel:pointerover Button#ContextMenuButton">
-                        <Setter Property="Opacity" Value="1" />
-                    </Style>
-                </Panel.Styles>
-                <Border
-                    Background="{DynamicResource ArtworkBackgroundBrush}"
-                    ClipToBounds="True"
-                    CornerRadius="5">
-                    <common:ArtworkImage AlbumIdAndService="{CompiledBinding AlbumIdAndService}" Stretch="UniformToFill" />
-                </Border>
-                <Button
-                    Click="Button_OnClick"
-                    Height="35"
-                    HorizontalAlignment="Left"
-                    HorizontalContentAlignment="Center"
-                    Margin="2,2,0,0"
-                    VerticalAlignment="Top"
-                    VerticalContentAlignment="Center"
-                    Width="35"
-                    ZIndex="1"
-                    x:Name="ContextMenuButton">
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Album Options" />
-                            <TextBlock Text="Open album actions: artwork, rescan, locate, delete" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                    <Button.ContextMenu>
-                        <ContextMenu Opacity="0.9" x:Name="AlbumContextMenu">
-                            <MenuItem Command="{CompiledBinding GetArtworkCommand}" Header="Get album artwork">
-                                <MenuItem.Icon>
-                                    <mi:MaterialIcon Kind="Palette" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Command="{CompiledBinding RescanAlbumCommand}" Header="Rescan album">
-                                <MenuItem.Icon>
-                                    <mi:MaterialIcon Kind="BarcodeScan" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Command="{CompiledBinding RevealLocationCommand}" Header="Locate in file system">
-                                <MenuItem.Icon>
-                                    <mi:MaterialIcon Kind="FolderOpen" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <Separator />
-                            <MenuItem Command="{CompiledBinding DeleteAlbumCommand}" Header="Delete album">
-                                <MenuItem.Icon>
-                                    <mi:MaterialIcon Foreground="{DynamicResource AudoraErrorForegroundBrush}" Kind="TrashCan" />
-                                </MenuItem.Icon>
-                                <MenuItem.Styles>
-                                    <Style Selector="MenuItem">
-                                        <Setter Property="Foreground" Value="{DynamicResource AudoraErrorForegroundBrush}" />
-                                    </Style>
-                                </MenuItem.Styles>
-                            </MenuItem>
-                        </ContextMenu>
-                    </Button.ContextMenu>
-                    <mi:MaterialIcon
-                        Height="25"
-                        Kind="MenuOpen"
-                        Width="25" />
-                </Button>
-            </Panel>
-            <Grid
-                Grid.Row="1"
-                Margin="0,5,0,0"
-                RowDefinitions="Auto,Auto"
-                x:Name="AlbumInfoGrid">
-                <TextBlock
-                    FontWeight="Bold"
-                    Grid.Row="0"
-                    Text="{CompiledBinding Name}" />
-                <TextBlock Grid.Row="1" Text="{CompiledBinding Artist}" />
+        <Border>
+            <Grid RowDefinitions="*,Auto">
+                <Panel Grid.Row="0">
+                    <Panel.Styles>
+                        <Style Selector="Button#ContextMenuButton">
+                            <Setter Property="Opacity" Value="0" />
+                            <Setter Property="Transitions">
+                                <Transitions>
+                                    <DoubleTransition
+                                        Duration="0:0:0.15"
+                                        Easing="CubicEaseOut"
+                                        Property="Opacity" />
+                                </Transitions>
+                            </Setter>
+                        </Style>
+                        <Style Selector="Panel:pointerover Button#ContextMenuButton">
+                            <Setter Property="Opacity" Value="1" />
+                        </Style>
+                    </Panel.Styles>
+                    <Border
+                        Background="{DynamicResource ArtworkBackgroundBrush}"
+                        ClipToBounds="True"
+                        CornerRadius="5">
+                        <common:ArtworkImage AlbumIdAndService="{CompiledBinding AlbumIdAndService}" Stretch="UniformToFill" />
+                    </Border>
+                    <Button
+                        Click="Button_OnClick"
+                        Height="35"
+                        HorizontalAlignment="Left"
+                        HorizontalContentAlignment="Center"
+                        Margin="2,2,0,0"
+                        VerticalAlignment="Top"
+                        VerticalContentAlignment="Center"
+                        Width="35"
+                        ZIndex="1"
+                        x:Name="ContextMenuButton">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Album Options" />
+                                <TextBlock Text="Open album actions: artwork, rescan, locate, delete" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <Button.ContextMenu>
+                            <ContextMenu Opacity="0.9" x:Name="AlbumContextMenu">
+                                <MenuItem Command="{CompiledBinding GetArtworkCommand}" Header="Get album artwork">
+                                    <MenuItem.Icon>
+                                        <mi:MaterialIcon Kind="Palette" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Command="{CompiledBinding RescanAlbumCommand}" Header="Rescan album">
+                                    <MenuItem.Icon>
+                                        <mi:MaterialIcon Kind="BarcodeScan" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <MenuItem Command="{CompiledBinding RevealLocationCommand}" Header="Locate in file system">
+                                    <MenuItem.Icon>
+                                        <mi:MaterialIcon Kind="FolderOpen" />
+                                    </MenuItem.Icon>
+                                </MenuItem>
+                                <Separator />
+                                <MenuItem Command="{CompiledBinding DeleteAlbumCommand}" Header="Delete album">
+                                    <MenuItem.Icon>
+                                        <mi:MaterialIcon Foreground="{DynamicResource AudoraErrorForegroundBrush}" Kind="TrashCan" />
+                                    </MenuItem.Icon>
+                                    <MenuItem.Styles>
+                                        <Style Selector="MenuItem">
+                                            <Setter Property="Foreground" Value="{DynamicResource AudoraErrorForegroundBrush}" />
+                                        </Style>
+                                    </MenuItem.Styles>
+                                </MenuItem>
+                            </ContextMenu>
+                        </Button.ContextMenu>
+                        <mi:MaterialIcon
+                            Height="25"
+                            Kind="MenuOpen"
+                            Width="25" />
+                    </Button>
+                </Panel>
+                <Grid
+                    Grid.Row="1"
+                    Margin="0,5,0,0"
+                    RowDefinitions="Auto,Auto"
+                    x:Name="AlbumInfoGrid">
+                    <TextBlock
+                        FontWeight="Bold"
+                        Grid.Row="0"
+                        Text="{CompiledBinding Name}" />
+                    <TextBlock Grid.Row="1" Text="{CompiledBinding Artist}" />
+                </Grid>
             </Grid>
-        </Grid>
-    </Border>
+        </Border>
     </Button>
 </UserControl>

@@ -20,34 +20,35 @@
         Padding="0"
         Width="{CompiledBinding CalculatedWidth,
                                 RelativeSource={RelativeSource AncestorType=plugin:PlaylistGridItemView}}">
-    <Border>
-        <Grid RowDefinitions="*,Auto">
-            <Border
-                Background="{DynamicResource ArtworkBackgroundBrush}"
-                ClipToBounds="True"
-                CornerRadius="5"
-                Grid.Row="0" />
-            <Grid
-                Grid.Row="1"
-                Margin="0,5,0,0"
-                RowDefinitions="Auto,Auto"
-                x:Name="PlaylistInfoGrid">
-                <Panel Grid.Row="0">
-                    <TextBlock
-                        FontWeight="Bold"
-                        IsVisible="{CompiledBinding !IsRenaming}"
-                        Text="{CompiledBinding Name}"
-                        behaviors:DoubleClickedBehavior.Command="{CompiledBinding BeginRenameCommand}" />
-                    <TextBox
-                        behaviors:FocusWhenVisibleBehavior.FocusOnVisible="True"
-                        FontWeight="Bold"
-                        IsVisible="{CompiledBinding IsRenaming}"
-                        KeyDown="PlaylistRenameTextBox_KeyDown"
-                        LostFocus="PlaylistRenameTextBox_LostFocus"
-                        Text="{CompiledBinding EditingName, Mode=TwoWay}" />
-                </Panel>
+        <Border>
+            <Grid RowDefinitions="*,Auto">
+                <Border
+                    Background="{DynamicResource ArtworkBackgroundBrush}"
+                    ClipToBounds="True"
+                    CornerRadius="5"
+                    Grid.Row="0" />
+                <Grid
+                    Grid.Row="1"
+                    Margin="0,5,0,0"
+                    RowDefinitions="Auto,Auto"
+                    x:Name="PlaylistInfoGrid">
+                    <Panel Grid.Row="0">
+                        <TextBlock
+                            FontWeight="Bold"
+                            IsVisible="{CompiledBinding !IsRenaming}"
+                            Text="{CompiledBinding Name}"
+                            behaviors:DoubleClickedBehavior.Command="{CompiledBinding BeginRenameCommand}" />
+                        <TextBox
+                            FontWeight="Bold"
+                            IsVisible="{CompiledBinding IsRenaming}"
+                            KeyDown="PlaylistRenameTextBox_KeyDown"
+                            LostFocus="PlaylistRenameTextBox_LostFocus"
+                            Text="{CompiledBinding EditingName,
+                                                   Mode=TwoWay}"
+                            behaviors:FocusWhenVisibleBehavior.FocusOnVisible="True" />
+                    </Panel>
+                </Grid>
             </Grid>
-        </Grid>
-    </Border>
+        </Border>
     </Button>
 </UserControl>

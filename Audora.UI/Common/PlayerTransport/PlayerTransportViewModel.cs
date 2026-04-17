@@ -20,6 +20,7 @@ namespace Audora.UI.Common;
 public class PlayerTransportViewModel : ReactiveObject, IDisposable
 {
     private readonly IAudioPlayService _audioPlayService;
+    private readonly CompositeDisposable _busSubscriptions = new();
     private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
 
@@ -40,7 +41,6 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private TimeSpan _currentTrackDuration; // UI duration (= real − crossfade window)
     private TrackId _currentTrackId;
     private TimeSpan _currentTrackRealDuration; // actual track duration from the engine
-    private readonly CompositeDisposable _busSubscriptions = new();
     private IDisposable? _interpolationSubscription;
     private bool _pauseSmoothUpdates;
     private float _smoothPosition; // current displayed position (UI space)

@@ -27,10 +27,10 @@ internal sealed class AlbumMediaLibrary : IHostedService
     private readonly IArtworkService _artworkService;
     private readonly ILogger<AlbumMediaLibrary> _logger;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly Lock _scanLock = new();
     private readonly ISearchService _searchService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private CancellationTokenSource _scanCts = new();
-    private readonly Lock _scanLock = new();
     private volatile ScannerState _state = ScannerState.Idle;
 
     public AlbumMediaLibrary(
