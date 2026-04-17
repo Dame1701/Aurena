@@ -37,13 +37,13 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _logger = logger;
         _messageBus = messageBus;
         _trackListViewModel = trackListViewModel;
-        _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded);
-        _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded);
-        _messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated);
-        _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
+        _ = _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded);
+        _ = _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded);
+        _ = _messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated);
+        _ = _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
 
-        _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
-        _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged);
+        _ = _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
+        _ = _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged);
 
         _serviceProvider = serviceProvider;
     }
@@ -217,10 +217,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     protected override void ScanForMedia()
     {
-        //_albumMediaLibrary.DirectoryPath = "/home/damien/Music";
-        //var path = "/Users/damien/Music/Music/Media.localized/Music";
-        var path = "/home/damien/Music";
-        _messageBus.Publish(new MediaLibraryScanItemsEvent(MediaLibraryIds.AlbumMediaLibraryId, path));
+        _messageBus.Publish(new MediaLibraryScanItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
     }
 
     private void UpdateAlbumList(List<AlbumGridItemViewModel> albums)

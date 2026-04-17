@@ -31,10 +31,10 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
         _logger = logger;
         _messageBus = messageBus;
         _trackListViewModel = trackListViewModel;
-        _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
-        _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
-        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
-        _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
+        _ = _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
+        _ = _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
+        _ = _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
+        _ = _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
     }
 
     public override MaterialIconKind Icon => MaterialIconKind.PlaylistMusic;

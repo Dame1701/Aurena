@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core;
@@ -39,6 +40,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private TimeSpan _currentTrackDuration; // UI duration (= real − crossfade window)
     private TrackId _currentTrackId;
     private TimeSpan _currentTrackRealDuration; // actual track duration from the engine
+    private readonly CompositeDisposable _busSubscriptions = new();
     private IDisposable? _interpolationSubscription;
     private bool _pauseSmoothUpdates;
     private float _smoothPosition; // current displayed position (UI space)
@@ -58,11 +60,11 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
 
         _messageBus = messageBus;
-        _messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(TrackPositionChanged);
-        _messageBus.Subscribe<MediaPlayerStateChangedEvent>(MediaPlayerStateChanged);
-        _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
-        _messageBus.Subscribe<CrossfadeStartedEvent>(OnCrossfadeStarted);
-        _messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged);
+        _busSubscriptions.Add(_messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(TrackPositionChanged));
+        _busSubscriptions.Add(_messageBus.Subscribe<MediaPlayerStateChangedEvent>(MediaPlayerStateChanged));
+        _busSubscriptions.Add(_messageBus.Subscribe<TrackChangedEvent>(TrackChanged));
+        _busSubscriptions.Add(_messageBus.Subscribe<CrossfadeStartedEvent>(OnCrossfadeStarted));
+        _busSubscriptions.Add(_messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged));
 
         PlayPauseCommand = ReactiveCommand.Create(PlayPause);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
@@ -149,6 +151,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     public void Dispose()
     {
+        _busSubscriptions.Dispose();
         _interpolationSubscription?.Dispose();
     }
 

@@ -28,11 +28,11 @@ public class SettingsPersistenceService
             File.Delete(tempPath);
         }
 
-        messageBus.SubscribeAsync<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChangedAsync);
-        messageBus.SubscribeAsync<ThemeSettingsChangedEvent>(OnThemeSettingsChangedAsync);
-        messageBus.SubscribeAsync<VuMeterSettingsChangedEvent>(OnVuMeterSettingsChangedAsync);
-        messageBus.SubscribeAsync<SubsonicServerSettingsChangedEvent>(OnSubsonicSettingsChangedAsync);
-        messageBus.SubscribeAsync<AudioMuseSettingsChangedEvent>(OnAudioMuseSettingsChangedAsync);
+        _ = messageBus.SubscribeAsync<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChangedAsync);
+        _ = messageBus.SubscribeAsync<ThemeSettingsChangedEvent>(OnThemeSettingsChangedAsync);
+        _ = messageBus.SubscribeAsync<VuMeterSettingsChangedEvent>(OnVuMeterSettingsChangedAsync);
+        _ = messageBus.SubscribeAsync<SubsonicServerSettingsChangedEvent>(OnSubsonicSettingsChangedAsync);
+        _ = messageBus.SubscribeAsync<AudioMuseSettingsChangedEvent>(OnAudioMuseSettingsChangedAsync);
     }
 
     private async Task OnThemeSettingsChangedAsync(ThemeSettingsChangedEvent e)

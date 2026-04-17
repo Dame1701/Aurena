@@ -36,11 +36,11 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         _serviceScopeFactory = serviceScopeFactory;
 
         _messageBus = messageBus;
-        _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
-        _messageBus.Subscribe<AddPlaylistEvent>(AddPlaylist);
-        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
-        _messageBus.Subscribe<RemovePlaylistEvent>(RemovePlaylist);
-        _messageBus.Subscribe<TracksRemovedEvent>(OnTracksRemoved);
+        _ = _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
+        _ = _messageBus.Subscribe<AddPlaylistEvent>(AddPlaylist);
+        _ = _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
+        _ = _messageBus.Subscribe<RemovePlaylistEvent>(RemovePlaylist);
+        _ = _messageBus.Subscribe<TracksRemovedEvent>(OnTracksRemoved);
     }
 
     public MediaLibraryId Id => MediaLibraryIds.PlaylistMediaLibraryId;

@@ -66,10 +66,10 @@ public class PlaylistsEditorViewModel : EditorViewModel
         GeneratePlaylistCommand = ReactiveCommand.CreateFromTask(GeneratePlaylistAsync, canGenerate);
         CancelGenerateCommand = ReactiveCommand.Create(CancelGenerate);
 
-        _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
-        _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
-        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
-        _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
+        _ = _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded);
+        _ = _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded);
+        _ = _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
+        _ = _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
     }
 
     private ObservableCollection<TrackItemViewModel> _playlistTracks { get; } = [];

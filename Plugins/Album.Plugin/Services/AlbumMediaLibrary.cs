@@ -30,6 +30,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
     private readonly ISearchService _searchService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private CancellationTokenSource _scanCts = new();
+    private readonly Lock _scanLock = new();
     private volatile ScannerState _state = ScannerState.Idle;
 
     public AlbumMediaLibrary(
@@ -43,14 +44,14 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _serviceScopeFactory = serviceScopeFactory;
 
         _messageBus = messageBus;
-        _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
-        _messageBus.Subscribe<MediaLibraryScanItemsEvent>(ScanItems);
-        _messageBus.Subscribe<MediaLibrarySearchItemsEvent>(SearchItems);
+        _ = _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
+        _ = _messageBus.Subscribe<MediaLibraryScanItemsEvent>(ScanItems);
+        _ = _messageBus.Subscribe<MediaLibrarySearchItemsEvent>(SearchItems);
 
-        _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum);
-        _messageBus.Subscribe<DeleteAlbumRequestEvent>(DeleteAlbum);
-        _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync);
-        _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync);
+        _ = _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum);
+        _ = _messageBus.Subscribe<DeleteAlbumRequestEvent>(DeleteAlbum);
+        _ = _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync);
+        _ = _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync);
 
         _artworkService = artworkService;
         _searchService = searchService;
@@ -104,16 +105,19 @@ internal sealed class AlbumMediaLibrary : IHostedService
             return;
         }
 
-        if (State != ScannerState.Idle)
+        CancellationToken token;
+        lock (_scanLock)
         {
-            return;
+            if (State != ScannerState.Idle)
+            {
+                return;
+            }
+
+            State = ScannerState.ScanningMusic;
+            _scanCts = new CancellationTokenSource();
+            token = _scanCts.Token;
         }
 
-        // Set state synchronously to prevent a second scan from passing the guard
-        // before the Task.Run below has a chance to run.
-        State = ScannerState.ScanningMusic;
-        _scanCts = new CancellationTokenSource();
-        var token = _scanCts.Token;
         Errors.Clear();
 
         Task.Run(async () =>

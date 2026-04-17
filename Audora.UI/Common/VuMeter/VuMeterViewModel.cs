@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using Audora.Core;
 using Audora.Core.Configuration;
@@ -33,6 +34,7 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
     private static readonly float[] PinkNoiseBandBoosts =
         Enumerable.Range(0, 10).Select(i => i * 3f / 80f).ToArray();
 
+    private readonly CompositeDisposable _busSubscriptions = new();
     private readonly IDisposable _decaySubscription;
 
     private readonly IDispatcher _dispatcher;
@@ -55,9 +57,9 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
         Bands = FrequencyLabels.Select(l => new VuBandViewModel(l)).ToArray();
         _peakSetTimes = new DateTime[Bands.Length];
 
-        messageBus.Subscribe<SpectrumLevelChangedEvent>(OnSpectrumLevelChanged);
-        messageBus.Subscribe<MediaPlayerStateChangedEvent>(OnMediaPlayerStateChanged);
-        messageBus.Subscribe<VuMeterSettingsChangedEvent>(OnVuMeterSettingsChanged);
+        _busSubscriptions.Add(messageBus.Subscribe<SpectrumLevelChangedEvent>(OnSpectrumLevelChanged));
+        _busSubscriptions.Add(messageBus.Subscribe<MediaPlayerStateChangedEvent>(OnMediaPlayerStateChanged));
+        _busSubscriptions.Add(messageBus.Subscribe<VuMeterSettingsChangedEvent>(OnVuMeterSettingsChanged));
 
         // ~30 fps tick drives bar decay, peak fall, and opacity fade.
         _decaySubscription = Observable
@@ -76,6 +78,7 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
 
     public void Dispose()
     {
+        _busSubscriptions.Dispose();
         _decaySubscription.Dispose();
     }
 
@@ -164,16 +167,10 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
 
     private sealed class NullMessageBus : IMemoryMessageBus
     {
-        public void Subscribe<T>(Action<T> handler)
-        {
-        }
+        public IDisposable Subscribe<T>(Action<T> handler) => Disposable.Empty;
 
-        public void SubscribeAsync<T>(Func<T, Task> handler)
-        {
-        }
+        public IDisposable SubscribeAsync<T>(Func<T, Task> handler) => Disposable.Empty;
 
-        public void Publish<T>(T domainEvent) where T : class
-        {
-        }
+        public void Publish<T>(T domainEvent) where T : class { }
     }
 }

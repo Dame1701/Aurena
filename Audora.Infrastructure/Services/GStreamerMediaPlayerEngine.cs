@@ -141,8 +141,8 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
         };
         glibThread.Start();
 
-        messageBus.Subscribe<EqualizerBandChangedEvent>(OnEqualizerBandChanged);
-        messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged);
+        _ = messageBus.Subscribe<EqualizerBandChangedEvent>(OnEqualizerBandChanged);
+        _ = messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged);
 
         _positionTimer = new Timer(
             _ => CheckPosition(),

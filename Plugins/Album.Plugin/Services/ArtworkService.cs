@@ -36,7 +36,7 @@ internal sealed class ArtworkService : IArtworkService
 
         _logger = logger;
         _messageBus = messageBus;
-        _messageBus.SubscribeAsync<AlbumArtworkRequestEvent>(AlbumArtworkRequest);
+        _ = _messageBus.SubscribeAsync<AlbumArtworkRequestEvent>(AlbumArtworkRequest);
 
         _albumRepository = albumRepository;
     }

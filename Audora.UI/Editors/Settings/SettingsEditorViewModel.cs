@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Reactive.Disposables;
 using System.Reactive;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
@@ -69,7 +70,7 @@ public class SettingsEditorViewModel : EditorViewModel
         ToggleApiTokenVisibilityCommand = ReactiveCommand.Create(ToggleApiTokenVisibility);
         VerifyAudioMuseCommand = ReactiveCommand.CreateFromTask(VerifyAudioMuseAsync);
 
-        messageBus.Subscribe<SubsonicServerStateChangedEvent>(OnServerStateChanged);
+        _ = messageBus.Subscribe<SubsonicServerStateChangedEvent>(OnServerStateChanged);
     }
 
     public override MaterialIconKind Icon => MaterialIconKind.Cog;
@@ -302,17 +303,11 @@ public class SettingsEditorViewModel : EditorViewModel
 
     private sealed class NullMessageBus : IMemoryMessageBus
     {
-        public void Subscribe<T>(Action<T> handler)
-        {
-        }
+        public IDisposable Subscribe<T>(Action<T> handler) => Disposable.Empty;
 
-        public void SubscribeAsync<T>(Func<T, Task> handler)
-        {
-        }
+        public IDisposable SubscribeAsync<T>(Func<T, Task> handler) => Disposable.Empty;
 
-        public void Publish<T>(T domainEvent) where T : class
-        {
-        }
+        public void Publish<T>(T domainEvent) where T : class { }
     }
 }
 

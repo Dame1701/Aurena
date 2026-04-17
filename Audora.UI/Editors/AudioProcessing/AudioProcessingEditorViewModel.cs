@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive.Disposables;
 using System.Windows.Input;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
@@ -132,16 +133,10 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
     private sealed class NullMessageBus : IMemoryMessageBus
     {
-        public void Subscribe<T>(Action<T> handler)
-        {
-        }
+        public IDisposable Subscribe<T>(Action<T> handler) => Disposable.Empty;
 
-        public void SubscribeAsync<T>(Func<T, Task> handler)
-        {
-        }
+        public IDisposable SubscribeAsync<T>(Func<T, Task> handler) => Disposable.Empty;
 
-        public void Publish<T>(T domainEvent) where T : class
-        {
-        }
+        public void Publish<T>(T domainEvent) where T : class { }
     }
 }

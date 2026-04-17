@@ -17,22 +17,28 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
         _logger = logger;
     }
 
-    public void Subscribe<T>(Action<T> handler)
+    public IDisposable Subscribe<T>(Action<T> handler)
     {
         var list = _handlers.GetOrAdd(typeof(T), _ => []);
+        var action = new WeakAction(handler);
         lock (list)
         {
-            list.Add(new WeakAction(handler));
+            list.Add(action);
         }
+
+        return new Subscription(list, action);
     }
 
-    public void SubscribeAsync<T>(Func<T, Task> handler)
+    public IDisposable SubscribeAsync<T>(Func<T, Task> handler)
     {
         var list = _handlers.GetOrAdd(typeof(T), _ => []);
+        var action = new WeakAction(handler);
         lock (list)
         {
-            list.Add(new WeakAction(handler));
+            list.Add(action);
         }
+
+        return new Subscription(list, action);
     }
 
     public void Publish<T>(T domainEvent) where T : class
@@ -139,6 +145,32 @@ public class WeakMemoryMessageBus : IMemoryMessageBus
 
             return Expression.Lambda<Func<object?, object?, Task>>(body, instanceParam, argParam)
                 .Compile();
+        }
+    }
+
+    private sealed class Subscription : IDisposable
+    {
+        private readonly WeakAction _action;
+        private readonly List<WeakAction> _list;
+        private int _disposed;
+
+        public Subscription(List<WeakAction> list, WeakAction action)
+        {
+            _list = list;
+            _action = action;
+        }
+
+        public void Dispose()
+        {
+            if (Interlocked.Exchange(ref _disposed, 1) != 0)
+            {
+                return;
+            }
+
+            lock (_list)
+            {
+                _list.Remove(_action);
+            }
         }
     }
 }

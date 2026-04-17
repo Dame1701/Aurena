@@ -36,9 +36,9 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         _messageBus = messageBus;
         _audioPlayService = audioPlayService;
 
-        _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged);
-        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
-        _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
+        _ = _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged);
+        _ = _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated);
+        _ = _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
 
         BackToMainViewCommand = ReactiveCommand.Create(BackToPlaylists);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);

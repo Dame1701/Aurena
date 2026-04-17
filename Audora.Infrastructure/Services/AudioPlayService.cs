@@ -47,11 +47,11 @@ internal class AudioPlayService : IAudioPlayService
         _playerEngine = playerEngine;
         _crossfadeSettings = crossfadeSettings;
 
-        _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(MediaTrackChanged);
-        _messageBus.Subscribe<MediaEngineTrackPlaybackFinishedEvent>(TrackFinished);
-        _messageBus.SubscribeAsync<CrossfadeStartedEvent>(OnCrossfadeStarted);
-        _messageBus.Subscribe<CrossfadeTrackAdvancedEvent>(OnCrossfadeTrackAdvanced);
-        _messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged);
+        _ = _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(MediaTrackChanged);
+        _ = _messageBus.Subscribe<MediaEngineTrackPlaybackFinishedEvent>(TrackFinished);
+        _ = _messageBus.SubscribeAsync<CrossfadeStartedEvent>(OnCrossfadeStarted);
+        _ = _messageBus.Subscribe<CrossfadeTrackAdvancedEvent>(OnCrossfadeTrackAdvanced);
+        _ = _messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged);
     }
 
     public TrackPlayMode TrackPlayMode { get; set; }

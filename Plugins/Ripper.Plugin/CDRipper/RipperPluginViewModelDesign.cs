@@ -2,6 +2,7 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive.Disposables;
 using Audora.Core.MessageBus;
 using Audora.UI;
 using Ripper.Plugin.Models;
@@ -131,16 +132,10 @@ public class RipperPluginViewModelDesign : RipperPluginViewModel
 
     private sealed class NullMessageBus : IMemoryMessageBus
     {
-        public void Subscribe<T>(Action<T> handler)
-        {
-        }
+        public IDisposable Subscribe<T>(Action<T> handler) => Disposable.Empty;
 
-        public void SubscribeAsync<T>(Func<T, Task> handler)
-        {
-        }
+        public IDisposable SubscribeAsync<T>(Func<T, Task> handler) => Disposable.Empty;
 
-        public void Publish<T>(T domainEvent) where T : class
-        {
-        }
+        public void Publish<T>(T domainEvent) where T : class { }
     }
 }

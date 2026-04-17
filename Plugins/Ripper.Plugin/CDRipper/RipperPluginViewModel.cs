@@ -181,7 +181,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
     {
         await LoadOptionsAsync(_encodingProfileService, _mediaPoolService);
 
-        _messageBus.SubscribeAsync<EncodingProfilesChangedEvent>(async _ =>
+        _ = _messageBus.SubscribeAsync<EncodingProfilesChangedEvent>(async _ =>
             await ReloadProfilesAsync(_encodingProfileService));
     }
 

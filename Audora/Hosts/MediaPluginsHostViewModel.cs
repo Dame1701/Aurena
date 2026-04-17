@@ -41,9 +41,9 @@ public class MediaPluginsHostViewModel : ReactiveObject
             .ObserveOn(RxApp.MainThreadScheduler)
             .Subscribe(PerformSearch);
 
-        messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
-        messageBus.Subscribe<RequestPluginTabChangeEvent>(RequestPluginTabChange);
-        messageBus.Subscribe<NavigateToPlayingCollectionEvent>(NavigateToPlayingCollection);
+        _ = messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
+        _ = messageBus.Subscribe<RequestPluginTabChangeEvent>(RequestPluginTabChange);
+        _ = messageBus.Subscribe<NavigateToPlayingCollectionEvent>(NavigateToPlayingCollection);
 
         messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
     }

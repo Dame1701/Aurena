@@ -38,8 +38,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _contextActions = contextActions.ToList();
         _messageBus = messageBus;
 
-        _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged);
-        _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
+        _ = _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged);
+        _ = _messageBus.Subscribe<TrackChangedEvent>(TrackChanged);
 
         _audioPlayService = audioPlayService;
 
