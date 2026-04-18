@@ -9,6 +9,7 @@ using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Remote;
 using Audora.Core.TypedIds;
+using Audora.Remote.Dtos;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
@@ -211,12 +212,3 @@ public sealed class RemoteApiService : IHostedService
         });
     }
 }
-
-internal record PlaybackStateDto(
-    string State,
-    int TrackIndex,
-    string? TrackName,
-    string? CollectionName,
-    string? Artist,
-    float Position,
-    double? DurationSeconds);

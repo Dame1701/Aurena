@@ -5,32 +5,25 @@
 using Album.Plugin.Repository;
 using Album.Plugin.Services;
 using Audora.Core.Remote;
+using Audora.Core.Remote.Dtos;
 using Audora.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin.Remote;
 
-internal sealed class AlbumRemoteSearchProvider : IRemoteSearchProvider
+internal sealed class AlbumRemoteSearchProvider(ISearchService searchService, IServiceScopeFactory scopeFactory)
+    : IRemoteSearchProvider
 {
-    private readonly IServiceScopeFactory _scopeFactory;
-    private readonly ISearchService _searchService;
-
-    public AlbumRemoteSearchProvider(ISearchService searchService, IServiceScopeFactory scopeFactory)
-    {
-        _searchService = searchService;
-        _scopeFactory = scopeFactory;
-    }
-
     public string ProviderName => "Albums";
 
     public async Task<IEnumerable<RemoteSearchResult>> SearchAsync(string query, CancellationToken ct = default)
     {
-        var albumIds = _searchService.SearchAlbums(query);
-        var trackResults = _searchService.SearchTracks(query);
+        var albumIds = searchService.SearchAlbums(query);
+        var trackResults = searchService.SearchTracks(query);
 
         var results = new List<RemoteSearchResult>();
 
-        await using var scope = _scopeFactory.CreateAsyncScope();
+        await using var scope = scopeFactory.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
 
         foreach (var albumId in albumIds)

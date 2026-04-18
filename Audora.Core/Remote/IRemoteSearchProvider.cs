@@ -2,6 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Remote.Dtos;
+
 namespace Audora.Core.Remote;
 
 public interface IRemoteSearchProvider
@@ -10,10 +12,3 @@ public interface IRemoteSearchProvider
 
     Task<IEnumerable<RemoteSearchResult>> SearchAsync(string query, CancellationToken ct = default);
 }
-
-public record RemoteSearchResult(
-    string Id,
-    string Type,
-    string Title,
-    string? Artist,
-    string? Subtitle);
