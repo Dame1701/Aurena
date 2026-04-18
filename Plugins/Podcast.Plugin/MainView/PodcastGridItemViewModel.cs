@@ -71,6 +71,10 @@ public class PodcastGridItemViewModel : ReactiveObject
 
     private void AlbumSelected()
     {
+        // These two publishes are safe as sequential fire-and-forget because their handlers
+        // touch independent state (track data vs. view type). If a future subscriber to
+        // MediaBrowserTrackCollectionChangedEvent also mutates _selectedMediaBrowserView,
+        // consolidate both into a single event (see NavigateToPlayingCollectionEvent pattern).
         _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(Podcast));
         _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
     }

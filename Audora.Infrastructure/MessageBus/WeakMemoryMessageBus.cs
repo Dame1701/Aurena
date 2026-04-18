@@ -6,10 +6,13 @@ using Microsoft.Extensions.Logging;
 
 namespace Audora.Infrastructure.MessageBus;
 
-public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemoryMessageBus
+public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemoryMessageBus, IDisposable
 {
     // Per-event-type list of handlers. List mutations are guarded by locking the list itself.
     private readonly ConcurrentDictionary<Type, List<WeakAction>> _handlers = new();
+    private readonly CancellationTokenSource _cts = new();
+
+    public void Dispose() => _cts.Cancel();
 
     public IDisposable Subscribe<T>(Action<T> handler)
     {
@@ -37,6 +40,11 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
 
     public void Publish<T>(T domainEvent) where T : class
     {
+        if (_cts.IsCancellationRequested)
+        {
+            return;
+        }
+
         if (!_handlers.TryGetValue(typeof(T), out var handlerList))
         {
             return;
@@ -56,10 +64,17 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
         }
 
         // One Task.Run for the whole publish — handlers run sequentially inside it.
+        // The token prevents the task from starting after Dispose(); the per-handler
+        // cancellation check stops mid-run iteration if shutdown occurs while executing.
         _ = Task.Run(async () =>
         {
             foreach (var handler in snapshot)
             {
+                if (_cts.IsCancellationRequested)
+                {
+                    break;
+                }
+
                 try
                 {
                     await handler.InvokeAsync(domainEvent);
@@ -69,7 +84,7 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
                     logger.LogError(ex, "Handler execution failed for event type {EventType}", typeof(T).Name);
                 }
             }
-        });
+        }, _cts.Token);
     }
 
     private sealed class WeakAction
@@ -78,6 +93,7 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
         // Compiled once at registration time — no reflection in the hot path.
         private readonly Func<object?, object?, Task> _invoke;
         private readonly WeakReference? _target;
+        private volatile bool _cancelled;
 
         public WeakAction(Delegate action)
         {
@@ -92,8 +108,16 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
 
         public bool IsAlive => _target == null || _target.IsAlive;
 
+        // Called by Subscription.Dispose so that any snapshot already in-flight skips this handler.
+        public void Cancel() => _cancelled = true;
+
         public Task InvokeAsync(object? parameter)
         {
+            if (_cancelled)
+            {
+                return Task.CompletedTask;
+            }
+
             if (_target is { IsAlive: false })
             {
                 return Task.CompletedTask;
@@ -116,11 +140,18 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
         /// </summary>
         private static Func<object?, object?, Task> Compile(MethodInfo method)
         {
+            var parameters = method.GetParameters();
+            if (parameters.Length != 1)
+            {
+                throw new ArgumentException(
+                    $"Handler '{method.Name}' must have exactly one parameter but has {parameters.Length}.",
+                    nameof(method));
+            }
+
             var instanceParam = Expression.Parameter(typeof(object), "instance");
             var argParam = Expression.Parameter(typeof(object), "arg");
 
-            var paramType = method.GetParameters()[0].ParameterType;
-            var typedArg = Expression.Convert(argParam, paramType);
+            var typedArg = Expression.Convert(argParam, parameters[0].ParameterType);
 
             MethodCallExpression call;
             if (method.IsStatic)
@@ -153,6 +184,9 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
                 return;
             }
 
+            // Cancel first so any snapshot already in-flight skips this handler,
+            // then remove from the list so future publishes don't include it.
+            action.Cancel();
             lock (list)
             {
                 list.Remove(action);
