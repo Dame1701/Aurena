@@ -76,7 +76,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     private void AlbumsAdded(AlbumsAddedEvent e)
     {
-        _dispatcher.InvokeAsync(() =>
+        _dispatcher.Post(() =>
         {
             try
             {
@@ -95,7 +95,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     private void AlbumAdded(AlbumAddedEvent e)
     {
-        _dispatcher.InvokeAsync(() =>
+        _dispatcher.Post(() =>
         {
             try
             {
@@ -112,7 +112,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     private void AlbumUpdated(AlbumUpdatedEvent e)
     {
-        _dispatcher.InvokeAsync(() =>
+        _dispatcher.Post(() =>
         {
             try
             {
@@ -145,7 +145,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     private void AlbumRemoved(AlbumRemovedEvent e)
     {
-        _dispatcher.InvokeAsync(() =>
+        _dispatcher.Post(() =>
         {
             try
             {

@@ -17,9 +17,9 @@
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.5"/>
-        <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.5"/>
-        <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.5"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.6"/>
+        <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.6"/>
+        <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.6"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -64,9 +64,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Reference Include="JetBrains.Annotations">
-            <HintPath>..\..\..\..\..\.nuget\packages\jetbrains.annotations\2025.2.2\lib\netstandard2.0\JetBrains.Annotations.dll</HintPath>
-        </Reference>
+        <PackageReference Include="JetBrains.Annotations" Version="2025.2.4"/>
     </ItemGroup>
 
     <ItemGroup>

@@ -76,11 +76,5 @@ MediaServer
 Features
 - Need to get Claude to crawl the codebase and make a sectioned list of features for this app
 
-Architecture
-Message publishing out of order
-- The root cause (Task.Run per Publish → no ordering guarantee)                                                                                                                                                                                                              
-- The fix pattern (consolidate multiple publishes into one combined event)                                                                                                                                                                                                   
-- Where to look for the same issue (any method with sequential Publish calls where handlers share mutable state)                                                                                                                                                             
-- The secondary throttle issue that was also fixed                                                                                                                                                                                                                           
-
-When you're ready to audit the rest of the app, a good starting point is grepping for methods that contain two or more _messageBus.Publish calls in close proximity.     
+MCP
+- New Avalonia 12 MCP: https://docs.avaloniaui.net/tools/ai-tools/build-mcp. Set this up with claude code   
