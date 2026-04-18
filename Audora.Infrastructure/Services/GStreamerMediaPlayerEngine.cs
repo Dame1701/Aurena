@@ -852,7 +852,13 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
         {
             case MessageType.Eos:
                 // The next track finished before crossfade triggered — snap to done.
-                Task.Run(CompleteCrossfade);
+                // Task.Run needed to escape the GLib bus callback thread before calling
+                // CompleteCrossfade (which disposes a Timer that may have an in-flight callback).
+                _ = Task.Run(() =>
+                {
+                    try { CompleteCrossfade(); }
+                    catch (Exception ex) { _logger.LogError(ex, "[GStreamer] CompleteCrossfade failed on next-pipeline EOS"); }
+                });
                 break;
 
             case MessageType.Error:
@@ -898,7 +904,7 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
 
         // Notify immediately so the UI can advance to the next track from 0:00,
         // allowing smooth extrapolation rather than a position jump at completion.
-        Task.Run(() => _messageBus.Publish(new CrossfadeStartedEvent()));
+        _messageBus.Publish(new CrossfadeStartedEvent());
 
         // Create the timer before taking the lock so we don't hold the lock during
         // allocation.  If crossfade was cancelled in the window between the lock
@@ -1075,7 +1081,7 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
             oldPlaybin.Dispose();
         }
 
-        Task.Run(() => _messageBus.Publish(new CrossfadeTrackAdvancedEvent()));
+        _messageBus.Publish(new CrossfadeTrackAdvancedEvent());
     }
 
     private void CancelCrossfade()
@@ -1188,7 +1194,7 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
             return;
         }
 
-        Task.Run(() => _messageBus.Publish(new MediaEngineTrackPlaybackFinishedEvent(track.Id)));
+        _messageBus.Publish(new MediaEngineTrackPlaybackFinishedEvent(track.Id));
     }
 
     private void HandleStateChange(GstState newState)
@@ -1214,7 +1220,7 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
 
         if (prev != newState)
         {
-            Task.Run(() => _messageBus.Publish(new MediaPlayerStateChangedEvent(newState)));
+            _messageBus.Publish(new MediaPlayerStateChangedEvent(newState));
         }
     }
 
@@ -1248,13 +1254,10 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
         if ((now - _lastPositionUpdate).TotalMilliseconds >= PositionUpdateThrottleMs)
         {
             _lastPositionUpdate = now;
-            Task.Run(() =>
-            {
-                _messageBus.Publish(new MediaEngineTrackPositionChangedEvent(
-                    track.Id,
-                    pos,
-                    track.Duration));
-            });
+            _messageBus.Publish(new MediaEngineTrackPositionChangedEvent(
+                track.Id,
+                pos,
+                track.Duration));
         }
 
         // ── Crossfade trigger ────────────────────────────────────────────────

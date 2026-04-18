@@ -74,20 +74,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton(subsonicSettings);
             services.AddSingleton(audioMuseSettings);
 
-            var engineType = Enum.TryParse<MediaEngineType>(mediaEngineSettings.Engine, true, out var parsed)
-                ? parsed
-                : MediaEngineType.VLC;
-
-            switch (engineType)
-            {
-                case MediaEngineType.GStreamer:
-                    services.AddSingleton<IMediaPlayerEngine, GStreamerMediaPlayerEngine>();
-                    break;
-                case MediaEngineType.VLC:
-                default:
-                    services.AddSingleton<IMediaPlayerEngine, VlcMediaPlayerEngine>();
-                    break;
-            }
+            services.AddSingleton<IMediaPlayerEngine, GStreamerMediaPlayerEngine>();
 
             services.AddSingleton<IAudioPlayService, AudioPlayService>();
         }

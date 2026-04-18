@@ -100,8 +100,7 @@ public class App : Application
 
             collection.AddSingleton<IConfiguration>(configuration);
 
-            Log.Logger.Debug("Media engine configured: {Engine}",
-                configuration["MediaEngine:Engine"] ?? "VLC (default)");
+            Log.Logger.Debug("Media engine configured: GStreamer");
 
             Task.Run(async () =>
             {

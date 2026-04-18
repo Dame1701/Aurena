@@ -22,20 +22,21 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 {
     private readonly string[] _articles = ["The ", "A ", "An "];
 
+    private readonly Func<Models.Album, AlbumGridItemViewModel> _albumGridItemFactory;
     private readonly ILogger<AlbumsPluginViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IServiceProvider _serviceProvider;
     private readonly TrackListViewModel _trackListViewModel;
     private AlbumId? _selectedAlbumId;
 
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
-        IServiceProvider serviceProvider,
+        Func<Models.Album, AlbumGridItemViewModel> albumGridItemFactory,
         TrackListViewModel trackListViewModel,
         ILogger<AlbumsPluginViewModel> logger)
     {
         _logger = logger;
         _messageBus = messageBus;
+        _albumGridItemFactory = albumGridItemFactory;
         _trackListViewModel = trackListViewModel;
         _ = _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded);
         _ = _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded);
@@ -44,8 +45,6 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
         _ = _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
         _ = _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged);
-
-        _serviceProvider = serviceProvider;
     }
 
     public override MaterialIconKind Icon => MaterialIconKind.Album;
@@ -80,7 +79,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             {
                 Albums.AddRange(e.Albums
                     .Where(album => Albums.All(p => p.Album.Id != album.Id))
-                    .Select(album => new AlbumGridItemViewModel(_serviceProvider, _messageBus, album)));
+                    .Select(album => _albumGridItemFactory(album)));
             }
             catch (Exception exception)
             {
@@ -97,7 +96,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         {
             try
             {
-                Albums.Add(new AlbumGridItemViewModel(_serviceProvider, _messageBus, e.Album));
+                Albums.Add(_albumGridItemFactory(e.Album));
             }
             catch (Exception exception)
             {
@@ -117,7 +116,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
                 var existingAlbum = Albums.SingleOrDefault(x => x.Album.Id == e.Album.Id);
                 if (existingAlbum is null)
                 {
-                    Albums.Add(new AlbumGridItemViewModel(_serviceProvider, _messageBus, e.Album));
+                    Albums.Add(_albumGridItemFactory(e.Album));
                     UpdateSort();
                     return;
                 }

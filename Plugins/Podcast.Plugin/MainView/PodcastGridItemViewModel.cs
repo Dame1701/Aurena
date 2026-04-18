@@ -7,7 +7,6 @@ using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI;
 using Audora.UI.Utilities;
-using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
 
 namespace Podcast.Plugin;
@@ -20,11 +19,11 @@ public class PodcastGridItemViewModel : ReactiveObject
     private Models.Podcast _podcast;
 
     public PodcastGridItemViewModel(
-        IServiceProvider serviceProvider,
+        IAlbumArtworkCacheService albumArtworkCache,
         IMemoryMessageBus messageBus,
         Models.Podcast podcast)
     {
-        _albumArtworkCache = serviceProvider.GetRequiredService<IAlbumArtworkCacheService>();
+        _albumArtworkCache = albumArtworkCache;
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, podcast.Id);
 
         _messageBus = messageBus;

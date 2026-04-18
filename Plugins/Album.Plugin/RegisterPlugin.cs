@@ -8,6 +8,7 @@ using Album.Plugin.Services;
 using Album.Plugin.Subsonic;
 using Album.Plugin.TrackList;
 using Audora.Core;
+using Audora.Core.MessageBus;
 using Audora.Services.Subsonic;
 using Audora.UI;
 using Audora.UI.Extensions;
@@ -26,6 +27,13 @@ public class RegisterPlugin : IPluginRegistration
         services
             .AddDbContext<AlbumContext>()
             .AddScoped<AlbumRepository>()
+            .AddTransient<Func<Models.Album, AlbumGridItemViewModel>>(sp =>
+            {
+                var artworkCache = sp.GetRequiredService<IAlbumArtworkCacheService>();
+                var scopeFactory = sp.GetRequiredService<IServiceScopeFactory>();
+                var bus = sp.GetRequiredService<IMemoryMessageBus>();
+                return album => new AlbumGridItemViewModel(artworkCache, scopeFactory, bus, album);
+            })
             .AddSingleton<AlbumsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())
             .AddSingleton<ITrackStore, AlbumTrackStore>()

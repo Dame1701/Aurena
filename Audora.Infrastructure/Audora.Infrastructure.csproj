@@ -15,7 +15,6 @@
         <PackageReference Include="Avalonia" Version="11.3.12"/>
         <PackageReference Include="gstreamer-sharp-netcore" Version="0.0.8"/>
         <PackageReference Include="JetBrains.Annotations" Version="2025.2.4"/>
-        <PackageReference Include="LibVLCSharp" Version="3.9.6"/>
         <PackageReference Include="Lucene.Net" Version="4.8.0-beta00016"/>
         <PackageReference Include="Lucene.Net.Analysis.Common" Version="4.8.0-beta00016"/>
         <PackageReference Include="Lucene.Net.QueryParser" Version="4.8.0-beta00016"/>

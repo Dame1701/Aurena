@@ -17,17 +17,18 @@ public class AlbumGridItemViewModel : ReactiveObject
 {
     private readonly IAlbumArtworkCacheService _albumArtworkCache;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IServiceProvider _serviceProvider;
+    private readonly IServiceScopeFactory _scopeFactory;
 
     private Models.Album _album;
 
     public AlbumGridItemViewModel(
-        IServiceProvider serviceProvider,
+        IAlbumArtworkCacheService albumArtworkCache,
+        IServiceScopeFactory scopeFactory,
         IMemoryMessageBus messageBus,
         Models.Album album)
     {
-        _serviceProvider = serviceProvider;
-        _albumArtworkCache = serviceProvider.GetRequiredService<IAlbumArtworkCacheService>();
+        _scopeFactory = scopeFactory;
+        _albumArtworkCache = albumArtworkCache;
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, album.Id);
 
         _messageBus = messageBus;
@@ -112,7 +113,7 @@ public class AlbumGridItemViewModel : ReactiveObject
 
     private async Task RevealLocation()
     {
-        using var scope = _serviceProvider.CreateScope();
+        using var scope = _scopeFactory.CreateScope();
         var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
         var path = Album.MediaPoolId.HasValue
             ? await mediaPoolRepository.ResolvePathAsync(Album.MediaPoolId.Value, Album.DirectoryPath)

@@ -15,17 +15,17 @@ namespace Album.Plugin.Search;
 
 public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 {
+    private readonly Func<Models.Album, AlbumGridItemViewModel> _albumGridItemFactory;
     private readonly ILogger<SearchResultsViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IServiceProvider _serviceProvider;
 
     public SearchResultsViewModel(
         IMemoryMessageBus messageBus,
-        IServiceProvider serviceProvider,
+        Func<Models.Album, AlbumGridItemViewModel> albumGridItemFactory,
         ILogger<SearchResultsViewModel> logger)
     {
         _messageBus = messageBus;
-        _serviceProvider = serviceProvider;
+        _albumGridItemFactory = albumGridItemFactory;
         _logger = logger;
 
         _ = messageBus.Subscribe<AlbumSearchResultsEvent>(OnAlbumSearchResults);
@@ -56,8 +56,7 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
             try
             {
                 AlbumResults.Clear();
-                AlbumResults.AddRange(e.Albums.Select(a =>
-                    new AlbumGridItemViewModel(_serviceProvider, _messageBus, a)));
+                AlbumResults.AddRange(e.Albums.Select(a => _albumGridItemFactory(a)));
                 this.RaisePropertyChanged(nameof(HasAlbumResults));
             }
             catch (Exception ex)
