@@ -30,6 +30,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private string _originalYear = string.Empty;
     private int _selectedTrackIndex;
     private CompositeDisposable _trackEditSubscriptions = new();
+    private string _collectionName = string.Empty;
+    private string _collectionArtist = string.Empty;
+    private uint _collectionYear;
+    private string? _collectionArtworkPath;
 
     public TrackListViewModel(
         IMemoryMessageBus messageBus,
@@ -102,6 +106,30 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     }
 
     public TrackCollection? SelectedTrackCollection { get; private set; }
+
+    public string CollectionName
+    {
+        get => _collectionName;
+        private set => this.RaiseAndSetIfChanged(ref _collectionName, value);
+    }
+
+    public string CollectionArtist
+    {
+        get => _collectionArtist;
+        private set => this.RaiseAndSetIfChanged(ref _collectionArtist, value);
+    }
+
+    public uint CollectionYear
+    {
+        get => _collectionYear;
+        private set => this.RaiseAndSetIfChanged(ref _collectionYear, value);
+    }
+
+    public string? CollectionArtworkPath
+    {
+        get => _collectionArtworkPath;
+        private set => this.RaiseAndSetIfChanged(ref _collectionArtworkPath, value);
+    }
 
     // Flat list of TrackViewModels — used for all editing / save logic.
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
@@ -478,14 +506,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         Tracks.AddRange(updated.Select(vm => CreateTrackViewModel(vm.Track)));
         RebuildItems();
 
-        // Null-reassign forces compiled bindings to re-evaluate sub-property paths
-        // (e.g. SelectedTrackCollection.Name) — raising PropertyChanged alone is insufficient
-        // when the object reference hasn't changed.
-        var savedCollection = SelectedTrackCollection;
-        SelectedTrackCollection = null;
-        this.RaisePropertyChanged(nameof(SelectedTrackCollection));
-        SelectedTrackCollection = savedCollection;
-        this.RaisePropertyChanged(nameof(SelectedTrackCollection));
+        SyncCollectionHeader();
 
         _trackEditSubscriptions.Dispose();
         _trackEditSubscriptions = new CompositeDisposable();
@@ -506,6 +527,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             }
 
             SelectedTrackCollection = e.TrackCollection;
+            SyncCollectionHeader();
             Tracks.Clear();
             Tracks.AddRange(e.TrackCollection.OrderedTracks.Select(CreateTrackViewModel));
             RebuildItems();
@@ -560,6 +582,15 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
         this.RaisePropertyChanged(nameof(CanEdit));
         this.RaisePropertyChanged(nameof(ShowEditButton));
+        SyncCollectionHeader();
+    }
+
+    private void SyncCollectionHeader()
+    {
+        CollectionName = SelectedTrackCollection?.Name ?? string.Empty;
+        CollectionArtist = SelectedTrackCollection?.Artist ?? string.Empty;
+        CollectionYear = SelectedTrackCollection?.Year ?? 0;
+        CollectionArtworkPath = SelectedTrackCollection?.ArtworkPath;
     }
 
     private void AutoFixTrackNumbersIfNeeded()

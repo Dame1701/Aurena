@@ -28,7 +28,7 @@
                 Height="200"
                 HorizontalAlignment="Left"
                 Width="200">
-                <Image Source="{CompiledBinding SelectedTrackCollection.ArtworkPath, FallbackValue='', Converter={StaticResource UriToImageConverter}, TargetNullValue='No Album Selected'}" Stretch="UniformToFill" />
+                <Image Source="{CompiledBinding CollectionArtworkPath, FallbackValue='', Converter={StaticResource UriToImageConverter}, TargetNullValue='No Album Selected'}" Stretch="UniformToFill" />
             </Border>
             <Grid
                 Grid.Column="1"
@@ -42,8 +42,7 @@
                     FontWeight="Bold"
                     Grid.Row="0"
                     IsVisible="{CompiledBinding IsNotEditMode}"
-                    Text="{CompiledBinding SelectedTrackCollection.Name,
-                                           FallbackValue=''}" />
+                    Text="{CompiledBinding CollectionName}" />
 
                 <!--  Edit mode: collection name  -->
                 <TextBox
@@ -62,8 +61,7 @@
                         FontSize="20"
                         Grid.Column="0"
                         IsVisible="{CompiledBinding IsNotEditMode}"
-                        Text="{CompiledBinding SelectedTrackCollection.Artist,
-                                               FallbackValue=''}" />
+                        Text="{CompiledBinding CollectionArtist}" />
 
                     <!--  Edit mode: collection artist  -->
                     <TextBox
@@ -79,8 +77,7 @@
                         FontSize="20"
                         Grid.Column="1"
                         IsVisible="{CompiledBinding IsNotEditMode}"
-                        Text="{CompiledBinding SelectedTrackCollection.Year,
-                                               FallbackValue=''}" />
+                        Text="{CompiledBinding CollectionYear}" />
 
                     <!--  Edit mode: collection year  -->
                     <TextBox
