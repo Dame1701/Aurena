@@ -3,6 +3,8 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Reactive.Disposables;
+using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core.Events;
@@ -36,8 +38,15 @@ public class RipperPluginViewModel : MediaPluginViewModel
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
 
+    private readonly ObservableAsPropertyHelper<bool> _isNoDisc;
+    private readonly ObservableAsPropertyHelper<bool> _isLoading;
+    private readonly ObservableAsPropertyHelper<bool> _isDiscReady;
+    private readonly ObservableAsPropertyHelper<bool> _isRipping;
+    private readonly ObservableAsPropertyHelper<bool> _isNotRipping;
+
     private bool? _allTracksSelected;
     private DiscTrackViewModel? _currentlyPlayingTrack;
+    private readonly SerialDisposable _trackSubscriptions = new();
 
     private CancellationTokenSource? _ripCts;
 
@@ -66,6 +75,26 @@ public class RipperPluginViewModel : MediaPluginViewModel
         CancelRipCommand = ReactiveCommand.Create(CancelRip);
         RefreshMetadataCommand = ReactiveCommand.CreateFromTask(LoadDiscAsync);
         EjectCommand = ReactiveCommand.CreateFromTask(EjectDiscAsync);
+
+        _isNoDisc = this.WhenAnyValue(x => x.State)
+            .Select(s => s == RipperState.NoDisc)
+            .ToProperty(this, x => x.IsNoDisc);
+
+        _isLoading = this.WhenAnyValue(x => x.State)
+            .Select(s => s == RipperState.Loading)
+            .ToProperty(this, x => x.IsLoading);
+
+        _isDiscReady = this.WhenAnyValue(x => x.State)
+            .Select(s => s is RipperState.DiscLoaded or RipperState.Ripping)
+            .ToProperty(this, x => x.IsDiscReady);
+
+        _isRipping = this.WhenAnyValue(x => x.State)
+            .Select(s => s == RipperState.Ripping)
+            .ToProperty(this, x => x.IsRipping);
+
+        _isNotRipping = this.WhenAnyValue(x => x.State)
+            .Select(s => s != RipperState.Ripping)
+            .ToProperty(this, x => x.IsNotRipping);
     }
 
     // ─── MediaPluginViewModel ─────────────────────────────────────────────────
@@ -79,22 +108,14 @@ public class RipperPluginViewModel : MediaPluginViewModel
     public RipperState State
     {
         get => _state;
-        private set
-        {
-            this.RaiseAndSetIfChanged(ref _state, value);
-            this.RaisePropertyChanged(nameof(IsNoDisc));
-            this.RaisePropertyChanged(nameof(IsLoading));
-            this.RaisePropertyChanged(nameof(IsDiscReady));
-            this.RaisePropertyChanged(nameof(IsRipping));
-            this.RaisePropertyChanged(nameof(IsNotRipping));
-        }
+        private set => this.RaiseAndSetIfChanged(ref _state, value);
     }
 
-    public bool IsNoDisc => _state == RipperState.NoDisc;
-    public bool IsLoading => _state == RipperState.Loading;
-    public bool IsDiscReady => _state is RipperState.DiscLoaded or RipperState.Ripping;
-    public bool IsRipping => _state == RipperState.Ripping;
-    public bool IsNotRipping => _state != RipperState.Ripping;
+    public bool IsNoDisc => _isNoDisc.Value;
+    public bool IsLoading => _isLoading.Value;
+    public bool IsDiscReady => _isDiscReady.Value;
+    public bool IsRipping => _isRipping.Value;
+    public bool IsNotRipping => _isNotRipping.Value;
 
     // ─── Disc metadata ────────────────────────────────────────────────────────
 
@@ -294,18 +315,16 @@ public class RipperPluginViewModel : MediaPluginViewModel
             DiscArtist = disc.Artist;
             DiscYearText = disc.Year > 0 ? disc.Year.ToString() : string.Empty;
 
+            var trackDisposables = new CompositeDisposable();
             foreach (var track in disc.Tracks)
             {
                 var vm = new DiscTrackViewModel(track, ToggleTrackPreviewAsync);
-                vm.PropertyChanged += (_, e) =>
-                {
-                    if (e.PropertyName == nameof(DiscTrackViewModel.IsIncluded))
-                    {
-                        UpdateAllTracksSelected();
-                    }
-                };
+                vm.WhenAnyValue(x => x.IsIncluded)
+                    .Subscribe(_ => UpdateAllTracksSelected())
+                    .DisposeWith(trackDisposables);
                 Tracks.Add(vm);
             }
+            _trackSubscriptions.Disposable = trackDisposables;
 
             UpdateAllTracksSelected();
             StatusMessage = disc.MetadataError ?? string.Empty;

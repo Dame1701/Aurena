@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive.Linq;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -17,6 +18,7 @@ public class ThemesEditorViewModel : EditorViewModel
 {
     private readonly IAccentColourService _accentService;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly ObservableAsPropertyHelper<IBrush> _customAccentBrush;
     private Color _customAccentColor;
     private AccentMode _selectedAccentMode;
     private ThemeMode _selectedMode;
@@ -54,6 +56,10 @@ public class ThemesEditorViewModel : EditorViewModel
             _customAccentColor = accentService.TryReadSystemAccent() ?? Colors.CornflowerBlue;
             _selectedAccentMode = AccentMode.System;
         }
+
+        _customAccentBrush = this.WhenAnyValue(x => x.CustomAccentColor)
+            .Select(c => (IBrush)new SolidColorBrush(c))
+            .ToProperty(this, x => x.CustomAccentBrush);
     }
 
     public override MaterialIconKind Icon => MaterialIconKind.ThemeLightDark;
@@ -167,7 +173,6 @@ public class ThemesEditorViewModel : EditorViewModel
         set
         {
             this.RaiseAndSetIfChanged(ref _customAccentColor, value);
-            this.RaisePropertyChanged(nameof(CustomAccentBrush));
 
             if (_selectedAccentMode == AccentMode.Custom)
             {
@@ -177,7 +182,7 @@ public class ThemesEditorViewModel : EditorViewModel
         }
     }
 
-    public IBrush CustomAccentBrush => new SolidColorBrush(_customAccentColor);
+    public IBrush CustomAccentBrush => _customAccentBrush.Value;
 
     // ── Private helpers ──────────────────────────────────────────────────
 

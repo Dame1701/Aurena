@@ -5,6 +5,7 @@
 using System.Collections.Generic;
 using System.Collections.ObjectModel;
 using System.Linq;
+using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.UI.Editors;
 using Material.Icons;
@@ -15,26 +16,52 @@ namespace Audora;
 
 public class EditorsHostViewModel : ReactiveObject
 {
+    private readonly ObservableAsPropertyHelper<MaterialIconKind> _collapseIcon;
+    private readonly ObservableAsPropertyHelper<double> _selectedEditorMinWidth;
+    private readonly ObservableAsPropertyHelper<bool> _selectedEditorResizable;
+
+    private EditorViewModel? _selectedEditor;
+    private bool _isCollapsed;
+
     public EditorsHostViewModel(
         IConfiguration configuration,
         IEnumerable<EditorViewModel> editors)
     {
         CollapseCommand = ReactiveCommand.Create(ToggleCollapsed);
+
+        _collapseIcon = this.WhenAnyValue(x => x.IsCollapsed)
+            .Select(c => c ? MaterialIconKind.UnfoldMoreVertical : MaterialIconKind.UnfoldLessVertical)
+            .ToProperty(this, x => x.CollapseIcon);
+
+        _selectedEditorMinWidth = this.WhenAnyValue(x => x.SelectedEditor)
+            .Select(e => e?.MinWidth ?? 0)
+            .ToProperty(this, x => x.SelectedEditorMinWidth);
+
+        _selectedEditorResizable = this.WhenAnyValue(x => x.SelectedEditor)
+            .Select(e => e?.Resizable ?? false)
+            .ToProperty(this, x => x.SelectedEditorResizable);
+
         AvailableEditors = SetupEditors(editors.ToList(), configuration["EditorTabOrder"]);
         SelectEditor(AvailableEditors.FirstOrDefault());
     }
 
-    public EditorViewModel? SelectedEditor { get; private set; }
+    public EditorViewModel? SelectedEditor
+    {
+        get => _selectedEditor;
+        private set => this.RaiseAndSetIfChanged(ref _selectedEditor, value);
+    }
 
-    public double SelectedEditorMinWidth => SelectedEditor?.MinWidth ?? 0;
+    public double SelectedEditorMinWidth => _selectedEditorMinWidth.Value;
 
-    public bool SelectedEditorResizable => SelectedEditor?.Resizable ?? false;
+    public bool SelectedEditorResizable => _selectedEditorResizable.Value;
 
-    public bool IsCollapsed { get; private set; }
+    public bool IsCollapsed
+    {
+        get => _isCollapsed;
+        private set => this.RaiseAndSetIfChanged(ref _isCollapsed, value);
+    }
 
-    public MaterialIconKind CollapseIcon => IsCollapsed
-        ? MaterialIconKind.UnfoldMoreVertical
-        : MaterialIconKind.UnfoldLessVertical;
+    public MaterialIconKind CollapseIcon => _collapseIcon.Value;
 
     public ObservableCollection<EditorViewModel> AvailableEditors { get; init; }
 
@@ -43,23 +70,13 @@ public class EditorsHostViewModel : ReactiveObject
     private void ToggleCollapsed()
     {
         IsCollapsed = !IsCollapsed;
-        this.RaisePropertyChanged(nameof(IsCollapsed));
-        this.RaisePropertyChanged(nameof(CollapseIcon));
     }
 
     private void ChangeSelectedEditor(EditorViewModel editor)
     {
         SelectEditor(editor);
-        this.RaisePropertyChanged(nameof(SelectedEditor));
-        this.RaisePropertyChanged(nameof(SelectedEditorMinWidth));
-        this.RaisePropertyChanged(nameof(SelectedEditorResizable));
-
         if (IsCollapsed)
-        {
             IsCollapsed = false;
-            this.RaisePropertyChanged(nameof(IsCollapsed));
-            this.RaisePropertyChanged(nameof(CollapseIcon));
-        }
     }
 
     private ObservableCollection<EditorViewModel> SetupEditors(List<EditorViewModel> editors, string? editorTabOrder)
@@ -72,9 +89,7 @@ public class EditorsHostViewModel : ReactiveObject
             {
                 var editorToAdd = editors.FirstOrDefault(mp => mp.EditorName == editorName);
                 if (editorToAdd is null)
-                {
                     continue;
-                }
 
                 sortedEditors.Add(editorToAdd);
                 editors.Remove(editorToAdd);
@@ -82,9 +97,7 @@ public class EditorsHostViewModel : ReactiveObject
         }
 
         foreach (var editor in editors)
-        {
             sortedEditors.Add(editor);
-        }
 
         foreach (var editor in sortedEditors)
         {
@@ -98,21 +111,13 @@ public class EditorsHostViewModel : ReactiveObject
     private void SelectEditor(EditorViewModel? selectedEditor)
     {
         SelectedEditor = selectedEditor;
-
         if (selectedEditor is not null)
-        {
-            if (SelectedEditor is not null)
-            {
-                SelectedEditor.IsSelected = true;
-            }
-        }
+            selectedEditor.IsSelected = true;
 
         foreach (var editor in AvailableEditors)
         {
             if (!editor.Equals(selectedEditor))
-            {
                 editor.IsSelected = false;
-            }
         }
     }
 }

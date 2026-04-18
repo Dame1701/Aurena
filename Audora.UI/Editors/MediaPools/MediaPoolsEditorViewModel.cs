@@ -3,6 +3,8 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Reactive.Disposables;
+using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Material.Icons;
@@ -28,18 +30,16 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 
         BrowseCommand = ReactiveCommand.CreateFromTask(() => BrowseRequestedAsync?.Invoke() ?? Task.CompletedTask);
 
-        this.WhenAnyValue(x => x.IsSelected)
-            .Subscribe(selected =>
-            {
-                if (selected)
+        this.WhenActivated(disposables =>
+        {
+            this.WhenAnyValue(x => x.IsSelected)
+                .Subscribe(selected =>
                 {
-                    StartPathValidation();
-                }
-                else
-                {
-                    CancelPathValidation();
-                }
-            });
+                    if (selected) StartPathValidation();
+                    else CancelPathValidation();
+                })
+                .DisposeWith(disposables);
+        });
     }
 
     public override MaterialIconKind Icon => MaterialIconKind.Harddisk;

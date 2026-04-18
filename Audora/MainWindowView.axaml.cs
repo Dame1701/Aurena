@@ -3,13 +3,15 @@
 // --------------------------------------------------------------
 
 using System;
-using System.ComponentModel;
+using System.Reactive.Disposables;
+using System.Reactive.Disposables.Fluent;
 using System.Threading;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Styling;
+using ReactiveUI;
 using ReactiveUI.Avalonia;
 
 namespace Audora;
@@ -50,33 +52,33 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         if (DataContext is not MainWindowViewModel vm)
             return;
 
-        vm.EditorsHostViewModel.PropertyChanged += OnEditorsHostPropertyChanged;
-        EditorColumnWidth = vm.EditorsHostViewModel.SelectedEditorMinWidth;
-    }
+        var editorsVm = vm.EditorsHostViewModel;
+        EditorColumnWidth = editorsVm.SelectedEditorMinWidth;
 
-    private void OnEditorsHostPropertyChanged(object? sender, PropertyChangedEventArgs e)
-    {
-        if (DataContext is not MainWindowViewModel vm)
-            return;
+        var d = new CompositeDisposable();
 
-        if (e.PropertyName == nameof(EditorsHostViewModel.SelectedEditorMinWidth))
-        {
-            if (!vm.EditorsHostViewModel.IsCollapsed)
-                AnimateColumnWidth(vm.EditorsHostViewModel.SelectedEditorMinWidth);
-        }
-        else if (e.PropertyName == nameof(EditorsHostViewModel.IsCollapsed))
-        {
-            if (vm.EditorsHostViewModel.IsCollapsed)
+        editorsVm.WhenAnyValue(x => x.SelectedEditorMinWidth)
+            .Subscribe(w => { if (!editorsVm.IsCollapsed) AnimateColumnWidth(w); })
+            .DisposeWith(d);
+
+        editorsVm.WhenAnyValue(x => x.IsCollapsed)
+            .Subscribe(collapsed =>
             {
-                _expandedColumnWidth = EditorsGrid.ColumnDefinitions[0].ActualWidth;
-                AnimateColumnWidth(CollapsedColumnWidth);
-            }
-            else
-            {
-                var editorWidth = vm.EditorsHostViewModel.SelectedEditorMinWidth;
-                AnimateColumnWidth(editorWidth > 0 ? editorWidth : _expandedColumnWidth);
-            }
-        }
+                if (collapsed)
+                {
+                    _expandedColumnWidth = EditorsGrid.ColumnDefinitions[0].ActualWidth;
+                    AnimateColumnWidth(CollapsedColumnWidth);
+                }
+                else
+                {
+                    var w = editorsVm.SelectedEditorMinWidth;
+                    AnimateColumnWidth(w > 0 ? w : _expandedColumnWidth);
+                }
+            })
+            .DisposeWith(d);
+
+        // Dispose subscriptions if DataContext is ever replaced
+        DataContextChanged += (_, _) => d.Dispose();
     }
 
     private async void AnimateColumnWidth(double targetWidth)
