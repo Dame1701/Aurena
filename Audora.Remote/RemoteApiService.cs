@@ -33,6 +33,9 @@ public sealed class RemoteApiService : IHostedService
         _parentServices = parentServices;
         _settings = settings;
         _logger = logger;
+
+        var messageBus = parentServices.GetRequiredService<IMemoryMessageBus>();
+        _ = messageBus.SubscribeAsync<RemoteApiSettingsChangedEvent>(OnSettingsChangedAsync);
     }
 
     public async Task StartAsync(CancellationToken ct)
@@ -43,8 +46,32 @@ public sealed class RemoteApiService : IHostedService
             return;
         }
 
+        await StartKestrelAsync(_settings.Port, ct);
+    }
+
+    public async Task StopAsync(CancellationToken ct)
+    {
+        await StopKestrelAsync(ct);
+    }
+
+    private async Task OnSettingsChangedAsync(RemoteApiSettingsChangedEvent e)
+    {
+        _settings.Enabled = e.Enabled;
+        _settings.Port = e.Port;
+
+        await StopKestrelAsync(CancellationToken.None);
+
+        if (e.Enabled)
+            await StartKestrelAsync(e.Port, CancellationToken.None);
+
+        _parentServices.GetRequiredService<IMemoryMessageBus>()
+            .Publish(new RemoteApiStateChangedEvent(e.Enabled && _webApp is not null, e.Port));
+    }
+
+    private async Task StartKestrelAsync(int port, CancellationToken ct)
+    {
         var builder = WebApplication.CreateBuilder();
-        builder.Services.Configure<KestrelServerOptions>(options => options.ListenAnyIP(_settings.Port));
+        builder.Services.Configure<KestrelServerOptions>(options => options.ListenAnyIP(port));
         builder.Logging.ClearProviders();
 
         var app = builder.Build();
@@ -59,15 +86,16 @@ public sealed class RemoteApiService : IHostedService
 
         _webApp = app;
         await _webApp.StartAsync(ct);
-        _logger.LogInformation("Remote API listening on port {Port}", _settings.Port);
+        _logger.LogInformation("Remote API listening on port {Port}", port);
     }
 
-    public async Task StopAsync(CancellationToken ct)
+    private async Task StopKestrelAsync(CancellationToken ct)
     {
         if (_webApp is not null)
         {
             await _webApp.StopAsync(ct);
             await _webApp.DisposeAsync();
+            _webApp = null;
         }
     }
 

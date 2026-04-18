@@ -5,6 +5,7 @@
 using Audora.Core.Configuration;
 using Audora.Core.MessageBus;
 using Audora.UI.Common;
+using Audora.UI.Editors.Remote;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Audora.UI.Editors;
@@ -34,5 +35,11 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<ThemesEditorViewModel>();
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<ThemesEditorViewModel>());
+
+        services.AddSingleton<RemoteApiEditorViewModel>(sp =>
+            new RemoteApiEditorViewModel(
+                sp.GetRequiredService<IMemoryMessageBus>(),
+                sp.GetRequiredService<RemoteApiSettings>()));
+        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<RemoteApiEditorViewModel>());
     }
 }

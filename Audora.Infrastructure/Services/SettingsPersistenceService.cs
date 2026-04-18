@@ -33,6 +33,7 @@ public class SettingsPersistenceService
         _ = messageBus.SubscribeAsync<VuMeterSettingsChangedEvent>(OnVuMeterSettingsChangedAsync);
         _ = messageBus.SubscribeAsync<SubsonicServerSettingsChangedEvent>(OnSubsonicSettingsChangedAsync);
         _ = messageBus.SubscribeAsync<AudioMuseSettingsChangedEvent>(OnAudioMuseSettingsChangedAsync);
+        _ = messageBus.SubscribeAsync<RemoteApiSettingsChangedEvent>(OnRemoteApiSettingsChangedAsync);
     }
 
     private async Task OnThemeSettingsChangedAsync(ThemeSettingsChangedEvent e)
@@ -154,6 +155,34 @@ public class SettingsPersistenceService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to save AudioMuse settings");
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+
+    private async Task OnRemoteApiSettingsChangedAsync(RemoteApiSettingsChangedEvent e)
+    {
+        await _writeLock.WaitAsync();
+        try
+        {
+            var json = await File.ReadAllTextAsync(_settingsPath);
+            var root = JsonNode.Parse(json)!.AsObject();
+            var remoteApi = root["RemoteApi"]?.AsObject() ?? new JsonObject();
+
+            remoteApi["Enabled"] = e.Enabled;
+            remoteApi["Port"] = e.Port;
+            root["RemoteApi"] = remoteApi;
+
+            var options = new JsonSerializerOptions { WriteIndented = true };
+            var tempPath = _settingsPath + ".tmp";
+            await File.WriteAllTextAsync(tempPath, root.ToJsonString(options));
+            File.Move(tempPath, _settingsPath, true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to save Remote API settings");
         }
         finally
         {

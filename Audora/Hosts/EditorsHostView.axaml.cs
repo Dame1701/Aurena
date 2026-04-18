@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.UI.Editors;
+using Audora.UI.Editors.Remote;
 using Audora.UI.Extensions;
 using ReactiveUI.Avalonia;
 
@@ -23,5 +24,6 @@ public partial class EditorsHostView : ReactiveUserControl<EditorsHostViewModel>
         DataTemplates.RegisterTemplate(typeof(AudioProcessingEditorViewModel), typeof(AudioProcessingEditorView));
         DataTemplates.RegisterTemplate(typeof(MediaPoolsEditorViewModel), typeof(MediaPoolsEditorView));
         DataTemplates.RegisterTemplate(typeof(ThemesEditorViewModel), typeof(ThemesEditorView));
+        DataTemplates.RegisterTemplate(typeof(RemoteApiEditorViewModel), typeof(RemoteApiEditorView));
     }
 }

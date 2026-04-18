@@ -32,6 +32,10 @@
     </ItemGroup>
 
     <ItemGroup>
+        <Compile Update="Editors\Remote\RemoteApiEditorView.axaml.cs">
+            <DependentUpon>RemoteApiEditorView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
         <Compile Update="Editors\AudioProcessing\AudioProcessingEditorView.axaml.cs">
             <DependentUpon>AudioProcessingEditorView.axaml</DependentUpon>
             <SubType>Code</SubType>
