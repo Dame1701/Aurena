@@ -31,6 +31,11 @@ public class SettingsEditorViewModel : EditorViewModel
     private bool _isVerifying;
     private bool _pinkNoiseCorrection;
 
+    // Remote API fields
+    private bool _remoteApiEnabled;
+    private int _remoteApiPort;
+    private string _remoteApiStatus = string.Empty;
+
     // Subsonic fields
     private bool _subsonicEnabled;
     private string _subsonicPassword;
@@ -40,7 +45,7 @@ public class SettingsEditorViewModel : EditorViewModel
 
     // Designer constructor
     public SettingsEditorViewModel() : this(new NullMessageBus(), new VuMeterSettings(), new SubsonicSettings(),
-        new AudioMuseSettings())
+        new AudioMuseSettings(), new RemoteApiSettings())
     {
     }
 
@@ -48,7 +53,8 @@ public class SettingsEditorViewModel : EditorViewModel
         IMemoryMessageBus messageBus,
         VuMeterSettings vuMeterSettings,
         SubsonicSettings subsonicSettings,
-        AudioMuseSettings audioMuseSettings)
+        AudioMuseSettings audioMuseSettings,
+        RemoteApiSettings remoteApiSettings)
     {
         _messageBus = messageBus;
         _vuMeterSettings = vuMeterSettings;
@@ -65,12 +71,17 @@ public class SettingsEditorViewModel : EditorViewModel
         _audioMuseAiModel = audioMuseSettings.AiModel;
         _audioMuseOllamaServerUrl = audioMuseSettings.OllamaServerUrl;
 
+        _remoteApiEnabled = remoteApiSettings.Enabled;
+        _remoteApiPort = remoteApiSettings.Port;
+
         ApplySubsonicCommand = ReactiveCommand.Create(ApplySubsonic);
         SaveAudioMuseCommand = ReactiveCommand.Create(SaveAudioMuse);
         ToggleApiTokenVisibilityCommand = ReactiveCommand.Create(ToggleApiTokenVisibility);
         VerifyAudioMuseCommand = ReactiveCommand.CreateFromTask(VerifyAudioMuseAsync);
+        ApplyRemoteApiCommand = ReactiveCommand.Create(ApplyRemoteApi);
 
         _ = messageBus.Subscribe<SubsonicServerStateChangedEvent>(OnServerStateChanged);
+        _ = messageBus.Subscribe<RemoteApiStateChangedEvent>(OnRemoteApiStateChanged);
     }
 
     public override MaterialIconKind Icon => MaterialIconKind.Cog;
@@ -123,6 +134,28 @@ public class SettingsEditorViewModel : EditorViewModel
     }
 
     public ReactiveCommand<Unit, Unit> ApplySubsonicCommand { get; }
+
+    // ── Remote API ────────────────────────────────────────────────────────────
+
+    public bool RemoteApiEnabled
+    {
+        get => _remoteApiEnabled;
+        set => this.RaiseAndSetIfChanged(ref _remoteApiEnabled, value);
+    }
+
+    public int RemoteApiPort
+    {
+        get => _remoteApiPort;
+        set => this.RaiseAndSetIfChanged(ref _remoteApiPort, value);
+    }
+
+    public string RemoteApiStatus
+    {
+        get => _remoteApiStatus;
+        set => this.RaiseAndSetIfChanged(ref _remoteApiStatus, value);
+    }
+
+    public ReactiveCommand<Unit, Unit> ApplyRemoteApiCommand { get; }
 
     // ── AudioMuse ─────────────────────────────────────────────────────────────
 
@@ -203,6 +236,17 @@ public class SettingsEditorViewModel : EditorViewModel
     {
         _messageBus.Publish(new AudioMuseSettingsChangedEvent(_audioMuseUrl, _audioMuseApiToken, _audioMuseAiProvider,
             _audioMuseAiModel, _audioMuseOllamaServerUrl));
+    }
+
+    private void ApplyRemoteApi()
+    {
+        _messageBus.Publish(new RemoteApiSettingsChangedEvent(_remoteApiEnabled, _remoteApiPort));
+        RemoteApiStatus = _remoteApiEnabled ? $"Applying on port {_remoteApiPort}…" : "Stopping…";
+    }
+
+    private void OnRemoteApiStateChanged(RemoteApiStateChangedEvent e)
+    {
+        RemoteApiStatus = e.Running ? $"Running on port {e.Port}" : "Stopped";
     }
 
     private void ApplySubsonic()

@@ -5,11 +5,11 @@
 using Avalonia.Controls;
 using Avalonia.Markup.Xaml;
 
-namespace Audora.UI.Editors.Remote;
+namespace Audora.UI.Editors.Settings;
 
-public partial class RemoteApiEditorView : UserControl
+public partial class RemoteApiSettingsView : UserControl
 {
-    public RemoteApiEditorView()
+    public RemoteApiSettingsView()
     {
         InitializeComponent();
     }

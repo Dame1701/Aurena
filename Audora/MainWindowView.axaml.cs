@@ -5,6 +5,7 @@
 using System;
 using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
+using System.Reactive.Linq;
 using System.Threading;
 using Avalonia;
 using Avalonia.Animation;
@@ -58,6 +59,7 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         var d = new CompositeDisposable();
 
         editorsVm.WhenAnyValue(x => x.SelectedEditorMinWidth)
+            .Skip(1)  // initial value already applied on the line above
             .Subscribe(w => { if (!editorsVm.IsCollapsed) AnimateColumnWidth(w); })
             .DisposeWith(d);
 
@@ -92,6 +94,7 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         {
             Duration = TimeSpan.FromMilliseconds(250),
             Easing = new CubicEaseOut(),
+            FillMode = FillMode.Forward,
             Children =
             {
                 new KeyFrame
@@ -110,6 +113,7 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         try
         {
             await animation.RunAsync(this, _animationCts.Token);
+            EditorColumnWidth = targetWidth;  // commit base value so next cancel doesn't snap back
         }
         catch (OperationCanceledException) { }
     }
