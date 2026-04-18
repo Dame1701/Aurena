@@ -13,6 +13,7 @@ using Audora.Core.Services;
 using Audora.Infrastructure;
 using Audora.Infrastructure.Services;
 using Audora.Plugins;
+using Audora.Remote;
 using Audora.Subsonic;
 using Audora.Themes;
 using Audora.UI;
@@ -96,6 +97,7 @@ public class App : Application
             collection.AddViewModels();
             collection.AddEditors();
             collection.AddSubsonicServer(configuration);
+            collection.AddRemoteApi(configuration);
 
             collection.AddSingleton<IConfiguration>(configuration);
 

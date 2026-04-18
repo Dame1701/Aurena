@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Album.Plugin.Remote;
 using Album.Plugin.Repository;
 using Album.Plugin.Search;
 using Album.Plugin.Services;
@@ -9,6 +10,7 @@ using Album.Plugin.Subsonic;
 using Album.Plugin.TrackList;
 using Audora.Core;
 using Audora.Core.MessageBus;
+using Audora.Core.Remote;
 using Audora.Services.Subsonic;
 using Audora.UI;
 using Audora.UI.Extensions;
@@ -46,7 +48,9 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<TrackListViewModel>()
             .AddSingleton<SearchResultsViewModel>()
             .AddSingleton<ISearchResultsViewModel>(sp => sp.GetRequiredService<SearchResultsViewModel>())
-            .AddSingleton<ISubsonicLibraryService, SubsonicAlbumService>();
+            .AddSingleton<ISubsonicLibraryService, SubsonicAlbumService>()
+            .AddSingleton<AlbumRemoteSearchProvider>()
+            .AddSingleton<IRemoteSearchProvider>(sp => sp.GetRequiredService<AlbumRemoteSearchProvider>());
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
