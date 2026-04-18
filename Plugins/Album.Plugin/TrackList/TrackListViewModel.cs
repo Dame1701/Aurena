@@ -20,6 +20,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 {
     private readonly IAudioPlayService _audioPlayService;
     private readonly IReadOnlyList<ITrackContextAction> _contextActions;
+    private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
 
     private bool _isEditMode;
@@ -33,9 +34,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     public TrackListViewModel(
         IMemoryMessageBus messageBus,
         IAudioPlayService audioPlayService,
+        IDispatcher dispatcher,
         IEnumerable<ITrackContextAction> contextActions)
     {
         _contextActions = contextActions.ToList();
+        _dispatcher = dispatcher;
         _messageBus = messageBus;
 
         _ = _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged);
@@ -48,7 +51,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         EditCommand = ReactiveCommand.Create(EnterEditMode);
         CancelEditCommand = ReactiveCommand.Create(CancelEdit);
         var canSave = this.WhenAnyValue(x => x.HasUnsavedChanges);
-        SaveTagsCommand = ReactiveCommand.CreateFromTask(SaveTagsAsync, canSave);
+        SaveTagsCommand = ReactiveCommand.Create(SaveTags, canSave);
         RenumberCommand = ReactiveCommand.Create(RenumberAndUpdateMoveability);
         SortByFilenameCommand = ReactiveCommand.Create(SortByFilename);
     }
@@ -433,7 +436,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         IsEditMode = false;
     }
 
-    private async Task SaveTagsAsync()
+    private void SaveTags()
     {
         if (SelectedTrackCollection is null)
         {
@@ -487,8 +490,6 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _trackEditSubscriptions.Dispose();
         _trackEditSubscriptions = new CompositeDisposable();
         IsEditMode = false;
-
-        await Task.CompletedTask;
     }
 
     private void TrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
@@ -498,7 +499,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             if (e.TrackCollection.OrderedTracks.Count == Tracks.Count)
             {
                 // Items unchanged — just re-sync selection in case the ListBox reset while hidden.
-                Dispatcher.UIThread.Post(
+                _dispatcher.Post(
                     () => this.RaisePropertyChanged(nameof(SelectedItemIndex)),
                     DispatcherPriority.Background);
                 return;
@@ -510,7 +511,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             RebuildItems();
             // Restore selection after the ListBox has processed the new items.
             _selectedTrackIndex = -1;
-            Dispatcher.UIThread.Post(
+            _dispatcher.Post(
                 () => SelectedTrackIndex = _audioPlayService.PlayingTrackIndex,
                 DispatcherPriority.Background);
             return;
@@ -536,7 +537,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         if (e.InitialTrackId.HasValue)
         {
             var trackId = e.InitialTrackId.Value;
-            Dispatcher.UIThread.Post(() =>
+            _dispatcher.Post(() =>
             {
                 var trackIndex = Tracks
                     .Select((vm, i) => (vm, i))
@@ -551,7 +552,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             // to a playlist and back — Tracks.Clear() reset the ListBox to -1 but left
             // _selectedTrackIndex at its old value, so a same-value set would be swallowed).
             _selectedTrackIndex = -1;
-            Dispatcher.UIThread.Post(
+            _dispatcher.Post(
                 () => SelectedTrackIndex = _audioPlayService.PlayingTrackIndex,
                 DispatcherPriority.Background);
         }

@@ -9,6 +9,7 @@ using System.Threading.Tasks;
 using Avalonia.Animation;
 using Avalonia.ReactiveUI;
 using Avalonia.Styling;
+using Serilog;
 
 namespace Audora;
 
@@ -26,7 +27,7 @@ public partial class SplashWindow : ReactiveWindow<SplashWindowViewModel>
 
         // Fade in — fire-and-forget via observable to avoid async void
         Observable.StartAsync(() => AnimateOpacityAsync(0, 1, TimeSpan.FromMilliseconds(500)))
-            .Subscribe(_ => { }, ex => Console.WriteLine(ex));
+            .Subscribe(_ => { }, ex => Log.Logger.Warning(ex, "Splash fade-in animation failed"));
     }
 
     private Task AnimateOpacityAsync(double from, double to, TimeSpan duration)

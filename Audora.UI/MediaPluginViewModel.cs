@@ -8,6 +8,7 @@ using System.Windows.Input;
 using Audora.Core.Models;
 using Material.Icons;
 using ReactiveUI;
+using Serilog;
 
 namespace Audora.UI;
 
@@ -18,16 +19,17 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
         ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
         ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
 
-        this.WhenAnyValue(x => x.OperationInfo)
-            .Where(msg => !string.IsNullOrEmpty(msg))
-            .Throttle(TimeSpan.FromSeconds(0.1))
-            .Subscribe(_ => ShowOperationInfoMessage = false);
-
         this.WhenActivated(disposables =>
         {
+            this.WhenAnyValue(x => x.OperationInfo)
+                .Where(msg => !string.IsNullOrEmpty(msg))
+                .Throttle(TimeSpan.FromSeconds(0.1))
+                .Subscribe(_ => ShowOperationInfoMessage = false)
+                .DisposeWith(disposables);
+
             Observable
                 .StartAsync(InitialiseAsync)
-                .Subscribe(_ => { }, ex => Console.WriteLine(ex))
+                .Subscribe(_ => { }, ex => Log.Logger.Error(ex, "Plugin initialisation failed"))
                 .DisposeWith(disposables);
         });
     }

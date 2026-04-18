@@ -9,6 +9,7 @@ using Avalonia.Input;
 using Avalonia.ReactiveUI;
 using Avalonia.VisualTree;
 using ReactiveUI;
+using Serilog;
 
 namespace Playlist.Plugin.Editor;
 
@@ -25,7 +26,7 @@ public partial class TrackItemView : ReactiveUserControl<TrackItemViewModel>
                     h => PointerPressed += h,
                     h => PointerPressed -= h)
                 .SelectMany(e => Observable.FromAsync(() => HandlePointerPressedAsync(e.Sender, e.EventArgs)))
-                .Subscribe(_ => { }, ex => Console.WriteLine(ex))
+                .Subscribe(_ => { }, ex => Log.Logger.Warning(ex, "Drag-and-drop failed in TrackItemView"))
                 .DisposeWith(disposables);
         });
     }

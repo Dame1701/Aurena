@@ -8,6 +8,7 @@ using Audora.UI.Common;
 using Avalonia.Interactivity;
 using Avalonia.ReactiveUI;
 using ReactiveUI;
+using Serilog;
 
 namespace Audora.UI.Editors;
 
@@ -24,7 +25,7 @@ public partial class AccentColourSettingsView : ReactiveUserControl<ThemesEditor
                     h => AccentSwatchButton.Click += h,
                     h => AccentSwatchButton.Click -= h)
                 .SelectMany(_ => Observable.FromAsync(HandleAccentSwatchClickAsync))
-                .Subscribe(_ => { }, ex => Console.WriteLine(ex))
+                .Subscribe(_ => { }, ex => Log.Logger.Error(ex, "Accent colour picker failed"))
                 .DisposeWith(disposables);
         });
     }

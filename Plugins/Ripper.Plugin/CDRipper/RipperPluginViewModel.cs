@@ -14,6 +14,7 @@ using ReactiveUI;
 using Ripper.Plugin.Events;
 using Ripper.Plugin.Formats;
 using Ripper.Plugin.Services;
+using Serilog;
 
 namespace Ripper.Plugin.MainView;
 
@@ -465,7 +466,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
                             _currentlyPlayingTrack = null;
                         }
                     },
-                    ex => Console.WriteLine(ex));
+                    ex => Log.Logger.Error(ex, "CD track playback failed"));
         }
     }
 

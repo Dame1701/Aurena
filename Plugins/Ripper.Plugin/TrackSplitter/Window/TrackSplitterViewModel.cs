@@ -12,6 +12,7 @@ using Audora.UI;
 using Audora.UI.Utilities;
 using Avalonia.Threading;
 using ReactiveUI;
+using Serilog;
 using Ripper.Plugin.TrackSplitter.Services;
 using File = TagLib.File;
 
@@ -114,7 +115,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
         {
             Observable
                 .StartAsync(LoadProfilesAsync)
-                .Subscribe(_ => { }, ex => Console.WriteLine(ex))
+                .Subscribe(_ => { }, ex => Log.Logger.Error(ex, "Track splitter profile load failed"))
                 .DisposeWith(disposables);
         });
     }
@@ -388,7 +389,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
             Duration = TimeSpan.Zero;
         }
 
-        Observable.StartAsync(AnalyseAsync).Subscribe(_ => { }, ex => Console.WriteLine(ex));
+        Observable.StartAsync(AnalyseAsync).Subscribe(_ => { }, ex => Log.Logger.Error(ex, "Track analysis failed"));
     }
 
     // ─── Implementation ───────────────────────────────────────────────────────

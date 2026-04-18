@@ -6,6 +6,7 @@ using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using Material.Icons;
 using ReactiveUI;
+using Serilog;
 
 namespace Audora.UI.Editors;
 
@@ -17,7 +18,7 @@ public abstract class EditorViewModel : ReactiveObject, IActivatableViewModel
         {
             Observable
                 .StartAsync(InitialiseAsync)
-                .Subscribe(_ => { }, ex => Console.WriteLine(ex))
+                .Subscribe(_ => { }, ex => Log.Logger.Error(ex, "Editor initialisation failed"))
                 .DisposeWith(disposables);
         });
     }

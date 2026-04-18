@@ -23,6 +23,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private readonly string[] _articles = ["The ", "A ", "An "];
 
     private readonly Func<Models.Album, AlbumGridItemViewModel> _albumGridItemFactory;
+    private readonly IDispatcher _dispatcher;
     private readonly ILogger<AlbumsPluginViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly TrackListViewModel _trackListViewModel;
@@ -32,9 +33,11 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         IMemoryMessageBus messageBus,
         Func<Models.Album, AlbumGridItemViewModel> albumGridItemFactory,
         TrackListViewModel trackListViewModel,
+        IDispatcher dispatcher,
         ILogger<AlbumsPluginViewModel> logger)
     {
         _logger = logger;
+        _dispatcher = dispatcher;
         _messageBus = messageBus;
         _albumGridItemFactory = albumGridItemFactory;
         _trackListViewModel = trackListViewModel;
@@ -73,7 +76,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     private void AlbumsAdded(AlbumsAddedEvent e)
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             try
             {
@@ -92,7 +95,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     private void AlbumAdded(AlbumAddedEvent e)
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             try
             {
@@ -109,7 +112,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     private void AlbumUpdated(AlbumUpdatedEvent e)
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             try
             {
@@ -142,7 +145,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     private void AlbumRemoved(AlbumRemovedEvent e)
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             try
             {
@@ -166,7 +169,6 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         if (e.FilePath is not null)
         {
             OperationInfo = e.FilePath;
-            this.RaisePropertyChanged(nameof(OperationInfo));
         }
     }
 

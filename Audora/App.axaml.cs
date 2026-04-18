@@ -68,7 +68,7 @@ public class App : Application
             var dataContext = splash.DataContext as SplashWindowViewModel;
 
             var configuration = new ConfigurationBuilder()
-                .SetBasePath(Directory.GetCurrentDirectory())
+                .SetBasePath(AppContext.BaseDirectory)
                 .AddJsonFile("appsettings.json", false, true)
                 .Build();
 
@@ -129,35 +129,16 @@ public class App : Application
                     _services = collection.BuildServiceProvider();
                     var services = _services;
 
-                    var hostedServiceDescriptors = collection
-                        .Where(s => s.ServiceType == typeof(IHostedService))
-                        .ToList();
+                    var hostedServices = services.GetServices<IHostedService>().ToList();
 
-                    Log.Logger.Debug("Starting {Count} hosted services", hostedServiceDescriptors.Count);
+                    Log.Logger.Debug("Starting {Count} hosted services", hostedServices.Count);
 
-                    foreach (var descriptor in hostedServiceDescriptors)
+                    foreach (var hostedService in hostedServices)
                     {
-                        var serviceName = descriptor.ImplementationType?.Name ?? "unknown";
+                        var serviceName = hostedService.GetType().Name;
                         Log.Logger.Debug("Starting hosted service: {Name}", serviceName);
                         try
                         {
-                            IHostedService hostedService;
-                            if (descriptor.ImplementationFactory != null)
-                            {
-                                hostedService = (IHostedService)descriptor.ImplementationFactory(services);
-                            }
-                            else if (descriptor.ImplementationInstance != null)
-                            {
-                                hostedService = (IHostedService)descriptor.ImplementationInstance;
-                            }
-                            else
-                            {
-                                pluginLogger.LogWarning(
-                                    "Hosted service descriptor for {Type} has no factory or instance — skipping",
-                                    serviceName);
-                                continue;
-                            }
-
                             await hostedService.StartAsync(CancellationToken.None);
                             _hostedServices.Add(hostedService);
                             Log.Logger.Debug("Hosted service started: {Name}", serviceName);

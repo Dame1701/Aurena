@@ -7,6 +7,7 @@ using System.Reactive.Linq;
 using System.Windows.Input;
 using Material.Icons;
 using ReactiveUI;
+using Serilog;
 
 namespace Audora.UI.Editors;
 
@@ -223,7 +224,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
         _validationCts?.Cancel();
         _validationCts = new CancellationTokenSource();
         Observable.StartAsync(() => ValidatePathsAsync(_validationCts.Token))
-            .Subscribe(_ => { }, ex => Console.WriteLine(ex));
+            .Subscribe(_ => { }, ex => Log.Logger.Error(ex, "Media pool path validation failed"));
     }
 
     private void CancelPathValidation()
