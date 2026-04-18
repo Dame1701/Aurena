@@ -78,3 +78,4 @@ Features
 
 MCP
 - New Avalonia 12 MCP: https://docs.avaloniaui.net/tools/ai-tools/build-mcp. Set this up with claude code   
+- Use for Avalonia 12 upgrade

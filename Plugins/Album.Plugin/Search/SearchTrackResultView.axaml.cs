@@ -2,9 +2,11 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.UI.Input;
 using Avalonia;
 using Avalonia.Input;
-using Avalonia.ReactiveUI;
+using ReactiveUI;
+using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.Search;
 
@@ -56,11 +58,11 @@ public partial class SearchTrackResultView : ReactiveUserControl<TrackSearchResu
             _pressPosition = null;
             _pressArgs = null;
 
-#pragma warning disable CS0618
-            var data = new DataObject();
-            data.Set("AlbumTrack", vm.Track);
-            _ = DragDrop.DoDragDrop(args, data, DragDropEffects.Move);
-#pragma warning restore CS0618
+            var item = new DataTransferItem();
+            item.Set(DragFormats.AlbumTrack, vm.Track);
+            var data = new DataTransfer();
+            data.Add(item);
+            _ = DragDrop.DoDragDropAsync(args, data, DragDropEffects.Move);
         }
     }
 

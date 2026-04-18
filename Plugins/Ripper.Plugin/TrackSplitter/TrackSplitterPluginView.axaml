@@ -235,9 +235,9 @@
                                     Width="16" />
                             </Button>
                             <TextBox
+                                PlaceholderText="Same folder as source file"
                                 Text="{CompiledBinding OutputFolder}"
-                                VerticalAlignment="Center"
-                                Watermark="Same folder as source file" />
+                                VerticalAlignment="Center" />
                         </DockPanel>
                         <DockPanel>
                             <Button

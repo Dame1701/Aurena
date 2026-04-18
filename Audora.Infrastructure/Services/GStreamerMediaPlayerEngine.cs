@@ -856,8 +856,14 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
                 // CompleteCrossfade (which disposes a Timer that may have an in-flight callback).
                 _ = Task.Run(() =>
                 {
-                    try { CompleteCrossfade(); }
-                    catch (Exception ex) { _logger.LogError(ex, "[GStreamer] CompleteCrossfade failed on next-pipeline EOS"); }
+                    try
+                    {
+                        CompleteCrossfade();
+                    }
+                    catch (Exception ex)
+                    {
+                        _logger.LogError(ex, "[GStreamer] CompleteCrossfade failed on next-pipeline EOS");
+                    }
                 });
                 break;
 

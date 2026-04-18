@@ -20,9 +20,8 @@ namespace Album.Plugin;
 
 public class AlbumsPluginViewModel : MediaPluginViewModel
 {
-    private readonly string[] _articles = ["The ", "A ", "An "];
-
     private readonly Func<Models.Album, AlbumGridItemViewModel> _albumGridItemFactory;
+    private readonly string[] _articles = ["The ", "A ", "An "];
     private readonly IDispatcher _dispatcher;
     private readonly ILogger<AlbumsPluginViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;

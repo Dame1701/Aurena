@@ -3,13 +3,14 @@
 // --------------------------------------------------------------
 
 using System.ComponentModel;
-using System.Reactive.Disposables;
 using System.Reactive.Linq;
+using System.Reactive.Disposables.Fluent;
+using Audora.UI.Input;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.ReactiveUI;
 using Avalonia.VisualTree;
 using ReactiveUI;
+using ReactiveUI.Avalonia;
 using Serilog;
 
 namespace Album.Plugin.TrackList;
@@ -67,13 +68,13 @@ public partial class TrackView : ReactiveUserControl<TrackViewModel>
                 return;
             }
 
-#pragma warning disable CS0618
-            var data = new DataObject();
-            data.Set("Source", parentListBox);
-            data.Set("AlbumTrack", draggedItem.Track);
+            var item = new DataTransferItem();
+            item.Set(DragFormats.Source, parentListBox);
+            item.Set(DragFormats.AlbumTrack, draggedItem.Track);
+            var data = new DataTransfer();
+            data.Add(item);
 
-            await DragDrop.DoDragDrop(e, data, DragDropEffects.Move);
-#pragma warning restore CS0618
+            await DragDrop.DoDragDropAsync(e, data, DragDropEffects.Move);
         }
     }
 }

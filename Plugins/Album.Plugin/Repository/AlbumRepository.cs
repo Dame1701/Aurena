@@ -116,7 +116,7 @@ internal class AlbumRepository
         _context.Entry(album).State = EntityState.Detached;
     }
 
-    public async Task<IReadOnlyList<TrackId>> RemoveStaleTracksAsync(AlbumId albumId, ISet<string> currentFileNames)
+    public async Task<IReadOnlyList<TrackId>> RemoveStaleTracksAsync(AlbumId albumId, HashSet<string?> currentFileNames)
     {
         var album = await _dbSet.Include(a => a.Tracks).FirstOrDefaultAsync(a => a.Id == albumId);
         if (album is null)

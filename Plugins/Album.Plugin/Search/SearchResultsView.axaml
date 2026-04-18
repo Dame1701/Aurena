@@ -52,14 +52,9 @@
             <!--  Empty state  -->
             <StackPanel
                 HorizontalAlignment="Center"
+                IsVisible="{CompiledBinding HasNoAlbumOrTrackResults}"
                 Margin="0,40,0,0"
                 Spacing="8">
-                <StackPanel.IsVisible>
-                    <MultiBinding Converter="{x:Static BoolConverters.And}">
-                        <CompiledBinding Path="!HasAlbumResults" />
-                        <CompiledBinding Path="!HasTrackResults" />
-                    </MultiBinding>
-                </StackPanel.IsVisible>
                 <mi:MaterialIcon
                     Height="48"
                     HorizontalAlignment="Center"

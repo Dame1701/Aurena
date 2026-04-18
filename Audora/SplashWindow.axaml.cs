@@ -7,8 +7,8 @@ using System.Reactive.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia.Animation;
-using Avalonia.ReactiveUI;
 using Avalonia.Styling;
+using ReactiveUI.Avalonia;
 using Serilog;
 
 namespace Audora;

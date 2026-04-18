@@ -3,11 +3,12 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Models;
+using Audora.UI.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using Avalonia.ReactiveUI;
+using ReactiveUI.Avalonia;
 
 namespace Playlist.Plugin.TrackList;
 
@@ -53,10 +54,8 @@ public partial class PlaylistTrackListView : ReactiveUserControl<PlaylistTrackLi
     // ReSharper disable once UnusedMember.Local
     private void OnDragOver(object? sender, DragEventArgs e)
     {
-#pragma warning disable CS0618
-        var hasTrackReorder = e.Data.Contains(nameof(PlaylistTrackItemViewModel));
-        var hasAlbumTrack = e.Data.Contains("AlbumTrack");
-#pragma warning restore CS0618
+        var hasTrackReorder = e.DataTransfer.TryGetValue(PlaylistDragFormats.PlaylistTrackItem) is not null;
+        var hasAlbumTrack = e.DataTransfer.TryGetValue(DragFormats.AlbumTrack) is not null;
 
         if (!hasTrackReorder && !hasAlbumTrack)
         {
@@ -115,25 +114,23 @@ public partial class PlaylistTrackListView : ReactiveUserControl<PlaylistTrackLi
             return;
         }
 
-#pragma warning disable CS0618
         // Drop from search results or album track list → add to end of playlist
-        if (e.Data.Get("AlbumTrack") is Track droppedTrack)
+        if (e.DataTransfer.TryGetValue(DragFormats.AlbumTrack) is Track droppedTrack)
         {
             vm.AddTrack(droppedTrack);
             return;
         }
 
         // Internal reorder drop
-        if (e.Data.Get("Source") is not ListBox source || source != target)
+        if (e.DataTransfer.TryGetValue(DragFormats.Source) is not ListBox source || source != target)
         {
             return;
         }
 
-        if (e.Data.Get(nameof(PlaylistTrackItemViewModel)) is not PlaylistTrackItemViewModel oldItem)
+        if (e.DataTransfer.TryGetValue(PlaylistDragFormats.PlaylistTrackItem) is not PlaylistTrackItemViewModel oldItem)
         {
             return;
         }
-#pragma warning restore CS0618
 
         var (itemView, insertBefore) = FindInsertionTarget(target, e);
         var newItem = itemView?.DataContext as PlaylistTrackItemViewModel;

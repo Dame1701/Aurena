@@ -13,11 +13,11 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid RowDefinitions="*, Auto">
         <ListBox
-            x:Name="PlaylistListBox"
             Grid.Row="0"
             ItemsSource="{CompiledBinding Playlists}"
             SelectedItem="{CompiledBinding SelectedPlaylist}"
-            ZIndex="1">
+            ZIndex="1"
+            x:Name="PlaylistListBox">
             <ListBox.Styles>
                 <Style Selector="ListBoxItem">
                     <Setter Property="Padding" Value="0" />
@@ -158,13 +158,14 @@
                     <!--  Prompt + cancel/generate button  -->
                     <Grid ColumnDefinitions="*, Auto">
                         <TextBox
-                            x:Name="AiPromptTextBox"
-                            Grid.Column="0"
                             AcceptsReturn="True"
-                            Text="{CompiledBinding AiPrompt, Mode=TwoWay}"
+                            Grid.Column="0"
+                            PlaceholderText="Describe the playlist you want to create…"
+                            Text="{CompiledBinding AiPrompt,
+                                                   Mode=TwoWay}"
                             TextWrapping="Wrap"
                             VerticalContentAlignment="Center"
-                            Watermark="Describe the playlist you want to create…" />
+                            x:Name="AiPromptTextBox" />
 
                         <!--  Cancel button — shown while generating  -->
                         <Button
@@ -212,7 +213,8 @@
                     <TextBlock
                         FontSize="12"
                         Foreground="{DynamicResource AudoraErrorForegroundBrush}"
-                        IsVisible="{CompiledBinding AiError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        IsVisible="{CompiledBinding AiError,
+                                                    Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                         Margin="0,5,0,0"
                         Text="{CompiledBinding AiError}"
                         TextWrapping="Wrap" />

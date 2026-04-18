@@ -3,9 +3,10 @@
 // --------------------------------------------------------------
 
 using System.Reactive.Disposables;
+using System.Reactive.Disposables.Fluent;
 using Audora.UI.Common;
-using Avalonia.ReactiveUI;
 using ReactiveUI;
+using ReactiveUI.Avalonia;
 
 namespace Playlist.Plugin.Editor;
 

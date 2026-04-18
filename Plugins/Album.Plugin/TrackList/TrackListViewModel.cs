@@ -4,6 +4,7 @@
 
 using System.Collections.ObjectModel;
 using System.Reactive.Disposables;
+using System.Reactive.Disposables.Fluent;
 using System.Windows.Input;
 using Audora.Core;
 using Audora.Core.Events;
@@ -22,6 +23,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private readonly IReadOnlyList<ITrackContextAction> _contextActions;
     private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
+    private string _collectionArtist = string.Empty;
+    private string? _collectionArtworkPath;
+    private string _collectionName = string.Empty;
+    private uint _collectionYear;
 
     private bool _isEditMode;
     private string _originalArtist = string.Empty;
@@ -30,10 +35,6 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private string _originalYear = string.Empty;
     private int _selectedTrackIndex;
     private CompositeDisposable _trackEditSubscriptions = new();
-    private string _collectionName = string.Empty;
-    private string _collectionArtist = string.Empty;
-    private uint _collectionYear;
-    private string? _collectionArtworkPath;
 
     public TrackListViewModel(
         IMemoryMessageBus messageBus,

@@ -9,8 +9,8 @@
 
     <ItemGroup>
         <PackageReference Include="JetBrains.Annotations" Version="2025.2.4"/>
-        <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="11.1.5"/>
-        <PackageReference Include="Avalonia.ReactiveUI" Version="11.3.8"/>
+        <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="12.0.0"/>
+        <PackageReference Include="ReactiveUI.Avalonia" Version="11.4.12"/>
         <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj"/>
         <ProjectReference Include="..\..\Audora.UI\Audora.UI.csproj"/>
     </ItemGroup>

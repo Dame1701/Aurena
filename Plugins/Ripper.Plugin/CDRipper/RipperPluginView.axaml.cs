@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using Avalonia.Markup.Xaml;
-using Avalonia.ReactiveUI;
+using ReactiveUI.Avalonia;
 
 namespace Ripper.Plugin.MainView;
 

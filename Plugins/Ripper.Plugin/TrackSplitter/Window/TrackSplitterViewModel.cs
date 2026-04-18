@@ -5,15 +5,15 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Reactive;
-using System.Reactive.Disposables;
 using System.Reactive.Linq;
+using System.Reactive.Disposables.Fluent;
 using System.Windows.Input;
 using Audora.UI;
 using Audora.UI.Utilities;
 using Avalonia.Threading;
 using ReactiveUI;
-using Serilog;
 using Ripper.Plugin.TrackSplitter.Services;
+using Serilog;
 using File = TagLib.File;
 
 namespace Ripper.Plugin.TrackSplitter.UI;

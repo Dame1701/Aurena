@@ -55,13 +55,16 @@
                     HorizontalAlignment="Center"
                     Text="{CompiledBinding SelectedPluginFriendlyName}"
                     VerticalAlignment="Center" />
-                <Grid Grid.Column="2" HorizontalAlignment="Stretch" IsVisible="{CompiledBinding ShowSearch}">
+                <Grid
+                    Grid.Column="2"
+                    HorizontalAlignment="Stretch"
+                    IsVisible="{CompiledBinding ShowSearch}">
                     <TextBox
                         HorizontalAlignment="Stretch"
                         Padding="26,0,24,0"
+                        PlaceholderText="Search…"
                         Text="{CompiledBinding SearchText}"
-                        VerticalAlignment="Center"
-                        Watermark="Search…" />
+                        VerticalAlignment="Center" />
                     <mi:MaterialIcon
                         Height="16"
                         HorizontalAlignment="Left"

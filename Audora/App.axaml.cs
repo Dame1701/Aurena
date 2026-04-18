@@ -19,7 +19,6 @@ using Audora.UI;
 using Audora.UI.Editors;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
-using Avalonia.Data.Core.Plugins;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
 using Microsoft.Extensions.Configuration;
@@ -170,8 +169,6 @@ public class App : Application
                             Log.Logger.Debug("Resolving MainWindowViewModel");
                             var vm = services.GetRequiredService<MainWindowViewModel>();
 
-                            DisableAvaloniaDataAnnotationValidation();
-
                             Log.Logger.Debug("Creating and showing main window");
                             var mainWindow = new MainWindowView { DataContext = vm };
                             desktop.MainWindow = mainWindow;
@@ -254,18 +251,5 @@ public class App : Application
             "None" => LogEventLevel.Fatal,
             _ => LogEventLevel.Debug
         };
-    }
-
-    private void DisableAvaloniaDataAnnotationValidation()
-    {
-        // Get an array of plugins to remove
-        var dataValidationPluginsToRemove = BindingPlugins
-            .DataValidators.OfType<DataAnnotationsValidationPlugin>().ToArray();
-
-        // remove each entry found
-        foreach (var plugin in dataValidationPluginsToRemove)
-        {
-            BindingPlugins.DataValidators.Remove(plugin);
-        }
     }
 }

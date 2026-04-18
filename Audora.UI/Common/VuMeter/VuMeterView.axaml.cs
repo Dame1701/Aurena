@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using Avalonia;
-using Avalonia.ReactiveUI;
+using ReactiveUI.Avalonia;
 
 namespace Audora.UI.Common;
 

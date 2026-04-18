@@ -132,9 +132,9 @@
                             <TextBlock FontSize="10" Text="Name" />
                             <TextBox
                                 FontSize="12"
+                                PlaceholderText="e.g. Main Library"
                                 Text="{CompiledBinding EditName,
-                                                       Mode=TwoWay}"
-                                Watermark="e.g. Main Library" />
+                                                       Mode=TwoWay}" />
                         </StackPanel>
                         <StackPanel
                             Grid.Column="1"
@@ -152,9 +152,9 @@
                             <TextBox
                                 FontSize="12"
                                 Grid.Column="0"
+                                PlaceholderText="e.g. /mnt/nas/Music"
                                 Text="{CompiledBinding EditRootPath,
-                                                       Mode=TwoWay}"
-                                Watermark="e.g. /mnt/nas/Music" />
+                                                       Mode=TwoWay}" />
                             <Button
                                 Command="{CompiledBinding BrowseCommand}"
                                 FontSize="11"

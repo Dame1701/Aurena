@@ -37,7 +37,8 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 
     public bool HasAlbumResults => AlbumResults.Count > 0;
     public bool HasTrackResults => TrackResults.Count > 0;
-
+    public bool HasNoAlbumOrTrackResults => !HasAlbumResults && !HasTrackResults;
+    
     public void Clear()
     {
         Dispatcher.UIThread.InvokeAsync(() =>

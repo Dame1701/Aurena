@@ -5,9 +5,9 @@ using Audora.Core;
 using Audora.Core.TypedIds;
 using Audora.UI;
 using Audora.UI.Utilities;
+using ReactiveUI.Avalonia;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
-using Avalonia.ReactiveUI;
 using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Services;

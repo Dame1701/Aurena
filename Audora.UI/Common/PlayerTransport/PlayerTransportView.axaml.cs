@@ -3,13 +3,14 @@
 // --------------------------------------------------------------
 
 using System.Reactive.Disposables;
+using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using Audora.Core;
 using Avalonia.Input;
 using Avalonia.Media;
-using Avalonia.ReactiveUI;
 using Material.Icons;
 using ReactiveUI;
+using ReactiveUI.Avalonia;
 
 namespace Audora.UI.Common;
 

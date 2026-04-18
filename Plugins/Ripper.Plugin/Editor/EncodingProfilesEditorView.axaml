@@ -110,10 +110,10 @@
                     <TextBox
                         DoubleTapped="NameBox_DoubleTapped"
                         FontSize="12"
+                        PlaceholderText="e.g. High Quality MP3"
                         Text="{CompiledBinding EditName,
                                                Mode=TwoWay}"
-                        ToolTip.Tip="Double-click to auto-generate a name from the current settings"
-                        Watermark="e.g. High Quality MP3" />
+                        ToolTip.Tip="Double-click to auto-generate a name from the current settings" />
                 </StackPanel>
 
                 <!--  Format selector  -->

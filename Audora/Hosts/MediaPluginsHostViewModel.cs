@@ -13,6 +13,7 @@ using Audora.Core.MessageBus;
 using Audora.UI;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
+using ReactiveUI.Avalonia;
 
 namespace Audora;
 
@@ -38,7 +39,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
         this.WhenAnyValue(x => x.SearchText)
             .Throttle(TimeSpan.FromMilliseconds(300))
             .DistinctUntilChanged()
-            .ObserveOn(RxApp.MainThreadScheduler)
+            .ObserveOn(AvaloniaScheduler.Instance)
             .Subscribe(PerformSearch);
 
         _ = messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);

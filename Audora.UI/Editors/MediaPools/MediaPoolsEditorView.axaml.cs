@@ -3,11 +3,12 @@
 // --------------------------------------------------------------
 
 using System.Reactive.Disposables;
+using System.Reactive.Disposables.Fluent;
 using Audora.UI.Common;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
-using Avalonia.ReactiveUI;
 using ReactiveUI;
+using ReactiveUI.Avalonia;
 
 namespace Audora.UI.Editors;
 

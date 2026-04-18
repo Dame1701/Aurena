@@ -6,8 +6,8 @@ using System;
 using System.ComponentModel;
 using System.Threading;
 using Avalonia.Controls;
-using Avalonia.ReactiveUI;
 using Avalonia.Threading;
+using ReactiveUI.Avalonia;
 
 namespace Audora;
 

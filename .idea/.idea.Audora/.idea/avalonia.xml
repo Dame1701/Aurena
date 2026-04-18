@@ -138,6 +138,7 @@
         <entry key="Plugins/Album.Plugin/MainView/AlbumGridItemView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/MainView/AlbumsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/Search/SearchResultsView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Plugins/Album.Plugin/Search/SearchTrackResultView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/TrackList/TrackListView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/TrackList/TrackView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/Views/AlbumsPluginView.axaml" value="Audora/Audora.csproj" />
@@ -147,6 +148,7 @@
         <entry key="Plugins/Playlist.Plugin/Editor/TrackItemView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Playlist.Plugin/MainView/PlaylistGridItemView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Playlist.Plugin/MainView/PlaylistsPluginView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Plugins/Playlist.Plugin/TrackList/PlaylistTrackItemView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Playlist.Plugin/TrackList/PlaylistTrackListView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Podcast.Plugin/MainView/PodcastsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Podcast.Plugin/Views/PodcastsPluginView.axaml" value="Audora/Audora.csproj" />

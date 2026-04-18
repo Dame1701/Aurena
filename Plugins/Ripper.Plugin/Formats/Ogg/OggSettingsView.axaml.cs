@@ -2,7 +2,7 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Avalonia.ReactiveUI;
+using ReactiveUI.Avalonia;
 
 namespace Ripper.Plugin.Formats.Ogg;
 

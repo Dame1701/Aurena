@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using Avalonia.Markup.Xaml;
-using Avalonia.ReactiveUI;
+using ReactiveUI.Avalonia;
 using Ripper.Plugin.TrackSplitter.UI;
 
 namespace Ripper.Plugin.TrackSplitter;

@@ -4,7 +4,7 @@
 
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.ReactiveUI;
+using ReactiveUI.Avalonia;
 
 namespace Audora.UI.Editors;
 

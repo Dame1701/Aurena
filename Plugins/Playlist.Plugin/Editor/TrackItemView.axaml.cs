@@ -2,13 +2,14 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Reactive.Disposables;
 using System.Reactive.Linq;
+using System.Reactive.Disposables.Fluent;
+using Audora.UI.Input;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.ReactiveUI;
 using Avalonia.VisualTree;
 using ReactiveUI;
+using ReactiveUI.Avalonia;
 using Serilog;
 
 namespace Playlist.Plugin.Editor;
@@ -42,13 +43,13 @@ public partial class TrackItemView : ReactiveUserControl<TrackItemViewModel>
                 return;
             }
 
-#pragma warning disable CS0618
-            var data = new DataObject();
-            data.Set("Source", parentListBox);
-            data.Set(nameof(TrackItemViewModel), draggedItem);
+            var item = new DataTransferItem();
+            item.Set(DragFormats.Source, parentListBox);
+            item.Set(PlaylistDragFormats.TrackItem, draggedItem);
+            var data = new DataTransfer();
+            data.Add(item);
 
-            await DragDrop.DoDragDrop(e, data, DragDropEffects.Move);
-#pragma warning restore CS0618
+            await DragDrop.DoDragDropAsync(e, data, DragDropEffects.Move);
         }
     }
 

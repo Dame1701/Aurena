@@ -11,6 +11,7 @@ using Audora.UI;
 using Avalonia.Threading;
 using Material.Icons;
 using ReactiveUI;
+using ReactiveUI.Avalonia;
 using Ripper.Plugin.Events;
 using Ripper.Plugin.Formats;
 using Ripper.Plugin.Services;
@@ -456,7 +457,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
             // Playback runs in background; reset state when it ends naturally
             Observable
                 .StartAsync(() => _discService.PlayTrackAsync(trackVm.Track, DefaultDevice))
-                .ObserveOn(RxApp.MainThreadScheduler)
+                .ObserveOn(AvaloniaScheduler.Instance)
                 .Subscribe(
                     _ =>
                     {

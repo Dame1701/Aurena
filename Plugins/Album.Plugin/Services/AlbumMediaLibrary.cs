@@ -380,8 +380,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
             Errors.Add($"Timed out reading tags from '{filePath}' — file skipped.");
         }
 
-        track.Name ??= fileInfo.Name.Replace(fileInfo.Extension, string.Empty);
-
         // DirectoryPath stored relative to pool root
         var relativeDir = fileInfo.Directory is not null
             ? Path.GetRelativePath(pool.RootPath, fileInfo.Directory.FullName)

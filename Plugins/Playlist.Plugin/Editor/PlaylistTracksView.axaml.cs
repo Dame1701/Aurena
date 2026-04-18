@@ -3,10 +3,11 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Models;
+using Audora.UI.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.ReactiveUI;
+using ReactiveUI.Avalonia;
 using Playlist.Plugin.Models;
 
 namespace Playlist.Plugin.Editor;
@@ -23,9 +24,7 @@ public partial class PlaylistTracksView : ReactiveUserControl<PlaylistsEditorVie
     // ReSharper disable once UnusedMember.Local
     private void OnDragOver(object? sender, DragEventArgs e)
     {
-#pragma warning disable CS0618
-        if (!e.Data.Contains(nameof(TrackItemViewModel)) && !e.Data.Contains("AlbumTrack"))
-#pragma warning restore CS0618
+        if (e.DataTransfer.TryGetValue(PlaylistDragFormats.TrackItem) is null && e.DataTransfer.TryGetValue(DragFormats.AlbumTrack) is null)
         {
             e.DragEffects = DragDropEffects.None;
             return;
@@ -38,9 +37,7 @@ public partial class PlaylistTracksView : ReactiveUserControl<PlaylistsEditorVie
             return;
         }
 
-#pragma warning disable CS0618
-        if (!e.Data.Contains(nameof(TrackItemViewModel)))
-#pragma warning restore CS0618
+        if (e.DataTransfer.TryGetValue(PlaylistDragFormats.TrackItem) is null)
         {
             return;
         }
@@ -89,13 +86,12 @@ public partial class PlaylistTracksView : ReactiveUserControl<PlaylistsEditorVie
             return;
         }
 
-#pragma warning disable CS0618
-        var source = e.Data.Get("Source") as ListBox;
+        var source = e.DataTransfer.TryGetValue(DragFormats.Source);
 
         if (source == target)
         {
             // Internal reorder
-            if (e.Data.Get(nameof(TrackItemViewModel)) is not TrackItemViewModel oldTrackPosition)
+            if (e.DataTransfer.TryGetValue(PlaylistDragFormats.TrackItem) is not TrackItemViewModel oldTrackPosition)
             {
                 return;
             }
@@ -108,7 +104,7 @@ public partial class PlaylistTracksView : ReactiveUserControl<PlaylistsEditorVie
         else
         {
             // External drop (album track list, search results, etc.)
-            if (e.Data.Get("AlbumTrack") is not Track track)
+            if (e.DataTransfer.TryGetValue(DragFormats.AlbumTrack) is not Track track)
             {
                 return;
             }
@@ -126,7 +122,6 @@ public partial class PlaylistTracksView : ReactiveUserControl<PlaylistsEditorVie
                 playlistsEditorViewModel.AddTrack(new PlaylistTrack(track));
             }
         }
-#pragma warning restore CS0618
     }
 
     private static (TrackItemView? view, bool insertBefore) FindInsertionTarget(ListBox listBox, DragEventArgs e)

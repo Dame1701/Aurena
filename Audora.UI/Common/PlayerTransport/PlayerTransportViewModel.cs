@@ -14,6 +14,7 @@ using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Avalonia.Threading;
 using ReactiveUI;
+using ReactiveUI.Avalonia;
 
 namespace Audora.UI.Common;
 
@@ -380,7 +381,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         // 60fps timer drives smooth position interpolation while playing.
         _interpolationSubscription = Observable
             .Interval(TimeSpan.FromMilliseconds(16.67))
-            .ObserveOn(RxApp.MainThreadScheduler)
+            .ObserveOn(AvaloniaScheduler.Instance)
             .Subscribe(_ => UpdateSmoothPosition());
     }
 

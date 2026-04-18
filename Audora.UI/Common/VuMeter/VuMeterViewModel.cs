@@ -10,6 +10,7 @@ using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Avalonia.Threading;
 using ReactiveUI;
+using ReactiveUI.Avalonia;
 
 namespace Audora.UI.Common;
 
@@ -64,7 +65,7 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
         // ~30 fps tick drives bar decay, peak fall, and opacity fade.
         _decaySubscription = Observable
             .Interval(TimeSpan.FromMilliseconds(33))
-            .ObserveOn(RxApp.MainThreadScheduler)
+            .ObserveOn(AvaloniaScheduler.Instance)
             .Subscribe(_ => TickDecay());
     }
 

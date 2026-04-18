@@ -2,10 +2,10 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Reactive.Disposables;
-using Avalonia.ReactiveUI;
+using System.Reactive.Disposables.Fluent;
 using Avalonia.Threading;
 using ReactiveUI;
+using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.TrackList;
 

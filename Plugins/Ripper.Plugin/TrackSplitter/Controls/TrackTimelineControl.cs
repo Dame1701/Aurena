@@ -360,7 +360,7 @@ public class TrackTimelineControl : Control
 
         using (var ctx = geo.Open())
         {
-            ctx.BeginFigure(new Point(0, centerY), true);
+            ctx.BeginFigure(new Point(0, centerY));
 
             for (var px = 0; px < pixelW; px++)
             {

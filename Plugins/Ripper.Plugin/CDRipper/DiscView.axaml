@@ -35,20 +35,20 @@
                     FontSize="15"
                     FontWeight="SemiBold"
                     IsEnabled="{CompiledBinding IsNotRipping}"
-                    Text="{CompiledBinding DiscTitle}"
-                    Watermark="Album title" />
+                    PlaceholderText="Album title"
+                    Text="{CompiledBinding DiscTitle}" />
                 <Grid ColumnDefinitions="*,90">
                     <TextBox
                         Grid.Column="0"
                         IsEnabled="{CompiledBinding IsNotRipping}"
                         Margin="0,0,6,0"
-                        Text="{CompiledBinding DiscArtist}"
-                        Watermark="Artist" />
+                        PlaceholderText="Artist"
+                        Text="{CompiledBinding DiscArtist}" />
                     <TextBox
                         Grid.Column="1"
                         IsEnabled="{CompiledBinding IsNotRipping}"
-                        Text="{CompiledBinding DiscYearText}"
-                        Watermark="Year" />
+                        PlaceholderText="Year"
+                        Text="{CompiledBinding DiscYearText}" />
                 </Grid>
             </StackPanel>
         </Grid>

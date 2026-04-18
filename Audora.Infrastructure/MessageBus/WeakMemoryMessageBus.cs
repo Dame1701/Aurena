@@ -8,11 +8,15 @@ namespace Audora.Infrastructure.MessageBus;
 
 public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemoryMessageBus, IDisposable
 {
-    // Per-event-type list of handlers. List mutations are guarded by locking the list itself.
-    private readonly ConcurrentDictionary<Type, List<WeakAction>> _handlers = new();
     private readonly CancellationTokenSource _cts = new();
 
-    public void Dispose() => _cts.Cancel();
+    // Per-event-type list of handlers. List mutations are guarded by locking the list itself.
+    private readonly ConcurrentDictionary<Type, List<WeakAction>> _handlers = new();
+
+    public void Dispose()
+    {
+        _cts.Cancel();
+    }
 
     public IDisposable Subscribe<T>(Action<T> handler)
     {
@@ -109,7 +113,10 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
         public bool IsAlive => _target == null || _target.IsAlive;
 
         // Called by Subscription.Dispose so that any snapshot already in-flight skips this handler.
-        public void Cancel() => _cancelled = true;
+        public void Cancel()
+        {
+            _cancelled = true;
+        }
 
         public Task InvokeAsync(object? parameter)
         {
