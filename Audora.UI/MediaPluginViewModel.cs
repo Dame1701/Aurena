@@ -76,6 +76,8 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
         protected set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    public ICommand? SelectCommand { get; set; }
+
     public ICommand ChangeSortModeCommand { get; }
     public ICommand ScanForMediaCommand { get; }
 

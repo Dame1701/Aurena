@@ -5,12 +5,12 @@
     x:Class="Audora.MediaPluginsHostView"
     x:DataType="audora:MediaPluginsHostViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:audora="clr-namespace:Audora"
-    xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
+    xmlns:audora="using:Audora"
+    xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-    xmlns:ui="clr-namespace:Audora.UI;assembly=Audora.UI"
+    xmlns:mi="using:Material.Icons.Avalonia"
+    xmlns:ui="using:Audora.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid MinWidth="200" RowDefinitions="Auto,*">
 
@@ -32,9 +32,7 @@
                         <DataTemplate x:DataType="ui:MediaPluginViewModel">
                             <common:ToggleRadioButton
                                 Background="Transparent"
-                                Command="{CompiledBinding $parent[UserControl].((audora:MediaPluginsHostViewModel)DataContext).ChangeMediaPluginCommand,
-                                                          FallbackValue={x:Null}}"
-                                CommandParameter="{CompiledBinding}"
+                                Command="{CompiledBinding SelectCommand}"
                                 Height="35"
                                 HorizontalAlignment="Left"
                                 IsChecked="{CompiledBinding IsSelected,

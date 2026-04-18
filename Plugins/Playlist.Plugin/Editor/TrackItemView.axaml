@@ -7,10 +7,10 @@
     x:DataType="editor:TrackItemViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:editor="clr-namespace:Playlist.Plugin.Editor"
+    xmlns:editor="using:Playlist.Plugin.Editor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-    xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters;assembly=Audora.UI"
+    xmlns:mi="using:Material.Icons.Avalonia"
+    xmlns:valueConverters="using:Audora.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />

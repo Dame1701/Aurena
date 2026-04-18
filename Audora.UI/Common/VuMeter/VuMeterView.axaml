@@ -5,7 +5,7 @@
     x:Class="Audora.UI.Common.VuMeterView"
     x:DataType="common:VuMeterViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="clr-namespace:Audora.UI.Common"
+    xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">

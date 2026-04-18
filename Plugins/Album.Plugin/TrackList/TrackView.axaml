@@ -6,11 +6,11 @@
     x:Class="Album.Plugin.TrackList.TrackView"
     x:DataType="trackList:TrackViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:avalonia="using:Material.Icons.Avalonia"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:trackList="clr-namespace:Album.Plugin.TrackList"
-    xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters;assembly=Audora.UI"
+    xmlns:trackList="using:Album.Plugin.TrackList"
+    xmlns:valueConverters="using:Audora.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />

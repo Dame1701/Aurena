@@ -7,9 +7,9 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-    xmlns:plugin="clr-namespace:Album.Plugin"
-    xmlns:search="clr-namespace:Album.Plugin.Search"
+    xmlns:mi="using:Material.Icons.Avalonia"
+    xmlns:plugin="using:Album.Plugin"
+    xmlns:search="using:Album.Plugin.Search"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer>
         <StackPanel Margin="5" Spacing="15">

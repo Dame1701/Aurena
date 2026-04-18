@@ -5,18 +5,21 @@
 using System;
 using System.ComponentModel;
 using System.Threading;
+using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
-using Avalonia.Threading;
+using Avalonia.Styling;
 using ReactiveUI.Avalonia;
 
 namespace Audora;
 
 public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
 {
-    // Icon bar: 45px (5px padding + 35px button + 5px padding)
-    // EditorsHostView margin: 10px left + 10px right
-    private const double CollapsedColumnWidth = 65.0;
+    public static readonly StyledProperty<double> EditorColumnWidthProperty =
+        AvaloniaProperty.Register<MainWindowView, double>(nameof(EditorColumnWidth));
 
+    private const double CollapsedColumnWidth = 65.0;
     private CancellationTokenSource? _animationCts;
     private double _expandedColumnWidth;
 
@@ -26,31 +29,40 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         DataContextChanged += OnDataContextChanged;
     }
 
+    public double EditorColumnWidth
+    {
+        get => GetValue(EditorColumnWidthProperty);
+        set => SetValue(EditorColumnWidthProperty, value);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == EditorColumnWidthProperty)
+        {
+            EditorsGrid.ColumnDefinitions[0].Width =
+                new GridLength(change.GetNewValue<double>(), GridUnitType.Pixel);
+        }
+    }
+
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm)
-        {
             return;
-        }
 
         vm.EditorsHostViewModel.PropertyChanged += OnEditorsHostPropertyChanged;
-        EditorsGrid.ColumnDefinitions[0].Width =
-            new GridLength(vm.EditorsHostViewModel.SelectedEditorMinWidth, GridUnitType.Pixel);
+        EditorColumnWidth = vm.EditorsHostViewModel.SelectedEditorMinWidth;
     }
 
     private void OnEditorsHostPropertyChanged(object? sender, PropertyChangedEventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm)
-        {
             return;
-        }
 
         if (e.PropertyName == nameof(EditorsHostViewModel.SelectedEditorMinWidth))
         {
             if (!vm.EditorsHostViewModel.IsCollapsed)
-            {
                 AnimateColumnWidth(vm.EditorsHostViewModel.SelectedEditorMinWidth);
-            }
         }
         else if (e.PropertyName == nameof(EditorsHostViewModel.IsCollapsed))
         {
@@ -62,44 +74,41 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
             else
             {
                 var editorWidth = vm.EditorsHostViewModel.SelectedEditorMinWidth;
-                var targetWidth = editorWidth > 0 ? editorWidth : _expandedColumnWidth;
-                AnimateColumnWidth(targetWidth);
+                AnimateColumnWidth(editorWidth > 0 ? editorWidth : _expandedColumnWidth);
             }
         }
     }
 
-    private void AnimateColumnWidth(double targetWidth)
+    private async void AnimateColumnWidth(double targetWidth)
     {
         _animationCts?.Cancel();
         _animationCts = new CancellationTokenSource();
-        var token = _animationCts.Token;
 
-        var startWidth = EditorsGrid.ColumnDefinitions[0].ActualWidth > 0
-            ? EditorsGrid.ColumnDefinitions[0].ActualWidth
-            : targetWidth;
-        const double durationMs = 250;
-        var startTime = DateTime.UtcNow;
+        var startWidth = EditorColumnWidth > 0 ? EditorColumnWidth : targetWidth;
 
-        var timer = new DispatcherTimer { Interval = TimeSpan.FromMilliseconds(16) };
-        timer.Tick += (_, _) =>
+        var animation = new Animation
         {
-            if (token.IsCancellationRequested)
+            Duration = TimeSpan.FromMilliseconds(250),
+            Easing = new CubicEaseOut(),
+            Children =
             {
-                timer.Stop();
-                return;
-            }
-
-            var t = Math.Min((DateTime.UtcNow - startTime).TotalMilliseconds / durationMs, 1.0);
-            var eased = 1.0 - Math.Pow(1.0 - t, 3); // ease-out cubic
-            EditorsGrid.ColumnDefinitions[0].Width =
-                new GridLength(startWidth + (targetWidth - startWidth) * eased, GridUnitType.Pixel);
-
-            if (t >= 1.0)
-            {
-                timer.Stop();
+                new KeyFrame
+                {
+                    Cue = new Cue(0d),
+                    Setters = { new Setter(EditorColumnWidthProperty, startWidth) }
+                },
+                new KeyFrame
+                {
+                    Cue = new Cue(1d),
+                    Setters = { new Setter(EditorColumnWidthProperty, targetWidth) }
+                }
             }
         };
 
-        timer.Start();
+        try
+        {
+            await animation.RunAsync(this, _animationCts.Token);
+        }
+        catch (OperationCanceledException) { }
     }
 }

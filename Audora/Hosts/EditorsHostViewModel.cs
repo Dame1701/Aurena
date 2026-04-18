@@ -19,11 +19,9 @@ public class EditorsHostViewModel : ReactiveObject
         IConfiguration configuration,
         IEnumerable<EditorViewModel> editors)
     {
+        CollapseCommand = ReactiveCommand.Create(ToggleCollapsed);
         AvailableEditors = SetupEditors(editors.ToList(), configuration["EditorTabOrder"]);
         SelectEditor(AvailableEditors.FirstOrDefault());
-
-        ChangeEditorCommand = ReactiveCommand.Create<EditorViewModel>(ChangeSelectedEditor);
-        CollapseCommand = ReactiveCommand.Create(ToggleCollapsed);
     }
 
     public EditorViewModel? SelectedEditor { get; private set; }
@@ -39,8 +37,6 @@ public class EditorsHostViewModel : ReactiveObject
         : MaterialIconKind.UnfoldLessVertical;
 
     public ObservableCollection<EditorViewModel> AvailableEditors { get; init; }
-
-    public ICommand ChangeEditorCommand { get; }
 
     public ICommand CollapseCommand { get; }
 
@@ -88,6 +84,12 @@ public class EditorsHostViewModel : ReactiveObject
         foreach (var editor in editors)
         {
             sortedEditors.Add(editor);
+        }
+
+        foreach (var editor in sortedEditors)
+        {
+            var captured = editor;
+            editor.SelectCommand = ReactiveCommand.Create(() => ChangeSelectedEditor(captured));
         }
 
         return sortedEditors;

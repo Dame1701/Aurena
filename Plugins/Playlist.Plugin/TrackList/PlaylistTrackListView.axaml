@@ -5,11 +5,11 @@
     x:Class="Playlist.Plugin.TrackList.PlaylistTrackListView"
     x:DataType="trackList:PlaylistTrackListViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-    xmlns:behaviors="clr-namespace:Audora.UI.Behaviors;assembly=Audora.UI"
+    xmlns:avalonia="using:Material.Icons.Avalonia"
+    xmlns:behaviors="using:Audora.UI.Behaviors"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:trackList="clr-namespace:Playlist.Plugin.TrackList"
+    xmlns:trackList="using:Playlist.Plugin.TrackList"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid
         ColumnDefinitions="*"

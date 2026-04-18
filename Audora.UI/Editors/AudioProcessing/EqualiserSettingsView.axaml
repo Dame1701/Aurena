@@ -3,11 +3,11 @@
     x:Class="Audora.UI.Editors.EqualiserSettingsView"
     x:DataType="editors:AudioProcessingEditorViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
+    xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:editors="clr-namespace:Audora.UI.Editors"
+    xmlns:editors="using:Audora.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
+    xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <common:SectionPanel Padding="12,12" Title="Equaliser">
         <StackPanel Spacing="6">

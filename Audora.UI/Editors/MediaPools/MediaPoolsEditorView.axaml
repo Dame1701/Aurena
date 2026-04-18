@@ -5,12 +5,12 @@
     x:Class="Audora.UI.Editors.MediaPoolsEditorView"
     x:DataType="editors:MediaPoolsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="clr-namespace:Audora.UI.Common"
+    xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:editors="clr-namespace:Audora.UI.Editors"
+    xmlns:editors="using:Audora.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-    xmlns:ui="clr-namespace:Audora.UI"
+    xmlns:mi="using:Material.Icons.Avalonia"
+    xmlns:ui="using:Audora.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Grid Margin="12,8" RowDefinitions="*,Auto">

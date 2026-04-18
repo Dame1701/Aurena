@@ -33,7 +33,6 @@ public class MediaPluginsHostViewModel : ReactiveObject
         AvailablePlugins = SetupPlugins(mediaPlugins.ToList(), configuration["PluginTabOrder"]);
         SelectPlugin(AvailablePlugins.FirstOrDefault());
 
-        ChangeMediaPluginCommand = ReactiveCommand.Create<MediaPluginViewModel>(ChangeSelectedMediaPlugin);
         ClearSearchCommand = ReactiveCommand.Create(() => SearchText = string.Empty);
 
         this.WhenAnyValue(x => x.SearchText)
@@ -52,8 +51,6 @@ public class MediaPluginsHostViewModel : ReactiveObject
     public MediaPluginViewModel? SelectedMediaPlugin { get; private set; }
 
     public ObservableCollection<MediaPluginViewModel> AvailablePlugins { get; init; }
-
-    public ICommand ChangeMediaPluginCommand { get; }
 
     public ICommand ClearSearchCommand { get; }
 
@@ -219,6 +216,12 @@ public class MediaPluginsHostViewModel : ReactiveObject
         foreach (var plugin in plugins)
         {
             sortedPlugins.Add(plugin);
+        }
+
+        foreach (var plugin in sortedPlugins)
+        {
+            var captured = plugin;
+            plugin.SelectCommand = ReactiveCommand.Create(() => ChangeSelectedMediaPlugin(captured));
         }
 
         return sortedPlugins;

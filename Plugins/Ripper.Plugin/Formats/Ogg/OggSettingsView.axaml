@@ -5,12 +5,12 @@
     x:Class="Ripper.Plugin.Formats.Ogg.OggSettingsView"
     x:DataType="ogg:OggSettingsViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
-    xmlns:converters="clr-namespace:Ripper.Plugin.Converters"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:converters="using:Ripper.Plugin.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:editor="clr-namespace:Ripper.Plugin.Editor"
+    xmlns:editor="using:Ripper.Plugin.Editor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:ogg="clr-namespace:Ripper.Plugin.Formats.Ogg"
+    xmlns:ogg="using:Ripper.Plugin.Formats.Ogg"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <UserControl.Resources>

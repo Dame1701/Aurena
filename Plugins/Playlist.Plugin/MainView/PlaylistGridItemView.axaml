@@ -6,10 +6,10 @@
     x:Class="Playlist.Plugin.PlaylistGridItemView"
     x:DataType="plugin:PlaylistViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:behaviors="clr-namespace:Audora.UI.Behaviors;assembly=Audora.UI"
+    xmlns:behaviors="using:Audora.UI.Behaviors"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:plugin="clr-namespace:Playlist.Plugin"
+    xmlns:plugin="using:Playlist.Plugin"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Button
         Background="Transparent"

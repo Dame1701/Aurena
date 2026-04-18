@@ -7,7 +7,7 @@ using Avalonia;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Interactivity;
-using CommunityToolkit.Mvvm.Input;
+using ReactiveUI;
 
 namespace Audora.UI.Behaviors;
 
@@ -15,7 +15,7 @@ public class DoubleClickedBehavior : AvaloniaObject
 {
     public static readonly AttachedProperty<ICommand> CommandProperty =
         AvaloniaProperty.RegisterAttached<DoubleClickedBehavior, Interactive, ICommand>(
-            "Command", new RelayCommand(() => { }), false, BindingMode.OneTime);
+            "Command", ReactiveCommand.Create(() => { }), false, BindingMode.OneTime);
 
     public static readonly AttachedProperty<object> CommandParameterProperty =
         AvaloniaProperty.RegisterAttached<DoubleClickedBehavior, Interactive, object>("CommandParameter");

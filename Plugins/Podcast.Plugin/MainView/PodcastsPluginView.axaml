@@ -5,13 +5,13 @@
     x:Class="Podcast.Plugin.PodcastsPluginView"
     x:DataType="plugin:PodcastsPluginViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="clr-namespace:Audora.UI.Common;assembly=Audora.UI"
-    xmlns:core="clr-namespace:Audora.Core.Models;assembly=Audora.Core"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:core="using:Audora.Core.Models"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-    xmlns:plugin="clr-namespace:Podcast.Plugin"
-    xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters;assembly=Audora.UI"
+    xmlns:mi="using:Material.Icons.Avalonia"
+    xmlns:plugin="using:Podcast.Plugin"
+    xmlns:valueConverters="using:Audora.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <valueConverters:AlbumListSortModeEnumToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />

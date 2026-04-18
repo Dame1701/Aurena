@@ -6,7 +6,7 @@
     x:DataType="flac:FlacSettingsViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:flac="clr-namespace:Ripper.Plugin.Formats.Flac"
+    xmlns:flac="using:Ripper.Plugin.Formats.Flac"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 

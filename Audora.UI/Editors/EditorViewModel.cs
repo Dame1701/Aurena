@@ -4,6 +4,7 @@
 
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
+using System.Windows.Input;
 using Material.Icons;
 using ReactiveUI;
 using Serilog;
@@ -42,6 +43,8 @@ public abstract class EditorViewModel : ReactiveObject, IActivatableViewModel
             this.RaisePropertyChanged();
         }
     }
+
+    public ICommand? SelectCommand { get; set; }
 
     public ViewModelActivator Activator { get; } = new();
 

@@ -5,12 +5,12 @@
     x:Class="Album.Plugin.TrackList.TrackListView"
     x:DataType="trackList:TrackListViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:avalonia="clr-namespace:Material.Icons.Avalonia;assembly=Material.Icons.Avalonia"
-    xmlns:behaviors="clr-namespace:Audora.UI.Behaviors;assembly=Audora.UI"
+    xmlns:avalonia="using:Material.Icons.Avalonia"
+    xmlns:behaviors="using:Audora.UI.Behaviors"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:trackList="clr-namespace:Album.Plugin.TrackList"
-    xmlns:valueConverters="clr-namespace:Audora.UI.ValueConverters;assembly=Audora.UI"
+    xmlns:trackList="using:Album.Plugin.TrackList"
+    xmlns:valueConverters="using:Audora.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <valueConverters:UriToImageConverter x:Key="UriToImageConverter" />
