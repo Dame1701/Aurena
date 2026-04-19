@@ -58,6 +58,12 @@ export class SignalRService implements OnDestroy {
       }
     });
 
+    document.addEventListener('visibilitychange', () => {
+      if (document.visibilityState === 'visible') {
+        this.start();
+      }
+    });
+
     this.start();
   }
 
