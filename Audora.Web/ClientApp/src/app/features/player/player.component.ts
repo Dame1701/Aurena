@@ -2,6 +2,7 @@ import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/c
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
 import { MatProgressBarModule } from '@angular/material/progress-bar';
+import { MatSliderModule } from '@angular/material/slider';
 import { ConnectionBannerComponent } from '../../shared/connection-banner/connection-banner.component';
 import { ApiService } from '../../core/services/api.service';
 import { PlaybackService } from '../../core/services/playback.service';
@@ -15,6 +16,7 @@ import { TrackDto } from '../../core/models/models';
     MatButtonModule,
     MatIconModule,
     MatProgressBarModule,
+    MatSliderModule,
     ConnectionBannerComponent,
     TrackListComponent
   ],
@@ -57,6 +59,21 @@ import { TrackDto } from '../../core/models/models';
         <button mat-icon-button (click)="playback.next()" aria-label="Next track">
           <mat-icon>skip_next</mat-icon>
         </button>
+      </div>
+
+      <!-- Volume control -->
+      <div class="volume-row">
+        <button mat-icon-button
+          (click)="playback.toggleMute()"
+          [attr.aria-label]="playback.isMuted() ? 'Unmute' : 'Mute'">
+          <mat-icon>{{ playback.isMuted() ? 'volume_off' : 'volume_up' }}</mat-icon>
+        </button>
+        <mat-slider min="0" max="100" step="1" class="volume-slider"
+          [class.muted]="playback.isMuted()">
+          <input matSliderThumb
+            [value]="playback.volume()"
+            (valueChange)="playback.setVolume($event)" />
+        </mat-slider>
       </div>
 
       <!-- Track list -->
@@ -123,6 +140,15 @@ import { TrackDto } from '../../core/models/models';
     }
     .transport button[mat-icon-button] { font-size: 32px; width: 48px; height: 48px; }
     .transport mat-icon { font-size: 32px; width: 32px; height: 32px; }
+
+    .volume-row {
+      display: flex;
+      align-items: center;
+      gap: 4px;
+      padding: 0 12px 8px;
+    }
+    .volume-slider { flex: 1; }
+    .volume-slider.muted { opacity: 0.45; }
 
     .track-list-section { flex: 1; }
     .no-tracks { text-align: center; opacity: 0.5; padding: 24px; }

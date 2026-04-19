@@ -15,7 +15,7 @@ import { SearchService } from '../../core/services/search.service';
 import { SearchResultItemComponent } from './search-result-item/search-result-item.component';
 import { RemoteSearchResult } from '../../core/models/models';
 
-type FilterType = 'all' | 'albums' | 'tracks' | 'playlists';
+type FilterType = 'all' | 'album' | 'track' | 'playlist';
 
 @Component({
   selector: 'app-search',
@@ -117,9 +117,9 @@ export class SearchComponent {
 
   readonly filters: { label: string; value: FilterType }[] = [
     { label: 'All', value: 'all' },
-    { label: 'Albums', value: 'albums' },
-    { label: 'Tracks', value: 'tracks' },
-    { label: 'Playlists', value: 'playlists' }
+    { label: 'Albums', value: 'album' },
+    { label: 'Tracks', value: 'track' },
+    { label: 'Playlists', value: 'playlist' }
   ];
 
   protected results = computed(() => this.searchService.results());

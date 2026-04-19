@@ -23,6 +23,8 @@ export class PlaybackService {
   readonly playbackState = signal<PlaybackStateDto>(DEFAULT_STATE);
   readonly currentCollection = signal<TrackCollectionDto | null>(null);
   readonly position = signal<PositionChangedDto | null>(null);
+  readonly volume = signal<number>(100);
+  readonly isMuted = signal<boolean>(false);
 
   readonly isPlaying = computed(() => this.playbackState().state === 'Playing');
   readonly currentTrackIndex = computed(
@@ -31,6 +33,7 @@ export class PlaybackService {
 
   constructor() {
     this.api.getPlaybackState().subscribe(state => this.playbackState.set(state));
+    this.api.getVolume().subscribe(v => { this.volume.set(v.volume); this.isMuted.set(v.isMuted); });
 
     effect(() => {
       const stateChange = this.signalR.playbackStateChanged();
@@ -59,6 +62,14 @@ export class PlaybackService {
         this.position.set(pos);
       }
     });
+
+    effect(() => {
+      const vol = this.signalR.volumeChanged();
+      if (vol) {
+        this.volume.set(vol.volume);
+        this.isMuted.set(vol.isMuted);
+      }
+    });
   }
 
   play(): void {
@@ -74,6 +85,17 @@ export class PlaybackService {
 
   next(): void { this.api.next().subscribe(); }
   previous(): void { this.api.previous().subscribe(); }
+
+  setVolume(volume: number): void {
+    this.volume.set(volume);
+    this.api.setVolume(volume).subscribe();
+  }
+
+  toggleMute(): void {
+    const muted = !this.isMuted();
+    this.isMuted.set(muted);
+    this.api.setMute(muted).subscribe();
+  }
 
   playCollection(collectionId: string): void {
     this.api.playCollection(collectionId).subscribe();

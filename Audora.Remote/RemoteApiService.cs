@@ -14,6 +14,7 @@ using Audora.Remote.Hubs;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
+using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
@@ -107,7 +108,9 @@ public sealed class RemoteApiService : IHostedService
         var trackStores = _parentServices.GetServices<ITrackStore>().ToList();
         var searchProviders = _parentServices.GetServices<IRemoteSearchProvider>().ToList();
 
+        var hub = app.Services.GetRequiredService<IHubContext<AudioHub>>();
         MapPlaybackEndpoints(app, audioService, messageBus, trackStores);
+        MapVolumeEndpoints(app, audioService, messageBus, hub);
         MapSearchEndpoints(app, searchProviders);
         MapArtworkEndpoint(app, trackStores);
 
@@ -257,6 +260,37 @@ public sealed class RemoteApiService : IHostedService
         });
     }
 
+    private record SetVolumeRequest(int Volume);
+    private record SetMuteRequest(bool Muted);
+
+    private static void MapVolumeEndpoints(
+        WebApplication app,
+        IAudioPlayService audioService,
+        IMemoryMessageBus messageBus,
+        IHubContext<AudioHub> hub)
+    {
+        app.MapGet("/api/playback/volume", () =>
+            Results.Ok(new VolumeStateDto((int)Math.Round(audioService.Volume * 100), audioService.IsMuted)));
+
+        app.MapPost("/api/playback/volume", async (SetVolumeRequest body) =>
+        {
+            audioService.Volume = Math.Clamp(body.Volume, 0, 100) / 100f;
+            var state = new VolumeStateDto((int)Math.Round(audioService.Volume * 100), audioService.IsMuted);
+            messageBus.Publish(new VolumeChangedEvent(audioService.Volume, audioService.IsMuted));
+            await hub.Clients.All.SendAsync("volume-changed", state);
+            return Results.Ok();
+        });
+
+        app.MapPost("/api/playback/mute", async (SetMuteRequest body) =>
+        {
+            audioService.IsMuted = body.Muted;
+            var state = new VolumeStateDto((int)Math.Round(audioService.Volume * 100), audioService.IsMuted);
+            messageBus.Publish(new VolumeChangedEvent(audioService.Volume, audioService.IsMuted));
+            await hub.Clients.All.SendAsync("volume-changed", state);
+            return Results.Ok();
+        });
+    }
+
     private static void MapSearchEndpoints(
         WebApplication app,
         List<IRemoteSearchProvider> searchProviders)
@@ -271,13 +305,14 @@ public sealed class RemoteApiService : IHostedService
                 .Select(t => t.ToLowerInvariant())
                 .ToHashSet();
 
-            var tasks = searchProviders
-                .Where(p => requestedTypes is null || requestedTypes.Contains(p.ProviderName.ToLowerInvariant()))
-                .Select(p => p.SearchAsync(q, ct));
-
+            var tasks = searchProviders.Select(p => p.SearchAsync(q, ct));
             var results = await Task.WhenAll(tasks);
 
-            return Results.Ok(results.SelectMany(r => r));
+            var flat = results.SelectMany(r => r);
+            if (requestedTypes is not null)
+                flat = flat.Where(r => requestedTypes.Contains(r.Type.ToLowerInvariant()));
+
+            return Results.Ok(flat);
         });
     }
 }

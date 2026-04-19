@@ -44,5 +44,10 @@ export interface RemoteSearchResult {
   collectionId: string | null;
 }
 
+export interface VolumeStateDto {
+  volume: number;   // 0–100
+  isMuted: boolean;
+}
+
 export type ConnectionStatus = 'connected' | 'connecting' | 'disconnected';
 export type PlayerState = 'Playing' | 'Paused' | 'Stopped';

@@ -66,6 +66,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         _busSubscriptions.Add(_messageBus.Subscribe<TrackChangedEvent>(TrackChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<CrossfadeStartedEvent>(OnCrossfadeStarted));
         _busSubscriptions.Add(_messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged));
+        _busSubscriptions.Add(_messageBus.Subscribe<VolumeChangedEvent>(OnVolumeChanged));
 
         PlayPauseCommand = ReactiveCommand.Create(PlayPause);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
@@ -111,6 +112,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         {
             _audioPlayService.Volume = value / 100f;
             this.RaisePropertyChanged();
+            _messageBus.Publish(new VolumeChangedEvent(_audioPlayService.Volume, _audioPlayService.IsMuted));
         }
     }
 
@@ -122,6 +124,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
             _audioPlayService.IsMuted = value;
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(IsNotMuted));
+            _messageBus.Publish(new VolumeChangedEvent(_audioPlayService.Volume, _audioPlayService.IsMuted));
         }
     }
 
@@ -364,6 +367,16 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
             {
                 _currentTrackDuration = ComputeUiDuration(_currentTrackRealDuration);
             }
+        });
+    }
+
+    private void OnVolumeChanged(VolumeChangedEvent e)
+    {
+        _dispatcher.Post(() =>
+        {
+            this.RaisePropertyChanged(nameof(Volume));
+            this.RaisePropertyChanged(nameof(IsMuted));
+            this.RaisePropertyChanged(nameof(IsNotMuted));
         });
     }
 

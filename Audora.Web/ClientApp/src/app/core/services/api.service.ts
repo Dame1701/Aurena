@@ -1,7 +1,7 @@
 import { Injectable, inject } from '@angular/core';
 import { HttpClient } from '@angular/common/http';
 import { Observable } from 'rxjs';
-import { PlaybackStateDto, RemoteSearchResult } from '../models/models';
+import { PlaybackStateDto, RemoteSearchResult, VolumeStateDto } from '../models/models';
 
 @Injectable({ providedIn: 'root' })
 export class ApiService {
@@ -48,6 +48,18 @@ export class ApiService {
       url += `&types=${types.join(',')}`;
     }
     return this.http.get<RemoteSearchResult[]>(url);
+  }
+
+  getVolume(): Observable<VolumeStateDto> {
+    return this.http.get<VolumeStateDto>(`${this.baseUrl}/api/playback/volume`);
+  }
+
+  setVolume(volume: number): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/api/playback/volume`, { volume });
+  }
+
+  setMute(muted: boolean): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/api/playback/mute`, { muted });
   }
 
   artworkUrl(collectionId: string): string {

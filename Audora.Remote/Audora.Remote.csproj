@@ -14,9 +14,29 @@
         <ProjectReference Include="..\Audora.Core\Audora.Core.csproj"/>
     </ItemGroup>
 
-    <!-- Copy Angular build output (produced by Audora.Web) to the runtime output directory. -->
-    <ItemGroup>
-        <Content Include="wwwroot\**\*" CopyToOutputDirectory="PreserveNewest" />
-    </ItemGroup>
+    <!-- Copy Angular build output to the runtime output directory.
+         Uses a Target so the glob is evaluated lazily (after Angular has built and
+         produced its hashed filenames), avoiding MSB3030 "file not found" errors
+         that occur when a static ItemGroup glob captures stale filenames from a
+         previous build. -->
+    <Target Name="CopyAngularOutputToOutputDir" AfterTargets="Build">
+        <ItemGroup>
+            <_AngularFiles Include="$(MSBuildThisFileDirectory)wwwroot\**\*" />
+        </ItemGroup>
+        <Copy SourceFiles="@(_AngularFiles)"
+              DestinationFolder="$(OutputPath)wwwroot\%(RecursiveDir)"
+              SkipUnchangedFiles="true"
+              Condition="'@(_AngularFiles)' != ''" />
+    </Target>
+
+    <Target Name="CopyAngularOutputToPublishDir" AfterTargets="Publish">
+        <ItemGroup>
+            <_AngularFilesPublish Include="$(MSBuildThisFileDirectory)wwwroot\**\*" />
+        </ItemGroup>
+        <Copy SourceFiles="@(_AngularFilesPublish)"
+              DestinationFolder="$(PublishDir)wwwroot\%(RecursiveDir)"
+              SkipUnchangedFiles="true"
+              Condition="'@(_AngularFilesPublish)' != ''" />
+    </Target>
 
 </Project>

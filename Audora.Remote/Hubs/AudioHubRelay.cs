@@ -26,6 +26,7 @@ public sealed class AudioHubRelay : BackgroundService
         _ = _messageBus.SubscribeAsync<MediaPlayerStateChangedEvent>(OnStateChangedAsync);
         _ = _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
         _ = _messageBus.SubscribeAsync<MediaEngineTrackPositionChangedEvent>(OnPositionChangedAsync);
+        _ = _messageBus.SubscribeAsync<VolumeChangedEvent>(OnVolumeChangedAsync);
 
         return Task.CompletedTask;
     }
@@ -66,4 +67,8 @@ public sealed class AudioHubRelay : BackgroundService
             position = e.Position,
             durationSeconds = e.Duration.TotalSeconds
         });
+
+    private Task OnVolumeChangedAsync(VolumeChangedEvent e) =>
+        _hub.Clients.All.SendAsync("volume-changed",
+            new VolumeStateDto((int)Math.Round(e.Volume * 100), e.IsMuted));
 }

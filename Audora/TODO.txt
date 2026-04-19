@@ -87,7 +87,6 @@ Remote playback
 - We will want to be able to log in so some sort of authorisation is required.      
 - I think we want all of the DTOs in a separate assembly so it can be referenced by everything that needs it
 - Put the css into a separate file for every ts component
-- Bug web Ui is showing the wrong playing track. It is showing the one before the actual track being played
 - Artwork is trimmed off. Might want to scale it down so it fits into the whole space but shows all.
 - Volume control and mater computer volume control on UI would be great
 - When search type is changed, the search box is cleared. It should not be
