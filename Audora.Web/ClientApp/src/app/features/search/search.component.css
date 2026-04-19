@@ -1,0 +1,28 @@
+:host { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+
+.search-container {
+  flex: 1;
+  overflow-y: auto;
+  padding: 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 8px;
+}
+
+.search-field { width: 100%; }
+
+.filter-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: wrap;
+}
+.filter-chips button.active {
+  background: rgba(103, 58, 183, 0.2);
+  border-color: #7c4dff;
+  color: #7c4dff;
+}
+
+.loading { display: flex; justify-content: center; padding: 32px; }
+.no-results { text-align: center; opacity: 0.5; padding: 24px; }
+
+mat-nav-list { padding: 0; }

@@ -1,0 +1,13 @@
+<div class="dim-overlay" [class.visible]="signalR.connectionStatus() !== 'connected'"></div>
+<div class="connection-overlay"
+     [class.visible]="signalR.connectionStatus() !== 'connected'"
+     [class.disconnected]="signalR.connectionStatus() === 'disconnected'">
+  @if (signalR.connectionStatus() === 'connecting') {
+    <mat-spinner diameter="16" />
+    <span>Reconnecting...</span>
+  } @else {
+    <mat-icon>wifi_off</mat-icon>
+    <span>Disconnected</span>
+    <button mat-button (click)="retry()">Retry</button>
+  }
+</div>

@@ -8,15 +8,7 @@ import { RemoteSearchResult } from '../../../core/models/models';
   standalone: true,
   imports: [MatListModule, MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <mat-list-item>
-      <mat-icon matListItemIcon>{{ icon() }}</mat-icon>
-      <span matListItemTitle>{{ result().title }}</span>
-      @if (result().artist || result().subtitle) {
-        <span matListItemLine>{{ result().artist }}{{ result().artist && result().subtitle ? ' — ' : '' }}{{ result().subtitle }}</span>
-      }
-    </mat-list-item>
-  `
+  templateUrl: './search-result-item.component.html'
 })
 export class SearchResultItemComponent {
   result = input.required<RemoteSearchResult>();

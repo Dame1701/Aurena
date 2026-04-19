@@ -33,79 +33,8 @@ type FilterType = 'all' | 'album' | 'track' | 'playlist';
     SearchResultItemComponent
   ],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  template: `
-    <app-connection-banner />
-
-    <div class="search-container">
-      <mat-form-field appearance="outline" class="search-field">
-        <mat-label>Search music</mat-label>
-        <input matInput [formControl]="queryControl" placeholder="Albums, tracks, playlists..." />
-        <mat-icon matPrefix>search</mat-icon>
-        @if (queryControl.value) {
-          <button matSuffix mat-icon-button (click)="clearSearch()" aria-label="Clear">
-            <mat-icon>close</mat-icon>
-          </button>
-        }
-      </mat-form-field>
-
-      <div class="filter-chips">
-        @for (filter of filters; track filter.value) {
-          <button
-            mat-stroked-button
-            [class.active]="activeFilter() === filter.value"
-            (click)="setFilter(filter.value)">
-            {{ filter.label }}
-          </button>
-        }
-      </div>
-
-      @if (searchService.loading()) {
-        <div class="loading">
-          <mat-spinner diameter="32" />
-        </div>
-      } @else if (results().length > 0) {
-        <mat-nav-list>
-          @for (result of results(); track result.id) {
-            <app-search-result-item
-              [result]="result"
-              (click)="onResultSelected(result)" />
-          }
-        </mat-nav-list>
-      } @else if (queryControl.value && !searchService.loading()) {
-        <p class="no-results">No results found</p>
-      }
-    </div>
-  `,
-  styles: [`
-    :host { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
-
-    .search-container {
-      flex: 1;
-      overflow-y: auto;
-      padding: 16px;
-      display: flex;
-      flex-direction: column;
-      gap: 8px;
-    }
-
-    .search-field { width: 100%; }
-
-    .filter-chips {
-      display: flex;
-      gap: 8px;
-      flex-wrap: wrap;
-    }
-    .filter-chips button.active {
-      background: rgba(103, 58, 183, 0.2);
-      border-color: #7c4dff;
-      color: #7c4dff;
-    }
-
-    .loading { display: flex; justify-content: center; padding: 32px; }
-    .no-results { text-align: center; opacity: 0.5; padding: 24px; }
-
-    mat-nav-list { padding: 0; }
-  `]
+  templateUrl: './search.component.html',
+  styleUrl: './search.component.css'
 })
 export class SearchComponent {
   private playback = inject(PlaybackService);

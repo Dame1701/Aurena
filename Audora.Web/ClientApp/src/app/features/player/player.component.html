@@ -1,0 +1,74 @@
+<app-connection-banner />
+
+<div class="player-container">
+  <!-- Now playing row: artwork + info side by side -->
+  <div class="now-playing-row">
+    @if (artworkUrl() && !artworkError()) {
+      <div class="artwork-wrapper">
+        <img [src]="artworkUrl()!" [alt]="collectionName()" class="artwork"
+             (error)="artworkError.set(true)" />
+      </div>
+    }
+    <div class="now-playing">
+      <div class="collection-name">{{ collectionName() }}</div>
+      <div class="artist">{{ artist() }}</div>
+      <div class="track-name">{{ trackName() }}</div>
+    </div>
+  </div>
+
+  <!-- Seek bar -->
+  <div class="progress-section">
+    <mat-slider min="0" max="100" step="0.5" class="seek-slider">
+      <input matSliderThumb [value]="displayPosition()"
+        (dragStart)="onSeekStart()"
+        (dragEnd)="onSeekEnd($any($event).value)" />
+    </mat-slider>
+    <div class="time-row">
+      <span>{{ formatTime(positionSeconds()) }}</span>
+      <span>{{ formatTime(duration()) }}</span>
+    </div>
+  </div>
+
+  <!-- Transport controls -->
+  <div class="transport">
+    <button mat-icon-button (click)="playback.previous()" aria-label="Previous track">
+      <mat-icon>skip_previous</mat-icon>
+    </button>
+    <button mat-fab (click)="togglePlay()" [attr.aria-label]="playback.isPlaying() ? 'Pause' : 'Play'" class="play-fab">
+      <span class="play-icon-wrap">
+        <mat-icon [class.icon-visible]="!playback.isPlaying()">play_arrow</mat-icon>
+        <mat-icon [class.icon-visible]="playback.isPlaying()">pause</mat-icon>
+      </span>
+    </button>
+    <button mat-icon-button (click)="playback.next()" aria-label="Next track">
+      <mat-icon>skip_next</mat-icon>
+    </button>
+  </div>
+
+  <!-- Volume control -->
+  <div class="volume-row">
+    <button mat-icon-button
+      (click)="playback.toggleMute()"
+      [attr.aria-label]="playback.isMuted() ? 'Unmute' : 'Mute'">
+      <mat-icon>{{ playback.isMuted() ? 'volume_off' : 'volume_up' }}</mat-icon>
+    </button>
+    <mat-slider min="0" max="100" step="1" class="volume-slider"
+      [class.muted]="playback.isMuted()">
+      <input matSliderThumb
+        [value]="playback.volume()"
+        (valueChange)="playback.setVolume($event)" />
+    </mat-slider>
+  </div>
+
+  <!-- Track list -->
+  <div class="track-list-section">
+    @if (tracks().length > 0) {
+      <app-track-list
+        [tracks]="tracks()"
+        [activeIndex]="playback.activeTrackIndex()"
+        (trackSelected)="onTrackSelected($event)" />
+    } @else {
+      <p class="no-tracks">No tracks loaded</p>
+    }
+  </div>
+</div>

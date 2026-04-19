@@ -1,0 +1,7 @@
+.track-list { padding: 0; }
+mat-list-item { border-radius: 0 !important; }
+mat-list-item.even { background: rgba(255, 255, 255, 0.04); }
+mat-list-item.active {
+  background: rgba(103, 58, 183, 0.15);
+}
+mat-list-item.active mat-icon { color: #7c4dff; }
