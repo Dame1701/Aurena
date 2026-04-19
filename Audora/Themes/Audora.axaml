@@ -182,7 +182,7 @@
     </Style>
 
     <!--  ── Track list alternating rows ─────────────────────────────────────────  -->
-    <Style Selector="ListBox.track-list ListBoxItem:nth-child(even) /template/ ContentPresenter">
+    <Style Selector="ListBox.track-list ListBoxItem:nth-child(odd) /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource AudoraTrackRowAlternateBrush}" />
     </Style>
 

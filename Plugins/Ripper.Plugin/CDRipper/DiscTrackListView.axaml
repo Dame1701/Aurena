@@ -47,7 +47,7 @@
             <Setter Property="Opacity" Value="1" />
         </Style>
         <!--  Alternating row tint  -->
-        <Style Selector="ItemsControl.track-list ContentPresenter:nth-child(even)">
+        <Style Selector="ItemsControl.track-list ContentPresenter:nth-child(odd)">
             <Setter Property="Background" Value="{DynamicResource AudoraTrackRowAlternateBrush}" />
         </Style>
     </UserControl.Styles>
