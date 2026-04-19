@@ -3,8 +3,8 @@
 // --------------------------------------------------------------
 
 using System.ComponentModel;
-using System.Reactive.Linq;
 using System.Reactive.Disposables.Fluent;
+using System.Reactive.Linq;
 using Audora.UI.Input;
 using Avalonia.Controls;
 using Avalonia.Input;

@@ -3,9 +3,6 @@
 // --------------------------------------------------------------
 
 using Audora.Core;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Formats.Png;
-using SixLabors.ImageSharp.Processing;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -22,6 +19,8 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Processing;
 
 namespace Audora.Remote;
 
@@ -69,7 +68,9 @@ public sealed class RemoteApiService : IHostedService
         await StopKestrelAsync(CancellationToken.None);
 
         if (e.Enabled)
+        {
             await StartKestrelAsync(e.Port, CancellationToken.None);
+        }
 
         _parentServices.GetRequiredService<IMemoryMessageBus>()
             .Publish(new RemoteApiStateChangedEvent(e.Enabled && _webApp is not null, e.Port));
@@ -86,14 +87,17 @@ public sealed class RemoteApiService : IHostedService
         // SetIsOriginAllowed(_ => true) allows any origin while still supporting credentials.
         builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
             policy.SetIsOriginAllowed(_ => true)
-                  .AllowAnyHeader()
-                  .AllowAnyMethod()
-                  .AllowCredentials()));
+                .AllowAnyHeader()
+                .AllowAnyMethod()
+                .AllowCredentials()));
         // Share parent services with Kestrel DI so the hub and relay can use them
         builder.Services.AddSingleton(_parentServices.GetRequiredService<IMemoryMessageBus>());
         builder.Services.AddSingleton(_parentServices.GetRequiredService<IAudioPlayService>());
         foreach (var store in _parentServices.GetServices<ITrackStore>())
+        {
             builder.Services.AddSingleton<ITrackStore>(store);
+        }
+
         builder.Services.AddHostedService<AudioHubRelay>();
 
         var app = builder.Build();
@@ -168,7 +172,10 @@ public sealed class RemoteApiService : IHostedService
         app.MapGet("/api/playback/collection", () =>
         {
             var collection = audioService.PlayingTrackCollection;
-            if (collection is null) return Results.NoContent();
+            if (collection is null)
+            {
+                return Results.NoContent();
+            }
 
             var artworkUrl = $"/api/artwork/{collection.CollectionId}";
 
@@ -216,10 +223,15 @@ public sealed class RemoteApiService : IHostedService
         app.MapPost("/api/playback/play/collection/{id}", (string id) =>
         {
             if (!Guid.TryParse(id, out var guid))
+            {
                 return Results.BadRequest("Invalid id format");
+            }
 
             var collection = ResolveCollection(guid, trackStores);
-            if (collection is null) return Results.NotFound();
+            if (collection is null)
+            {
+                return Results.NotFound();
+            }
 
             PublishBrowse(messageBus, collection);
             messageBus.Publish(new MediaEngineTrackChangedEvent(collection, 0));
@@ -229,17 +241,31 @@ public sealed class RemoteApiService : IHostedService
         app.MapPost("/api/playback/play/collection/{id}/track/{trackId}", (string id, string trackId) =>
         {
             if (!Guid.TryParse(id, out var collectionGuid))
+            {
                 return Results.BadRequest("Invalid collection id format");
+            }
 
             var collection = ResolveCollection(collectionGuid, trackStores);
-            if (collection is null) return Results.NotFound();
+            if (collection is null)
+            {
+                return Results.NotFound();
+            }
 
             TrackId? parsedTrackId = null;
-            try { parsedTrackId = TrackId.Parse(trackId); }
-            catch { return Results.BadRequest("Invalid track id format"); }
+            try
+            {
+                parsedTrackId = TrackId.Parse(trackId);
+            }
+            catch
+            {
+                return Results.BadRequest("Invalid track id format");
+            }
 
             var trackIndex = collection.OrderedTracks.FindIndex(t => t.Id == parsedTrackId);
-            if (trackIndex < 0) return Results.NotFound();
+            if (trackIndex < 0)
+            {
+                return Results.NotFound();
+            }
 
             PublishBrowse(messageBus, collection);
             messageBus.Publish(new MediaEngineTrackChangedEvent(collection, trackIndex));
@@ -249,10 +275,15 @@ public sealed class RemoteApiService : IHostedService
         app.MapPost("/api/browse/collection/{id}", (string id) =>
         {
             if (!Guid.TryParse(id, out var guid))
+            {
                 return Results.BadRequest("Invalid id format");
+            }
 
             var collection = ResolveCollection(guid, trackStores);
-            if (collection is null) return Results.NotFound();
+            if (collection is null)
+            {
+                return Results.NotFound();
+            }
 
             PublishBrowse(messageBus, collection);
             return Results.Ok();
@@ -264,8 +295,12 @@ public sealed class RemoteApiService : IHostedService
         foreach (var store in trackStores)
         {
             var collection = store.GetItem(id);
-            if (collection is not null) return collection;
+            if (collection is not null)
+            {
+                return collection;
+            }
         }
+
         return null;
     }
 
@@ -280,17 +315,24 @@ public sealed class RemoteApiService : IHostedService
         app.MapGet("/api/artwork/{collectionId}", async (string collectionId) =>
         {
             if (!Guid.TryParse(collectionId, out var guid))
+            {
                 return Results.BadRequest("Invalid id format");
+            }
 
             TrackCollection? collection = null;
             foreach (var store in trackStores)
             {
                 collection = store.GetItem(guid);
-                if (collection is not null) break;
+                if (collection is not null)
+                {
+                    break;
+                }
             }
 
             if (collection?.ArtworkPath is null || !File.Exists(collection.ArtworkPath))
+            {
                 return Results.NotFound();
+            }
 
             var ms = new MemoryStream();
             using (var image = await Image.LoadAsync(collection.ArtworkPath))
@@ -303,14 +345,11 @@ public sealed class RemoteApiService : IHostedService
                 }));
                 await image.SaveAsPngAsync(ms);
             }
+
             ms.Position = 0;
             return Results.File(ms, "image/png");
         });
     }
-
-    private record SeekRequest(float Position);
-    private record SetVolumeRequest(int Volume);
-    private record SetMuteRequest(bool Muted);
 
     private static void MapVolumeEndpoints(
         WebApplication app,
@@ -347,7 +386,9 @@ public sealed class RemoteApiService : IHostedService
         app.MapGet("/api/search", async (string q, string? types, CancellationToken ct) =>
         {
             if (string.IsNullOrWhiteSpace(q))
+            {
                 return Results.BadRequest("q parameter is required");
+            }
 
             var requestedTypes = types?
                 .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
@@ -359,9 +400,17 @@ public sealed class RemoteApiService : IHostedService
 
             var flat = results.SelectMany(r => r);
             if (requestedTypes is not null)
+            {
                 flat = flat.Where(r => requestedTypes.Contains(r.Type.ToLowerInvariant()));
+            }
 
             return Results.Ok(flat);
         });
     }
+
+    private record SeekRequest(float Position);
+
+    private record SetVolumeRequest(int Volume);
+
+    private record SetMuteRequest(bool Muted);
 }

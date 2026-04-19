@@ -7,8 +7,8 @@ using Audora.UI.Input;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Input;
-using ReactiveUI.Avalonia;
 using Playlist.Plugin.Models;
+using ReactiveUI.Avalonia;
 
 namespace Playlist.Plugin.Editor;
 
@@ -24,7 +24,8 @@ public partial class PlaylistTracksView : ReactiveUserControl<PlaylistsEditorVie
     // ReSharper disable once UnusedMember.Local
     private void OnDragOver(object? sender, DragEventArgs e)
     {
-        if (e.DataTransfer.TryGetValue(PlaylistDragFormats.TrackItem) is null && e.DataTransfer.TryGetValue(DragFormats.AlbumTrack) is null)
+        if (e.DataTransfer.TryGetValue(PlaylistDragFormats.TrackItem) is null &&
+            e.DataTransfer.TryGetValue(DragFormats.AlbumTrack) is null)
         {
             e.DragEffects = DragDropEffects.None;
             return;

@@ -29,7 +29,11 @@ internal sealed class AlbumRemoteSearchProvider(ISearchService searchService, IS
         foreach (var albumId in albumIds)
         {
             var album = await repo.GetAlbumByIdAsync(albumId);
-            if (album is null) continue;
+            if (album is null)
+            {
+                continue;
+            }
+
             results.Add(new RemoteSearchResult(
                 album.CollectionId.ToString(),
                 "album",
@@ -42,23 +46,38 @@ internal sealed class AlbumRemoteSearchProvider(ISearchService searchService, IS
         var albumCache = new Dictionary<AlbumId, Models.Album>();
         foreach (var albumId in distinctAlbumIds)
         {
-            if (albumCache.ContainsKey(albumId)) continue;
+            if (albumCache.ContainsKey(albumId))
+            {
+                continue;
+            }
+
             var album = await repo.GetAlbumByIdAsync(albumId);
-            if (album is not null) albumCache[albumId] = album;
+            if (album is not null)
+            {
+                albumCache[albumId] = album;
+            }
         }
 
         foreach (var (trackId, albumId) in trackResults)
         {
-            if (!albumCache.TryGetValue(albumId, out var album)) continue;
+            if (!albumCache.TryGetValue(albumId, out var album))
+            {
+                continue;
+            }
+
             var track = album.OrderedTracks.FirstOrDefault(t => t.Id == trackId);
-            if (track is null) continue;
+            if (track is null)
+            {
+                continue;
+            }
+
             results.Add(new RemoteSearchResult(
                 trackId.ToString(),
                 "track",
                 track.Name ?? string.Empty,
                 album.Artist,
                 album.Name,
-                CollectionId: album.CollectionId.ToString()));
+                album.CollectionId.ToString()));
         }
 
         return results;

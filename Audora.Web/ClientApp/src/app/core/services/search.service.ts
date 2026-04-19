@@ -1,13 +1,12 @@
-import { Injectable, inject, signal } from '@angular/core';
-import { RemoteSearchResult } from '../models/models';
-import { ApiService } from './api.service';
+import {inject, Injectable, signal} from '@angular/core';
+import {RemoteSearchResult} from '../models/models';
+import {ApiService} from './api.service';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({providedIn: 'root'})
 export class SearchService {
-  private api = inject(ApiService);
-
   readonly results = signal<RemoteSearchResult[]>([]);
   readonly loading = signal(false);
+  private api = inject(ApiService);
 
   search(query: string, types?: string[]): void {
     if (!query.trim()) {

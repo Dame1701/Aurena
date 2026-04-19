@@ -36,7 +36,8 @@ public class AudioHub : Hub
                     collection.Year,
                     artworkUrl,
                     collection.OrderedTracks
-                        .Select(t => new TrackDto(t.Id.ToString(), t.Name, t.Index, t.DiscNumber, t.Duration.TotalSeconds))
+                        .Select(t =>
+                            new TrackDto(t.Id.ToString(), t.Name, t.Index, t.DiscNumber, t.Duration.TotalSeconds))
                         .ToArray()),
                 _audioService.PlayingTrackIndex);
 
@@ -56,8 +57,12 @@ public class AudioHub : Hub
         foreach (var store in _trackStores)
         {
             var fresh = store.GetItem(collection.CollectionId);
-            if (fresh is not null) return fresh;
+            if (fresh is not null)
+            {
+                return fresh;
+            }
         }
+
         return collection;
     }
 }

@@ -20,8 +20,7 @@ internal sealed class PlaylistRemoteSearchProvider(PlaylistMediaLibrary library)
                 "playlist",
                 p.Name,
                 null,
-                $"{p.OrderedTracks.Count} tracks"))
-            .Cast<RemoteSearchResult>();
+                $"{p.OrderedTracks.Count} tracks"));
 
         return Task.FromResult(results);
     }

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Remote;
 using Audora.Services.Subsonic;
 using Audora.UI;
 using Audora.UI.Editors;
@@ -9,7 +10,6 @@ using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
-using Audora.Core.Remote;
 using Playlist.Plugin.AudioMuse;
 using Playlist.Plugin.Editor;
 using Playlist.Plugin.Remote;

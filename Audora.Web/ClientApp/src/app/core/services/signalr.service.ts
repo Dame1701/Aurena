@@ -1,8 +1,14 @@
-import { Injectable, OnDestroy, signal } from '@angular/core';
+import {Injectable, OnDestroy, signal} from '@angular/core';
 import * as signalR from '@microsoft/signalr';
-import { ConnectionStatus, PositionChangedDto, TrackChangedDto, TrackCollectionDto, VolumeStateDto } from '../models/models';
+import {
+  ConnectionStatus,
+  PositionChangedDto,
+  TrackChangedDto,
+  TrackCollectionDto,
+  VolumeStateDto
+} from '../models/models';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({providedIn: 'root'})
 export class SignalRService implements OnDestroy {
   readonly connectionStatus = signal<ConnectionStatus>('disconnected');
   readonly playbackStateChanged = signal<{ state: string } | null>(null);

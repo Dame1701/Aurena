@@ -19,9 +19,9 @@ public class EditorsHostViewModel : ReactiveObject
     private readonly ObservableAsPropertyHelper<MaterialIconKind> _collapseIcon;
     private readonly ObservableAsPropertyHelper<double> _selectedEditorMinWidth;
     private readonly ObservableAsPropertyHelper<bool> _selectedEditorResizable;
+    private bool _isCollapsed;
 
     private EditorViewModel? _selectedEditor;
-    private bool _isCollapsed;
 
     public EditorsHostViewModel(
         IConfiguration configuration,
@@ -76,7 +76,9 @@ public class EditorsHostViewModel : ReactiveObject
     {
         SelectEditor(editor);
         if (IsCollapsed)
+        {
             IsCollapsed = false;
+        }
     }
 
     private ObservableCollection<EditorViewModel> SetupEditors(List<EditorViewModel> editors, string? editorTabOrder)
@@ -89,7 +91,9 @@ public class EditorsHostViewModel : ReactiveObject
             {
                 var editorToAdd = editors.FirstOrDefault(mp => mp.EditorName == editorName);
                 if (editorToAdd is null)
+                {
                     continue;
+                }
 
                 sortedEditors.Add(editorToAdd);
                 editors.Remove(editorToAdd);
@@ -97,7 +101,9 @@ public class EditorsHostViewModel : ReactiveObject
         }
 
         foreach (var editor in editors)
+        {
             sortedEditors.Add(editor);
+        }
 
         foreach (var editor in sortedEditors)
         {
@@ -112,12 +118,16 @@ public class EditorsHostViewModel : ReactiveObject
     {
         SelectedEditor = selectedEditor;
         if (selectedEditor is not null)
+        {
             selectedEditor.IsSelected = true;
+        }
 
         foreach (var editor in AvailableEditors)
         {
             if (!editor.Equals(selectedEditor))
+            {
                 editor.IsSelected = false;
+            }
         }
     }
 }

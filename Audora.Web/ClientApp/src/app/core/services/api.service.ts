@@ -1,9 +1,9 @@
-import { Injectable, inject } from '@angular/core';
-import { HttpClient } from '@angular/common/http';
-import { Observable } from 'rxjs';
-import { PlaybackStateDto, RemoteSearchResult, VolumeStateDto } from '../models/models';
+import {inject, Injectable} from '@angular/core';
+import {HttpClient} from '@angular/common/http';
+import {Observable} from 'rxjs';
+import {PlaybackStateDto, RemoteSearchResult, VolumeStateDto} from '../models/models';
 
-@Injectable({ providedIn: 'root' })
+@Injectable({providedIn: 'root'})
 export class ApiService {
   private http = inject(HttpClient);
 
@@ -52,7 +52,7 @@ export class ApiService {
   }
 
   seek(position: number): Observable<void> {
-    return this.http.post<void>(`${this.baseUrl}/api/playback/seek`, { position });
+    return this.http.post<void>(`${this.baseUrl}/api/playback/seek`, {position});
   }
 
   browseCollection(collectionId: string): Observable<void> {
@@ -64,11 +64,11 @@ export class ApiService {
   }
 
   setVolume(volume: number): Observable<void> {
-    return this.http.post<void>(`${this.baseUrl}/api/playback/volume`, { volume });
+    return this.http.post<void>(`${this.baseUrl}/api/playback/volume`, {volume});
   }
 
   setMute(muted: boolean): Observable<void> {
-    return this.http.post<void>(`${this.baseUrl}/api/playback/mute`, { muted });
+    return this.http.post<void>(`${this.baseUrl}/api/playback/mute`, {muted});
   }
 
   artworkUrl(collectionId: string): string {

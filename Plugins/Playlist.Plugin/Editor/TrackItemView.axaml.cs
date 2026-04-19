@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Reactive.Linq;
 using System.Reactive.Disposables.Fluent;
+using System.Reactive.Linq;
 using Audora.UI.Input;
 using Avalonia.Controls;
 using Avalonia.Input;

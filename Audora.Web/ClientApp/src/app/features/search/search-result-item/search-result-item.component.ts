@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, input } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
-import { MatListModule } from '@angular/material/list';
-import { RemoteSearchResult } from '../../../core/models/models';
+import {ChangeDetectionStrategy, Component, input} from '@angular/core';
+import {MatIconModule} from '@angular/material/icon';
+import {MatListModule} from '@angular/material/list';
+import {RemoteSearchResult} from '../../../core/models/models';
 
 @Component({
   selector: 'app-search-result-item',
@@ -15,9 +15,12 @@ export class SearchResultItemComponent {
 
   protected icon = () => {
     switch (this.result().type) {
-      case 'album': return 'album';
-      case 'playlist': return 'queue_music';
-      default: return 'music_note';
+      case 'album':
+        return 'album';
+      case 'playlist':
+        return 'queue_music';
+      default:
+        return 'music_note';
     }
   };
 }

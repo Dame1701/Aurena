@@ -7,8 +7,8 @@
 
     <Target Name="BuildAngular" BeforeTargets="Build">
         <Exec Command="npm install" WorkingDirectory="$(MSBuildThisFileDirectory)ClientApp"
-              Condition="!Exists('$(MSBuildThisFileDirectory)ClientApp/node_modules')" />
-        <Exec Command="npx ng build --output-path=../../Audora.Remote/wwwroot --base-href=/" WorkingDirectory="$(MSBuildThisFileDirectory)ClientApp" />
+              Condition="!Exists('$(MSBuildThisFileDirectory)ClientApp/node_modules')"/>
+        <Exec Command="npx ng build --output-path=../../Audora.Remote/wwwroot --base-href=/" WorkingDirectory="$(MSBuildThisFileDirectory)ClientApp"/>
     </Target>
 
 </Project>

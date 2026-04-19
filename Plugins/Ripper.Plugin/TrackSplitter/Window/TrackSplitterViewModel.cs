@@ -5,8 +5,8 @@
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Reactive;
-using System.Reactive.Linq;
 using System.Reactive.Disposables.Fluent;
+using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.UI;
 using Audora.UI.Utilities;

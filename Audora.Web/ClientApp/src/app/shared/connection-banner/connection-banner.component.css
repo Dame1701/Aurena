@@ -7,11 +7,13 @@
   pointer-events: none;
   transition: opacity 0.3s ease;
 }
+
 .dim-overlay.visible {
   opacity: 1;
   pointer-events: auto;
   transition: opacity 0.3s ease 0.8s;
 }
+
 .connection-overlay {
   position: fixed;
   top: 0;
@@ -31,13 +33,18 @@
   pointer-events: none;
   transition: opacity 0.3s ease;
 }
+
 .connection-overlay.visible {
   opacity: 0.95;
   pointer-events: auto;
   transition: opacity 0.3s ease 0.8s;
 }
+
 .connection-overlay.disconnected {
   background: rgba(239, 68, 68, 0.88);
   color: #fff;
 }
-mat-spinner { opacity: 0.8; }
+
+mat-spinner {
+  opacity: 0.8;
+}

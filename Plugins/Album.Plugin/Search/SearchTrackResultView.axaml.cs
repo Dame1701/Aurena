@@ -5,7 +5,6 @@
 using Audora.UI.Input;
 using Avalonia;
 using Avalonia.Input;
-using ReactiveUI;
 using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.Search;

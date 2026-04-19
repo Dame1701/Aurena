@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
-using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
@@ -35,8 +34,14 @@ public class MediaPoolsEditorViewModel : EditorViewModel
             this.WhenAnyValue(x => x.IsSelected)
                 .Subscribe(selected =>
                 {
-                    if (selected) StartPathValidation();
-                    else CancelPathValidation();
+                    if (selected)
+                    {
+                        StartPathValidation();
+                    }
+                    else
+                    {
+                        CancelPathValidation();
+                    }
                 })
                 .DisposeWith(disposables);
         });

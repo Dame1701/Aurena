@@ -36,8 +36,10 @@ public sealed class AudioHubRelay : BackgroundService
         return Task.CompletedTask;
     }
 
-    private Task OnStateChangedAsync(MediaPlayerStateChangedEvent e) =>
-        _hub.Clients.All.SendAsync("playback-state-changed", new { state = e.State.ToString() });
+    private Task OnStateChangedAsync(MediaPlayerStateChangedEvent e)
+    {
+        return _hub.Clients.All.SendAsync("playback-state-changed", new { state = e.State.ToString() });
+    }
 
     private Task OnTrackChangedAsync(MediaEngineTrackChangedEvent e)
     {
@@ -66,20 +68,27 @@ public sealed class AudioHubRelay : BackgroundService
         return _hub.Clients.All.SendAsync("track-changed", dto);
     }
 
-    private Task OnPositionChangedAsync(MediaEngineTrackPositionChangedEvent e) =>
-        _hub.Clients.All.SendAsync("position-changed", new
+    private Task OnPositionChangedAsync(MediaEngineTrackPositionChangedEvent e)
+    {
+        return _hub.Clients.All.SendAsync("position-changed", new
         {
             position = e.Position,
             durationSeconds = e.Duration.TotalSeconds
         });
+    }
 
-    private Task OnVolumeChangedAsync(VolumeChangedEvent e) =>
-        _hub.Clients.All.SendAsync("volume-changed",
+    private Task OnVolumeChangedAsync(VolumeChangedEvent e)
+    {
+        return _hub.Clients.All.SendAsync("volume-changed",
             new VolumeStateDto((int)Math.Round(e.Volume * 100), e.IsMuted));
+    }
 
     private Task OnCollectionBrowsedAsync(MediaBrowserTrackCollectionChangedEvent e)
     {
-        if (e.TrackCollection is null) return Task.CompletedTask;
+        if (e.TrackCollection is null)
+        {
+            return Task.CompletedTask;
+        }
 
         var collection = RefreshCollection(e.TrackCollection);
         var artworkUrl = $"/api/artwork/{collection.CollectionId}";
@@ -102,8 +111,12 @@ public sealed class AudioHubRelay : BackgroundService
         foreach (var store in _trackStores)
         {
             var fresh = store.GetItem(collection.CollectionId);
-            if (fresh is not null) return fresh;
+            if (fresh is not null)
+            {
+                return fresh;
+            }
         }
+
         return collection;
     }
 }

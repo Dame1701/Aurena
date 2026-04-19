@@ -1,19 +1,19 @@
-import { ChangeDetectionStrategy, Component, computed, inject, signal } from '@angular/core';
-import { FormControl, ReactiveFormsModule } from '@angular/forms';
-import { Router } from '@angular/router';
-import { MatButtonModule } from '@angular/material/button';
-import { MatChipsModule } from '@angular/material/chips';
-import { MatFormFieldModule } from '@angular/material/form-field';
-import { MatIconModule } from '@angular/material/icon';
-import { MatInputModule } from '@angular/material/input';
-import { MatListModule } from '@angular/material/list';
-import { MatProgressSpinnerModule } from '@angular/material/progress-spinner';
-import { debounceTime, distinctUntilChanged } from 'rxjs';
-import { ConnectionBannerComponent } from '../../shared/connection-banner/connection-banner.component';
-import { PlaybackService } from '../../core/services/playback.service';
-import { SearchService } from '../../core/services/search.service';
-import { SearchResultItemComponent } from './search-result-item/search-result-item.component';
-import { RemoteSearchResult } from '../../core/models/models';
+import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@angular/core';
+import {FormControl, ReactiveFormsModule} from '@angular/forms';
+import {Router} from '@angular/router';
+import {MatButtonModule} from '@angular/material/button';
+import {MatChipsModule} from '@angular/material/chips';
+import {MatFormFieldModule} from '@angular/material/form-field';
+import {MatIconModule} from '@angular/material/icon';
+import {MatInputModule} from '@angular/material/input';
+import {MatListModule} from '@angular/material/list';
+import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
+import {debounceTime, distinctUntilChanged} from 'rxjs';
+import {ConnectionBannerComponent} from '../../shared/connection-banner/connection-banner.component';
+import {PlaybackService} from '../../core/services/playback.service';
+import {SearchService} from '../../core/services/search.service';
+import {SearchResultItemComponent} from './search-result-item/search-result-item.component';
+import {RemoteSearchResult} from '../../core/models/models';
 
 type FilterType = 'all' | 'album' | 'track' | 'playlist';
 
@@ -37,21 +37,18 @@ type FilterType = 'all' | 'album' | 'track' | 'playlist';
   styleUrl: './search.component.css'
 })
 export class SearchComponent {
-  private playback = inject(PlaybackService);
-  private router = inject(Router);
+  readonly filters: { label: string; value: FilterType }[] = [
+    {label: 'All', value: 'all'},
+    {label: 'Albums', value: 'album'},
+    {label: 'Tracks', value: 'track'},
+    {label: 'Playlists', value: 'playlist'}
+  ];
   protected searchService = inject(SearchService);
-
   protected queryControl = new FormControl('');
   protected activeFilter = signal<FilterType>('all');
-
-  readonly filters: { label: string; value: FilterType }[] = [
-    { label: 'All', value: 'all' },
-    { label: 'Albums', value: 'album' },
-    { label: 'Tracks', value: 'track' },
-    { label: 'Playlists', value: 'playlist' }
-  ];
-
   protected results = computed(() => this.searchService.results());
+  private playback = inject(PlaybackService);
+  private router = inject(Router);
 
   constructor() {
     this.queryControl.valueChanges.pipe(

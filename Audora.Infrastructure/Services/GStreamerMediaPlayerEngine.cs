@@ -773,7 +773,11 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
         bus.RemoveSignalWatch();
         // Defer native dispose to the GLib main loop so any callbacks already queued
         // for this bus complete before the underlying GObject ref is released.
-        Idle.Add(() => { bus.Dispose(); return false; });
+        Idle.Add(() =>
+        {
+            bus.Dispose();
+            return false;
+        });
     }
 
     private void DisconnectNextBus()
@@ -792,7 +796,11 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
 
         bus.Message -= OnNextBusMessage;
         bus.RemoveSignalWatch();
-        Idle.Add(() => { bus.Dispose(); return false; });
+        Idle.Add(() =>
+        {
+            bus.Dispose();
+            return false;
+        });
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -1080,7 +1088,11 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
         {
             oldBus.Message -= OnBusMessage;
             oldBus.RemoveSignalWatch();
-            Idle.Add(() => { oldBus.Dispose(); return false; });
+            Idle.Add(() =>
+            {
+                oldBus.Dispose();
+                return false;
+            });
         }
 
         if (oldPlaybin != null)
@@ -1166,7 +1178,11 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
         {
             nextBus.Message -= OnNextBusMessage;
             nextBus.RemoveSignalWatch();
-            Idle.Add(() => { nextBus.Dispose(); return false; });
+            Idle.Add(() =>
+            {
+                nextBus.Dispose();
+                return false;
+            });
         }
 
         if (nextPlaybin != null)

@@ -19,10 +19,11 @@ namespace Audora;
 
 public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
 {
+    private const double CollapsedColumnWidth = 65.0;
+
     public static readonly StyledProperty<double> EditorColumnWidthProperty =
         AvaloniaProperty.Register<MainWindowView, double>(nameof(EditorColumnWidth));
 
-    private const double CollapsedColumnWidth = 65.0;
     private CancellationTokenSource? _animationCts;
     private double _expandedColumnWidth;
 
@@ -51,7 +52,9 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm)
+        {
             return;
+        }
 
         var editorsVm = vm.EditorsHostViewModel;
         EditorColumnWidth = editorsVm.SelectedEditorMinWidth;
@@ -59,8 +62,14 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         var d = new CompositeDisposable();
 
         editorsVm.WhenAnyValue(x => x.SelectedEditorMinWidth)
-            .Skip(1)  // initial value already applied on the line above
-            .Subscribe(w => { if (!editorsVm.IsCollapsed) AnimateColumnWidth(w); })
+            .Skip(1) // initial value already applied on the line above
+            .Subscribe(w =>
+            {
+                if (!editorsVm.IsCollapsed)
+                {
+                    AnimateColumnWidth(w);
+                }
+            })
             .DisposeWith(d);
 
         editorsVm.WhenAnyValue(x => x.IsCollapsed)
@@ -113,8 +122,10 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         try
         {
             await animation.RunAsync(this, _animationCts.Token);
-            EditorColumnWidth = targetWidth;  // commit base value so next cancel doesn't snap back
+            EditorColumnWidth = targetWidth; // commit base value so next cancel doesn't snap back
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException)
+        {
+        }
     }
 }

@@ -72,22 +72,22 @@
          Evaluated lazily (inside Target) so the glob sees Angular's final hashed filenames. -->
     <Target Name="CopyAngularOutputToAppOutputDir" AfterTargets="Build">
         <ItemGroup>
-            <_WebFiles Include="$(MSBuildThisFileDirectory)..\Audora.Remote\wwwroot\**\*" />
+            <_WebFiles Include="$(MSBuildThisFileDirectory)..\Audora.Remote\wwwroot\**\*"/>
         </ItemGroup>
         <Copy SourceFiles="@(_WebFiles)"
               DestinationFolder="$(OutputPath)wwwroot\%(RecursiveDir)"
               SkipUnchangedFiles="true"
-              Condition="'@(_WebFiles)' != ''" />
+              Condition="'@(_WebFiles)' != ''"/>
     </Target>
 
     <Target Name="CopyAngularOutputToAppPublishDir" AfterTargets="Publish">
         <ItemGroup>
-            <_WebFilesPublish Include="$(MSBuildThisFileDirectory)..\Audora.Remote\wwwroot\**\*" />
+            <_WebFilesPublish Include="$(MSBuildThisFileDirectory)..\Audora.Remote\wwwroot\**\*"/>
         </ItemGroup>
         <Copy SourceFiles="@(_WebFilesPublish)"
               DestinationFolder="$(PublishDir)wwwroot\%(RecursiveDir)"
               SkipUnchangedFiles="true"
-              Condition="'@(_WebFilesPublish)' != ''" />
+              Condition="'@(_WebFilesPublish)' != ''"/>
     </Target>
 
     <!-- Build plugins as part of the main app build without referencing their output.

@@ -1,7 +1,7 @@
-import { ChangeDetectionStrategy, Component, input, output } from '@angular/core';
-import { MatIconModule } from '@angular/material/icon';
-import { MatListModule } from '@angular/material/list';
-import { TrackDto } from '../../../core/models/models';
+import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
+import {MatIconModule} from '@angular/material/icon';
+import {MatListModule} from '@angular/material/list';
+import {TrackDto} from '../../../core/models/models';
 
 @Component({
   selector: 'app-track-list',

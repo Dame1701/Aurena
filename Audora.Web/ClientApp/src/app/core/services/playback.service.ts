@@ -1,8 +1,8 @@
-import { Injectable, computed, effect, inject, signal } from '@angular/core';
-import { Observable } from 'rxjs';
-import { PlaybackStateDto, PositionChangedDto, TrackCollectionDto } from '../models/models';
-import { ApiService } from './api.service';
-import { SignalRService } from './signalr.service';
+import {computed, effect, inject, Injectable, signal} from '@angular/core';
+import {Observable} from 'rxjs';
+import {PlaybackStateDto, PositionChangedDto, TrackCollectionDto} from '../models/models';
+import {ApiService} from './api.service';
+import {SignalRService} from './signalr.service';
 
 const DEFAULT_STATE: PlaybackStateDto = {
   state: 'NoMedia',
@@ -14,26 +14,20 @@ const DEFAULT_STATE: PlaybackStateDto = {
   durationSeconds: null
 };
 
-@Injectable({ providedIn: 'root' })
+@Injectable({providedIn: 'root'})
 export class PlaybackService {
-  private api = inject(ApiService);
-  private signalR = inject(SignalRService);
-
-  // Non-null default prevents effects from silently dropping updates when
   // the initial REST response hasn't arrived yet.
   readonly playbackState = signal<PlaybackStateDto>(DEFAULT_STATE);
   // browsedCollection — what the track list shows (updated on browse AND on play)
   readonly currentCollection = signal<TrackCollectionDto | null>(null);
+
+  // Non-null default prevents effects from silently dropping updates when
   // playingCollection — only updated when a track actually starts playing
   readonly playingCollection = signal<TrackCollectionDto | null>(null);
   readonly position = signal<PositionChangedDto | null>(null);
   readonly volume = signal<number>(100);
   readonly isMuted = signal<boolean>(false);
-
   readonly isPlaying = computed(() => this.playbackState().state === 'Playing');
-  readonly currentTrackIndex = computed(
-    () => this.signalR.trackChanged()?.trackIndex ?? this.playbackState().trackIndex ?? 0
-  );
   // Active index is only meaningful when the browsed collection is the one actually playing.
   readonly activeTrackIndex = computed(() => {
     const browsed = this.currentCollection();
@@ -41,15 +35,23 @@ export class PlaybackService {
     if (!browsed || !playing || browsed.id !== playing.id) return -1;
     return this.currentTrackIndex();
   });
+  private api = inject(ApiService);
+  private signalR = inject(SignalRService);
+  readonly currentTrackIndex = computed(
+    () => this.signalR.trackChanged()?.trackIndex ?? this.playbackState().trackIndex ?? 0
+  );
 
   constructor() {
     this.api.getPlaybackState().subscribe(state => this.playbackState.set(state));
-    this.api.getVolume().subscribe(v => { this.volume.set(v.volume); this.isMuted.set(v.isMuted); });
+    this.api.getVolume().subscribe(v => {
+      this.volume.set(v.volume);
+      this.isMuted.set(v.isMuted);
+    });
 
     effect(() => {
       const stateChange = this.signalR.playbackStateChanged();
       if (stateChange) {
-        this.playbackState.update(prev => ({ ...prev, state: stateChange.state }));
+        this.playbackState.update(prev => ({...prev, state: stateChange.state}));
       }
     });
 
@@ -86,17 +88,22 @@ export class PlaybackService {
 
   play(): void {
     // Optimistic update — icon responds immediately without waiting for SignalR round-trip.
-    this.playbackState.update(prev => ({ ...prev, state: 'Playing' }));
+    this.playbackState.update(prev => ({...prev, state: 'Playing'}));
     this.api.play().subscribe();
   }
 
   pause(): void {
-    this.playbackState.update(prev => ({ ...prev, state: 'Paused' }));
+    this.playbackState.update(prev => ({...prev, state: 'Paused'}));
     this.api.pause().subscribe();
   }
 
-  next(): void { this.api.next().subscribe(); }
-  previous(): void { this.api.previous().subscribe(); }
+  next(): void {
+    this.api.next().subscribe();
+  }
+
+  previous(): void {
+    this.api.previous().subscribe();
+  }
 
   seek(position: number): Observable<void> {
     return this.api.seek(position);

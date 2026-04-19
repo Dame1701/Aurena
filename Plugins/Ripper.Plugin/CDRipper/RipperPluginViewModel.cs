@@ -35,18 +35,18 @@ public class RipperPluginViewModel : MediaPluginViewModel
     private readonly IDiscService _discService;
     private readonly IEncodingProfileService _encodingProfileService;
     private readonly IReadOnlyList<IEncodingFormatDescriptor> _formatDescriptors;
-    private readonly IMediaPoolService _mediaPoolService;
-    private readonly IMemoryMessageBus _messageBus;
+    private readonly ObservableAsPropertyHelper<bool> _isDiscReady;
+    private readonly ObservableAsPropertyHelper<bool> _isLoading;
 
     private readonly ObservableAsPropertyHelper<bool> _isNoDisc;
-    private readonly ObservableAsPropertyHelper<bool> _isLoading;
-    private readonly ObservableAsPropertyHelper<bool> _isDiscReady;
-    private readonly ObservableAsPropertyHelper<bool> _isRipping;
     private readonly ObservableAsPropertyHelper<bool> _isNotRipping;
+    private readonly ObservableAsPropertyHelper<bool> _isRipping;
+    private readonly IMediaPoolService _mediaPoolService;
+    private readonly IMemoryMessageBus _messageBus;
+    private readonly SerialDisposable _trackSubscriptions = new();
 
     private bool? _allTracksSelected;
     private DiscTrackViewModel? _currentlyPlayingTrack;
-    private readonly SerialDisposable _trackSubscriptions = new();
 
     private CancellationTokenSource? _ripCts;
 
@@ -324,6 +324,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
                     .DisposeWith(trackDisposables);
                 Tracks.Add(vm);
             }
+
             _trackSubscriptions.Disposable = trackDisposables;
 
             UpdateAllTracksSelected();

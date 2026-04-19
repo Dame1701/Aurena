@@ -35,6 +35,5 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<ThemesEditorViewModel>();
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<ThemesEditorViewModel>());
-
     }
 }

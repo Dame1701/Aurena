@@ -24,7 +24,8 @@
                 </StackPanel>
                 <CheckBox
                     Grid.Column="1"
-                    IsChecked="{CompiledBinding RemoteApiEnabled, Mode=TwoWay}"
+                    IsChecked="{CompiledBinding RemoteApiEnabled,
+                                                Mode=TwoWay}"
                     VerticalAlignment="Center" />
             </Grid>
 
@@ -41,7 +42,8 @@
                     Increment="1"
                     Maximum="65535"
                     Minimum="1024"
-                    Value="{CompiledBinding RemoteApiPort, Mode=TwoWay}" />
+                    Value="{CompiledBinding RemoteApiPort,
+                                            Mode=TwoWay}" />
             </Grid>
 
             <!--  Apply + status  -->

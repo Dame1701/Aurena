@@ -17,8 +17,8 @@ namespace Audora.UI.Editors;
 public class ThemesEditorViewModel : EditorViewModel
 {
     private readonly IAccentColourService _accentService;
-    private readonly IMemoryMessageBus _messageBus;
     private readonly ObservableAsPropertyHelper<IBrush> _customAccentBrush;
+    private readonly IMemoryMessageBus _messageBus;
     private Color _customAccentColor;
     private AccentMode _selectedAccentMode;
     private ThemeMode _selectedMode;
