@@ -46,10 +46,14 @@
             <Setter Property="BorderBrush" Value="Transparent" />
             <Setter Property="Opacity" Value="1" />
         </Style>
+        <!--  Alternating row tint  -->
+        <Style Selector="ItemsControl.track-list ContentPresenter:nth-child(even)">
+            <Setter Property="Background" Value="{DynamicResource AudoraTrackRowAlternateBrush}" />
+        </Style>
     </UserControl.Styles>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <ItemsControl ItemsSource="{CompiledBinding Tracks}">
+        <ItemsControl Classes="track-list" ItemsSource="{CompiledBinding Tracks}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="local:DiscTrackViewModel">
                     <Border Padding="1.5">

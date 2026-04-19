@@ -80,6 +80,9 @@
                     <!--  ── VU Meter ────────────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#BBBBBB" x:Key="AudoraVuMeterBackgroundBrush" />
 
+                    <!--  ── Track list alternate row ──────────────────────────────────  -->
+                    <SolidColorBrush Color="#08000000" x:Key="AudoraTrackRowAlternateBrush" />
+
                 </ResourceDictionary>
 
                 <ResourceDictionary x:Key="Dark">
@@ -135,6 +138,9 @@
                     <!--  ── VU Meter ────────────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#2A2A2E" x:Key="AudoraVuMeterBackgroundBrush" />
 
+                    <!--  ── Track list alternate row ──────────────────────────────────  -->
+                    <SolidColorBrush Color="#08FFFFFF" x:Key="AudoraTrackRowAlternateBrush" />
+
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
@@ -173,6 +179,11 @@
                 </Grid>
             </ControlTemplate>
         </Setter>
+    </Style>
+
+    <!--  ── Track list alternating rows ─────────────────────────────────────────  -->
+    <Style Selector="ListBox.track-list ListBoxItem:nth-child(even) /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AudoraTrackRowAlternateBrush}" />
     </Style>
 
     <!--  ── Global ListBox selection highlight ──────────────────────────────────  -->

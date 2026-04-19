@@ -92,6 +92,7 @@
             </Grid>
         </Grid>
         <ListBox
+            Classes="track-list"
             Classes.editMode="{CompiledBinding IsEditMode}"
             CornerRadius="5"
             Grid.Row="1"

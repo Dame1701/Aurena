@@ -33,6 +33,7 @@
                 behaviors:FocusWhenVisibleBehavior.FocusOnVisible="True" />
         </Panel>
         <ListBox
+            Classes="track-list"
             CornerRadius="5"
             DragDrop.AllowDrop="True"
             DragDrop.DragLeave="OnDragLeave"
