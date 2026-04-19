@@ -3,6 +3,9 @@
 // --------------------------------------------------------------
 
 using Audora.Core;
+using SixLabors.ImageSharp;
+using SixLabors.ImageSharp.Formats.Png;
+using SixLabors.ImageSharp.Processing;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -86,8 +89,11 @@ public sealed class RemoteApiService : IHostedService
                   .AllowAnyHeader()
                   .AllowAnyMethod()
                   .AllowCredentials()));
-        // Share the parent message bus with the Kestrel DI so AudioHubRelay can subscribe
+        // Share parent services with Kestrel DI so the hub and relay can use them
         builder.Services.AddSingleton(_parentServices.GetRequiredService<IMemoryMessageBus>());
+        builder.Services.AddSingleton(_parentServices.GetRequiredService<IAudioPlayService>());
+        foreach (var store in _parentServices.GetServices<ITrackStore>())
+            builder.Services.AddSingleton<ITrackStore>(store);
         builder.Services.AddHostedService<AudioHubRelay>();
 
         var app = builder.Build();
@@ -159,6 +165,24 @@ public sealed class RemoteApiService : IHostedService
                 track?.Duration.TotalSeconds));
         });
 
+        app.MapGet("/api/playback/collection", () =>
+        {
+            var collection = audioService.PlayingTrackCollection;
+            if (collection is null) return Results.NoContent();
+
+            var artworkUrl = $"/api/artwork/{collection.CollectionId}";
+
+            return Results.Ok(new TrackCollectionDto(
+                collection.CollectionId.ToString(),
+                collection.Name,
+                collection.Artist,
+                collection.Year,
+                artworkUrl,
+                collection.OrderedTracks
+                    .Select(t => new TrackDto(t.Id.ToString(), t.Name, t.Index, t.DiscNumber, t.Duration.TotalSeconds))
+                    .ToArray()));
+        });
+
         app.MapPost("/api/playback/play", () =>
         {
             audioService.Play();
@@ -180,6 +204,12 @@ public sealed class RemoteApiService : IHostedService
         app.MapPost("/api/playback/previous", () =>
         {
             audioService.SkipPreviousTrack();
+            return Results.Ok();
+        });
+
+        app.MapPost("/api/playback/seek", (SeekRequest body) =>
+        {
+            audioService.Position = Math.Clamp(body.Position, 0f, 100f);
             return Results.Ok();
         });
 
@@ -247,7 +277,7 @@ public sealed class RemoteApiService : IHostedService
 
     private static void MapArtworkEndpoint(WebApplication app, List<ITrackStore> trackStores)
     {
-        app.MapGet("/api/artwork/{collectionId}", (string collectionId) =>
+        app.MapGet("/api/artwork/{collectionId}", async (string collectionId) =>
         {
             if (!Guid.TryParse(collectionId, out var guid))
                 return Results.BadRequest("Invalid id format");
@@ -262,19 +292,23 @@ public sealed class RemoteApiService : IHostedService
             if (collection?.ArtworkPath is null || !File.Exists(collection.ArtworkPath))
                 return Results.NotFound();
 
-            var ext = Path.GetExtension(collection.ArtworkPath).ToLowerInvariant();
-            var mime = ext switch
+            var ms = new MemoryStream();
+            using (var image = await Image.LoadAsync(collection.ArtworkPath))
             {
-                ".jpg" or ".jpeg" => "image/jpeg",
-                ".png" => "image/png",
-                ".webp" => "image/webp",
-                _ => "application/octet-stream"
-            };
-
-            return Results.File(collection.ArtworkPath, mime);
+                image.Mutate(x => x.Resize(new ResizeOptions
+                {
+                    Size = new Size(200, 200),
+                    Mode = ResizeMode.Crop,
+                    Position = AnchorPositionMode.Center
+                }));
+                await image.SaveAsPngAsync(ms);
+            }
+            ms.Position = 0;
+            return Results.File(ms, "image/png");
         });
     }
 
+    private record SeekRequest(float Position);
     private record SetVolumeRequest(int Volume);
     private record SetMuteRequest(bool Muted);
 

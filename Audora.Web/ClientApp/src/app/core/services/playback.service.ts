@@ -1,4 +1,5 @@
 import { Injectable, computed, effect, inject, signal } from '@angular/core';
+import { Observable } from 'rxjs';
 import { PlaybackStateDto, PositionChangedDto, TrackCollectionDto } from '../models/models';
 import { ApiService } from './api.service';
 import { SignalRService } from './signalr.service';
@@ -103,6 +104,10 @@ export class PlaybackService {
 
   next(): void { this.api.next().subscribe(); }
   previous(): void { this.api.previous().subscribe(); }
+
+  seek(position: number): Observable<void> {
+    return this.api.seek(position);
+  }
 
   setVolume(volume: number): void {
     this.volume.set(volume);

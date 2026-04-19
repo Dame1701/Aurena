@@ -7,11 +7,15 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Audora.Core\Audora.Core.csproj"/>
+        <ProjectReference Include="..\Audora.Core\Audora.Core.csproj" />
+    </ItemGroup>
+
+    <ItemGroup>
+      <PackageReference Include="SixLabors.ImageSharp" Version="3.1.12" />
     </ItemGroup>
 
     <!-- Copy Angular build output to the runtime output directory.
@@ -23,20 +27,14 @@
         <ItemGroup>
             <_AngularFiles Include="$(MSBuildThisFileDirectory)wwwroot\**\*" />
         </ItemGroup>
-        <Copy SourceFiles="@(_AngularFiles)"
-              DestinationFolder="$(OutputPath)wwwroot\%(RecursiveDir)"
-              SkipUnchangedFiles="true"
-              Condition="'@(_AngularFiles)' != ''" />
+        <Copy SourceFiles="@(_AngularFiles)" DestinationFolder="$(OutputPath)wwwroot\%(RecursiveDir)" SkipUnchangedFiles="true" Condition="'@(_AngularFiles)' != ''" />
     </Target>
 
     <Target Name="CopyAngularOutputToPublishDir" AfterTargets="Publish">
         <ItemGroup>
             <_AngularFilesPublish Include="$(MSBuildThisFileDirectory)wwwroot\**\*" />
         </ItemGroup>
-        <Copy SourceFiles="@(_AngularFilesPublish)"
-              DestinationFolder="$(PublishDir)wwwroot\%(RecursiveDir)"
-              SkipUnchangedFiles="true"
-              Condition="'@(_AngularFilesPublish)' != ''" />
+        <Copy SourceFiles="@(_AngularFilesPublish)" DestinationFolder="$(PublishDir)wwwroot\%(RecursiveDir)" SkipUnchangedFiles="true" Condition="'@(_AngularFilesPublish)' != ''" />
     </Target>
 
 </Project>

@@ -1,7 +1,6 @@
-import { ChangeDetectionStrategy, Component, computed, inject } from '@angular/core';
+import { ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked } from '@angular/core';
 import { MatButtonModule } from '@angular/material/button';
 import { MatIconModule } from '@angular/material/icon';
-import { MatProgressBarModule } from '@angular/material/progress-bar';
 import { MatSliderModule } from '@angular/material/slider';
 import { ConnectionBannerComponent } from '../../shared/connection-banner/connection-banner.component';
 import { ApiService } from '../../core/services/api.service';
@@ -15,7 +14,6 @@ import { TrackDto } from '../../core/models/models';
   imports: [
     MatButtonModule,
     MatIconModule,
-    MatProgressBarModule,
     MatSliderModule,
     ConnectionBannerComponent,
     TrackListComponent
@@ -25,25 +23,30 @@ import { TrackDto } from '../../core/models/models';
     <app-connection-banner />
 
     <div class="player-container">
-      <!-- Artwork -->
-      @if (artworkUrl()) {
-        <div class="artwork-wrapper">
-          <img [src]="artworkUrl()!" [alt]="collectionName()" class="artwork" />
+      <!-- Now playing row: artwork + info side by side -->
+      <div class="now-playing-row">
+        @if (artworkUrl() && !artworkError()) {
+          <div class="artwork-wrapper">
+            <img [src]="artworkUrl()!" [alt]="collectionName()" class="artwork"
+                 (error)="artworkError.set(true)" />
+          </div>
+        }
+        <div class="now-playing">
+          <div class="collection-name">{{ collectionName() }}</div>
+          <div class="artist">{{ artist() }}</div>
+          <div class="track-name">{{ trackName() }}</div>
         </div>
-      }
-
-      <!-- Now playing info -->
-      <div class="now-playing">
-        <div class="collection-name">{{ collectionName() }}</div>
-        <div class="artist">{{ artist() }}</div>
-        <div class="track-name">{{ trackName() }}</div>
       </div>
 
-      <!-- Progress bar -->
+      <!-- Seek bar -->
       <div class="progress-section">
-        <mat-progress-bar mode="determinate" [value]="progressPercent()" />
+        <mat-slider min="0" max="100" step="0.5" class="seek-slider">
+          <input matSliderThumb [value]="displayPosition()"
+            (dragStart)="onSeekStart()"
+            (dragEnd)="onSeekEnd($any($event).value)" />
+        </mat-slider>
         <div class="time-row">
-          <span>{{ formatTime(position()) }}</span>
+          <span>{{ formatTime(positionSeconds()) }}</span>
           <span>{{ formatTime(duration()) }}</span>
         </div>
       </div>
@@ -100,35 +103,49 @@ import { TrackDto } from '../../core/models/models';
       padding-bottom: 16px;
     }
 
+    .now-playing-row {
+      display: flex;
+      flex-direction: row;
+      align-items: flex-start;
+      padding: 16px;
+      gap: 12px;
+    }
     .artwork-wrapper {
-      width: 100%;
-      max-height: 280px;
+      flex-shrink: 0;
+      align-self: flex-start;
+      width: 76px;
+      height: 76px;
       overflow: hidden;
-      background: #1a1a2e;
+      border-radius: 4px;
     }
     .artwork {
-      width: 100%;
-      height: 280px;
+      width: 76px;
+      height: 76px;
       object-fit: cover;
     }
 
     .now-playing {
-      padding: 16px 16px 8px;
-      text-align: center;
+      flex: 1;
+      min-width: 0;
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
     }
-    .collection-name { font-size: 18px; font-weight: 600; line-height: 1.3; }
-    .artist { font-size: 14px; opacity: 0.7; margin-top: 2px; }
-    .track-name { font-size: 16px; margin-top: 6px; }
+    .collection-name { font-size: 19px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .artist { font-size: 16px; opacity: 0.7; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-name { font-size: 17px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .progress-section {
-      padding: 8px 16px 0;
+      padding: 0 8px;
     }
+    .seek-slider { width: 100%; }
     .time-row {
       display: flex;
       justify-content: space-between;
       font-size: 12px;
       opacity: 0.6;
-      margin-top: 4px;
+      margin-top: -8px;
+      padding: 0 8px;
     }
 
     .transport {
@@ -165,17 +182,56 @@ export class PlayerComponent {
 
   protected artworkUrl = computed(() => {
     const collection = this.playback.currentCollection();
-    if (!collection?.artworkUrl) return null;
+    if (!collection) return null;
     return this.api.artworkUrl(collection.id);
   });
+  protected artworkError = signal(false);
 
+  // position() is 0–100 (percentage), duration() is in seconds
   protected position = computed(() => this.playback.position()?.position ?? 0);
   protected duration = computed(() => this.playback.position()?.durationSeconds ?? this.playback.playbackState().durationSeconds ?? 0);
+  protected positionSeconds = computed(() => this.position() / 100 * this.duration());
 
-  protected progressPercent = computed(() => {
-    const dur = this.duration();
-    return dur > 0 ? (this.position() / dur) * 100 : 0;
-  });
+  // displayPosition drives the slider thumb. While seeking we write to it directly;
+  // when not seeking it tracks the live position signal.
+  protected displayPosition = signal(0);
+  private _seeking = signal(false);
+  // HTTP acknowledged the seek but we wait for the next position tick before unfreezing,
+  // so the slider doesn't snap back to a stale SignalR value.
+  private _seekAcknowledged = false;
+
+  constructor() {
+    effect(() => {
+      this.artworkUrl(); // track dependency
+      untracked(() => this.artworkError.set(false));
+    });
+
+    effect(() => {
+      const pos = this.position();
+      untracked(() => {
+        if (!this._seeking()) {
+          this.displayPosition.set(pos);
+        } else if (this._seekAcknowledged) {
+          this._seekAcknowledged = false;
+          this._seeking.set(false);
+          this.displayPosition.set(pos);
+        }
+      });
+    });
+  }
+
+  onSeekStart(): void {
+    this._seeking.set(true);
+    this._seekAcknowledged = false;
+  }
+
+  onSeekEnd(value: number): void {
+    this.displayPosition.set(value);
+    this.playback.seek(value).subscribe({
+      complete: () => { this._seekAcknowledged = true; },
+      error: () => { this._seeking.set(false); }
+    });
+  }
 
   togglePlay(): void {
     if (this.playback.isPlaying()) {

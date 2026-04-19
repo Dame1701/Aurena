@@ -18,6 +18,7 @@ export class ApiService {
     return this.http.get<PlaybackStateDto>(`${this.baseUrl}/api/playback/state`);
   }
 
+
   play(): Observable<void> {
     return this.http.post<void>(`${this.baseUrl}/api/playback/play`, null);
   }
@@ -48,6 +49,10 @@ export class ApiService {
       url += `&types=${types.join(',')}`;
     }
     return this.http.get<RemoteSearchResult[]>(url);
+  }
+
+  seek(position: number): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/api/playback/seek`, { position });
   }
 
   browseCollection(collectionId: string): Observable<void> {

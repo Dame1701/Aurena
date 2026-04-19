@@ -2,8 +2,10 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Audora.Core.Models;
 using Audora.Remote.Dtos;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Hosting;
@@ -14,11 +16,13 @@ public sealed class AudioHubRelay : BackgroundService
 {
     private readonly IHubContext<AudioHub> _hub;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IEnumerable<ITrackStore> _trackStores;
 
-    public AudioHubRelay(IHubContext<AudioHub> hub, IMemoryMessageBus messageBus)
+    public AudioHubRelay(IHubContext<AudioHub> hub, IMemoryMessageBus messageBus, IEnumerable<ITrackStore> trackStores)
     {
         _hub = hub;
         _messageBus = messageBus;
+        _trackStores = trackStores;
     }
 
     protected override Task ExecuteAsync(CancellationToken stoppingToken)
@@ -37,10 +41,10 @@ public sealed class AudioHubRelay : BackgroundService
 
     private Task OnTrackChangedAsync(MediaEngineTrackChangedEvent e)
     {
-        var collection = e.TrackCollection;
-        var artworkUrl = collection.ArtworkPath is not null
-            ? $"/api/artwork/{collection.CollectionId}"
-            : null;
+        // Re-fetch from the store to get the latest object (ArtworkPath may have been updated
+        // by AlbumUpdatedEvent after the event's collection reference was originally set).
+        var collection = RefreshCollection(e.TrackCollection);
+        var artworkUrl = $"/api/artwork/{collection.CollectionId}";
 
         var dto = new TrackChangedDto(
             new TrackCollectionDto(
@@ -77,10 +81,8 @@ public sealed class AudioHubRelay : BackgroundService
     {
         if (e.TrackCollection is null) return Task.CompletedTask;
 
-        var collection = e.TrackCollection;
-        var artworkUrl = collection.ArtworkPath is not null
-            ? $"/api/artwork/{collection.CollectionId}"
-            : null;
+        var collection = RefreshCollection(e.TrackCollection);
+        var artworkUrl = $"/api/artwork/{collection.CollectionId}";
 
         var dto = new TrackCollectionDto(
             collection.CollectionId.ToString(),
@@ -93,5 +95,15 @@ public sealed class AudioHubRelay : BackgroundService
                 .ToArray());
 
         return _hub.Clients.All.SendAsync("collection-browsed", dto);
+    }
+
+    private TrackCollection RefreshCollection(TrackCollection collection)
+    {
+        foreach (var store in _trackStores)
+        {
+            var fresh = store.GetItem(collection.CollectionId);
+            if (fresh is not null) return fresh;
+        }
+        return collection;
     }
 }
