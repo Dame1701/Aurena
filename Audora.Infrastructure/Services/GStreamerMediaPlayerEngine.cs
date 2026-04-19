@@ -771,7 +771,9 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
 
         bus.Message -= OnBusMessage;
         bus.RemoveSignalWatch();
-        bus.Dispose(); // Release GObject ref so the pipeline's ref-count can reach zero
+        // Defer native dispose to the GLib main loop so any callbacks already queued
+        // for this bus complete before the underlying GObject ref is released.
+        Idle.Add(() => { bus.Dispose(); return false; });
     }
 
     private void DisconnectNextBus()
@@ -790,7 +792,7 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
 
         bus.Message -= OnNextBusMessage;
         bus.RemoveSignalWatch();
-        bus.Dispose();
+        Idle.Add(() => { bus.Dispose(); return false; });
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -815,7 +817,7 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
 
             case MessageType.Error:
                 msg.ParseError(out var err, out var debug);
-                _logger.LogError("[GStreamer] Pipeline error: {Error} | Debug: {Debug}", err.Message, debug);
+                _logger.LogError("[GStreamer] Pipeline error: {Error} | Debug: {Debug}", err?.Message, debug);
                 UpdateState(PlayerState.NoMedia);
                 break;
 
@@ -869,7 +871,7 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
 
             case MessageType.Error:
                 args.Message.ParseError(out var err, out _);
-                _logger.LogError("[GStreamer] Next pipeline error: {Error}", err.Message);
+                _logger.LogError("[GStreamer] Next pipeline error: {Error}", err?.Message);
                 CancelCrossfade();
                 ClearNextPipeline();
                 break;
@@ -1078,7 +1080,7 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
         {
             oldBus.Message -= OnBusMessage;
             oldBus.RemoveSignalWatch();
-            oldBus.Dispose();
+            Idle.Add(() => { oldBus.Dispose(); return false; });
         }
 
         if (oldPlaybin != null)
@@ -1164,7 +1166,7 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
         {
             nextBus.Message -= OnNextBusMessage;
             nextBus.RemoveSignalWatch();
-            nextBus.Dispose();
+            Idle.Add(() => { nextBus.Dispose(); return false; });
         }
 
         if (nextPlaybin != null)

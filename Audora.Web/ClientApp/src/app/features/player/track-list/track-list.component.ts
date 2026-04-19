@@ -10,12 +10,12 @@ import { TrackDto } from '../../../core/models/models';
   changeDetection: ChangeDetectionStrategy.OnPush,
   template: `
     <mat-nav-list class="track-list">
-      @for (track of tracks(); track track.id) {
+      @for (track of tracks(); track track.id; let i = $index) {
         <mat-list-item
           (click)="trackSelected.emit(track)"
-          [class.active]="track.index === activeIndex()">
+          [class.active]="i === activeIndex()">
           <mat-icon matListItemIcon>
-            {{ track.index === activeIndex() ? 'play_arrow' : 'music_note' }}
+            {{ i === activeIndex() ? 'play_arrow' : 'music_note' }}
           </mat-icon>
           <span matListItemTitle>{{ track.name }}</span>
           <span matListItemMeta>{{ formatDuration(track.durationSeconds) }}</span>
