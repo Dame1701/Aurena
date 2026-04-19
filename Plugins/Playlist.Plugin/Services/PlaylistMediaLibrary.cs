@@ -76,6 +76,12 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         return Playlists[id];
     }
 
+    public IEnumerable<Models.Playlist> SearchPlaylists(string query)
+    {
+        return Playlists.Values
+            .Where(p => p.Name.Contains(query, StringComparison.OrdinalIgnoreCase));
+    }
+
     private async Task RequestItemsAsync(MediaLibraryRequestItemsEvent e)
     {
         if (e.Id != Id)

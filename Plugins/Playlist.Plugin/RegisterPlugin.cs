@@ -9,8 +9,10 @@ using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
+using Audora.Core.Remote;
 using Playlist.Plugin.AudioMuse;
 using Playlist.Plugin.Editor;
+using Playlist.Plugin.Remote;
 using Playlist.Plugin.Repository;
 using Playlist.Plugin.Services;
 using Playlist.Plugin.Subsonic;
@@ -34,7 +36,8 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<PlaylistsEditorViewModel>()
             .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<PlaylistsEditorViewModel>())
             .AddSingleton<PlaylistTrackListViewModel>()
-            .AddSingleton<ISubsonicPlaylistService, SubsonicPlaylistService>();
+            .AddSingleton<ISubsonicPlaylistService, SubsonicPlaylistService>()
+            .AddSingleton<IRemoteSearchProvider, PlaylistRemoteSearchProvider>();
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)

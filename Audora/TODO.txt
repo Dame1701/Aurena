@@ -78,4 +78,10 @@ Features
 
 MCP
 - New Avalonia 12 MCP: https://docs.avaloniaui.net/tools/ai-tools/build-mcp. Set this up with claude code   
-- Use for Avalonia 12 upgrade.                                                                                                        
+- Use for Avalonia 12 upgrade.    
+
+Settings
+- Have the enabled tickbox next to the section title and then hide the settings if not ticked.  
+
+Remote playback
+- We will want to be able to log in so some sort of authorisation is required.                                                                                                  
