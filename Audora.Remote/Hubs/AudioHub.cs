@@ -28,7 +28,7 @@ public class AudioHub : Hub
             var collection = Refresh(stale);
             var artworkUrl = $"/api/artwork/{collection.CollectionId}";
 
-            var dto = new TrackChangedDto(
+            var trackDto = new TrackChangedDto(
                 new TrackCollectionDto(
                     collection.CollectionId.ToString(),
                     collection.Name,
@@ -40,8 +40,13 @@ public class AudioHub : Hub
                         .ToArray()),
                 _audioService.PlayingTrackIndex);
 
-            await Clients.Caller.SendAsync("track-changed", dto);
+            await Clients.Caller.SendAsync("track-changed", trackDto);
         }
+
+        await Clients.Caller.SendAsync("playback-state-changed", new { state = _audioService.State.ToString() });
+
+        var volume = (int)Math.Round(_audioService.Volume * 100);
+        await Clients.Caller.SendAsync("volume-changed", new VolumeStateDto(volume, _audioService.IsMuted));
 
         await base.OnConnectedAsync();
     }

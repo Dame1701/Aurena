@@ -69,13 +69,6 @@ export class PlaybackService {
     });
 
     effect(() => {
-      const browsed = this.signalR.collectionBrowsed();
-      if (browsed) {
-        this.currentCollection.set(browsed);
-      }
-    });
-
-    effect(() => {
       const pos = this.signalR.positionChanged();
       if (pos) {
         this.position.set(pos);

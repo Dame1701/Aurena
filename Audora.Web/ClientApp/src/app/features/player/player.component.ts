@@ -56,8 +56,11 @@ import { TrackDto } from '../../core/models/models';
         <button mat-icon-button (click)="playback.previous()" aria-label="Previous track">
           <mat-icon>skip_previous</mat-icon>
         </button>
-        <button mat-fab (click)="togglePlay()" [attr.aria-label]="playback.isPlaying() ? 'Pause' : 'Play'">
-          <mat-icon>{{ playback.isPlaying() ? 'pause' : 'play_arrow' }}</mat-icon>
+        <button mat-fab (click)="togglePlay()" [attr.aria-label]="playback.isPlaying() ? 'Pause' : 'Play'" class="play-fab">
+          <span class="play-icon-wrap">
+            <mat-icon [class.icon-visible]="!playback.isPlaying()">play_arrow</mat-icon>
+            <mat-icon [class.icon-visible]="playback.isPlaying()">pause</mat-icon>
+          </span>
         </button>
         <button mat-icon-button (click)="playback.next()" aria-label="Next track">
           <mat-icon>skip_next</mat-icon>
@@ -97,10 +100,9 @@ import { TrackDto } from '../../core/models/models';
 
     .player-container {
       flex: 1;
-      overflow-y: auto;
+      overflow: hidden;
       display: flex;
       flex-direction: column;
-      padding-bottom: 16px;
     }
 
     .now-playing-row {
@@ -113,14 +115,14 @@ import { TrackDto } from '../../core/models/models';
     .artwork-wrapper {
       flex-shrink: 0;
       align-self: flex-start;
-      width: 76px;
-      height: 76px;
+      width: 91px;
+      height: 91px;
       overflow: hidden;
       border-radius: 4px;
     }
     .artwork {
-      width: 76px;
-      height: 76px;
+      width: 91px;
+      height: 91px;
       object-fit: cover;
     }
 
@@ -131,9 +133,9 @@ import { TrackDto } from '../../core/models/models';
       flex-direction: column;
       justify-content: center;
     }
-    .collection-name { font-size: 19px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .artist { font-size: 16px; opacity: 0.7; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
-    .track-name { font-size: 17px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .collection-name { font-size: 23px; font-weight: 600; line-height: 1.3; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .artist { font-size: 19px; opacity: 0.7; margin-top: 2px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+    .track-name { font-size: 20px; margin-top: 6px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 
     .progress-section {
       padding: 0 8px;
@@ -157,6 +159,9 @@ import { TrackDto } from '../../core/models/models';
     }
     .transport button[mat-icon-button] { font-size: 32px; width: 48px; height: 48px; }
     .transport mat-icon { font-size: 32px; width: 32px; height: 32px; }
+    .play-icon-wrap { position: relative; display: flex; align-items: center; justify-content: center; width: 32px; height: 32px; }
+    .play-icon-wrap mat-icon { position: absolute; opacity: 0; transition: opacity 0.2s ease; }
+    .play-icon-wrap mat-icon.icon-visible { opacity: 1; }
 
     .volume-row {
       display: flex;
@@ -167,7 +172,7 @@ import { TrackDto } from '../../core/models/models';
     .volume-slider { flex: 1; }
     .volume-slider.muted { opacity: 0.45; }
 
-    .track-list-section { flex: 1; }
+    .track-list-section { flex: 1; overflow-y: auto; }
     .no-tracks { text-align: center; opacity: 0.5; padding: 24px; }
   `]
 })

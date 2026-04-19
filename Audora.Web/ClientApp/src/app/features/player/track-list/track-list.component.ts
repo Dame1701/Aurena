@@ -13,7 +13,8 @@ import { TrackDto } from '../../../core/models/models';
       @for (track of tracks(); track track.id; let i = $index) {
         <mat-list-item
           (click)="trackSelected.emit(track)"
-          [class.active]="i === activeIndex()">
+          [class.active]="i === activeIndex()"
+          [class.even]="i % 2 === 0">
           <mat-icon matListItemIcon>
             {{ i === activeIndex() ? 'play_arrow' : 'music_note' }}
           </mat-icon>
@@ -25,6 +26,8 @@ import { TrackDto } from '../../../core/models/models';
   `,
   styles: [`
     .track-list { padding: 0; }
+    mat-list-item { border-radius: 0 !important; }
+    mat-list-item.even { background: rgba(255, 255, 255, 0.06); }
     mat-list-item.active {
       background: rgba(103, 58, 183, 0.15);
     }
