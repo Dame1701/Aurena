@@ -150,6 +150,11 @@ export class SearchComponent {
     this.router.navigate(['/player']);
   }
 
+  onResultBrowsed(result: RemoteSearchResult): void {
+    const id = result.type === 'track' ? result.collectionId : result.id;
+    if (id) this.playback.browseCollection(id);
+  }
+
   private doSearch(query: string): void {
     const filter = this.activeFilter();
     const types = filter === 'all' ? undefined : [filter];

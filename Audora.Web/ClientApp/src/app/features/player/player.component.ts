@@ -81,7 +81,7 @@ import { TrackDto } from '../../core/models/models';
         @if (tracks().length > 0) {
           <app-track-list
             [tracks]="tracks()"
-            [activeIndex]="playback.currentTrackIndex()"
+            [activeIndex]="playback.activeTrackIndex()"
             (trackSelected)="onTrackSelected($event)" />
         } @else {
           <p class="no-tracks">No tracks loaded</p>

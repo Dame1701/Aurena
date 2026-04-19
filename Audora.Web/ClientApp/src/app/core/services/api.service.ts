@@ -50,6 +50,10 @@ export class ApiService {
     return this.http.get<RemoteSearchResult[]>(url);
   }
 
+  browseCollection(collectionId: string): Observable<void> {
+    return this.http.post<void>(`${this.baseUrl}/api/browse/collection/${collectionId}`, null);
+  }
+
   getVolume(): Observable<VolumeStateDto> {
     return this.http.get<VolumeStateDto>(`${this.baseUrl}/api/playback/volume`);
   }

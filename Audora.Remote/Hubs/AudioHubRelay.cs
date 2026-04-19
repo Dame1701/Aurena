@@ -27,6 +27,7 @@ public sealed class AudioHubRelay : BackgroundService
         _ = _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
         _ = _messageBus.SubscribeAsync<MediaEngineTrackPositionChangedEvent>(OnPositionChangedAsync);
         _ = _messageBus.SubscribeAsync<VolumeChangedEvent>(OnVolumeChangedAsync);
+        _ = _messageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(OnCollectionBrowsedAsync);
 
         return Task.CompletedTask;
     }
@@ -71,4 +72,26 @@ public sealed class AudioHubRelay : BackgroundService
     private Task OnVolumeChangedAsync(VolumeChangedEvent e) =>
         _hub.Clients.All.SendAsync("volume-changed",
             new VolumeStateDto((int)Math.Round(e.Volume * 100), e.IsMuted));
+
+    private Task OnCollectionBrowsedAsync(MediaBrowserTrackCollectionChangedEvent e)
+    {
+        if (e.TrackCollection is null) return Task.CompletedTask;
+
+        var collection = e.TrackCollection;
+        var artworkUrl = collection.ArtworkPath is not null
+            ? $"/api/artwork/{collection.CollectionId}"
+            : null;
+
+        var dto = new TrackCollectionDto(
+            collection.CollectionId.ToString(),
+            collection.Name,
+            collection.Artist,
+            collection.Year,
+            artworkUrl,
+            collection.OrderedTracks
+                .Select(t => new TrackDto(t.Id.ToString(), t.Name, t.Index, t.DiscNumber, t.Duration.TotalSeconds))
+                .ToArray());
+
+        return _hub.Clients.All.SendAsync("collection-browsed", dto);
+    }
 }

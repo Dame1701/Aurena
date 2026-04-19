@@ -21,7 +21,10 @@ export class PlaybackService {
   // Non-null default prevents effects from silently dropping updates when
   // the initial REST response hasn't arrived yet.
   readonly playbackState = signal<PlaybackStateDto>(DEFAULT_STATE);
+  // browsedCollection — what the track list shows (updated on browse AND on play)
   readonly currentCollection = signal<TrackCollectionDto | null>(null);
+  // playingCollection — only updated when a track actually starts playing
+  readonly playingCollection = signal<TrackCollectionDto | null>(null);
   readonly position = signal<PositionChangedDto | null>(null);
   readonly volume = signal<number>(100);
   readonly isMuted = signal<boolean>(false);
@@ -30,6 +33,13 @@ export class PlaybackService {
   readonly currentTrackIndex = computed(
     () => this.signalR.trackChanged()?.trackIndex ?? this.playbackState().trackIndex ?? 0
   );
+  // Active index is only meaningful when the browsed collection is the one actually playing.
+  readonly activeTrackIndex = computed(() => {
+    const browsed = this.currentCollection();
+    const playing = this.playingCollection();
+    if (!browsed || !playing || browsed.id !== playing.id) return -1;
+    return this.currentTrackIndex();
+  });
 
   constructor() {
     this.api.getPlaybackState().subscribe(state => this.playbackState.set(state));
@@ -46,6 +56,7 @@ export class PlaybackService {
       const trackChange = this.signalR.trackChanged();
       if (trackChange) {
         this.currentCollection.set(trackChange.collection);
+        this.playingCollection.set(trackChange.collection);
         this.playbackState.update(prev => ({
           ...prev,
           trackIndex: trackChange.trackIndex,
@@ -53,6 +64,13 @@ export class PlaybackService {
           collectionName: trackChange.collection.name,
           artist: trackChange.collection.artist
         }));
+      }
+    });
+
+    effect(() => {
+      const browsed = this.signalR.collectionBrowsed();
+      if (browsed) {
+        this.currentCollection.set(browsed);
       }
     });
 
@@ -95,6 +113,10 @@ export class PlaybackService {
     const muted = !this.isMuted();
     this.isMuted.set(muted);
     this.api.setMute(muted).subscribe();
+  }
+
+  browseCollection(collectionId: string): void {
+    this.api.browseCollection(collectionId).subscribe();
   }
 
   playCollection(collectionId: string): void {

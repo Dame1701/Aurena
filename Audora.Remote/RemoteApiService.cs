@@ -188,16 +188,10 @@ public sealed class RemoteApiService : IHostedService
             if (!Guid.TryParse(id, out var guid))
                 return Results.BadRequest("Invalid id format");
 
-            TrackCollection? collection = null;
-            foreach (var store in trackStores)
-            {
-                collection = store.GetItem(guid);
-                if (collection is not null) break;
-            }
+            var collection = ResolveCollection(guid, trackStores);
+            if (collection is null) return Results.NotFound();
 
-            if (collection is null)
-                return Results.NotFound();
-
+            PublishBrowse(messageBus, collection);
             messageBus.Publish(new MediaEngineTrackChangedEvent(collection, 0));
             return Results.Ok();
         });
@@ -207,27 +201,48 @@ public sealed class RemoteApiService : IHostedService
             if (!Guid.TryParse(id, out var collectionGuid))
                 return Results.BadRequest("Invalid collection id format");
 
-            TrackCollection? collection = null;
-            foreach (var store in trackStores)
-            {
-                collection = store.GetItem(collectionGuid);
-                if (collection is not null) break;
-            }
-
-            if (collection is null)
-                return Results.NotFound();
+            var collection = ResolveCollection(collectionGuid, trackStores);
+            if (collection is null) return Results.NotFound();
 
             TrackId? parsedTrackId = null;
             try { parsedTrackId = TrackId.Parse(trackId); }
             catch { return Results.BadRequest("Invalid track id format"); }
 
             var trackIndex = collection.OrderedTracks.FindIndex(t => t.Id == parsedTrackId);
-            if (trackIndex < 0)
-                return Results.NotFound();
+            if (trackIndex < 0) return Results.NotFound();
 
+            PublishBrowse(messageBus, collection);
             messageBus.Publish(new MediaEngineTrackChangedEvent(collection, trackIndex));
             return Results.Ok();
         });
+
+        app.MapPost("/api/browse/collection/{id}", (string id) =>
+        {
+            if (!Guid.TryParse(id, out var guid))
+                return Results.BadRequest("Invalid id format");
+
+            var collection = ResolveCollection(guid, trackStores);
+            if (collection is null) return Results.NotFound();
+
+            PublishBrowse(messageBus, collection);
+            return Results.Ok();
+        });
+    }
+
+    private static TrackCollection? ResolveCollection(Guid id, List<ITrackStore> trackStores)
+    {
+        foreach (var store in trackStores)
+        {
+            var collection = store.GetItem(id);
+            if (collection is not null) return collection;
+        }
+        return null;
+    }
+
+    private static void PublishBrowse(IMemoryMessageBus messageBus, TrackCollection collection)
+    {
+        messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(collection));
+        messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
     }
 
     private static void MapArtworkEndpoint(WebApplication app, List<ITrackStore> trackStores)
