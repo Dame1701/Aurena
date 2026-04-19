@@ -1,0 +1,14 @@
+html, body {
+  height: 100%;
+  margin: 0;
+  background: #121212;
+  color: #e0e0e0;
+  font-family: Roboto, "Helvetica Neue", sans-serif;
+  overscroll-behavior: none;
+}
+
+* { box-sizing: border-box; }
+
+::-webkit-scrollbar { width: 4px; }
+::-webkit-scrollbar-track { background: transparent; }
+::-webkit-scrollbar-thumb { background: rgba(255,255,255,0.2); border-radius: 2px; }

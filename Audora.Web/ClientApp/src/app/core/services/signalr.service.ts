@@ -1,0 +1,78 @@
+import { Injectable, OnDestroy, signal } from '@angular/core';
+import * as signalR from '@microsoft/signalr';
+import { ConnectionStatus, PositionChangedDto, TrackChangedDto } from '../models/models';
+
+@Injectable({ providedIn: 'root' })
+export class SignalRService implements OnDestroy {
+  readonly connectionStatus = signal<ConnectionStatus>('disconnected');
+  readonly playbackStateChanged = signal<{ state: string } | null>(null);
+  readonly trackChanged = signal<TrackChangedDto | null>(null);
+  readonly positionChanged = signal<PositionChangedDto | null>(null);
+
+  private connection: signalR.HubConnection;
+  private destroyed = false;
+
+  constructor() {
+    const hubUrl = this.resolveHubUrl();
+    this.connection = new signalR.HubConnectionBuilder()
+      .withUrl(hubUrl)
+      .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
+      .build();
+
+    this.connection.on('playback-state-changed', (data: { state: string }) => {
+      this.playbackStateChanged.set(data);
+    });
+
+    this.connection.on('track-changed', (data: TrackChangedDto) => {
+      this.trackChanged.set(data);
+    });
+
+    this.connection.on('position-changed', (data: PositionChangedDto) => {
+      this.positionChanged.set(data);
+    });
+
+    this.connection.onreconnecting(() => this.connectionStatus.set('connecting'));
+    this.connection.onreconnected(() => this.connectionStatus.set('connected'));
+    this.connection.onclose(() => {
+      this.connectionStatus.set('disconnected');
+      // withAutomaticReconnect only retries after a successful connection.
+      // If start() itself fails, schedule a manual retry.
+      if (!this.destroyed) {
+        setTimeout(() => this.start(), 5000);
+      }
+    });
+
+    this.start();
+  }
+
+  async start(): Promise<void> {
+    if (this.destroyed) return;
+    if (this.connection.state !== signalR.HubConnectionState.Disconnected) return;
+
+    this.connectionStatus.set('connecting');
+    try {
+      await this.connection.start();
+      this.connectionStatus.set('connected');
+    } catch {
+      this.connectionStatus.set('disconnected');
+      // Retry the initial connection after a delay
+      if (!this.destroyed) {
+        setTimeout(() => this.start(), 5000);
+      }
+    }
+  }
+
+  async ngOnDestroy(): Promise<void> {
+    this.destroyed = true;
+    await this.connection.stop();
+  }
+
+  private resolveHubUrl(): string {
+    // In production the app is served from the same origin as the API.
+    // During ng serve (dev), point to the Audora API port.
+    if (location.hostname === 'localhost' && location.port !== '8989') {
+      return 'http://localhost:8989/hubs/audio';
+    }
+    return '/hubs/audio';
+  }
+}

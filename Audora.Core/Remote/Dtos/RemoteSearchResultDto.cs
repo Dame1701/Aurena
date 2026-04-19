@@ -9,4 +9,5 @@ public record RemoteSearchResult(
     string Type,
     string Title,
     string? Artist,
-    string? Subtitle);
+    string? Subtitle,
+    string? CollectionId = null);

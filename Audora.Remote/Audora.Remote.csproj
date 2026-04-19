@@ -14,4 +14,9 @@
         <ProjectReference Include="..\Audora.Core\Audora.Core.csproj"/>
     </ItemGroup>
 
+    <!-- Copy Angular build output (produced by Audora.Web) to the runtime output directory. -->
+    <ItemGroup>
+        <Content Include="wwwroot\**\*" CopyToOutputDirectory="PreserveNewest" />
+    </ItemGroup>
+
 </Project>

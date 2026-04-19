@@ -16,7 +16,7 @@ internal sealed class PlaylistRemoteSearchProvider(PlaylistMediaLibrary library)
     {
         var results = library.SearchPlaylists(query)
             .Select(p => new RemoteSearchResult(
-                p.Id.ToString(),
+                p.CollectionId.ToString(),
                 "playlist",
                 p.Name,
                 null,

@@ -4,7 +4,7 @@
 
 namespace Audora.Remote.Dtos;
 
-internal record PlaybackStateDto(
+public record PlaybackStateDto(
     string State,
     int TrackIndex,
     string? TrackName,

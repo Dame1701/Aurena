@@ -62,6 +62,12 @@
         <ProjectReference Include="..\Audora.UI\Audora.UI.csproj"/>
     </ItemGroup>
 
+    <!-- Build Angular web UI before the main app so wwwroot is populated in Audora.Remote. -->
+    <ItemGroup Label="Web">
+        <ProjectReference Include="..\Audora.Web\Audora.Web.csproj"
+                          ReferenceOutputAssembly="false" Private="false"/>
+    </ItemGroup>
+
     <!-- Build plugins as part of the main app build without referencing their output.
          This ensures plugin changes are picked up whenever Audora is built/run in the IDE. -->
     <ItemGroup Label="Plugins">

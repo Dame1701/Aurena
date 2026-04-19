@@ -31,7 +31,7 @@ internal sealed class AlbumRemoteSearchProvider(ISearchService searchService, IS
             var album = await repo.GetAlbumByIdAsync(albumId);
             if (album is null) continue;
             results.Add(new RemoteSearchResult(
-                album.Id.ToString(),
+                album.CollectionId.ToString(),
                 "album",
                 album.Name,
                 album.Artist,
@@ -57,7 +57,8 @@ internal sealed class AlbumRemoteSearchProvider(ISearchService searchService, IS
                 "track",
                 track.Name ?? string.Empty,
                 album.Artist,
-                album.Name));
+                album.Name,
+                CollectionId: album.CollectionId.ToString()));
         }
 
         return results;

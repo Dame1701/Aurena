@@ -1,0 +1,69 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Audora.Core.Events;
+using Audora.Core.MessageBus;
+using Audora.Remote.Dtos;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.Extensions.Hosting;
+
+namespace Audora.Remote.Hubs;
+
+public sealed class AudioHubRelay : BackgroundService
+{
+    private readonly IHubContext<AudioHub> _hub;
+    private readonly IMemoryMessageBus _messageBus;
+
+    public AudioHubRelay(IHubContext<AudioHub> hub, IMemoryMessageBus messageBus)
+    {
+        _hub = hub;
+        _messageBus = messageBus;
+    }
+
+    protected override Task ExecuteAsync(CancellationToken stoppingToken)
+    {
+        _ = _messageBus.SubscribeAsync<MediaPlayerStateChangedEvent>(OnStateChangedAsync);
+        _ = _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
+        _ = _messageBus.SubscribeAsync<MediaEngineTrackPositionChangedEvent>(OnPositionChangedAsync);
+
+        return Task.CompletedTask;
+    }
+
+    private Task OnStateChangedAsync(MediaPlayerStateChangedEvent e) =>
+        _hub.Clients.All.SendAsync("playback-state-changed", new { state = e.State.ToString() });
+
+    private Task OnTrackChangedAsync(MediaEngineTrackChangedEvent e)
+    {
+        var collection = e.TrackCollection;
+        var artworkUrl = collection.ArtworkPath is not null
+            ? $"/api/artwork/{collection.CollectionId}"
+            : null;
+
+        var dto = new TrackChangedDto(
+            new TrackCollectionDto(
+                collection.CollectionId.ToString(),
+                collection.Name,
+                collection.Artist,
+                collection.Year,
+                artworkUrl,
+                collection.OrderedTracks
+                    .Select(t => new TrackDto(
+                        t.Id.ToString(),
+                        t.Name,
+                        t.Index,
+                        t.DiscNumber,
+                        t.Duration.TotalSeconds))
+                    .ToArray()),
+            e.TrackIndex);
+
+        return _hub.Clients.All.SendAsync("track-changed", dto);
+    }
+
+    private Task OnPositionChangedAsync(MediaEngineTrackPositionChangedEvent e) =>
+        _hub.Clients.All.SendAsync("position-changed", new
+        {
+            position = e.Position,
+            durationSeconds = e.Duration.TotalSeconds
+        });
+}
