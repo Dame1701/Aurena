@@ -44,6 +44,7 @@
         <entry key="Audora.UI/Editors/Settings/SubsonicServerSettingsView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Editors/Themes/AccentColourSettingsView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Editors/Themes/ThemesEditorView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.UI/Themes/Generic.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/Common/Album/AlbumView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/Common/AlbumView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Views/Common/PlayerTransportView.axaml" value="Audora/Audora.csproj" />

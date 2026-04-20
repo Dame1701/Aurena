@@ -19,7 +19,7 @@
                 -->
                 <Grid Margin="0,0,0,20" RowDefinitions="Auto,*">
 
-                    <!--  Title row: label + chevron toggle  -->
+                    <!--  Title row: label + expand toggle  -->
                     <Grid
                         ColumnDefinitions="*,Auto"
                         Grid.Row="0"
@@ -30,8 +30,6 @@
                             Text="{TemplateBinding Title}"
                             VerticalAlignment="Center" />
                         <Button
-                            Background="Transparent"
-                            BorderThickness="0"
                             Grid.Column="1"
                             Height="18"
                             MinHeight="0"
@@ -39,21 +37,42 @@
                             Padding="2"
                             VerticalAlignment="Center"
                             Width="18">
-                            <PathIcon
-                                Height="9"
-                                Name="PART_ChevronIcon"
-                                RenderTransformOrigin="50%,50%"
-                                Width="9">
-                                <!--  Simple right-pointing chevron; rotates 90° when expanded  -->
-                                <PathIcon.Data>
-                                    M 2 1 L 8 7 L 2 13
-                                </PathIcon.Data>
-                                <PathIcon.Transitions>
-                                    <Transitions>
-                                        <TransformOperationsTransition Duration="0:0:0.25" Property="RenderTransform" />
-                                    </Transitions>
-                                </PathIcon.Transitions>
-                            </PathIcon>
+                            <!--
+                                Two chevrons in a clipped panel.
+                                Contracted: top arrow ↑ (y≈1), bottom arrow ↓ (y≈7) — pointing away.
+                                Expanded: each translates 6 px to the other's start position — pointing inward.
+                            -->
+                            <Panel ClipToBounds="True" Height="10" Width="10">
+                                <Path
+                                    Data="M 0 4 L 5 0 L 10 4 Z"
+                                    Fill="{TemplateBinding Foreground}"
+                                    Name="PART_ArrowTop"
+                                    VerticalAlignment="Top">
+                                    <Path.Transitions>
+                                        <Transitions>
+                                            <TransformOperationsTransition
+                                                Duration="0:0:0.35"
+                                                Easing="SineEaseInOut"
+                                                Property="RenderTransform" />
+                                        </Transitions>
+                                    </Path.Transitions>
+                                </Path>
+                                <Path
+                                    Data="M 0 0 L 5 4 L 10 0 Z"
+                                    Fill="{TemplateBinding Foreground}"
+                                    Margin="0,6,0,0"
+                                    Name="PART_ArrowBottom"
+                                    VerticalAlignment="Top">
+                                    <Path.Transitions>
+                                        <Transitions>
+                                            <TransformOperationsTransition
+                                                Duration="0:0:0.35"
+                                                Easing="SineEaseInOut"
+                                                Property="RenderTransform" />
+                                        </Transitions>
+                                    </Path.Transitions>
+                                </Path>
+                            </Panel>
                         </Button>
                     </Grid>
 
@@ -74,33 +93,28 @@
         </Setter>
     </Style>
 
-    <!--  Collapsed (default when toggle is visible)  -->
+    <!--  Collapsed by default; code-behind drives MaxHeight for expandable panels  -->
     <Style Selector="common|SectionPanel /template/ Border#PART_ContentBorder">
         <Setter Property="MaxHeight" Value="0" />
     </Style>
-    <Style Selector="common|SectionPanel /template/ PathIcon#PART_ChevronIcon">
-        <Setter Property="RenderTransform" Value="rotate(0deg)" />
+
+    <!--  Contracted: arrows at their natural positions  -->
+    <Style Selector="common|SectionPanel /template/ Path#PART_ArrowTop">
+        <Setter Property="RenderTransform" Value="translateY(0px)" />
+    </Style>
+    <Style Selector="common|SectionPanel /template/ Path#PART_ArrowBottom">
+        <Setter Property="RenderTransform" Value="translateY(0px)" />
     </Style>
 
-    <!--  Slide transition — only applied when the toggle is visible so that
-          panels with IsExpandable=False appear instantly at full height  -->
-    <Style Selector="common|SectionPanel[IsExpandable=True] /template/ Border#PART_ContentBorder">
-        <Setter Property="Transitions">
-            <Transitions>
-                <DoubleTransition Duration="0:0:0.3" Easing="CubicEaseInOut" Property="MaxHeight" />
-            </Transitions>
-        </Setter>
+    <!--  Expanded: top slides down to where bottom was, bottom slides up to where top was  -->
+    <Style Selector="common|SectionPanel[IsExpanded=True] /template/ Path#PART_ArrowTop">
+        <Setter Property="RenderTransform" Value="translateY(7px)" />
+    </Style>
+    <Style Selector="common|SectionPanel[IsExpanded=True] /template/ Path#PART_ArrowBottom">
+        <Setter Property="RenderTransform" Value="translateY(-7px)" />
     </Style>
 
-    <!--  Expanded state  -->
-    <Style Selector="common|SectionPanel[IsExpanded=True] /template/ Border#PART_ContentBorder">
-        <Setter Property="MaxHeight" Value="5000" />
-    </Style>
-    <Style Selector="common|SectionPanel[IsExpanded=True] /template/ PathIcon#PART_ChevronIcon">
-        <Setter Property="RenderTransform" Value="rotate(90deg)" />
-    </Style>
-
-    <!--  IsExpandable=False — hide the button and lock the panel open  -->
+    <!--  IsExpandable=False — hide the button and lock the panel open immediately  -->
     <Style Selector="common|SectionPanel[IsExpandable=False] /template/ Button#PART_ToggleButton">
         <Setter Property="IsVisible" Value="False" />
     </Style>

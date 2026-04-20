@@ -2,9 +2,14 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System;
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
+using Avalonia.Layout;
+using Avalonia.Styling;
 
 namespace Audora.UI.Common;
 
@@ -54,6 +59,11 @@ public class SectionPanel : ContentControl
     public static readonly StyledProperty<bool> IsExpandableProperty =
         AvaloniaProperty.Register<SectionPanel, bool>(nameof(IsExpandable), true);
 
+    private static readonly TimeSpan AnimationDuration = TimeSpan.FromMilliseconds(350);
+    private static readonly SineEaseInOut Easing = new();
+
+    private Border? _contentBorder;
+
     public string Title
     {
         get => GetValue(TitleProperty);
@@ -82,8 +92,63 @@ public class SectionPanel : ContentControl
     {
         base.OnApplyTemplate(e);
 
+        _contentBorder = e.NameScope.Find<Border>("PART_ContentBorder");
+
         var btn = e.NameScope.Find<Button>("PART_ToggleButton");
         if (btn is not null)
             btn.Click += (_, _) => IsExpanded = !IsExpanded;
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+
+        if (change.Property == IsExpandedProperty && _contentBorder is not null && IsExpandable)
+            AnimateContent((bool)change.NewValue!);
+    }
+
+    private void AnimateContent(bool expand)
+    {
+        // Measure the natural content height so the animation travels the exact
+        // distance needed rather than an arbitrary large number.
+        _contentBorder!.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        var targetHeight = _contentBorder.DesiredSize.Height;
+        if (targetHeight <= 0 || double.IsInfinity(targetHeight) || double.IsNaN(targetHeight))
+            targetHeight = 400;
+
+        var transition = new DoubleTransition
+        {
+            Property = MaxHeightProperty,
+            Duration = AnimationDuration,
+            Easing = Easing
+        };
+
+        _contentBorder.Transitions = [transition];
+
+        if (expand)
+        {
+            _contentBorder.MaxHeight = targetHeight;
+            // Release the cap once the slide finishes so content can grow freely.
+            var timer = new System.Threading.Timer(_ =>
+            {
+                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                {
+                    _contentBorder.Transitions = null;
+                    _contentBorder.MaxHeight = double.PositiveInfinity;
+                });
+            }, null, AnimationDuration + TimeSpan.FromMilliseconds(20), System.Threading.Timeout.InfiniteTimeSpan);
+            _ = timer;
+        }
+        else
+        {
+            // Snap the cap to the current rendered height before collapsing so the
+            // transition starts from where the content actually is.
+            _contentBorder.Transitions = null;
+            _contentBorder.MaxHeight = _contentBorder.Bounds.Height > 0
+                ? _contentBorder.Bounds.Height
+                : targetHeight;
+            _contentBorder.Transitions = [transition];
+            _contentBorder.MaxHeight = 0;
+        }
     }
 }
