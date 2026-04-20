@@ -14,6 +14,9 @@ Album Plugin
 - Allow AI to build playlists based on prompts
 - When I return to the albums list there seems to be a bit of a momentary Ui glitch, the context menu icon flickers of the currently hovered over album and clicking on it is not responsive at first i.e. it takes a while to open the track list.
 
+Web Remote
+- If the app is restarted, and the web ui reconnects the player retains the previous state but is now unresponsive until I search and open a new track
+
 Amazon Music etc.
 - Can we have a feature that connects up to services like Amazon music and allows me to download my albums that I have purchased? Not right now it appears
 

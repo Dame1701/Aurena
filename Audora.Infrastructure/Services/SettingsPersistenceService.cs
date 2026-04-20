@@ -176,13 +176,23 @@ public class SettingsPersistenceService
             remoteApi["Port"] = e.Port;
             remoteApi["HttpsEnabled"] = e.HttpsEnabled;
             if (e.CertificatePath is not null)
+            {
                 remoteApi["CertificatePath"] = e.CertificatePath;
+            }
             else
+            {
                 remoteApi.Remove("CertificatePath");
+            }
+
             if (e.CertificatePassword is not null)
+            {
                 remoteApi["CertificatePassword"] = e.CertificatePassword;
+            }
             else
+            {
                 remoteApi.Remove("CertificatePassword");
+            }
+
             root["RemoteApi"] = remoteApi;
 
             var options = new JsonSerializerOptions { WriteIndented = true };

@@ -40,7 +40,9 @@ public sealed class SmtpEmailService : IEmailService
         CancellationToken ct = default)
     {
         if (!IsConfigured)
+        {
             return false;
+        }
 
         using var client = new SmtpClient();
         await client.ConnectAsync(_settings.Host, _settings.Port, SecureSocketOptions.StartTls, ct);
@@ -53,7 +55,10 @@ public sealed class SmtpEmailService : IEmailService
 
         var builder = new BodyBuilder { TextBody = body };
         if (attachmentPath is not null && File.Exists(attachmentPath))
+        {
             await builder.Attachments.AddAsync(attachmentPath, ct);
+        }
+
         message.Body = builder.ToMessageBody();
 
         await client.SendAsync(message, ct);

@@ -146,9 +146,9 @@ openssl pkcs12 -export \
   -certfile ~/audora-ca.crt
 ```
 
-| File | Purpose |
-|---|---|
-| `~/audora-ca.crt` | Install this on your phones |
+| File                  | Purpose                                 |
+|-----------------------|-----------------------------------------|
+| `~/audora-ca.crt`     | Install this on your phones             |
 | `~/audora-server.pfx` | Point Audora's certificate path at this |
 
 ### Step 2 — Configure Audora

@@ -28,7 +28,10 @@ public partial class RemoteApiSettingsView : UserControl
     private async void OnBrowseCertClicked(object? sender, RoutedEventArgs e)
     {
         var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is null) return;
+        if (topLevel is null)
+        {
+            return;
+        }
 
         var homeFolder = await topLevel.StorageProvider.TryGetFolderFromPathAsync(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
@@ -52,14 +55,19 @@ public partial class RemoteApiSettingsView : UserControl
 
             var caCertPath = Path.Combine(Path.GetDirectoryName(pfxPath)!, "audora-ca.crt");
             if (File.Exists(caCertPath))
+            {
                 vm.RemoteApiCaCertificatePath = caCertPath;
+            }
         }
     }
 
     private async void OnGenerateCertClicked(object? sender, RoutedEventArgs e)
     {
         var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is null || DataContext is not SettingsEditorViewModel vm) return;
+        if (topLevel is null || DataContext is not SettingsEditorViewModel vm)
+        {
+            return;
+        }
 
         var homeFolder = await topLevel.StorageProvider.TryGetFolderFromPathAsync(
             Environment.GetFolderPath(Environment.SpecialFolder.UserProfile));
@@ -71,26 +79,33 @@ public partial class RemoteApiSettingsView : UserControl
             SuggestedStartLocation = homeFolder
         });
 
-        if (folders.Count == 0) return;
+        if (folders.Count == 0)
+        {
+            return;
+        }
 
         var folderPath = folders[0].Path.LocalPath;
 
-        var caExists  = File.Exists(Path.Combine(folderPath, "audora-ca.crt"));
+        var caExists = File.Exists(Path.Combine(folderPath, "audora-ca.crt"));
         var pfxExists = File.Exists(Path.Combine(folderPath, "audora-server.pfx"));
 
         if (caExists || pfxExists)
         {
             var message = (caExists, pfxExists) switch
             {
-                (true, true)  => "audora-ca.crt and audora-server.pfx already exist in this folder and will be overwritten. Continue?",
+                (true, true) =>
+                    "audora-ca.crt and audora-server.pfx already exist in this folder and will be overwritten. Continue?",
                 (true, false) => "audora-ca.crt already exists in this folder and will be overwritten. Continue?",
-                _             => "audora-server.pfx already exists in this folder and will be overwritten. Continue?"
+                _ => "audora-server.pfx already exists in this folder and will be overwritten. Continue?"
             };
 
             var owner = TopLevel.GetTopLevel(this) as Window;
             var dialog = new ConfirmationDialog(message);
             var confirmed = await dialog.ShowDialog<bool?>(owner);
-            if (confirmed is not true) return;
+            if (confirmed is not true)
+            {
+                return;
+            }
         }
 
         try

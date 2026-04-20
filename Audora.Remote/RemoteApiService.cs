@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Security.Cryptography.X509Certificates;
 using Audora.Core;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
@@ -12,8 +13,8 @@ using Audora.Core.TypedIds;
 using Audora.Remote.Dtos;
 using Audora.Remote.Hubs;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Hosting;
+using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
@@ -22,7 +23,6 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
-using System.Security.Cryptography.X509Certificates;
 
 namespace Audora.Remote;
 
@@ -84,19 +84,27 @@ public sealed class RemoteApiService : IHostedService
     private string? ValidateCertificate()
     {
         if (!_settings.HttpsEnabled)
+        {
             return null;
+        }
 
         if (string.IsNullOrWhiteSpace(_settings.CertificatePath))
+        {
             return "HTTPS is enabled but no certificate path has been set.";
+        }
 
         if (!File.Exists(_settings.CertificatePath))
+        {
             return $"Certificate file not found: {_settings.CertificatePath}";
+        }
 
         try
         {
             using var cert = new X509Certificate2(_settings.CertificatePath, _settings.CertificatePassword);
             if (cert.NotAfter < DateTime.UtcNow)
+            {
                 return $"Certificate expired on {cert.NotAfter:yyyy-MM-dd}.";
+            }
         }
         catch (Exception ex)
         {

@@ -28,10 +28,10 @@ public sealed class ConfirmationDialog : Window
         };
 
         var yesButton = new Button { Content = "Yes", Width = 80 };
-        var noButton  = new Button { Content = "No",  Width = 80, IsDefault = true };
+        var noButton = new Button { Content = "No", Width = 80, IsDefault = true };
 
         yesButton.Click += (_, _) => Close(true);
-        noButton.Click  += (_, _) => Close(false);
+        noButton.Click += (_, _) => Close(false);
 
         var buttonRow = new StackPanel
         {

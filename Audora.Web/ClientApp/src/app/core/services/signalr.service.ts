@@ -24,7 +24,7 @@ export class SignalRService implements OnDestroy {
     const hubUrl = this.resolveHubUrl();
     this.connection = new signalR.HubConnectionBuilder()
       .withUrl(hubUrl)
-      .withAutomaticReconnect({ nextRetryDelayInMilliseconds: () => 2000 })
+      .withAutomaticReconnect({nextRetryDelayInMilliseconds: () => 2000})
       .build();
 
     this.connection.on('playback-state-changed', (data: { state: string }) => {

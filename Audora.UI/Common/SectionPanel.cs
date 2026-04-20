@@ -2,14 +2,12 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Controls;
 using Avalonia.Controls.Primitives;
-using Avalonia.Layout;
-using Avalonia.Styling;
+using Avalonia.Threading;
 
 namespace Audora.UI.Common;
 
@@ -50,7 +48,7 @@ public class SectionPanel : ContentControl
     ///     Bind two-way to persist expanded state in a view-model.
     /// </summary>
     public static readonly StyledProperty<bool> IsExpandedProperty =
-        AvaloniaProperty.Register<SectionPanel, bool>(nameof(IsExpanded), false);
+        AvaloniaProperty.Register<SectionPanel, bool>(nameof(IsExpanded));
 
     /// <summary>
     ///     Whether the expand/collapse toggle icon is shown.  Defaults to <c>true</c>.
@@ -96,7 +94,9 @@ public class SectionPanel : ContentControl
 
         var btn = e.NameScope.Find<Button>("PART_ToggleButton");
         if (btn is not null)
+        {
             btn.Click += (_, _) => IsExpanded = !IsExpanded;
+        }
     }
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
@@ -104,7 +104,9 @@ public class SectionPanel : ContentControl
         base.OnPropertyChanged(change);
 
         if (change.Property == IsExpandedProperty && _contentBorder is not null && IsExpandable)
+        {
             AnimateContent((bool)change.NewValue!);
+        }
     }
 
     private void AnimateContent(bool expand)
@@ -114,7 +116,9 @@ public class SectionPanel : ContentControl
         _contentBorder!.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var targetHeight = _contentBorder.DesiredSize.Height;
         if (targetHeight <= 0 || double.IsInfinity(targetHeight) || double.IsNaN(targetHeight))
+        {
             targetHeight = 400;
+        }
 
         var transition = new DoubleTransition
         {
@@ -129,14 +133,14 @@ public class SectionPanel : ContentControl
         {
             _contentBorder.MaxHeight = targetHeight;
             // Release the cap once the slide finishes so content can grow freely.
-            var timer = new System.Threading.Timer(_ =>
+            var timer = new Timer(_ =>
             {
-                Avalonia.Threading.Dispatcher.UIThread.Post(() =>
+                Dispatcher.UIThread.Post(() =>
                 {
                     _contentBorder.Transitions = null;
                     _contentBorder.MaxHeight = double.PositiveInfinity;
                 });
-            }, null, AnimationDuration + TimeSpan.FromMilliseconds(20), System.Threading.Timeout.InfiniteTimeSpan);
+            }, null, AnimationDuration + TimeSpan.FromMilliseconds(20), Timeout.InfiniteTimeSpan);
             _ = timer;
         }
         else

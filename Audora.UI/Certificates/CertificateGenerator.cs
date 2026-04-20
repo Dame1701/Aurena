@@ -11,8 +11,6 @@ namespace Audora.UI.Certificates;
 
 public static class CertificateGenerator
 {
-    public record Result(string CaCertPath, string ServerPfxPath);
-
     public static Result Generate(string outputFolder, string? pfxPassword)
     {
         Directory.CreateDirectory(outputFolder);
@@ -53,7 +51,10 @@ public static class CertificateGenerator
         san.AddDnsName("localhost");
         san.AddIpAddress(IPAddress.Loopback);
         if (localIp is not null)
+        {
             san.AddIpAddress(localIp);
+        }
+
         serverReq.CertificateExtensions.Add(san.Build());
 
         var serial = new byte[8];
@@ -76,10 +77,14 @@ public static class CertificateGenerator
         return new Result(caCertPath, pfxPath);
     }
 
-    private static IPAddress? GetLocalIpAddress() =>
-        Dns.GetHostEntry(Dns.GetHostName())
+    private static IPAddress? GetLocalIpAddress()
+    {
+        return Dns.GetHostEntry(Dns.GetHostName())
             .AddressList
             .FirstOrDefault(ip =>
                 ip.AddressFamily == AddressFamily.InterNetwork &&
                 !IPAddress.IsLoopback(ip));
+    }
+
+    public record Result(string CaCertPath, string ServerPfxPath);
 }

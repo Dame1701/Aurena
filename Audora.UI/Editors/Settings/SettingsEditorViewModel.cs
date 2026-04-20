@@ -32,32 +32,32 @@ public class SettingsEditorViewModel : EditorViewModel
     // AudioMuse fields
     private string _audioMuseUrl;
     private bool _isApiTokenVisible;
+    private bool _isCertificatePasswordVisible;
+    private bool _isSmtpPasswordVisible;
     private bool _isVerifying;
     private bool _pinkNoiseCorrection;
+    private string _remoteApiCaCertificatePath = string.Empty;
+    private string _remoteApiCaEmailRecipient = string.Empty;
+    private string _remoteApiCertificatePassword = string.Empty;
+    private string _remoteApiCertificatePath = string.Empty;
 
     // Remote API fields
     private bool _remoteApiEnabled;
-    private int _remoteApiPort;
     private bool _remoteApiHttpsEnabled;
-    private string _remoteApiCertificatePath = string.Empty;
-    private string _remoteApiCertificatePassword = string.Empty;
-    private string _remoteApiCaCertificatePath = string.Empty;
-    private string _remoteApiCaEmailRecipient = string.Empty;
+    private int _remoteApiPort;
     private string _remoteApiStatus = string.Empty;
     private bool _remoteApiStatusIsError;
-    private bool _isCertificatePasswordVisible;
 
     // SMTP fields
     private bool _smtpEnabled;
-    private string _smtpHost = string.Empty;
-    private int _smtpPort;
-    private string _smtpUsername = string.Empty;
-    private string _smtpPassword = string.Empty;
-    private string _smtpFromName = string.Empty;
     private string _smtpFromAddress = string.Empty;
+    private string _smtpFromName = string.Empty;
+    private string _smtpHost = string.Empty;
+    private string _smtpPassword = string.Empty;
+    private int _smtpPort;
     private string _smtpStatus = string.Empty;
     private bool _smtpStatusIsError;
-    private bool _isSmtpPasswordVisible;
+    private string _smtpUsername = string.Empty;
 
     // Subsonic fields
     private bool _subsonicEnabled;
@@ -108,7 +108,9 @@ public class SettingsEditorViewModel : EditorViewModel
             var caCertPath = Path.Combine(
                 Path.GetDirectoryName(_remoteApiCertificatePath)!, "audora-ca.crt");
             if (File.Exists(caCertPath))
+            {
                 _remoteApiCaCertificatePath = caCertPath;
+            }
         }
 
         _smtpEnabled = smtpSettings.Enabled;
@@ -436,11 +438,20 @@ public class SettingsEditorViewModel : EditorViewModel
         return Task.CompletedTask;
     }
 
-    private void ToggleApiTokenVisibility() => IsApiTokenVisible = !IsApiTokenVisible;
+    private void ToggleApiTokenVisibility()
+    {
+        IsApiTokenVisible = !IsApiTokenVisible;
+    }
 
-    private void ToggleSmtpPasswordVisibility() => IsSmtpPasswordVisible = !IsSmtpPasswordVisible;
+    private void ToggleSmtpPasswordVisibility()
+    {
+        IsSmtpPasswordVisible = !IsSmtpPasswordVisible;
+    }
 
-    private void ToggleCertificatePasswordVisibility() => IsCertificatePasswordVisible = !IsCertificatePasswordVisible;
+    private void ToggleCertificatePasswordVisibility()
+    {
+        IsCertificatePasswordVisible = !IsCertificatePasswordVisible;
+    }
 
     private void ClearCertificate()
     {
@@ -467,7 +478,10 @@ public class SettingsEditorViewModel : EditorViewModel
 
     private async Task EmailCaCertificateAsync()
     {
-        if (!HasRemoteApiCaCertificate) return;
+        if (!HasRemoteApiCaCertificate)
+        {
+            return;
+        }
 
         const string subject = "Audora CA Certificate";
         var hostname = Dns.GetHostName();
@@ -496,7 +510,9 @@ public class SettingsEditorViewModel : EditorViewModel
         // Fall back to desktop email client
         var fileUri = new Uri(_remoteApiCaCertificatePath).AbsoluteUri;
         if (TryStart("thunderbird", $"-compose \"subject='{subject}',body='{body}',attachment='{fileUri}'\""))
+        {
             return;
+        }
 
         TryStart("xdg-open",
             $"mailto:?subject={Uri.EscapeDataString(subject)}&body={Uri.EscapeDataString(body)}");
@@ -559,9 +575,9 @@ public class SettingsEditorViewModel : EditorViewModel
         RemoteApiStatusIsError = e.ErrorMessage is not null;
         RemoteApiStatus = e switch
         {
-            { Running: true }                      => $"Running on port {e.Port}",
+            { Running: true } => $"Running on port {e.Port}",
             { ErrorMessage: not null and var msg } => $"Error: {msg}",
-            _                                      => "Stopped"
+            _ => "Stopped"
         };
     }
 
@@ -666,7 +682,10 @@ public class SettingsEditorViewModel : EditorViewModel
         public bool IsConfigured => false;
 
         public Task<bool> SendAsync(string to, string subject, string body, string? attachmentPath = null,
-            CancellationToken ct = default) => Task.FromResult(false);
+            CancellationToken ct = default)
+        {
+            return Task.FromResult(false);
+        }
     }
 
     private sealed class NullMessageBus : IMemoryMessageBus
