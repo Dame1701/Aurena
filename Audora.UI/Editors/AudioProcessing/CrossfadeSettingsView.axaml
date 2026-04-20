@@ -10,7 +10,7 @@
     xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <common:SectionPanel Padding="12,12" Title="Crossfade">
+    <common:SectionPanel IsExpandable="False" Padding="12,12" Title="Crossfade">
         <StackPanel Spacing="10">
 
             <!--  Enable toggle  -->
