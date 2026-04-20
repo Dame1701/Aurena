@@ -24,7 +24,7 @@ export class SignalRService implements OnDestroy {
     const hubUrl = this.resolveHubUrl();
     this.connection = new signalR.HubConnectionBuilder()
       .withUrl(hubUrl)
-      .withAutomaticReconnect([0, 2000, 5000, 10000, 30000])
+      .withAutomaticReconnect({ nextRetryDelayInMilliseconds: () => 2000 })
       .build();
 
     this.connection.on('playback-state-changed', (data: { state: string }) => {
@@ -54,7 +54,7 @@ export class SignalRService implements OnDestroy {
       // withAutomaticReconnect only retries after a successful connection.
       // If start() itself fails, schedule a manual retry.
       if (!this.destroyed) {
-        setTimeout(() => this.start(), 5000);
+        setTimeout(() => this.start(), 2000);
       }
     });
 
@@ -79,7 +79,7 @@ export class SignalRService implements OnDestroy {
       this.connectionStatus.set('disconnected');
       // Retry the initial connection after a delay
       if (!this.destroyed) {
-        setTimeout(() => this.start(), 5000);
+        setTimeout(() => this.start(), 2000);
       }
     }
   }

@@ -11,11 +11,11 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Margin="12,8" RowDefinitions="*,5,*">
-        <common:SectionPanel Grid.Row="0" Title="Playlists">
+        <common:SectionPanel Grid.Row="0" IsExpandable="False" Title="Playlists">
             <editor:PlaylistsView />
         </common:SectionPanel>
         <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" />
-        <common:SectionPanel Grid.Row="2" Title="Selected Playlist Tracks">
+        <common:SectionPanel Grid.Row="2" IsExpandable="False" Title="Selected Playlist Tracks">
             <editor:PlaylistTracksView />
         </common:SectionPanel>
     </Grid>

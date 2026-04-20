@@ -27,8 +27,12 @@ General
 - Have some equaliser presets for particular genres of music, could auto apply these based on the detected genre
 - Fix if invalid data entered into year get red exception on screen
 
+Code Improvements
+- Some controls such as the dialog box are entirely built in code. They should use xaml like everything else. They also need improvement
+
 Media Pools
 - Double-click on the pool name text box and it will generate one
+- Need username and password plus various protocols such as smb support
 
 Disc Ripper Plugin
 - When new encoding profiles added need the ripper profile drop down to be updated
@@ -75,10 +79,6 @@ MediaServer
 
 Features
 - Need to get Claude to crawl the codebase and make a sectioned list of features for this app
-
-MCP
-- New Avalonia 12 MCP: https://docs.avaloniaui.net/tools/ai-tools/build-mcp. Set this up with claude code   
-- Use for Avalonia 12 upgrade.    
 
 Settings
 - Have the enabled tickbox next to the section title and then hide the settings if not ticked.  

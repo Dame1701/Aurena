@@ -4,6 +4,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Controls.Primitives;
 
 namespace Audora.UI.Common;
 
@@ -21,6 +22,11 @@ namespace Audora.UI.Common;
 ///         content area needs a specific height (e.g. the Spectrum VU meter).
 ///         Leave it as <see cref="double.NaN" /> (the default) for auto-sizing.
 ///     </para>
+///     <para>
+///         The panel is collapsed by default. Set <see cref="IsExpanded" /> to
+///         <c>true</c> (or bind it two-way) to expand it programmatically or to
+///         persist state across sessions.
+///     </para>
 /// </remarks>
 public class SectionPanel : ContentControl
 {
@@ -34,6 +40,20 @@ public class SectionPanel : ContentControl
     public static readonly StyledProperty<double> ContentHeightProperty =
         AvaloniaProperty.Register<SectionPanel, double>(nameof(ContentHeight), double.NaN);
 
+    /// <summary>
+    ///     Whether the content area is currently expanded.  Defaults to <c>false</c>.
+    ///     Bind two-way to persist expanded state in a view-model.
+    /// </summary>
+    public static readonly StyledProperty<bool> IsExpandedProperty =
+        AvaloniaProperty.Register<SectionPanel, bool>(nameof(IsExpanded), false);
+
+    /// <summary>
+    ///     Whether the expand/collapse toggle icon is shown.  Defaults to <c>true</c>.
+    ///     Set to <c>false</c> to hide the chevron and keep the panel permanently expanded.
+    /// </summary>
+    public static readonly StyledProperty<bool> IsExpandableProperty =
+        AvaloniaProperty.Register<SectionPanel, bool>(nameof(IsExpandable), true);
+
     public string Title
     {
         get => GetValue(TitleProperty);
@@ -44,5 +64,26 @@ public class SectionPanel : ContentControl
     {
         get => GetValue(ContentHeightProperty);
         set => SetValue(ContentHeightProperty, value);
+    }
+
+    public bool IsExpanded
+    {
+        get => GetValue(IsExpandedProperty);
+        set => SetValue(IsExpandedProperty, value);
+    }
+
+    public bool IsExpandable
+    {
+        get => GetValue(IsExpandableProperty);
+        set => SetValue(IsExpandableProperty, value);
+    }
+
+    protected override void OnApplyTemplate(TemplateAppliedEventArgs e)
+    {
+        base.OnApplyTemplate(e);
+
+        var btn = e.NameScope.Find<Button>("PART_ToggleButton");
+        if (btn is not null)
+            btn.Click += (_, _) => IsExpanded = !IsExpanded;
     }
 }

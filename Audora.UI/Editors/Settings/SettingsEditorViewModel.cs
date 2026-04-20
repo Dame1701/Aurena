@@ -4,6 +4,7 @@
 
 using System.Collections.ObjectModel;
 using System.Diagnostics;
+using System.Net;
 using System.Reactive;
 using System.Reactive.Disposables;
 using Audora.Core.Configuration;
@@ -101,6 +102,14 @@ public class SettingsEditorViewModel : EditorViewModel
         _remoteApiHttpsEnabled = remoteApiSettings.HttpsEnabled;
         _remoteApiCertificatePath = remoteApiSettings.CertificatePath ?? string.Empty;
         _remoteApiCertificatePassword = remoteApiSettings.CertificatePassword ?? string.Empty;
+
+        if (!string.IsNullOrWhiteSpace(_remoteApiCertificatePath))
+        {
+            var caCertPath = Path.Combine(
+                Path.GetDirectoryName(_remoteApiCertificatePath)!, "audora-ca.crt");
+            if (File.Exists(caCertPath))
+                _remoteApiCaCertificatePath = caCertPath;
+        }
 
         _smtpEnabled = smtpSettings.Enabled;
         _smtpHost = smtpSettings.Host;
@@ -461,8 +470,11 @@ public class SettingsEditorViewModel : EditorViewModel
         if (!HasRemoteApiCaCertificate) return;
 
         const string subject = "Audora CA Certificate";
-        const string body =
-            "Please install the attached certificate on your device to allow HTTPS connections to Audora.";
+        var hostname = Dns.GetHostName();
+        var webUiUrl = $"https://{hostname}.local:{_remoteApiPort}/player";
+        var body =
+            $"Please install the attached certificate on your device to allow HTTPS connections to Audora.\n\n" +
+            $"Once installed, open the Audora web UI at:\n{webUiUrl}";
 
         if (_emailService.IsConfigured && !string.IsNullOrWhiteSpace(_remoteApiCaEmailRecipient))
         {
