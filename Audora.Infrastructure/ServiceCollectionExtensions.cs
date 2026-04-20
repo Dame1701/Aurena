@@ -40,7 +40,8 @@ public static class ServiceCollectionExtensions
             services
                 .AddSingleton<IMemoryMessageBus, WeakMemoryMessageBus>()
                 .AddSingleton<IMessageSerializer<byte[]>, MessagePackSerializer>()
-                .AddSingleton<SettingsPersistenceService>();
+                .AddSingleton<SettingsPersistenceService>()
+                .AddSingleton<IEmailService, SmtpEmailService>();
 
             // Register media engine based on configuration
             var mediaEngineSettings = configuration
@@ -67,12 +68,17 @@ public static class ServiceCollectionExtensions
                 .GetSection(AudioMuseSettings.SectionName)
                 .Get<AudioMuseSettings>() ?? new AudioMuseSettings();
 
+            var smtpSettings = configuration
+                .GetSection(SmtpSettings.SectionName)
+                .Get<SmtpSettings>() ?? new SmtpSettings();
+
             services.AddSingleton(mediaEngineSettings);
             services.AddSingleton(crossfadeSettings);
             services.AddSingleton(themeSettings);
             services.AddSingleton(vuMeterSettings);
             services.AddSingleton(subsonicSettings);
             services.AddSingleton(audioMuseSettings);
+            services.AddSingleton(smtpSettings);
 
             services.AddSingleton<IMediaPlayerEngine, GStreamerMediaPlayerEngine>();
 

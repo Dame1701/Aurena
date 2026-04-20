@@ -111,6 +111,68 @@ any per-device setup.
 
 ---
 
+## HTTPS
+
+HTTPS is required for phones to accept the connection without warnings. You will need a
+self-signed certificate signed by a local CA that you install once on each device.
+
+### Step 1 — Generate the CA and server certificate
+
+Replace `192.168.x.x` with your machine's local IP address and `your-machine` with your
+hostname (run `hostname` to check).
+
+```bash
+# CA private key and certificate (valid 10 years)
+openssl genrsa -out ~/audora-ca.key 4096
+openssl req -x509 -new -key ~/audora-ca.key -days 3650 -out ~/audora-ca.crt \
+  -subj "/CN=Audora Local CA/O=Audora"
+
+# Server private key and signing request
+openssl genrsa -out ~/audora-server.key 2048
+openssl req -new -key ~/audora-server.key -out ~/audora-server.csr \
+  -subj "/CN=your-machine.local"
+
+# Sign with your CA (825 days — iOS rejects certificates longer than this)
+openssl x509 -req -in ~/audora-server.csr \
+  -CA ~/audora-ca.crt -CAkey ~/audora-ca.key -CAcreateserial \
+  -out ~/audora-server.crt -days 825 \
+  -extfile <(printf "subjectAltName=IP:192.168.x.x,DNS:your-machine.local\nbasicConstraints=CA:FALSE\nextendedKeyUsage=serverAuth")
+
+# Bundle into a PFX for Kestrel (you will be prompted for a password)
+openssl pkcs12 -export \
+  -out ~/audora-server.pfx \
+  -inkey ~/audora-server.key \
+  -in ~/audora-server.crt \
+  -certfile ~/audora-ca.crt
+```
+
+| File | Purpose |
+|---|---|
+| `~/audora-ca.crt` | Install this on your phones |
+| `~/audora-server.pfx` | Point Audora's certificate path at this |
+
+### Step 2 — Configure Audora
+
+In the Remote API settings editor, enable HTTPS, browse to `~/audora-server.pfx`, and enter
+the password you chose above. Hit Apply — Kestrel will restart over HTTPS immediately.
+
+Access the UI using `https://` instead of `http://`:
+
+```
+https://your-machine.local:8989/player
+```
+
+### Step 3 — Install the CA on each device
+
+**Android** — email yourself `audora-ca.crt`, tap the attachment, and install it as a
+trusted CA under *Settings → Security → Certificates*.
+
+**iOS** — email yourself `audora-ca.crt`, tap the attachment → *Settings → General →
+VPN & Device Management* → install the profile → then go to *Settings → General →
+About → Certificate Trust Settings* and toggle the CA on. (Both steps are required.)
+
+---
+
 ## Building the Angular UI
 
 The UI is built automatically when Audora is compiled. No manual steps are needed.

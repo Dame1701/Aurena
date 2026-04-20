@@ -13,6 +13,7 @@ using Audora.Remote.Dtos;
 using Audora.Remote.Hubs;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,6 +22,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using SixLabors.ImageSharp;
 using SixLabors.ImageSharp.Processing;
+using System.Security.Cryptography.X509Certificates;
 
 namespace Audora.Remote;
 
@@ -42,6 +44,7 @@ public sealed class RemoteApiService : IHostedService
 
         var messageBus = parentServices.GetRequiredService<IMemoryMessageBus>();
         _ = messageBus.SubscribeAsync<RemoteApiSettingsChangedEvent>(OnSettingsChangedAsync);
+        _ = messageBus.Subscribe<RemoteApiStateRequestedEvent>(_ => PublishCurrentState());
     }
 
     public async Task StartAsync(CancellationToken ct)
@@ -64,6 +67,9 @@ public sealed class RemoteApiService : IHostedService
     {
         _settings.Enabled = e.Enabled;
         _settings.Port = e.Port;
+        _settings.HttpsEnabled = e.HttpsEnabled;
+        _settings.CertificatePath = e.CertificatePath;
+        _settings.CertificatePassword = e.CertificatePassword;
 
         await StopKestrelAsync(CancellationToken.None);
 
@@ -72,14 +78,65 @@ public sealed class RemoteApiService : IHostedService
             await StartKestrelAsync(e.Port, CancellationToken.None);
         }
 
-        _parentServices.GetRequiredService<IMemoryMessageBus>()
-            .Publish(new RemoteApiStateChangedEvent(e.Enabled && _webApp is not null, e.Port));
+        PublishCurrentState();
+    }
+
+    private string? ValidateCertificate()
+    {
+        if (!_settings.HttpsEnabled)
+            return null;
+
+        if (string.IsNullOrWhiteSpace(_settings.CertificatePath))
+            return "HTTPS is enabled but no certificate path has been set.";
+
+        if (!File.Exists(_settings.CertificatePath))
+            return $"Certificate file not found: {_settings.CertificatePath}";
+
+        try
+        {
+            using var cert = new X509Certificate2(_settings.CertificatePath, _settings.CertificatePassword);
+            if (cert.NotAfter < DateTime.UtcNow)
+                return $"Certificate expired on {cert.NotAfter:yyyy-MM-dd}.";
+        }
+        catch (Exception ex)
+        {
+            return string.IsNullOrWhiteSpace(_settings.CertificatePassword)
+                ? $"Certificate could not be loaded: {ex.Message}"
+                : "Certificate could not be loaded — password may be incorrect.";
+        }
+
+        return null;
     }
 
     private async Task StartKestrelAsync(int port, CancellationToken ct)
     {
+        if (_settings.HttpsEnabled)
+        {
+            var certError = ValidateCertificate();
+            if (certError is not null)
+            {
+                _logger.LogError("Remote API HTTPS certificate error: {Error}", certError);
+                _parentServices.GetRequiredService<IMemoryMessageBus>()
+                    .Publish(new RemoteApiStateChangedEvent(false, port, certError));
+                return;
+            }
+        }
+
         var builder = WebApplication.CreateBuilder();
-        builder.Services.Configure<KestrelServerOptions>(options => options.ListenAnyIP(port));
+        builder.Services.Configure<KestrelServerOptions>(options =>
+        {
+            if (_settings.HttpsEnabled
+                && !string.IsNullOrWhiteSpace(_settings.CertificatePath)
+                && File.Exists(_settings.CertificatePath))
+            {
+                options.ListenAnyIP(port, listenOptions =>
+                    listenOptions.UseHttps(_settings.CertificatePath, _settings.CertificatePassword));
+            }
+            else
+            {
+                options.ListenAnyIP(port);
+            }
+        });
         builder.Logging.ClearProviders();
 
         builder.Services.AddSignalR();
@@ -138,6 +195,13 @@ public sealed class RemoteApiService : IHostedService
         _webApp = app;
         await _webApp.StartAsync(ct);
         _logger.LogInformation("Remote API listening on port {Port}", port);
+        PublishCurrentState();
+    }
+
+    private void PublishCurrentState()
+    {
+        _parentServices.GetRequiredService<IMemoryMessageBus>()
+            .Publish(new RemoteApiStateChangedEvent(_webApp is not null, _settings.Port));
     }
 
     private async Task StopKestrelAsync(CancellationToken ct)

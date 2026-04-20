@@ -11,4 +11,10 @@ public class RemoteApiSettings
     public bool Enabled { get; set; } = false;
 
     public int Port { get; set; } = 8989;
+
+    public bool HttpsEnabled { get; set; } = false;
+
+    public string? CertificatePath { get; set; }
+
+    public string? CertificatePassword { get; set; }
 }

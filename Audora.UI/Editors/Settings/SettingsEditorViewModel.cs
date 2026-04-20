@@ -3,11 +3,13 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Diagnostics;
 using System.Reactive;
 using System.Reactive.Disposables;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Audora.Core.Services;
 using Avalonia.Threading;
 using Material.Icons;
 using ReactiveUI;
@@ -16,6 +18,7 @@ namespace Audora.UI.Editors;
 
 public class SettingsEditorViewModel : EditorViewModel
 {
+    private readonly IEmailService _emailService;
     private readonly IMemoryMessageBus _messageBus;
 
     private readonly HttpClient _verifyHttp = new() { Timeout = TimeSpan.FromSeconds(10) };
@@ -34,7 +37,26 @@ public class SettingsEditorViewModel : EditorViewModel
     // Remote API fields
     private bool _remoteApiEnabled;
     private int _remoteApiPort;
+    private bool _remoteApiHttpsEnabled;
+    private string _remoteApiCertificatePath = string.Empty;
+    private string _remoteApiCertificatePassword = string.Empty;
+    private string _remoteApiCaCertificatePath = string.Empty;
+    private string _remoteApiCaEmailRecipient = string.Empty;
     private string _remoteApiStatus = string.Empty;
+    private bool _remoteApiStatusIsError;
+    private bool _isCertificatePasswordVisible;
+
+    // SMTP fields
+    private bool _smtpEnabled;
+    private string _smtpHost = string.Empty;
+    private int _smtpPort;
+    private string _smtpUsername = string.Empty;
+    private string _smtpPassword = string.Empty;
+    private string _smtpFromName = string.Empty;
+    private string _smtpFromAddress = string.Empty;
+    private string _smtpStatus = string.Empty;
+    private bool _smtpStatusIsError;
+    private bool _isSmtpPasswordVisible;
 
     // Subsonic fields
     private bool _subsonicEnabled;
@@ -45,7 +67,7 @@ public class SettingsEditorViewModel : EditorViewModel
 
     // Designer constructor
     public SettingsEditorViewModel() : this(new NullMessageBus(), new VuMeterSettings(), new SubsonicSettings(),
-        new AudioMuseSettings(), new RemoteApiSettings())
+        new AudioMuseSettings(), new RemoteApiSettings(), new SmtpSettings(), new NullEmailService())
     {
     }
 
@@ -54,9 +76,12 @@ public class SettingsEditorViewModel : EditorViewModel
         VuMeterSettings vuMeterSettings,
         SubsonicSettings subsonicSettings,
         AudioMuseSettings audioMuseSettings,
-        RemoteApiSettings remoteApiSettings)
+        RemoteApiSettings remoteApiSettings,
+        SmtpSettings smtpSettings,
+        IEmailService emailService)
     {
         _messageBus = messageBus;
+        _emailService = emailService;
         _vuMeterSettings = vuMeterSettings;
         _pinkNoiseCorrection = vuMeterSettings.PinkNoiseCorrection;
 
@@ -73,15 +98,33 @@ public class SettingsEditorViewModel : EditorViewModel
 
         _remoteApiEnabled = remoteApiSettings.Enabled;
         _remoteApiPort = remoteApiSettings.Port;
+        _remoteApiHttpsEnabled = remoteApiSettings.HttpsEnabled;
+        _remoteApiCertificatePath = remoteApiSettings.CertificatePath ?? string.Empty;
+        _remoteApiCertificatePassword = remoteApiSettings.CertificatePassword ?? string.Empty;
+
+        _smtpEnabled = smtpSettings.Enabled;
+        _smtpHost = smtpSettings.Host;
+        _smtpPort = smtpSettings.Port;
+        _smtpUsername = smtpSettings.Username;
+        _smtpPassword = smtpSettings.Password;
+        _smtpFromName = smtpSettings.FromName;
+        _smtpFromAddress = smtpSettings.FromAddress;
 
         ApplySubsonicCommand = ReactiveCommand.Create(ApplySubsonic);
         SaveAudioMuseCommand = ReactiveCommand.Create(SaveAudioMuse);
         ToggleApiTokenVisibilityCommand = ReactiveCommand.Create(ToggleApiTokenVisibility);
         VerifyAudioMuseCommand = ReactiveCommand.CreateFromTask(VerifyAudioMuseAsync);
         ApplyRemoteApiCommand = ReactiveCommand.Create(ApplyRemoteApi);
+        EmailCaCertificateCommand = ReactiveCommand.CreateFromTask(EmailCaCertificateAsync);
+        ToggleCertificatePasswordVisibilityCommand = ReactiveCommand.Create(ToggleCertificatePasswordVisibility);
+        ClearCertificateCommand = ReactiveCommand.Create(ClearCertificate);
+        ApplySmtpCommand = ReactiveCommand.Create(ApplySmtp);
+        TestSmtpCommand = ReactiveCommand.CreateFromTask(TestSmtpAsync);
+        ToggleSmtpPasswordVisibilityCommand = ReactiveCommand.Create(ToggleSmtpPasswordVisibility);
 
         _ = messageBus.Subscribe<SubsonicServerStateChangedEvent>(OnServerStateChanged);
         _ = messageBus.Subscribe<RemoteApiStateChangedEvent>(OnRemoteApiStateChanged);
+        _ = messageBus.Subscribe<SmtpSettingsChangedEvent>(_ => { });
     }
 
     public override MaterialIconKind Icon => MaterialIconKind.Cog;
@@ -149,13 +192,167 @@ public class SettingsEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref _remoteApiPort, value);
     }
 
+    public bool RemoteApiHttpsEnabled
+    {
+        get => _remoteApiHttpsEnabled;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _remoteApiHttpsEnabled, value);
+            this.RaisePropertyChanged(nameof(ShowGenerateCertButton));
+        }
+    }
+
+    public string RemoteApiCertificatePath
+    {
+        get => _remoteApiCertificatePath;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _remoteApiCertificatePath, value);
+            this.RaisePropertyChanged(nameof(ShowGenerateCertButton));
+        }
+    }
+
+    public bool ShowGenerateCertButton =>
+        _remoteApiHttpsEnabled && string.IsNullOrWhiteSpace(_remoteApiCertificatePath);
+
+    public string RemoteApiCertificatePassword
+    {
+        get => _remoteApiCertificatePassword;
+        set => this.RaiseAndSetIfChanged(ref _remoteApiCertificatePassword, value);
+    }
+
     public string RemoteApiStatus
     {
         get => _remoteApiStatus;
         set => this.RaiseAndSetIfChanged(ref _remoteApiStatus, value);
     }
 
+    public bool RemoteApiStatusIsError
+    {
+        get => _remoteApiStatusIsError;
+        set => this.RaiseAndSetIfChanged(ref _remoteApiStatusIsError, value);
+    }
+
+    public string RemoteApiCaCertificatePath
+    {
+        get => _remoteApiCaCertificatePath;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _remoteApiCaCertificatePath, value);
+            this.RaisePropertyChanged(nameof(HasRemoteApiCaCertificate));
+        }
+    }
+
+    public bool HasRemoteApiCaCertificate =>
+        !string.IsNullOrEmpty(_remoteApiCaCertificatePath) && File.Exists(_remoteApiCaCertificatePath);
+
+    public bool IsCertificatePasswordVisible
+    {
+        get => _isCertificatePasswordVisible;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isCertificatePasswordVisible, value);
+            this.RaisePropertyChanged(nameof(CertificatePasswordChar));
+            this.RaisePropertyChanged(nameof(CertificatePasswordToggleIconKind));
+        }
+    }
+
+    public char CertificatePasswordChar => _isCertificatePasswordVisible ? '\0' : '•';
+
+    public MaterialIconKind CertificatePasswordToggleIconKind =>
+        _isCertificatePasswordVisible ? MaterialIconKind.EyeOff : MaterialIconKind.Eye;
+
+    public ReactiveCommand<Unit, Unit> ToggleCertificatePasswordVisibilityCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ClearCertificateCommand { get; }
+
+    public string RemoteApiCaEmailRecipient
+    {
+        get => _remoteApiCaEmailRecipient;
+        set => this.RaiseAndSetIfChanged(ref _remoteApiCaEmailRecipient, value);
+    }
+
     public ReactiveCommand<Unit, Unit> ApplyRemoteApiCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> EmailCaCertificateCommand { get; }
+
+    // ── SMTP ──────────────────────────────────────────────────────────────────
+
+    public bool SmtpEnabled
+    {
+        get => _smtpEnabled;
+        set => this.RaiseAndSetIfChanged(ref _smtpEnabled, value);
+    }
+
+    public string SmtpHost
+    {
+        get => _smtpHost;
+        set => this.RaiseAndSetIfChanged(ref _smtpHost, value);
+    }
+
+    public int SmtpPort
+    {
+        get => _smtpPort;
+        set => this.RaiseAndSetIfChanged(ref _smtpPort, value);
+    }
+
+    public string SmtpUsername
+    {
+        get => _smtpUsername;
+        set => this.RaiseAndSetIfChanged(ref _smtpUsername, value);
+    }
+
+    public string SmtpPassword
+    {
+        get => _smtpPassword;
+        set => this.RaiseAndSetIfChanged(ref _smtpPassword, value);
+    }
+
+    public string SmtpFromName
+    {
+        get => _smtpFromName;
+        set => this.RaiseAndSetIfChanged(ref _smtpFromName, value);
+    }
+
+    public string SmtpFromAddress
+    {
+        get => _smtpFromAddress;
+        set => this.RaiseAndSetIfChanged(ref _smtpFromAddress, value);
+    }
+
+    public string SmtpStatus
+    {
+        get => _smtpStatus;
+        set => this.RaiseAndSetIfChanged(ref _smtpStatus, value);
+    }
+
+    public bool SmtpStatusIsError
+    {
+        get => _smtpStatusIsError;
+        set => this.RaiseAndSetIfChanged(ref _smtpStatusIsError, value);
+    }
+
+    public bool IsSmtpPasswordVisible
+    {
+        get => _isSmtpPasswordVisible;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isSmtpPasswordVisible, value);
+            this.RaisePropertyChanged(nameof(SmtpPasswordChar));
+            this.RaisePropertyChanged(nameof(SmtpPasswordToggleIconKind));
+        }
+    }
+
+    public char SmtpPasswordChar => _isSmtpPasswordVisible ? '\0' : '•';
+
+    public MaterialIconKind SmtpPasswordToggleIconKind =>
+        _isSmtpPasswordVisible ? MaterialIconKind.EyeOff : MaterialIconKind.Eye;
+
+    public ReactiveCommand<Unit, Unit> ToggleSmtpPasswordVisibilityCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> ApplySmtpCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> TestSmtpCommand { get; }
 
     // ── AudioMuse ─────────────────────────────────────────────────────────────
 
@@ -223,13 +420,23 @@ public class SettingsEditorViewModel : EditorViewModel
     public override Task InitialiseAsync()
     {
         IsApiTokenVisible = false;
+        IsSmtpPasswordVisible = false;
+        IsCertificatePasswordVisible = false;
         _messageBus.Publish(new SubsonicServerStateRequestedEvent());
+        _messageBus.Publish(new RemoteApiStateRequestedEvent());
         return Task.CompletedTask;
     }
 
-    private void ToggleApiTokenVisibility()
+    private void ToggleApiTokenVisibility() => IsApiTokenVisible = !IsApiTokenVisible;
+
+    private void ToggleSmtpPasswordVisibility() => IsSmtpPasswordVisible = !IsSmtpPasswordVisible;
+
+    private void ToggleCertificatePasswordVisibility() => IsCertificatePasswordVisible = !IsCertificatePasswordVisible;
+
+    private void ClearCertificate()
     {
-        IsApiTokenVisible = !IsApiTokenVisible;
+        RemoteApiCertificatePath = string.Empty;
+        RemoteApiCaCertificatePath = string.Empty;
     }
 
     private void SaveAudioMuse()
@@ -240,13 +447,110 @@ public class SettingsEditorViewModel : EditorViewModel
 
     private void ApplyRemoteApi()
     {
-        _messageBus.Publish(new RemoteApiSettingsChangedEvent(_remoteApiEnabled, _remoteApiPort));
+        _messageBus.Publish(new RemoteApiSettingsChangedEvent(
+            _remoteApiEnabled,
+            _remoteApiPort,
+            _remoteApiHttpsEnabled,
+            string.IsNullOrWhiteSpace(_remoteApiCertificatePath) ? null : _remoteApiCertificatePath,
+            string.IsNullOrWhiteSpace(_remoteApiCertificatePassword) ? null : _remoteApiCertificatePassword));
         RemoteApiStatus = _remoteApiEnabled ? $"Applying on port {_remoteApiPort}…" : "Stopping…";
+    }
+
+    private async Task EmailCaCertificateAsync()
+    {
+        if (!HasRemoteApiCaCertificate) return;
+
+        const string subject = "Audora CA Certificate";
+        const string body =
+            "Please install the attached certificate on your device to allow HTTPS connections to Audora.";
+
+        if (_emailService.IsConfigured && !string.IsNullOrWhiteSpace(_remoteApiCaEmailRecipient))
+        {
+            try
+            {
+                await _emailService.SendAsync(_remoteApiCaEmailRecipient, subject, body, _remoteApiCaCertificatePath);
+                RemoteApiStatus = $"CA certificate sent to {_remoteApiCaEmailRecipient}";
+                RemoteApiStatusIsError = false;
+            }
+            catch (Exception ex)
+            {
+                RemoteApiStatus = $"Send failed: {ex.Message}";
+                RemoteApiStatusIsError = true;
+            }
+
+            return;
+        }
+
+        // Fall back to desktop email client
+        var fileUri = new Uri(_remoteApiCaCertificatePath).AbsoluteUri;
+        if (TryStart("thunderbird", $"-compose \"subject='{subject}',body='{body}',attachment='{fileUri}'\""))
+            return;
+
+        TryStart("xdg-open",
+            $"mailto:?subject={Uri.EscapeDataString(subject)}&body={Uri.EscapeDataString(body)}");
+    }
+
+    private void ApplySmtp()
+    {
+        _messageBus.Publish(new SmtpSettingsChangedEvent(
+            _smtpEnabled, _smtpHost, _smtpPort, _smtpUsername, _smtpPassword, _smtpFromName, _smtpFromAddress));
+        SmtpStatus = "Settings saved.";
+        SmtpStatusIsError = false;
+    }
+
+    private async Task TestSmtpAsync()
+    {
+        if (string.IsNullOrWhiteSpace(_smtpFromAddress))
+        {
+            SmtpStatus = "Set a From Address to send the test to.";
+            SmtpStatusIsError = true;
+            return;
+        }
+
+        SmtpStatus = "Sending test email…";
+        SmtpStatusIsError = false;
+
+        try
+        {
+            await _emailService.SendAsync(_smtpFromAddress, "Audora SMTP Test",
+                "If you received this, your SMTP settings are working correctly.");
+            SmtpStatus = $"Test email sent to {_smtpFromAddress}";
+            SmtpStatusIsError = false;
+        }
+        catch (Exception ex)
+        {
+            SmtpStatus = $"Failed: {ex.Message}";
+            SmtpStatusIsError = true;
+        }
+    }
+
+    private static bool TryStart(string filename, string arguments)
+    {
+        try
+        {
+            var result = Process.Start(new ProcessStartInfo
+            {
+                FileName = filename,
+                Arguments = arguments,
+                UseShellExecute = false
+            });
+            return result is not null;
+        }
+        catch
+        {
+            return false;
+        }
     }
 
     private void OnRemoteApiStateChanged(RemoteApiStateChangedEvent e)
     {
-        RemoteApiStatus = e.Running ? $"Running on port {e.Port}" : "Stopped";
+        RemoteApiStatusIsError = e.ErrorMessage is not null;
+        RemoteApiStatus = e switch
+        {
+            { Running: true }                      => $"Running on port {e.Port}",
+            { ErrorMessage: not null and var msg } => $"Error: {msg}",
+            _                                      => "Stopped"
+        };
     }
 
     private void ApplySubsonic()
@@ -343,6 +647,14 @@ public class SettingsEditorViewModel : EditorViewModel
     private void AddCheck(string label, bool passed, string detail)
     {
         Dispatcher.UIThread.InvokeAsync(() => VerificationChecks.Add(new VerificationCheck(label, passed, detail)));
+    }
+
+    private sealed class NullEmailService : IEmailService
+    {
+        public bool IsConfigured => false;
+
+        public Task<bool> SendAsync(string to, string subject, string body, string? attachmentPath = null,
+            CancellationToken ct = default) => Task.FromResult(false);
     }
 
     private sealed class NullMessageBus : IMemoryMessageBus

@@ -7,4 +7,9 @@ using MessagePack;
 namespace Audora.Core.Events;
 
 [MessagePackObject(true)]
-public sealed record RemoteApiSettingsChangedEvent(bool Enabled, int Port) : AppEvent;
+public sealed record RemoteApiSettingsChangedEvent(
+    bool Enabled,
+    int Port,
+    bool HttpsEnabled = false,
+    string? CertificatePath = null,
+    string? CertificatePassword = null) : AppEvent;

@@ -34,6 +34,7 @@ public class SettingsPersistenceService
         _ = messageBus.SubscribeAsync<SubsonicServerSettingsChangedEvent>(OnSubsonicSettingsChangedAsync);
         _ = messageBus.SubscribeAsync<AudioMuseSettingsChangedEvent>(OnAudioMuseSettingsChangedAsync);
         _ = messageBus.SubscribeAsync<RemoteApiSettingsChangedEvent>(OnRemoteApiSettingsChangedAsync);
+        _ = messageBus.SubscribeAsync<SmtpSettingsChangedEvent>(OnSmtpSettingsChangedAsync);
     }
 
     private async Task OnThemeSettingsChangedAsync(ThemeSettingsChangedEvent e)
@@ -173,6 +174,15 @@ public class SettingsPersistenceService
 
             remoteApi["Enabled"] = e.Enabled;
             remoteApi["Port"] = e.Port;
+            remoteApi["HttpsEnabled"] = e.HttpsEnabled;
+            if (e.CertificatePath is not null)
+                remoteApi["CertificatePath"] = e.CertificatePath;
+            else
+                remoteApi.Remove("CertificatePath");
+            if (e.CertificatePassword is not null)
+                remoteApi["CertificatePassword"] = e.CertificatePassword;
+            else
+                remoteApi.Remove("CertificatePassword");
             root["RemoteApi"] = remoteApi;
 
             var options = new JsonSerializerOptions { WriteIndented = true };
@@ -183,6 +193,39 @@ public class SettingsPersistenceService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to save Remote API settings");
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+
+    private async Task OnSmtpSettingsChangedAsync(SmtpSettingsChangedEvent e)
+    {
+        await _writeLock.WaitAsync();
+        try
+        {
+            var json = await File.ReadAllTextAsync(_settingsPath);
+            var root = JsonNode.Parse(json)!.AsObject();
+            var smtp = root["Smtp"]?.AsObject() ?? new JsonObject();
+
+            smtp["Enabled"] = e.Enabled;
+            smtp["Host"] = e.Host;
+            smtp["Port"] = e.Port;
+            smtp["Username"] = e.Username;
+            smtp["Password"] = e.Password;
+            smtp["FromName"] = e.FromName;
+            smtp["FromAddress"] = e.FromAddress;
+            root["Smtp"] = smtp;
+
+            var options = new JsonSerializerOptions { WriteIndented = true };
+            var tempPath = _settingsPath + ".tmp";
+            await File.WriteAllTextAsync(tempPath, root.ToJsonString(options));
+            File.Move(tempPath, _settingsPath, true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to save SMTP settings");
         }
         finally
         {

@@ -4,6 +4,7 @@
 
 using Audora.Core.Configuration;
 using Audora.Core.MessageBus;
+using Audora.Core.Services;
 using Audora.UI.Common;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -30,7 +31,9 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<VuMeterSettings>(),
                 sp.GetRequiredService<SubsonicSettings>(),
                 sp.GetRequiredService<AudioMuseSettings>(),
-                sp.GetRequiredService<RemoteApiSettings>()));
+                sp.GetRequiredService<RemoteApiSettings>(),
+                sp.GetRequiredService<SmtpSettings>(),
+                sp.GetRequiredService<IEmailService>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<SettingsEditorViewModel>());
 
         services.AddSingleton<ThemesEditorViewModel>();

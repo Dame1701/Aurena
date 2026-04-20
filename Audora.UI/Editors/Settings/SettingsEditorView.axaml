@@ -20,6 +20,7 @@
             <editors:SubsonicServerSettingsView />
             <editors:AudioMuseSettingsView />
             <settings:RemoteApiSettingsView />
+            <settings:SmtpSettingsView />
         </StackPanel>
     </ScrollViewer>
 

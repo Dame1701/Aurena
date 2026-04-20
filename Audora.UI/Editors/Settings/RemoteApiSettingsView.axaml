@@ -46,19 +46,158 @@
                                             Mode=TwoWay}" />
             </Grid>
 
-            <!--  Apply + status  -->
+            <!--  HTTPS toggle  -->
             <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock FontSize="12" Text="Enable HTTPS" />
+                    <TextBlock
+                        FontSize="10"
+                        Margin="0,2,0,0"
+                        Text="Requires a PFX certificate. Phones must have your CA certificate installed." />
+                </StackPanel>
+                <CheckBox
+                    Grid.Column="1"
+                    IsChecked="{CompiledBinding RemoteApiHttpsEnabled,
+                                                Mode=TwoWay}"
+                    VerticalAlignment="Center" />
+            </Grid>
+
+            <!--  Certificate path  -->
+            <Grid
+                ColumnDefinitions="Auto,*,Auto,Auto"
+                IsVisible="{CompiledBinding RemoteApiHttpsEnabled}">
                 <TextBlock
+                    FontSize="12"
+                    Grid.Column="0"
+                    Margin="0,0,10,0"
+                    Text="Certificate (.pfx)"
+                    VerticalAlignment="Center" />
+                <TextBox
+                    FontSize="11"
+                    Grid.Column="1"
+                    IsReadOnly="True"
+                    Text="{CompiledBinding RemoteApiCertificatePath, Mode=TwoWay}"
+                    VerticalAlignment="Center"
+                    PlaceholderText="No certificate selected" />
+                <Button
+                    x:Name="BrowseCertButton"
+                    Grid.Column="2"
+                    Height="35"
+                    Margin="6,0,0,0"
+                    VerticalAlignment="Center"
+                    Width="35">
+                    <ToolTip.Tip>Browse for certificate</ToolTip.Tip>
+                    <mi:MaterialIcon
+                        Height="16"
+                        Kind="FolderOpen"
+                        Width="16" />
+                </Button>
+                <Button
+                    Command="{CompiledBinding ClearCertificateCommand}"
+                    Grid.Column="3"
+                    Height="35"
+                    Margin="6,0,0,0"
+                    VerticalAlignment="Center"
+                    Width="35">
+                    <ToolTip.Tip>Clear certificate</ToolTip.Tip>
+                    <mi:MaterialIcon
+                        Height="16"
+                        Kind="Close"
+                        Width="16" />
+                </Button>
+            </Grid>
+
+            <!--  Certificate password  -->
+            <Grid
+                ColumnDefinitions="Auto,*,Auto"
+                IsVisible="{CompiledBinding RemoteApiHttpsEnabled}">
+                <TextBlock
+                    FontSize="12"
+                    Grid.Column="0"
+                    Margin="0,0,10,0"
+                    Text="Certificate password"
+                    VerticalAlignment="Center" />
+                <TextBox
+                    FontSize="11"
+                    Grid.Column="1"
+                    PasswordChar="{CompiledBinding CertificatePasswordChar}"
+                    Text="{CompiledBinding RemoteApiCertificatePassword, Mode=TwoWay}"
+                    VerticalAlignment="Center"
+                    PlaceholderText="Leave blank if none" />
+                <Button
+                    Command="{CompiledBinding ToggleCertificatePasswordVisibilityCommand}"
+                    Grid.Column="2"
+                    Height="35"
+                    Margin="6,0,0,0"
+                    Width="35">
+                    <mi:MaterialIcon
+                        Height="16"
+                        Kind="{CompiledBinding CertificatePasswordToggleIconKind}"
+                        Width="16" />
+                </Button>
+            </Grid>
+
+            <!--  Email CA certificate  -->
+            <Grid
+                ColumnDefinitions="Auto,*,Auto"
+                IsVisible="{CompiledBinding HasRemoteApiCaCertificate}">
+                <TextBlock
+                    FontSize="12"
+                    Grid.Column="0"
+                    Margin="0,0,10,0"
+                    Text="Email CA certificate"
+                    VerticalAlignment="Center" />
+                <TextBox
+                    FontSize="11"
+                    Grid.Column="1"
+                    Text="{CompiledBinding RemoteApiCaEmailRecipient, Mode=TwoWay}"
+                    PlaceholderText="Recipient email address"
+                    VerticalAlignment="Center" />
+                <Button
+                    Command="{CompiledBinding EmailCaCertificateCommand}"
+                    Grid.Column="2"
+                    Height="35"
+                    Margin="6,0,0,0"
+                    Width="35">
+                    <ToolTip.Tip>Email CA certificate — uses SMTP if configured, otherwise opens your mail client</ToolTip.Tip>
+                    <mi:MaterialIcon
+                        Height="18"
+                        Kind="EmailArrowRight"
+                        Width="18" />
+                </Button>
+            </Grid>
+
+            <!--  Apply + status  -->
+            <Grid ColumnDefinitions="*,Auto,6,Auto">
+                <TextBlock
+                    Classes.error="{CompiledBinding RemoteApiStatusIsError}"
                     FontSize="11"
                     Foreground="{DynamicResource SemiColorSecondary}"
                     Grid.Column="0"
                     Text="{CompiledBinding RemoteApiStatus}"
-                    VerticalAlignment="Center" />
+                    VerticalAlignment="Center">
+                    <TextBlock.Styles>
+                        <Style Selector="TextBlock.error">
+                            <Setter Property="Foreground" Value="#E53935" />
+                        </Style>
+                    </TextBlock.Styles>
+                </TextBlock>
                 <Button
-                    Command="{CompiledBinding ApplyRemoteApiCommand}"
+                    x:Name="GenerateCertButton"
                     Grid.Column="1"
                     Height="35"
-                    HorizontalAlignment="Right"
+                    IsVisible="{CompiledBinding ShowGenerateCertButton}"
+                    Width="35">
+                    <ToolTip.Tip>Generate a new certificate into a folder</ToolTip.Tip>
+                    <mi:MaterialIcon
+                        Height="18"
+                        Kind="ShieldKey"
+                        Width="18" />
+                </Button>
+                <Button
+                    Command="{CompiledBinding ApplyRemoteApiCommand}"
+                    Grid.Column="3"
+                    Height="35"
                     Width="35">
                     <ToolTip.Tip>Apply Remote API settings</ToolTip.Tip>
                     <mi:MaterialIcon

@@ -7,4 +7,4 @@ using MessagePack;
 namespace Audora.Core.Events;
 
 [MessagePackObject(true)]
-public sealed record RemoteApiStateChangedEvent(bool Running, int Port) : AppEvent;
+public sealed record RemoteApiStateChangedEvent(bool Running, int Port, string? ErrorMessage = null) : AppEvent;
