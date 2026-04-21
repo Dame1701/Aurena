@@ -17,7 +17,9 @@
                     ClipToBounds on the Border ensures content is hidden during the
                     MaxHeight collapse animation.
                 -->
-                <Grid Margin="0,0,0,20" RowDefinitions="Auto,*">
+                <Grid
+                    Name="PART_RootGrid"
+                    RowDefinitions="Auto,*">
 
                     <!--
                         Title row: a Panel layers the fading background border behind the
@@ -113,6 +115,22 @@
         <Setter Property="MaxHeight" Value="0" />
     </Style>
 
+    <!--  Bottom margin: absent when collapsed, animates in/out with the expand transition  -->
+    <Style Selector="common|SectionPanel /template/ Grid#PART_RootGrid">
+        <Setter Property="Margin" Value="0,0,0,0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <ThicknessTransition
+                    Duration="0:0:0.35"
+                    Easing="SineEaseInOut"
+                    Property="Margin" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="common|SectionPanel[IsExpanded=True] /template/ Grid#PART_RootGrid">
+        <Setter Property="Margin" Value="0,0,0,20" />
+    </Style>
+
     <!--  Contracted: arrows at their natural positions  -->
     <Style Selector="common|SectionPanel /template/ Path#PART_ArrowTop">
         <Setter Property="RenderTransform" Value="translateY(0px)" />
@@ -154,6 +172,9 @@
     </Style>
     <Style Selector="common|SectionPanel[IsExpandable=False] /template/ Border#PART_HeaderBorder">
         <Setter Property="Opacity" Value="0" />
+    </Style>
+    <Style Selector="common|SectionPanel[IsExpandable=False] /template/ Grid#PART_RootGrid">
+        <Setter Property="Margin" Value="0,0,0,20" />
     </Style>
 
 </Styles>
