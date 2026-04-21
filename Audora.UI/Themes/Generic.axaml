@@ -19,65 +19,77 @@
                 -->
                 <Grid Margin="0,0,0,20" RowDefinitions="Auto,*">
 
-                    <!--  Title row: label + expand toggle  -->
-                    <Grid
-                        ColumnDefinitions="*,Auto"
+                    <!--
+                        Title row: a Panel layers the fading background border behind the
+                        content grid so text and chevron are always fully opaque.
+                    -->
+                    <Panel
                         Grid.Row="0"
                         Margin="0,0,0,5">
-                        <TextBlock
-                            FontSize="11"
-                            LetterSpacing="1"
-                            Text="{TemplateBinding Title}"
-                            VerticalAlignment="Center" />
-                        <Button
-                            Grid.Column="1"
-                            Height="20"
-                            MinHeight="0"
-                            Name="PART_ToggleButton"
-                            Padding="2"
-                            VerticalAlignment="Center"
-                            Width="20">
-                            <!--
-                                Two chevrons in a clipped panel.
-                                Contracted: top arrow ↑ (y≈1), bottom arrow ↓ (y≈7) — pointing away.
-                                Expanded: each translates 6 px to the other's start position — pointing inward.
-                            -->
-                            <Panel
-                                ClipToBounds="True"
-                                Height="10"
-                                Width="10">
-                                <Path
-                                    Data="M 0 4 L 5 0 L 10 4 Z"
-                                    Fill="{TemplateBinding Foreground}"
-                                    Name="PART_ArrowTop"
-                                    VerticalAlignment="Top">
-                                    <Path.Transitions>
-                                        <Transitions>
-                                            <TransformOperationsTransition
-                                                Duration="0:0:0.35"
-                                                Easing="SineEaseInOut"
-                                                Property="RenderTransform" />
-                                        </Transitions>
-                                    </Path.Transitions>
-                                </Path>
-                                <Path
-                                    Data="M 0 0 L 5 4 L 10 0 Z"
-                                    Fill="{TemplateBinding Foreground}"
-                                    Margin="0,6,0,0"
-                                    Name="PART_ArrowBottom"
-                                    VerticalAlignment="Top">
-                                    <Path.Transitions>
-                                        <Transitions>
-                                            <TransformOperationsTransition
-                                                Duration="0:0:0.35"
-                                                Easing="SineEaseInOut"
-                                                Property="RenderTransform" />
-                                        </Transitions>
-                                    </Path.Transitions>
-                                </Path>
-                            </Panel>
-                        </Button>
-                    </Grid>
+                        <!--  Background-only border — fades in/out independently of content  -->
+                        <Border
+                            Background="{DynamicResource AudoraSectionBorderBrush}"
+                            CornerRadius="5"
+                            Name="PART_HeaderBorder" />
+                        <!--  Content always visible above the fading background  -->
+                        <Grid
+                            ColumnDefinitions="*,Auto"
+                            Margin="8,5">
+                            <TextBlock
+                                FontSize="11"
+                                LetterSpacing="1"
+                                Text="{TemplateBinding Title}"
+                                VerticalAlignment="Center" />
+                            <Button
+                                Grid.Column="1"
+                                Height="20"
+                                MinHeight="0"
+                                Name="PART_ToggleButton"
+                                Padding="2"
+                                VerticalAlignment="Center"
+                                Width="20">
+                                <!--
+                                    Two chevrons in a clipped panel.
+                                    Contracted: top arrow ↑ (y≈1), bottom arrow ↓ (y≈7) — pointing away.
+                                    Expanded: each translates 6 px to the other's start position — pointing inward.
+                                -->
+                                <Panel
+                                    ClipToBounds="True"
+                                    Height="10"
+                                    Width="10">
+                                    <Path
+                                        Data="M 0 4 L 5 0 L 10 4 Z"
+                                        Fill="{TemplateBinding Foreground}"
+                                        Name="PART_ArrowTop"
+                                        VerticalAlignment="Top">
+                                        <Path.Transitions>
+                                            <Transitions>
+                                                <TransformOperationsTransition
+                                                    Duration="0:0:0.35"
+                                                    Easing="SineEaseInOut"
+                                                    Property="RenderTransform" />
+                                            </Transitions>
+                                        </Path.Transitions>
+                                    </Path>
+                                    <Path
+                                        Data="M 0 0 L 5 4 L 10 0 Z"
+                                        Fill="{TemplateBinding Foreground}"
+                                        Margin="0,6,0,0"
+                                        Name="PART_ArrowBottom"
+                                        VerticalAlignment="Top">
+                                        <Path.Transitions>
+                                            <Transitions>
+                                                <TransformOperationsTransition
+                                                    Duration="0:0:0.35"
+                                                    Easing="SineEaseInOut"
+                                                    Property="RenderTransform" />
+                                            </Transitions>
+                                        </Path.Transitions>
+                                    </Path>
+                                </Panel>
+                            </Button>
+                        </Grid>
+                    </Panel>
 
                     <!--  Content border — collapses via MaxHeight slide animation  -->
                     <Border
@@ -117,12 +129,31 @@
         <Setter Property="RenderTransform" Value="translateY(-6px)" />
     </Style>
 
-    <!--  IsExpandable=False — hide the button and lock the panel open immediately  -->
+    <!--  Header border: visible when collapsed, fades out as the panel expands  -->
+    <Style Selector="common|SectionPanel /template/ Border#PART_HeaderBorder">
+        <Setter Property="Opacity" Value="1" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition
+                    Duration="0:0:0.35"
+                    Easing="SineEaseInOut"
+                    Property="Opacity" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="common|SectionPanel[IsExpanded=True] /template/ Border#PART_HeaderBorder">
+        <Setter Property="Opacity" Value="0" />
+    </Style>
+
+    <!--  IsExpandable=False — hide the button, header border, and lock the panel open immediately  -->
     <Style Selector="common|SectionPanel[IsExpandable=False] /template/ Button#PART_ToggleButton">
         <Setter Property="IsVisible" Value="False" />
     </Style>
     <Style Selector="common|SectionPanel[IsExpandable=False] /template/ Border#PART_ContentBorder">
         <Setter Property="MaxHeight" Value="5000" />
+    </Style>
+    <Style Selector="common|SectionPanel[IsExpandable=False] /template/ Border#PART_HeaderBorder">
+        <Setter Property="Opacity" Value="0" />
     </Style>
 
 </Styles>
