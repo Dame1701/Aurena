@@ -208,7 +208,9 @@ public static class AccentColourService
 
         if (isLight)
         {
-            var p = Math.Clamp(l, 0.40f, 0.55f);
+            // Honour the user's lightness; only clamp values that would be truly
+            // unreadable against a light background (too pale or near-black).
+            var p = Math.Clamp(l, 0.28f, 0.72f);
             return
             [
                 HslToColor(h, s * 0.18f, 0.96f),
@@ -222,15 +224,17 @@ public static class AccentColourService
         }
         else
         {
-            var p = Math.Clamp(l < 0.40f ? l + 0.20f : l, 0.55f, 0.70f);
+            // Honour the user's lightness; only clamp values too dark to see on a
+            // dark background or so bright they lose contrast against light text.
+            var p = Math.Clamp(l, 0.45f, 0.82f);
             return
             [
                 HslToColor(h, s * 0.18f, 0.96f),
                 HslToColor(h, s * 0.30f, 0.90f),
                 HslToColor(h, s * 0.50f, 0.80f),
                 HslToColor(h, Math.Min(s * 1.05f, 1f), p),
-                HslToColor(h, Math.Min(s * 1.05f, 1f), Math.Min(p + 0.07f, 0.85f)),
-                HslToColor(h, s, Math.Min(p + 0.14f, 0.90f)),
+                HslToColor(h, Math.Min(s * 1.05f, 1f), Math.Min(p + 0.07f, 0.88f)),
+                HslToColor(h, s, Math.Min(p + 0.14f, 0.92f)),
                 default
             ];
         }
