@@ -9,7 +9,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <common:SectionPanel Title="Accent Colour">
+    <common:SectionPanel IsExpandable="False" Title="Accent Colour">
         <StackPanel Margin="5" Spacing="12">
 
             <!--  Accent source  -->

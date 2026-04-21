@@ -57,7 +57,6 @@ public class SectionPanel : ContentControl
     public static readonly StyledProperty<bool> IsExpandableProperty =
         AvaloniaProperty.Register<SectionPanel, bool>(nameof(IsExpandable), true);
 
-    private static readonly TimeSpan AnimationDuration = TimeSpan.FromMilliseconds(350);
     private static readonly SineEaseInOut Easing = new();
 
     private Border? _contentBorder;
@@ -111,26 +110,30 @@ public class SectionPanel : ContentControl
 
     private void AnimateContent(bool expand)
     {
-        // Measure the natural content height so the animation travels the exact
-        // distance needed rather than an arbitrary large number.
-        _contentBorder!.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
+        _contentBorder!.Transitions = null;
+
+        // When collapsed MaxHeight=0 clamps DesiredSize to 0, so lift it before measuring.
+        // No render happens until we return to the Dispatcher, so this is invisible.
+        _contentBorder.MaxHeight = double.PositiveInfinity;
+        _contentBorder.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var targetHeight = _contentBorder.DesiredSize.Height;
         if (targetHeight <= 0 || double.IsInfinity(targetHeight) || double.IsNaN(targetHeight))
-        {
             targetHeight = 400;
-        }
+
+        // Scale duration proportionally so short panels don't race through the easing curve.
+        var duration = TimeSpan.FromMilliseconds(Math.Clamp(targetHeight * 0.9, 200, 450));
 
         var transition = new DoubleTransition
         {
             Property = MaxHeightProperty,
-            Duration = AnimationDuration,
+            Duration = duration,
             Easing = Easing
         };
 
-        _contentBorder.Transitions = [transition];
-
         if (expand)
         {
+            _contentBorder.MaxHeight = 0;
+            _contentBorder.Transitions = [transition];
             _contentBorder.MaxHeight = targetHeight;
             // Release the cap once the slide finishes so content can grow freely.
             var timer = new Timer(_ =>
@@ -140,14 +143,13 @@ public class SectionPanel : ContentControl
                     _contentBorder.Transitions = null;
                     _contentBorder.MaxHeight = double.PositiveInfinity;
                 });
-            }, null, AnimationDuration + TimeSpan.FromMilliseconds(20), Timeout.InfiniteTimeSpan);
+            }, null, duration + TimeSpan.FromMilliseconds(20), Timeout.InfiniteTimeSpan);
             _ = timer;
         }
         else
         {
             // Snap the cap to the current rendered height before collapsing so the
             // transition starts from where the content actually is.
-            _contentBorder.Transitions = null;
             _contentBorder.MaxHeight = _contentBorder.Bounds.Height > 0
                 ? _contentBorder.Bounds.Height
                 : targetHeight;

@@ -15,7 +15,10 @@
 
     <Grid Margin="12,8" RowDefinitions="*, Auto">
         <!--  ── Profile list ────────────────────────────────────────────────────  -->
-        <common:SectionPanel Grid.Row="0" Title="Profiles">
+        <common:SectionPanel
+            Grid.Row="0"
+            IsExpandable="False"
+            Title="Profiles">
             <Grid RowDefinitions="*,Auto">
                 <ListBox
                     Grid.Row="0"
@@ -101,7 +104,10 @@
         </common:SectionPanel>
 
         <!--  ── Settings ─────────────────────────────────────────────────────────  -->
-        <common:SectionPanel Grid.Row="1" Title="Settings">
+        <common:SectionPanel
+            Grid.Row="1"
+            IsExpandable="False"
+            Title="Settings">
             <StackPanel IsVisible="{CompiledBinding IsEditing}" Spacing="14">
 
                 <!--  Name  -->
