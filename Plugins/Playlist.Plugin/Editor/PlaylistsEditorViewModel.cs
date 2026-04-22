@@ -74,7 +74,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     private ObservableCollection<TrackItemViewModel> _playlistTracks { get; } = [];
 
-    public override MaterialIconKind Icon => MaterialIconKind.PlaylistEdit;
+    public override MaterialIconKind Icon => MaterialIconKind.PlaylistMusic;
 
     public override string FriendlyName => "Playlists";
 

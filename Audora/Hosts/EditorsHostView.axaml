@@ -55,10 +55,20 @@
                                                             Mode=TwoWay}"
                                 Margin="0,0,0,10"
                                 Width="35">
-                                <avalonia:MaterialIcon
-                                    Height="25"
-                                    Kind="{CompiledBinding Icon}"
-                                    Width="25" />
+                                <Panel>
+                                    <avalonia:MaterialIcon
+                                        Height="25"
+                                        IsVisible="{CompiledBinding CustomIconGeometry, Converter={x:Static ObjectConverters.IsNull}}"
+                                        Kind="{CompiledBinding Icon}"
+                                        Width="25" />
+                                    <Path
+                                        Data="{CompiledBinding CustomIconGeometry}"
+                                        Fill="{DynamicResource SemiColorPrimary}"
+                                        Height="20"
+                                        IsVisible="{CompiledBinding CustomIconGeometry, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        Stretch="Uniform"
+                                        Width="20" />
+                                </Panel>
                             </controls:ToggleRadioButton>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

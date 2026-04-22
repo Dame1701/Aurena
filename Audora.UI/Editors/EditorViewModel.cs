@@ -5,6 +5,7 @@
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
+using Avalonia.Media;
 using Material.Icons;
 using ReactiveUI;
 using Serilog;
@@ -25,6 +26,8 @@ public abstract class EditorViewModel : ReactiveObject, IActivatableViewModel
     }
 
     public abstract MaterialIconKind Icon { get; }
+
+    public virtual Geometry? CustomIconGeometry => null;
 
     public abstract string FriendlyName { get; }
 

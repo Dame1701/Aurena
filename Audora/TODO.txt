@@ -60,7 +60,7 @@ Jukebox
 - Main UI Can we add a settings editor I think have a background around the currently playing track
 - Have the tracks in alternate colours
 - It seemed to add an album instead on just tracks?
-
+- Give different logins access to different web API tabs. e.g. Admin everything, jukebox just the jukebox section
 
 Playlists
 - Have undo and redo feature for moving tracks?
