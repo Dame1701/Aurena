@@ -49,6 +49,8 @@ export class JukeboxComponent implements OnInit {
   protected loginError = signal<string | null>(null);
   protected loginBusy = signal(false);
   protected addFeedback = signal<string | null>(null);
+  protected inCooldown = signal(false);
+  private cooldownTimer: ReturnType<typeof setInterval> | null = null;
   protected searchResults = computed(() => this.search.results());
   protected currentUserId = computed(() => this.auth.currentUser()?.userId ?? null);
 
@@ -95,19 +97,49 @@ export class JukeboxComponent implements OnInit {
 
   async onAddTrack(result: RemoteSearchResult): Promise<void> {
     if (!result.collectionId) return;
+    this.clearCooldownTimer();
     this.addFeedback.set(null);
     const res = await this.jukebox.addTrack(result.collectionId, result.id);
-    if (!res.success && res.message) {
-      this.addFeedback.set(res.message);
-      setTimeout(() => this.addFeedback.set(null), 5000);
-    } else {
+    if (res.success) {
       this.searchControl.setValue('');
       this.search.clear();
+      if (res.cooldownRemainingSeconds != null) {
+        this.startCooldownCountdown(res.cooldownRemainingSeconds);
+      }
+    } else if (res.cooldownRemainingSeconds != null) {
+      this.startCooldownCountdown(res.cooldownRemainingSeconds);
+    } else if (res.message) {
+      this.addFeedback.set(res.message);
+      setTimeout(() => this.addFeedback.set(null), 5000);
     }
+  }
+
+  private startCooldownCountdown(seconds: number): void {
+    let remaining = seconds;
+    this.inCooldown.set(true);
+    this.addFeedback.set(`Next track unlocks in ${remaining}s`);
+    this.cooldownTimer = setInterval(() => {
+      remaining--;
+      if (remaining <= 0) {
+        this.clearCooldownTimer();
+      } else {
+        this.addFeedback.set(`Next track unlocks in ${remaining}s`);
+      }
+    }, 1000);
+  }
+
+  private clearCooldownTimer(): void {
+    if (this.cooldownTimer !== null) {
+      clearInterval(this.cooldownTimer);
+      this.cooldownTimer = null;
+    }
+    this.inCooldown.set(false);
+    this.addFeedback.set(null);
   }
 
   async onRemoveEntry(entryId: string): Promise<void> {
     await this.jukebox.removeEntry(entryId);
+    this.clearCooldownTimer();
   }
 
   isOwnEntry(userId: string): boolean {

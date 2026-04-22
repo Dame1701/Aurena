@@ -104,9 +104,9 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
                 track.Duration.TotalSeconds);
 
             if (!result.Success)
-                return Results.Ok(new { success = false, message = result.Message });
+                return Results.Ok(new { success = false, message = result.Message, cooldownRemainingSeconds = result.CooldownRemainingSeconds });
 
-            return Results.Ok(new { success = true, entry = result.Entry });
+            return Results.Ok(new { success = true, entry = result.Entry, cooldownRemainingSeconds = result.CooldownRemainingSeconds });
         });
 
         app.MapDelete("/api/jukebox/entry/{entryId}", async (string entryId, HttpContext ctx, JukeboxContext db,

@@ -54,7 +54,13 @@ Track Extractor Plugin
 - have a reveal folder next to the extraction path too.
 
 Jukebox
-- Have ability to connect or run a mini webserver that can be used by phones etc. to pick songs from the library / search for them then send them for playback
+- When take over is pressed it should resume the track from where it left off so record the position too.
+- Queue is empty comes up too early, there is still a track playing
+- Have a proper jukebox icon
+- Main UI Can we add a settings editor I think have a background around the currently playing track
+- Have the tracks in alternate colours
+- It seemed to add an album instead on just tracks?
+
 
 Playlists
 - Have undo and redo feature for moving tracks?

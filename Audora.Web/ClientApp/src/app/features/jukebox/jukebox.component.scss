@@ -93,17 +93,22 @@ h2 {
   background: rgba(100, 181, 246, 0.15);
   border-left: 3px solid #64b5f6;
   border-radius: 4px;
-  padding: 8px 12px;
-  margin-bottom: 12px;
+  padding: 0 12px;
   font-size: 13px;
   color: rgba(255,255,255,0.85);
+  overflow: hidden;
+  max-height: 0;
+  opacity: 0;
+  margin-bottom: 0;
+  transition: max-height 0.35s ease, opacity 0.35s ease, margin-bottom 0.35s ease, padding 0.35s ease;
 
-  mat-icon { font-size: 18px; width: 18px; height: 18px; color: #64b5f6; }
+  mat-icon { font-size: 18px; width: 18px; height: 18px; color: #64b5f6; flex-shrink: 0; }
 
-  &.cooldown {
-    background: rgba(255, 183, 77, 0.15);
-    border-left-color: #ffb74d;
-    mat-icon { color: #ffb74d; }
+  &.visible {
+    max-height: 60px;
+    opacity: 1;
+    margin-bottom: 12px;
+    padding: 8px 12px;
   }
 }
 
@@ -185,6 +190,15 @@ h2 {
 }
 
 // Search
+.search-area {
+  transition: opacity 0.4s ease;
+
+  &.faded {
+    opacity: 0;
+    pointer-events: none;
+  }
+}
+
 .search-section {
   display: flex;
   flex-direction: column;

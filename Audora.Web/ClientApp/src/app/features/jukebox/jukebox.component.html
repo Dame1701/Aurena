@@ -45,26 +45,14 @@
       </div>
       <div class="header-user">
         <span class="user-chip">{{ auth.currentUser()!.name }}</span>
-        @if (jukebox.userStatus()) {
-          <span class="user-stats">{{ jukebox.userStatus()!.queuedCount }}/3 tracks</span>
-        }
       </div>
     </div>
 
     <!-- Friendly feedback banner -->
-    @if (addFeedback()) {
-      <div class="feedback-banner">
-        <mat-icon>info</mat-icon>
-        {{ addFeedback() }}
-      </div>
-    }
-
-    @if (jukebox.userStatus()?.inCooldown) {
-      <div class="feedback-banner cooldown">
-        <mat-icon>timer</mat-icon>
-        Next track unlocks in {{ jukebox.userStatus()!.cooldownRemainingSeconds }}s
-      </div>
-    }
+    <div class="feedback-banner" [class.visible]="!!addFeedback()">
+      <mat-icon>info</mat-icon>
+      {{ addFeedback() }}
+    </div>
 
     <!-- Now Playing -->
     @if (jukebox.nowPlaying(); as np) {
@@ -102,6 +90,7 @@
     }
 
     <!-- Add a track -->
+    <div class="search-area" [class.faded]="inCooldown()">
     <div class="section-label">Add a Track</div>
     <div class="search-section">
       <mat-form-field appearance="outline" class="full-width">
@@ -131,6 +120,7 @@
         </div>
       }
     </div>
+    </div> <!-- /search-area -->
 
   }
 </div>

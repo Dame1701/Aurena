@@ -7,6 +7,7 @@ using Audora.Core.Events;
 using Audora.Core.Jukebox;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
+using Jukebox.Plugin.Configuration;
 using Jukebox.Plugin.Data;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -16,7 +17,6 @@ public sealed class JukeboxService : IJukeboxService
 {
     private const int MaxTracksPerUser = 3;
     private const int UpNextWindow = 5;
-    private static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(30);
 
     private readonly List<JukeboxEntry> _queue = new();
     private readonly Dictionary<string, DateTime> _cooldowns = new();
@@ -26,6 +26,7 @@ public sealed class JukeboxService : IJukeboxService
     private readonly IAudioPlayService _audioService;
     private readonly IEnumerable<ITrackStore> _trackStores;
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly JukeboxSettings _settings;
 
     private JukeboxEntry? _nowPlaying;
     private bool _isActive;
@@ -36,15 +37,18 @@ public sealed class JukeboxService : IJukeboxService
         IMemoryMessageBus messageBus,
         IAudioPlayService audioService,
         IEnumerable<ITrackStore> trackStores,
-        IServiceScopeFactory scopeFactory)
+        IServiceScopeFactory scopeFactory,
+        JukeboxSettings settings)
     {
         _messageBus = messageBus;
         _audioService = audioService;
         _trackStores = trackStores;
         _scopeFactory = scopeFactory;
+        _settings = settings;
 
         _ = messageBus.SubscribeAsync<MediaEngineTrackPlaybackFinishedEvent>(OnTrackFinishedAsync);
         _ = messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
+        _ = messageBus.SubscribeAsync<JukeboxSettingsChangedEvent>(OnSettingsChangedAsync);
         _ = InitDbAsync();
     }
 
@@ -76,6 +80,7 @@ public sealed class JukeboxService : IJukeboxService
         string trackTitle, string? artist, string? collectionName, double? durationSeconds)
     {
         JukeboxEntry? addedEntry;
+        int? cooldownSeconds = null;
         lock (_lock)
         {
             var userCount = _queue.Count(e => e.UserId == userId);
@@ -87,16 +92,18 @@ public sealed class JukeboxService : IJukeboxService
                     null));
             }
 
-            if (_cooldowns.TryGetValue(userId, out var lastAdd))
+            if (_settings.CooldownEnabled && _cooldowns.TryGetValue(userId, out var lastAdd))
             {
+                var cooldown = TimeSpan.FromSeconds(_settings.CooldownDurationSeconds);
                 var elapsed = DateTime.UtcNow - lastAdd;
-                if (elapsed < Cooldown)
+                if (elapsed < cooldown)
                 {
-                    var remaining = (int)Math.Ceiling((Cooldown - elapsed).TotalSeconds);
+                    var remaining = (int)Math.Ceiling((cooldown - elapsed).TotalSeconds);
                     return Task.FromResult(new AddTrackResult(
                         false,
                         $"Next track unlocks in {remaining}s",
-                        null));
+                        null,
+                        remaining));
                 }
             }
 
@@ -110,19 +117,21 @@ public sealed class JukeboxService : IJukeboxService
             _queue.Insert(pos, addedEntry);
             _cooldowns[userId] = DateTime.UtcNow;
 
+            cooldownSeconds = _settings.CooldownEnabled ? _settings.CooldownDurationSeconds : (int?)null;
+
             if (!_isActive)
             {
                 _isActive = true;
                 if (_nowPlaying is null && _audioService.State != PlayerState.Playing)
                 {
                     AdvanceInternal();
-                    return Task.FromResult(new AddTrackResult(true, null, addedEntry));
+                    return Task.FromResult(new AddTrackResult(true, null, addedEntry, cooldownSeconds));
                 }
             }
         }
 
         PublishState();
-        return Task.FromResult(new AddTrackResult(true, null, addedEntry));
+        return Task.FromResult(new AddTrackResult(true, null, addedEntry, cooldownSeconds));
     }
 
     public bool RemoveEntry(Guid entryId, string userId)
@@ -132,6 +141,8 @@ public sealed class JukeboxService : IJukeboxService
             var entry = _queue.FirstOrDefault(e => e.EntryId == entryId && e.UserId == userId);
             if (entry is null) return false;
             _queue.Remove(entry);
+            // Entry was still queued (not playing) — cancelling it resets the cooldown
+            _cooldowns.Remove(userId);
         }
 
         PublishState();
@@ -146,13 +157,14 @@ public sealed class JukeboxService : IJukeboxService
 
             bool inCooldown = false;
             int? cooldownRemaining = null;
-            if (_cooldowns.TryGetValue(userId, out var lastAdd))
+            if (_settings.CooldownEnabled && _cooldowns.TryGetValue(userId, out var lastAdd))
             {
+                var cooldown = TimeSpan.FromSeconds(_settings.CooldownDurationSeconds);
                 var elapsed = DateTime.UtcNow - lastAdd;
-                if (elapsed < Cooldown)
+                if (elapsed < cooldown)
                 {
                     inCooldown = true;
-                    cooldownRemaining = (int)Math.Ceiling((Cooldown - elapsed).TotalSeconds);
+                    cooldownRemaining = (int)Math.Ceiling((cooldown - elapsed).TotalSeconds);
                 }
             }
 
@@ -229,6 +241,13 @@ public sealed class JukeboxService : IJukeboxService
             Advance();
         }
 
+        return Task.CompletedTask;
+    }
+
+    private Task OnSettingsChangedAsync(JukeboxSettingsChangedEvent e)
+    {
+        _settings.CooldownEnabled = e.CooldownEnabled;
+        _settings.CooldownDurationSeconds = e.CooldownDurationSeconds;
         return Task.CompletedTask;
     }
 

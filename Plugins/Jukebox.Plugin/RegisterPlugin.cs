@@ -4,9 +4,12 @@
 
 using Audora.Remote;
 using Audora.UI;
+using Audora.UI.Editors;
 using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
+using Jukebox.Plugin.Configuration;
 using Jukebox.Plugin.Data;
+using Jukebox.Plugin.Editors;
 using Jukebox.Plugin.MainView;
 using Jukebox.Plugin.Remote;
 using Jukebox.Plugin.Services;
@@ -21,16 +24,20 @@ public class RegisterPlugin : IPluginRegistration
     public void RegisterServices(ServiceCollection services)
     {
         services
+            .AddSingleton(_ => JukeboxSettings.Load())
             .AddDbContext<JukeboxContext>()
             .AddSingleton<JukeboxService>()
             .AddSingleton<IJukeboxService>(sp => sp.GetRequiredService<JukeboxService>())
             .AddSingleton<IRemoteApiPlugin, JukeboxRemotePlugin>()
             .AddSingleton<JukeboxPluginViewModel>()
-            .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<JukeboxPluginViewModel>());
+            .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<JukeboxPluginViewModel>())
+            .AddSingleton<JukeboxSettingsEditorViewModel>()
+            .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<JukeboxSettingsEditorViewModel>());
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
         globalDataTemplates.RegisterTemplate(typeof(JukeboxPluginViewModel), typeof(JukeboxPluginView));
+        globalDataTemplates.RegisterTemplate(typeof(JukeboxSettingsEditorViewModel), typeof(JukeboxSettingsEditorView));
     }
 }

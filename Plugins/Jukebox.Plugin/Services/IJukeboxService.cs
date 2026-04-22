@@ -36,4 +36,4 @@ public record JukeboxUserStatus(
     int? CooldownRemainingSeconds,
     int? NextPosition);
 
-public record AddTrackResult(bool Success, string? Message, JukeboxEntry? Entry);
+public record AddTrackResult(bool Success, string? Message, JukeboxEntry? Entry, int? CooldownRemainingSeconds = null);

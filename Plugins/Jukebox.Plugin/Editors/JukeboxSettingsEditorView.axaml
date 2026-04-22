@@ -1,0 +1,84 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Jukebox.Plugin.Editors.JukeboxSettingsEditorView"
+    x:DataType="editors:JukeboxSettingsEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="using:Jukebox.Plugin.Editors"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mi="using:Material.Icons.Avalonia"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <common:SectionPanel IsExpandable="False" Padding="12,12" Title="Jukebox">
+        <StackPanel Spacing="10">
+
+            <!--  Cooldown toggle  -->
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock FontSize="12" Text="Enable add cooldown" />
+                    <TextBlock
+                        FontSize="10"
+                        Margin="0,2,0,0"
+                        Text="Limits how quickly a user can add consecutive tracks" />
+                </StackPanel>
+                <CheckBox
+                    Grid.Column="1"
+                    IsChecked="{CompiledBinding CooldownEnabled, Mode=TwoWay}"
+                    VerticalAlignment="Center" />
+            </Grid>
+
+            <!--  Cooldown duration  -->
+            <Grid ColumnDefinitions="*,Auto" IsEnabled="{CompiledBinding CooldownEnabled}">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock FontSize="12" Text="Cooldown duration (seconds)" />
+                    <TextBlock
+                        FontSize="10"
+                        Margin="0,2,0,0"
+                        Text="How long a user must wait between adding tracks" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="1"
+                    Margin="8,0,0,0"
+                    Orientation="Horizontal"
+                    Spacing="4"
+                    VerticalAlignment="Center">
+                    <Button
+                        Command="{CompiledBinding DecrementDurationCommand}"
+                        FontSize="11"
+                        Height="35"
+                        Width="35">
+                        <mi:MaterialIcon Height="10" Kind="Minus" Width="10" />
+                    </Button>
+                    <TextBlock
+                        FontSize="13"
+                        Text="{CompiledBinding CooldownDurationSeconds}"
+                        TextAlignment="Center"
+                        VerticalAlignment="Center"
+                        Width="30" />
+                    <Button
+                        Command="{CompiledBinding IncrementDurationCommand}"
+                        FontSize="11"
+                        Height="35"
+                        Width="35">
+                        <mi:MaterialIcon Height="10" Kind="Plus" Width="10" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!--  Apply  -->
+            <Grid ColumnDefinitions="*,Auto">
+                <Button
+                    Command="{CompiledBinding ApplyCommand}"
+                    Grid.Column="1"
+                    Height="35"
+                    Width="35">
+                    <ToolTip.Tip>Apply Jukebox settings</ToolTip.Tip>
+                    <mi:MaterialIcon Height="20" Kind="ContentSave" Width="20" />
+                </Button>
+            </Grid>
+
+        </StackPanel>
+    </common:SectionPanel>
+
+</UserControl>

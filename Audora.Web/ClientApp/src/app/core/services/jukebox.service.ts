@@ -63,9 +63,9 @@ export class JukeboxService {
     });
   }
 
-  async addTrack(collectionId: string, trackId: string): Promise<{success: boolean; message?: string}> {
+  async addTrack(collectionId: string, trackId: string): Promise<{success: boolean; message?: string; cooldownRemainingSeconds?: number}> {
     const result = await firstValueFrom(
-      this.http.post<{success: boolean; message?: string}>(
+      this.http.post<{success: boolean; message?: string; cooldownRemainingSeconds?: number}>(
         `${this.baseUrl}/api/jukebox/add`,
         {collectionId, trackId},
         {headers: this.auth.authHeaders()}
