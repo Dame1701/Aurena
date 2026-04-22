@@ -11,5 +11,11 @@
       <mat-icon>search</mat-icon>
       <span>Search</span>
     </a>
+    @if (jukebox.available()) {
+      <a aria-label="Jukebox" class="nav-item" routerLink="/jukebox" routerLinkActive="active">
+        <mat-icon>queue_music</mat-icon>
+        <span>Jukebox</span>
+      </a>
+    }
   </nav>
 </div>

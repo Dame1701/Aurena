@@ -10,5 +10,9 @@ export const routes: Routes = [
     path: 'search',
     loadComponent: () => import('./features/search/search.component').then(m => m.SearchComponent)
   },
+  {
+    path: 'jukebox',
+    loadComponent: () => import('./features/jukebox/jukebox.component').then(m => m.JukeboxComponent)
+  },
   {path: '**', redirectTo: 'player'}
 ];

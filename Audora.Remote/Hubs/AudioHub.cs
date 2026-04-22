@@ -13,11 +13,13 @@ public class AudioHub : Hub
 {
     private readonly IAudioPlayService _audioService;
     private readonly IEnumerable<ITrackStore> _trackStores;
+    private readonly IEnumerable<IRemoteApiPlugin> _plugins;
 
-    public AudioHub(IAudioPlayService audioService, IEnumerable<ITrackStore> trackStores)
+    public AudioHub(IAudioPlayService audioService, IEnumerable<ITrackStore> trackStores, IEnumerable<IRemoteApiPlugin> plugins)
     {
         _audioService = audioService;
         _trackStores = trackStores;
+        _plugins = plugins;
     }
 
     public override async Task OnConnectedAsync()
@@ -48,6 +50,9 @@ public class AudioHub : Hub
 
         var volume = (int)Math.Round(_audioService.Volume * 100);
         await Clients.Caller.SendAsync("volume-changed", new VolumeStateDto(volume, _audioService.IsMuted));
+
+        foreach (var plugin in _plugins)
+            await plugin.OnClientConnectedAsync(Clients.Caller);
 
         await base.OnConnectedAsync();
     }

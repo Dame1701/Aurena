@@ -1,0 +1,30 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Jukebox.Plugin.Models;
+using Microsoft.EntityFrameworkCore;
+
+namespace Jukebox.Plugin.Data;
+
+public class JukeboxContext : DbContext
+{
+    public DbSet<JukeboxUser> Users => Set<JukeboxUser>();
+
+    protected override void OnConfiguring(DbContextOptionsBuilder options)
+    {
+        options.UseSqlite("Data Source=audora-jukebox.db",
+            b => b.MigrationsHistoryTable("__JukeboxPluginMigrationsHistory"));
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<JukeboxUser>(e =>
+        {
+            e.ToTable("Jkb_User");
+            e.HasKey(u => u.Id);
+            e.HasIndex(u => u.Email).IsUnique();
+            e.HasIndex(u => u.Token).IsUnique();
+        });
+    }
+}

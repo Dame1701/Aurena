@@ -51,3 +51,36 @@ export interface VolumeStateDto {
 
 export type ConnectionStatus = 'connected' | 'connecting' | 'disconnected';
 export type PlayerState = 'Playing' | 'Paused' | 'Stopped';
+
+// Jukebox
+export interface JukeboxEntry {
+  entryId: string;
+  userId: string;
+  username: string;
+  collectionId: string;
+  trackIndex: number;
+  trackTitle: string;
+  artist: string | null;
+  collectionName: string | null;
+  durationSeconds: number | null;
+  addedAt: string;
+}
+
+export interface JukeboxState {
+  isActive: boolean;
+  nowPlaying: JukeboxEntry | null;
+  queue: JukeboxEntry[];
+}
+
+export interface JukeboxUserStatus {
+  queuedCount: number;
+  inCooldown: boolean;
+  cooldownRemainingSeconds: number | null;
+  nextPosition: number | null;
+}
+
+export interface JukeboxUser {
+  userId: string;
+  token: string;
+  name: string;
+}

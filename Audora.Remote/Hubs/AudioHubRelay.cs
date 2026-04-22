@@ -9,6 +9,7 @@ using Audora.Core.Models;
 using Audora.Remote.Dtos;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Audora.Remote.Hubs;
 
@@ -32,8 +33,14 @@ public sealed class AudioHubRelay : BackgroundService
         _ = _messageBus.SubscribeAsync<MediaEngineTrackPositionChangedEvent>(OnPositionChangedAsync);
         _ = _messageBus.SubscribeAsync<VolumeChangedEvent>(OnVolumeChangedAsync);
         _ = _messageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(OnCollectionBrowsedAsync);
+        _ = _messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnJukeboxQueueChangedAsync);
 
         return Task.CompletedTask;
+    }
+
+    private Task OnJukeboxQueueChangedAsync(JukeboxQueueChangedEvent e)
+    {
+        return _hub.Clients.All.SendAsync("jukebox-queue-changed", e.State);
     }
 
     private Task OnStateChangedAsync(MediaPlayerStateChangedEvent e)

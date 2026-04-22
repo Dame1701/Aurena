@@ -1,0 +1,172 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Audora.Core;
+using Audora.Core.Models;
+using Audora.Remote;
+using Jukebox.Plugin.Data;
+using Jukebox.Plugin.Models;
+using Jukebox.Plugin.Services;
+using Microsoft.AspNetCore.Builder;
+using Microsoft.AspNetCore.Http;
+using Microsoft.AspNetCore.SignalR;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Jukebox.Plugin.Remote;
+
+internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
+{
+    private IJukeboxService? _jukebox;
+
+    public void ConfigureKestrelServices(IServiceCollection services, IServiceProvider parentServices)
+    {
+        _jukebox = parentServices.GetRequiredService<IJukeboxService>();
+        services.AddSingleton(_jukebox);
+        services.AddDbContext<JukeboxContext>();
+    }
+
+    public Task OnClientConnectedAsync(IClientProxy caller)
+    {
+        if (_jukebox is null) return Task.CompletedTask;
+        return caller.SendAsync("jukebox-queue-changed", _jukebox.GetState());
+    }
+
+    public void MapEndpoints(WebApplication app, IServiceProvider parentServices)
+    {
+        app.MapGet("/api/jukebox/available", () => Results.Ok(new { available = true }));
+
+        app.MapPost("/api/jukebox/auth", async (AuthRequest body, JukeboxContext db) =>
+        {
+            if (string.IsNullOrWhiteSpace(body.Name))
+                return Results.BadRequest("Name is required");
+
+            var email = body.Email.Trim().ToLowerInvariant();
+
+            JukeboxUser? user = null;
+            if (!string.IsNullOrWhiteSpace(email))
+            {
+                user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
+            }
+
+            if (user is null)
+            {
+                user = new JukeboxUser
+                {
+                    Name = body.Name.Trim(),
+                    Email = email,
+                    Token = Guid.NewGuid().ToString("N"),
+                    CreatedAt = DateTime.UtcNow
+                };
+                db.Users.Add(user);
+                await db.SaveChangesAsync();
+            }
+
+            return Results.Ok(new AuthResponse(user.Id, user.Token, user.Name));
+        });
+
+        app.MapGet("/api/jukebox/me", async (HttpContext ctx, JukeboxContext db) =>
+        {
+            var user = await ResolveUserAsync(ctx, db);
+            if (user is null) return Results.Unauthorized();
+            return Results.Ok(new AuthResponse(user.Id, user.Token, user.Name));
+        });
+
+        app.MapGet("/api/jukebox/state", (IJukeboxService jukebox) =>
+            Results.Ok(jukebox.GetState()));
+
+        app.MapPost("/api/jukebox/add", async (AddTrackRequest body, HttpContext ctx, JukeboxContext db,
+            IJukeboxService jukebox, IEnumerable<ITrackStore> trackStores) =>
+        {
+            var user = await ResolveUserAsync(ctx, db);
+            if (user is null) return Results.Unauthorized();
+
+            if (!Guid.TryParse(body.CollectionId, out var collectionGuid))
+                return Results.BadRequest("Invalid collectionId");
+
+            TrackCollection? collection = null;
+            foreach (var store in trackStores)
+            {
+                collection = store.GetItem(collectionGuid);
+                if (collection is not null) break;
+            }
+            if (collection is null) return Results.NotFound("Collection not found");
+
+            var trackIndex = collection.OrderedTracks.FindIndex(t => t.Id.ToString() == body.TrackId);
+            if (trackIndex < 0) return Results.NotFound("Track not found");
+            var track = collection.OrderedTracks[trackIndex];
+
+            var result = await jukebox.AddTrackAsync(
+                user.Id, user.Name,
+                collection.CollectionId, trackIndex,
+                track.Name ?? string.Empty, collection.Artist, collection.Name,
+                track.Duration.TotalSeconds);
+
+            if (!result.Success)
+                return Results.Ok(new { success = false, message = result.Message });
+
+            return Results.Ok(new { success = true, entry = result.Entry });
+        });
+
+        app.MapDelete("/api/jukebox/entry/{entryId}", async (string entryId, HttpContext ctx, JukeboxContext db,
+            IJukeboxService jukebox) =>
+        {
+            var user = await ResolveUserAsync(ctx, db);
+            if (user is null) return Results.Unauthorized();
+
+            if (!Guid.TryParse(entryId, out var guid))
+                return Results.BadRequest("Invalid entryId");
+
+            return jukebox.RemoveEntry(guid, user.Id)
+                ? Results.Ok()
+                : Results.NotFound();
+        });
+
+        app.MapGet("/api/jukebox/user/status", async (HttpContext ctx, JukeboxContext db, IJukeboxService jukebox) =>
+        {
+            var user = await ResolveUserAsync(ctx, db);
+            if (user is null) return Results.Unauthorized();
+
+            var status = jukebox.GetUserStatus(user.Id);
+            return Results.Ok(new UserStatusResponse(
+                status.QueuedCount,
+                status.InCooldown,
+                status.CooldownRemainingSeconds,
+                status.NextPosition));
+        });
+
+        app.MapPost("/api/jukebox/activate", async (HttpContext ctx, JukeboxContext db, IJukeboxService jukebox) =>
+        {
+            var user = await ResolveUserAsync(ctx, db);
+            if (user is null) return Results.Unauthorized();
+            jukebox.Activate();
+            return Results.Ok();
+        });
+
+        app.MapPost("/api/jukebox/deactivate", async (HttpContext ctx, JukeboxContext db, IJukeboxService jukebox) =>
+        {
+            var user = await ResolveUserAsync(ctx, db);
+            if (user is null) return Results.Unauthorized();
+            jukebox.Deactivate();
+            return Results.Ok();
+        });
+
+        app.MapPost("/api/jukebox/takeover", async (HttpContext ctx, JukeboxContext db, IJukeboxService jukebox) =>
+        {
+            var user = await ResolveUserAsync(ctx, db);
+            if (user is null) return Results.Unauthorized();
+            jukebox.TakeOver();
+            return Results.Ok();
+        });
+    }
+
+    private static async Task<JukeboxUser?> ResolveUserAsync(HttpContext ctx, JukeboxContext db)
+    {
+        var auth = ctx.Request.Headers.Authorization.ToString();
+        if (!auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) return null;
+        var token = auth["Bearer ".Length..].Trim();
+        if (string.IsNullOrWhiteSpace(token)) return null;
+        return await db.Users.FirstOrDefaultAsync(u => u.Token == token);
+    }
+}

@@ -2,6 +2,7 @@ import {Injectable, OnDestroy, signal} from '@angular/core';
 import * as signalR from '@microsoft/signalr';
 import {
   ConnectionStatus,
+  JukeboxState,
   PositionChangedDto,
   TrackChangedDto,
   TrackCollectionDto,
@@ -16,6 +17,7 @@ export class SignalRService implements OnDestroy {
   readonly positionChanged = signal<PositionChangedDto | null>(null);
   readonly volumeChanged = signal<VolumeStateDto | null>(null);
   readonly collectionBrowsed = signal<TrackCollectionDto | null>(null);
+  readonly jukeboxQueueChanged = signal<JukeboxState | null>(null);
 
   private connection: signalR.HubConnection;
   private destroyed = false;
@@ -45,6 +47,10 @@ export class SignalRService implements OnDestroy {
 
     this.connection.on('collection-browsed', (data: TrackCollectionDto) => {
       this.collectionBrowsed.set(data);
+    });
+
+    this.connection.on('jukebox-queue-changed', (data: JukeboxState) => {
+      this.jukeboxQueueChanged.set(data);
     });
 
     this.connection.onreconnecting(() => this.connectionStatus.set('connecting'));

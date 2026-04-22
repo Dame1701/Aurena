@@ -1,0 +1,312 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Audora.Core;
+using Audora.Core.Events;
+using Audora.Core.Jukebox;
+using Audora.Core.MessageBus;
+using Audora.Core.Models;
+using Jukebox.Plugin.Data;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Jukebox.Plugin.Services;
+
+public sealed class JukeboxService : IJukeboxService
+{
+    private const int MaxTracksPerUser = 3;
+    private const int UpNextWindow = 5;
+    private static readonly TimeSpan Cooldown = TimeSpan.FromSeconds(30);
+
+    private readonly List<JukeboxEntry> _queue = new();
+    private readonly Dictionary<string, DateTime> _cooldowns = new();
+    private readonly object _lock = new();
+
+    private readonly IMemoryMessageBus _messageBus;
+    private readonly IAudioPlayService _audioService;
+    private readonly IEnumerable<ITrackStore> _trackStores;
+    private readonly IServiceScopeFactory _scopeFactory;
+
+    private JukeboxEntry? _nowPlaying;
+    private bool _isActive;
+    // Set before publishing MediaEngineTrackChangedEvent so we can ignore our own events
+    private (Guid CollectionId, int TrackIndex)? _expectedPlay;
+
+    public JukeboxService(
+        IMemoryMessageBus messageBus,
+        IAudioPlayService audioService,
+        IEnumerable<ITrackStore> trackStores,
+        IServiceScopeFactory scopeFactory)
+    {
+        _messageBus = messageBus;
+        _audioService = audioService;
+        _trackStores = trackStores;
+        _scopeFactory = scopeFactory;
+
+        _ = messageBus.SubscribeAsync<MediaEngineTrackPlaybackFinishedEvent>(OnTrackFinishedAsync);
+        _ = messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
+        _ = InitDbAsync();
+    }
+
+    private async Task InitDbAsync()
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<JukeboxContext>();
+        await context.Database.EnsureCreatedAsync();
+    }
+
+    public bool IsActive
+    {
+        get { lock (_lock) return _isActive; }
+    }
+
+    public JukeboxEntry? NowPlaying
+    {
+        get { lock (_lock) return _nowPlaying; }
+    }
+
+    public IReadOnlyList<JukeboxEntry> Queue
+    {
+        get { lock (_lock) return _queue.ToList(); }
+    }
+
+    public Task<AddTrackResult> AddTrackAsync(
+        string userId, string username,
+        Guid collectionId, int trackIndex,
+        string trackTitle, string? artist, string? collectionName, double? durationSeconds)
+    {
+        JukeboxEntry? addedEntry;
+        lock (_lock)
+        {
+            var userCount = _queue.Count(e => e.UserId == userId);
+            if (userCount >= MaxTracksPerUser)
+            {
+                return Task.FromResult(new AddTrackResult(
+                    false,
+                    $"You've got {MaxTracksPerUser} tracks in the queue — more room opens once one plays",
+                    null));
+            }
+
+            if (_cooldowns.TryGetValue(userId, out var lastAdd))
+            {
+                var elapsed = DateTime.UtcNow - lastAdd;
+                if (elapsed < Cooldown)
+                {
+                    var remaining = (int)Math.Ceiling((Cooldown - elapsed).TotalSeconds);
+                    return Task.FromResult(new AddTrackResult(
+                        false,
+                        $"Next track unlocks in {remaining}s",
+                        null));
+                }
+            }
+
+            var pos = FindInsertionIndex(userId);
+            addedEntry = new JukeboxEntry(
+                Guid.NewGuid(), userId, username,
+                collectionId, trackIndex,
+                trackTitle, artist, collectionName, durationSeconds,
+                DateTime.UtcNow);
+
+            _queue.Insert(pos, addedEntry);
+            _cooldowns[userId] = DateTime.UtcNow;
+
+            if (!_isActive)
+            {
+                _isActive = true;
+                if (_nowPlaying is null && _audioService.State != PlayerState.Playing)
+                {
+                    AdvanceInternal();
+                    return Task.FromResult(new AddTrackResult(true, null, addedEntry));
+                }
+            }
+        }
+
+        PublishState();
+        return Task.FromResult(new AddTrackResult(true, null, addedEntry));
+    }
+
+    public bool RemoveEntry(Guid entryId, string userId)
+    {
+        lock (_lock)
+        {
+            var entry = _queue.FirstOrDefault(e => e.EntryId == entryId && e.UserId == userId);
+            if (entry is null) return false;
+            _queue.Remove(entry);
+        }
+
+        PublishState();
+        return true;
+    }
+
+    public JukeboxUserStatus GetUserStatus(string userId)
+    {
+        lock (_lock)
+        {
+            var count = _queue.Count(e => e.UserId == userId);
+
+            bool inCooldown = false;
+            int? cooldownRemaining = null;
+            if (_cooldowns.TryGetValue(userId, out var lastAdd))
+            {
+                var elapsed = DateTime.UtcNow - lastAdd;
+                if (elapsed < Cooldown)
+                {
+                    inCooldown = true;
+                    cooldownRemaining = (int)Math.Ceiling((Cooldown - elapsed).TotalSeconds);
+                }
+            }
+
+            int? nextPos = null;
+            var idx = _queue.FindIndex(e => e.UserId == userId);
+            if (idx >= 0) nextPos = idx + 1;
+
+            return new JukeboxUserStatus(count, inCooldown, cooldownRemaining, nextPos);
+        }
+    }
+
+    public JukeboxState GetState()
+    {
+        lock (_lock)
+        {
+            return new JukeboxState(_isActive, _nowPlaying, _queue.ToArray());
+        }
+    }
+
+    public void Activate()
+    {
+        lock (_lock) _isActive = true;
+        PublishState();
+    }
+
+    public void Deactivate()
+    {
+        lock (_lock) _isActive = false;
+        PublishState();
+    }
+
+    public void TakeOver()
+    {
+        lock (_lock)
+        {
+            _isActive = true;
+            if (_nowPlaying is not null)
+            {
+                _queue.Insert(0, _nowPlaying);
+                _nowPlaying = null;
+            }
+            AdvanceInternal();
+        }
+    }
+
+    private int FindInsertionIndex(string userId)
+    {
+        // If user already has a track in the Up Next window, push past it
+        var userInUpNext = _queue.Take(UpNextWindow).Any(e => e.UserId == userId);
+        var earliestAllowed = userInUpNext ? UpNextWindow : 0;
+
+        // Find the earliest position >= earliestAllowed where neither neighbour is this user
+        for (var pos = earliestAllowed; pos <= _queue.Count; pos++)
+        {
+            var prevUser = pos > 0 ? _queue[pos - 1].UserId : null;
+            var nextUser = pos < _queue.Count ? _queue[pos].UserId : null;
+            if (prevUser != userId && nextUser != userId)
+                return pos;
+        }
+
+        return _queue.Count;
+    }
+
+    private Task OnTrackFinishedAsync(MediaEngineTrackPlaybackFinishedEvent _)
+    {
+        bool shouldAdvance;
+        lock (_lock)
+        {
+            shouldAdvance = _isActive;
+        }
+
+        if (shouldAdvance)
+        {
+            Advance();
+        }
+
+        return Task.CompletedTask;
+    }
+
+    private Task OnTrackChangedAsync(MediaEngineTrackChangedEvent e)
+    {
+        bool deactivate;
+        lock (_lock)
+        {
+            if (_expectedPlay.HasValue &&
+                _expectedPlay.Value.CollectionId == e.TrackCollection.CollectionId &&
+                _expectedPlay.Value.TrackIndex == e.TrackIndex)
+            {
+                _expectedPlay = null;
+                return Task.CompletedTask;
+            }
+
+            // External play — take over detected
+            deactivate = _isActive;
+            if (deactivate)
+            {
+                _isActive = false;
+                _expectedPlay = null;
+            }
+        }
+
+        if (deactivate)
+            PublishState();
+
+        return Task.CompletedTask;
+    }
+
+    private void Advance()
+    {
+        lock (_lock)
+        {
+            AdvanceInternal();
+        }
+    }
+
+    // Must be called with _lock held.
+    private void AdvanceInternal()
+    {
+        if (_queue.Count == 0)
+        {
+            _nowPlaying = null;
+            _isActive = false;
+            PublishState();
+            return;
+        }
+
+        _nowPlaying = _queue[0];
+        _queue.RemoveAt(0);
+        PlayEntry(_nowPlaying);
+        PublishState();
+    }
+
+    private void PlayEntry(JukeboxEntry entry)
+    {
+        TrackCollection? collection = null;
+        foreach (var store in _trackStores)
+        {
+            collection = store.GetItem(entry.CollectionId);
+            if (collection is not null) break;
+        }
+
+        if (collection is null)
+        {
+            // Collection gone — skip to next without holding the lock
+            Advance();
+            return;
+        }
+
+        _expectedPlay = (collection.CollectionId, entry.TrackIndex);
+        _messageBus.Publish(new MediaEngineTrackChangedEvent(collection, entry.TrackIndex));
+    }
+
+    private void PublishState()
+    {
+        _messageBus.Publish(new JukeboxQueueChangedEvent(GetState()));
+    }
+}

@@ -165,6 +165,12 @@ public sealed class RemoteApiService : IHostedService
 
         builder.Services.AddHostedService<AudioHubRelay>();
 
+        foreach (var plugin in _parentServices.GetServices<IRemoteApiPlugin>())
+        {
+            builder.Services.AddSingleton<IRemoteApiPlugin>(plugin);
+            plugin.ConfigureKestrelServices(builder.Services, _parentServices);
+        }
+
         var app = builder.Build();
 
         app.UseCors();
@@ -188,6 +194,11 @@ public sealed class RemoteApiService : IHostedService
         MapVolumeEndpoints(app, audioService, messageBus, hub);
         MapSearchEndpoints(app, searchProviders);
         MapArtworkEndpoint(app, trackStores);
+
+        foreach (var plugin in _parentServices.GetServices<IRemoteApiPlugin>())
+        {
+            plugin.MapEndpoints(app, _parentServices);
+        }
 
         app.MapHub<AudioHub>("/hubs/audio");
 

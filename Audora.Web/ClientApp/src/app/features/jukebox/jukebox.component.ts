@@ -1,0 +1,123 @@
+import {
+  ChangeDetectionStrategy,
+  Component,
+  computed,
+  effect,
+  inject,
+  OnInit,
+  signal
+} from '@angular/core';
+import {FormControl, ReactiveFormsModule} from '@angular/forms';
+import {MatButtonModule} from '@angular/material/button';
+import {MatFormFieldModule} from '@angular/material/form-field';
+import {MatIconModule} from '@angular/material/icon';
+import {MatInputModule} from '@angular/material/input';
+import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
+import {debounceTime, distinctUntilChanged} from 'rxjs';
+import {ConnectionBannerComponent} from '../../shared/connection-banner/connection-banner.component';
+import {AuthService} from '../../core/services/auth.service';
+import {JukeboxService} from '../../core/services/jukebox.service';
+import {SearchService} from '../../core/services/search.service';
+import {QueueEntryComponent} from './queue-entry/queue-entry.component';
+import {RemoteSearchResult} from '../../core/models/models';
+
+@Component({
+  selector: 'app-jukebox',
+  standalone: true,
+  imports: [
+    ReactiveFormsModule,
+    MatButtonModule,
+    MatFormFieldModule,
+    MatIconModule,
+    MatInputModule,
+    MatProgressSpinnerModule,
+    ConnectionBannerComponent,
+    QueueEntryComponent
+  ],
+  changeDetection: ChangeDetectionStrategy.OnPush,
+  templateUrl: './jukebox.component.html',
+  styleUrl: './jukebox.component.scss'
+})
+export class JukeboxComponent implements OnInit {
+  protected auth = inject(AuthService);
+  protected jukebox = inject(JukeboxService);
+  protected search = inject(SearchService);
+
+  protected nameControl = new FormControl('');
+  protected emailControl = new FormControl('');
+  protected searchControl = new FormControl('');
+  protected loginError = signal<string | null>(null);
+  protected loginBusy = signal(false);
+  protected addFeedback = signal<string | null>(null);
+  protected searchResults = computed(() => this.search.results());
+  protected currentUserId = computed(() => this.auth.currentUser()?.userId ?? null);
+
+  ngOnInit(): void {
+    if (this.auth.token) {
+      this.jukebox.loadUserStatus();
+    }
+
+    this.searchControl.valueChanges.pipe(
+      debounceTime(400),
+      distinctUntilChanged()
+    ).subscribe(q => {
+      if (q && q.length >= 2) {
+        this.search.search(q, ['track']);
+      } else {
+        this.search.clear();
+      }
+    });
+
+    effect(() => {
+      // Refresh user status whenever queue changes
+      this.jukebox.state();
+      if (this.auth.token) this.jukebox.loadUserStatus();
+    });
+  }
+
+  async onLogin(): Promise<void> {
+    const name = this.nameControl.value?.trim();
+    if (!name) {
+      this.loginError.set('Please enter your name');
+      return;
+    }
+    this.loginBusy.set(true);
+    this.loginError.set(null);
+    try {
+      await this.auth.login(name, this.emailControl.value?.trim() ?? '');
+      this.jukebox.loadUserStatus();
+    } catch {
+      this.loginError.set('Could not connect — is Audora running?');
+    } finally {
+      this.loginBusy.set(false);
+    }
+  }
+
+  async onAddTrack(result: RemoteSearchResult): Promise<void> {
+    if (!result.collectionId) return;
+    this.addFeedback.set(null);
+    const res = await this.jukebox.addTrack(result.collectionId, result.id);
+    if (!res.success && res.message) {
+      this.addFeedback.set(res.message);
+      setTimeout(() => this.addFeedback.set(null), 5000);
+    } else {
+      this.searchControl.setValue('');
+      this.search.clear();
+    }
+  }
+
+  async onRemoveEntry(entryId: string): Promise<void> {
+    await this.jukebox.removeEntry(entryId);
+  }
+
+  isOwnEntry(userId: string): boolean {
+    return userId === this.currentUserId();
+  }
+
+  formatDuration(seconds: number | null): string {
+    if (!seconds) return '';
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  }
+}

@@ -1,0 +1,82 @@
+<div class="queue-entry">
+  <span class="position">{{ position() }}</span>
+  <div class="track-info">
+    <span class="track-title">{{ entry().trackTitle }}</span>
+    <span class="track-meta">
+      @if (entry().artist) { {{ entry().artist }} }
+      @if (entry().collectionName) { · {{ entry().collectionName }} }
+      @if (entry().durationSeconds) { · {{ formatDuration(entry().durationSeconds) }} }
+    </span>
+  </div>
+  <span class="added-by">{{ entry().username }}</span>
+  @if (isOwn()) {
+    <button mat-icon-button class="remove-btn" aria-label="Remove" (click)="onRemove()">
+      <mat-icon>close</mat-icon>
+    </button>
+  } @else {
+    <span class="remove-placeholder"></span>
+  }
+</div>
+
+<style>
+  .queue-entry {
+    display: flex;
+    align-items: center;
+    gap: 10px;
+    padding: 10px 14px;
+    background: rgba(255,255,255,0.03);
+    border-bottom: 1px solid rgba(255,255,255,0.06);
+
+    &:last-child { border-bottom: none; }
+  }
+
+  .position {
+    width: 20px;
+    text-align: center;
+    font-size: 12px;
+    color: rgba(255,255,255,0.35);
+    flex-shrink: 0;
+  }
+
+  .track-info {
+    display: flex;
+    flex-direction: column;
+    flex: 1;
+    min-width: 0;
+    gap: 2px;
+  }
+
+  .track-title {
+    font-size: 13px;
+    color: #fff;
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .track-meta {
+    font-size: 11px;
+    color: rgba(255,255,255,0.45);
+    white-space: nowrap;
+    overflow: hidden;
+    text-overflow: ellipsis;
+  }
+
+  .added-by {
+    font-size: 11px;
+    color: rgba(206, 147, 216, 0.65);
+    white-space: nowrap;
+    flex-shrink: 0;
+  }
+
+  .remove-btn {
+    width: 28px;
+    height: 28px;
+    line-height: 28px;
+    flex-shrink: 0;
+
+    mat-icon { font-size: 16px; }
+  }
+
+  .remove-placeholder { width: 28px; flex-shrink: 0; }
+</style>
