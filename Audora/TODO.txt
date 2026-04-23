@@ -62,7 +62,7 @@ Jukebox
 - It seemed to add an album instead on just tracks?
 - Give different logins access to different web API tabs. e.g. Admin everything, jukebox just the jukebox section
 - When you switch onto another tab i.e. player or search it forgets about the next track available counter on jukebox
-- Additional users don't seem to bne able to connect...?
+- Additional users don't seem to be able to connect if they don't add an email...?
 - We want to persist the jukebox so if we relaunch the main UI it is still there. Also need a way to clear it too.
 - On switchover to albums, the main window went completely blank.
 
@@ -109,4 +109,11 @@ Remote playback
 - Alternate colour styling for the lists
 - Does it use virtualisation?
 - Can we transiting play pause with a nice css animation?
+
+ 
+Overhaul JukeBox Album.
+- In the main Ui, what we have is fine, the album / track mode etc. can take over from the jukebox and we can have the jukebox take over again. The issue is int he web UI, we can't have 
+  web UI users being able to see the player and jukebox at the same time, it's just confusing and everyone fights each other. Instead we should just have the ability if you are an adin in web UI to
+  set the mode to player or jukebox, can also so the same switch in the main UI, maybe at the top right of the main screen have a remote mode toggle which will switch the remote users view.
+- Maybe we shoudl diable input in the album tab and playlists tab when the jukebox mode is active.
                                                                                             

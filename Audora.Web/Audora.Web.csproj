@@ -5,6 +5,10 @@
         <DefaultItemExcludes>$(DefaultItemExcludes);ClientApp/node_modules/**</DefaultItemExcludes>
     </PropertyGroup>
 
+    <ItemGroup>
+      <AvaloniaResource Include="ClientApp\public\favicon.ico" />
+    </ItemGroup>
+
     <Target Name="BuildAngular" BeforeTargets="Build">
         <Exec Command="npm install" WorkingDirectory="$(MSBuildThisFileDirectory)ClientApp"
               Condition="!Exists('$(MSBuildThisFileDirectory)ClientApp/node_modules')"/>
