@@ -55,10 +55,10 @@ Track Extractor Plugin
 
 Jukebox
 - Main UI add Jukebox to the display top middle like all the tabs
-- If I skip to the end of a track, rather than playing the next track for the jukebox it plays the next track in the album
+- If I skip to the end of a track, rather than playing the next track for the jukebox it plays the next track in the album. It only corrects this if I go in and out of jukebox mode
 - Would be nice to make album artworks transition when the next track plays
 - When I refresh the web ui the cooldown banner disappears
-
+- Have a coloured square next to the playing track that says who added it.
 
 Playlists
 - Have undo and redo feature for moving tracks?
@@ -66,6 +66,9 @@ Playlists
 - I think the album view does not suit, maybe a list instead...? Or if we keep the album picture ability?
 - Keep the album image maybe create a collage of all albums included in the playlist for the tiled view but fade in album covers in the track view when switching
 - When reorganising tracks the selected track gets incorrectly set sometimes
+- When I change the cooldown, have to refresh the website to get the changes. They should be applied immediately
+- Sometimes the web Ui stops letting you add trascks. You can search but when you click on a track to add it, nothing happens
+- Mode toggle buttons not in same style as rest of app. Make like the other toggle buttons
 
 Extra features
 - Amiga module playback
