@@ -4,7 +4,7 @@
 
 namespace Jukebox.Plugin.Remote;
 
-public record AuthRequest(string Name, string Email);
+public record AuthRequest(string Name, string? Email);
 
 public record AuthResponse(string UserId, string Token, string Name);
 

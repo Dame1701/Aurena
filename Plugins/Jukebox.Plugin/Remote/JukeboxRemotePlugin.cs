@@ -48,7 +48,7 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
                 return Results.BadRequest("Name is required");
             }
 
-            var email = body.Email.Trim().ToLowerInvariant();
+            var email = body.Email?.Trim().ToLowerInvariant() ?? string.Empty;
 
             JukeboxUser? user = null;
             if (!string.IsNullOrWhiteSpace(email))

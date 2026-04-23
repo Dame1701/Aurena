@@ -61,6 +61,10 @@ Jukebox
 - Have the tracks in alternate colours
 - It seemed to add an album instead on just tracks?
 - Give different logins access to different web API tabs. e.g. Admin everything, jukebox just the jukebox section
+- When you switch onto another tab i.e. player or search it forgets about the next track available counter on jukebox
+- Additional users don't seem to bne able to connect...?
+- We want to persist the jukebox so if we relaunch the main UI it is still there. Also need a way to clear it too.
+- On switchover to albums, the main window went completely blank.
 
 Playlists
 - Have undo and redo feature for moving tracks?
