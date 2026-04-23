@@ -1,0 +1,147 @@
+<UserControl
+    d:DesignHeight="600"
+    d:DesignWidth="500"
+    mc:Ignorable="d"
+    x:Class="Jukebox.Plugin.NowPlaying.JukeboxNowPlayingView"
+    x:DataType="vm:JukeboxNowPlayingViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:jukebox="using:Audora.Core.Jukebox"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:mi="using:Material.Icons.Avalonia"
+    xmlns:vm="using:Jukebox.Plugin.NowPlaying"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <!--  Now playing header  -->
+        <Grid
+            ColumnDefinitions="Auto,*"
+            Grid.Row="0"
+            Margin="0,0,0,16">
+
+            <!--  Artwork  -->
+            <Border
+                ClipToBounds="True"
+                CornerRadius="6"
+                Grid.Column="0"
+                Height="120"
+                Margin="0,0,16,0"
+                Width="120">
+                <Panel>
+                    <mi:MaterialIcon
+                        Height="48"
+                        HorizontalAlignment="Center"
+                        Kind="Album"
+                        Opacity="0.2"
+                        VerticalAlignment="Center"
+                        Width="48" />
+                    <Image
+                        IsVisible="{CompiledBinding ArtworkBitmap, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        Source="{CompiledBinding ArtworkBitmap}"
+                        Stretch="UniformToFill" />
+                </Panel>
+            </Border>
+
+            <!--  Album info  -->
+            <StackPanel
+                Grid.Column="1"
+                Spacing="4"
+                VerticalAlignment="Center">
+                <TextBlock
+                    FontSize="10"
+                    FontWeight="SemiBold"
+                    Opacity="0.5"
+                    Text="NOW PLAYING"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    FontSize="18"
+                    FontWeight="Bold"
+                    IsVisible="{CompiledBinding CollectionName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Text="{CompiledBinding CollectionName}"
+                    TextTrimming="CharacterEllipsis"
+                    TextWrapping="Wrap" />
+                <TextBlock
+                    FontSize="14"
+                    IsVisible="{CompiledBinding Artist, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Opacity="0.7"
+                    Text="{CompiledBinding Artist}"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    FontSize="13"
+                    FontWeight="SemiBold"
+                    IsVisible="{CompiledBinding CurrentTrackName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    Margin="0,4,0,0"
+                    Text="{CompiledBinding CurrentTrackName}"
+                    TextTrimming="CharacterEllipsis" />
+
+                <!--  Empty state  -->
+                <StackPanel
+                    IsVisible="{CompiledBinding IsQueueEmpty}"
+                    Spacing="4">
+                    <mi:MaterialIcon
+                        Height="32"
+                        Kind="MusicNoteOff"
+                        Opacity="0.3"
+                        Width="32" />
+                    <TextBlock
+                        FontSize="14"
+                        Opacity="0.5"
+                        Text="Queue is empty" />
+                </StackPanel>
+            </StackPanel>
+        </Grid>
+
+        <!--  Pending queue — readonly, no interactions  -->
+        <ScrollViewer
+            Grid.Row="1"
+            HorizontalScrollBarVisibility="Disabled"
+            IsVisible="{CompiledBinding HasPendingQueue}"
+            VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+                <TextBlock
+                    FontSize="10"
+                    FontWeight="SemiBold"
+                    Margin="10,8,10,6"
+                    Opacity="0.5"
+                    Text="UP NEXT" />
+                <ItemsControl ItemsSource="{CompiledBinding PendingQueue}">
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="jukebox:JukeboxEntry">
+                            <Border
+                                BorderBrush="{DynamicResource SemiColorBorder1}"
+                                BorderThickness="0,0,0,1"
+                                Padding="10,7">
+                                <Grid ColumnDefinitions="*,Auto">
+                                    <StackPanel
+                                        Grid.Column="0"
+                                        Spacing="1"
+                                        VerticalAlignment="Center">
+                                        <TextBlock
+                                            FontSize="13"
+                                            Text="{CompiledBinding TrackTitle}"
+                                            TextTrimming="CharacterEllipsis" />
+                                        <TextBlock
+                                            FontSize="11"
+                                            IsVisible="{CompiledBinding Artist, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                            Opacity="0.55"
+                                            Text="{CompiledBinding Artist}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                    <TextBlock
+                                        FontSize="11"
+                                        Grid.Column="1"
+                                        Margin="8,0,0,0"
+                                        Opacity="0.55"
+                                        Text="{CompiledBinding Username}"
+                                        VerticalAlignment="Center" />
+                                </Grid>
+                            </Border>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+        </ScrollViewer>
+
+    </Grid>
+</UserControl>

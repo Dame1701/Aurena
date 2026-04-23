@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Core;
+using Audora.Core.Enums;
 using Audora.Core.Events;
 using Audora.Core.Jukebox;
 using Audora.Core.MessageBus;
@@ -51,6 +52,7 @@ public sealed class JukeboxService : IJukeboxService
         _ = messageBus.SubscribeAsync<MediaEngineTrackPlaybackFinishedEvent>(OnTrackFinishedAsync);
         _ = messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
         _ = messageBus.SubscribeAsync<JukeboxSettingsChangedEvent>(OnSettingsChangedAsync);
+        _ = messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync);
         _ = InitDbAsync();
     }
 
@@ -286,6 +288,20 @@ public sealed class JukeboxService : IJukeboxService
     {
         _settings.CooldownEnabled = e.CooldownEnabled;
         _settings.CooldownDurationSeconds = e.CooldownDurationSeconds;
+        return Task.CompletedTask;
+    }
+
+    private Task OnAppModeChangedAsync(AppModeChangedEvent e)
+    {
+        if (e.Mode == AppMode.Jukebox)
+        {
+            TakeOver();
+        }
+        else
+        {
+            Deactivate();
+        }
+
         return Task.CompletedTask;
     }
 

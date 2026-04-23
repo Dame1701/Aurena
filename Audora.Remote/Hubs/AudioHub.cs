@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Core;
+using Audora.Core.Configuration;
 using Audora.Core.Models;
 using Audora.Remote.Dtos;
 using Microsoft.AspNetCore.SignalR;
@@ -13,14 +14,16 @@ public class AudioHub : Hub
 {
     private readonly IAudioPlayService _audioService;
     private readonly IEnumerable<IRemoteApiPlugin> _plugins;
+    private readonly RemoteApiSettings _settings;
     private readonly IEnumerable<ITrackStore> _trackStores;
 
     public AudioHub(IAudioPlayService audioService, IEnumerable<ITrackStore> trackStores,
-        IEnumerable<IRemoteApiPlugin> plugins)
+        IEnumerable<IRemoteApiPlugin> plugins, RemoteApiSettings settings)
     {
         _audioService = audioService;
         _trackStores = trackStores;
         _plugins = plugins;
+        _settings = settings;
     }
 
     public override async Task OnConnectedAsync()
@@ -51,6 +54,9 @@ public class AudioHub : Hub
 
         var volume = (int)Math.Round(_audioService.Volume * 100);
         await Clients.Caller.SendAsync("volume-changed", new VolumeStateDto(volume, _audioService.IsMuted));
+
+        await Clients.Caller.SendAsync("app-mode-changed",
+            new { mode = _settings.Mode.ToString().ToLowerInvariant() });
 
         foreach (var plugin in _plugins)
         {

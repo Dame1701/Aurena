@@ -44,6 +44,7 @@ public sealed class RemoteApiService : IHostedService
 
         var messageBus = parentServices.GetRequiredService<IMemoryMessageBus>();
         _ = messageBus.SubscribeAsync<RemoteApiSettingsChangedEvent>(OnSettingsChangedAsync);
+        _ = messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync);
         _ = messageBus.Subscribe<RemoteApiStateRequestedEvent>(_ => PublishCurrentState());
     }
 
@@ -79,6 +80,14 @@ public sealed class RemoteApiService : IHostedService
         }
 
         PublishCurrentState();
+    }
+
+    private Task OnAppModeChangedAsync(AppModeChangedEvent e)
+    {
+        // Keep the shared settings object in sync so AudioHub.OnConnectedAsync
+        // always reports the current mode to newly connected clients.
+        _settings.Mode = e.Mode;
+        return Task.CompletedTask;
     }
 
     private string? ValidateCertificate()
@@ -158,6 +167,7 @@ public sealed class RemoteApiService : IHostedService
         // Share parent services with Kestrel DI so the hub and relay can use them
         builder.Services.AddSingleton(_parentServices.GetRequiredService<IMemoryMessageBus>());
         builder.Services.AddSingleton(_parentServices.GetRequiredService<IAudioPlayService>());
+        builder.Services.AddSingleton(_settings);
         foreach (var store in _parentServices.GetServices<ITrackStore>())
         {
             builder.Services.AddSingleton<ITrackStore>(store);

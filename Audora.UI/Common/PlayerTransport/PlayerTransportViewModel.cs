@@ -7,11 +7,13 @@ using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core;
 using Audora.Core.Configuration;
+using Audora.Core.Enums;
 using Audora.Core.Events;
 using Audora.Core.Extensions;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
+using Avalonia.Media;
 using Avalonia.Threading;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
@@ -23,7 +25,9 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private readonly IAudioPlayService _audioPlayService;
     private readonly CompositeDisposable _busSubscriptions = new();
     private readonly IDispatcher _dispatcher;
+    private readonly IJukeboxNowPlayingViewModel? _jukeboxNowPlayingViewModel;
     private readonly IMemoryMessageBus _messageBus;
+    private AppMode _appMode;
 
     // Time-anchored extrapolation: position = _anchorPosition + (now - _anchorTime) * rate
     // This gives frame-rate independent, perfectly smooth playback progress with no lerp lag.
@@ -51,7 +55,9 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         IAudioPlayService audioPlayService,
         IDispatcher dispatcher,
         CrossfadeSettings crossfadeSettings,
-        VuMeterViewModel vuMeterViewModel)
+        RemoteApiSettings remoteApiSettings,
+        VuMeterViewModel vuMeterViewModel,
+        IEnumerable<IJukeboxNowPlayingViewModel> jukeboxNowPlayingViewModels)
     {
         _audioPlayService = audioPlayService;
         _dispatcher = dispatcher;
@@ -59,6 +65,10 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
         _crossfadeEnabled = crossfadeSettings.Enabled;
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
+        _appMode = remoteApiSettings.Mode;
+
+        _jukeboxNowPlayingViewModel = jukeboxNowPlayingViewModels.FirstOrDefault();
+        IsJukeboxModeAvailable = _jukeboxNowPlayingViewModel is not null;
 
         _messageBus = messageBus;
         _busSubscriptions.Add(_messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(TrackPositionChanged));
@@ -67,12 +77,15 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         _busSubscriptions.Add(_messageBus.Subscribe<CrossfadeStartedEvent>(OnCrossfadeStarted));
         _busSubscriptions.Add(_messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<VolumeChangedEvent>(OnVolumeChanged));
+        _busSubscriptions.Add(_messageBus.Subscribe<AppModeChangedEvent>(OnAppModeChanged));
 
         PlayPauseCommand = ReactiveCommand.Create(PlayPause);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
         SkipNextCommand = ReactiveCommand.Create(SkipNext);
         BackToAlbumCommand = ReactiveCommand.Create(BackToAlbum);
         MuteToggleCommand = ReactiveCommand.Create(MuteToggle);
+        SetPlayerModeCommand = ReactiveCommand.Create(() => SetMode(AppMode.Player));
+        SetJukeboxModeCommand = ReactiveCommand.Create(() => SetMode(AppMode.Jukebox));
     }
 
     public VuMeterViewModel VuMeter { get; }
@@ -102,6 +115,20 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     public ICommand BackToAlbumCommand { get; }
 
     public ICommand MuteToggleCommand { get; }
+
+    public ICommand SetPlayerModeCommand { get; }
+
+    public ICommand SetJukeboxModeCommand { get; }
+
+    public bool IsJukeboxModeAvailable { get; }
+
+    public Geometry? JukeboxModeIcon => _jukeboxNowPlayingViewModel?.JukeboxModeIcon;
+
+    public bool IsPlayerMode => _appMode == AppMode.Player;
+
+    public bool IsJukeboxMode => _appMode == AppMode.Jukebox;
+
+    public bool IsBackButtonVisible => _appMode == AppMode.Player;
 
     public PlayerState State => _audioPlayService.State;
 
@@ -244,6 +271,20 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         IsMuted = !IsMuted;
     }
 
+    private void SetMode(AppMode mode)
+    {
+        if (_appMode == mode)
+        {
+            return;
+        }
+
+        _appMode = mode;
+        this.RaisePropertyChanged(nameof(IsPlayerMode));
+        this.RaisePropertyChanged(nameof(IsJukeboxMode));
+        this.RaisePropertyChanged(nameof(IsBackButtonVisible));
+        _messageBus.Publish(new AppModeChangedEvent(mode));
+    }
+
     private void BackToAlbum()
     {
         var collection = _audioPlayService.PlayingTrackCollection;
@@ -377,6 +418,17 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
             this.RaisePropertyChanged(nameof(Volume));
             this.RaisePropertyChanged(nameof(IsMuted));
             this.RaisePropertyChanged(nameof(IsNotMuted));
+        });
+    }
+
+    private void OnAppModeChanged(AppModeChangedEvent e)
+    {
+        _dispatcher.Post(() =>
+        {
+            _appMode = e.Mode;
+            this.RaisePropertyChanged(nameof(IsPlayerMode));
+            this.RaisePropertyChanged(nameof(IsJukeboxMode));
+            this.RaisePropertyChanged(nameof(IsBackButtonVisible));
         });
     }
 

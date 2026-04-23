@@ -2,6 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Enums;
+
 namespace Audora.Core.Configuration;
 
 public class RemoteApiSettings
@@ -17,4 +19,6 @@ public class RemoteApiSettings
     public string? CertificatePath { get; set; }
 
     public string? CertificatePassword { get; set; }
+
+    public AppMode Mode { get; set; } = AppMode.Player;
 }

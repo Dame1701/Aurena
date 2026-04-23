@@ -2,13 +2,13 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using ReactiveUI.Avalonia;
+using Avalonia.Controls;
 
-namespace Jukebox.Plugin.MainView;
+namespace Jukebox.Plugin.NowPlaying;
 
-public partial class JukeboxPluginView : ReactiveUserControl<JukeboxPluginViewModel>
+public partial class JukeboxNowPlayingView : UserControl
 {
-    public JukeboxPluginView()
+    public JukeboxNowPlayingView()
     {
         InitializeComponent();
     }

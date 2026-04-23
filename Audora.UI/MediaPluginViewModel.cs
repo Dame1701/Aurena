@@ -57,6 +57,16 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
         }
     }
 
+    public bool IsVisible
+    {
+        get;
+        set
+        {
+            field = value;
+            this.RaisePropertyChanged();
+        }
+    } = true;
+
     public AlbumListSortMode SortMode
     {
         get;

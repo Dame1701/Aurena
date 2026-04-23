@@ -12,6 +12,7 @@ import {
 @Injectable({providedIn: 'root'})
 export class SignalRService implements OnDestroy {
   readonly connectionStatus = signal<ConnectionStatus>('disconnected');
+  readonly appMode = signal<'player' | 'jukebox'>('player');
   readonly playbackStateChanged = signal<{ state: string } | null>(null);
   readonly trackChanged = signal<TrackChangedDto | null>(null);
   readonly positionChanged = signal<PositionChangedDto | null>(null);
@@ -51,6 +52,10 @@ export class SignalRService implements OnDestroy {
 
     this.connection.on('jukebox-queue-changed', (data: JukeboxState) => {
       this.jukeboxQueueChanged.set(data);
+    });
+
+    this.connection.on('app-mode-changed', (data: { mode: string }) => {
+      this.appMode.set(data.mode as 'player' | 'jukebox');
     });
 
     this.connection.onreconnecting(() => this.connectionStatus.set('connecting'));

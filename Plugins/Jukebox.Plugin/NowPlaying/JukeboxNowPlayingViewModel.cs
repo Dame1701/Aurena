@@ -1,0 +1,153 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.Collections.ObjectModel;
+using Audora.Core;
+using Audora.Core.Events;
+using Audora.Core.Jukebox;
+using Audora.Core.MessageBus;
+using Audora.Core.Models;
+using Audora.UI;
+using Avalonia.Media;
+using Avalonia.Media.Imaging;
+using Avalonia.Threading;
+using Jukebox.Plugin.Assets;
+using ReactiveUI;
+
+namespace Jukebox.Plugin.NowPlaying;
+
+public sealed class JukeboxNowPlayingViewModel : ReactiveObject, IJukeboxNowPlayingViewModel
+{
+    private readonly IDispatcher _dispatcher;
+    private readonly IEnumerable<ITrackStore> _trackStores;
+    private Bitmap? _artworkBitmap;
+
+    public JukeboxNowPlayingViewModel(
+        IMemoryMessageBus messageBus,
+        IDispatcher dispatcher,
+        IEnumerable<ITrackStore> trackStores)
+    {
+        _dispatcher = dispatcher;
+        _trackStores = trackStores;
+        _ = messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnQueueChangedAsync);
+    }
+
+    public string? CollectionName
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public string? Artist
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public Bitmap? ArtworkBitmap
+    {
+        get => _artworkBitmap;
+        private set
+        {
+            var old = _artworkBitmap;
+            this.RaiseAndSetIfChanged(ref _artworkBitmap, value);
+            old?.Dispose();
+        }
+    }
+
+    public Geometry? JukeboxModeIcon => JukeboxIconGeometry.Instance;
+
+    public string? CurrentTrackName
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public ObservableCollection<JukeboxEntry> PendingQueue { get; } = [];
+
+    public bool IsQueueEmpty
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = true;
+
+    public bool HasPendingQueue
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    private Task OnQueueChangedAsync(JukeboxQueueChangedEvent e)
+    {
+        _dispatcher.Post(() => UpdateFromState(e.State));
+        return Task.CompletedTask;
+    }
+
+    private void UpdateFromState(JukeboxState state)
+    {
+        IsQueueEmpty = state.NowPlaying is null && state.Queue.Length == 0;
+
+        if (state.NowPlaying is null)
+        {
+            CollectionName = null;
+            Artist = null;
+            CurrentTrackName = null;
+            ArtworkBitmap = null;
+            PendingQueue.Clear();
+            HasPendingQueue = false;
+            return;
+        }
+
+        var collection = ResolveCollection(state.NowPlaying.CollectionId);
+        if (collection is null)
+        {
+            return;
+        }
+
+        CollectionName = collection.Name;
+        Artist = collection.Artist;
+        CurrentTrackName = state.NowPlaying.TrackTitle;
+        ArtworkBitmap = LoadBitmap(collection.ArtworkPath);
+
+        PendingQueue.Clear();
+        foreach (var entry in state.Queue)
+        {
+            PendingQueue.Add(entry);
+        }
+
+        HasPendingQueue = PendingQueue.Count > 0;
+    }
+
+    private TrackCollection? ResolveCollection(Guid collectionId)
+    {
+        foreach (var store in _trackStores)
+        {
+            var collection = store.GetItem(collectionId);
+            if (collection is not null)
+            {
+                return collection;
+            }
+        }
+
+        return null;
+    }
+
+    private static Bitmap? LoadBitmap(string? path)
+    {
+        if (string.IsNullOrEmpty(path) || !File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            return new Bitmap(path);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+}
+
