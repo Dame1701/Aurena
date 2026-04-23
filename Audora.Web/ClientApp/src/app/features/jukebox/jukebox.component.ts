@@ -1,12 +1,4 @@
-import {
-  ChangeDetectionStrategy,
-  Component,
-  computed,
-  effect,
-  inject,
-  OnInit,
-  signal
-} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal} from '@angular/core';
 import {FormControl, ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
@@ -50,9 +42,9 @@ export class JukeboxComponent implements OnInit {
   protected loginBusy = signal(false);
   protected addFeedback = signal<string | null>(null);
   protected inCooldown = signal(false);
-  private cooldownTimer: ReturnType<typeof setInterval> | null = null;
   protected searchResults = computed(() => this.search.results());
   protected currentUserId = computed(() => this.auth.currentUser()?.userId ?? null);
+  private cooldownTimer: ReturnType<typeof setInterval> | null = null;
 
   ngOnInit(): void {
     if (this.auth.token) {
@@ -114,6 +106,22 @@ export class JukeboxComponent implements OnInit {
     }
   }
 
+  async onRemoveEntry(entryId: string): Promise<void> {
+    await this.jukebox.removeEntry(entryId);
+    this.clearCooldownTimer();
+  }
+
+  isOwnEntry(userId: string): boolean {
+    return userId === this.currentUserId();
+  }
+
+  formatDuration(seconds: number | null): string {
+    if (!seconds) return '';
+    const m = Math.floor(seconds / 60);
+    const s = Math.floor(seconds % 60);
+    return `${m}:${s.toString().padStart(2, '0')}`;
+  }
+
   private startCooldownCountdown(seconds: number): void {
     let remaining = seconds;
     this.inCooldown.set(true);
@@ -135,21 +143,5 @@ export class JukeboxComponent implements OnInit {
     }
     this.inCooldown.set(false);
     this.addFeedback.set(null);
-  }
-
-  async onRemoveEntry(entryId: string): Promise<void> {
-    await this.jukebox.removeEntry(entryId);
-    this.clearCooldownTimer();
-  }
-
-  isOwnEntry(userId: string): boolean {
-    return userId === this.currentUserId();
-  }
-
-  formatDuration(seconds: number | null): string {
-    if (!seconds) return '';
-    const m = Math.floor(seconds / 60);
-    const s = Math.floor(seconds % 60);
-    return `${m}:${s.toString().padStart(2, '0')}`;
   }
 }

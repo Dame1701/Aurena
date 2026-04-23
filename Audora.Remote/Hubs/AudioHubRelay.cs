@@ -9,7 +9,6 @@ using Audora.Core.Models;
 using Audora.Remote.Dtos;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Logging;
 
 namespace Audora.Remote.Hubs;
 

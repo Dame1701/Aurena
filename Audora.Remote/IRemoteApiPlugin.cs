@@ -9,8 +9,8 @@ using Microsoft.Extensions.DependencyInjection;
 namespace Audora.Remote;
 
 /// <summary>
-/// Allows plugins to register their own Kestrel services and API endpoints
-/// without coupling to RemoteApiService internals.
+///     Allows plugins to register their own Kestrel services and API endpoints
+///     without coupling to RemoteApiService internals.
 /// </summary>
 public interface IRemoteApiPlugin
 {
@@ -19,7 +19,10 @@ public interface IRemoteApiPlugin
     void MapEndpoints(WebApplication app, IServiceProvider parentServices);
 
     /// <summary>
-    /// Called when a new SignalR client connects so the plugin can push its current state.
+    ///     Called when a new SignalR client connects so the plugin can push its current state.
     /// </summary>
-    Task OnClientConnectedAsync(IClientProxy caller) => Task.CompletedTask;
+    Task OnClientConnectedAsync(IClientProxy caller)
+    {
+        return Task.CompletedTask;
+    }
 }

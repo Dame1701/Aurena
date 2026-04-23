@@ -71,12 +71,29 @@ public class JukeboxPluginViewModel : MediaPluginViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     } = "Jukebox is idle";
 
-    public override void PerformSearch(string searchTerms) { }
-    protected override void ScanForMedia() { }
-    protected override void SortByAlbum() { }
-    protected override void SortByArtist() { }
-    protected override void SortByYear() { }
-    protected override void SortByDateAdded() { }
+    public override void PerformSearch(string searchTerms)
+    {
+    }
+
+    protected override void ScanForMedia()
+    {
+    }
+
+    protected override void SortByAlbum()
+    {
+    }
+
+    protected override void SortByArtist()
+    {
+    }
+
+    protected override void SortByYear()
+    {
+    }
+
+    protected override void SortByDateAdded()
+    {
+    }
 
     private Task OnQueueChangedAsync(JukeboxQueueChangedEvent e)
     {
@@ -87,7 +104,10 @@ public class JukeboxPluginViewModel : MediaPluginViewModel
 
             QueueEntries.Clear();
             foreach (var entry in e.State.Queue)
+            {
                 QueueEntries.Add(entry);
+            }
+
             this.RaisePropertyChanged(nameof(CanTakeOver));
 
             var total = e.State.Queue.Length + (e.State.NowPlaying is not null ? 1 : 0);

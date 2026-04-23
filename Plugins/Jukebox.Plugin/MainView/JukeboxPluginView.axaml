@@ -12,9 +12,9 @@
     xmlns:vm="using:Jukebox.Plugin.MainView"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Grid RowDefinitions="Auto,*,Auto" Margin="8,4,8,8">
+    <Grid Margin="8,4,8,8" RowDefinitions="Auto,*,Auto">
 
-        <!-- Now Playing -->
+        <!--  Now Playing  -->
         <Border
             Background="{DynamicResource SemiColorPrimary1}"
             CornerRadius="6"
@@ -30,7 +30,7 @@
                     VerticalAlignment="Center"
                     Width="32" />
 
-                <!-- Playing info or idle message -->
+                <!--  Playing info or idle message  -->
                 <StackPanel
                     Grid.Column="1"
                     Spacing="2"
@@ -38,29 +38,34 @@
                     <TextBlock
                         FontSize="14"
                         FontWeight="SemiBold"
-                        IsVisible="{CompiledBinding NowPlaying, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        IsVisible="{CompiledBinding NowPlaying,
+                                                    Converter={x:Static ObjectConverters.IsNotNull}}"
                         Text="{CompiledBinding NowPlaying.TrackTitle}"
                         TextTrimming="CharacterEllipsis" />
                     <TextBlock
                         FontSize="12"
-                        IsVisible="{CompiledBinding NowPlaying, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        IsVisible="{CompiledBinding NowPlaying,
+                                                    Converter={x:Static ObjectConverters.IsNotNull}}"
                         Opacity="0.7"
                         Text="{CompiledBinding NowPlaying.Artist}"
                         TextTrimming="CharacterEllipsis" />
                     <TextBlock
                         FontSize="11"
-                        IsVisible="{CompiledBinding NowPlaying, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        IsVisible="{CompiledBinding NowPlaying,
+                                                    Converter={x:Static ObjectConverters.IsNotNull}}"
                         Opacity="0.55"
-                        Text="{CompiledBinding NowPlaying.Username, StringFormat='Added by {0}'}"
+                        Text="{CompiledBinding NowPlaying.Username,
+                                               StringFormat='Added by {0}'}"
                         TextTrimming="CharacterEllipsis" />
                     <TextBlock
                         FontSize="13"
-                        IsVisible="{CompiledBinding NowPlaying, Converter={x:Static ObjectConverters.IsNull}}"
+                        IsVisible="{CompiledBinding NowPlaying,
+                                                    Converter={x:Static ObjectConverters.IsNull}}"
                         Opacity="0.5"
                         Text="Nothing playing" />
                 </StackPanel>
 
-                <!-- Take Over button (shown when inactive but queue/track exists) -->
+                <!--  Take Over button (shown when inactive but queue/track exists)  -->
                 <Button
                     Command="{CompiledBinding TakeOverCommand}"
                     CornerRadius="10"
@@ -74,7 +79,7 @@
                     Take Over
                 </Button>
 
-                <!-- Active badge -->
+                <!--  Active badge  -->
                 <Border
                     Background="{DynamicResource SemiColorSuccess}"
                     CornerRadius="10"
@@ -91,7 +96,7 @@
             </Grid>
         </Border>
 
-        <!-- Queue list -->
+        <!--  Queue list  -->
         <ScrollViewer
             Grid.Row="1"
             HorizontalScrollBarVisibility="Disabled"
@@ -104,8 +109,10 @@
                             BorderThickness="0,0,0,1"
                             Padding="4,7">
                             <Grid ColumnDefinitions="28,*,Auto">
-                                <!-- Position: bind to Username as a placeholder; real index
-                                     isn't available in compiled DataTemplate bindings -->
+                                <!--
+                                    Position: bind to Username as a placeholder; real index
+                                    isn't available in compiled DataTemplate bindings
+                                -->
                                 <mi:MaterialIcon
                                     Grid.Column="0"
                                     Height="14"
@@ -114,7 +121,7 @@
                                     VerticalAlignment="Center"
                                     Width="14" />
 
-                                <!-- Track info -->
+                                <!--  Track info  -->
                                 <StackPanel
                                     Grid.Column="1"
                                     Spacing="1"
@@ -130,7 +137,7 @@
                                         TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
 
-                                <!-- Who added it -->
+                                <!--  Who added it  -->
                                 <TextBlock
                                     FontSize="11"
                                     Grid.Column="2"
@@ -143,7 +150,7 @@
                     </DataTemplate>
                 </ItemsControl.ItemTemplate>
 
-                <!-- Empty state -->
+                <!--  Empty state  -->
                 <ItemsControl.Styles>
                     <Style Selector="ItemsControl:empty">
                         <Setter Property="Template">
@@ -171,7 +178,7 @@
             </ItemsControl>
         </ScrollViewer>
 
-        <!-- Footer -->
+        <!--  Footer  -->
         <TextBlock
             FontSize="12"
             Grid.Row="2"

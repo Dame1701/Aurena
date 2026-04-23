@@ -29,7 +29,11 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
 
     public Task OnClientConnectedAsync(IClientProxy caller)
     {
-        if (_jukebox is null) return Task.CompletedTask;
+        if (_jukebox is null)
+        {
+            return Task.CompletedTask;
+        }
+
         return caller.SendAsync("jukebox-queue-changed", _jukebox.GetState());
     }
 
@@ -40,7 +44,9 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
         app.MapPost("/api/jukebox/auth", async (AuthRequest body, JukeboxContext db) =>
         {
             if (string.IsNullOrWhiteSpace(body.Name))
+            {
                 return Results.BadRequest("Name is required");
+            }
 
             var email = body.Email.Trim().ToLowerInvariant();
 
@@ -69,7 +75,11 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
         app.MapGet("/api/jukebox/me", async (HttpContext ctx, JukeboxContext db) =>
         {
             var user = await ResolveUserAsync(ctx, db);
-            if (user is null) return Results.Unauthorized();
+            if (user is null)
+            {
+                return Results.Unauthorized();
+            }
+
             return Results.Ok(new AuthResponse(user.Id, user.Token, user.Name));
         });
 
@@ -80,21 +90,37 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
             IJukeboxService jukebox, IEnumerable<ITrackStore> trackStores) =>
         {
             var user = await ResolveUserAsync(ctx, db);
-            if (user is null) return Results.Unauthorized();
+            if (user is null)
+            {
+                return Results.Unauthorized();
+            }
 
             if (!Guid.TryParse(body.CollectionId, out var collectionGuid))
+            {
                 return Results.BadRequest("Invalid collectionId");
+            }
 
             TrackCollection? collection = null;
             foreach (var store in trackStores)
             {
                 collection = store.GetItem(collectionGuid);
-                if (collection is not null) break;
+                if (collection is not null)
+                {
+                    break;
+                }
             }
-            if (collection is null) return Results.NotFound("Collection not found");
+
+            if (collection is null)
+            {
+                return Results.NotFound("Collection not found");
+            }
 
             var trackIndex = collection.OrderedTracks.FindIndex(t => t.Id.ToString() == body.TrackId);
-            if (trackIndex < 0) return Results.NotFound("Track not found");
+            if (trackIndex < 0)
+            {
+                return Results.NotFound("Track not found");
+            }
+
             var track = collection.OrderedTracks[trackIndex];
 
             var result = await jukebox.AddTrackAsync(
@@ -104,19 +130,31 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
                 track.Duration.TotalSeconds);
 
             if (!result.Success)
-                return Results.Ok(new { success = false, message = result.Message, cooldownRemainingSeconds = result.CooldownRemainingSeconds });
+            {
+                return Results.Ok(new
+                {
+                    success = false, message = result.Message,
+                    cooldownRemainingSeconds = result.CooldownRemainingSeconds
+                });
+            }
 
-            return Results.Ok(new { success = true, entry = result.Entry, cooldownRemainingSeconds = result.CooldownRemainingSeconds });
+            return Results.Ok(new
+                { success = true, entry = result.Entry, cooldownRemainingSeconds = result.CooldownRemainingSeconds });
         });
 
         app.MapDelete("/api/jukebox/entry/{entryId}", async (string entryId, HttpContext ctx, JukeboxContext db,
             IJukeboxService jukebox) =>
         {
             var user = await ResolveUserAsync(ctx, db);
-            if (user is null) return Results.Unauthorized();
+            if (user is null)
+            {
+                return Results.Unauthorized();
+            }
 
             if (!Guid.TryParse(entryId, out var guid))
+            {
                 return Results.BadRequest("Invalid entryId");
+            }
 
             return jukebox.RemoveEntry(guid, user.Id)
                 ? Results.Ok()
@@ -126,7 +164,10 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
         app.MapGet("/api/jukebox/user/status", async (HttpContext ctx, JukeboxContext db, IJukeboxService jukebox) =>
         {
             var user = await ResolveUserAsync(ctx, db);
-            if (user is null) return Results.Unauthorized();
+            if (user is null)
+            {
+                return Results.Unauthorized();
+            }
 
             var status = jukebox.GetUserStatus(user.Id);
             return Results.Ok(new UserStatusResponse(
@@ -139,7 +180,11 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
         app.MapPost("/api/jukebox/activate", async (HttpContext ctx, JukeboxContext db, IJukeboxService jukebox) =>
         {
             var user = await ResolveUserAsync(ctx, db);
-            if (user is null) return Results.Unauthorized();
+            if (user is null)
+            {
+                return Results.Unauthorized();
+            }
+
             jukebox.Activate();
             return Results.Ok();
         });
@@ -147,7 +192,11 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
         app.MapPost("/api/jukebox/deactivate", async (HttpContext ctx, JukeboxContext db, IJukeboxService jukebox) =>
         {
             var user = await ResolveUserAsync(ctx, db);
-            if (user is null) return Results.Unauthorized();
+            if (user is null)
+            {
+                return Results.Unauthorized();
+            }
+
             jukebox.Deactivate();
             return Results.Ok();
         });
@@ -155,7 +204,11 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
         app.MapPost("/api/jukebox/takeover", async (HttpContext ctx, JukeboxContext db, IJukeboxService jukebox) =>
         {
             var user = await ResolveUserAsync(ctx, db);
-            if (user is null) return Results.Unauthorized();
+            if (user is null)
+            {
+                return Results.Unauthorized();
+            }
+
             jukebox.TakeOver();
             return Results.Ok();
         });
@@ -164,9 +217,17 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
     private static async Task<JukeboxUser?> ResolveUserAsync(HttpContext ctx, JukeboxContext db)
     {
         var auth = ctx.Request.Headers.Authorization.ToString();
-        if (!auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase)) return null;
+        if (!auth.StartsWith("Bearer ", StringComparison.OrdinalIgnoreCase))
+        {
+            return null;
+        }
+
         var token = auth["Bearer ".Length..].Trim();
-        if (string.IsNullOrWhiteSpace(token)) return null;
+        if (string.IsNullOrWhiteSpace(token))
+        {
+            return null;
+        }
+
         return await db.Users.FirstOrDefaultAsync(u => u.Token == token);
     }
 }

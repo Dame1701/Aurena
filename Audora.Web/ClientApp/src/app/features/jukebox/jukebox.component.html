@@ -13,20 +13,20 @@
 
       <mat-form-field appearance="outline" class="full-width">
         <mat-label>Your name</mat-label>
-        <input matInput [formControl]="nameControl" placeholder="How should we call you?"/>
+        <input [formControl]="nameControl" matInput placeholder="How should we call you?"/>
       </mat-form-field>
 
       <mat-form-field appearance="outline" class="full-width">
         <mat-label>Email (optional)</mat-label>
-        <input matInput [formControl]="emailControl" type="email" placeholder="Keeps your session across devices"/>
+        <input [formControl]="emailControl" matInput placeholder="Keeps your session across devices" type="email"/>
       </mat-form-field>
 
       @if (loginError()) {
         <p class="login-error">{{ loginError() }}</p>
       }
 
-      <button mat-flat-button color="primary" class="full-width login-btn"
-              [disabled]="loginBusy()" (click)="onLogin()">
+      <button (click)="onLogin()" [disabled]="loginBusy()" class="full-width login-btn"
+              color="primary" mat-flat-button>
         @if (loginBusy()) {
           <mat-spinner diameter="20"/>
         } @else {
@@ -49,7 +49,7 @@
     </div>
 
     <!-- Friendly feedback banner -->
-    <div class="feedback-banner" [class.visible]="!!addFeedback()">
+    <div [class.visible]="!!addFeedback()" class="feedback-banner">
       <mat-icon>info</mat-icon>
       {{ addFeedback() }}
     </div>
@@ -58,11 +58,15 @@
     @if (jukebox.nowPlaying(); as np) {
       <div class="section-label">Now Playing</div>
       <div class="now-playing-card">
-        <div class="np-icon"><mat-icon>play_circle</mat-icon></div>
+        <div class="np-icon">
+          <mat-icon>play_circle</mat-icon>
+        </div>
         <div class="np-info">
           <span class="np-title">{{ np.trackTitle }}</span>
           <span class="np-meta">
-            @if (np.artist) { {{ np.artist }} · }
+            @if (np.artist) {
+              {{ np.artist }} ·
+            }
             {{ np.collectionName }}
           </span>
           <span class="np-added">Added by {{ np.username }}</span>
@@ -81,45 +85,47 @@
       <div class="queue-list">
         @for (entry of jukebox.queue(); track entry.entryId; let i = $index) {
           <app-queue-entry
+            (remove)="onRemoveEntry($event)"
             [entry]="entry"
-            [position]="i + 1"
             [isOwn]="isOwnEntry(entry.userId)"
-            (remove)="onRemoveEntry($event)"/>
+            [position]="i + 1"/>
         }
       </div>
     }
 
     <!-- Add a track -->
-    <div class="search-area" [class.faded]="inCooldown()">
-    <div class="section-label">Add a Track</div>
-    <div class="search-section">
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Search for a track</mat-label>
-        <mat-icon matPrefix>search</mat-icon>
-        <input matInput [formControl]="searchControl" placeholder="Artist, track title..."/>
-        @if (searchControl.value) {
-          <button matSuffix mat-icon-button aria-label="Clear" (click)="searchControl.setValue(''); search.clear()">
-            <mat-icon>close</mat-icon>
-          </button>
-        }
-      </mat-form-field>
-
-      @if (searchResults().length > 0) {
-        <div class="search-results">
-          @for (result of searchResults(); track result.id) {
-            <button class="search-result-row" (click)="onAddTrack(result)">
-              <div class="result-info">
-                <span class="result-title">{{ result.title }}</span>
-                @if (result.artist) {
-                  <span class="result-sub">{{ result.artist }}@if (result.subtitle) { · {{ result.subtitle }}}</span>
-                }
-              </div>
-              <mat-icon class="add-icon">add_circle_outline</mat-icon>
+    <div [class.faded]="inCooldown()" class="search-area">
+      <div class="section-label">Add a Track</div>
+      <div class="search-section">
+        <mat-form-field appearance="outline" class="full-width">
+          <mat-label>Search for a track</mat-label>
+          <mat-icon matPrefix>search</mat-icon>
+          <input [formControl]="searchControl" matInput placeholder="Artist, track title..."/>
+          @if (searchControl.value) {
+            <button (click)="searchControl.setValue(''); search.clear()" aria-label="Clear" mat-icon-button matSuffix>
+              <mat-icon>close</mat-icon>
             </button>
           }
-        </div>
-      }
-    </div>
+        </mat-form-field>
+
+        @if (searchResults().length > 0) {
+          <div class="search-results">
+            @for (result of searchResults(); track result.id) {
+              <button (click)="onAddTrack(result)" class="search-result-row">
+                <div class="result-info">
+                  <span class="result-title">{{ result.title }}</span>
+                  @if (result.artist) {
+                    <span class="result-sub">{{ result.artist }}@if (result.subtitle) {
+                      · {{ result.subtitle }}
+                    }</span>
+                  }
+                </div>
+                <mat-icon class="add-icon">add_circle_outline</mat-icon>
+              </button>
+            }
+          </div>
+        }
+      </div>
     </div> <!-- /search-area -->
 
   }

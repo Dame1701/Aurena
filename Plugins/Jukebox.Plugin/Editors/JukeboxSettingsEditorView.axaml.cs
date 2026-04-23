@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using Avalonia.Controls;
-using Avalonia.Markup.Xaml;
 
 namespace Jukebox.Plugin.Editors;
 

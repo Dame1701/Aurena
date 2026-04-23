@@ -10,7 +10,10 @@
     xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <common:SectionPanel IsExpandable="False" Padding="12,12" Title="Jukebox">
+    <common:SectionPanel
+        IsExpandable="False"
+        Padding="12,12"
+        Title="Jukebox">
         <StackPanel Spacing="10">
 
             <!--  Cooldown toggle  -->
@@ -24,7 +27,8 @@
                 </StackPanel>
                 <CheckBox
                     Grid.Column="1"
-                    IsChecked="{CompiledBinding CooldownEnabled, Mode=TwoWay}"
+                    IsChecked="{CompiledBinding CooldownEnabled,
+                                                Mode=TwoWay}"
                     VerticalAlignment="Center" />
             </Grid>
 
@@ -48,7 +52,10 @@
                         FontSize="11"
                         Height="35"
                         Width="35">
-                        <mi:MaterialIcon Height="10" Kind="Minus" Width="10" />
+                        <mi:MaterialIcon
+                            Height="10"
+                            Kind="Minus"
+                            Width="10" />
                     </Button>
                     <TextBlock
                         FontSize="13"
@@ -61,7 +68,10 @@
                         FontSize="11"
                         Height="35"
                         Width="35">
-                        <mi:MaterialIcon Height="10" Kind="Plus" Width="10" />
+                        <mi:MaterialIcon
+                            Height="10"
+                            Kind="Plus"
+                            Width="10" />
                     </Button>
                 </StackPanel>
             </Grid>
@@ -74,7 +84,10 @@
                     Height="35"
                     Width="35">
                     <ToolTip.Tip>Apply Jukebox settings</ToolTip.Tip>
-                    <mi:MaterialIcon Height="20" Kind="ContentSave" Width="20" />
+                    <mi:MaterialIcon
+                        Height="20"
+                        Kind="ContentSave"
+                        Width="20" />
                 </Button>
             </Grid>
 

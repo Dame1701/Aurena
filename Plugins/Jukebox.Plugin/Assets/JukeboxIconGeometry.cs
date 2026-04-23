@@ -7,8 +7,8 @@ using Avalonia.Media;
 namespace Jukebox.Plugin.Assets;
 
 /// <summary>
-/// Parsed path geometry from jukebox-icon.svg (viewBox 0 0 512 512).
-/// Lazily initialised once and shared across all usages.
+///     Parsed path geometry from jukebox-icon.svg (viewBox 0 0 512 512).
+///     Lazily initialised once and shared across all usages.
 /// </summary>
 internal static class JukeboxIconGeometry
 {

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI.Editors;
@@ -33,11 +34,23 @@ public class JukeboxSettingsEditorViewModel : EditorViewModel
                 (enabled, duration) => !enabled || duration is >= 5 and <= 300));
 
         DecrementDurationCommand = ReactiveCommand.Create(
-            () => { if (CooldownDurationSeconds > 5) CooldownDurationSeconds--; },
+            () =>
+            {
+                if (CooldownDurationSeconds > 5)
+                {
+                    CooldownDurationSeconds--;
+                }
+            },
             this.WhenAnyValue(x => x.CooldownDurationSeconds, d => d > 5));
 
         IncrementDurationCommand = ReactiveCommand.Create(
-            () => { if (CooldownDurationSeconds < 300) CooldownDurationSeconds++; },
+            () =>
+            {
+                if (CooldownDurationSeconds < 300)
+                {
+                    CooldownDurationSeconds++;
+                }
+            },
             this.WhenAnyValue(x => x.CooldownDurationSeconds, d => d < 300));
     }
 
@@ -58,9 +71,9 @@ public class JukeboxSettingsEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public ReactiveCommand<System.Reactive.Unit, System.Reactive.Unit> ApplyCommand { get; }
-    public ReactiveCommand<System.Reactive.Unit, System.Reactive.Unit> DecrementDurationCommand { get; }
-    public ReactiveCommand<System.Reactive.Unit, System.Reactive.Unit> IncrementDurationCommand { get; }
+    public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
+    public ReactiveCommand<Unit, Unit> DecrementDurationCommand { get; }
+    public ReactiveCommand<Unit, Unit> IncrementDurationCommand { get; }
 
     private void Apply()
     {

@@ -19,13 +19,6 @@ export class JukeboxService {
   private auth = inject(AuthService);
   private signalr = inject(SignalRService);
 
-  private get baseUrl(): string {
-    if (location.hostname === 'localhost' && location.port !== '8989') {
-      return 'http://localhost:8989';
-    }
-    return '';
-  }
-
   constructor() {
     this.checkAvailability();
 
@@ -35,20 +28,18 @@ export class JukeboxService {
     });
   }
 
-  private checkAvailability(): void {
-    this.http.get(`${this.baseUrl}/api/jukebox/available`).subscribe({
-      next: () => {
-        this.available.set(true);
-        this.loadState();
-      },
-      error: () => this.available.set(false)
-    });
+  private get baseUrl(): string {
+    if (location.hostname === 'localhost' && location.port !== '8989') {
+      return 'http://localhost:8989';
+    }
+    return '';
   }
 
   loadState(): void {
     this.http.get<JukeboxState>(`${this.baseUrl}/api/jukebox/state`).subscribe({
       next: s => this.state.set(s),
-      error: () => {}
+      error: () => {
+      }
     });
   }
 
@@ -59,13 +50,18 @@ export class JukeboxService {
       {headers: this.auth.authHeaders()}
     ).subscribe({
       next: s => this.userStatus.set(s),
-      error: () => {}
+      error: () => {
+      }
     });
   }
 
-  async addTrack(collectionId: string, trackId: string): Promise<{success: boolean; message?: string; cooldownRemainingSeconds?: number}> {
+  async addTrack(collectionId: string, trackId: string): Promise<{
+    success: boolean;
+    message?: string;
+    cooldownRemainingSeconds?: number
+  }> {
     const result = await firstValueFrom(
-      this.http.post<{success: boolean; message?: string; cooldownRemainingSeconds?: number}>(
+      this.http.post<{ success: boolean; message?: string; cooldownRemainingSeconds?: number }>(
         `${this.baseUrl}/api/jukebox/add`,
         {collectionId, trackId},
         {headers: this.auth.authHeaders()}
@@ -91,5 +87,15 @@ export class JukeboxService {
   deactivate(): void {
     this.http.post(`${this.baseUrl}/api/jukebox/deactivate`, null,
       {headers: this.auth.authHeaders()}).subscribe();
+  }
+
+  private checkAvailability(): void {
+    this.http.get(`${this.baseUrl}/api/jukebox/available`).subscribe({
+      next: () => {
+        this.available.set(true);
+        this.loadState();
+      },
+      error: () => this.available.set(false)
+    });
   }
 }

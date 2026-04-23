@@ -17,26 +17,20 @@
                     ClipToBounds on the Border ensures content is hidden during the
                     MaxHeight collapse animation.
                 -->
-                <Grid
-                    Name="PART_RootGrid"
-                    RowDefinitions="Auto,*">
+                <Grid Name="PART_RootGrid" RowDefinitions="Auto,*">
 
                     <!--
                         Title row: a Panel layers the fading background border behind the
                         content grid so text and chevron are always fully opaque.
                     -->
-                    <Panel
-                        Grid.Row="0"
-                        Margin="0,0,0,5">
+                    <Panel Grid.Row="0" Margin="0,0,0,5">
                         <!--  Background-only border — fades in/out independently of content  -->
                         <Border
                             Background="{DynamicResource AudoraSectionBorderBrush}"
                             CornerRadius="5"
                             Name="PART_HeaderBorder" />
                         <!--  Content always visible above the fading background  -->
-                        <Grid
-                            ColumnDefinitions="*,Auto"
-                            Margin="8,5">
+                        <Grid ColumnDefinitions="*,Auto" Margin="8,5">
                             <TextBlock
                                 FontSize="11"
                                 LetterSpacing="1"

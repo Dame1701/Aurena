@@ -2,6 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Text.Json;
+
 namespace Jukebox.Plugin.Configuration;
 
 public class JukeboxSettings
@@ -19,10 +21,13 @@ public class JukeboxSettings
             if (File.Exists(FilePath))
             {
                 var json = File.ReadAllText(FilePath);
-                return System.Text.Json.JsonSerializer.Deserialize<JukeboxSettings>(json) ?? new JukeboxSettings();
+                return JsonSerializer.Deserialize<JukeboxSettings>(json) ?? new JukeboxSettings();
             }
         }
-        catch { }
+        catch
+        {
+        }
+
         return new JukeboxSettings();
     }
 
@@ -30,9 +35,11 @@ public class JukeboxSettings
     {
         try
         {
-            var json = System.Text.Json.JsonSerializer.Serialize(this, new System.Text.Json.JsonSerializerOptions { WriteIndented = true });
+            var json = JsonSerializer.Serialize(this, new JsonSerializerOptions { WriteIndented = true });
             File.WriteAllText(FilePath, json);
         }
-        catch { }
+        catch
+        {
+        }
     }
 }

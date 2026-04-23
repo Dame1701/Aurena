@@ -12,10 +12,11 @@ namespace Audora.Remote.Hubs;
 public class AudioHub : Hub
 {
     private readonly IAudioPlayService _audioService;
-    private readonly IEnumerable<ITrackStore> _trackStores;
     private readonly IEnumerable<IRemoteApiPlugin> _plugins;
+    private readonly IEnumerable<ITrackStore> _trackStores;
 
-    public AudioHub(IAudioPlayService audioService, IEnumerable<ITrackStore> trackStores, IEnumerable<IRemoteApiPlugin> plugins)
+    public AudioHub(IAudioPlayService audioService, IEnumerable<ITrackStore> trackStores,
+        IEnumerable<IRemoteApiPlugin> plugins)
     {
         _audioService = audioService;
         _trackStores = trackStores;
@@ -52,7 +53,9 @@ public class AudioHub : Hub
         await Clients.Caller.SendAsync("volume-changed", new VolumeStateDto(volume, _audioService.IsMuted));
 
         foreach (var plugin in _plugins)
+        {
             await plugin.OnClientConnectedAsync(Clients.Caller);
+        }
 
         await base.OnConnectedAsync();
     }

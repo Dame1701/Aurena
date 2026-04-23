@@ -20,7 +20,12 @@
 }
 
 .login-icon {
-  mat-icon { font-size: 48px; width: 48px; height: 48px; color: #ce93d8; }
+  mat-icon {
+    font-size: 48px;
+    width: 48px;
+    height: 48px;
+    color: #ce93d8;
+  }
 }
 
 h2 {
@@ -32,7 +37,7 @@ h2 {
 
 .login-sub {
   margin: 0 0 8px;
-  color: rgba(255,255,255,0.6);
+  color: rgba(255, 255, 255, 0.6);
   font-size: 14px;
   text-align: center;
 }
@@ -43,9 +48,13 @@ h2 {
   margin: 0;
 }
 
-.login-btn { margin-top: 4px; }
+.login-btn {
+  margin-top: 4px;
+}
 
-.full-width { width: 100%; }
+.full-width {
+  width: 100%;
+}
 
 // Header
 .jukebox-header {
@@ -63,7 +72,9 @@ h2 {
   font-weight: 600;
   color: #fff;
 
-  mat-icon { color: #ce93d8; }
+  mat-icon {
+    color: #ce93d8;
+  }
 }
 
 .header-user {
@@ -82,7 +93,7 @@ h2 {
 
 .user-stats {
   font-size: 12px;
-  color: rgba(255,255,255,0.5);
+  color: rgba(255, 255, 255, 0.5);
 }
 
 // Feedback
@@ -95,14 +106,20 @@ h2 {
   border-radius: 4px;
   padding: 0 12px;
   font-size: 13px;
-  color: rgba(255,255,255,0.85);
+  color: rgba(255, 255, 255, 0.85);
   overflow: hidden;
   max-height: 0;
   opacity: 0;
   margin-bottom: 0;
   transition: max-height 0.35s ease, opacity 0.35s ease, margin-bottom 0.35s ease, padding 0.35s ease;
 
-  mat-icon { font-size: 18px; width: 18px; height: 18px; color: #64b5f6; flex-shrink: 0; }
+  mat-icon {
+    font-size: 18px;
+    width: 18px;
+    height: 18px;
+    color: #64b5f6;
+    flex-shrink: 0;
+  }
 
   &.visible {
     max-height: 60px;
@@ -118,7 +135,7 @@ h2 {
   font-weight: 600;
   letter-spacing: 0.08em;
   text-transform: uppercase;
-  color: rgba(255,255,255,0.4);
+  color: rgba(255, 255, 255, 0.4);
   margin: 16px 0 8px;
 }
 
@@ -134,7 +151,12 @@ h2 {
 }
 
 .np-icon {
-  mat-icon { font-size: 32px; width: 32px; height: 32px; color: #ce93d8; }
+  mat-icon {
+    font-size: 32px;
+    width: 32px;
+    height: 32px;
+    color: #ce93d8;
+  }
 }
 
 .np-info {
@@ -156,7 +178,7 @@ h2 {
 
 .np-meta {
   font-size: 12px;
-  color: rgba(255,255,255,0.6);
+  color: rgba(255, 255, 255, 0.6);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;
@@ -174,10 +196,14 @@ h2 {
   align-items: center;
   gap: 8px;
   padding: 24px;
-  color: rgba(255,255,255,0.3);
+  color: rgba(255, 255, 255, 0.3);
   font-size: 14px;
 
-  mat-icon { font-size: 40px; width: 40px; height: 40px; }
+  mat-icon {
+    font-size: 40px;
+    width: 40px;
+    height: 40px;
+  }
 }
 
 // Queue
@@ -186,7 +212,7 @@ h2 {
   flex-direction: column;
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid rgba(255,255,255,0.08);
+  border: 1px solid rgba(255, 255, 255, 0.08);
 }
 
 // Search
@@ -209,7 +235,7 @@ h2 {
   flex-direction: column;
   border-radius: 8px;
   overflow: hidden;
-  border: 1px solid rgba(255,255,255,0.08);
+  border: 1px solid rgba(255, 255, 255, 0.08);
   margin-top: -8px;
 }
 
@@ -218,15 +244,20 @@ h2 {
   align-items: center;
   gap: 12px;
   padding: 10px 14px;
-  background: rgba(255,255,255,0.03);
+  background: rgba(255, 255, 255, 0.03);
   border: none;
-  border-bottom: 1px solid rgba(255,255,255,0.06);
+  border-bottom: 1px solid rgba(255, 255, 255, 0.06);
   cursor: pointer;
   text-align: left;
   transition: background 0.15s;
 
-  &:last-child { border-bottom: none; }
-  &:hover { background: rgba(255,255,255,0.07); }
+  &:last-child {
+    border-bottom: none;
+  }
+
+  &:hover {
+    background: rgba(255, 255, 255, 0.07);
+  }
 }
 
 .result-info {
@@ -246,7 +277,7 @@ h2 {
 
 .result-sub {
   font-size: 12px;
-  color: rgba(255,255,255,0.5);
+  color: rgba(255, 255, 255, 0.5);
   white-space: nowrap;
   overflow: hidden;
   text-overflow: ellipsis;

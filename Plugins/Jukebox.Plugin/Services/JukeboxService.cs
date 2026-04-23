@@ -17,21 +17,23 @@ public sealed class JukeboxService : IJukeboxService
 {
     private const int MaxTracksPerUser = 3;
     private const int UpNextWindow = 5;
-
-    private readonly List<JukeboxEntry> _queue = new();
+    private readonly IAudioPlayService _audioService;
     private readonly Dictionary<string, DateTime> _cooldowns = new();
     private readonly object _lock = new();
 
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IAudioPlayService _audioService;
-    private readonly IEnumerable<ITrackStore> _trackStores;
+
+    private readonly List<JukeboxEntry> _queue = new();
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly JukeboxSettings _settings;
 
-    private JukeboxEntry? _nowPlaying;
-    private bool _isActive;
+    private readonly IEnumerable<ITrackStore> _trackStores;
+
     // Set before publishing MediaEngineTrackChangedEvent so we can ignore our own events
     private (Guid CollectionId, int TrackIndex)? _expectedPlay;
+    private bool _isActive;
+
+    private JukeboxEntry? _nowPlaying;
 
     public JukeboxService(
         IMemoryMessageBus messageBus,
@@ -52,26 +54,37 @@ public sealed class JukeboxService : IJukeboxService
         _ = InitDbAsync();
     }
 
-    private async Task InitDbAsync()
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<JukeboxContext>();
-        await context.Database.EnsureCreatedAsync();
-    }
-
     public bool IsActive
     {
-        get { lock (_lock) return _isActive; }
+        get
+        {
+            lock (_lock)
+            {
+                return _isActive;
+            }
+        }
     }
 
     public JukeboxEntry? NowPlaying
     {
-        get { lock (_lock) return _nowPlaying; }
+        get
+        {
+            lock (_lock)
+            {
+                return _nowPlaying;
+            }
+        }
     }
 
     public IReadOnlyList<JukeboxEntry> Queue
     {
-        get { lock (_lock) return _queue.ToList(); }
+        get
+        {
+            lock (_lock)
+            {
+                return _queue.ToList();
+            }
+        }
     }
 
     public Task<AddTrackResult> AddTrackAsync(
@@ -117,7 +130,7 @@ public sealed class JukeboxService : IJukeboxService
             _queue.Insert(pos, addedEntry);
             _cooldowns[userId] = DateTime.UtcNow;
 
-            cooldownSeconds = _settings.CooldownEnabled ? _settings.CooldownDurationSeconds : (int?)null;
+            cooldownSeconds = _settings.CooldownEnabled ? _settings.CooldownDurationSeconds : null;
 
             if (!_isActive)
             {
@@ -139,7 +152,11 @@ public sealed class JukeboxService : IJukeboxService
         lock (_lock)
         {
             var entry = _queue.FirstOrDefault(e => e.EntryId == entryId && e.UserId == userId);
-            if (entry is null) return false;
+            if (entry is null)
+            {
+                return false;
+            }
+
             _queue.Remove(entry);
             // Entry was still queued (not playing) — cancelling it resets the cooldown
             _cooldowns.Remove(userId);
@@ -155,7 +172,7 @@ public sealed class JukeboxService : IJukeboxService
         {
             var count = _queue.Count(e => e.UserId == userId);
 
-            bool inCooldown = false;
+            var inCooldown = false;
             int? cooldownRemaining = null;
             if (_settings.CooldownEnabled && _cooldowns.TryGetValue(userId, out var lastAdd))
             {
@@ -170,7 +187,10 @@ public sealed class JukeboxService : IJukeboxService
 
             int? nextPos = null;
             var idx = _queue.FindIndex(e => e.UserId == userId);
-            if (idx >= 0) nextPos = idx + 1;
+            if (idx >= 0)
+            {
+                nextPos = idx + 1;
+            }
 
             return new JukeboxUserStatus(count, inCooldown, cooldownRemaining, nextPos);
         }
@@ -186,13 +206,21 @@ public sealed class JukeboxService : IJukeboxService
 
     public void Activate()
     {
-        lock (_lock) _isActive = true;
+        lock (_lock)
+        {
+            _isActive = true;
+        }
+
         PublishState();
     }
 
     public void Deactivate()
     {
-        lock (_lock) _isActive = false;
+        lock (_lock)
+        {
+            _isActive = false;
+        }
+
         PublishState();
     }
 
@@ -206,8 +234,16 @@ public sealed class JukeboxService : IJukeboxService
                 _queue.Insert(0, _nowPlaying);
                 _nowPlaying = null;
             }
+
             AdvanceInternal();
         }
+    }
+
+    private async Task InitDbAsync()
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<JukeboxContext>();
+        await context.Database.EnsureCreatedAsync();
     }
 
     private int FindInsertionIndex(string userId)
@@ -222,7 +258,9 @@ public sealed class JukeboxService : IJukeboxService
             var prevUser = pos > 0 ? _queue[pos - 1].UserId : null;
             var nextUser = pos < _queue.Count ? _queue[pos].UserId : null;
             if (prevUser != userId && nextUser != userId)
+            {
                 return pos;
+            }
         }
 
         return _queue.Count;
@@ -274,7 +312,9 @@ public sealed class JukeboxService : IJukeboxService
         }
 
         if (deactivate)
+        {
             PublishState();
+        }
 
         return Task.CompletedTask;
     }
@@ -310,7 +350,10 @@ public sealed class JukeboxService : IJukeboxService
         foreach (var store in _trackStores)
         {
             collection = store.GetItem(entry.CollectionId);
-            if (collection is not null) break;
+            if (collection is not null)
+            {
+                break;
+            }
         }
 
         if (collection is null)

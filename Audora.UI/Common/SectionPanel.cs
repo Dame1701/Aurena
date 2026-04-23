@@ -118,7 +118,9 @@ public class SectionPanel : ContentControl
         _contentBorder.Measure(new Size(double.PositiveInfinity, double.PositiveInfinity));
         var targetHeight = _contentBorder.DesiredSize.Height;
         if (targetHeight <= 0 || double.IsInfinity(targetHeight) || double.IsNaN(targetHeight))
+        {
             targetHeight = 400;
+        }
 
         // Scale duration proportionally so short panels don't race through the easing curve.
         var duration = TimeSpan.FromMilliseconds(Math.Clamp(targetHeight * 0.9, 200, 450));

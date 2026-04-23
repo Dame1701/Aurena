@@ -167,7 +167,7 @@ public sealed class RemoteApiService : IHostedService
 
         foreach (var plugin in _parentServices.GetServices<IRemoteApiPlugin>())
         {
-            builder.Services.AddSingleton<IRemoteApiPlugin>(plugin);
+            builder.Services.AddSingleton(plugin);
             plugin.ConfigureKestrelServices(builder.Services, _parentServices);
         }
 

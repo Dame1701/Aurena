@@ -7,13 +7,13 @@ using Audora.UI;
 using Audora.UI.Editors;
 using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
+using JetBrains.Annotations;
 using Jukebox.Plugin.Configuration;
 using Jukebox.Plugin.Data;
 using Jukebox.Plugin.Editors;
 using Jukebox.Plugin.MainView;
 using Jukebox.Plugin.Remote;
 using Jukebox.Plugin.Services;
-using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Jukebox.Plugin;

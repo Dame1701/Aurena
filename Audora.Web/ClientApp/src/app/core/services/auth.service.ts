@@ -11,13 +11,6 @@ export class AuthService {
 
   private http = inject(HttpClient);
 
-  private get baseUrl(): string {
-    if (location.hostname === 'localhost' && location.port !== '8989') {
-      return 'http://localhost:8989';
-    }
-    return '';
-  }
-
   constructor() {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (stored) {
@@ -27,6 +20,17 @@ export class AuthService {
         localStorage.removeItem(STORAGE_KEY);
       }
     }
+  }
+
+  get token(): string | null {
+    return this.currentUser()?.token ?? null;
+  }
+
+  private get baseUrl(): string {
+    if (location.hostname === 'localhost' && location.port !== '8989') {
+      return 'http://localhost:8989';
+    }
+    return '';
   }
 
   async login(name: string, email: string): Promise<JukeboxUser> {
@@ -41,10 +45,6 @@ export class AuthService {
   logout(): void {
     localStorage.removeItem(STORAGE_KEY);
     this.currentUser.set(null);
-  }
-
-  get token(): string | null {
-    return this.currentUser()?.token ?? null;
   }
 
   authHeaders(): Record<string, string> {
