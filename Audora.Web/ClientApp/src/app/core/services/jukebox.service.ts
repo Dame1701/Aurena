@@ -77,9 +77,14 @@ export class JukeboxService {
       if (result.success) this.loadUserStatus();
       return result;
     } catch (err: unknown) {
-      if (!isRetry && err instanceof HttpErrorResponse && err.status === 401) {
-        const refreshed = await this.auth.reAuth();
-        if (refreshed) return this.addTrack(collectionId, trackId, true);
+      if (err instanceof HttpErrorResponse && err.status === 401) {
+        if (!isRetry) {
+          const refreshed = await this.auth.reAuth();
+          if (refreshed) return this.addTrack(collectionId, trackId, true);
+        }
+        // reAuth failed or retry also got 401 — session is gone, force re-login
+        this.auth.logout();
+        return {success: false};
       }
       return {success: false, message: 'Could not add track — please try again'};
     }
@@ -95,11 +100,17 @@ export class JukeboxService {
   }
 
   async removeEntry(entryId: string): Promise<void> {
-    await firstValueFrom(
-      this.http.delete(`${this.baseUrl}/api/jukebox/entry/${entryId}`,
-        {headers: this.auth.authHeaders()})
-    );
-    this.loadUserStatus();
+    try {
+      await firstValueFrom(
+        this.http.delete(`${this.baseUrl}/api/jukebox/entry/${entryId}`,
+          {headers: this.auth.authHeaders()})
+      );
+      this.loadUserStatus();
+    } catch (err: unknown) {
+      if (err instanceof HttpErrorResponse && err.status === 401) {
+        this.auth.logout();
+      }
+    }
   }
 
   activate(): void {

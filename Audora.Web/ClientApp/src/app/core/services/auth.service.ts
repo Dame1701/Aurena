@@ -4,6 +4,7 @@ import {firstValueFrom} from 'rxjs';
 import {JukeboxUser} from '../models/models';
 
 const STORAGE_KEY = 'jukebox_user';
+const LAST_USED_KEY = 'jukebox_last_used';
 
 @Injectable({providedIn: 'root'})
 export class AuthService {
@@ -66,7 +67,19 @@ export class AuthService {
     }
   }
 
+  get lastUsed(): { name: string; email: string } | null {
+    const stored = localStorage.getItem(LAST_USED_KEY);
+    if (!stored) return null;
+    try { return JSON.parse(stored); }
+    catch { return null; }
+  }
+
   logout(): void {
+    const user = this.currentUser();
+    if (user) {
+      const email = this.storedEmail;
+      localStorage.setItem(LAST_USED_KEY, JSON.stringify({name: user.name, email}));
+    }
     localStorage.removeItem(STORAGE_KEY);
     this.currentUser.set(null);
   }

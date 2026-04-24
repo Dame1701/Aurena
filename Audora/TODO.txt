@@ -59,15 +59,13 @@ Jukebox
 - Main UI add Jukebox to the display top middle like all the tabs
 - If I skip to the end of a track, rather than playing the next track for the jukebox it plays the next track in the album. It only corrects this if I go in and out of jukebox mode
 - Would be nice to make album artworks transition when the next track plays
-- When I refresh the web ui the cooldown banner disappears
 - Have a coloured square next to the playing track that says who added it.
 - When I change the cooldown, have to refresh the website to get the changes. They should be applied immediately
-- Sometimes the web Ui stops letting you add tracks. You can search but when you click on a track to add it, nothing happens
-- Mode toggle buttons not in same style as rest of app. Make like the other toggle buttons
 - When switching from Jukebox to player, playing should stop
 - When switching back to jukebox, playing should resume from where it left off
 - Persist the jukebox playlist to the database
-- It won't let me add any tracks to the jukebox at all now, just says please try again
+- When we switch modes to jukebox the currently playing track should be removed or switched to whatever is in the jukebox. Right now it doesn't change from the player
+
 
 Playlists
 - Have undo and redo feature for moving tracks?

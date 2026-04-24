@@ -5,6 +5,7 @@ import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
+import {MatTooltipModule} from '@angular/material/tooltip';
 import {debounceTime, distinctUntilChanged} from 'rxjs';
 import {ConnectionBannerComponent} from '../../shared/connection-banner/connection-banner.component';
 import {AuthService} from '../../core/services/auth.service';
@@ -23,6 +24,7 @@ import {RemoteSearchResult} from '../../core/models/models';
     MatIconModule,
     MatInputModule,
     MatProgressSpinnerModule,
+    MatTooltipModule,
     ConnectionBannerComponent,
     QueueEntryComponent
   ],
@@ -57,6 +59,12 @@ export class JukeboxComponent implements OnInit {
   });
 
   ngOnInit(): void {
+    const last = this.auth.lastUsed;
+    if (last) {
+      this.nameControl.setValue(last.name);
+      if (last.email) this.emailControl.setValue(last.email);
+    }
+
     if (this.auth.token) {
       this.jukebox.loadUserStatus();
     }

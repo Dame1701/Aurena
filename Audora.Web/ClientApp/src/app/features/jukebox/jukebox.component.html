@@ -45,6 +45,9 @@
       </div>
       <div class="header-user">
         <span class="user-chip">{{ auth.currentUser()!.name }}</span>
+        <button (click)="auth.logout()" mat-icon-button matTooltip="Log out">
+          <mat-icon>logout</mat-icon>
+        </button>
       </div>
     </div>
 
