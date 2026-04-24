@@ -139,7 +139,7 @@ public sealed class JukeboxService : IJukeboxService
             if (!_isActive)
             {
                 _isActive = true;
-                if (_nowPlaying is null && _audioService.State != PlayerState.Playing)
+                if (_nowPlaying is null)
                 {
                     AdvanceInternal();
                     return Task.FromResult(new AddTrackResult(true, null, addedEntry, cooldownSeconds));
