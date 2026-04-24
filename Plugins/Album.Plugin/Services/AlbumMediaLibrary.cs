@@ -74,6 +74,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         using var scope = _serviceScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
         await context.Database.MigrateAsync(cancellationToken);
+        _messageBus.Publish(new MediaLibraryRequestItemsEvent(Id));
     }
 
     public Task StopAsync(CancellationToken cancellationToken)

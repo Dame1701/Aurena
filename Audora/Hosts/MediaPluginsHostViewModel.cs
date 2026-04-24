@@ -138,6 +138,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
     public bool ShowTracks => _showTracks.Value;
     public bool ShowSearchResults => _showSearchResults.Value;
     public bool ShowSearch => _showSearch.Value;
+    public bool IsJukeboxMode => _appMode == AppMode.Jukebox;
 
     private void OnAppModeChanged(AppModeChangedEvent e)
     {
@@ -171,6 +172,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
             }
 
             this.RaisePropertyChanged(nameof(PluginDetailsViewModel));
+            this.RaisePropertyChanged(nameof(IsJukeboxMode));
         });
     }
 
