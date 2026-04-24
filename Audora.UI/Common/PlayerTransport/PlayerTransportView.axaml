@@ -352,7 +352,7 @@
                         <ToolTip.Tip>Player Mode — everyone uses the web UI as a remote control</ToolTip.Tip>
                         <mi:MaterialIcon
                             Height="20"
-                            Kind="Headphones"
+                            Kind="DiscPlayer"
                             Width="20" />
                     </common:ToggleRadioButton>
                     <common:ToggleRadioButton
