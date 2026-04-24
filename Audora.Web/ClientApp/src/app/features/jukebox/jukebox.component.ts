@@ -1,4 +1,4 @@
-import {ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked} from '@angular/core';
 import {FormControl, ReactiveFormsModule} from '@angular/forms';
 import {MatButtonModule} from '@angular/material/button';
 import {MatFormFieldModule} from '@angular/material/form-field';
@@ -47,9 +47,11 @@ export class JukeboxComponent implements OnInit {
   private cooldownTimer: ReturnType<typeof setInterval> | null = null;
 
   // Sync server-reported cooldown into the local countdown (e.g. after a page refresh).
+  // inCooldown is read via untracked so clearing the timer doesn't re-trigger this effect
+  // with stale userStatus data and restart the countdown.
   private readonly _cooldownSync = effect(() => {
     const status = this.jukebox.userStatus();
-    if (status?.inCooldown && status.cooldownRemainingSeconds != null && !this.inCooldown()) {
+    if (status?.inCooldown && status.cooldownRemainingSeconds != null && !untracked(() => this.inCooldown())) {
       this.startCooldownCountdown(status.cooldownRemainingSeconds);
     }
   });
