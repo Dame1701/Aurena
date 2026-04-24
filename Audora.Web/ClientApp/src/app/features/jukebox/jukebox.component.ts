@@ -46,6 +46,14 @@ export class JukeboxComponent implements OnInit {
   protected currentUserId = computed(() => this.auth.currentUser()?.userId ?? null);
   private cooldownTimer: ReturnType<typeof setInterval> | null = null;
 
+  // Sync server-reported cooldown into the local countdown (e.g. after a page refresh).
+  private readonly _cooldownSync = effect(() => {
+    const status = this.jukebox.userStatus();
+    if (status?.inCooldown && status.cooldownRemainingSeconds != null && !this.inCooldown()) {
+      this.startCooldownCountdown(status.cooldownRemainingSeconds);
+    }
+  });
+
   ngOnInit(): void {
     if (this.auth.token) {
       this.jukebox.loadUserStatus();

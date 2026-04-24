@@ -24,6 +24,18 @@
         <Setter Property="BorderBrush" Value="{DynamicResource ThemeBackgroundBrush}" />
     </Style>
 
+    <Style Selector="ToggleButton.top">
+        <Setter Property="CornerRadius" Value="5,5,0,0" />
+        <Setter Property="BorderThickness" Value="0,0,0,0.5" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeBackgroundBrush}" />
+    </Style>
+
+    <Style Selector="ToggleButton.bottom">
+        <Setter Property="CornerRadius" Value="0,0,5,5" />
+        <Setter Property="BorderThickness" Value="0,0.5,0,0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeBackgroundBrush}" />
+    </Style>
+
     <Styles.Resources>
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>

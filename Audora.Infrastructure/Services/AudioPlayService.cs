@@ -4,6 +4,7 @@
 
 using Audora.Core;
 using Audora.Core.Configuration;
+using Audora.Core.Enums;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
@@ -29,6 +30,8 @@ internal class AudioPlayService : IAudioPlayService
     // Task.Run per Publish, so rapid track selections can overlap without this.
     private readonly SemaphoreSlim _trackChangeLock = new(1, 1);
 
+    private volatile AppMode _appMode = AppMode.Player;
+
     // Index of the track that will become current after the next crossfade.
     private int _nextCrossfadeIndex = -1;
     private volatile Track? _playingTrack;
@@ -52,6 +55,7 @@ internal class AudioPlayService : IAudioPlayService
         _ = _messageBus.SubscribeAsync<CrossfadeStartedEvent>(OnCrossfadeStarted);
         _ = _messageBus.Subscribe<CrossfadeTrackAdvancedEvent>(OnCrossfadeTrackAdvanced);
         _ = _messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged);
+        _ = _messageBus.Subscribe<AppModeChangedEvent>(e => _appMode = e.Mode);
     }
 
     public TrackPlayMode TrackPlayMode { get; set; }
@@ -313,6 +317,12 @@ internal class AudioPlayService : IAudioPlayService
 
     private void TrackFinished(MediaEngineTrackPlaybackFinishedEvent args)
     {
+        // Jukebox owns track advancement when active — let it handle this event.
+        if (_appMode == AppMode.Jukebox)
+        {
+            return;
+        }
+
         // This event is only fired when the track ends WITHOUT a crossfade.
         _logger.LogDebug("Track finished (mode: {Mode}), advancing", TrackPlayMode);
         switch (TrackPlayMode)

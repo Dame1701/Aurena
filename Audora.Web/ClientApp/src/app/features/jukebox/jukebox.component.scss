@@ -220,7 +220,7 @@ h2 {
   transition: opacity 0.4s ease;
 
   &.faded {
-    opacity: 0;
+    opacity: 0.35;
     pointer-events: none;
   }
 }

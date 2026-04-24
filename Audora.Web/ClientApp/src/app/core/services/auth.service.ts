@@ -26,6 +26,13 @@ export class AuthService {
     return this.currentUser()?.token ?? null;
   }
 
+  get storedEmail(): string {
+    const stored = localStorage.getItem(STORAGE_KEY);
+    if (!stored) return '';
+    try { return (JSON.parse(stored) as {email?: string}).email ?? ''; }
+    catch { return ''; }
+  }
+
   private get baseUrl(): string {
     if (location.hostname === 'localhost' && location.port !== '8989') {
       return 'http://localhost:8989';
@@ -37,9 +44,26 @@ export class AuthService {
     const user = await firstValueFrom(
       this.http.post<JukeboxUser>(`${this.baseUrl}/api/jukebox/auth`, {name, email})
     );
-    localStorage.setItem(STORAGE_KEY, JSON.stringify(user));
+    // Store email alongside the user so reAuth() can use it after an app restart.
+    localStorage.setItem(STORAGE_KEY, JSON.stringify({...user, email}));
     this.currentUser.set(user);
     return user;
+  }
+
+  async reAuth(): Promise<boolean> {
+    const user = this.currentUser();
+    if (!user) return false;
+    const email = this.storedEmail;
+    try {
+      const refreshed = await firstValueFrom(
+        this.http.post<JukeboxUser>(`${this.baseUrl}/api/jukebox/auth`, {name: user.name, email})
+      );
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({...refreshed, email}));
+      this.currentUser.set(refreshed);
+      return true;
+    } catch {
+      return false;
+    }
   }
 
   logout(): void {

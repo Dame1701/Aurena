@@ -29,6 +29,8 @@ General
 - Ability to save different equaliser settings and ability to assign them to a particular album if we want
 - Have some equaliser presets for particular genres of music, could auto apply these based on the detected genre
 - Fix if invalid data entered into year get red exception on screen
+- In the editors host view and probably in the plugins one too, I don't like how the jukebox icon is drawn it's messy. We shouldn't be sharing the path and icon like that. There must be a neater way.
+  I think something like have a static class of constants with the path attached to a constant e.g. CustomClass.Jukebox = path(etc.). We probably need an icon class that can handle either custom icons or avalonia material icons in one place based on a toggle
 
 Code Improvements
 - Some controls such as the dialog box are entirely built in code. They should use xaml like everything else. They also need improvement
@@ -59,6 +61,13 @@ Jukebox
 - Would be nice to make album artworks transition when the next track plays
 - When I refresh the web ui the cooldown banner disappears
 - Have a coloured square next to the playing track that says who added it.
+- When I change the cooldown, have to refresh the website to get the changes. They should be applied immediately
+- Sometimes the web Ui stops letting you add tracks. You can search but when you click on a track to add it, nothing happens
+- Mode toggle buttons not in same style as rest of app. Make like the other toggle buttons
+- When switching from Jukebox to player, playing should stop
+- When switching back to jukebox, playing should resume from where it left off
+- Persist the jukebox playlist to the database
+- It won't let me add any tracks to the jukebox at all now, just says please try again
 
 Playlists
 - Have undo and redo feature for moving tracks?
@@ -66,9 +75,7 @@ Playlists
 - I think the album view does not suit, maybe a list instead...? Or if we keep the album picture ability?
 - Keep the album image maybe create a collage of all albums included in the playlist for the tiled view but fade in album covers in the track view when switching
 - When reorganising tracks the selected track gets incorrectly set sometimes
-- When I change the cooldown, have to refresh the website to get the changes. They should be applied immediately
-- Sometimes the web Ui stops letting you add trascks. You can search but when you click on a track to add it, nothing happens
-- Mode toggle buttons not in same style as rest of app. Make like the other toggle buttons
+
 
 Extra features
 - Amiga module playback

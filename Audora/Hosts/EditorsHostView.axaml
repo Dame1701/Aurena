@@ -58,14 +58,16 @@
                                 <Panel>
                                     <avalonia:MaterialIcon
                                         Height="25"
-                                        IsVisible="{CompiledBinding CustomIconGeometry, Converter={x:Static ObjectConverters.IsNull}}"
+                                        IsVisible="{CompiledBinding CustomIconGeometry,
+                                                                    Converter={x:Static ObjectConverters.IsNull}}"
                                         Kind="{CompiledBinding Icon}"
                                         Width="25" />
                                     <Path
                                         Data="{CompiledBinding CustomIconGeometry}"
                                         Fill="{DynamicResource SemiColorPrimary}"
                                         Height="20"
-                                        IsVisible="{CompiledBinding CustomIconGeometry, Converter={x:Static ObjectConverters.IsNotNull}}"
+                                        IsVisible="{CompiledBinding CustomIconGeometry,
+                                                                    Converter={x:Static ObjectConverters.IsNotNull}}"
                                         Stretch="Uniform"
                                         Width="20" />
                                 </Panel>

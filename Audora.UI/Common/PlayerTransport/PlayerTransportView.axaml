@@ -51,12 +51,6 @@
         <Style Selector="ToggleButton.icon:disabled /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
         </Style>
-        <Style Selector="ToggleButton.mode">
-            <Setter Property="Opacity" Value="0.3" />
-        </Style>
-        <Style Selector="ToggleButton.mode:checked">
-            <Setter Property="Opacity" Value="1.0" />
-        </Style>
     </UserControl.Styles>
     <Grid ColumnDefinitions="Auto, Auto, *, Auto" RowDefinitions="Auto, Auto">
 
@@ -340,39 +334,44 @@
             IsVisible="{CompiledBinding IsJukeboxModeAvailable}"
             Margin="4,0,16,0"
             Orientation="Vertical"
-            Spacing="2"
             VerticalAlignment="Center">
             <Border
                 BorderBrush="{DynamicResource SemiColorBorder1}"
                 BorderThickness="1,0,0,0"
                 Padding="12,0,0,0">
-                <StackPanel Orientation="Vertical" Spacing="2">
-                    <ToggleButton
-                        Classes="icon mode"
+                <StackPanel Orientation="Vertical" Spacing="0">
+                    <common:ToggleRadioButton
+                        Background="Transparent"
                         Command="{CompiledBinding SetPlayerModeCommand}"
-                        Height="28"
-                        IsChecked="{CompiledBinding IsPlayerMode, Mode=OneWay}"
-                        Width="28">
+                        Height="35"
+                        HorizontalAlignment="Left"
+                        IsChecked="{CompiledBinding IsPlayerMode,
+                                                    Mode=OneWay}"
+                        Margin="0,0,0,10"
+                        Width="35">
                         <ToolTip.Tip>Player Mode — everyone uses the web UI as a remote control</ToolTip.Tip>
                         <mi:MaterialIcon
                             Height="20"
                             Kind="Headphones"
                             Width="20" />
-                    </ToggleButton>
-                    <ToggleButton
-                        Classes="icon mode"
+                    </common:ToggleRadioButton>
+                    <common:ToggleRadioButton
+                        Background="Transparent"
                         Command="{CompiledBinding SetJukeboxModeCommand}"
-                        Height="28"
-                        IsChecked="{CompiledBinding IsJukeboxMode, Mode=OneWay}"
-                        Width="28">
+                        Height="35"
+                        HorizontalAlignment="Left"
+                        IsChecked="{CompiledBinding IsJukeboxMode,
+                                                    Mode=OneWay}"
+                        Margin="0,0,0,10"
+                        Width="35">
                         <ToolTip.Tip>Jukebox Mode — collaborative queue, album tab shows now playing</ToolTip.Tip>
                         <Path
                             Data="{CompiledBinding JukeboxModeIcon}"
-                            Fill="{DynamicResource SemiColorPrimary}"
+                            Fill="{Binding $parent[ToggleButton].Foreground}"
                             Height="18"
                             Stretch="Uniform"
                             Width="18" />
-                    </ToggleButton>
+                    </common:ToggleRadioButton>
                 </StackPanel>
             </Border>
         </StackPanel>
