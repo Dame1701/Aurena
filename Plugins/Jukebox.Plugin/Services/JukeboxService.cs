@@ -36,11 +36,7 @@ public sealed class JukeboxService : IJukeboxService
 
     private JukeboxEntry? _nowPlaying;
 
-    // Position (0–1) saved when switching to Player mode, so TakeOver() can resume mid-track.
-    private float _savedPosition = float.NaN;
-    // When the reload path is taken in TakeOver(), this carries the position to seek to
-    // once AudioPlayService fires TrackChangedEvent (i.e. after the track is loaded).
-    private float _seekAfterLoad = float.NaN;
+
 
     public JukeboxService(
         IMemoryMessageBus messageBus,
@@ -57,7 +53,6 @@ public sealed class JukeboxService : IJukeboxService
 
         _ = messageBus.SubscribeAsync<MediaEngineTrackPlaybackFinishedEvent>(OnTrackFinishedAsync);
         _ = messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
-        _ = messageBus.Subscribe<TrackChangedEvent>(OnTrackChanged);
         _ = messageBus.SubscribeAsync<JukeboxSettingsChangedEvent>(OnSettingsChangedAsync);
         _ = messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync);
         _ = InitDbAsync();
@@ -239,28 +234,6 @@ public sealed class JukeboxService : IJukeboxService
         {
             _isActive = true;
 
-            // If the engine still has the jukebox track loaded (e.g. we only paused to
-            // enter player mode without navigating away), resume from the current position
-            // rather than reloading from the beginning.
-            if (_nowPlaying is not null
-                && _audioService.State != PlayerState.NoMedia
-                && _audioService.PlayingTrackCollection?.CollectionId == _nowPlaying.CollectionId
-                && _audioService.PlayingTrackIndex == _nowPlaying.TrackIndex)
-            {
-                _savedPosition = float.NaN; // GStreamer already has the right position
-                _audioService.Play();
-                PublishState();
-                return;
-            }
-
-            // Track needs reloading. If we have a saved position, carry it forward so
-            // OnTrackChanged can seek to it once AudioPlayService finishes loading.
-            if (!float.IsNaN(_savedPosition))
-            {
-                _seekAfterLoad = _savedPosition;
-                _savedPosition = float.NaN;
-            }
-
             if (_nowPlaying is not null)
             {
                 _queue.Insert(0, _nowPlaying);
@@ -313,21 +286,6 @@ public sealed class JukeboxService : IJukeboxService
         return _queue.Count;
     }
 
-    private void OnTrackChanged(TrackChangedEvent _)
-    {
-        float seekTo;
-        lock (_lock)
-        {
-            seekTo = _seekAfterLoad;
-            _seekAfterLoad = float.NaN;
-        }
-
-        if (!float.IsNaN(seekTo))
-        {
-            _audioService.Position = seekTo;
-        }
-    }
-
     private Task OnTrackFinishedAsync(MediaEngineTrackPlaybackFinishedEvent _)
     {
         bool shouldAdvance;
@@ -355,14 +313,13 @@ public sealed class JukeboxService : IJukeboxService
     {
         if (e.Mode == AppMode.Jukebox)
         {
+            _audioService.Stop();
             TakeOver();
         }
         else
         {
-            // Save position before pausing so TakeOver() can seek back to it later.
-            _savedPosition = _audioService.Position;
             Deactivate();
-            _audioService.Pause();
+            _audioService.Stop();
         }
 
         return Task.CompletedTask;

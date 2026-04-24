@@ -340,6 +340,16 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
             var track = _audioPlayService.GetTrackFromIndex(e.TrackIndex);
             if (track is null)
             {
+                _currentTrackId = default;
+                _currentTrackRealDuration = TimeSpan.Zero;
+                _currentTrackDuration = TimeSpan.Zero;
+                _anchorPosition = 0;
+                _anchorTime = DateTime.UtcNow;
+                _smoothPosition = 0;
+                AlbumTrackName = null;
+                this.RaisePropertyChanged(nameof(AlbumTrackName));
+                this.RaisePropertyChanged(nameof(ShowTrackPlayInfo));
+                UpdateTrackPlayedDuration(0, TimeSpan.Zero);
                 return;
             }
 

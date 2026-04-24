@@ -28,6 +28,8 @@ public interface IAudioPlayService
 
     public void Pause();
 
+    public void Stop();
+
     public void SkipPreviousTrack();
 
     public void SkipNextTrack();

@@ -480,18 +480,27 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
 
     public void Stop()
     {
-        Element? playbin;
+        CancelCrossfade();
+        ClearNextPipeline();
+        DisconnectBus();
+
+        Element? oldPlaybin;
         lock (_lock)
         {
-            if (_isDisposed)
-            {
-                return;
-            }
-
-            playbin = _playbin;
+            if (_isDisposed) return;
+            oldPlaybin = _playbin;
+            _playbin = null;
+            _currentTrack = null;
+            _currentEqualizer = null;
+            _currentAudioFilter = null;
         }
 
-        playbin?.SetState(GstState.Null);
+        if (oldPlaybin != null)
+        {
+            Idle.Add(() => { oldPlaybin.SetState(GstState.Null); oldPlaybin.Dispose(); return false; });
+        }
+
+        UpdateState(PlayerState.NoMedia);
     }
 
     /// <summary>

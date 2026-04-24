@@ -122,6 +122,15 @@ internal class AudioPlayService : IAudioPlayService
         _playerEngine.Pause();
     }
 
+    public void Stop()
+    {
+        PlayingTrackCollection = null;
+        _playingTrack = null;
+        _playingTrackIndex = 0;
+        _playerEngine.Stop();
+        _messageBus.Publish(new TrackChangedEvent(-1));
+    }
+
     public void CommitCrossfade()
     {
         _playerEngine.CommitCrossfade();
