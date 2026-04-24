@@ -48,10 +48,14 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
                 return Results.BadRequest("Name is required");
             }
 
-            var email = body.Email?.Trim().ToLowerInvariant() ?? string.Empty;
+            // Null email means anonymous — store as null so the unique index
+            // doesn't collide between multiple no-email users.
+            var email = string.IsNullOrWhiteSpace(body.Email)
+                ? null
+                : body.Email.Trim().ToLowerInvariant();
 
             JukeboxUser? user = null;
-            if (!string.IsNullOrWhiteSpace(email))
+            if (email is not null)
             {
                 user = await db.Users.FirstOrDefaultAsync(u => u.Email == email);
             }

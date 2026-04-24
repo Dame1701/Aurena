@@ -280,21 +280,36 @@ public sealed class JukeboxService : IJukeboxService
 
     private int FindInsertionIndex(string userId)
     {
-        // If user already has a track in the Up Next window, push past it
-        var userInUpNext = _queue.Take(UpNextWindow).Any(e => e.UserId == userId);
-        var earliestAllowed = userInUpNext ? UpNextWindow : 0;
-
-        // Find the earliest position >= earliestAllowed where neither neighbour is this user
-        for (var pos = earliestAllowed; pos <= _queue.Count; pos++)
+        // If user already has a track in the Up Next window, push past it and find
+        // the earliest non-adjacent slot from there.
+        if (_queue.Take(UpNextWindow).Any(e => e.UserId == userId))
         {
-            var prevUser = pos > 0 ? _queue[pos - 1].UserId : null;
-            var nextUser = pos < _queue.Count ? _queue[pos].UserId : null;
-            if (prevUser != userId && nextUser != userId)
+            for (var pos = UpNextWindow; pos <= _queue.Count; pos++)
             {
-                return pos;
+                var prev = pos > 0 ? _queue[pos - 1].UserId : null;
+                var next = pos < _queue.Count ? _queue[pos].UserId : null;
+                if (prev != userId && next != userId)
+                    return pos;
             }
+            return _queue.Count;
         }
 
+        // User is not in the up-next window. Find their last track and insert after it,
+        // so new users always append at the end rather than jumping to the front.
+        for (var i = _queue.Count - 1; i >= 0; i--)
+        {
+            if (_queue[i].UserId != userId) continue;
+            for (var pos = i + 1; pos <= _queue.Count; pos++)
+            {
+                var prev = pos > 0 ? _queue[pos - 1].UserId : null;
+                var next = pos < _queue.Count ? _queue[pos].UserId : null;
+                if (prev != userId && next != userId)
+                    return pos;
+            }
+            return _queue.Count;
+        }
+
+        // User has no tracks in the queue — append at the end.
         return _queue.Count;
     }
 
