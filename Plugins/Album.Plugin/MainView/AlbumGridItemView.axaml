@@ -17,9 +17,8 @@
         Command="{CompiledBinding AlbumSelectedCommand}"
         Height="{CompiledBinding CalculatedHeight,
                                  RelativeSource={RelativeSource AncestorType=plugin:AlbumGridItemView}}"
-        Padding="0"
-        Width="{CompiledBinding CalculatedWidth,
-                                RelativeSource={RelativeSource AncestorType=plugin:AlbumGridItemView}}">
+        HorizontalAlignment="Stretch"
+        Padding="0">
         <Border>
             <Grid RowDefinitions="*,Auto">
                 <Panel Grid.Row="0">

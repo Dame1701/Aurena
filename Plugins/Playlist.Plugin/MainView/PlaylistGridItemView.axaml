@@ -17,9 +17,8 @@
         Command="{CompiledBinding PlaylistSelectedCommand}"
         Height="{CompiledBinding CalculatedHeight,
                                  RelativeSource={RelativeSource AncestorType=plugin:PlaylistGridItemView}}"
-        Padding="0"
-        Width="{CompiledBinding CalculatedWidth,
-                                RelativeSource={RelativeSource AncestorType=plugin:PlaylistGridItemView}}">
+        HorizontalAlignment="Stretch"
+        Padding="0">
         <Border>
             <Grid RowDefinitions="*,Auto">
                 <Border

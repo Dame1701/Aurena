@@ -16,9 +16,8 @@
         BorderThickness="0"
         Height="{CompiledBinding CalculatedHeight,
                                  RelativeSource={RelativeSource AncestorType=plugin:PodcastGridItemView}}"
-        Padding="0"
-        Width="{CompiledBinding CalculatedWidth,
-                                RelativeSource={RelativeSource AncestorType=plugin:PodcastGridItemView}}">
+        HorizontalAlignment="Stretch"
+        Padding="0">
         <Border>
             <Grid>
                 <Grid.RowDefinitions>

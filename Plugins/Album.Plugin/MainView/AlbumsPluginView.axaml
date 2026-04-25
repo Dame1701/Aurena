@@ -27,11 +27,11 @@
                 ItemsSource="{CompiledBinding Albums}"
                 Margin="5">
                 <ItemsRepeater.Layout>
-                    <WrapLayout Orientation="Horizontal" />
+                    <UniformGridLayout ItemsStretch="Fill" MinItemWidth="200" Orientation="Horizontal" />
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
                     <DataTemplate>
-                        <plugin:AlbumGridItemView MinimumItemWidth="200" />
+                        <plugin:AlbumGridItemView />
                     </DataTemplate>
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>
