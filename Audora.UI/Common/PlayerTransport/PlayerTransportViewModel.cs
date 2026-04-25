@@ -314,6 +314,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
                 _anchorTime = DateTime.UtcNow;
                 _smoothPosition = 0;
                 AlbumTrackName = null;
+                this.RaisePropertyChanged(nameof(Position));
                 this.RaisePropertyChanged(nameof(AlbumTrackName));
                 this.RaisePropertyChanged(nameof(ShowTrackPlayInfo));
                 UpdateTrackPlayedDuration(0, TimeSpan.Zero);

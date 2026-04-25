@@ -370,6 +370,7 @@ public sealed class JukeboxService : IJukeboxService
         {
             _nowPlaying = null;
             _isActive = false;
+            _audioService.Stop();
             PublishState();
             return;
         }
