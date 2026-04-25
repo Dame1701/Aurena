@@ -48,7 +48,7 @@ public partial class RemoteApiSettingsView : UserControl
             ]
         });
 
-        if (files.Count > 0 && DataContext is SettingsEditorViewModel vm)
+        if (files.Count > 0 && DataContext is RemoteApiSettingsViewModel vm)
         {
             var pfxPath = files[0].Path.LocalPath;
             vm.RemoteApiCertificatePath = pfxPath;
@@ -64,7 +64,7 @@ public partial class RemoteApiSettingsView : UserControl
     private async void OnGenerateCertClicked(object? sender, RoutedEventArgs e)
     {
         var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is null || DataContext is not SettingsEditorViewModel vm)
+        if (topLevel is null || DataContext is not RemoteApiSettingsViewModel vm)
         {
             return;
         }

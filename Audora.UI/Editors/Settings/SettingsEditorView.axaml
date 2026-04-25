@@ -16,11 +16,11 @@
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <StackPanel Margin="12,8" Spacing="12">
-            <editors:VuMeterSettingsView />
-            <editors:SubsonicServerSettingsView />
-            <editors:AudioMuseSettingsView />
-            <settings:RemoteApiSettingsView />
-            <settings:SmtpSettingsView />
+            <editors:VuMeterSettingsView DataContext="{CompiledBinding VuMeter}" />
+            <editors:SubsonicServerSettingsView DataContext="{CompiledBinding Subsonic}" />
+            <editors:AudioMuseSettingsView DataContext="{CompiledBinding AudioMuse}" />
+            <settings:RemoteApiSettingsView DataContext="{CompiledBinding RemoteApi}" />
+            <settings:SmtpSettingsView DataContext="{CompiledBinding Smtp}" />
         </StackPanel>
     </ScrollViewer>
 

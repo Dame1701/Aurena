@@ -6,7 +6,7 @@ using ReactiveUI.Avalonia;
 
 namespace Audora.UI.Editors;
 
-public partial class SubsonicServerSettingsView : ReactiveUserControl<SettingsEditorViewModel>
+public partial class SubsonicServerSettingsView : ReactiveUserControl<SubsonicSettingsViewModel>
 {
     public SubsonicServerSettingsView()
     {

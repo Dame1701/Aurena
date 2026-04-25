@@ -6,7 +6,7 @@ using ReactiveUI.Avalonia;
 
 namespace Audora.UI.Editors;
 
-public partial class VuMeterSettingsView : ReactiveUserControl<SettingsEditorViewModel>
+public partial class VuMeterSettingsView : ReactiveUserControl<VuMeterSettingsViewModel>
 {
     public VuMeterSettingsView()
     {

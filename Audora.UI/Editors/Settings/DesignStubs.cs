@@ -1,0 +1,30 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.Reactive.Disposables;
+using Audora.Core.MessageBus;
+using Audora.Core.Services;
+
+namespace Audora.UI.Editors;
+
+internal static class DesignStubs
+{
+    internal static readonly IMemoryMessageBus MessageBus = new NullMessageBus();
+    internal static readonly IEmailService EmailService = new NullEmailService();
+
+    private sealed class NullMessageBus : IMemoryMessageBus
+    {
+        public IDisposable Subscribe<T>(Action<T> handler) => Disposable.Empty;
+        public IDisposable SubscribeAsync<T>(Func<T, Task> handler) => Disposable.Empty;
+        public void Publish<T>(T domainEvent) where T : class { }
+    }
+
+    private sealed class NullEmailService : IEmailService
+    {
+        public bool IsConfigured => false;
+
+        public Task<bool> SendAsync(string to, string subject, string body, string? attachmentPath = null,
+            CancellationToken ct = default) => Task.FromResult(false);
+    }
+}
