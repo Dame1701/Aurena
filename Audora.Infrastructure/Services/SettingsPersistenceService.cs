@@ -38,17 +38,13 @@ public class SettingsPersistenceService
         _ = messageBus.SubscribeAsync<SelectedPluginChangedEvent>(OnSelectedPluginChangedAsync);
     }
 
-    private async Task OnThemeSettingsChangedAsync(ThemeSettingsChangedEvent e)
+    private Task OnThemeSettingsChangedAsync(ThemeSettingsChangedEvent e)
     {
-        await _writeLock.WaitAsync();
-        try
+        return UpdateSettingAsync("Theme", theme =>
         {
-            var json = await File.ReadAllTextAsync(_settingsPath);
-            var root = JsonNode.Parse(json)!.AsObject();
-            var theme = root["Theme"]?.AsObject() ?? new JsonObject();
-
             theme["Mode"] = e.Mode;
             theme["AccentSource"] = e.AccentSource;
+
             if (e.CustomAccentColour is not null)
             {
                 theme["CustomAccentColour"] = e.CustomAccentColour;
@@ -57,122 +53,45 @@ public class SettingsPersistenceService
             {
                 theme.Remove("CustomAccentColour");
             }
-
-            root["Theme"] = theme;
-
-            var options = new JsonSerializerOptions { WriteIndented = true };
-            var tempPath = _settingsPath + ".tmp";
-            await File.WriteAllTextAsync(tempPath, root.ToJsonString(options));
-            File.Move(tempPath, _settingsPath, true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to save theme settings");
-        }
-        finally
-        {
-            _writeLock.Release();
-        }
+        });
     }
 
-    private async Task OnVuMeterSettingsChangedAsync(VuMeterSettingsChangedEvent e)
+    private Task OnVuMeterSettingsChangedAsync(VuMeterSettingsChangedEvent e)
     {
-        await _writeLock.WaitAsync();
-        try
+        return UpdateSettingAsync("VuMeter", vuMeter =>
         {
-            var json = await File.ReadAllTextAsync(_settingsPath);
-            var root = JsonNode.Parse(json)!.AsObject();
-            var vuMeter = root["VuMeter"]?.AsObject() ?? new JsonObject();
-
             vuMeter["PinkNoiseCorrection"] = e.PinkNoiseCorrection;
             vuMeter["ShowEqVuMeter"] = e.ShowEqVuMeter;
-            root["VuMeter"] = vuMeter;
-
-            var options = new JsonSerializerOptions { WriteIndented = true };
-            var tempPath = _settingsPath + ".tmp";
-            await File.WriteAllTextAsync(tempPath, root.ToJsonString(options));
-            File.Move(tempPath, _settingsPath, true);
-        }
-        catch (Exception ex)
+        });
+    }
+    
+    private Task OnSubsonicSettingsChangedAsync(SubsonicServerSettingsChangedEvent e)
+    {
+        return UpdateSettingAsync("SubsonicServer", subSonic =>
         {
-            _logger.LogError(ex, "Failed to save VU meter settings");
-        }
-        finally
-        {
-            _writeLock.Release();
-        }
+            subSonic["Enabled"] = e.Enabled;
+            subSonic["Port"] = e.Port;
+            subSonic["Username"] = e.Username;
+            subSonic["Password"] = e.Password;
+        });
     }
 
-    private async Task OnSubsonicSettingsChangedAsync(SubsonicServerSettingsChangedEvent e)
+    private Task OnAudioMuseSettingsChangedAsync(AudioMuseSettingsChangedEvent e)
     {
-        await _writeLock.WaitAsync();
-        try
+        return UpdateSettingAsync("AudioMuse", audioMuse =>
         {
-            var json = await File.ReadAllTextAsync(_settingsPath);
-            var root = JsonNode.Parse(json)!.AsObject();
-            var subsonic = root["SubsonicServer"]?.AsObject() ?? new JsonObject();
-
-            subsonic["Enabled"] = e.Enabled;
-            subsonic["Port"] = e.Port;
-            subsonic["Username"] = e.Username;
-            subsonic["Password"] = e.Password;
-            root["SubsonicServer"] = subsonic;
-
-            var options = new JsonSerializerOptions { WriteIndented = true };
-            var tempPath = _settingsPath + ".tmp";
-            await File.WriteAllTextAsync(tempPath, root.ToJsonString(options));
-            File.Move(tempPath, _settingsPath, true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to save Subsonic server settings");
-        }
-        finally
-        {
-            _writeLock.Release();
-        }
-    }
-
-    private async Task OnAudioMuseSettingsChangedAsync(AudioMuseSettingsChangedEvent e)
-    {
-        await _writeLock.WaitAsync();
-        try
-        {
-            var json = await File.ReadAllTextAsync(_settingsPath);
-            var root = JsonNode.Parse(json)!.AsObject();
-            var audioMuse = root["AudioMuse"]?.AsObject() ?? new JsonObject();
-
             audioMuse["Url"] = e.Url;
             audioMuse["ApiToken"] = e.ApiToken;
             audioMuse["AiProvider"] = e.AiProvider;
             audioMuse["AiModel"] = e.AiModel;
             audioMuse["OllamaServerUrl"] = e.OllamaServerUrl;
-            root["AudioMuse"] = audioMuse;
-
-            var options = new JsonSerializerOptions { WriteIndented = true };
-            var tempPath = _settingsPath + ".tmp";
-            await File.WriteAllTextAsync(tempPath, root.ToJsonString(options));
-            File.Move(tempPath, _settingsPath, true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to save AudioMuse settings");
-        }
-        finally
-        {
-            _writeLock.Release();
-        }
+        });
     }
 
-    private async Task OnRemoteApiSettingsChangedAsync(RemoteApiSettingsChangedEvent e)
+    private Task OnRemoteApiSettingsChangedAsync(RemoteApiSettingsChangedEvent e)
     {
-        await _writeLock.WaitAsync();
-        try
+        return UpdateSettingAsync("RemoteApi", remoteApi =>
         {
-            var json = await File.ReadAllTextAsync(_settingsPath);
-            var root = JsonNode.Parse(json)!.AsObject();
-            var remoteApi = root["RemoteApi"]?.AsObject() ?? new JsonObject();
-
             remoteApi["Enabled"] = e.Enabled;
             remoteApi["Port"] = e.Port;
             remoteApi["HttpsEnabled"] = e.HttpsEnabled;
@@ -193,33 +112,13 @@ public class SettingsPersistenceService
             {
                 remoteApi.Remove("CertificatePassword");
             }
-
-            root["RemoteApi"] = remoteApi;
-
-            var options = new JsonSerializerOptions { WriteIndented = true };
-            var tempPath = _settingsPath + ".tmp";
-            await File.WriteAllTextAsync(tempPath, root.ToJsonString(options));
-            File.Move(tempPath, _settingsPath, true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to save Remote API settings");
-        }
-        finally
-        {
-            _writeLock.Release();
-        }
+        });
     }
 
-    private async Task OnSmtpSettingsChangedAsync(SmtpSettingsChangedEvent e)
+    private Task OnSmtpSettingsChangedAsync(SmtpSettingsChangedEvent e)
     {
-        await _writeLock.WaitAsync();
-        try
+        return UpdateSettingAsync("Smtp", smtp =>
         {
-            var json = await File.ReadAllTextAsync(_settingsPath);
-            var root = JsonNode.Parse(json)!.AsObject();
-            var smtp = root["Smtp"]?.AsObject() ?? new JsonObject();
-
             smtp["Enabled"] = e.Enabled;
             smtp["Host"] = e.Host;
             smtp["Port"] = e.Port;
@@ -227,74 +126,41 @@ public class SettingsPersistenceService
             smtp["Password"] = e.Password;
             smtp["FromName"] = e.FromName;
             smtp["FromAddress"] = e.FromAddress;
-            root["Smtp"] = smtp;
-
-            var options = new JsonSerializerOptions { WriteIndented = true };
-            var tempPath = _settingsPath + ".tmp";
-            await File.WriteAllTextAsync(tempPath, root.ToJsonString(options));
-            File.Move(tempPath, _settingsPath, true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to save SMTP settings");
-        }
-        finally
-        {
-            _writeLock.Release();
-        }
+        });
     }
 
-    private async Task OnSelectedPluginChangedAsync(SelectedPluginChangedEvent e)
+    private Task OnSelectedPluginChangedAsync(SelectedPluginChangedEvent e)
     {
-        await _writeLock.WaitAsync();
-        try
+        return UpdateSettingAsync("UI", ui =>
         {
-            var json = await File.ReadAllTextAsync(_settingsPath);
-            var root = JsonNode.Parse(json)!.AsObject();
-            var ui = root["UI"]?.AsObject() ?? new JsonObject();
             ui["LastSelectedPlugin"] = e.PluginName;
-            root["UI"] = ui;
-
-            var options = new JsonSerializerOptions { WriteIndented = true };
-            var tempPath = _settingsPath + ".tmp";
-            await File.WriteAllTextAsync(tempPath, root.ToJsonString(options));
-            File.Move(tempPath, _settingsPath, true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to save selected plugin");
-        }
-        finally
-        {
-            _writeLock.Release();
-        }
+        });
     }
 
-    private async Task OnCrossfadeSettingsChangedAsync(CrossfadeSettingsChangedEvent e)
+    private Task OnCrossfadeSettingsChangedAsync(CrossfadeSettingsChangedEvent e)
     {
-        await _writeLock.WaitAsync();
-        try
+        return UpdateSettingAsync("Crossfade", crossfade =>
         {
-            var json = await File.ReadAllTextAsync(_settingsPath);
-            var root = JsonNode.Parse(json)!.AsObject();
-            var crossfade = root["Crossfade"]?.AsObject() ?? new JsonObject();
-
             crossfade["Enabled"] = e.Enabled;
             crossfade["DurationSeconds"] = e.DurationSeconds;
-            root["Crossfade"] = crossfade;
-
-            var options = new JsonSerializerOptions { WriteIndented = true };
+        });
+    }
+    
+    private async Task UpdateSettingAsync(string section, Action<JsonObject> mutate)
+    {
+        await _writeLock.WaitAsync();
+        try
+        {
+            var json = await File.ReadAllTextAsync(_settingsPath);
+            var root = JsonNode.Parse(json)!.AsObject();
+            var sectionObj = root[section]?.AsObject() ?? new JsonObject();
+            mutate(sectionObj);
+            root[section] = sectionObj;
             var tempPath = _settingsPath + ".tmp";
-            await File.WriteAllTextAsync(tempPath, root.ToJsonString(options));
+            await File.WriteAllTextAsync(tempPath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
             File.Move(tempPath, _settingsPath, true);
         }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to save settings");
-        }
-        finally
-        {
-            _writeLock.Release();
-        }
+        catch (Exception ex) { _logger.LogError(ex, "Failed to save {Section} settings", section); }
+        finally { _writeLock.Release(); }
     }
 }
