@@ -9,7 +9,6 @@
     xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:ui="using:Audora.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid MinWidth="200" RowDefinitions="Auto,*">
@@ -40,20 +39,10 @@
                                 IsVisible="{CompiledBinding IsVisible}"
                                 Margin="0,0,10,0"
                                 Width="35">
-                                <Panel>
-                                    <mi:MaterialIcon
-                                        Height="25"
-                                        IsVisible="{CompiledBinding CustomIconGeometry, Converter={x:Static ObjectConverters.IsNull}}"
-                                        Kind="{CompiledBinding Icon}"
-                                        Width="25" />
-                                    <Path
-                                        Data="{CompiledBinding CustomIconGeometry}"
-                                        Fill="{DynamicResource SemiColorPrimary}"
-                                        Height="20"
-                                        IsVisible="{CompiledBinding CustomIconGeometry, Converter={x:Static ObjectConverters.IsNotNull}}"
-                                        Stretch="Uniform"
-                                        Width="20" />
-                                </Panel>
+                                <common:AppIcon
+                                    Height="25"
+                                    Kind="{CompiledBinding Icon}"
+                                    Width="25" />
                             </common:ToggleRadioButton>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -74,7 +63,7 @@
                         PlaceholderText="Search…"
                         Text="{CompiledBinding SearchText}"
                         VerticalAlignment="Center" />
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="16"
                         HorizontalAlignment="Left"
                         Kind="Search"
@@ -99,7 +88,7 @@
                         VerticalContentAlignment="Center"
                         Width="24"
                         ZIndex="1">
-                        <mi:MaterialIcon
+                        <common:AppIcon
                             Height="14"
                             Kind="Close"
                             Width="14" />

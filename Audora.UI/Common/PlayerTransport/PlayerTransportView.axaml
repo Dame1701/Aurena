@@ -90,7 +90,7 @@
                         <TextBlock Text="Skip to the previous track" />
                     </StackPanel>
                 </ToolTip.Tip>
-                <mi:MaterialIcon
+                <common:AppIcon
                     Height="25"
                     Kind="SkipPrevious"
                     Width="25" />
@@ -187,7 +187,7 @@
                         <TextBlock Text="Skip to the next track" />
                     </StackPanel>
                 </ToolTip.Tip>
-                <mi:MaterialIcon
+                <common:AppIcon
                     Height="25"
                     Kind="SkipNext"
                     Width="25" />
@@ -216,7 +216,7 @@
                         <TextBlock Text="Play tracks in a random order" />
                     </StackPanel>
                 </ToolTip.Tip>
-                <mi:MaterialIcon
+                <common:AppIcon
                     Height="24"
                     Kind="ShuffleVariant"
                     Width="24" />
@@ -238,7 +238,7 @@
                         <TextBlock Text="Loop the current track or queue" />
                     </StackPanel>
                 </ToolTip.Tip>
-                <mi:MaterialIcon
+                <common:AppIcon
                     Height="24"
                     Kind="RepeatVariant"
                     Width="24" />
@@ -297,12 +297,12 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <Grid>
-                        <mi:MaterialIcon
+                        <common:AppIcon
                             Height="20"
                             IsVisible="{CompiledBinding IsNotMuted}"
                             Kind="VolumeHigh"
                             Width="20" />
-                        <mi:MaterialIcon
+                        <common:AppIcon
                             Height="20"
                             IsVisible="{CompiledBinding IsMuted}"
                             Kind="VolumeOff"

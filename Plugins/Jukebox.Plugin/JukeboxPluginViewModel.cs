@@ -9,10 +9,9 @@ using Audora.Core.Jukebox;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.UI;
-using Avalonia.Media;
+using Audora.UI.Icons;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
-using Jukebox.Plugin.Assets;
 using Material.Icons;
 using ReactiveUI;
 
@@ -34,8 +33,7 @@ public sealed class JukeboxPluginViewModel : MediaPluginViewModel
         _ = messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnQueueChangedAsync);
     }
 
-    public override MaterialIconKind Icon => MaterialIconKind.QueueMusic;
-    public override Geometry? CustomIconGeometry => JukeboxIconGeometry.Instance;
+    public override IconDescriptor Icon => GeometryIcons.Jukebox;
     public override string FriendlyName => "Jukebox";
     public override string PluginName => "Jukebox";
     public override bool SupportsSearch => false;

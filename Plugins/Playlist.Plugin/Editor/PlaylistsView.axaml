@@ -6,10 +6,10 @@
     x:DataType="editor:PlaylistsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:behaviors="using:Audora.UI.Behaviors"
+    xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editor="using:Playlist.Plugin.Editor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid RowDefinitions="*, Auto">
         <ListBox
@@ -30,7 +30,7 @@
                         Padding="5,5,5,5"
                         behaviors:DoubleClickedBehavior.Command="{CompiledBinding BeginRenameCommand}">
                         <Grid ColumnDefinitions="Auto, *">
-                            <mi:MaterialIcon
+                            <common:AppIcon
                                 Grid.Column="0"
                                 Height="25"
                                 Kind="PlaylistMusic"
@@ -78,7 +78,7 @@
                                     <TextBlock Text="Remove the selected playlist" />
                                 </StackPanel>
                             </ToolTip.Tip>
-                            <mi:MaterialIcon
+                            <common:AppIcon
                                 Height="25"
                                 Kind="Delete"
                                 Width="25" />
@@ -100,7 +100,7 @@
                                     <TextBlock Text="Create a copy of the selected playlist" />
                                 </StackPanel>
                             </ToolTip.Tip>
-                            <mi:MaterialIcon
+                            <common:AppIcon
                                 Height="25"
                                 Kind="ContentCopy"
                                 Width="25" />
@@ -116,7 +116,7 @@
                                     <TextBlock Text="Create a playlist from a text prompt using AudioMuse" />
                                 </StackPanel>
                             </ToolTip.Tip>
-                            <mi:MaterialIcon
+                            <common:AppIcon
                                 Height="25"
                                 Kind="AutoAwesome"
                                 Width="25" />
@@ -132,7 +132,7 @@
                                     <TextBlock Text="Create a new empty playlist" />
                                 </StackPanel>
                             </ToolTip.Tip>
-                            <mi:MaterialIcon
+                            <common:AppIcon
                                 Height="25"
                                 Kind="PlaylistPlus"
                                 Width="25" />
@@ -176,7 +176,7 @@
                             Margin="5,0,0,0"
                             Width="35">
                             <ToolTip.Tip>Cancel generation</ToolTip.Tip>
-                            <mi:MaterialIcon
+                            <common:AppIcon
                                 Height="20"
                                 Kind="Cancel"
                                 Width="20" />
@@ -196,7 +196,7 @@
                                     <TextBlock Text="Send prompt to AudioMuse" />
                                 </StackPanel>
                             </ToolTip.Tip>
-                            <mi:MaterialIcon
+                            <common:AppIcon
                                 Height="20"
                                 Kind="Send"
                                 Width="20" />

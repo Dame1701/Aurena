@@ -8,6 +8,7 @@ using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI.Common;
+using Audora.UI.Icons;
 using Avalonia.Threading;
 using Material.Icons;
 using ReactiveUI;
@@ -70,7 +71,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
     public VuMeterViewModel VuMeter { get; }
 
-    public override MaterialIconKind Icon => MaterialIconKind.EqualiserVertical;
+    public override IconDescriptor Icon => MaterialIconKind.EqualiserVertical;
     public override string FriendlyName => "Audio Processing";
     public override string EditorName => "AudioProcessing";
     public override double MinWidth => 610;

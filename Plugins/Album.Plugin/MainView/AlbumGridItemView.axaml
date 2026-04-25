@@ -9,7 +9,6 @@
     xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:plugin="using:Album.Plugin"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Button
@@ -67,23 +66,23 @@
                             <ContextMenu Opacity="0.9" x:Name="AlbumContextMenu">
                                 <MenuItem Command="{CompiledBinding GetArtworkCommand}" Header="Get album artwork">
                                     <MenuItem.Icon>
-                                        <mi:MaterialIcon Kind="Palette" />
+                                        <common:AppIcon Height="16" Kind="Palette" Width="16" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem Command="{CompiledBinding RescanAlbumCommand}" Header="Rescan album">
                                     <MenuItem.Icon>
-                                        <mi:MaterialIcon Kind="BarcodeScan" />
+                                        <common:AppIcon Height="16" Kind="BarcodeScan" Width="16" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem Command="{CompiledBinding RevealLocationCommand}" Header="Locate in file system">
                                     <MenuItem.Icon>
-                                        <mi:MaterialIcon Kind="FolderOpen" />
+                                        <common:AppIcon Height="16" Kind="FolderOpen" Width="16" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <Separator />
                                 <MenuItem Command="{CompiledBinding DeleteAlbumCommand}" Header="Delete album">
                                     <MenuItem.Icon>
-                                        <mi:MaterialIcon Foreground="{DynamicResource AudoraErrorForegroundBrush}" Kind="TrashCan" />
+                                        <common:AppIcon Foreground="{DynamicResource AudoraErrorForegroundBrush}" Height="16" Kind="TrashCan" Width="16" />
                                     </MenuItem.Icon>
                                     <MenuItem.Styles>
                                         <Style Selector="MenuItem">
@@ -93,7 +92,7 @@
                                 </MenuItem>
                             </ContextMenu>
                         </Button.ContextMenu>
-                        <mi:MaterialIcon
+                        <common:AppIcon
                             Height="25"
                             Kind="MenuOpen"
                             Width="25" />

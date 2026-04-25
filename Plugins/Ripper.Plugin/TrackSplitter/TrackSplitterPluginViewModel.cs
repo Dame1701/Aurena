@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.UI;
+using Audora.UI.Icons;
 using Material.Icons;
 using Ripper.Plugin.TrackSplitter.UI;
 
@@ -15,7 +16,7 @@ public class TrackSplitterPluginViewModel : MediaPluginViewModel
         SplitterViewModel = splitterViewModel;
     }
 
-    public override MaterialIconKind Icon => MaterialIconKind.BoxCutter;
+    public override IconDescriptor Icon => MaterialIconKind.BoxCutter;
     public override string PluginName => "TrackSplitter";
     public override string FriendlyName => "Track Splitter";
 

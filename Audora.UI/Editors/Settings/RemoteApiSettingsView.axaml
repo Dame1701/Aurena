@@ -7,7 +7,6 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Audora.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <common:SectionPanel Padding="12,12" Title="Remote API">
@@ -87,7 +86,7 @@
                     VerticalAlignment="Center"
                     Width="35">
                     <ToolTip.Tip>Browse for certificate</ToolTip.Tip>
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="16"
                         Kind="FolderOpen"
                         Width="16" />
@@ -100,7 +99,7 @@
                     VerticalAlignment="Center"
                     Width="35">
                     <ToolTip.Tip>Clear certificate</ToolTip.Tip>
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="16"
                         Kind="Close"
                         Width="16" />
@@ -130,7 +129,7 @@
                     Height="35"
                     Margin="6,0,0,0"
                     Width="35">
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="16"
                         Kind="{CompiledBinding CertificatePasswordToggleIconKind}"
                         Width="16" />
@@ -160,7 +159,7 @@
                     Margin="6,0,0,0"
                     Width="35">
                     <ToolTip.Tip>Email CA certificate — uses SMTP if configured, otherwise opens your mail client</ToolTip.Tip>
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="18"
                         Kind="EmailArrowRight"
                         Width="18" />
@@ -189,7 +188,7 @@
                     IsVisible="{CompiledBinding ShowGenerateCertButton}"
                     Width="35">
                     <ToolTip.Tip>Generate a new certificate into a folder</ToolTip.Tip>
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="18"
                         Kind="ShieldKey"
                         Width="18" />
@@ -200,7 +199,7 @@
                     Height="35"
                     Width="35">
                     <ToolTip.Tip>Apply Remote API settings</ToolTip.Tip>
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="20"
                         Kind="ContentSave"
                         Width="20" />

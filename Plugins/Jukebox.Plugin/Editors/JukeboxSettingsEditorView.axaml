@@ -7,7 +7,6 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Jukebox.Plugin.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <common:SectionPanel
@@ -52,7 +51,7 @@
                         FontSize="11"
                         Height="35"
                         Width="35">
-                        <mi:MaterialIcon
+                        <common:AppIcon
                             Height="10"
                             Kind="Minus"
                             Width="10" />
@@ -68,7 +67,7 @@
                         FontSize="11"
                         Height="35"
                         Width="35">
-                        <mi:MaterialIcon
+                        <common:AppIcon
                             Height="10"
                             Kind="Plus"
                             Width="10" />
@@ -84,7 +83,7 @@
                     Height="35"
                     Width="35">
                     <ToolTip.Tip>Apply Jukebox settings</ToolTip.Tip>
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="20"
                         Kind="ContentSave"
                         Width="20" />

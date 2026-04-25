@@ -5,10 +5,10 @@
     x:Class="Ripper.Plugin.MainView.DiscView"
     x:DataType="local:RipperPluginViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:Ripper.Plugin.MainView"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:ui="using:Audora.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -23,7 +23,7 @@
             ColumnDefinitions="Auto,*"
             Grid.Row="0"
             Margin="0,10,0,20">
-            <mi:MaterialIcon
+            <common:AppIcon
                 Grid.Column="0"
                 Height="52"
                 Kind="Disc"
@@ -78,7 +78,7 @@
                             <TextBlock Text="Look up disc metadata from MusicBrainz" />
                         </StackPanel>
                     </ToolTip.Tip>
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="16"
                         Kind="Refresh"
                         Width="16" />
@@ -93,7 +93,7 @@
                             <TextBlock Text="Eject the disc from the drive" />
                         </StackPanel>
                     </ToolTip.Tip>
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="16"
                         Kind="Eject"
                         Width="16" />

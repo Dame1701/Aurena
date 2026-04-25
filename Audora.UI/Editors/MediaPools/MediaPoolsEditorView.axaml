@@ -9,7 +9,6 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Audora.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:ui="using:Audora.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -29,7 +28,7 @@
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock FontSize="14" Text="{CompiledBinding Name}" />
                                     <StackPanel Orientation="Horizontal" Spacing="6">
-                                        <mi:MaterialIcon
+                                        <common:AppIcon
                                             Foreground="{DynamicResource AudoraWarningForegroundBrush}"
                                             Height="16"
                                             IsVisible="{CompiledBinding !IsPathValid}"
@@ -68,7 +67,7 @@
                             Foreground="{DynamicResource AudoraErrorForegroundBrush}"
                             Height="35"
                             Width="35">
-                            <mi:MaterialIcon
+                            <common:AppIcon
                                 Height="25"
                                 Kind="Trash"
                                 Width="25" />
@@ -89,7 +88,7 @@
                             Command="{CompiledBinding SaveCommand}"
                             Height="35"
                             Width="35">
-                            <mi:MaterialIcon
+                            <common:AppIcon
                                 Height="25"
                                 Kind="ContentSave"
                                 Width="25" />
@@ -106,7 +105,7 @@
                             Height="35"
                             HorizontalContentAlignment="Center"
                             Width="35">
-                            <mi:MaterialIcon
+                            <common:AppIcon
                                 Height="26"
                                 Kind="NewBox"
                                 Width="26" />
@@ -164,7 +163,7 @@
                                 VerticalAlignment="Stretch"
                                 VerticalContentAlignment="Center"
                                 Width="35">
-                                <mi:MaterialIcon
+                                <common:AppIcon
                                     Height="25"
                                     Kind="FolderOpen"
                                     Width="25" />

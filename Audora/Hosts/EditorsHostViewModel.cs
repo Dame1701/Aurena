@@ -8,6 +8,7 @@ using System.Linq;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.UI.Editors;
+using Audora.UI.Icons;
 using Material.Icons;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
@@ -16,7 +17,7 @@ namespace Audora;
 
 public class EditorsHostViewModel : ReactiveObject
 {
-    private readonly ObservableAsPropertyHelper<MaterialIconKind> _collapseIcon;
+    private readonly ObservableAsPropertyHelper<IconDescriptor> _collapseIcon;
     private readonly ObservableAsPropertyHelper<double> _selectedEditorMinWidth;
     private readonly ObservableAsPropertyHelper<bool> _selectedEditorResizable;
     private bool _isCollapsed;
@@ -30,7 +31,7 @@ public class EditorsHostViewModel : ReactiveObject
         CollapseCommand = ReactiveCommand.Create(ToggleCollapsed);
 
         _collapseIcon = this.WhenAnyValue(x => x.IsCollapsed)
-            .Select(c => c ? MaterialIconKind.UnfoldMoreVertical : MaterialIconKind.UnfoldLessVertical)
+            .Select<bool, IconDescriptor>(c => c ? MaterialIconKind.UnfoldMoreVertical : MaterialIconKind.UnfoldLessVertical)
             .ToProperty(this, x => x.CollapseIcon);
 
         _selectedEditorMinWidth = this.WhenAnyValue(x => x.SelectedEditor)
@@ -61,7 +62,7 @@ public class EditorsHostViewModel : ReactiveObject
         private set => this.RaiseAndSetIfChanged(ref _isCollapsed, value);
     }
 
-    public MaterialIconKind CollapseIcon => _collapseIcon.Value;
+    public IconDescriptor CollapseIcon => _collapseIcon.Value;
 
     public ObservableCollection<EditorViewModel> AvailableEditors { get; init; }
 

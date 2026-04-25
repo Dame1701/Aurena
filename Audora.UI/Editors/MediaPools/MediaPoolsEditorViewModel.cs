@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
+using Audora.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
 using Serilog;
@@ -47,7 +48,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
         });
     }
 
-    public override MaterialIconKind Icon => MaterialIconKind.Harddisk;
+    public override IconDescriptor Icon => MaterialIconKind.Harddisk;
     public override string FriendlyName => "Media Pools";
     public override string EditorName => "MediaPools";
     public override double MinWidth => 610;

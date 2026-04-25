@@ -10,6 +10,7 @@ using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
 using Audora.UI;
+using Audora.UI.Icons;
 using Avalonia.Threading;
 using DynamicData;
 using Material.Icons;
@@ -49,7 +50,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _ = _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged);
     }
 
-    public override MaterialIconKind Icon => MaterialIconKind.Album;
+    public override IconDescriptor Icon => MaterialIconKind.Album;
 
     public override string FriendlyName => "Albums";
 

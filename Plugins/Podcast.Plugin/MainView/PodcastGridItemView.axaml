@@ -9,7 +9,6 @@
     xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:plugin="using:Podcast.Plugin"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Button
@@ -36,17 +35,17 @@
                         <ContextMenu x:Name="AlbumContextMenu">
                             <MenuItem Command="{Binding GetArtworkCommand}" Header="Get album artwork">
                                 <MenuItem.Icon>
-                                    <mi:MaterialIcon Kind="Palette" />
+                                    <common:AppIcon Height="16" Kind="Palette" Width="16" />
                                 </MenuItem.Icon>
                             </MenuItem>
                             <MenuItem Command="{Binding RescanAlbumCommand}" Header="Rescan album">
                                 <MenuItem.Icon>
-                                    <mi:MaterialIcon Kind="BarcodeScan" />
+                                    <common:AppIcon Height="16" Kind="BarcodeScan" Width="16" />
                                 </MenuItem.Icon>
                             </MenuItem>
                             <MenuItem Command="{Binding RevealLocationCommand}" Header="Locate in file system">
                                 <MenuItem.Icon>
-                                    <mi:MaterialIcon Kind="FolderOpen" />
+                                    <common:AppIcon Height="16" Kind="FolderOpen" Width="16" />
                                 </MenuItem.Icon>
                             </MenuItem>
                         </ContextMenu>

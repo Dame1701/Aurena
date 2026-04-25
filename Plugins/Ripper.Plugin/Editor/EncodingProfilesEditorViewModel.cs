@@ -8,6 +8,7 @@ using System.Windows.Input;
 using Audora.Core.MessageBus;
 using Audora.UI;
 using Audora.UI.Editors;
+using Audora.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
 using Ripper.Plugin.Events;
@@ -48,7 +49,7 @@ public class EncodingProfilesEditorViewModel : EditorViewModel
         SuggestNameCommand = ReactiveCommand.Create(SuggestName);
     }
 
-    public override MaterialIconKind Icon => MaterialIconKind.SwapHorizontalBold;
+    public override IconDescriptor Icon => MaterialIconKind.SwapHorizontalBold;
     public override string FriendlyName => "Encoding Profiles";
     public override string EditorName => "EncodingProfiles";
     public override bool Resizable => true;

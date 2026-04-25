@@ -11,6 +11,7 @@ using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Audora.UI.Editors;
+using Audora.UI.Icons;
 using Avalonia.Threading;
 using DynamicData;
 using Material.Icons;
@@ -74,7 +75,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     private ObservableCollection<TrackItemViewModel> _playlistTracks { get; } = [];
 
-    public override MaterialIconKind Icon => MaterialIconKind.PlaylistMusic;
+    public override IconDescriptor Icon => MaterialIconKind.PlaylistMusic;
 
     public override string FriendlyName => "Playlists";
 

@@ -7,6 +7,7 @@ using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.UI;
+using Audora.UI.Icons;
 using Avalonia.Threading;
 using DynamicData;
 using Material.Icons;
@@ -37,7 +38,7 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
         _ = _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved);
     }
 
-    public override MaterialIconKind Icon => MaterialIconKind.PlaylistMusic;
+    public override IconDescriptor Icon => MaterialIconKind.PlaylistMusic;
 
     public override string PluginName => "Playlists";
 

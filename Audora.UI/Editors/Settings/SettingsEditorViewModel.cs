@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.UI.Icons;
 using Material.Icons;
 
 namespace Audora.UI.Editors;
@@ -32,7 +33,7 @@ public class SettingsEditorViewModel : EditorViewModel
         Smtp = smtp;
     }
 
-    public override MaterialIconKind Icon => MaterialIconKind.Cog;
+    public override IconDescriptor Icon => MaterialIconKind.Cog;
     public override string FriendlyName => "Settings";
     public override string EditorName => "Settings";
     public override double MinWidth => 660;

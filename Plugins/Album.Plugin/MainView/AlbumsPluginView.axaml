@@ -9,7 +9,6 @@
     xmlns:core="using:Audora.Core.Models"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:plugin="using:Album.Plugin"
     xmlns:valueConverters="using:Audora.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -58,7 +57,7 @@
                             <TextBlock Text="Scan media pools for new or changed albums" />
                         </StackPanel>
                     </ToolTip.Tip>
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="25"
                         Kind="DatabaseSearch"
                         Width="25" />
@@ -100,7 +99,7 @@
                             <TextBlock Text="Order albums alphabetically by artist name" />
                         </StackPanel>
                     </ToolTip.Tip>
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="25"
                         Kind="AccountMusic"
                         Width="25" />
@@ -123,7 +122,7 @@
                             <TextBlock Text="Order albums alphabetically by album title" />
                         </StackPanel>
                     </ToolTip.Tip>
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="25"
                         Kind="Album"
                         Width="25" />
@@ -146,7 +145,7 @@
                             <TextBlock Text="Order albums by release year" />
                         </StackPanel>
                     </ToolTip.Tip>
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="25"
                         Kind="CalendarRange"
                         Width="25" />
@@ -169,7 +168,7 @@
                             <TextBlock Text="Order albums by when they were added to the library" />
                         </StackPanel>
                     </ToolTip.Tip>
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="25"
                         Kind="NewBox"
                         Width="25" />

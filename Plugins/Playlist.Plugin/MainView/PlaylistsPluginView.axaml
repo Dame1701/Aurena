@@ -9,7 +9,6 @@
     xmlns:core="using:Audora.Core.Models"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:plugin="using:Playlist.Plugin"
     xmlns:valueConverters="using:Audora.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -56,7 +55,7 @@
                                                 Mode=TwoWay}"
                     Margin="0,0,2,0"
                     Width="35">
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="25"
                         Kind="AccountMusic"
                         Width="25" />
@@ -73,7 +72,7 @@
                                                 Mode=TwoWay}"
                     Margin="0,0,2,0"
                     Width="35">
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="25"
                         Kind="Album"
                         Width="25" />
@@ -90,7 +89,7 @@
                                                 Mode=TwoWay}"
                     Margin="0,0,2,0"
                     Width="35">
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="25"
                         Kind="CalendarRange"
                         Width="25" />
@@ -107,7 +106,7 @@
                                                 Mode=TwoWay}"
                     Margin="0,0,2,0"
                     Width="35">
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="25"
                         Kind="NewBox"
                         Width="25" />

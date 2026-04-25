@@ -9,7 +9,6 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editor="using:Ripper.Plugin.Editor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:ui="using:Audora.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -50,7 +49,7 @@
                             Command="{CompiledBinding DeleteCommand}"
                             Height="35"
                             Width="35">
-                            <mi:MaterialIcon
+                            <common:AppIcon
                                 Foreground="DarkRed"
                                 Height="25"
                                 Kind="Trash"
@@ -72,7 +71,7 @@
                             Command="{CompiledBinding SaveCommand}"
                             Height="35"
                             Width="35">
-                            <mi:MaterialIcon
+                            <common:AppIcon
                                 Height="25"
                                 Kind="ContentSave"
                                 Width="25" />
@@ -87,7 +86,7 @@
                             Command="{CompiledBinding AddCommand}"
                             Height="35"
                             Width="35">
-                            <mi:MaterialIcon
+                            <common:AppIcon
                                 Height="25"
                                 Kind="NewBox"
                                 Width="25" />

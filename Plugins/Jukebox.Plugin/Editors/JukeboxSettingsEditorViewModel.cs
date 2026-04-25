@@ -6,8 +6,7 @@ using System.Reactive;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI.Editors;
-using Avalonia.Media;
-using Jukebox.Plugin.Assets;
+using Audora.UI.Icons;
 using Jukebox.Plugin.Configuration;
 using Material.Icons;
 using ReactiveUI;
@@ -54,8 +53,7 @@ public class JukeboxSettingsEditorViewModel : EditorViewModel
             this.WhenAnyValue(x => x.CooldownDurationSeconds, d => d < 300));
     }
 
-    public override MaterialIconKind Icon => MaterialIconKind.QueueMusic;
-    public override Geometry? CustomIconGeometry => JukeboxIconGeometry.Instance;
+    public override IconDescriptor Icon => GeometryIcons.Jukebox;
     public override string FriendlyName => "Jukebox";
     public override string EditorName => "Jukebox";
 

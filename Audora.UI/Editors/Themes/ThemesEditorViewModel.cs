@@ -6,6 +6,7 @@ using System.Reactive.Linq;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Audora.UI.Icons;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Styling;
@@ -62,7 +63,7 @@ public class ThemesEditorViewModel : EditorViewModel
             .ToProperty(this, x => x.CustomAccentBrush);
     }
 
-    public override MaterialIconKind Icon => MaterialIconKind.ThemeLightDark;
+    public override IconDescriptor Icon => MaterialIconKind.ThemeLightDark;
     public override string FriendlyName => "Themes";
     public override string EditorName => "Themes";
     public override double MinWidth => 610;

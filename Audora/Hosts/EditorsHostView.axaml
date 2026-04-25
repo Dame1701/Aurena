@@ -6,7 +6,6 @@
     x:DataType="audora:EditorsHostViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:audora="using:Audora"
-    xmlns:avalonia="using:Material.Icons.Avalonia"
     xmlns:controls="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Audora.UI.Editors"
@@ -33,7 +32,7 @@
                             <TextBlock Text="Hide or show the editor panel" />
                         </StackPanel>
                     </ToolTip.Tip>
-                    <avalonia:MaterialIcon
+                    <controls:AppIcon
                         Height="25"
                         Kind="{CompiledBinding CollapseIcon}"
                         Width="25" />
@@ -55,22 +54,10 @@
                                                             Mode=TwoWay}"
                                 Margin="0,0,0,10"
                                 Width="35">
-                                <Panel>
-                                    <avalonia:MaterialIcon
-                                        Height="25"
-                                        IsVisible="{CompiledBinding CustomIconGeometry,
-                                                                    Converter={x:Static ObjectConverters.IsNull}}"
-                                        Kind="{CompiledBinding Icon}"
-                                        Width="25" />
-                                    <Path
-                                        Data="{CompiledBinding CustomIconGeometry}"
-                                        Fill="{DynamicResource SemiColorPrimary}"
-                                        Height="20"
-                                        IsVisible="{CompiledBinding CustomIconGeometry,
-                                                                    Converter={x:Static ObjectConverters.IsNotNull}}"
-                                        Stretch="Uniform"
-                                        Width="20" />
-                                </Panel>
+                                <controls:AppIcon
+                                    Height="25"
+                                    Kind="{CompiledBinding Icon}"
+                                    Width="25" />
                             </controls:ToggleRadioButton>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>

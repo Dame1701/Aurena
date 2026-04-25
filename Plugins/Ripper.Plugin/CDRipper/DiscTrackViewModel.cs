@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
+using Audora.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
 using Ripper.Plugin.Models;
@@ -67,7 +68,7 @@ public class DiscTrackViewModel : ReactiveObject
         }
     }
 
-    public MaterialIconKind PreviewIcon => _isPlaying ? MaterialIconKind.Stop : MaterialIconKind.Play;
+    public IconDescriptor PreviewIcon => _isPlaying ? MaterialIconKind.Stop : MaterialIconKind.Play;
 
     /// <summary>False while a rip is in progress (disables editing).</summary>
     public bool IsEditable

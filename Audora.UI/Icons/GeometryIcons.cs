@@ -4,17 +4,11 @@
 
 using Avalonia.Media;
 
-namespace Jukebox.Plugin.Assets;
+namespace Audora.UI.Icons;
 
-/// <summary>
-///     Parsed path geometry from jukebox-icon.svg (viewBox 0 0 512 512).
-///     Lazily initialised once and shared across all usages.
-/// </summary>
-internal static class JukeboxIconGeometry
+public static class GeometryIcons
 {
-    // Combined path data from all elements in jukebox-icon.svg.
-    // Rect elements are expressed as equivalent M/h/v/Z path commands.
-    private const string PathData =
+    public static Geometry Jukebox { get; } = Geometry.Parse(
         // Musical note arm + circle
         "M71.442,0v132.016c-3.782-0.677-7.766-1.039-11.907-1.039c-27.153,0-47.628,15.356-47.628,35.721" +
         "s20.475,35.721,47.628,35.721c27.153,0,47.628-15.356,47.628-35.721V35.721h29.767V0H71.442z " +
@@ -39,7 +33,5 @@ internal static class JukeboxIconGeometry
         // Small rect (display/button)
         "M285.767,214.326h35.721v35.721h-35.721z " +
         // Tall rect (display/button)
-        "M285.767,291.721h35.721v95.256h-35.721z";
-
-    public static Geometry Instance { get; } = Geometry.Parse(PathData);
+        "M285.767,291.721h35.721v95.256h-35.721z");
 }

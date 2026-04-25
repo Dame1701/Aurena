@@ -9,6 +9,7 @@ using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Services;
+using Audora.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
 
@@ -136,7 +137,7 @@ public class RemoteApiSettingsViewModel : ReactiveObject
 
     public char CertificatePasswordChar => _isCertificatePasswordVisible ? '\0' : '•';
 
-    public MaterialIconKind CertificatePasswordToggleIconKind =>
+    public IconDescriptor CertificatePasswordToggleIconKind =>
         _isCertificatePasswordVisible ? MaterialIconKind.EyeOff : MaterialIconKind.Eye;
 
     public string RemoteApiCaEmailRecipient

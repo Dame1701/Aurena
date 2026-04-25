@@ -7,7 +7,6 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Audora.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <common:SectionPanel Padding="12,12" Title="AudioMuse AI">
@@ -102,7 +101,7 @@
                         Margin="5,0,0,0"
                         Width="35">
                         <ToolTip.Tip>Show / hide token</ToolTip.Tip>
-                        <mi:MaterialIcon
+                        <common:AppIcon
                             Height="18"
                             Kind="{CompiledBinding ApiTokenToggleIconKind}"
                             Width="18" />
@@ -126,7 +125,7 @@
                     Margin="0,0,5,0"
                     Width="35">
                     <ToolTip.Tip>Verify AudioMuse connection</ToolTip.Tip>
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="20"
                         Kind="LanConnect"
                         Width="20" />
@@ -138,7 +137,7 @@
                     HorizontalAlignment="Right"
                     Width="35">
                     <ToolTip.Tip>Save AudioMuse settings</ToolTip.Tip>
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="20"
                         Kind="ContentSave"
                         Width="20" />
@@ -154,14 +153,14 @@
                 <ItemsControl.ItemTemplate>
                     <DataTemplate x:DataType="editors:VerificationCheck">
                         <Grid ColumnDefinitions="Auto,Auto,*" Margin="0,8,0,0">
-                            <mi:MaterialIcon
+                            <common:AppIcon
                                 Foreground="#4CAF50"
                                 Grid.Column="0"
                                 Height="16"
                                 IsVisible="{CompiledBinding Passed}"
                                 Kind="CheckCircle"
                                 Width="16" />
-                            <mi:MaterialIcon
+                            <common:AppIcon
                                 Foreground="#F44336"
                                 Grid.Column="0"
                                 Height="16"

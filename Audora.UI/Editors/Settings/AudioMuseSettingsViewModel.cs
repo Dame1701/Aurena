@@ -7,6 +7,7 @@ using System.Reactive;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Audora.UI.Icons;
 using Avalonia.Threading;
 using Material.Icons;
 using ReactiveUI;
@@ -97,7 +98,7 @@ public class AudioMuseSettingsViewModel : ReactiveObject
     // '\0' disables masking in Avalonia's TextBox.
     public char ApiTokenPasswordChar => _isApiTokenVisible ? '\0' : '•';
 
-    public MaterialIconKind ApiTokenToggleIconKind =>
+    public IconDescriptor ApiTokenToggleIconKind =>
         _isApiTokenVisible ? MaterialIconKind.EyeOff : MaterialIconKind.Eye;
 
     public void Initialise() => IsApiTokenVisible = false;

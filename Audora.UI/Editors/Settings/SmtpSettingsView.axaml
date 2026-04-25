@@ -7,7 +7,6 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Audora.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <common:SectionPanel Padding="12,12" Title="SMTP Email">
@@ -70,7 +69,7 @@
                     Height="35"
                     Margin="6,0,0,0"
                     Width="35">
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="16"
                         Kind="{CompiledBinding SmtpPasswordToggleIconKind}"
                         Width="16" />
@@ -114,7 +113,7 @@
                     Height="35"
                     Width="35">
                     <ToolTip.Tip>Send a test email to the From Address</ToolTip.Tip>
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="18"
                         Kind="EmailCheck"
                         Width="18" />
@@ -125,7 +124,7 @@
                     Height="35"
                     Width="35">
                     <ToolTip.Tip>Save SMTP settings</ToolTip.Tip>
-                    <mi:MaterialIcon
+                    <common:AppIcon
                         Height="20"
                         Kind="ContentSave"
                         Width="20" />

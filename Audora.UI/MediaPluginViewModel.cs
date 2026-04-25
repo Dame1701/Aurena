@@ -6,7 +6,7 @@ using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core.Models;
-using Avalonia.Media;
+using Audora.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
 using Serilog;
@@ -35,9 +35,7 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
         });
     }
 
-    public abstract MaterialIconKind Icon { get; }
-
-    public virtual Geometry? CustomIconGeometry => null;
+    public abstract IconDescriptor Icon { get; }
 
     public abstract string FriendlyName { get; }
 

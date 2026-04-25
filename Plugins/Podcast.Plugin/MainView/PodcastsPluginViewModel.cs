@@ -5,6 +5,7 @@
 using System.Collections.ObjectModel;
 using Audora.Core.MessageBus;
 using Audora.UI;
+using Audora.UI.Icons;
 using Material.Icons;
 
 namespace Podcast.Plugin;
@@ -18,7 +19,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
         _messageBus = messageBus;
     }
 
-    public override MaterialIconKind Icon => MaterialIconKind.Podcast;
+    public override IconDescriptor Icon => MaterialIconKind.Podcast;
 
     public override string PluginName => "Podcasts";
 

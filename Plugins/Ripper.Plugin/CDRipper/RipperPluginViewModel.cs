@@ -10,6 +10,7 @@ using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI;
+using Audora.UI.Icons;
 using Avalonia.Threading;
 using Material.Icons;
 using ReactiveUI;
@@ -99,7 +100,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
 
     // ─── MediaPluginViewModel ─────────────────────────────────────────────────
 
-    public override MaterialIconKind Icon => MaterialIconKind.Disc;
+    public override IconDescriptor Icon => MaterialIconKind.Disc;
     public override string PluginName => "Ripper";
     public override string FriendlyName => "CD Ripper";
 

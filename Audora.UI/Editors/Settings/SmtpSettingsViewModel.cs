@@ -7,6 +7,7 @@ using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Services;
+using Audora.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
 
@@ -113,7 +114,7 @@ public class SmtpSettingsViewModel : ReactiveObject
 
     public char SmtpPasswordChar => _isSmtpPasswordVisible ? '\0' : '•';
 
-    public MaterialIconKind SmtpPasswordToggleIconKind =>
+    public IconDescriptor SmtpPasswordToggleIconKind =>
         _isSmtpPasswordVisible ? MaterialIconKind.EyeOff : MaterialIconKind.Eye;
 
     public ReactiveCommand<Unit, Unit> ApplySmtpCommand { get; }
