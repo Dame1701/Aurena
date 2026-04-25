@@ -44,8 +44,8 @@ public class SubsonicHostedService : IHostedService
         _logger = logger;
         _serviceProvider = serviceProvider;
 
-        _ = messageBus.SubscribeAsync<SubsonicServerSettingsChangedEvent>(OnSettingsChangedAsync);
-        _ = messageBus.Subscribe<SubsonicServerStateRequestedEvent>(_ => PublishCurrentState());
+        messageBus.SubscribeAsync<SubsonicServerSettingsChangedEvent>(OnSettingsChangedAsync).BindToApplicationLifetime();
+        messageBus.Subscribe<SubsonicServerStateRequestedEvent>(_ => PublishCurrentState()).BindToApplicationLifetime();
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)

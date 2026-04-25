@@ -41,13 +41,13 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus = messageBus;
         _albumGridItemFactory = albumGridItemFactory;
         _trackListViewModel = trackListViewModel;
-        _ = _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded);
-        _ = _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded);
-        _ = _messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated);
-        _ = _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved);
+        _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded).BindToApplicationLifetime();
+        _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded).BindToApplicationLifetime();
+        _messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated).BindToApplicationLifetime();
+        _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved).BindToApplicationLifetime();
 
-        _ = _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned);
-        _ = _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged);
+        _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned).BindToApplicationLifetime();
+        _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged).BindToApplicationLifetime();
     }
 
     public override IconDescriptor Icon => MaterialIconKind.Album;

@@ -92,9 +92,9 @@ public class MediaPluginsHostViewModel : ReactiveObject
             .ObserveOn(AvaloniaScheduler.Instance)
             .Subscribe(PerformSearch);
 
-        _ = messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
-        _ = messageBus.Subscribe<RequestPluginTabChangeEvent>(RequestPluginTabChange);
-        _ = messageBus.Subscribe<NavigateToPlayingCollectionEvent>(NavigateToPlayingCollection);
+        messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged).BindToApplicationLifetime();
+        messageBus.Subscribe<RequestPluginTabChangeEvent>(RequestPluginTabChange).BindToApplicationLifetime();
+        messageBus.Subscribe<NavigateToPlayingCollectionEvent>(NavigateToPlayingCollection).BindToApplicationLifetime();
     }
 
     public MediaPluginViewModel? SelectedMediaPlugin

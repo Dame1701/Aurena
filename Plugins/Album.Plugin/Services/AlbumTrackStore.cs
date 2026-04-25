@@ -16,16 +16,16 @@ public class AlbumTrackStore : ITrackStore
 
     public AlbumTrackStore(IMemoryMessageBus messageBus)
     {
-        _ = messageBus.Subscribe<AlbumsAddedEvent>(e =>
+        messageBus.Subscribe<AlbumsAddedEvent>(e =>
         {
             foreach (var album in e.Albums)
             {
                 _albums[album.CollectionId] = album;
             }
-        });
-        _ = messageBus.Subscribe<AlbumAddedEvent>(e => _albums[e.Album.CollectionId] = e.Album);
-        _ = messageBus.Subscribe<AlbumUpdatedEvent>(e => _albums[e.Album.CollectionId] = e.Album);
-        _ = messageBus.Subscribe<AlbumRemovedEvent>(e => _albums.Remove((Guid)e.Id));
+        }).BindToApplicationLifetime();
+        messageBus.Subscribe<AlbumAddedEvent>(e => _albums[e.Album.CollectionId] = e.Album).BindToApplicationLifetime();
+        messageBus.Subscribe<AlbumUpdatedEvent>(e => _albums[e.Album.CollectionId] = e.Album).BindToApplicationLifetime();
+        messageBus.Subscribe<AlbumRemovedEvent>(e => _albums.Remove((Guid)e.Id)).BindToApplicationLifetime();
     }
 
     public TrackCollection? GetItem(Guid id)

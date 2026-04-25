@@ -205,8 +205,8 @@ public class RipperPluginViewModel : MediaPluginViewModel
     {
         await LoadOptionsAsync(_encodingProfileService, _mediaPoolService);
 
-        _ = _messageBus.SubscribeAsync<EncodingProfilesChangedEvent>(async _ =>
-            await ReloadProfilesAsync(_encodingProfileService));
+        _messageBus.SubscribeAsync<EncodingProfilesChangedEvent>(async _ =>
+            await ReloadProfilesAsync(_encodingProfileService)).BindToApplicationLifetime();
     }
 
     private void UpdateAllTracksSelected()

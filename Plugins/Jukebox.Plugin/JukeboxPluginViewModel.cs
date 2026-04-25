@@ -29,7 +29,7 @@ public sealed class JukeboxPluginViewModel : MediaPluginViewModel
     {
         _dispatcher = dispatcher;
         _trackStores = trackStores;
-        _ = messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnQueueChangedAsync);
+        messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnQueueChangedAsync).BindToApplicationLifetime();
     }
 
     public override IconDescriptor Icon => GeometryIcons.Jukebox;

@@ -43,9 +43,9 @@ public sealed class RemoteApiService : IHostedService
         _logger = logger;
 
         var messageBus = parentServices.GetRequiredService<IMemoryMessageBus>();
-        _ = messageBus.SubscribeAsync<RemoteApiSettingsChangedEvent>(OnSettingsChangedAsync);
-        _ = messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync);
-        _ = messageBus.Subscribe<RemoteApiStateRequestedEvent>(_ => PublishCurrentState());
+        messageBus.SubscribeAsync<RemoteApiSettingsChangedEvent>(OnSettingsChangedAsync).BindToApplicationLifetime();
+        messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync).BindToApplicationLifetime();
+        messageBus.Subscribe<RemoteApiStateRequestedEvent>(_ => PublishCurrentState()).BindToApplicationLifetime();
     }
 
     public async Task StartAsync(CancellationToken ct)

@@ -61,7 +61,7 @@ public class RemoteApiSettingsViewModel : ReactiveObject
         ToggleCertificatePasswordVisibilityCommand = ReactiveCommand.Create(ToggleCertificatePasswordVisibility);
         ClearCertificateCommand = ReactiveCommand.Create(ClearCertificate);
 
-        _ = messageBus.Subscribe<RemoteApiStateChangedEvent>(OnRemoteApiStateChanged);
+        messageBus.Subscribe<RemoteApiStateChangedEvent>(OnRemoteApiStateChanged).BindToApplicationLifetime();
     }
 
     public bool RemoteApiEnabled

@@ -33,7 +33,7 @@ public class SubsonicSettingsViewModel : ReactiveObject
 
         ApplySubsonicCommand = ReactiveCommand.Create(ApplySubsonic);
 
-        _ = messageBus.Subscribe<SubsonicServerStateChangedEvent>(OnServerStateChanged);
+        messageBus.Subscribe<SubsonicServerStateChangedEvent>(OnServerStateChanged).BindToApplicationLifetime();
     }
 
     public bool SubsonicEnabled

@@ -50,10 +50,10 @@ public sealed class JukeboxService : IJukeboxService
         _scopeFactory = scopeFactory;
         _settings = settings;
 
-        _ = messageBus.SubscribeAsync<MediaEngineTrackPlaybackFinishedEvent>(OnTrackFinishedAsync);
-        _ = messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
-        _ = messageBus.SubscribeAsync<JukeboxSettingsChangedEvent>(OnSettingsChangedAsync);
-        _ = messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync);
+        messageBus.SubscribeAsync<MediaEngineTrackPlaybackFinishedEvent>(OnTrackFinishedAsync).BindToApplicationLifetime();
+        messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync).BindToApplicationLifetime();
+        messageBus.SubscribeAsync<JukeboxSettingsChangedEvent>(OnSettingsChangedAsync).BindToApplicationLifetime();
+        messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync).BindToApplicationLifetime();
         _ = InitDbAsync();
     }
 

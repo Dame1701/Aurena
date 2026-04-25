@@ -28,8 +28,8 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
         _albumGridItemFactory = albumGridItemFactory;
         _logger = logger;
 
-        _ = messageBus.Subscribe<AlbumSearchResultsEvent>(OnAlbumSearchResults);
-        _ = messageBus.Subscribe<TrackSearchResultsEvent>(OnTrackSearchResults);
+        messageBus.Subscribe<AlbumSearchResultsEvent>(OnAlbumSearchResults).BindToApplicationLifetime();
+        messageBus.Subscribe<TrackSearchResultsEvent>(OnTrackSearchResults).BindToApplicationLifetime();
     }
 
     public ObservableCollection<AlbumGridItemViewModel> AlbumResults { get; } = [];

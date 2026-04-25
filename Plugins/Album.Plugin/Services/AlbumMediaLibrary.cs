@@ -44,14 +44,14 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _serviceScopeFactory = serviceScopeFactory;
 
         _messageBus = messageBus;
-        _ = _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync);
-        _ = _messageBus.Subscribe<MediaLibraryScanItemsEvent>(ScanItems);
-        _ = _messageBus.Subscribe<MediaLibrarySearchItemsEvent>(SearchItems);
+        _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync).BindToApplicationLifetime();
+        _messageBus.Subscribe<MediaLibraryScanItemsEvent>(ScanItems).BindToApplicationLifetime();
+        _messageBus.Subscribe<MediaLibrarySearchItemsEvent>(SearchItems).BindToApplicationLifetime();
 
-        _ = _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum);
-        _ = _messageBus.Subscribe<DeleteAlbumRequestEvent>(DeleteAlbum);
-        _ = _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync);
-        _ = _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync);
+        _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum).BindToApplicationLifetime();
+        _messageBus.Subscribe<DeleteAlbumRequestEvent>(DeleteAlbum).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync).BindToApplicationLifetime();
 
         _artworkService = artworkService;
         _searchService = searchService;

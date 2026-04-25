@@ -27,13 +27,13 @@ public sealed class AudioHubRelay : BackgroundService
 
     protected override Task ExecuteAsync(CancellationToken stoppingToken)
     {
-        _ = _messageBus.SubscribeAsync<MediaPlayerStateChangedEvent>(OnStateChangedAsync);
-        _ = _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync);
-        _ = _messageBus.SubscribeAsync<MediaEngineTrackPositionChangedEvent>(OnPositionChangedAsync);
-        _ = _messageBus.SubscribeAsync<VolumeChangedEvent>(OnVolumeChangedAsync);
-        _ = _messageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(OnCollectionBrowsedAsync);
-        _ = _messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnJukeboxQueueChangedAsync);
-        _ = _messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync);
+        _messageBus.SubscribeAsync<MediaPlayerStateChangedEvent>(OnStateChangedAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<MediaEngineTrackPositionChangedEvent>(OnPositionChangedAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<VolumeChangedEvent>(OnVolumeChangedAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(OnCollectionBrowsedAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnJukeboxQueueChangedAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync).BindToApplicationLifetime();
 
         return Task.CompletedTask;
     }
