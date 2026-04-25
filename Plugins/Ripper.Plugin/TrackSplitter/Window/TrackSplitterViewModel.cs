@@ -31,7 +31,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
 {
     private readonly IObservable<bool> _canPlaySegment;
     private readonly IEncodingProfileService _encodingProfileService;
-    private readonly TrackPreviewService _previewService = new();
+    private readonly TrackPreviewService _previewService;
     private readonly SilenceDetectionService _silenceDetection;
     private readonly TrackExtractionService _trackExtraction;
     private List<TrackSegmentViewModel> _allSegments = [];
@@ -54,10 +54,12 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
     public TrackSplitterViewModel(
         SilenceDetectionService silenceDetection,
         TrackExtractionService trackExtraction,
+        TrackPreviewService previewService,
         IEncodingProfileService encodingProfileService)
     {
         _silenceDetection = silenceDetection;
         _trackExtraction = trackExtraction;
+        _previewService = previewService;
         _encodingProfileService = encodingProfileService;
 
         AvailableProfiles = [];

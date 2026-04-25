@@ -11,7 +11,7 @@ namespace Ripper.Plugin.TrackSplitter.UI;
 public class TrackSplitterViewModelDesign : TrackSplitterViewModel
 {
     public TrackSplitterViewModelDesign()
-        : base(new SilenceDetectionService(), new TrackExtractionService(), new NullEncodingProfileService())
+        : base(new SilenceDetectionService(), new TrackExtractionService(), new TrackPreviewService(), new NullEncodingProfileService())
     {
         VisibleTrackSegments =
         [
