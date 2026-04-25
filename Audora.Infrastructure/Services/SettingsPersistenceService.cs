@@ -35,6 +35,7 @@ public class SettingsPersistenceService
         _ = messageBus.SubscribeAsync<AudioMuseSettingsChangedEvent>(OnAudioMuseSettingsChangedAsync);
         _ = messageBus.SubscribeAsync<RemoteApiSettingsChangedEvent>(OnRemoteApiSettingsChangedAsync);
         _ = messageBus.SubscribeAsync<SmtpSettingsChangedEvent>(OnSmtpSettingsChangedAsync);
+        _ = messageBus.SubscribeAsync<SelectedPluginChangedEvent>(OnSelectedPluginChangedAsync);
     }
 
     private async Task OnThemeSettingsChangedAsync(ThemeSettingsChangedEvent e)
@@ -236,6 +237,32 @@ public class SettingsPersistenceService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to save SMTP settings");
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
+    }
+
+    private async Task OnSelectedPluginChangedAsync(SelectedPluginChangedEvent e)
+    {
+        await _writeLock.WaitAsync();
+        try
+        {
+            var json = await File.ReadAllTextAsync(_settingsPath);
+            var root = JsonNode.Parse(json)!.AsObject();
+            var ui = root["UI"]?.AsObject() ?? new JsonObject();
+            ui["LastSelectedPlugin"] = e.PluginName;
+            root["UI"] = ui;
+
+            var options = new JsonSerializerOptions { WriteIndented = true };
+            var tempPath = _settingsPath + ".tmp";
+            await File.WriteAllTextAsync(tempPath, root.ToJsonString(options));
+            File.Move(tempPath, _settingsPath, true);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to save selected plugin");
         }
         finally
         {

@@ -52,6 +52,11 @@ export class PlaybackService {
       const stateChange = this.signalR.playbackStateChanged();
       if (stateChange) {
         this.playbackState.update(prev => ({...prev, state: stateChange.state}));
+        if (stateChange.state === 'NoMedia') {
+          this.currentCollection.set(null);
+          this.playingCollection.set(null);
+          this.position.set(null);
+        }
       }
     });
 

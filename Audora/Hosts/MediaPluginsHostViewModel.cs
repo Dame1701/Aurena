@@ -71,7 +71,16 @@ public class MediaPluginsHostViewModel : ReactiveObject
             .Subscribe(_ => this.RaisePropertyChanged(nameof(PluginDetailsViewModel)));
 
         AvailablePlugins = SetupPlugins(mediaPlugins.ToList(), configuration["PluginTabOrder"]);
-        SelectPlugin(AvailablePlugins.FirstOrDefault());
+
+        var lastPluginName = configuration["UI:LastSelectedPlugin"];
+        var restoredPlugin = !string.IsNullOrEmpty(lastPluginName)
+            ? AvailablePlugins.FirstOrDefault(p => p.PluginName == lastPluginName)
+            : null;
+
+        if (restoredPlugin is not null)
+            ChangeSelectedMediaPlugin(restoredPlugin);
+        else
+            SelectPlugin(AvailablePlugins.FirstOrDefault());
 
         this.WhenAnyValue(x => x.SearchText)
             .Throttle(TimeSpan.FromMilliseconds(300))
@@ -217,6 +226,8 @@ public class MediaPluginsHostViewModel : ReactiveObject
             _appMode = isJukebox ? AppMode.Jukebox : AppMode.Player;
             _messageBus.Publish(new AppModeChangedEvent(_appMode));
         }
+
+        _messageBus.Publish(new SelectedPluginChangedEvent(mediaPlugin.PluginName));
     }
 
     private ObservableCollection<MediaPluginViewModel> SetupPlugins(List<MediaPluginViewModel> plugins,
