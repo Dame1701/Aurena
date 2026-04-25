@@ -40,6 +40,8 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())
             .AddSingleton<ITrackStore, AlbumTrackStore>()
             .AddSingleton<IArtworkService, ArtworkService>()
+            .AddSingleton<AlbumScanner>()
+            .AddSingleton<AlbumTagWriter>()
             .AddSingleton<AlbumMediaLibrary>()
             .AddHostedService<AlbumMediaLibrary>(sp => sp.GetRequiredService<AlbumMediaLibrary>())
             .AddSingleton<IAlbumArtworkCacheService, AlbumArtworkCacheService>()
