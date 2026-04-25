@@ -3,13 +3,13 @@
     d:DesignWidth="500"
     mc:Ignorable="d"
     x:Class="Jukebox.Plugin.NowPlaying.JukeboxNowPlayingView"
-    x:DataType="vm:JukeboxNowPlayingViewModel"
+    x:DataType="vm:JukeboxPluginViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:jukebox="using:Audora.Core.Jukebox"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:mi="using:Material.Icons.Avalonia"
-    xmlns:vm="using:Jukebox.Plugin.NowPlaying"
+    xmlns:vm="using:Jukebox.Plugin"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Grid RowDefinitions="Auto,*">

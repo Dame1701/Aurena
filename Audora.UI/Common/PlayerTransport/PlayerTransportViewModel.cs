@@ -25,7 +25,6 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private readonly IAudioPlayService _audioPlayService;
     private readonly CompositeDisposable _busSubscriptions = new();
     private readonly IDispatcher _dispatcher;
-    private readonly IJukeboxNowPlayingViewModel? _jukeboxNowPlayingViewModel;
     private readonly IMemoryMessageBus _messageBus;
     private AppMode _appMode;
 
@@ -56,8 +55,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         IDispatcher dispatcher,
         CrossfadeSettings crossfadeSettings,
         RemoteApiSettings remoteApiSettings,
-        VuMeterViewModel vuMeterViewModel,
-        IEnumerable<IJukeboxNowPlayingViewModel> jukeboxNowPlayingViewModels)
+        VuMeterViewModel vuMeterViewModel)
     {
         _audioPlayService = audioPlayService;
         _dispatcher = dispatcher;
@@ -66,9 +64,6 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         _crossfadeEnabled = crossfadeSettings.Enabled;
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
         _appMode = remoteApiSettings.Mode;
-
-        _jukeboxNowPlayingViewModel = jukeboxNowPlayingViewModels.FirstOrDefault();
-        IsJukeboxModeAvailable = _jukeboxNowPlayingViewModel is not null;
 
         _messageBus = messageBus;
         _busSubscriptions.Add(_messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(TrackPositionChanged));
@@ -84,8 +79,6 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         SkipNextCommand = ReactiveCommand.Create(SkipNext);
         BackToAlbumCommand = ReactiveCommand.Create(BackToAlbum);
         MuteToggleCommand = ReactiveCommand.Create(MuteToggle);
-        SetPlayerModeCommand = ReactiveCommand.Create(() => SetMode(AppMode.Player));
-        SetJukeboxModeCommand = ReactiveCommand.Create(() => SetMode(AppMode.Jukebox));
     }
 
     public VuMeterViewModel VuMeter { get; }
@@ -115,18 +108,6 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     public ICommand BackToAlbumCommand { get; }
 
     public ICommand MuteToggleCommand { get; }
-
-    public ICommand SetPlayerModeCommand { get; }
-
-    public ICommand SetJukeboxModeCommand { get; }
-
-    public bool IsJukeboxModeAvailable { get; }
-
-    public Geometry? JukeboxModeIcon => _jukeboxNowPlayingViewModel?.JukeboxModeIcon;
-
-    public bool IsPlayerMode => _appMode == AppMode.Player;
-
-    public bool IsJukeboxMode => _appMode == AppMode.Jukebox;
 
     public bool IsBackButtonVisible => _appMode == AppMode.Player;
 
@@ -269,20 +250,6 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private void MuteToggle()
     {
         IsMuted = !IsMuted;
-    }
-
-    private void SetMode(AppMode mode)
-    {
-        if (_appMode == mode)
-        {
-            return;
-        }
-
-        _appMode = mode;
-        this.RaisePropertyChanged(nameof(IsPlayerMode));
-        this.RaisePropertyChanged(nameof(IsJukeboxMode));
-        this.RaisePropertyChanged(nameof(IsBackButtonVisible));
-        _messageBus.Publish(new AppModeChangedEvent(mode));
     }
 
     private void BackToAlbum()
@@ -436,8 +403,6 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         _dispatcher.Post(() =>
         {
             _appMode = e.Mode;
-            this.RaisePropertyChanged(nameof(IsPlayerMode));
-            this.RaisePropertyChanged(nameof(IsJukeboxMode));
             this.RaisePropertyChanged(nameof(IsBackButtonVisible));
         });
     }

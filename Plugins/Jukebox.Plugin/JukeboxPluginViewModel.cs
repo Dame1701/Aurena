@@ -13,17 +13,18 @@ using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using Jukebox.Plugin.Assets;
+using Material.Icons;
 using ReactiveUI;
 
-namespace Jukebox.Plugin.NowPlaying;
+namespace Jukebox.Plugin;
 
-public sealed class JukeboxNowPlayingViewModel : ReactiveObject, IJukeboxNowPlayingViewModel
+public sealed class JukeboxPluginViewModel : MediaPluginViewModel
 {
     private readonly IDispatcher _dispatcher;
     private readonly IEnumerable<ITrackStore> _trackStores;
     private Bitmap? _artworkBitmap;
 
-    public JukeboxNowPlayingViewModel(
+    public JukeboxPluginViewModel(
         IMemoryMessageBus messageBus,
         IDispatcher dispatcher,
         IEnumerable<ITrackStore> trackStores)
@@ -32,6 +33,13 @@ public sealed class JukeboxNowPlayingViewModel : ReactiveObject, IJukeboxNowPlay
         _trackStores = trackStores;
         _ = messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnQueueChangedAsync);
     }
+
+    public override MaterialIconKind Icon => MaterialIconKind.QueueMusic;
+    public override Geometry? CustomIconGeometry => JukeboxIconGeometry.Instance;
+    public override string FriendlyName => "Jukebox";
+    public override string PluginName => "Jukebox";
+    public override bool SupportsSearch => false;
+    public override bool TriggersJukeboxMode => true;
 
     public string? CollectionName
     {
@@ -56,8 +64,6 @@ public sealed class JukeboxNowPlayingViewModel : ReactiveObject, IJukeboxNowPlay
         }
     }
 
-    public Geometry? JukeboxModeIcon => JukeboxIconGeometry.Instance;
-
     public string? CurrentTrackName
     {
         get;
@@ -77,6 +83,18 @@ public sealed class JukeboxNowPlayingViewModel : ReactiveObject, IJukeboxNowPlay
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
+
+    public override void PerformSearch(string searchTerms) { }
+
+    protected override void ScanForMedia() { }
+
+    protected override void SortByAlbum() { }
+
+    protected override void SortByArtist() { }
+
+    protected override void SortByYear() { }
+
+    protected override void SortByDateAdded() { }
 
     private Task OnQueueChangedAsync(JukeboxQueueChangedEvent e)
     {
@@ -150,4 +168,3 @@ public sealed class JukeboxNowPlayingViewModel : ReactiveObject, IJukeboxNowPlay
         }
     }
 }
-

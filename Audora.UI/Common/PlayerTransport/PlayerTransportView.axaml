@@ -52,7 +52,7 @@
             <Setter Property="Background" Value="Transparent" />
         </Style>
     </UserControl.Styles>
-    <Grid ColumnDefinitions="Auto, Auto, *, Auto" RowDefinitions="Auto, Auto">
+    <Grid ColumnDefinitions="Auto, Auto, *" RowDefinitions="Auto, Auto">
 
         <!--  ── VU meter background — behind all transport controls ──────────  -->
         <vuMeter:VuMeterView
@@ -326,54 +326,5 @@
                 VerticalAlignment="Center"
                 Width="100" />
         </Grid>
-        <!--  Mode toggle — only shown when Jukebox.Plugin is loaded  -->
-        <StackPanel
-            Grid.Column="3"
-            Grid.Row="0"
-            Grid.RowSpan="2"
-            IsVisible="{CompiledBinding IsJukeboxModeAvailable}"
-            Margin="4,0,16,0"
-            Orientation="Vertical"
-            VerticalAlignment="Center">
-            <Border
-                BorderBrush="{DynamicResource SemiColorBorder1}"
-                BorderThickness="1,0,0,0"
-                Padding="12,0,0,0">
-                <StackPanel Orientation="Vertical" Spacing="0">
-                    <common:ToggleRadioButton
-                        Background="Transparent"
-                        Command="{CompiledBinding SetPlayerModeCommand}"
-                        Height="35"
-                        HorizontalAlignment="Left"
-                        IsChecked="{CompiledBinding IsPlayerMode,
-                                                    Mode=OneWay}"
-                        Margin="0,0,0,10"
-                        Width="35">
-                        <ToolTip.Tip>Player Mode — everyone uses the web UI as a remote control</ToolTip.Tip>
-                        <mi:MaterialIcon
-                            Height="20"
-                            Kind="DiscPlayer"
-                            Width="20" />
-                    </common:ToggleRadioButton>
-                    <common:ToggleRadioButton
-                        Background="Transparent"
-                        Command="{CompiledBinding SetJukeboxModeCommand}"
-                        Height="35"
-                        HorizontalAlignment="Left"
-                        IsChecked="{CompiledBinding IsJukeboxMode,
-                                                    Mode=OneWay}"
-                        Margin="0,0,0,10"
-                        Width="35">
-                        <ToolTip.Tip>Jukebox Mode — collaborative queue, album tab shows now playing</ToolTip.Tip>
-                        <Path
-                            Data="{CompiledBinding JukeboxModeIcon}"
-                            Fill="{Binding $parent[ToggleButton].Foreground}"
-                            Height="18"
-                            Stretch="Uniform"
-                            Width="18" />
-                    </common:ToggleRadioButton>
-                </StackPanel>
-            </Border>
-        </StackPanel>
     </Grid>
 </UserControl>

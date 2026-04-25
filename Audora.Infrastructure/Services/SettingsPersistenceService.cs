@@ -35,7 +35,6 @@ public class SettingsPersistenceService
         _ = messageBus.SubscribeAsync<AudioMuseSettingsChangedEvent>(OnAudioMuseSettingsChangedAsync);
         _ = messageBus.SubscribeAsync<RemoteApiSettingsChangedEvent>(OnRemoteApiSettingsChangedAsync);
         _ = messageBus.SubscribeAsync<SmtpSettingsChangedEvent>(OnSmtpSettingsChangedAsync);
-        _ = messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync);
     }
 
     private async Task OnThemeSettingsChangedAsync(ThemeSettingsChangedEvent e)
@@ -237,33 +236,6 @@ public class SettingsPersistenceService
         catch (Exception ex)
         {
             _logger.LogError(ex, "Failed to save SMTP settings");
-        }
-        finally
-        {
-            _writeLock.Release();
-        }
-    }
-
-    private async Task OnAppModeChangedAsync(AppModeChangedEvent e)
-    {
-        await _writeLock.WaitAsync();
-        try
-        {
-            var json = await File.ReadAllTextAsync(_settingsPath);
-            var root = JsonNode.Parse(json)!.AsObject();
-            var remoteApi = root["RemoteApi"]?.AsObject() ?? new JsonObject();
-
-            remoteApi["Mode"] = e.Mode.ToString();
-            root["RemoteApi"] = remoteApi;
-
-            var options = new JsonSerializerOptions { WriteIndented = true };
-            var tempPath = _settingsPath + ".tmp";
-            await File.WriteAllTextAsync(tempPath, root.ToJsonString(options));
-            File.Move(tempPath, _settingsPath, true);
-        }
-        catch (Exception ex)
-        {
-            _logger.LogError(ex, "Failed to save app mode");
         }
         finally
         {

@@ -108,31 +108,7 @@
             </Grid>
         </Border>
 
-        <!--  Jukebox header bar: shown in place of the tabs when in jukebox mode  -->
-        <Border
-            Background="{DynamicResource IconBarBackgroundBrush}"
-            CornerRadius="5,5,0,0"
-            Grid.Row="0"
-            IsVisible="{CompiledBinding IsJukeboxMode}"
-            Padding="5,7">
-            <StackPanel
-                HorizontalAlignment="Center"
-                Orientation="Horizontal"
-                Spacing="8"
-                VerticalAlignment="Center">
-                <mi:MaterialIcon
-                    Height="20"
-                    Kind="QueueMusic"
-                    VerticalAlignment="Center"
-                    Width="20" />
-                <TextBlock
-                    FontSize="16"
-                    Text="Jukebox"
-                    VerticalAlignment="Center" />
-            </StackPanel>
-        </Border>
-
-        <!--  Content area  -->
+<!--  Content area  -->
         <Grid Grid.Row="1">
             <ContentControl
                 Content="{CompiledBinding SelectedMediaPlugin}"

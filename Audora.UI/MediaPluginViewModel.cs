@@ -47,6 +47,8 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
 
     public virtual bool SupportsSearch => false;
 
+    public virtual bool TriggersJukeboxMode => false;
+
     public bool IsSelected
     {
         get;

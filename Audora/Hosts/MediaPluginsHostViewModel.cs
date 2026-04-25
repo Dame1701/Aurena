@@ -8,7 +8,6 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Windows.Input;
-using Audora.Core.Configuration;
 using Audora.Core.Enums;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -23,7 +22,6 @@ namespace Audora;
 public class MediaPluginsHostViewModel : ReactiveObject
 {
     private readonly IDispatcher _dispatcher;
-    private readonly IJukeboxNowPlayingViewModel? _jukeboxNowPlayingViewModel;
     private readonly IMemoryMessageBus _messageBus;
     private readonly ObservableAsPropertyHelper<string> _selectedPluginFriendlyName;
 
@@ -31,7 +29,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
     private readonly ObservableAsPropertyHelper<bool> _showSearch;
     private readonly ObservableAsPropertyHelper<bool> _showSearchResults;
     private readonly ObservableAsPropertyHelper<bool> _showTracks;
-    private AppMode _appMode;
+    private AppMode _appMode = AppMode.Player;
     private MediaBrowserViewType _selectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
 
     private MediaPluginViewModel? _selectedMediaPlugin;
@@ -41,14 +39,10 @@ public class MediaPluginsHostViewModel : ReactiveObject
         IMemoryMessageBus messageBus,
         IEnumerable<MediaPluginViewModel> mediaPlugins,
         ISearchResultsViewModel searchResultsViewModel,
-        RemoteApiSettings remoteApiSettings,
-        IDispatcher dispatcher,
-        IEnumerable<IJukeboxNowPlayingViewModel> jukeboxNowPlayingViewModels)
+        IDispatcher dispatcher)
     {
         _messageBus = messageBus;
         _dispatcher = dispatcher;
-        _jukeboxNowPlayingViewModel = jukeboxNowPlayingViewModels.FirstOrDefault();
-        _appMode = remoteApiSettings.Mode;
         SearchResultsViewModel = searchResultsViewModel;
 
         ClearSearchCommand = ReactiveCommand.Create(() => SearchText = string.Empty);
@@ -73,8 +67,6 @@ public class MediaPluginsHostViewModel : ReactiveObject
             .Select(p => p?.SupportsSearch == true)
             .ToProperty(this, x => x.ShowSearch);
 
-        // Raise PluginDetailsViewModel whenever the selected plugin changes (mode also
-        // affects it but that is handled in OnAppModeChanged).
         this.WhenAnyValue(x => x.SelectedMediaPlugin)
             .Subscribe(_ => this.RaisePropertyChanged(nameof(PluginDetailsViewModel)));
 
@@ -90,17 +82,6 @@ public class MediaPluginsHostViewModel : ReactiveObject
         _ = messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged);
         _ = messageBus.Subscribe<RequestPluginTabChangeEvent>(RequestPluginTabChange);
         _ = messageBus.Subscribe<NavigateToPlayingCollectionEvent>(NavigateToPlayingCollection);
-        _ = messageBus.Subscribe<AppModeChangedEvent>(OnAppModeChanged);
-
-        var initialView = _appMode == AppMode.Jukebox
-            ? MediaBrowserViewType.Tracks
-            : MediaBrowserViewType.MediaPanels;
-        messageBus.Publish(new MediaBrowserViewChangedEvent(initialView));
-
-        if (_appMode == AppMode.Jukebox)
-        {
-            ApplyJukeboxPluginVisibility();
-        }
     }
 
     public MediaPluginViewModel? SelectedMediaPlugin
@@ -129,60 +110,12 @@ public class MediaPluginsHostViewModel : ReactiveObject
 
     public string SelectedPluginFriendlyName => _selectedPluginFriendlyName.Value;
 
-    public IPluginDetailsViewModel? PluginDetailsViewModel =>
-        _appMode == AppMode.Jukebox && _jukeboxNowPlayingViewModel is not null
-            ? _jukeboxNowPlayingViewModel
-            : SelectedMediaPlugin?.DetailsViewModel;
+    public IPluginDetailsViewModel? PluginDetailsViewModel => SelectedMediaPlugin?.DetailsViewModel;
 
     public bool ShowMediaPanels => _showMediaPanels.Value;
     public bool ShowTracks => _showTracks.Value;
     public bool ShowSearchResults => _showSearchResults.Value;
     public bool ShowSearch => _showSearch.Value;
-    public bool IsJukeboxMode => _appMode == AppMode.Jukebox;
-
-    private void OnAppModeChanged(AppModeChangedEvent e)
-    {
-        _dispatcher.Post(() =>
-        {
-            _appMode = e.Mode;
-
-            if (e.Mode == AppMode.Jukebox)
-            {
-                ApplyJukeboxPluginVisibility();
-                SelectedMediaBrowserView = MediaBrowserViewType.Tracks;
-
-                // If the Playlist tab is currently active, switch to Albums
-                if (SelectedMediaPlugin?.PluginName == "Playlists")
-                {
-                    var albums = AvailablePlugins.FirstOrDefault(p => p.PluginName == "Albums");
-                    if (albums is not null)
-                    {
-                        SelectPlugin(albums);
-                    }
-                }
-            }
-            else
-            {
-                foreach (var plugin in AvailablePlugins)
-                {
-                    plugin.IsVisible = true;
-                }
-
-                SelectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
-            }
-
-            this.RaisePropertyChanged(nameof(PluginDetailsViewModel));
-            this.RaisePropertyChanged(nameof(IsJukeboxMode));
-        });
-    }
-
-    private void ApplyJukeboxPluginVisibility()
-    {
-        foreach (var plugin in AvailablePlugins)
-        {
-            plugin.IsVisible = plugin.PluginName != "Playlists";
-        }
-    }
 
     private void RequestPluginTabChange(RequestPluginTabChangeEvent args)
     {
@@ -209,7 +142,6 @@ public class MediaPluginsHostViewModel : ReactiveObject
     /// </summary>
     private void NavigateToPlayingCollection(NavigateToPlayingCollectionEvent e)
     {
-        // In Jukebox mode the album tab already shows the correct now-playing view.
         if (_appMode == AppMode.Jukebox)
         {
             return;
@@ -237,13 +169,6 @@ public class MediaPluginsHostViewModel : ReactiveObject
 
     private void AlbumViewChanged(MediaBrowserViewChangedEvent args)
     {
-        // In Jukebox mode the album grid is never shown — keep Tracks view.
-        if (_appMode == AppMode.Jukebox && args.ViewType == MediaBrowserViewType.MediaPanels)
-        {
-            SelectedMediaBrowserView = MediaBrowserViewType.Tracks;
-            return;
-        }
-
         // If returning to the media panels while a search is still active,
         // go back to search results instead (covers both: direct back from
         // search results, and back from a track opened via search results).
@@ -282,7 +207,16 @@ public class MediaPluginsHostViewModel : ReactiveObject
             SearchText = string.Empty;
         }
 
+        var wasJukebox = _appMode == AppMode.Jukebox;
+        var isJukebox = mediaPlugin.TriggersJukeboxMode;
+
         SelectPlugin(mediaPlugin);
+
+        if (isJukebox != wasJukebox)
+        {
+            _appMode = isJukebox ? AppMode.Jukebox : AppMode.Player;
+            _messageBus.Publish(new AppModeChangedEvent(_appMode));
+        }
     }
 
     private ObservableCollection<MediaPluginViewModel> SetupPlugins(List<MediaPluginViewModel> plugins,

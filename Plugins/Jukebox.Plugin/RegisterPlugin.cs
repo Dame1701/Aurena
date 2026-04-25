@@ -29,15 +29,15 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<JukeboxService>()
             .AddSingleton<IJukeboxService>(sp => sp.GetRequiredService<JukeboxService>())
             .AddSingleton<IRemoteApiPlugin, JukeboxRemotePlugin>()
-            .AddSingleton<JukeboxNowPlayingViewModel>()
-            .AddSingleton<IJukeboxNowPlayingViewModel>(sp => sp.GetRequiredService<JukeboxNowPlayingViewModel>())
+            .AddSingleton<JukeboxPluginViewModel>()
+            .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<JukeboxPluginViewModel>())
             .AddSingleton<JukeboxSettingsEditorViewModel>()
             .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<JukeboxSettingsEditorViewModel>());
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
-        globalDataTemplates.RegisterTemplate(typeof(JukeboxNowPlayingViewModel), typeof(JukeboxNowPlayingView));
+        globalDataTemplates.RegisterTemplate(typeof(JukeboxPluginViewModel), typeof(JukeboxNowPlayingView));
         globalDataTemplates.RegisterTemplate(typeof(JukeboxSettingsEditorViewModel), typeof(JukeboxSettingsEditorView));
     }
 }
