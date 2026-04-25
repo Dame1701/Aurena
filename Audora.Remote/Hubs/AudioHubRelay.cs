@@ -41,17 +41,17 @@ public sealed class AudioHubRelay : BackgroundService
 
     private Task OnJukeboxQueueChangedAsync(JukeboxQueueChangedEvent e)
     {
-        return _hub.Clients.All.SendAsync("jukebox-queue-changed", e.State);
+        return _hub.Clients.All.SendAsync(HubEvents.JukeboxQueueChanged, e.State);
     }
 
     private Task OnAppModeChangedAsync(AppModeChangedEvent e)
     {
-        return _hub.Clients.All.SendAsync("app-mode-changed", new { mode = e.Mode.ToString().ToLowerInvariant() });
+        return _hub.Clients.All.SendAsync(HubEvents.AppModeChanged, new { mode = e.Mode.ToString().ToLowerInvariant() });
     }
 
     private Task OnStateChangedAsync(MediaPlayerStateChangedEvent e)
     {
-        return _hub.Clients.All.SendAsync("playback-state-changed", new { state = e.State.ToString() });
+        return _hub.Clients.All.SendAsync(HubEvents.PlaybackStateChanged, new { state = e.State.ToString() });
     }
 
     private Task OnTrackChangedAsync(MediaEngineTrackChangedEvent e)
@@ -78,12 +78,12 @@ public sealed class AudioHubRelay : BackgroundService
                     .ToArray()),
             e.TrackIndex);
 
-        return _hub.Clients.All.SendAsync("track-changed", dto);
+        return _hub.Clients.All.SendAsync(HubEvents.TrackChanged, dto);
     }
 
     private Task OnPositionChangedAsync(MediaEngineTrackPositionChangedEvent e)
     {
-        return _hub.Clients.All.SendAsync("position-changed", new
+        return _hub.Clients.All.SendAsync(HubEvents.PositionChanged, new
         {
             position = e.Position,
             durationSeconds = e.Duration.TotalSeconds
@@ -92,7 +92,7 @@ public sealed class AudioHubRelay : BackgroundService
 
     private Task OnVolumeChangedAsync(VolumeChangedEvent e)
     {
-        return _hub.Clients.All.SendAsync("volume-changed",
+        return _hub.Clients.All.SendAsync(HubEvents.VolumeChanged,
             new VolumeStateDto((int)Math.Round(e.Volume * 100), e.IsMuted));
     }
 
@@ -116,7 +116,7 @@ public sealed class AudioHubRelay : BackgroundService
                 .Select(t => new TrackDto(t.Id.ToString(), t.Name, t.Index, t.DiscNumber, t.Duration.TotalSeconds))
                 .ToArray());
 
-        return _hub.Clients.All.SendAsync("collection-browsed", dto);
+        return _hub.Clients.All.SendAsync(HubEvents.CollectionBrowsed, dto);
     }
 
     private TrackCollection RefreshCollection(TrackCollection collection)

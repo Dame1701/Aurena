@@ -1,0 +1,9 @@
+export const HubEvents = {
+  JukeboxQueueChanged: 'jukebox-queue-changed',
+  AppModeChanged: 'app-mode-changed',
+  PlaybackStateChanged: 'playback-state-changed',
+  TrackChanged: 'track-changed',
+  PositionChanged: 'position-changed',
+  VolumeChanged: 'volume-changed',
+  CollectionBrowsed: 'collection-browsed',
+} as const;

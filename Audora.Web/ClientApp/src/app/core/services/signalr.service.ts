@@ -8,6 +8,7 @@ import {
   TrackCollectionDto,
   VolumeStateDto
 } from '../models/models';
+import {HubEvents} from './hub-events';
 
 @Injectable({providedIn: 'root'})
 export class SignalRService implements OnDestroy {
@@ -30,31 +31,31 @@ export class SignalRService implements OnDestroy {
       .withAutomaticReconnect({nextRetryDelayInMilliseconds: () => 2000})
       .build();
 
-    this.connection.on('playback-state-changed', (data: { state: string }) => {
+    this.connection.on(HubEvents.PlaybackStateChanged, (data: { state: string }) => {
       this.playbackStateChanged.set(data);
     });
 
-    this.connection.on('track-changed', (data: TrackChangedDto) => {
+    this.connection.on(HubEvents.TrackChanged, (data: TrackChangedDto) => {
       this.trackChanged.set(data);
     });
 
-    this.connection.on('position-changed', (data: PositionChangedDto) => {
+    this.connection.on(HubEvents.PositionChanged, (data: PositionChangedDto) => {
       this.positionChanged.set(data);
     });
 
-    this.connection.on('volume-changed', (data: VolumeStateDto) => {
+    this.connection.on(HubEvents.VolumeChanged, (data: VolumeStateDto) => {
       this.volumeChanged.set(data);
     });
 
-    this.connection.on('collection-browsed', (data: TrackCollectionDto) => {
+    this.connection.on(HubEvents.CollectionBrowsed, (data: TrackCollectionDto) => {
       this.collectionBrowsed.set(data);
     });
 
-    this.connection.on('jukebox-queue-changed', (data: JukeboxState) => {
+    this.connection.on(HubEvents.JukeboxQueueChanged, (data: JukeboxState) => {
       this.jukeboxQueueChanged.set(data);
     });
 
-    this.connection.on('app-mode-changed', (data: { mode: string }) => {
+    this.connection.on(HubEvents.AppModeChanged, (data: { mode: string }) => {
       this.appMode.set(data.mode as 'player' | 'jukebox');
     });
 
