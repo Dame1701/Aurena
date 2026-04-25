@@ -12,7 +12,6 @@ using Audora.UI;
 using Audora.UI.Icons;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
-using Material.Icons;
 using ReactiveUI;
 
 namespace Jukebox.Plugin;
@@ -82,17 +81,29 @@ public sealed class JukeboxPluginViewModel : MediaPluginViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public override void PerformSearch(string searchTerms) { }
+    public override void PerformSearch(string searchTerms)
+    {
+    }
 
-    protected override void ScanForMedia() { }
+    protected override void ScanForMedia()
+    {
+    }
 
-    protected override void SortByAlbum() { }
+    protected override void SortByAlbum()
+    {
+    }
 
-    protected override void SortByArtist() { }
+    protected override void SortByArtist()
+    {
+    }
 
-    protected override void SortByYear() { }
+    protected override void SortByYear()
+    {
+    }
 
-    protected override void SortByDateAdded() { }
+    protected override void SortByDateAdded()
+    {
+    }
 
     private Task OnQueueChangedAsync(JukeboxQueueChangedEvent e)
     {

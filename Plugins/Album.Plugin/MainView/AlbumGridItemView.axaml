@@ -66,23 +66,36 @@
                             <ContextMenu Opacity="0.9" x:Name="AlbumContextMenu">
                                 <MenuItem Command="{CompiledBinding GetArtworkCommand}" Header="Get album artwork">
                                     <MenuItem.Icon>
-                                        <common:AppIcon Height="16" Kind="Palette" Width="16" />
+                                        <common:AppIcon
+                                            Height="16"
+                                            Kind="Palette"
+                                            Width="16" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem Command="{CompiledBinding RescanAlbumCommand}" Header="Rescan album">
                                     <MenuItem.Icon>
-                                        <common:AppIcon Height="16" Kind="BarcodeScan" Width="16" />
+                                        <common:AppIcon
+                                            Height="16"
+                                            Kind="BarcodeScan"
+                                            Width="16" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <MenuItem Command="{CompiledBinding RevealLocationCommand}" Header="Locate in file system">
                                     <MenuItem.Icon>
-                                        <common:AppIcon Height="16" Kind="FolderOpen" Width="16" />
+                                        <common:AppIcon
+                                            Height="16"
+                                            Kind="FolderOpen"
+                                            Width="16" />
                                     </MenuItem.Icon>
                                 </MenuItem>
                                 <Separator />
                                 <MenuItem Command="{CompiledBinding DeleteAlbumCommand}" Header="Delete album">
                                     <MenuItem.Icon>
-                                        <common:AppIcon Foreground="{DynamicResource AudoraErrorForegroundBrush}" Height="16" Kind="TrashCan" Width="16" />
+                                        <common:AppIcon
+                                            Foreground="{DynamicResource AudoraErrorForegroundBrush}"
+                                            Height="16"
+                                            Kind="TrashCan"
+                                            Width="16" />
                                     </MenuItem.Icon>
                                     <MenuItem.Styles>
                                         <Style Selector="MenuItem">

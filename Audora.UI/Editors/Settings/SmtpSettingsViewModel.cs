@@ -28,7 +28,9 @@ public class SmtpSettingsViewModel : ReactiveObject
     private bool _smtpStatusIsError;
     private string _smtpUsername = string.Empty;
 
-    public SmtpSettingsViewModel() : this(DesignStubs.MessageBus, new SmtpSettings(), DesignStubs.EmailService) { }
+    public SmtpSettingsViewModel() : this(DesignStubs.MessageBus, new SmtpSettings(), DesignStubs.EmailService)
+    {
+    }
 
     public SmtpSettingsViewModel(IMemoryMessageBus messageBus, SmtpSettings settings, IEmailService emailService)
     {
@@ -121,9 +123,15 @@ public class SmtpSettingsViewModel : ReactiveObject
     public ReactiveCommand<Unit, Unit> TestSmtpCommand { get; }
     public ReactiveCommand<Unit, Unit> ToggleSmtpPasswordVisibilityCommand { get; }
 
-    public void Initialise() => IsSmtpPasswordVisible = false;
+    public void Initialise()
+    {
+        IsSmtpPasswordVisible = false;
+    }
 
-    private void ToggleSmtpPasswordVisibility() => IsSmtpPasswordVisible = !IsSmtpPasswordVisible;
+    private void ToggleSmtpPasswordVisibility()
+    {
+        IsSmtpPasswordVisible = !IsSmtpPasswordVisible;
+    }
 
     private void ApplySmtp()
     {

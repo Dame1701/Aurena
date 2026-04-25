@@ -15,7 +15,9 @@ public class VuMeterSettingsViewModel : ReactiveObject
     private readonly VuMeterSettings _settings;
     private bool _pinkNoiseCorrection;
 
-    public VuMeterSettingsViewModel() : this(DesignStubs.MessageBus, new VuMeterSettings()) { }
+    public VuMeterSettingsViewModel() : this(DesignStubs.MessageBus, new VuMeterSettings())
+    {
+    }
 
     public VuMeterSettingsViewModel(IMemoryMessageBus messageBus, VuMeterSettings settings)
     {

@@ -31,7 +31,8 @@ public class EditorsHostViewModel : ReactiveObject
         CollapseCommand = ReactiveCommand.Create(ToggleCollapsed);
 
         _collapseIcon = this.WhenAnyValue(x => x.IsCollapsed)
-            .Select<bool, IconDescriptor>(c => c ? MaterialIconKind.UnfoldMoreVertical : MaterialIconKind.UnfoldLessVertical)
+            .Select<bool, IconDescriptor>(c =>
+                c ? MaterialIconKind.UnfoldMoreVertical : MaterialIconKind.UnfoldLessVertical)
             .ToProperty(this, x => x.CollapseIcon);
 
         _selectedEditorMinWidth = this.WhenAnyValue(x => x.SelectedEditor)

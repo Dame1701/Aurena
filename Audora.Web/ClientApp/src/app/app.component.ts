@@ -16,10 +16,9 @@ import {SignalRService} from './core/services/signalr.service';
 export class AppComponent {
   protected jukebox = inject(JukeboxService);
   private signalR = inject(SignalRService);
-  private router = inject(Router);
-
   protected showPlayerNav = computed(() => this.signalR.appMode() === 'player');
   protected showJukeboxNav = computed(() => this.signalR.appMode() === 'jukebox' && this.jukebox.available());
+  private router = inject(Router);
 
   constructor() {
     effect(() => {

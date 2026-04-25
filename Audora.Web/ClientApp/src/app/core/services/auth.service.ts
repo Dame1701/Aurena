@@ -30,8 +30,21 @@ export class AuthService {
   get storedEmail(): string {
     const stored = localStorage.getItem(STORAGE_KEY);
     if (!stored) return '';
-    try { return (JSON.parse(stored) as {email?: string}).email ?? ''; }
-    catch { return ''; }
+    try {
+      return (JSON.parse(stored) as { email?: string }).email ?? '';
+    } catch {
+      return '';
+    }
+  }
+
+  get lastUsed(): { name: string; email: string } | null {
+    const stored = localStorage.getItem(LAST_USED_KEY);
+    if (!stored) return null;
+    try {
+      return JSON.parse(stored);
+    } catch {
+      return null;
+    }
   }
 
   private get baseUrl(): string {
@@ -65,13 +78,6 @@ export class AuthService {
     } catch {
       return false;
     }
-  }
-
-  get lastUsed(): { name: string; email: string } | null {
-    const stored = localStorage.getItem(LAST_USED_KEY);
-    if (!stored) return null;
-    try { return JSON.parse(stored); }
-    catch { return null; }
   }
 
   logout(): void {

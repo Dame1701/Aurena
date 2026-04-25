@@ -9,7 +9,6 @@ using Audora.Core.Models;
 using Audora.Remote.Dtos;
 using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.Hosting;
-using Microsoft.Extensions.Options;
 
 namespace Audora.Remote.Hubs;
 
@@ -46,7 +45,8 @@ public sealed class AudioHubRelay : BackgroundService
 
     private Task OnAppModeChangedAsync(AppModeChangedEvent e)
     {
-        return _hub.Clients.All.SendAsync(HubEvents.AppModeChanged, new { mode = e.Mode.ToString().ToLowerInvariant() });
+        return _hub.Clients.All.SendAsync(HubEvents.AppModeChanged,
+            new { mode = e.Mode.ToString().ToLowerInvariant() });
     }
 
     private Task OnStateChangedAsync(MediaPlayerStateChangedEvent e)

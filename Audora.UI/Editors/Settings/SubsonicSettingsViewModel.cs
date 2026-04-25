@@ -19,7 +19,9 @@ public class SubsonicSettingsViewModel : ReactiveObject
     private string _subsonicStatus = string.Empty;
     private string _subsonicUsername;
 
-    public SubsonicSettingsViewModel() : this(DesignStubs.MessageBus, new SubsonicSettings()) { }
+    public SubsonicSettingsViewModel() : this(DesignStubs.MessageBus, new SubsonicSettings())
+    {
+    }
 
     public SubsonicSettingsViewModel(IMemoryMessageBus messageBus, SubsonicSettings settings)
     {
@@ -66,7 +68,10 @@ public class SubsonicSettingsViewModel : ReactiveObject
 
     public ReactiveCommand<Unit, Unit> ApplySubsonicCommand { get; }
 
-    public void Initialise() => _messageBus.Publish(new SubsonicServerStateRequestedEvent());
+    public void Initialise()
+    {
+        _messageBus.Publish(new SubsonicServerStateRequestedEvent());
+    }
 
     private void ApplySubsonic()
     {

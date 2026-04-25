@@ -35,17 +35,26 @@
                         <ContextMenu x:Name="AlbumContextMenu">
                             <MenuItem Command="{Binding GetArtworkCommand}" Header="Get album artwork">
                                 <MenuItem.Icon>
-                                    <common:AppIcon Height="16" Kind="Palette" Width="16" />
+                                    <common:AppIcon
+                                        Height="16"
+                                        Kind="Palette"
+                                        Width="16" />
                                 </MenuItem.Icon>
                             </MenuItem>
                             <MenuItem Command="{Binding RescanAlbumCommand}" Header="Rescan album">
                                 <MenuItem.Icon>
-                                    <common:AppIcon Height="16" Kind="BarcodeScan" Width="16" />
+                                    <common:AppIcon
+                                        Height="16"
+                                        Kind="BarcodeScan"
+                                        Width="16" />
                                 </MenuItem.Icon>
                             </MenuItem>
                             <MenuItem Command="{Binding RevealLocationCommand}" Header="Locate in file system">
                                 <MenuItem.Icon>
-                                    <common:AppIcon Height="16" Kind="FolderOpen" Width="16" />
+                                    <common:AppIcon
+                                        Height="16"
+                                        Kind="FolderOpen"
+                                        Width="16" />
                                 </MenuItem.Icon>
                             </MenuItem>
                         </ContextMenu>

@@ -7,7 +7,6 @@ using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core.Models;
 using Audora.UI.Icons;
-using Material.Icons;
 using ReactiveUI;
 using Serilog;
 

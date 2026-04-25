@@ -26,7 +26,9 @@ public class AudioMuseSettingsViewModel : ReactiveObject
     private bool _isApiTokenVisible;
     private bool _isVerifying;
 
-    public AudioMuseSettingsViewModel() : this(DesignStubs.MessageBus, new AudioMuseSettings()) { }
+    public AudioMuseSettingsViewModel() : this(DesignStubs.MessageBus, new AudioMuseSettings())
+    {
+    }
 
     public AudioMuseSettingsViewModel(IMemoryMessageBus messageBus, AudioMuseSettings settings)
     {
@@ -101,9 +103,15 @@ public class AudioMuseSettingsViewModel : ReactiveObject
     public IconDescriptor ApiTokenToggleIconKind =>
         _isApiTokenVisible ? MaterialIconKind.EyeOff : MaterialIconKind.Eye;
 
-    public void Initialise() => IsApiTokenVisible = false;
+    public void Initialise()
+    {
+        IsApiTokenVisible = false;
+    }
 
-    private void ToggleApiTokenVisibility() => IsApiTokenVisible = !IsApiTokenVisible;
+    private void ToggleApiTokenVisibility()
+    {
+        IsApiTokenVisible = !IsApiTokenVisible;
+    }
 
     private void SaveAudioMuse()
     {
@@ -147,10 +155,14 @@ public class AudioMuseSettingsViewModel : ReactiveObject
                     {
                         var json = await r.Content.ReadAsStringAsync();
                         if (json.Contains($"\"{model}\"") || json.Contains($"{model}:"))
+                        {
                             AddCheck($"Model '{model}' loaded", true, "Found in Ollama");
+                        }
                         else
+                        {
                             AddCheck($"Model '{model}' loaded", false,
                                 $"Not found — run: docker exec audiomuse-ollama ollama pull {model}");
+                        }
                     }
                 }
                 else

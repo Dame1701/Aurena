@@ -13,7 +13,6 @@ using Audora.Core.Extensions;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
-using Avalonia.Media;
 using Avalonia.Threading;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
@@ -26,12 +25,12 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private readonly CompositeDisposable _busSubscriptions = new();
     private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
-    private AppMode _appMode;
 
     // Time-anchored extrapolation: position = _anchorPosition + (now - _anchorTime) * rate
     // This gives frame-rate independent, perfectly smooth playback progress with no lerp lag.
     private float _anchorPosition; // last confirmed position (0–100 in UI space)
     private DateTime _anchorTime; // when _anchorPosition was confirmed
+    private AppMode _appMode;
     private int _crossfadeDurationSeconds;
 
     // Crossfade settings — kept in sync via CrossfadeSettingsChangedEvent

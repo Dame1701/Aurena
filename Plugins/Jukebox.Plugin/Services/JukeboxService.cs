@@ -37,7 +37,6 @@ public sealed class JukeboxService : IJukeboxService
     private JukeboxEntry? _nowPlaying;
 
 
-
     public JukeboxService(
         IMemoryMessageBus messageBus,
         IAudioPlayService audioService,
@@ -262,8 +261,11 @@ public sealed class JukeboxService : IJukeboxService
                 var prev = pos > 0 ? _queue[pos - 1].UserId : null;
                 var next = pos < _queue.Count ? _queue[pos].UserId : null;
                 if (prev != userId && next != userId)
+                {
                     return pos;
+                }
             }
+
             return _queue.Count;
         }
 
@@ -271,14 +273,21 @@ public sealed class JukeboxService : IJukeboxService
         // so new users always append at the end rather than jumping to the front.
         for (var i = _queue.Count - 1; i >= 0; i--)
         {
-            if (_queue[i].UserId != userId) continue;
+            if (_queue[i].UserId != userId)
+            {
+                continue;
+            }
+
             for (var pos = i + 1; pos <= _queue.Count; pos++)
             {
                 var prev = pos > 0 ? _queue[pos - 1].UserId : null;
                 var next = pos < _queue.Count ? _queue[pos].UserId : null;
                 if (prev != userId && next != userId)
+                {
                     return pos;
+                }
             }
+
             return _queue.Count;
         }
 

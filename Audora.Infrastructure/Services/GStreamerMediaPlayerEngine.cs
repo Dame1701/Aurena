@@ -487,7 +487,11 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
         Element? oldPlaybin;
         lock (_lock)
         {
-            if (_isDisposed) return;
+            if (_isDisposed)
+            {
+                return;
+            }
+
             oldPlaybin = _playbin;
             _playbin = null;
             _currentTrack = null;
@@ -497,7 +501,12 @@ internal sealed partial class GStreamerMediaPlayerEngine : IMediaPlayerEngine, I
 
         if (oldPlaybin != null)
         {
-            Idle.Add(() => { oldPlaybin.SetState(GstState.Null); oldPlaybin.Dispose(); return false; });
+            Idle.Add(() =>
+            {
+                oldPlaybin.SetState(GstState.Null);
+                oldPlaybin.Dispose();
+                return false;
+            });
         }
 
         UpdateState(PlayerState.NoMedia);

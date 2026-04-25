@@ -97,7 +97,7 @@
             </Grid>
         </Border>
 
-<!--  Content area  -->
+        <!--  Content area  -->
         <Grid Grid.Row="1">
             <ContentControl
                 Content="{CompiledBinding SelectedMediaPlugin}"

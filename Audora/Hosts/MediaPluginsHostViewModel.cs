@@ -78,9 +78,13 @@ public class MediaPluginsHostViewModel : ReactiveObject
             : null;
 
         if (restoredPlugin is not null)
+        {
             ChangeSelectedMediaPlugin(restoredPlugin);
+        }
         else
+        {
             SelectPlugin(AvailablePlugins.FirstOrDefault());
+        }
 
         this.WhenAnyValue(x => x.SearchText)
             .Throttle(TimeSpan.FromMilliseconds(300))

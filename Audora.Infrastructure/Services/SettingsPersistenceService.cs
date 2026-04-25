@@ -64,7 +64,7 @@ public class SettingsPersistenceService
             vuMeter["ShowEqVuMeter"] = e.ShowEqVuMeter;
         });
     }
-    
+
     private Task OnSubsonicSettingsChangedAsync(SubsonicServerSettingsChangedEvent e)
     {
         return UpdateSettingAsync("SubsonicServer", subSonic =>
@@ -131,10 +131,7 @@ public class SettingsPersistenceService
 
     private Task OnSelectedPluginChangedAsync(SelectedPluginChangedEvent e)
     {
-        return UpdateSettingAsync("UI", ui =>
-        {
-            ui["LastSelectedPlugin"] = e.PluginName;
-        });
+        return UpdateSettingAsync("UI", ui => { ui["LastSelectedPlugin"] = e.PluginName; });
     }
 
     private Task OnCrossfadeSettingsChangedAsync(CrossfadeSettingsChangedEvent e)
@@ -145,7 +142,7 @@ public class SettingsPersistenceService
             crossfade["DurationSeconds"] = e.DurationSeconds;
         });
     }
-    
+
     private async Task UpdateSettingAsync(string section, Action<JsonObject> mutate)
     {
         await _writeLock.WaitAsync();
@@ -157,10 +154,17 @@ public class SettingsPersistenceService
             mutate(sectionObj);
             root[section] = sectionObj;
             var tempPath = _settingsPath + ".tmp";
-            await File.WriteAllTextAsync(tempPath, root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
+            await File.WriteAllTextAsync(tempPath,
+                root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));
             File.Move(tempPath, _settingsPath, true);
         }
-        catch (Exception ex) { _logger.LogError(ex, "Failed to save {Section} settings", section); }
-        finally { _writeLock.Release(); }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to save {Section} settings", section);
+        }
+        finally
+        {
+            _writeLock.Release();
+        }
     }
 }

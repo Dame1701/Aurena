@@ -6,7 +6,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-      <AvaloniaResource Include="ClientApp\public\favicon.ico" />
+        <AvaloniaResource Include="ClientApp\public\favicon.ico"/>
     </ItemGroup>
 
     <Target Name="BuildAngular" BeforeTargets="Build">

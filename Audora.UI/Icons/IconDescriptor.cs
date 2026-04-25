@@ -26,6 +26,13 @@ public readonly struct IconDescriptor
     public MaterialIconKind? MaterialIconKind { get; }
     public Geometry? Geometry { get; }
 
-    public static implicit operator IconDescriptor(MaterialIconKind kind) => new(kind);
-    public static implicit operator IconDescriptor(Geometry geometry) => new(geometry);
+    public static implicit operator IconDescriptor(MaterialIconKind kind)
+    {
+        return new IconDescriptor(kind);
+    }
+
+    public static implicit operator IconDescriptor(Geometry geometry)
+    {
+        return new IconDescriptor(geometry);
+    }
 }

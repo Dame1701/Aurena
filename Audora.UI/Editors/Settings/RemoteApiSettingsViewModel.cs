@@ -30,9 +30,13 @@ public class RemoteApiSettingsViewModel : ReactiveObject
     private string _remoteApiStatus = string.Empty;
     private bool _remoteApiStatusIsError;
 
-    public RemoteApiSettingsViewModel() : this(DesignStubs.MessageBus, new RemoteApiSettings(), DesignStubs.EmailService) { }
+    public RemoteApiSettingsViewModel() : this(DesignStubs.MessageBus, new RemoteApiSettings(),
+        DesignStubs.EmailService)
+    {
+    }
 
-    public RemoteApiSettingsViewModel(IMemoryMessageBus messageBus, RemoteApiSettings settings, IEmailService emailService)
+    public RemoteApiSettingsViewModel(IMemoryMessageBus messageBus, RemoteApiSettings settings,
+        IEmailService emailService)
     {
         _messageBus = messageBus;
         _emailService = emailService;
@@ -47,7 +51,9 @@ public class RemoteApiSettingsViewModel : ReactiveObject
             var caCertPath = Path.Combine(
                 Path.GetDirectoryName(_remoteApiCertificatePath)!, "audora-ca.crt");
             if (File.Exists(caCertPath))
+            {
                 _remoteApiCaCertificatePath = caCertPath;
+            }
         }
 
         ApplyRemoteApiCommand = ReactiveCommand.Create(ApplyRemoteApi);
@@ -151,10 +157,15 @@ public class RemoteApiSettingsViewModel : ReactiveObject
     public ReactiveCommand<Unit, Unit> ToggleCertificatePasswordVisibilityCommand { get; }
     public ReactiveCommand<Unit, Unit> ClearCertificateCommand { get; }
 
-    public void Initialise() => _messageBus.Publish(new RemoteApiStateRequestedEvent());
+    public void Initialise()
+    {
+        _messageBus.Publish(new RemoteApiStateRequestedEvent());
+    }
 
-    private void ToggleCertificatePasswordVisibility() =>
+    private void ToggleCertificatePasswordVisibility()
+    {
         IsCertificatePasswordVisible = !IsCertificatePasswordVisible;
+    }
 
     private void ClearCertificate()
     {
@@ -176,7 +187,9 @@ public class RemoteApiSettingsViewModel : ReactiveObject
     private async Task EmailCaCertificateAsync()
     {
         if (!HasRemoteApiCaCertificate)
+        {
             return;
+        }
 
         const string subject = "Audora CA Certificate";
         var hostname = Dns.GetHostName();
@@ -204,7 +217,9 @@ public class RemoteApiSettingsViewModel : ReactiveObject
 
         var fileUri = new Uri(_remoteApiCaCertificatePath).AbsoluteUri;
         if (TryStart("thunderbird", $"-compose \"subject='{subject}',body='{body}',attachment='{fileUri}'\""))
+        {
             return;
+        }
 
         TryStart("xdg-open",
             $"mailto:?subject={Uri.EscapeDataString(subject)}&body={Uri.EscapeDataString(body)}");

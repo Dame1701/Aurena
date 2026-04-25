@@ -11,12 +11,16 @@ namespace Audora.UI.Icons;
 public sealed class IconDescriptorTypeConverter : TypeConverter
 {
     public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
-        => sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
+    {
+        return sourceType == typeof(string) || base.CanConvertFrom(context, sourceType);
+    }
 
     public override object ConvertFrom(ITypeDescriptorContext? context, CultureInfo? culture, object value)
     {
         if (value is string str && Enum.TryParse<MaterialIconKind>(str, out var kind))
+        {
             return (IconDescriptor)kind;
+        }
 
         return base.ConvertFrom(context, culture, value)!;
     }

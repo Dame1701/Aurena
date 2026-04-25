@@ -37,7 +37,8 @@
                         VerticalAlignment="Center"
                         Width="48" />
                     <Image
-                        IsVisible="{CompiledBinding ArtworkBitmap, Converter={x:Static ObjectConverters.IsNotNull}}"
+                        IsVisible="{CompiledBinding ArtworkBitmap,
+                                                    Converter={x:Static ObjectConverters.IsNotNull}}"
                         Source="{CompiledBinding ArtworkBitmap}"
                         Stretch="UniformToFill" />
                 </Panel>
@@ -57,28 +58,29 @@
                 <TextBlock
                     FontSize="18"
                     FontWeight="Bold"
-                    IsVisible="{CompiledBinding CollectionName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    IsVisible="{CompiledBinding CollectionName,
+                                                Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                     Text="{CompiledBinding CollectionName}"
                     TextTrimming="CharacterEllipsis"
                     TextWrapping="Wrap" />
                 <TextBlock
                     FontSize="14"
-                    IsVisible="{CompiledBinding Artist, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    IsVisible="{CompiledBinding Artist,
+                                                Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                     Opacity="0.7"
                     Text="{CompiledBinding Artist}"
                     TextTrimming="CharacterEllipsis" />
                 <TextBlock
                     FontSize="13"
                     FontWeight="SemiBold"
-                    IsVisible="{CompiledBinding CurrentTrackName, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                    IsVisible="{CompiledBinding CurrentTrackName,
+                                                Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                     Margin="0,4,0,0"
                     Text="{CompiledBinding CurrentTrackName}"
                     TextTrimming="CharacterEllipsis" />
 
                 <!--  Empty state  -->
-                <StackPanel
-                    IsVisible="{CompiledBinding IsQueueEmpty}"
-                    Spacing="4">
+                <StackPanel IsVisible="{CompiledBinding IsQueueEmpty}" Spacing="4">
                     <common:AppIcon
                         Height="32"
                         Kind="MusicNoteOff"
@@ -123,7 +125,8 @@
                                             TextTrimming="CharacterEllipsis" />
                                         <TextBlock
                                             FontSize="11"
-                                            IsVisible="{CompiledBinding Artist, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                                            IsVisible="{CompiledBinding Artist,
+                                                                        Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                             Opacity="0.55"
                                             Text="{CompiledBinding Artist}"
                                             TextTrimming="CharacterEllipsis" />

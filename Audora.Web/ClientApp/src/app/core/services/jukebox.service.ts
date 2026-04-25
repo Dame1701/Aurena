@@ -90,15 +90,6 @@ export class JukeboxService {
     }
   }
 
-  private verifyTokenOnConnect(): void {
-    if (!this.auth.token) return;
-    this.http.get<JukeboxUser>(`${this.baseUrl}/api/jukebox/me`, {headers: this.auth.authHeaders()}).subscribe({
-      error: (err: HttpErrorResponse) => {
-        if (err.status === 401) this.auth.reAuth();
-      }
-    });
-  }
-
   async removeEntry(entryId: string): Promise<void> {
     try {
       await firstValueFrom(
@@ -121,6 +112,15 @@ export class JukeboxService {
   deactivate(): void {
     this.http.post(`${this.baseUrl}/api/jukebox/deactivate`, null,
       {headers: this.auth.authHeaders()}).subscribe();
+  }
+
+  private verifyTokenOnConnect(): void {
+    if (!this.auth.token) return;
+    this.http.get<JukeboxUser>(`${this.baseUrl}/api/jukebox/me`, {headers: this.auth.authHeaders()}).subscribe({
+      error: (err: HttpErrorResponse) => {
+        if (err.status === 401) this.auth.reAuth();
+      }
+    });
   }
 
   private checkAvailability(): void {

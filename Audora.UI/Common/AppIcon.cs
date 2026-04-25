@@ -8,7 +8,6 @@ using Avalonia.Controls;
 using Avalonia.Controls.Shapes;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Material.Icons;
 using Material.Icons.Avalonia;
 using AvaloniaPath = Avalonia.Controls.Shapes.Path;
 
@@ -36,9 +35,13 @@ public class AppIcon : ContentControl
     {
         base.OnPropertyChanged(change);
         if (change.Property == KindProperty)
+        {
             UpdateContent(change.GetNewValue<IconDescriptor>());
+        }
         else if ((change.Property == WidthProperty || change.Property == HeightProperty) && Content is MaterialIcon mi)
+        {
             ApplySizeToIcon(mi);
+        }
     }
 
     private void UpdateContent(IconDescriptor descriptor)
@@ -50,7 +53,7 @@ public class AppIcon : ContentControl
                 Data = geo,
                 Stretch = Stretch.Uniform,
                 HorizontalAlignment = HorizontalAlignment.Stretch,
-                VerticalAlignment = VerticalAlignment.Stretch,
+                VerticalAlignment = VerticalAlignment.Stretch
             };
             path.Bind(Shape.FillProperty, this.GetObservable(ForegroundProperty));
             Content = path;
@@ -65,7 +68,14 @@ public class AppIcon : ContentControl
 
     private void ApplySizeToIcon(MaterialIcon mi)
     {
-        if (!double.IsNaN(Width)) mi.Width = Width;
-        if (!double.IsNaN(Height)) mi.Height = Height;
+        if (!double.IsNaN(Width))
+        {
+            mi.Width = Width;
+        }
+
+        if (!double.IsNaN(Height))
+        {
+            mi.Height = Height;
+        }
     }
 }

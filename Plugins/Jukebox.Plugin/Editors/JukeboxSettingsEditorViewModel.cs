@@ -8,7 +8,6 @@ using Audora.Core.MessageBus;
 using Audora.UI.Editors;
 using Audora.UI.Icons;
 using Jukebox.Plugin.Configuration;
-using Material.Icons;
 using ReactiveUI;
 
 namespace Jukebox.Plugin.Editors;
