@@ -25,8 +25,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
     private readonly IArtworkService _artworkService;
     private readonly ILogger<AlbumMediaLibrary> _logger;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly AlbumScanner _scanner;
     private readonly Lock _scanLock = new();
+    private readonly AlbumScanner _scanner;
     private readonly ISearchService _searchService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly AlbumTagWriter _tagWriter;

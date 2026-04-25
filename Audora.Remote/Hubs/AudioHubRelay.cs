@@ -29,9 +29,11 @@ public sealed class AudioHubRelay : BackgroundService
     {
         _messageBus.SubscribeAsync<MediaPlayerStateChangedEvent>(OnStateChangedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<MediaEngineTrackPositionChangedEvent>(OnPositionChangedAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<MediaEngineTrackPositionChangedEvent>(OnPositionChangedAsync)
+            .BindToApplicationLifetime();
         _messageBus.SubscribeAsync<VolumeChangedEvent>(OnVolumeChangedAsync).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(OnCollectionBrowsedAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(OnCollectionBrowsedAsync)
+            .BindToApplicationLifetime();
         _messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnJukeboxQueueChangedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync).BindToApplicationLifetime();
 

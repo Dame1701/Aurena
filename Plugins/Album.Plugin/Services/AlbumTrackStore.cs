@@ -24,7 +24,8 @@ public class AlbumTrackStore : ITrackStore
             }
         }).BindToApplicationLifetime();
         messageBus.Subscribe<AlbumAddedEvent>(e => _albums[e.Album.CollectionId] = e.Album).BindToApplicationLifetime();
-        messageBus.Subscribe<AlbumUpdatedEvent>(e => _albums[e.Album.CollectionId] = e.Album).BindToApplicationLifetime();
+        messageBus.Subscribe<AlbumUpdatedEvent>(e => _albums[e.Album.CollectionId] = e.Album)
+            .BindToApplicationLifetime();
         messageBus.Subscribe<AlbumRemovedEvent>(e => _albums.Remove((Guid)e.Id)).BindToApplicationLifetime();
     }
 

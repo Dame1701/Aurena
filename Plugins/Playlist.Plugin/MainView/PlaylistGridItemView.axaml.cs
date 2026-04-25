@@ -40,8 +40,13 @@ public partial class PlaylistGridItemView : ReactiveUserControl<PlaylistViewMode
 
     private void UpdateHeight(double width)
     {
-        if (width <= 0) return;
-        CalculatedHeight = width + PlaylistInfoGrid.Bounds.Height + PlaylistInfoGrid.Margin.Top + PlaylistInfoGrid.Margin.Bottom;
+        if (width <= 0)
+        {
+            return;
+        }
+
+        CalculatedHeight = width + PlaylistInfoGrid.Bounds.Height + PlaylistInfoGrid.Margin.Top +
+                           PlaylistInfoGrid.Margin.Bottom;
     }
 
     // ReSharper disable once UnusedMember.Local

@@ -28,12 +28,17 @@ public class SettingsPersistenceService
             File.Delete(tempPath);
         }
 
-        messageBus.SubscribeAsync<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChangedAsync).BindToApplicationLifetime();
+        messageBus.SubscribeAsync<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChangedAsync)
+            .BindToApplicationLifetime();
         messageBus.SubscribeAsync<ThemeSettingsChangedEvent>(OnThemeSettingsChangedAsync).BindToApplicationLifetime();
-        messageBus.SubscribeAsync<VuMeterSettingsChangedEvent>(OnVuMeterSettingsChangedAsync).BindToApplicationLifetime();
-        messageBus.SubscribeAsync<SubsonicServerSettingsChangedEvent>(OnSubsonicSettingsChangedAsync).BindToApplicationLifetime();
-        messageBus.SubscribeAsync<AudioMuseSettingsChangedEvent>(OnAudioMuseSettingsChangedAsync).BindToApplicationLifetime();
-        messageBus.SubscribeAsync<RemoteApiSettingsChangedEvent>(OnRemoteApiSettingsChangedAsync).BindToApplicationLifetime();
+        messageBus.SubscribeAsync<VuMeterSettingsChangedEvent>(OnVuMeterSettingsChangedAsync)
+            .BindToApplicationLifetime();
+        messageBus.SubscribeAsync<SubsonicServerSettingsChangedEvent>(OnSubsonicSettingsChangedAsync)
+            .BindToApplicationLifetime();
+        messageBus.SubscribeAsync<AudioMuseSettingsChangedEvent>(OnAudioMuseSettingsChangedAsync)
+            .BindToApplicationLifetime();
+        messageBus.SubscribeAsync<RemoteApiSettingsChangedEvent>(OnRemoteApiSettingsChangedAsync)
+            .BindToApplicationLifetime();
         messageBus.SubscribeAsync<SmtpSettingsChangedEvent>(OnSmtpSettingsChangedAsync).BindToApplicationLifetime();
         messageBus.SubscribeAsync<SelectedPluginChangedEvent>(OnSelectedPluginChangedAsync).BindToApplicationLifetime();
     }

@@ -39,7 +39,8 @@ internal sealed class AlbumTagWriter(IMemoryMessageBus messageBus, ILogger<Album
             try
             {
                 var read = await Task
-                    .Run<(string TrackName, int TrackIndex, string AlbumName, string AlbumArtist, uint AlbumYear)?>(() =>
+                    .Run<(string TrackName, int TrackIndex, string AlbumName, string AlbumArtist, uint AlbumYear)
+                        ?>(() =>
                     {
                         using (var file = File.Create(update.FilePath))
                         {

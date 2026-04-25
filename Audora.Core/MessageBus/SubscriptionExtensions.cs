@@ -6,5 +6,7 @@ namespace Audora.Core.MessageBus;
 
 public static class SubscriptionExtensions
 {
-    public static void BindToApplicationLifetime(this IDisposable _) { }
+    public static void BindToApplicationLifetime(this IDisposable _)
+    {
+    }
 }

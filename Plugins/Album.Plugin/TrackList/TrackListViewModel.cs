@@ -46,7 +46,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _dispatcher = dispatcher;
         _messageBus = messageBus;
 
-        _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged).BindToApplicationLifetime();
+        _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged)
+            .BindToApplicationLifetime();
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged).BindToApplicationLifetime();
 
         _audioPlayService = audioPlayService;

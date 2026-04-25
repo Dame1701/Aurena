@@ -47,7 +47,8 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved).BindToApplicationLifetime();
 
         _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned).BindToApplicationLifetime();
-        _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged).BindToApplicationLifetime();
+        _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged)
+            .BindToApplicationLifetime();
     }
 
     public override IconDescriptor Icon => MaterialIconKind.Album;

@@ -44,7 +44,8 @@ public class SubsonicHostedService : IHostedService
         _logger = logger;
         _serviceProvider = serviceProvider;
 
-        messageBus.SubscribeAsync<SubsonicServerSettingsChangedEvent>(OnSettingsChangedAsync).BindToApplicationLifetime();
+        messageBus.SubscribeAsync<SubsonicServerSettingsChangedEvent>(OnSettingsChangedAsync)
+            .BindToApplicationLifetime();
         messageBus.Subscribe<SubsonicServerStateRequestedEvent>(_ => PublishCurrentState()).BindToApplicationLifetime();
     }
 

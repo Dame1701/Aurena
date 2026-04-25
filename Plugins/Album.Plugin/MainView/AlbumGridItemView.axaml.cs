@@ -63,7 +63,11 @@ public partial class AlbumGridItemView : ReactiveUserControl<AlbumGridItemViewMo
 
     private void UpdateHeight(double width)
     {
-        if (width <= 0) return;
+        if (width <= 0)
+        {
+            return;
+        }
+
         CalculatedHeight = width + AlbumInfoGrid.Bounds.Height + AlbumInfoGrid.Margin.Top + AlbumInfoGrid.Margin.Bottom;
     }
 
