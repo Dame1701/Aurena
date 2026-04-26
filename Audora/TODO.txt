@@ -112,6 +112,13 @@ Remote playback
 - Does it use virtualisation?
 - Can we transiting play pause with a nice css animation?
 
+- Artist migration
+  1. Run migration 1: dotnet ef migrations add ExtractArtistTable --project Plugins/Album.Plugin --startup-project Audora/Audora.csproj                                                                                                                                                                                                     
+  2. Tell me it's done — I'll fill in the data SQL in an empty second migration
+  3. Run migration 3 after I flip the model to non-nullable                                                                                                                                                                                                                                                                                 
+                                                                                                                                                                                                                                                                                                                                            
+  The full step-by-step is in Plugins/Album.Plugin/.artist-migration-in-progress.md and in memory.           
+
  
 
                                                                                             

@@ -19,6 +19,7 @@ public class AlbumContext : DbContext
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
     {
+        modelBuilder.ApplyConfiguration(new ArtistEntityConfiguration());
         modelBuilder.ApplyConfiguration(new AlbumEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackEntityConfiguration());
 
@@ -34,5 +35,8 @@ public class AlbumContext : DbContext
         configurationBuilder
             .Properties<TrackId>()
             .HaveConversion<TrackIdValueConverter>();
+        configurationBuilder
+            .Properties<ArtistId>()
+            .HaveConversion<ArtistIdValueConverter>();
     }
 }

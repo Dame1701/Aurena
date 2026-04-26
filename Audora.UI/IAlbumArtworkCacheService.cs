@@ -11,4 +11,5 @@ public interface IAlbumArtworkCacheService
 {
     IImage? GetArtworkImage(AlbumId albumId);
     void ReleaseImage(AlbumId albumId);
+    void PreloadArtwork(AlbumId albumId, string artworkPath);
 }

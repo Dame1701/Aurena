@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Album.Plugin.Models;
 using Audora.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 
@@ -18,10 +19,27 @@ internal class AlbumRepository
         _dbSet = context.Set<Models.Album>();
     }
 
+    public async Task<Artist> FindOrCreateArtistAsync(string name)
+    {
+        var artistSet = _context.Set<Artist>();
+        var artist = await artistSet.FirstOrDefaultAsync(a => a.Name == name);
+        if (artist is not null)
+            return artist;
+
+        artist = new Artist(name);
+        await artistSet.AddAsync(artist);
+        await _context.SaveChangesAsync();
+        return artist;
+    }
+
     public async Task<IReadOnlyList<TrackId>> AddOrUpdateAsync(Models.Album album)
     {
+        var artist = await FindOrCreateArtistAsync(album.Artist);
+        album.ArtistId = artist.Id;
+
         var existingAlbum = await _dbSet
             .Include(a => a.Tracks)
+            .Include(a => a.ArtistRef)
             .FirstOrDefaultAsync(a => a.Id == album.Id);
 
         if (existingAlbum == null)
@@ -61,49 +79,73 @@ internal class AlbumRepository
 
     public async Task<Models.Album?> GetAlbumByIdAsync(AlbumId id)
     {
-        return await _dbSet
+        var album = await _dbSet
             .Include(a => a.Tracks)
+            .Include(a => a.ArtistRef)
             .Include(a => a.MediaPool)
             .FirstOrDefaultAsync(a => a.Id == id);
+
+        if (album is not null) SyncArtistName(album);
+        return album;
     }
 
     public async Task<List<Models.Album>> GetAllAlbumsAsync()
     {
-        return await _dbSet.Include(a => a.Tracks).ToListAsync();
+        var albums = await _dbSet
+            .Include(a => a.Tracks)
+            .Include(a => a.ArtistRef)
+            .ToListAsync();
+
+        albums.ForEach(SyncArtistName);
+        return albums;
     }
 
     public async IAsyncEnumerable<Models.Album> GetAllAlbumsAsyncEnumerable()
     {
-        await foreach (var entity in _dbSet
+        await foreach (var album in _dbSet
                            .Include(a => a.Tracks)
+                           .Include(a => a.ArtistRef)
                            .Include(a => a.MediaPool)
                            .OrderBy(e => e.Name)
                            .AsNoTracking()
                            .AsAsyncEnumerable())
         {
-            yield return entity;
+            SyncArtistName(album);
+            yield return album;
         }
     }
 
     public async Task<Models.Album?> FindAlbumByNameAsync(string name)
     {
-        return await _dbSet
+        var album = await _dbSet
             .Include(a => a.Tracks)
+            .Include(a => a.ArtistRef)
             .SingleOrDefaultAsync(a => a.Name == name);
+
+        if (album is not null) SyncArtistName(album);
+        return album;
     }
 
     public async Task<Models.Album?> FindAlbumByNameInPoolAsync(string name, Guid poolId)
     {
-        return await _dbSet
+        var album = await _dbSet
             .Include(a => a.Tracks)
+            .Include(a => a.ArtistRef)
             .SingleOrDefaultAsync(a => a.Name == name && a.MediaPoolId == poolId);
+
+        if (album is not null) SyncArtistName(album);
+        return album;
     }
 
     public async Task<Models.Album?> FindAlbumByDirectoryAsync(string relativeDir, Guid poolId)
     {
-        return await _dbSet
+        var album = await _dbSet
             .Include(a => a.Tracks)
+            .Include(a => a.ArtistRef)
             .SingleOrDefaultAsync(a => a.DirectoryPath == relativeDir && a.MediaPoolId == poolId);
+
+        if (album is not null) SyncArtistName(album);
+        return album;
     }
 
     public void Detach(Models.Album album)
@@ -150,5 +192,10 @@ internal class AlbumRepository
         _dbSet.Remove(album);
         await _context.SaveChangesAsync();
         return removedTrackIds;
+    }
+
+    private static void SyncArtistName(Models.Album album)
+    {
+        album.Artist = album.ArtistRef?.Name ?? string.Empty;
     }
 }

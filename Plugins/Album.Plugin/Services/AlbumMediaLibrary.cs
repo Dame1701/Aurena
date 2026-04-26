@@ -163,6 +163,11 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
             _messageBus.Publish(new MediaEngineFileScannedEvent(null));
 
+            if (Errors.Count > 0)
+                _logger.LogWarning("Scan completed with {ErrorCount} error(s)", Errors.Count);
+            else
+                _logger.LogInformation("Scan completed — {AlbumCount} new album(s) added", newAlbums.Count);
+
             _searchService.AddAlbumsToSearchIndex(newAlbums);
             _searchService.AddTracksToSearchIndex(newAlbums.SelectMany(a => a.Tracks.Select(t => (t, a))));
 

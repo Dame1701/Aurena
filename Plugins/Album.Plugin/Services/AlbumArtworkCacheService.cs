@@ -77,6 +77,27 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
         }
     }
 
+    public void PreloadArtwork(AlbumId albumId, string artworkPath)
+    {
+        if (string.IsNullOrEmpty(artworkPath) || !File.Exists(artworkPath))
+            return;
+
+        var bitmap = BitmapUtilities.CreateFromFile(artworkPath);
+        if (bitmap is null)
+            return;
+
+        AlbumArtworkImage? evict = null;
+        lock (_sync)
+        {
+            if (_artworkCacheStore.Remove(albumId, out var old))
+                evict = old;
+
+            _artworkCacheStore[albumId] = new AlbumArtworkImage(bitmap);
+        }
+
+        evict?.Dispose();
+    }
+
     private void RemoveUnusedEntries()
     {
         try

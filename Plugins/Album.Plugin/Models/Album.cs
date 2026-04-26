@@ -16,7 +16,7 @@ public sealed class Album : TrackCollection
     {
         Id = AlbumId.Generate();
         Name = name;
-        Artist = artist;
+        _artist = artist;
         Disc = disc;
         Year = year;
         DirectoryPath = directoryPath;
@@ -39,7 +39,22 @@ public sealed class Album : TrackCollection
 
     public AlbumId Id { get; init; }
     public override string Name { get; set; }
-    public override string Artist { get; set; } = string.Empty;
+
+    // Artist is stored as a FK to Alb_Artist; this backing field holds the name
+    // in memory for display and event payloads.
+    private string _artist = string.Empty;
+
+    [NotMapped]
+    public override string Artist
+    {
+        get => _artist;
+        set => _artist = value ?? string.Empty;
+    }
+
+    public ArtistId ArtistId { get; set; }
+
+    [IgnoreMember]
+    public Artist? ArtistRef { get; set; }
 
     public override uint Year { get; set; }
 

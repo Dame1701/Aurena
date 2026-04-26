@@ -77,6 +77,9 @@ public class AlbumGridItemViewModel : ReactiveObject
 
     public void ArtworkUpdated()
     {
+        if (Album.ArtworkPath is not null)
+            _albumArtworkCache.PreloadArtwork(Album.Id, Album.ArtworkPath);
+
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, Album.Id);
         this.RaisePropertyChanged(nameof(AlbumIdAndService));
     }

@@ -9,13 +9,15 @@ using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
+using Microsoft.Extensions.Logging;
 using File = TagLib.File;
 
 namespace Album.Plugin.Services;
 
 internal sealed class AlbumScanner(
     IMemoryMessageBus messageBus,
-    IArtworkService artworkService)
+    IArtworkService artworkService,
+    ILogger<AlbumScanner> logger)
 {
     public async Task ScanAsync(
         AlbumRepository albumRepository,
@@ -45,7 +47,9 @@ internal sealed class AlbumScanner(
             }
             catch (Exception ex)
             {
-                errors.Add($"Error processing file '{filePath}': {ex.Message}");
+                var msg = $"Error processing file '{filePath}': {ex.Message}";
+                errors.Add(msg);
+                logger.LogError(ex, "Album scan failed for file {FilePath}", filePath);
             }
         }
 
@@ -63,7 +67,9 @@ internal sealed class AlbumScanner(
             }
             catch (Exception ex)
             {
-                errors.Add($"Error accessing directory '{directoryPath}': {ex.Message}");
+                var msg = $"Error accessing directory '{directoryPath}': {ex.Message}";
+                errors.Add(msg);
+                logger.LogError(ex, "Album scan failed for directory {DirectoryPath}", directoryPath);
             }
         }
     }
@@ -128,7 +134,7 @@ internal sealed class AlbumScanner(
                     year = mediaFileMetadata.Tag.Year;
                     disc = mediaFileMetadata.Tag.Disc;
                     artistName = mediaFileMetadata.Tag.GetLikelyArtist();
-                    track.Name = mediaFileMetadata.Tag.Title;
+                    track.Name = mediaFileMetadata.Tag.Title ?? track.Name;
                     track.Index = (int)mediaFileMetadata.Tag.Track;
                     track.DiscNumber = (int)mediaFileMetadata.Tag.Disc;
                     track.Duration = mediaFileMetadata.Properties.Duration;

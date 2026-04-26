@@ -43,7 +43,7 @@ internal sealed class ArtworkService : IArtworkService
 
     public void AddArtworkPath(string albumDirectory, string albumArtworkPath)
     {
-        _artworkPaths.Add(albumDirectory, albumArtworkPath);
+        _artworkPaths[albumDirectory] = albumArtworkPath;
     }
 
     public async Task RetrieveAllArtwork(CancellationToken cancellationToken = default)

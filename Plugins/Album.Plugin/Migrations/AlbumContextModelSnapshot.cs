@@ -15,15 +15,14 @@ namespace Album.Plugin.Migrations
         protected override void BuildModel(ModelBuilder modelBuilder)
         {
 #pragma warning disable 612, 618
-            modelBuilder.HasAnnotation("ProductVersion", "10.0.5");
+            modelBuilder.HasAnnotation("ProductVersion", "10.0.6");
 
             modelBuilder.Entity("Album.Plugin.Models.Album", b =>
                 {
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Artist")
-                        .IsRequired()
+                    b.Property<Guid>("ArtistId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("ArtworkPath")
@@ -31,6 +30,7 @@ namespace Album.Plugin.Migrations
 
                     b.Property<string>("DirectoryPath")
                         .IsRequired()
+                        .HasMaxLength(1000)
                         .HasColumnType("TEXT");
 
                     b.Property<uint>("Disc")
@@ -48,12 +48,31 @@ namespace Album.Plugin.Migrations
 
                     b.HasKey("Id");
 
+                    b.HasIndex("ArtistId");
+
                     b.HasIndex("MediaPoolId");
 
                     b.HasIndex("DirectoryPath", "MediaPoolId")
                         .IsUnique();
 
                     b.ToTable("Alb_Album", (string)null);
+                });
+
+            modelBuilder.Entity("Album.Plugin.Models.Artist", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Name")
+                        .IsUnique();
+
+                    b.ToTable("Alb_Artist", (string)null);
                 });
 
             modelBuilder.Entity("Audora.Core.Models.MediaPool", b =>
@@ -115,9 +134,17 @@ namespace Album.Plugin.Migrations
 
             modelBuilder.Entity("Album.Plugin.Models.Album", b =>
                 {
+                    b.HasOne("Album.Plugin.Models.Artist", "ArtistRef")
+                        .WithMany()
+                        .HasForeignKey("ArtistId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
+
                     b.HasOne("Audora.Core.Models.MediaPool", "MediaPool")
                         .WithMany()
                         .HasForeignKey("MediaPoolId");
+
+                    b.Navigation("ArtistRef");
 
                     b.Navigation("MediaPool");
                 });
