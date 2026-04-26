@@ -80,6 +80,9 @@ public static class ServiceCollectionExtensions
             services.AddSingleton(audioMuseSettings);
             services.AddSingleton(smtpSettings);
 
+            services.AddSingleton<GStreamerPipelineFactory>();
+            services.AddSingleton<GStreamerSpectrumProcessor>();
+            services.AddSingleton<GStreamerEqualizerController>();
             services.AddSingleton<IMediaPlayerEngine, GStreamerMediaPlayerEngine>();
 
             services.AddSingleton<IAudioPlayService, AudioPlayService>();

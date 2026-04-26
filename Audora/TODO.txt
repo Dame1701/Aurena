@@ -29,8 +29,8 @@ General
 - Ability to save different equaliser settings and ability to assign them to a particular album if we want
 - Have some equaliser presets for particular genres of music, could auto apply these based on the detected genre
 - Fix if invalid data entered into year get red exception on screen
-- In the editors host view and probably in the plugins one too, I don't like how the jukebox icon is drawn it's messy. We shouldn't be sharing the path and icon like that. There must be a neater way.
-  I think something like have a static class of constants with the path attached to a constant e.g. CustomClass.Jukebox = path(etc.). We probably need an icon class that can handle either custom icons or avalonia material icons in one place based on a toggle
+- Need a tab for users to provide admin access and see who we currently have with email etc.
+- I think we need to add something to the general tab base class that states whether switching to that tab stops playback or not. I think ripper, extractor and jukebox should, maybe podcasts too when done.
 
 Code Improvements
 - Some controls such as the dialog box are entirely built in code. They should use xaml like everything else. They also need improvement
