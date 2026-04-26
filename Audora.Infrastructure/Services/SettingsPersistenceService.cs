@@ -40,6 +40,8 @@ public class SettingsPersistenceService
         messageBus.SubscribeAsync<RemoteApiSettingsChangedEvent>(OnRemoteApiSettingsChangedAsync)
             .BindToApplicationLifetime();
         messageBus.SubscribeAsync<SmtpSettingsChangedEvent>(OnSmtpSettingsChangedAsync).BindToApplicationLifetime();
+        messageBus.SubscribeAsync<JukeboxSettingsChangedEvent>(OnJukeboxSettingsChangedAsync)
+            .BindToApplicationLifetime();
         messageBus.SubscribeAsync<SelectedPluginChangedEvent>(OnSelectedPluginChangedAsync).BindToApplicationLifetime();
     }
 
@@ -145,6 +147,15 @@ public class SettingsPersistenceService
         {
             crossfade["Enabled"] = e.Enabled;
             crossfade["DurationSeconds"] = e.DurationSeconds;
+        });
+    }
+
+    private Task OnJukeboxSettingsChangedAsync(JukeboxSettingsChangedEvent e)
+    {
+        return UpdateSettingAsync("Jukebox", jukebox =>
+        {
+            jukebox["CooldownEnabled"] = e.CooldownEnabled;
+            jukebox["CooldownDurationSeconds"] = e.CooldownDurationSeconds;
         });
     }
 

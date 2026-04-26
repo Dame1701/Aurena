@@ -76,7 +76,6 @@ public class JukeboxSettingsEditorViewModel : EditorViewModel
     {
         _settings.CooldownEnabled = CooldownEnabled;
         _settings.CooldownDurationSeconds = CooldownDurationSeconds;
-        _settings.Save();
         _messageBus.Publish(new JukeboxSettingsChangedEvent(CooldownEnabled, CooldownDurationSeconds));
     }
 }

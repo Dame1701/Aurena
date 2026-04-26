@@ -14,6 +14,7 @@ using Jukebox.Plugin.Editors;
 using Jukebox.Plugin.NowPlaying;
 using Jukebox.Plugin.Remote;
 using Jukebox.Plugin.Services;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Jukebox.Plugin;
@@ -24,7 +25,8 @@ public class RegisterPlugin : IPluginRegistration
     public void RegisterServices(ServiceCollection services)
     {
         services
-            .AddSingleton(_ => JukeboxSettings.Load())
+            .AddSingleton(sp => sp.GetRequiredService<IConfiguration>()
+                .GetSection(JukeboxSettings.SectionName).Get<JukeboxSettings>() ?? new JukeboxSettings())
             .AddDbContext<JukeboxContext>()
             .AddSingleton<JukeboxService>()
             .AddSingleton<IJukeboxService>(sp => sp.GetRequiredService<JukeboxService>())
