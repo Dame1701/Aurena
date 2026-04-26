@@ -1,0 +1,22 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.Windows.Input;
+using ReactiveUI;
+
+namespace Audora.UI.Editors;
+
+public class LibraryScanActionViewModel : ReactiveObject
+{
+    public LibraryScanActionViewModel(ILibraryScanAction action)
+    {
+        Label = action.Label;
+        ToolTip = action.ToolTip;
+        Command = ReactiveCommand.CreateFromTask(action.ExecuteAsync);
+    }
+
+    public string Label { get; }
+    public string ToolTip { get; }
+    public ICommand Command { get; }
+}

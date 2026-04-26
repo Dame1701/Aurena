@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.ComponentModel;
 using Audora.UI.Common;
 using Avalonia;
 using Avalonia.Controls;
@@ -15,6 +16,8 @@ public partial class AlbumGridItemView : ReactiveUserControl<AlbumGridItemViewMo
 {
     public static readonly StyledProperty<double> CalculatedHeightProperty =
         AvaloniaProperty.Register<AlbumGridItemView, double>(nameof(CalculatedHeight), 100);
+
+    private readonly List<object> _injectedContextMenuItems = [];
 
     public AlbumGridItemView()
     {
@@ -83,6 +86,34 @@ public partial class AlbumGridItemView : ReactiveUserControl<AlbumGridItemViewMo
             return;
 
         CalculatedHeight = width + AlbumInfoGrid.Bounds.Height + AlbumInfoGrid.Margin.Top + AlbumInfoGrid.Margin.Bottom;
+    }
+
+    private void OnAlbumContextMenuOpening(object? sender, CancelEventArgs e)
+    {
+        if (sender is not ContextMenu menu || DataContext is not AlbumGridItemViewModel vm)
+            return;
+
+        foreach (var item in _injectedContextMenuItems)
+            menu.Items.Remove(item);
+        _injectedContextMenuItems.Clear();
+
+        var actions = vm.ContextActions;
+        if (actions.Count == 0)
+            return;
+
+        // Insert before the final Separator+Delete pair (last 2 items).
+        var insertAt = menu.Items.Count - 2;
+
+        var sep = new Separator();
+        menu.Items.Insert(insertAt++, sep);
+        _injectedContextMenuItems.Add(sep);
+
+        foreach (var action in actions)
+        {
+            var item = new MenuItem { Header = action.Label, Command = action.Command };
+            menu.Items.Insert(insertAt++, item);
+            _injectedContextMenuItems.Add(item);
+        }
     }
 
     private void Button_OnClick(object? sender, RoutedEventArgs e)

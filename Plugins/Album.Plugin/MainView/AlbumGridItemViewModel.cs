@@ -6,6 +6,7 @@ using System.Windows.Input;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Audora.Core.Models;
 using Audora.UI;
 using Audora.UI.Utilities;
 using Microsoft.Extensions.DependencyInjection;
@@ -18,6 +19,7 @@ public class AlbumGridItemViewModel : ReactiveObject
     private readonly IAlbumArtworkCacheService _albumArtworkCache;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IReadOnlyList<IAlbumContextAction> _contextActions;
 
     private Models.Album _album;
 
@@ -25,10 +27,12 @@ public class AlbumGridItemViewModel : ReactiveObject
         IAlbumArtworkCacheService albumArtworkCache,
         IServiceScopeFactory scopeFactory,
         IMemoryMessageBus messageBus,
+        IEnumerable<IAlbumContextAction> contextActions,
         Models.Album album)
     {
         _scopeFactory = scopeFactory;
         _albumArtworkCache = albumArtworkCache;
+        _contextActions = contextActions.ToList();
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, album.Id);
 
         _messageBus = messageBus;
@@ -52,6 +56,12 @@ public class AlbumGridItemViewModel : ReactiveObject
             this.RaisePropertyChanged(nameof(Artist));
         }
     }
+
+    public IReadOnlyList<AlbumContextActionViewModel> ContextActions =>
+        _contextActions
+            .Where(a => a.CanExecute(ToContextInfo()))
+            .Select(a => new AlbumContextActionViewModel(a, ToContextInfo()))
+            .ToList();
 
     public string? ArtworkPath => Album.ArtworkPath;
 
@@ -133,4 +143,7 @@ public class AlbumGridItemViewModel : ReactiveObject
 
         _messageBus.Publish(new DeleteAlbumRequestEvent(Album.Id));
     }
+
+    private AlbumContextInfo ToContextInfo() =>
+        new(Album.Id, Album.Name, Album.Artist, Album.DirectoryPath, Album.MediaPoolId);
 }

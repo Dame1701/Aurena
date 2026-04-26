@@ -34,7 +34,8 @@ public class RegisterPlugin : IPluginRegistration
                 var artworkCache = sp.GetRequiredService<IAlbumArtworkCacheService>();
                 var scopeFactory = sp.GetRequiredService<IServiceScopeFactory>();
                 var bus = sp.GetRequiredService<IMemoryMessageBus>();
-                return album => new AlbumGridItemViewModel(artworkCache, scopeFactory, bus, album);
+                var contextActions = sp.GetRequiredService<IEnumerable<IAlbumContextAction>>();
+                return album => new AlbumGridItemViewModel(artworkCache, scopeFactory, bus, contextActions, album);
             })
             .AddSingleton<AlbumsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())

@@ -103,6 +103,8 @@
                           ReferenceOutputAssembly="false" Private="false"/>
         <ProjectReference Include="..\Plugins\Jukebox.Plugin\Jukebox.Plugin.csproj"
                           ReferenceOutputAssembly="false" Private="false"/>
+        <ProjectReference Include="..\Plugins\Tagger.Plugin\Tagger.Plugin.csproj"
+                          ReferenceOutputAssembly="false" Private="false"/>
     </ItemGroup>
 
     <ItemGroup>

@@ -22,7 +22,10 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<VuMeterViewModel>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<AudioProcessingEditorViewModel>());
 
-        services.AddSingleton<MediaPoolsEditorViewModel>();
+        services.AddSingleton<MediaPoolsEditorViewModel>(sp =>
+            new MediaPoolsEditorViewModel(
+                sp.GetRequiredService<IMediaPoolService>(),
+                sp.GetRequiredService<IEnumerable<ILibraryScanAction>>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<MediaPoolsEditorViewModel>());
 
         services.AddSingleton<VuMeterSettingsViewModel>(sp =>

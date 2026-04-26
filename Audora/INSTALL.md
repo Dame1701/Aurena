@@ -63,6 +63,35 @@ sudo zypper install kio-extras
 
 ---
 
+## Tagger Plugin (AcoustID / MusicBrainz)
+
+The Tagger plugin uses Chromaprint for acoustic fingerprinting via the `AcoustID` NuGet package,
+which requires the native Chromaprint library to be installed.
+
+### Ubuntu / Debian / Linux Mint
+
+```bash
+sudo apt install libchromaprint1
+```
+
+### Fedora / RHEL / Rocky
+
+```bash
+sudo dnf install chromaprint-libs
+```
+
+### openSUSE
+
+```bash
+sudo zypper install libchromaprint1
+```
+
+> Without this library the Tagger plugin will fail to generate fingerprints at runtime.
+> You will also need an AcoustID API key (free, register at https://acoustid.org) which
+> is entered in the Tagger plugin settings.
+
+---
+
 ## Optional: AAC VBR encoding (fdkaacenc)
 
 AAC VBR mode requires the `fdkaacenc` GStreamer element, which wraps the Fraunhofer FDK AAC
