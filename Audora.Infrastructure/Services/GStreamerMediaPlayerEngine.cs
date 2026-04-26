@@ -26,14 +26,10 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     private const int SeekSettleMs = 500;
 
     private readonly CrossfadeSettings _crossfadeSettings;
-
-    // All fields below are guarded by _lock unless noted otherwise
     private readonly Lock _lock = new();
-
     private readonly ILogger<GStreamerMediaPlayerEngine> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly Timer _positionTimer;
-
     private readonly GStreamerPipelineFactory _pipelineFactory;
     private readonly GStreamerSpectrumProcessor _spectrum;
     private readonly GStreamerEqualizerController _equalizer;
@@ -58,7 +54,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     //
     //    Crossfading _playbin≠null,  crossfade.NextPlaybin≠null,  crossfade.IsActive=true
     //                FadeTimer is ticking, volumes ramping. Ends at
-    //                CompleteCrossfade() when progress reaches 1.0 or EOS fires.
+    //                OnCrossfadeCompleted() when progress reaches 1.0 or EOS fires.
     //
     //  Transitions:
     //    Idle        → Ready        Load()
@@ -136,10 +132,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             TimeSpan.FromMilliseconds(100));
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  Disposal
-    // ─────────────────────────────────────────────────────────────────────────
-
     public void Dispose()
     {
         lock (_lock)
@@ -154,7 +146,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         }
 
         _positionTimer.Dispose();
-        _crossfade.Dispose(); // disposes fade timer + tears down next pipeline
+        _crossfade.Dispose();
         _equalizer.SetCurrent(null);
 
         DisconnectBus();
@@ -169,10 +161,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         _glibLoop?.Quit();
         _glibLoop = null;
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    //  IMediaPlayerEngine
-    // ─────────────────────────────────────────────────────────────────────────
 
     public PlayerState State { get; private set; } = PlayerState.NoMedia;
 
@@ -259,14 +247,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
             if (playbin != null && !isMuted)
             {
-                try
-                {
-                    playbin["volume"] = _userVolume;
-                }
-                catch
-                {
-                    /* ignore */
-                }
+                playbin.TrySet("volume", _userVolume);
             }
         }
     }
@@ -289,17 +270,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
                 playbin = _playbin;
             }
 
-            if (playbin != null)
-            {
-                try
-                {
-                    playbin["mute"] = value;
-                }
-                catch
-                {
-                    /* ignore */
-                }
-            }
+            playbin?.TrySet("mute", value);
 
             if (!value)
             {
@@ -308,24 +279,13 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
                     playbin = _playbin;
                 }
 
-                if (playbin != null)
-                {
-                    try
-                    {
-                        playbin["volume"] = _userVolume;
-                    }
-                    catch
-                    {
-                        /* ignore */
-                    }
-                }
+                playbin?.TrySet("volume", _userVolume);
             }
         }
     }
 
     public void Load(Track track)
     {
-        // Cancel any in-progress crossfade / pre-load: we are starting fresh.
         _crossfade.Cancel();
         _crossfade.ClearNext();
         _equalizer.ClearNext();
@@ -376,7 +336,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
         var (newPlaybin, newBus, audioFilter, equalizer) = _pipelineFactory.Build(track.FilePath);
 
-        // Apply user volume and mute state — guards against any stale crossfade state.
         double userVolume;
         bool isMuted;
         lock (_lock)
@@ -385,23 +344,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             isMuted = _isMuted;
         }
 
-        try
-        {
-            newPlaybin["volume"] = isMuted ? 0.0 : userVolume;
-        }
-        catch
-        {
-            /* ignore */
-        }
-
-        try
-        {
-            newPlaybin["mute"] = isMuted;
-        }
-        catch
-        {
-            /* ignore */
-        }
+        newPlaybin.TryApplyVolume(userVolume, isMuted);
 
         newBus.Message += OnBusMessage;
 
@@ -490,10 +433,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         UpdateState(PlayerState.NoMedia);
     }
 
-    /// <summary>
-    ///     Signals the engine that the crossfade has reached its natural end and
-    ///     the next track should become current.
-    /// </summary>
     public void CommitCrossfade()
     {
         _crossfade.ForceComplete();
@@ -526,15 +465,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
         var (nextPlaybin, nextBus, audioFilter, equalizer) = _pipelineFactory.Build(track.FilePath);
 
-        // Start silent — volume will ramp to 1 during crossfade.
-        try
-        {
-            nextPlaybin["volume"] = 0.0;
-        }
-        catch
-        {
-            /* ignore */
-        }
+        nextPlaybin.TrySet("volume", 0.0); // start silent — crossfade will ramp up
 
         nextBus.Message += OnNextBusMessage;
 
@@ -543,14 +474,8 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         _crossfade.SetNext(nextPlaybin, nextBus, track, equalizer, audioFilter);
 
         _pipelineFactory.AttachAudioFilter(nextPlaybin, audioFilter);
-
-        // Pre-roll the next track into Paused so it is ready to play immediately.
         nextPlaybin.SetState(GstState.Paused);
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    //  Bus management
-    // ─────────────────────────────────────────────────────────────────────────
 
     private void DisconnectBus()
     {
@@ -576,10 +501,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             return false;
         });
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    //  Bus message handlers
-    // ─────────────────────────────────────────────────────────────────────────
 
     private void OnBusMessage(object o, MessageArgs args)
     {
@@ -635,9 +556,8 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         switch (args.Message.Type)
         {
             case MessageType.Eos:
-                // The next track finished before crossfade triggered — snap to done.
                 // Task.Run needed to escape the GLib bus callback thread before calling
-                // ForceComplete (which disposes a Timer that may have an in-flight callback).
+                // ForceComplete — it disposes a Timer that may have an in-flight callback.
                 _ = Task.Run(() =>
                 {
                     try
@@ -675,10 +595,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  Crossfade completion
-    // ─────────────────────────────────────────────────────────────────────────
-
     private void OnCrossfadeCompleted(CrossfadeTransition transition)
     {
         Element? oldPlaybin;
@@ -698,7 +614,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         _equalizer.PromoteNext();
         _spectrum.PromoteNext();
 
-        // Restore user volume on the promoted pipeline.
         double userVol;
         bool muted;
         lock (_lock)
@@ -707,11 +622,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             muted = _isMuted;
         }
 
-        try { transition.NextPlaybin["volume"] = muted ? 0.0 : userVol; }
-        catch { /* ignore */ }
-
-        try { transition.NextPlaybin["mute"] = muted; }
-        catch { /* ignore */ }
+        transition.NextPlaybin.TryApplyVolume(userVol, muted);
 
         // Tear down old pipeline outside the lock (GLib ops must not hold _lock).
         if (oldBus != null)
@@ -734,10 +645,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         _messageBus.Publish(new CrossfadeTrackAdvancedEvent());
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  Playback state / EOS
-    // ─────────────────────────────────────────────────────────────────────────
-
     private void HandleEndOfStream()
     {
         Track? track;
@@ -748,7 +655,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
         if (_crossfade.IsActive)
         {
-            // EOS arrived before the fade timer finished — complete immediately.
             _crossfade.ForceComplete();
             return;
         }
@@ -788,10 +694,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  Position polling
-    // ─────────────────────────────────────────────────────────────────────────
-
     private void CheckPosition()
     {
         Track? track;
@@ -823,7 +725,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
                 track.Duration));
         }
 
-        // ── Crossfade trigger ────────────────────────────────────────────────
         if (_crossfadeSettings.Enabled
             && !_crossfade.IsActive
             && _crossfade.NextPlaybin != null
@@ -839,10 +740,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         }
     }
 
-    // ─────────────────────────────────────────────────────────────────────────
-    //  Engine snapshot (for crossfade controller callbacks)
-    // ─────────────────────────────────────────────────────────────────────────
-
     private EngineSnapshot GetSnapshot()
     {
         lock (_lock)
@@ -850,10 +747,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             return new EngineSnapshot(_playbin, _userVolume, _isMuted, _isDisposed);
         }
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    //  Settings
-    // ─────────────────────────────────────────────────────────────────────────
 
     private void OnCrossfadeSettingsChanged(CrossfadeSettingsChangedEvent e)
     {
@@ -865,10 +758,6 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             _crossfade.Cancel();
         }
     }
-
-    // ─────────────────────────────────────────────────────────────────────────
-    //  GStreamer preflight diagnostics
-    // ─────────────────────────────────────────────────────────────────────────
 
     private void LogGStreamerPreflightDiagnostics()
     {

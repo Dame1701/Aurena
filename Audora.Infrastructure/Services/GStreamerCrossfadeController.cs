@@ -206,14 +206,7 @@ internal sealed class GStreamerCrossfadeController : IDisposable
         timerToDispose?.Dispose();
 
         var snap = _getSnapshot();
-        if (snap.Playbin != null)
-        {
-            try { snap.Playbin["volume"] = snap.IsMuted ? 0.0 : snap.UserVolume; }
-            catch { /* ignore */ }
-
-            try { snap.Playbin["mute"] = snap.IsMuted; }
-            catch { /* ignore */ }
-        }
+        snap.Playbin?.TryApplyVolume(snap.UserVolume, snap.IsMuted);
     }
 
     public void ForceComplete()
@@ -256,11 +249,8 @@ internal sealed class GStreamerCrossfadeController : IDisposable
 
         var progress = Math.Clamp(elapsed / duration, 0.0, 1.0);
 
-        try { snap.Playbin["volume"] = snap.UserVolume * (1.0 - progress); }
-        catch { /* ignore */ }
-
-        try { nextPlaybin["volume"] = snap.UserVolume * progress; }
-        catch { /* ignore */ }
+        snap.Playbin?.TrySet("volume", snap.UserVolume * (1.0 - progress));
+        nextPlaybin.TrySet("volume", snap.UserVolume * progress);
 
         if (progress >= 1.0)
         {
@@ -301,7 +291,8 @@ internal sealed class GStreamerCrossfadeController : IDisposable
             _nextAudioFilter = null;
         }
 
-        // Dispose outside the lock — see Cancel() comment.
+        // Dispose outside the lock — Timer.Dispose waits for in-flight FadeTimerTick
+        // which acquires _lock, so holding _lock here would deadlock.
         timerToDispose?.Dispose();
 
         if (nextPlaybin == null || nextBus == null || nextTrack == null)
