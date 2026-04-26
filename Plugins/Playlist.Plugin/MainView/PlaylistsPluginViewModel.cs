@@ -4,6 +4,7 @@
 
 using System.Collections.ObjectModel;
 using Audora.Core.Events;
+using Audora.Core.Extensions;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.UI;
@@ -96,7 +97,7 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "Failed to add playlists batch to UI");
+                _logger.LogUiOperationFailed("add playlists batch", exception);
             }
         });
     }
@@ -111,7 +112,7 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "Failed to add playlist to UI");
+                _logger.LogUiOperationFailed("add playlist", exception);
             }
         });
     }
@@ -127,7 +128,7 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "Failed to update playlist in UI");
+                _logger.LogUiOperationFailed("update playlist", exception);
             }
         });
     }
@@ -143,7 +144,7 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "Failed to remove playlist from UI");
+                _logger.LogUiOperationFailed("remove playlist", exception);
             }
         });
     }

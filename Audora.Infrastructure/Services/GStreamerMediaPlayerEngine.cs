@@ -520,7 +520,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
             case MessageType.Error:
                 msg.ParseError(out var err, out var debug);
-                _logger.LogError("[GStreamer] Pipeline error: {Error} | Debug: {Debug}", err?.Message, debug);
+                _logger.LogError("GStreamer: pipeline error: {Error} | Debug: {Debug}", err?.Message, debug);
                 UpdateState(PlayerState.NoMedia);
                 break;
 
@@ -566,14 +566,14 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
                     }
                     catch (Exception ex)
                     {
-                        _logger.LogError(ex, "[GStreamer] ForceComplete failed on next-pipeline EOS");
+                        _logger.LogError(ex, "GStreamer: ForceComplete failed on next-pipeline EOS");
                     }
                 });
                 break;
 
             case MessageType.Error:
                 args.Message.ParseError(out var err, out _);
-                _logger.LogError("[GStreamer] Next pipeline error: {Error}", err?.Message);
+                _logger.LogError("GStreamer: next pipeline error: {Error}", err?.Message);
                 _crossfade.Cancel();
                 _crossfade.ClearNext();
                 _equalizer.ClearNext();

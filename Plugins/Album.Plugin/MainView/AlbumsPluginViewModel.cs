@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using Album.Plugin.Events;
 using Album.Plugin.TrackList;
 using Audora.Core.Events;
+using Audora.Core.Extensions;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
@@ -87,7 +88,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "Failed to add albums batch to UI");
+                _logger.LogUiOperationFailed("add albums batch", exception);
             }
 
             UpdateSort();
@@ -104,7 +105,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "Failed to add album to UI");
+                _logger.LogUiOperationFailed("add album", exception);
             }
 
             UpdateSort();
@@ -139,7 +140,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "Failed to update album in UI");
+                _logger.LogUiOperationFailed("update album", exception);
             }
         });
     }
@@ -155,7 +156,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             }
             catch (Exception exception)
             {
-                _logger.LogError(exception, "Failed to remove album from UI");
+                _logger.LogUiOperationFailed("remove album", exception);
             }
         });
     }
