@@ -137,7 +137,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
 
     // Items list for UI binding — may include DiscGroupHeaderViewModel entries when multi-disc.
-    public ObservableCollection<object> Items { get; } = [];
+    private List<object> _items = [];
+    public IReadOnlyList<object> Items => _items;
 
     public bool IsEditMode
     {
@@ -243,7 +244,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     private void RebuildItems()
     {
-        Items.Clear();
+        var newItems = new List<object>(Tracks.Count + 4);
 
         if (IsMultiDisc)
         {
@@ -253,19 +254,19 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 if (vm.Track.DiscNumber != currentDisc)
                 {
                     currentDisc = vm.Track.DiscNumber;
-                    Items.Add(new DiscGroupHeaderViewModel(currentDisc));
+                    newItems.Add(new DiscGroupHeaderViewModel(currentDisc));
                 }
 
-                Items.Add(vm);
+                newItems.Add(vm);
             }
         }
         else
         {
-            foreach (var vm in Tracks)
-            {
-                Items.Add(vm);
-            }
+            newItems.AddRange(Tracks);
         }
+
+        _items = newItems;
+        this.RaisePropertyChanged(nameof(Items));
     }
 
     private int TrackIndexToItemIndex(int trackIndex)

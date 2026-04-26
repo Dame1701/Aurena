@@ -5,6 +5,7 @@
 using Audora.UI.Common;
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Layout;
 using Avalonia.Interactivity;
 using ReactiveUI.Avalonia;
 
@@ -41,6 +42,8 @@ public partial class AlbumGridItemView : ReactiveUserControl<AlbumGridItemViewMo
 
         AlbumInfoGrid.SizeChanged += (_, _) => UpdateHeight(Bounds.Width);
 
+        PrecomputeHeight();
+
         base.OnAttachedToVisualTree(e);
     }
 
@@ -59,6 +62,19 @@ public partial class AlbumGridItemView : ReactiveUserControl<AlbumGridItemViewMo
     {
         base.OnSizeChanged(e);
         UpdateHeight(e.NewSize.Width);
+    }
+
+    private void PrecomputeHeight()
+    {
+        if (Parent is not ItemsRepeater repeater || repeater.Bounds.Width <= 0)
+            return;
+
+        if (repeater.Layout is not UniformGridLayout uniformGrid)
+            return;
+
+        var columnCount = Math.Max(1, (int)(repeater.Bounds.Width / uniformGrid.MinItemWidth));
+        var slotWidth = repeater.Bounds.Width / columnCount;
+        UpdateHeight(slotWidth - Margin.Left - Margin.Right);
     }
 
     private void UpdateHeight(double width)

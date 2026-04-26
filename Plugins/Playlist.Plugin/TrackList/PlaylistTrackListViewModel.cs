@@ -10,7 +10,6 @@ using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.UI;
 using Avalonia.Threading;
-using DynamicData;
 using Playlist.Plugin.Events;
 using Playlist.Plugin.Models;
 using ReactiveUI;
@@ -102,7 +101,14 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
 
     public TrackCollection? SelectedTrackCollection { get; private set; }
 
-    public ObservableCollection<PlaylistTrackItemViewModel> Items { get; } = [];
+    private List<PlaylistTrackItemViewModel> _items = [];
+    public IReadOnlyList<PlaylistTrackItemViewModel> Items => _items;
+
+    private void SetItems(IEnumerable<PlaylistTrackItemViewModel> items)
+    {
+        _items = items.ToList();
+        this.RaisePropertyChanged(nameof(Items));
+    }
 
     private void BackToPlaylists()
     {
@@ -129,8 +135,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         ResolveTrackPaths(playlist);
         SelectedTrackCollection = playlist;
         SelectedPlaylistName = playlist.Name;
-        Items.Clear();
-        Items.AddRange(playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
+        SetItems(playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
 
         // Reset the backing index so the setter always fires PropertyChanged, even if the
         // playing track index hasn't changed since the last visit (Items.Clear resets the
@@ -162,7 +167,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             return;
         }
 
-        var oldIndex = Items.IndexOf(oldItem);
+        var oldIndex = _items.IndexOf(oldItem);
         if (oldIndex < 0)
         {
             return;
@@ -171,7 +176,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         // Compute the new order without touching Items — let PlaylistUpdated rebuild the list
         // after the drop completes. Mutating Items here while the drag is still active causes
         // Avalonia to arrange items with stale layout state ("Invalid Arrange rectangle").
-        var reordered = Items.ToList();
+        var reordered = _items.ToList();
 
         if (targetItem is null || targetItem == oldItem)
         {
@@ -193,7 +198,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         }
         else
         {
-            var targetIndex = Items.IndexOf(targetItem);
+            var targetIndex = _items.IndexOf(targetItem);
             if (targetIndex < 0)
             {
                 return;
@@ -239,8 +244,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             SelectedTrackCollection = playlist;
             SelectedPlaylistName = playlist.Name;
             this.RaisePropertyChanged(nameof(SelectedTrackCollection));
-            Items.Clear();
-            Items.AddRange(playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
+            SetItems(playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
 
             // Re-sync the "now playing" highlight after a reorder.
             if (_audioPlayService.PlayingTrackCollection?.CollectionId == playlist.CollectionId)
