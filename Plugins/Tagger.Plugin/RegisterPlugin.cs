@@ -27,7 +27,7 @@ public class RegisterPlugin : IPluginRegistration
 
         services
             .AddDbContext<TaggerContext>()
-            .AddScoped<FingerprintService>()
+            .AddSingleton<FingerprintService>()
             .AddSingleton<FingerprintAlbumAction>()
             .AddSingleton<IAlbumContextAction>(sp => sp.GetRequiredService<FingerprintAlbumAction>())
             .AddSingleton<FingerprintLibraryAction>()
@@ -36,8 +36,10 @@ public class RegisterPlugin : IPluginRegistration
         services.AddHttpClient("AcoustID");
         services.AddHttpClient("MusicBrainz", client =>
         {
+            // MusicBrainz requires a meaningful User-Agent with contact info.
+            // Format: "AppName/Version ( contact-url )" — spaces inside parens are required.
             client.DefaultRequestHeaders.UserAgent.ParseAdd(
-                "Audora/1.0 (github.com/AudoraMusic/Audora)");
+                "Audora/1.0 ( https://github.com/AudoraMusic/Audora )");
         });
     }
 

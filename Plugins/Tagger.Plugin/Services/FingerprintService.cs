@@ -6,7 +6,6 @@ using System.Diagnostics;
 using System.Text.Json;
 using Microsoft.Extensions.Logging;
 using Tagger.Plugin.Settings;
-using TagLib;
 using File = TagLib.File;
 
 namespace Tagger.Plugin.Services;
@@ -16,10 +15,11 @@ public class FingerprintService(
     TaggerSettings settings,
     ILogger<FingerprintService> logger)
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        PropertyNameCaseInsensitive = true
-    };
+    // MusicBrainz allows 1 request/second per IP. Serialise all calls through
+    // a single gate and enforce the minimum interval between them.
+    private readonly SemaphoreSlim _mbGate = new(1, 1);
+    private DateTime _lastMbRequest = DateTime.MinValue;
+    private static readonly TimeSpan MbMinInterval = TimeSpan.FromMilliseconds(1100);
 
     public async Task<(string Fingerprint, double Duration)?> GetFingerprintAsync(
         string filePath, CancellationToken cancellationToken = default)
@@ -124,15 +124,11 @@ public class FingerprintService(
     {
         try
         {
-            var client = httpClientFactory.CreateClient("MusicBrainz");
             var url = $"https://musicbrainz.org/ws/2/recording/{mbRecordingId}" +
                       "?inc=artist-credits+releases+media&fmt=json";
 
-            using var response = await client.GetAsync(url, cancellationToken);
+            using var response = await RateLimitedMusicBrainzGetAsync(url, cancellationToken);
             response.EnsureSuccessStatusCode();
-
-            // MusicBrainz rate-limits to 1 req/sec without authentication; honour it.
-            await Task.Delay(1100, cancellationToken);
 
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
             var root = doc.RootElement;
@@ -179,6 +175,30 @@ public class FingerprintService(
 
             file.Save();
         });
+    }
+
+    // Holds the gate for the full duration of the HTTP call so no second request
+    // can start until the first one completes and the minimum interval has passed.
+    private async Task<HttpResponseMessage> RateLimitedMusicBrainzGetAsync(
+        string url, CancellationToken cancellationToken)
+    {
+        await _mbGate.WaitAsync(cancellationToken);
+        try
+        {
+            var elapsed = DateTime.UtcNow - _lastMbRequest;
+            var wait = MbMinInterval - elapsed;
+            if (wait > TimeSpan.Zero)
+                await Task.Delay(wait, cancellationToken);
+
+            var client = httpClientFactory.CreateClient("MusicBrainz");
+            var response = await client.GetAsync(url, cancellationToken);
+            _lastMbRequest = DateTime.UtcNow;
+            return response;
+        }
+        finally
+        {
+            _mbGate.Release();
+        }
     }
 
     private static string BuildArtistCredit(JsonElement credits)

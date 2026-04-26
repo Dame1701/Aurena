@@ -9,7 +9,6 @@ public class TaggerSettings
     public const string SectionName = "Tagger";
 
     public string AcoustIdApiKey { get; set; } = string.Empty;
-    public string MusicBrainzUserAgent { get; set; } = "Audora/1.0 (github.com/AudoraMusic/Audora)";
     public double MinimumConfidence { get; set; } = 0.8;
     public int ScanParallelism { get; set; } = 4;
     public bool OverwriteTitle { get; set; } = true;
