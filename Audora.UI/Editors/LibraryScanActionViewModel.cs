@@ -3,9 +3,10 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
+using Material.Icons;
 using ReactiveUI;
 
-namespace Audora.UI.Editors;
+namespace Audora.UI;
 
 public class LibraryScanActionViewModel : ReactiveObject
 {
@@ -13,10 +14,12 @@ public class LibraryScanActionViewModel : ReactiveObject
     {
         Label = action.Label;
         ToolTip = action.ToolTip;
+        Icon = action.Icon;
         Command = ReactiveCommand.CreateFromTask(action.ExecuteAsync);
     }
 
     public string Label { get; }
     public string ToolTip { get; }
+    public MaterialIconKind Icon { get; }
     public ICommand Command { get; }
 }

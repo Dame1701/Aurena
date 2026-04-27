@@ -24,8 +24,7 @@ public static class ServiceCollectionExtensions
 
         services.AddSingleton<MediaPoolsEditorViewModel>(sp =>
             new MediaPoolsEditorViewModel(
-                sp.GetRequiredService<IMediaPoolService>(),
-                sp.GetRequiredService<IEnumerable<ILibraryScanAction>>()));
+                sp.GetRequiredService<IMediaPoolService>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<MediaPoolsEditorViewModel>());
 
         services.AddSingleton<VuMeterSettingsViewModel>(sp =>

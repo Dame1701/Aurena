@@ -12,7 +12,7 @@
     xmlns:ui="using:Audora.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Grid Margin="12,8" RowDefinitions="*,Auto,Auto">
+    <Grid Margin="12,8" RowDefinitions="*,Auto">
         <common:SectionPanel Grid.Row="0" IsExpandable="False" Title="Media Pools">
             <Grid RowDefinitions="*,Auto">
                 <!--  ── Pool list ───────────────────────────────────────────────────────  -->
@@ -121,31 +121,8 @@
             </Grid>
         </common:SectionPanel>
 
-        <!--  ── Plugin scan actions ─────────────────────────────────────────────  -->
-        <ItemsControl
-            Grid.Row="1"
-            IsVisible="{CompiledBinding ScanActions.Count}"
-            ItemsSource="{CompiledBinding ScanActions}"
-            Margin="0,6,0,0">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <StackPanel Orientation="Horizontal" Spacing="6" />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="editors:LibraryScanActionViewModel">
-                    <Button Command="{CompiledBinding Command}" Height="35" Padding="10,0">
-                        <TextBlock FontSize="12" Text="{CompiledBinding Label}" VerticalAlignment="Center" />
-                        <ToolTip.Tip>
-                            <TextBlock Text="{CompiledBinding ToolTip}" />
-                        </ToolTip.Tip>
-                    </Button>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
-
         <!--  ── Edit panel ──────────────────────────────────────────────────────  -->
-        <common:SectionPanel Grid.Row="2" IsExpandable="False" Title="Settings">
+        <common:SectionPanel Grid.Row="1" IsExpandable="False" Title="Settings">
             <StackPanel IsEnabled="{CompiledBinding IsEditing}" Spacing="12">
                 <StackPanel Spacing="12">
                     <!--  Name + Default on one row  -->

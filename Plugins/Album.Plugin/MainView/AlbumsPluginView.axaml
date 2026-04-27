@@ -7,6 +7,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Audora.UI.Common"
     xmlns:core="using:Audora.Core.Models"
+    xmlns:ui="using:Audora.UI"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:plugin="using:Album.Plugin"
@@ -62,6 +63,33 @@
                         Kind="DatabaseSearch"
                         Width="25" />
                 </Button>
+                <ItemsControl
+                    IsVisible="{CompiledBinding ScanActions.Count}"
+                    ItemsSource="{CompiledBinding ScanActions}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="ui:LibraryScanActionViewModel">
+                            <Button
+                                Background="Transparent"
+                                Command="{CompiledBinding Command}"
+                                Height="35"
+                                Margin="2,0,0,0"
+                                Width="35">
+                                <ToolTip.Tip>
+                                    <StackPanel>
+                                        <TextBlock FontWeight="Bold" Text="{CompiledBinding Label}" />
+                                        <TextBlock Text="{CompiledBinding ToolTip}" />
+                                    </StackPanel>
+                                </ToolTip.Tip>
+                                <common:AppIcon Height="25" Kind="{CompiledBinding Icon}" Width="25" />
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
                 <TextBlock
                     HorizontalAlignment="Stretch"
                     Opacity="{CompiledBinding ShowOperationInfoMessage,

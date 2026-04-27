@@ -35,13 +35,15 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         Func<Models.Album, AlbumGridItemViewModel> albumGridItemFactory,
         TrackListViewModel trackListViewModel,
         IDispatcher dispatcher,
-        ILogger<AlbumsPluginViewModel> logger)
+        ILogger<AlbumsPluginViewModel> logger,
+        IEnumerable<ILibraryScanAction> libraryScanActions)
     {
         _logger = logger;
         _dispatcher = dispatcher;
         _messageBus = messageBus;
         _albumGridItemFactory = albumGridItemFactory;
         _trackListViewModel = trackListViewModel;
+        ScanActions = libraryScanActions.Select(a => new LibraryScanActionViewModel(a)).ToList();
         _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated).BindToApplicationLifetime();
@@ -51,6 +53,8 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged)
             .BindToApplicationLifetime();
     }
+
+    public IReadOnlyList<LibraryScanActionViewModel> ScanActions { get; }
 
     public override IconDescriptor Icon => MaterialIconKind.Album;
 

@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.UI;
+using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Tagger.Plugin.Services;
@@ -17,6 +18,7 @@ public class FingerprintLibraryAction(
 {
     public string Label => "Fingerprint Library";
     public string ToolTip => "Scan all media pools, fingerprint audio files and update tags from MusicBrainz";
+    public MaterialIconKind Icon => MaterialIconKind.Fingerprint;
 
     public async Task ExecuteAsync(CancellationToken cancellationToken = default)
     {

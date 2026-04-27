@@ -18,12 +18,9 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     private readonly IMediaPoolService _mediaPoolService;
     private CancellationTokenSource? _validationCts;
 
-    public MediaPoolsEditorViewModel(IMediaPoolService mediaPoolService, IEnumerable<ILibraryScanAction> scanActions)
+    public MediaPoolsEditorViewModel(IMediaPoolService mediaPoolService)
     {
         _mediaPoolService = mediaPoolService;
-        ScanActions = scanActions
-            .Select(a => new LibraryScanActionViewModel(a))
-            .ToList();
 
         Pools = [];
 
@@ -57,8 +54,6 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     public override double MinWidth => 610;
 
     public override bool Resizable => true;
-
-    public IReadOnlyList<LibraryScanActionViewModel> ScanActions { get; }
 
     public ObservableCollection<MediaPoolItem> Pools { get; }
 
