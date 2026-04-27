@@ -42,6 +42,8 @@ public class SettingsPersistenceService
         messageBus.SubscribeAsync<SmtpSettingsChangedEvent>(OnSmtpSettingsChangedAsync).BindToApplicationLifetime();
         messageBus.SubscribeAsync<JukeboxSettingsChangedEvent>(OnJukeboxSettingsChangedAsync)
             .BindToApplicationLifetime();
+        messageBus.SubscribeAsync<TaggerSettingsChangedEvent>(OnTaggerSettingsChangedAsync)
+            .BindToApplicationLifetime();
         messageBus.SubscribeAsync<SelectedPluginChangedEvent>(OnSelectedPluginChangedAsync).BindToApplicationLifetime();
     }
 
@@ -156,6 +158,21 @@ public class SettingsPersistenceService
         {
             jukebox["CooldownEnabled"] = e.CooldownEnabled;
             jukebox["CooldownDurationSeconds"] = e.CooldownDurationSeconds;
+        });
+    }
+
+    private Task OnTaggerSettingsChangedAsync(TaggerSettingsChangedEvent e)
+    {
+        return UpdateSettingAsync("Tagger", tagger =>
+        {
+            tagger["AcoustIdApiKey"] = e.AcoustIdApiKey;
+            tagger["MinimumConfidence"] = e.MinimumConfidence;
+            tagger["ScanParallelism"] = e.ScanParallelism;
+            tagger["OverwriteTitle"] = e.OverwriteTitle;
+            tagger["OverwriteArtist"] = e.OverwriteArtist;
+            tagger["OverwriteAlbum"] = e.OverwriteAlbum;
+            tagger["OverwriteYear"] = e.OverwriteYear;
+            tagger["OverwriteTrackNumber"] = e.OverwriteTrackNumber;
         });
     }
 
