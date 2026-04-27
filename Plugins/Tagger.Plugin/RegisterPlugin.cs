@@ -15,6 +15,7 @@ using Tagger.Plugin.Data;
 using Tagger.Plugin.Editors;
 using Tagger.Plugin.Services;
 using Tagger.Plugin.Settings;
+using Tagger.Plugin.UI;
 
 namespace Tagger.Plugin;
 
@@ -32,6 +33,8 @@ public class RegisterPlugin : IPluginRegistration
         services
             .AddDbContext<TaggerContext>()
             .AddSingleton<FingerprintService>()
+            .AddSingleton<TaggerViewModel>()
+            .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<TaggerViewModel>())
             .AddSingleton<FingerprintAlbumAction>()
             .AddSingleton<IAlbumContextAction>(sp => sp.GetRequiredService<FingerprintAlbumAction>())
             .AddSingleton<FingerprintLibraryAction>()
@@ -54,5 +57,6 @@ public class RegisterPlugin : IPluginRegistration
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
         globalDataTemplates.RegisterTemplate(typeof(TaggerSettingsEditorViewModel), typeof(TaggerSettingsEditorView));
+        globalDataTemplates.RegisterTemplate(typeof(TaggerViewModel), typeof(TaggerView));
     }
 }
