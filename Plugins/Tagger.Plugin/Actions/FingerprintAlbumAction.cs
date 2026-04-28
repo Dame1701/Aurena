@@ -42,6 +42,6 @@ public class FingerprintAlbumAction(
         if (!Directory.Exists(albumPath))
             return;
 
-        taggerViewModel.StartAlbumScan(albumPath);
+        taggerViewModel.StartAlbumScan(albumPath, album.Id);
     }
 }

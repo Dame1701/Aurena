@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Material.Icons;
+using Audora.UI.Icons;
 using ReactiveUI;
 
 namespace Audora.UI;
@@ -20,6 +20,6 @@ public class LibraryScanActionViewModel : ReactiveObject
 
     public string Label { get; }
     public string ToolTip { get; }
-    public MaterialIconKind Icon { get; }
+    public IconDescriptor Icon { get; }
     public ICommand Command { get; }
 }

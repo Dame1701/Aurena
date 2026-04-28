@@ -4,6 +4,10 @@
 
 using System.Collections.ObjectModel;
 using System.Reactive;
+using Audora.Core.Events;
+using Audora.Core.MediaLibrary;
+using Audora.Core.MessageBus;
+using Audora.Core.TypedIds;
 using Audora.UI;
 using Audora.UI.Icons;
 using Avalonia.Threading;
@@ -21,6 +25,7 @@ public class TaggerViewModel : MediaPluginViewModel
 {
     private readonly FingerprintService _fingerprintService;
     private readonly ILogger<TaggerViewModel> _logger;
+    private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly TaggerSettings _settings;
     private CancellationTokenSource? _scanCts;
@@ -28,11 +33,13 @@ public class TaggerViewModel : MediaPluginViewModel
     public TaggerViewModel(
         FingerprintService fingerprintService,
         IMediaPoolService mediaPoolService,
+        IMemoryMessageBus messageBus,
         TaggerSettings settings,
         ILogger<TaggerViewModel> logger)
     {
         _fingerprintService = fingerprintService;
         _mediaPoolService = mediaPoolService;
+        _messageBus = messageBus;
         _settings = settings;
         _logger = logger;
 
@@ -105,9 +112,13 @@ public class TaggerViewModel : MediaPluginViewModel
         _ = Task.Run(RunLibraryScanAsync);
     }
 
-    public void StartAlbumScan(string albumPath)
+    public void StartAlbumScan(string albumPath, AlbumId albumId)
     {
-        _ = Task.Run(() => RunDirectoryScanAsync([albumPath]));
+        _ = Task.Run(async () =>
+        {
+            await RunDirectoryScanAsync([albumPath]);
+            _messageBus.Publish(new RescanAlbumRequestEvent(albumId));
+        });
     }
 
     private async Task RunLibraryScanAsync()
@@ -119,6 +130,7 @@ public class TaggerViewModel : MediaPluginViewModel
             .ToList();
 
         await RunDirectoryScanAsync(roots);
+        _messageBus.Publish(new MediaLibraryScanItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
     }
 
     private async Task RunDirectoryScanAsync(IReadOnlyList<string> roots)
