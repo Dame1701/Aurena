@@ -82,6 +82,8 @@ Extra features
 - Phone remote control of the player so we can select different tracks etc.
 - Might be able to make a version that runs on a PI
 - Add rest API to control the app play tracks, skip tracks, display albums, tracks, search etc. so we can remote control from a phone.
+- In the encoding profiles editor have the ability to give it a file and construct a template that matches the format of that file as closely as possible
+- We need to have different grouping mechanisms for album. By metadata as the primary mechanism, by folder if metadata fails, have a switch for the two modes
 
 Themes
 - Themes with Json Theamer or similar
