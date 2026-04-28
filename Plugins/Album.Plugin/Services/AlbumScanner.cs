@@ -16,7 +16,6 @@ namespace Album.Plugin.Services;
 
 internal sealed class AlbumScanner(
     IMemoryMessageBus messageBus,
-    IArtworkService artworkService,
     ILogger<AlbumScanner> logger)
 {
     public async Task ScanAsync(
@@ -92,12 +91,6 @@ internal sealed class AlbumScanner(
 
         if (FileTypes.IsArtworkFile(filePath))
         {
-            if (fileInfo.Directory is not null)
-            {
-                var relDir = Path.GetRelativePath(pool.RootPath, fileInfo.Directory.FullName);
-                artworkService.AddArtworkPath(relDir, fileInfo.FullName);
-            }
-
             return;
         }
 
@@ -158,13 +151,6 @@ internal sealed class AlbumScanner(
             {
                 MediaPoolId = pool.Id
             };
-
-            var absoluteDir = Path.Combine(pool.RootPath, relativeDir);
-            var artworkPath = FileTypes.CreateArtworkFilename(absoluteDir);
-            if (System.IO.File.Exists(artworkPath))
-            {
-                album.ArtworkPath = artworkPath;
-            }
 
             added = true;
         }

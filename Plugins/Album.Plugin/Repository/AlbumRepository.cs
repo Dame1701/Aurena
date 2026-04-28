@@ -142,6 +142,7 @@ internal class AlbumRepository
         var album = await _dbSet
             .Include(a => a.Tracks)
             .Include(a => a.ArtistRef)
+            .Include(a => a.MediaPool)
             .SingleOrDefaultAsync(a => a.DirectoryPath == relativeDir && a.MediaPoolId == poolId);
 
         if (album is not null) SyncArtistName(album);

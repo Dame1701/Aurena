@@ -104,14 +104,14 @@ public class ArtworkImage : Control, IDisposable
 
         try
         {
-            var result = new Size();
-
             if (source != null)
-            {
-                result = Stretch.CalculateSize(availableSize, source.Size, StretchDirection);
-            }
+                return Stretch.CalculateSize(availableSize, source.Size, StretchDirection);
 
-            return result;
+            // No artwork — claim all finite available space so the surrounding border
+            // renders at a consistent size rather than collapsing to zero.
+            return new Size(
+                double.IsInfinity(availableSize.Width) ? 0 : availableSize.Width,
+                double.IsInfinity(availableSize.Height) ? 0 : availableSize.Height);
         }
         catch
         {
@@ -127,19 +127,15 @@ public class ArtworkImage : Control, IDisposable
         try
         {
             if (source != null)
-            {
-                var sourceSize = source.Size;
-                var result = Stretch.CalculateSize(finalSize, sourceSize);
-                return result;
-            }
+                return Stretch.CalculateSize(finalSize, source.Size);
+
+            return finalSize;
         }
         catch
         {
             Source = null;
             return new Size();
         }
-
-        return new Size();
     }
 
     protected override AutomationPeer OnCreateAutomationPeer()

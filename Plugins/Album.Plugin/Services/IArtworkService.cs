@@ -6,8 +6,6 @@ namespace Album.Plugin.Services;
 
 public interface IArtworkService
 {
-    void AddArtworkPath(string albumDirectory, string albumArtworkPath);
-
     Task RetrieveAllArtwork(CancellationToken cancellationToken = default);
 
     Task<bool> GetArtwork(Models.Album album, CancellationToken cancellationToken = default);

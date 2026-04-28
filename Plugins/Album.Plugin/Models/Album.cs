@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.ComponentModel.DataAnnotations.Schema;
+using Audora.Core;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using MessagePack;
@@ -68,7 +69,12 @@ public sealed class Album : TrackCollection
 
     public MediaPool? MediaPool { get; set; }
 
-    public override string? ArtworkPath { get; set; }
+    [NotMapped]
+    public override string? ArtworkPath
+    {
+        get => MediaPool is not null ? FileTypes.GetArtworkStorePath(MediaPool.RootPath, Id) : null;
+        set { }
+    }
 
     public override List<Track> OrderedTracks
     {

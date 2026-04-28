@@ -126,55 +126,71 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         Task.Run(async () =>
         {
-            using var scope = _serviceScopeFactory.CreateScope();
-            var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
-            var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
-
-            var pools = await mediaPoolRepository.GetAllAsync();
-
-            if (pools.Count == 0)
+            try
             {
-                Errors.Add("No media pools configured. Add a media pool in the Media Pools editor.");
+                using var scope = _serviceScopeFactory.CreateScope();
+                var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+                var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
+
+                var pools = await mediaPoolRepository.GetAllAsync();
+
+                if (pools.Count == 0)
+                {
+                    Errors.Add("No media pools configured. Add a media pool in the Media Pools editor.");
+                    State = ScannerState.Idle;
+                    return;
+                }
+
+                // Collect only newly-added albums so the search index receives only new entries —
+                // avoids allocating a copy of the full Albums dictionary and adding duplicate
+                // Lucene documents on rescan.
+                var newAlbums = new List<Models.Album>();
+
+                foreach (var pool in pools)
+                {
+                    if (token.IsCancellationRequested)
+                    {
+                        break;
+                    }
+
+                    if (!Directory.Exists(pool.RootPath))
+                    {
+                        Errors.Add($"Media pool '{pool.Name}': directory not found at '{pool.RootPath}'");
+                        continue;
+                    }
+
+                    await _scanner.ScanAsync(albumRepository, pool, pool.RootPath, newAlbums, Errors,
+                        album => Albums[album.Id] = album, token);
+                }
+
+                _messageBus.Publish(new MediaEngineFileScannedEvent(null));
+
+                if (Errors.Count > 0)
+                    _logger.LogWarning("Scan completed with {ErrorCount} error(s)", Errors.Count);
+                else
+                    _logger.LogInformation("Scan completed — {AlbumCount} new album(s) added", newAlbums.Count);
+
+                _searchService.AddAlbumsToSearchIndex(newAlbums);
+                _searchService.AddTracksToSearchIndex(newAlbums.SelectMany(a => a.Tracks.Select(t => (t, a))));
+
+                State = ScannerState.RetrievingArtwork;
+                try
+                {
+                    await _artworkService.RetrieveAllArtwork();
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "Artwork retrieval failed");
+                }
+            }
+            catch (Exception ex) when (ex is not OperationCanceledException)
+            {
+                _logger.LogError(ex, "Media scan failed unexpectedly");
+            }
+            finally
+            {
                 State = ScannerState.Idle;
-                return;
             }
-
-            // Collect only newly-added albums so the search index receives only new entries —
-            // avoids allocating a copy of the full Albums dictionary and adding duplicate
-            // Lucene documents on rescan.
-            var newAlbums = new List<Models.Album>();
-
-            foreach (var pool in pools)
-            {
-                if (token.IsCancellationRequested)
-                {
-                    break;
-                }
-
-                if (!Directory.Exists(pool.RootPath))
-                {
-                    Errors.Add($"Media pool '{pool.Name}': directory not found at '{pool.RootPath}'");
-                    continue;
-                }
-
-                await _scanner.ScanAsync(albumRepository, pool, pool.RootPath, newAlbums, Errors,
-                    album => Albums[album.Id] = album, token);
-            }
-
-            _messageBus.Publish(new MediaEngineFileScannedEvent(null));
-
-            if (Errors.Count > 0)
-                _logger.LogWarning("Scan completed with {ErrorCount} error(s)", Errors.Count);
-            else
-                _logger.LogInformation("Scan completed — {AlbumCount} new album(s) added", newAlbums.Count);
-
-            _searchService.AddAlbumsToSearchIndex(newAlbums);
-            _searchService.AddTracksToSearchIndex(newAlbums.SelectMany(a => a.Tracks.Select(t => (t, a))));
-
-            State = ScannerState.RetrievingArtwork;
-            await _artworkService.RetrieveAllArtwork();
-
-            State = ScannerState.Idle;
         }, token);
     }
 
@@ -404,6 +420,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         }
 
         album.DirectoryPath = absoluteDir;
+        album.MediaPool = pool;
     }
 
     private void AddAlbums(params IEnumerable<Models.Album> albums)

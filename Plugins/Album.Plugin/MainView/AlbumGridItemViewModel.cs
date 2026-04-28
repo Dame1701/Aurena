@@ -107,7 +107,7 @@ public class AlbumGridItemViewModel : ReactiveObject
     private async Task GetArtwork()
     {
         var forceReplace = false;
-        if (!string.IsNullOrEmpty(Album.ArtworkPath) && ConfirmReplaceArtwork is not null)
+        if (File.Exists(Album.ArtworkPath) && ConfirmReplaceArtwork is not null)
         {
             forceReplace = await ConfirmReplaceArtwork();
             if (!forceReplace)
