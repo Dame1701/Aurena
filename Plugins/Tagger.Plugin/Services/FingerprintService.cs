@@ -150,31 +150,40 @@ public class FingerprintService(
         }
     }
 
-    public async Task WriteTagsAsync(string filePath, MusicBrainzRecording recording)
+    public async Task<bool> WriteTagsAsync(string filePath, MusicBrainzRecording recording)
     {
-        await Task.Run(() =>
+        try
         {
-            using var file = File.Create(filePath);
-            if (file is null)
-                return;
+            await Task.Run(() =>
+            {
+                using var file = File.Create(filePath);
+                if (file is null)
+                    return;
 
-            if (settings.OverwriteTitle && !string.IsNullOrEmpty(recording.Title))
-                file.Tag.Title = recording.Title;
+                if (settings.OverwriteTitle && !string.IsNullOrEmpty(recording.Title))
+                    file.Tag.Title = recording.Title;
 
-            if (settings.OverwriteArtist && !string.IsNullOrEmpty(recording.Artist))
-                file.Tag.AlbumArtists = [recording.Artist];
+                if (settings.OverwriteArtist && !string.IsNullOrEmpty(recording.Artist))
+                    file.Tag.AlbumArtists = [recording.Artist];
 
-            if (settings.OverwriteAlbum && !string.IsNullOrEmpty(recording.Album))
-                file.Tag.Album = recording.Album;
+                if (settings.OverwriteAlbum && !string.IsNullOrEmpty(recording.Album))
+                    file.Tag.Album = recording.Album;
 
-            if (settings.OverwriteYear && recording.Year > 0)
-                file.Tag.Year = recording.Year;
+                if (settings.OverwriteYear && recording.Year > 0)
+                    file.Tag.Year = recording.Year;
 
-            if (settings.OverwriteTrackNumber && recording.TrackNumber > 0)
-                file.Tag.Track = (uint)recording.TrackNumber;
+                if (settings.OverwriteTrackNumber && recording.TrackNumber > 0)
+                    file.Tag.Track = (uint)recording.TrackNumber;
 
-            file.Save();
-        });
+                file.Save();
+            });
+            return true;
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Failed to write tags to '{File}'", filePath);
+            return false;
+        }
     }
 
     // Holds the gate for the full duration of the HTTP call so no second request

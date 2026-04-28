@@ -211,13 +211,13 @@ public class TaggerViewModel : MediaPluginViewModel
 
         if (score >= _settings.MinimumConfidence)
         {
-            await _fingerprintService.WriteTagsAsync(filePath, recording);
+            var written = await _fingerprintService.WriteTagsAsync(filePath, recording);
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
                 item.Match = recording;
-                item.Status = TaggerItemStatus.Applied;
+                item.Status = written ? TaggerItemStatus.Applied : TaggerItemStatus.Failed;
                 Processed++;
-                Matched++;
+                if (written) Matched++; else FailedCount++;
             });
         }
         else
@@ -238,9 +238,9 @@ public class TaggerViewModel : MediaPluginViewModel
         if (item.Match is null)
             return;
 
-        await _fingerprintService.WriteTagsAsync(item.FilePath, item.Match);
-        item.Status = TaggerItemStatus.Applied;
-        Matched++;
+        var written = await _fingerprintService.WriteTagsAsync(item.FilePath, item.Match);
+        item.Status = written ? TaggerItemStatus.Applied : TaggerItemStatus.Failed;
+        if (written) Matched++;
         PendingCount = Math.Max(0, PendingCount - 1);
     }
 
