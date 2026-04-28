@@ -32,6 +32,8 @@ public class RegisterPlugin : IPluginRegistration
 
         services
             .AddDbContext<TaggerContext>()
+            .AddSingleton<TaggerHostedService>()
+            .AddHostedService<TaggerHostedService>(sp => sp.GetRequiredService<TaggerHostedService>())
             .AddSingleton<FingerprintService>()
             .AddSingleton<TaggerViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<TaggerViewModel>())

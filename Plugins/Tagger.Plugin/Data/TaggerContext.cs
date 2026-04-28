@@ -13,7 +13,17 @@ public class TaggerContext : DbContext
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
-        options.UseSqlite("Data Source=tagger-datastore.db",
+        options.UseSqlite("Data Source=audora-datastore.db",
             b => b.MigrationsHistoryTable("__TaggerPluginMigrationsHistory"));
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<TrackFingerprint>(e =>
+        {
+            e.ToTable("Tgr_TrackFingerprint");
+            e.HasKey(f => f.Id);
+            e.HasIndex(f => f.TrackId).IsUnique();
+        });
     }
 }
