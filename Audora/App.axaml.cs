@@ -10,6 +10,7 @@ using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Audora.Core.Services;
+using Audora.FileManager;
 using Audora.Infrastructure;
 using Audora.Infrastructure.Services;
 using Audora.Plugins;
@@ -112,6 +113,8 @@ public class App : Application
 
                     var pluginsPath = Path.GetFullPath("Plugins");
                     Log.Logger.Debug("Scanning plugins from '{Path}'", pluginsPath);
+
+                    DataTemplates.RegisterFileManagerTemplates();
 
                     PluginManager.ScanAndRegister(
                         "Plugins",

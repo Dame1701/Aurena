@@ -68,8 +68,8 @@ public class MediaScanViewModel : MediaPluginViewModel
             this.WhenAnyValue(x => x.IsScanning, scanning => !scanning));
     }
 
-    public override IconDescriptor Icon => MaterialIconKind.BarcodeScan;
-    public override string FriendlyName => "Media Scan";
+    public override IconDescriptor Icon => MaterialIconKind.FolderMusic;
+    public override string FriendlyName => "Media Management";
     public override string PluginName => "Albums";
 
     public bool HasApiKey => !string.IsNullOrWhiteSpace(_settings.AcoustIdApiKey);

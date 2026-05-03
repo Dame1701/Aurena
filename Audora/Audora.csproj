@@ -56,6 +56,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Audora.Core\Audora.Core.csproj"/>
+        <ProjectReference Include="..\Audora.FileManager\Audora.FileManager.csproj"/>
         <ProjectReference Include="..\Audora.Infrastructure\Audora.Infrastructure.csproj"/>
         <ProjectReference Include="..\Audora.Remote\Audora.Remote.csproj"/>
         <ProjectReference Include="..\Audora.Services\Audora.Services.csproj"/>

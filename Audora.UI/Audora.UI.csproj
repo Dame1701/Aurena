@@ -48,6 +48,22 @@
             <DependentUpon>VuMeterView.axaml</DependentUpon>
             <SubType>Code</SubType>
         </Compile>
+        <Compile Update="Common\ConfirmationDialog.axaml.cs">
+            <DependentUpon>ConfirmationDialog.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Common\MessageDialogWindow.axaml.cs">
+            <DependentUpon>MessageDialogWindow.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Common\ConfirmMessageDialogWindow.axaml.cs">
+            <DependentUpon>ConfirmMessageDialogWindow.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Common\ColourPickerDialogWindow.axaml.cs">
+            <DependentUpon>ColourPickerDialogWindow.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
 
     </ItemGroup>
 

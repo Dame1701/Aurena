@@ -1,0 +1,58 @@
+<Window
+    Background="Transparent"
+    CanResize="False"
+    CornerRadius="25"
+    Height="170"
+    Width="360"
+    WindowStartupLocation="CenterOwner"
+    d:DesignHeight="170"
+    d:DesignWidth="360"
+    mc:Ignorable="d"
+    x:Class="Audora.UI.Common.ConfirmMessageDialogWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:materialIcons="using:Material.Icons.Avalonia"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border>
+        <Grid Margin="10" RowDefinitions="*,Auto">
+            <StackPanel
+                Grid.Row="0"
+                HorizontalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="14"
+                VerticalAlignment="Center">
+                <materialIcons:MaterialIcon
+                    Foreground="#FFCC00"
+                    Height="38"
+                    Kind="Alert"
+                    VerticalAlignment="Center"
+                    Width="38" />
+                <TextBlock
+                    FontSize="12"
+                    Foreground="#CCCCCC"
+                    TextWrapping="Wrap"
+                    VerticalAlignment="Center"
+                    x:Name="MessageText" />
+            </StackPanel>
+            <StackPanel
+                Grid.Row="1"
+                HorizontalAlignment="Right"
+                Orientation="Horizontal"
+                Spacing="8">
+                <Button
+                    Click="YesButton_Click"
+                    Content="Yes"
+                    MinWidth="80"
+                    Padding="24,6"
+                    Theme="{DynamicResource DialogWarningButtonTheme}" />
+                <Button
+                    Click="NoButton_Click"
+                    Content="No"
+                    MinWidth="80"
+                    Padding="24,6"
+                    Theme="{DynamicResource DialogDefaultButtonTheme}" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

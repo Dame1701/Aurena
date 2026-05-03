@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.FileManager;
 using Audora.Themes;
 using Audora.UI.Common;
 using Audora.UI.Editors;
@@ -25,5 +26,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<VuMeterViewModel>();
         services.AddSingleton<EditorsHostViewModel>();
         services.AddSingleton<MediaPluginsHostViewModel>();
+        services.AddFileManagerServices();
     }
 }

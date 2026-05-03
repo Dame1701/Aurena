@@ -39,8 +39,8 @@ public class MediaScanSettingsEditorViewModel : EditorViewModel
         ApplyCommand = ReactiveCommand.Create(Apply);
     }
 
-    public override IconDescriptor Icon => MaterialIconKind.BarcodeScan;
-    public override string FriendlyName => "Media Scan";
+    public override IconDescriptor Icon => MaterialIconKind.FolderMusic;
+    public override string FriendlyName => "Media Manager";
     public override string EditorName => "MediaScan";
 
     public string AcoustIdApiKey

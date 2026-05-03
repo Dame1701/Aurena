@@ -1,0 +1,45 @@
+<Window
+    Background="#1E1E1E"
+    CanResize="False"
+    Height="160"
+    Width="360"
+    WindowStartupLocation="CenterOwner"
+    d:DesignHeight="160"
+    d:DesignWidth="360"
+    mc:Ignorable="d"
+    x:Class="Audora.UI.Common.MessageDialogWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Border>
+        <Grid Margin="10" RowDefinitions="*,Auto">
+            <StackPanel
+                Grid.Row="0"
+                HorizontalAlignment="Center"
+                Orientation="Horizontal"
+                Spacing="14"
+                VerticalAlignment="Center">
+                <TextBlock
+                    FontSize="12"
+                    Foreground="#CCCCCC"
+                    TextWrapping="Wrap"
+                    VerticalAlignment="Center"
+                    x:Name="MessageText" />
+            </StackPanel>
+            <StackPanel
+                Grid.Row="1"
+                HorizontalAlignment="Right"
+                Orientation="Horizontal"
+                Spacing="8">
+                <Button
+                    Click="OkButton_Click"
+                    Content="OK"
+                    HorizontalAlignment="Right"
+                    MinWidth="80"
+                    Padding="24,6"
+                    Theme="{DynamicResource DialogDefaultButtonTheme}" />
+            </StackPanel>
+        </Grid>
+    </Border>
+</Window>

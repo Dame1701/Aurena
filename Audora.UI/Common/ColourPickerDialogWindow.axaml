@@ -1,0 +1,41 @@
+<Window
+    Background="#1E1E1E"
+    CanResize="False"
+    Height="400"
+    Title="Choose Accent Colour"
+    Width="360"
+    WindowStartupLocation="CenterOwner"
+    d:DesignHeight="400"
+    d:DesignWidth="360"
+    mc:Ignorable="d"
+    x:Class="Audora.UI.Common.ColourPickerDialogWindow"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid Margin="10" RowDefinitions="*,Auto">
+        <ColorView
+            Grid.Row="0"
+            IsAlphaVisible="False"
+            x:Name="ColorPicker" />
+        <StackPanel
+            Grid.Row="1"
+            HorizontalAlignment="Right"
+            Orientation="Horizontal"
+            Spacing="8">
+            <Button
+                Click="OkButton_Click"
+                Content="OK"
+                MinWidth="80"
+                Padding="24,6"
+                Theme="{DynamicResource DialogDefaultButtonTheme}" />
+            <Button
+                Click="CancelButton_Click"
+                Content="Cancel"
+                MinWidth="80"
+                Padding="24,6"
+                Theme="{DynamicResource DialogDefaultButtonTheme}" />
+        </StackPanel>
+    </Grid>
+</Window>

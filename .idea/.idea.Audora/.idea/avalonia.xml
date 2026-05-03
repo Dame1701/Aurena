@@ -29,7 +29,11 @@
         <entry key="Audora.Controls/Track/TrackView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Controls/TrackList/TrackListView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Controls/Views/AlbumView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.FileManager/FileManager/FileManagerHostView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Common/Album/AlbumView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.UI/Common/ColourPickerDialogWindow.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.UI/Common/ConfirmMessageDialogWindow.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.UI/Common/MessageDialogWindow.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Common/PlayerTransport/PlayerTransportView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Common/Track/TrackView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Common/TrackList/TrackListView.axaml" value="Audora/Audora.csproj" />
