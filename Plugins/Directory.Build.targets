@@ -17,6 +17,8 @@
             <_SolutionRoot>$([MSBuild]::NormalizeDirectory($(MSBuildProjectDirectory), '..', '..'))</_SolutionRoot>
             <PluginsDir>$(_SolutionRoot)Audora\bin\$(Configuration)\$(TargetFramework)\Plugins</PluginsDir>
         </PropertyGroup>
+        <!-- Wipe the staging dir first so removed packages don't leave stale DLLs behind. -->
+        <RemoveDir Directories="$(PluginsDir)\$(AssemblyName)"/>
         <MakeDir Directories="$(PluginsDir)\$(AssemblyName)"/>
         <ItemGroup>
             <_PluginFiles Include="$(OutputPath)**\*.*"/>

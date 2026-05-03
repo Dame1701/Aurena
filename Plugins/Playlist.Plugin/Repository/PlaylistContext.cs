@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
@@ -12,7 +13,7 @@ public class PlaylistContext : DbContext
 {
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
-        options.UseSqlite("Data Source=audora-datastore.db",
+        options.UseSqlite($"Data Source={AudoraPaths.DatabasePath}",
             b => b.MigrationsHistoryTable("__PlaylistPluginMigrationsHistory"));
         options.EnableSensitiveDataLogging();
     }

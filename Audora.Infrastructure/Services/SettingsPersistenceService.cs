@@ -4,6 +4,7 @@
 
 using System.Text.Json;
 using System.Text.Json.Nodes;
+using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Microsoft.Extensions.Logging;
@@ -19,7 +20,7 @@ public class SettingsPersistenceService
     public SettingsPersistenceService(IMemoryMessageBus messageBus, ILogger<SettingsPersistenceService> logger)
     {
         _logger = logger;
-        _settingsPath = Path.Combine(Directory.GetCurrentDirectory(), "appsettings.json");
+        _settingsPath = Path.Combine(AudoraPaths.DataDirectory, "appsettings.json");
 
         // Clean up any stale temp file left by a previous crash mid-write.
         var tempPath = _settingsPath + ".tmp";

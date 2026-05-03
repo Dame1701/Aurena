@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Models;
+using Audora.Core;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
@@ -15,7 +16,7 @@ public class AlbumContext : DbContext
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
-        options.UseSqlite("Data Source=audora-datastore.db",
+        options.UseSqlite($"Data Source={AudoraPaths.DatabasePath}",
             b => b.MigrationsHistoryTable("__AlbumPluginMigrationsHistory"));
         options.EnableSensitiveDataLogging();
     }

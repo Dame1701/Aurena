@@ -1,36 +1,56 @@
 <Project Sdk="Microsoft.NET.Sdk">
 
-    <!-- Ensure all NuGet dependencies are copied to the output folder -->
     <PropertyGroup>
         <TargetFramework>net10.0</TargetFramework>
-        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Lucene.Net" Version="4.8.0-beta00016"/>
-        <PackageReference Include="Lucene.Net.Analysis.Common" Version="4.8.0-beta00016"/>
-        <PackageReference Include="Lucene.Net.QueryParser" Version="4.8.0-beta00016"/>
-        <PackageReference Include="Avalonia" Version="12.0.1"/>
-        <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="12.0.0"/>
-        <PackageReference Include="ReactiveUI.Avalonia" Version="11.4.12"/>
-        <PackageReference Include="JetBrains.Annotations" Version="2025.2.4"/>
-        <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.6"/>
-        <PackageReference Include="TagLibSharp" Version="2.3.0"/>
+        <PackageReference Include="Lucene.Net" Version="4.8.0-beta00016">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Lucene.Net.Analysis.Common" Version="4.8.0-beta00016">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Lucene.Net.QueryParser" Version="4.8.0-beta00016">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Avalonia" Version="12.0.1">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Avalonia.Controls.ItemsRepeater" Version="12.0.0">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="ReactiveUI.Avalonia" Version="11.4.12">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="JetBrains.Annotations" Version="2025.2.4">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.6">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="TagLibSharp" Version="2.3.0">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.5">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.6"/>
-        <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.6"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.6">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.6">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj"/>
-        <ProjectReference Include="..\..\Audora.Infrastructure\Audora.Infrastructure.csproj"/>
-        <ProjectReference Include="..\..\Audora.Services\Audora.Services.csproj"/>
-        <ProjectReference Include="..\..\Audora.UI\Audora.UI.csproj"/>
+        <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj" Private="false"/>
+        <ProjectReference Include="..\..\Audora.Infrastructure\Audora.Infrastructure.csproj" Private="false"/>
+        <ProjectReference Include="..\..\Audora.Services\Audora.Services.csproj" Private="false"/>
+        <ProjectReference Include="..\..\Audora.UI\Audora.UI.csproj" Private="false"/>
     </ItemGroup>
 
     <ItemGroup>

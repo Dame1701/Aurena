@@ -9,6 +9,7 @@ using System.IO;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Audora.Core;
 using Audora.Core.Services;
 using Audora.FileManager;
 using Audora.Infrastructure;
@@ -68,8 +69,9 @@ public class App : Application
             splash.Show();
             var dataContext = splash.DataContext as SplashWindowViewModel;
 
+            Directory.CreateDirectory(AudoraPaths.DataDirectory);
             var configuration = new ConfigurationBuilder()
-                .SetBasePath(AppContext.BaseDirectory)
+                .SetBasePath(AudoraPaths.DataDirectory)
                 .AddJsonFile("appsettings.json", false, true)
                 .Build();
 
