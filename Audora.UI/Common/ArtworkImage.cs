@@ -105,7 +105,9 @@ public class ArtworkImage : Control, IDisposable
         try
         {
             if (source != null)
+            {
                 return Stretch.CalculateSize(availableSize, source.Size, StretchDirection);
+            }
 
             // No artwork — claim all finite available space so the surrounding border
             // renders at a consistent size rather than collapsing to zero.
@@ -127,7 +129,9 @@ public class ArtworkImage : Control, IDisposable
         try
         {
             if (source != null)
+            {
                 return Stretch.CalculateSize(finalSize, source.Size);
+            }
 
             return finalSize;
         }

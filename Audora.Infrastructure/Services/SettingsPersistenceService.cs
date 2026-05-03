@@ -42,7 +42,7 @@ public class SettingsPersistenceService
         messageBus.SubscribeAsync<SmtpSettingsChangedEvent>(OnSmtpSettingsChangedAsync).BindToApplicationLifetime();
         messageBus.SubscribeAsync<JukeboxSettingsChangedEvent>(OnJukeboxSettingsChangedAsync)
             .BindToApplicationLifetime();
-        messageBus.SubscribeAsync<TaggerSettingsChangedEvent>(OnTaggerSettingsChangedAsync)
+        messageBus.SubscribeAsync<MediaScanSettingsChangedEvent>(OnMediaScanSettingsChangedAsync)
             .BindToApplicationLifetime();
         messageBus.SubscribeAsync<SelectedPluginChangedEvent>(OnSelectedPluginChangedAsync).BindToApplicationLifetime();
     }
@@ -161,18 +161,14 @@ public class SettingsPersistenceService
         });
     }
 
-    private Task OnTaggerSettingsChangedAsync(TaggerSettingsChangedEvent e)
+    private Task OnMediaScanSettingsChangedAsync(MediaScanSettingsChangedEvent e)
     {
-        return UpdateSettingAsync("Tagger", tagger =>
+        return UpdateSettingAsync("MediaScan", mediaScan =>
         {
-            tagger["AcoustIdApiKey"] = e.AcoustIdApiKey;
-            tagger["MinimumConfidence"] = e.MinimumConfidence;
-            tagger["ScanParallelism"] = e.ScanParallelism;
-            tagger["OverwriteTitle"] = e.OverwriteTitle;
-            tagger["OverwriteArtist"] = e.OverwriteArtist;
-            tagger["OverwriteAlbum"] = e.OverwriteAlbum;
-            tagger["OverwriteYear"] = e.OverwriteYear;
-            tagger["OverwriteTrackNumber"] = e.OverwriteTrackNumber;
+            mediaScan["AcoustIdApiKey"] = e.AcoustIdApiKey;
+            mediaScan["MinimumConfidence"] = e.MinimumConfidence;
+            mediaScan["ScanParallelism"] = e.ScanParallelism;
+            mediaScan["UseMusicBrainz"] = e.UseMusicBrainz;
         });
     }
 

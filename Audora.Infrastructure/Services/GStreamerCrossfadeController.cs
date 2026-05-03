@@ -31,25 +31,23 @@ internal sealed class CrossfadeTransition
 internal sealed class GStreamerCrossfadeController : IDisposable
 {
     private const int FadeIntervalMs = 50;
+    private readonly MessageHandler _busHandler;
+    private readonly Func<EngineSnapshot> _getSnapshot;
+    private readonly Lock _lock = new();
+    private readonly IMemoryMessageBus _messageBus;
+    private readonly MessageHandler _nextBusHandler;
 
     private readonly CrossfadeSettings _settings;
-    private readonly IMemoryMessageBus _messageBus;
-    private readonly Func<EngineSnapshot> _getSnapshot;
-    private readonly MessageHandler _busHandler;
-    private readonly MessageHandler _nextBusHandler;
-    private readonly Lock _lock = new();
 
     private bool _crossfadeActive;
     private DateTime _crossfadeStartTime;
     private Timer? _fadeTimer;
+    private Element? _nextAudioFilter;
+    private Bus? _nextBus;
+    private Element? _nextEqualizer;
 
     private Element? _nextPlaybin;
-    private Bus? _nextBus;
     private Track? _nextTrack;
-    private Element? _nextEqualizer;
-    private Element? _nextAudioFilter;
-
-    public event Action<CrossfadeTransition>? Completed;
 
     public GStreamerCrossfadeController(
         CrossfadeSettings settings,
@@ -97,6 +95,15 @@ internal sealed class GStreamerCrossfadeController : IDisposable
             }
         }
     }
+
+    public void Dispose()
+    {
+        _fadeTimer?.Dispose();
+        _fadeTimer = null;
+        ClearNext();
+    }
+
+    public event Action<CrossfadeTransition>? Completed;
 
     public void SetNext(Element nextPlaybin, Bus nextBus, Track track, Element? equalizer, Element? audioFilter)
     {
@@ -214,13 +221,6 @@ internal sealed class GStreamerCrossfadeController : IDisposable
         Complete();
     }
 
-    public void Dispose()
-    {
-        _fadeTimer?.Dispose();
-        _fadeTimer = null;
-        ClearNext();
-    }
-
     private void FadeTimerTick()
     {
         // Read engine state outside the lock to avoid lock ordering issues.
@@ -310,7 +310,7 @@ internal sealed class GStreamerCrossfadeController : IDisposable
             NextBus = nextBus,
             NextTrack = nextTrack,
             NextEqualizer = nextEqualizer,
-            NextAudioFilter = nextAudioFilter,
+            NextAudioFilter = nextAudioFilter
         });
     }
 }

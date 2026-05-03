@@ -5,6 +5,7 @@
 using System.Collections.Concurrent;
 using Album.Plugin.Events;
 using Album.Plugin.Repository;
+using Album.Plugin.UI;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
@@ -24,6 +25,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
     private const int BatchRetrieveCount = 10;
     private readonly IArtworkService _artworkService;
     private readonly ILogger<AlbumMediaLibrary> _logger;
+    private readonly MediaScanViewModel _mediaScanViewModel;
     private readonly IMemoryMessageBus _messageBus;
     private readonly Lock _scanLock = new();
     private readonly AlbumScanner _scanner;
@@ -40,6 +42,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         ISearchService searchService,
         AlbumScanner scanner,
         AlbumTagWriter tagWriter,
+        MediaScanViewModel mediaScanViewModel,
         ILogger<AlbumMediaLibrary> logger)
     {
         _logger = logger;
@@ -48,6 +51,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _searchService = searchService;
         _scanner = scanner;
         _tagWriter = tagWriter;
+        _mediaScanViewModel = mediaScanViewModel;
 
         _messageBus = messageBus;
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync).BindToApplicationLifetime();
@@ -55,9 +59,11 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _messageBus.Subscribe<MediaLibrarySearchItemsEvent>(SearchItems).BindToApplicationLifetime();
 
         _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum).BindToApplicationLifetime();
+        _messageBus.Subscribe<AlbumReindexRequestEvent>(ReindexAlbum).BindToApplicationLifetime();
         _messageBus.Subscribe<DeleteAlbumRequestEvent>(DeleteAlbum).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<TrackFingerprintedEvent>(OnTrackFingerprintedAsync).BindToApplicationLifetime();
     }
 
     public MediaLibraryId Id => MediaLibraryIds.AlbumMediaLibraryId;
@@ -166,9 +172,13 @@ internal sealed class AlbumMediaLibrary : IHostedService
                 _messageBus.Publish(new MediaEngineFileScannedEvent(null));
 
                 if (Errors.Count > 0)
+                {
                     _logger.LogWarning("Scan completed with {ErrorCount} error(s)", Errors.Count);
+                }
                 else
+                {
                     _logger.LogInformation("Scan completed — {AlbumCount} new album(s) added", newAlbums.Count);
+                }
 
                 _searchService.AddAlbumsToSearchIndex(newAlbums);
                 _searchService.AddTracksToSearchIndex(newAlbums.SelectMany(a => a.Tracks.Select(t => (t, a))));
@@ -312,13 +322,28 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _searchService.AddAlbumsToSearchIndex(newAlbums);
         _searchService.AddTracksToSearchIndex(newAlbums.SelectMany(a => a.Tracks.Select(t => (t, a))));
 
-        var relDir = Path.GetRelativePath(pool.RootPath, e.OutputDirectory);
-        var newAlbum = await albumRepository.FindAlbumByDirectoryAsync(relDir, e.PoolId);
-        if (newAlbum is not null)
+        foreach (var newAlbum in newAlbums)
         {
-            newAlbum.DirectoryPath = e.OutputDirectory;
             await _artworkService.GetArtwork(newAlbum);
         }
+    }
+
+    private async Task OnTrackFingerprintedAsync(TrackFingerprintedEvent e)
+    {
+        var track = Albums.Values
+            .SelectMany(a => a.Tracks)
+            .FirstOrDefault(t => t.FilePath == e.FilePath);
+
+        if (track is null)
+        {
+            return;
+        }
+
+        track.MbRecordingId = e.MbRecordingId;
+
+        using var scope = _serviceScopeFactory.CreateScope();
+        var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+        await albumRepository.UpdateTrackMbRecordingIdAsync(track.Id, e.MbRecordingId);
     }
 
     private async Task SaveTagsAsync(SaveTrackTagsRequestedEvent e)
@@ -333,6 +358,28 @@ internal sealed class AlbumMediaLibrary : IHostedService
         if (!Albums.TryGetValue(e.Id, out var albumToRescan))
         {
             _logger.LogWarning("RescanAlbum: album {Id} not found in cache", e.Id);
+            return;
+        }
+
+        var absoluteTrackPaths = albumToRescan.Tracks
+            .Select(t => t.FilePath)
+            .Where(File.Exists)
+            .ToList();
+
+        if (absoluteTrackPaths.Count == 0)
+        {
+            _logger.LogWarning("RescanAlbum: no tracks found for album {Id}", e.Id);
+            return;
+        }
+
+        _mediaScanViewModel.ScanTracks(absoluteTrackPaths, null, true, e.Id);
+    }
+
+    private void ReindexAlbum(AlbumReindexRequestEvent e)
+    {
+        if (!Albums.TryGetValue(e.Id, out var albumToRescan))
+        {
+            _logger.LogWarning("ReindexAlbum: album {Id} not found in cache", e.Id);
             return;
         }
 
@@ -353,22 +400,42 @@ internal sealed class AlbumMediaLibrary : IHostedService
                 return;
             }
 
-            var currentFileNames = Directory.Exists(albumToRescan.DirectoryPath)
-                ? Directory.GetFiles(albumToRescan.DirectoryPath)
-                    .Where(f => FileTypes.IsSupportedFile(f) && !FileTypes.IsArtworkFile(f))
-                    .Select(Path.GetFileName)
-                    .ToHashSet(StringComparer.OrdinalIgnoreCase)
-                : [];
+            var trackDirs = albumToRescan.Tracks
+                .Select(t => Path.GetDirectoryName(t.FilePath))
+                .Where(d => d is not null)
+                .Distinct()
+                .ToList();
 
-            var removedIds = await albumRepository.RemoveStaleTracksAsync(albumToRescan.Id, currentFileNames);
+            var currentRelativePaths = new HashSet<string>(StringComparer.OrdinalIgnoreCase);
+            foreach (var dir in trackDirs)
+            {
+                if (!Directory.Exists(dir))
+                {
+                    continue;
+                }
+
+                foreach (var f in Directory.GetFiles(dir))
+                {
+                    if (FileTypes.IsSupportedFile(f) && !FileTypes.IsArtworkFile(f))
+                    {
+                        currentRelativePaths.Add(Path.GetRelativePath(pool.RootPath, f));
+                    }
+                }
+            }
+
+            var removedIds = await albumRepository.RemoveStaleTracksAsync(albumToRescan.Id, currentRelativePaths);
             if (removedIds.Count > 0)
             {
                 _messageBus.Publish(new TracksRemovedEvent(removedIds.ToArray()));
             }
 
             var newAlbums = new List<Models.Album>();
-            await _scanner.ScanAsync(albumRepository, pool, albumToRescan.DirectoryPath, newAlbums, Errors,
-                album => Albums[album.Id] = album);
+            foreach (var dir in trackDirs.Where(d => Directory.Exists(d!)))
+            {
+                await _scanner.ScanAsync(albumRepository, pool, dir!, newAlbums, Errors,
+                    album => Albums[album.Id] = album);
+            }
+
             _searchService.AddAlbumsToSearchIndex(newAlbums);
             _searchService.AddTracksToSearchIndex(newAlbums.SelectMany(a => a.Tracks.Select(t => (t, a))));
         });
@@ -386,19 +453,13 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
-            var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
 
             await albumRepository.DeleteAlbumAsync(albumToDelete.Id);
             Albums.TryRemove(e.Id, out _);
 
-            var resolvedPath = albumToDelete.MediaPoolId.HasValue
-                ? await mediaPoolRepository.ResolvePathAsync(albumToDelete.MediaPoolId.Value,
-                    albumToDelete.DirectoryPath)
-                : albumToDelete.DirectoryPath;
-
-            if (Directory.Exists(resolvedPath))
+            if (Directory.Exists(albumToDelete.DirectoryPath))
             {
-                Directory.Delete(resolvedPath, true);
+                Directory.Delete(albumToDelete.DirectoryPath, true);
             }
 
             _messageBus.Publish(new AlbumRemovedEvent(albumToDelete.Id));
@@ -407,20 +468,19 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
     private static void ResolvePaths(Models.Album album, Dictionary<Guid, MediaPool> pools)
     {
-        if (album.MediaPoolId is null || !pools.TryGetValue(album.MediaPoolId.Value, out var pool))
-        {
-            return;
-        }
-
-        var absoluteDir = Path.Combine(pool.RootPath, album.DirectoryPath);
-
         foreach (var track in album.Tracks)
         {
-            track.FilePath = Path.Combine(absoluteDir, track.FilePath);
+            if (track.MediaPoolId.HasValue && pools.TryGetValue(track.MediaPoolId.Value, out var pool))
+            {
+                track.FilePath = Path.Combine(pool.RootPath, track.FilePath);
+            }
         }
 
-        album.DirectoryPath = absoluteDir;
-        album.MediaPool = pool;
+        var firstPoolId = album.Tracks.FirstOrDefault(t => t.MediaPoolId.HasValue)?.MediaPoolId;
+        if (firstPoolId.HasValue && pools.TryGetValue(firstPoolId.Value, out var albumPool))
+        {
+            album.MediaPool = albumPool;
+        }
     }
 
     private void AddAlbums(params IEnumerable<Models.Album> albums)

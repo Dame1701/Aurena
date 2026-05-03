@@ -23,7 +23,7 @@
                     Text="Albums" />
                 <ItemsRepeater ItemsSource="{CompiledBinding AlbumResults}">
                     <ItemsRepeater.Layout>
-                        <WrapLayout HorizontalSpacing="0" VerticalSpacing="0" />
+                        <UniformGridLayout ItemsStretch="Fill" MinItemWidth="200" Orientation="Horizontal" />
                     </ItemsRepeater.Layout>
                     <ItemsRepeater.ItemTemplate>
                         <DataTemplate x:DataType="plugin:AlbumGridItemViewModel">

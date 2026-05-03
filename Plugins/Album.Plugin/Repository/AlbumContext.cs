@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Album.Plugin.Models;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
@@ -10,6 +11,8 @@ namespace Album.Plugin.Repository;
 
 public class AlbumContext : DbContext
 {
+    public DbSet<TrackFingerprint> TrackFingerprints => Set<TrackFingerprint>();
+
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
         options.UseSqlite("Data Source=audora-datastore.db",
@@ -22,6 +25,7 @@ public class AlbumContext : DbContext
         modelBuilder.ApplyConfiguration(new ArtistEntityConfiguration());
         modelBuilder.ApplyConfiguration(new AlbumEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new TrackFingerprintEntityConfiguration());
 
         // MediaPool is owned by AudoraContext — map to the shared table without managing it.
         modelBuilder.Entity<MediaPool>().ToTable("Aud_MediaPool", t => t.ExcludeFromMigrations());

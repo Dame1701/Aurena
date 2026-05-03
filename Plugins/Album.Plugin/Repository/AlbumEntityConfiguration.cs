@@ -17,12 +17,15 @@ internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Models.Album>
 
         builder.Ignore(x => x.OrderedTracks);
         builder.Ignore(x => x.Artist);
+        builder.Ignore(x => x.MediaPoolId);
+        builder.Ignore(x => x.MediaPool);
 
-        builder.HasMany(x => x.Tracks).WithOne().IsRequired();
-        builder.HasOne(x => x.MediaPool).WithMany().HasForeignKey(x => x.MediaPoolId).IsRequired(false);
+        builder.Property(x => x.MbReleaseGroupId).IsRequired(false);
+
+        builder.HasMany(x => x.Tracks).WithOne().IsRequired(false);
         builder.HasOne(x => x.ArtistRef).WithMany().HasForeignKey(x => x.ArtistId).IsRequired();
 
-        builder.Property(x => x.DirectoryPath).HasMaxLength(1000);
-        builder.HasIndex(x => new { x.DirectoryPath, x.MediaPoolId }).IsUnique();
+        builder.HasIndex(x => new { x.Name, x.ArtistId }).IsUnique();
+        builder.HasIndex(x => x.MbReleaseGroupId);
     }
 }

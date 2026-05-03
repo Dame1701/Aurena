@@ -11,8 +11,8 @@ namespace Audora.Infrastructure.Services;
 
 internal sealed partial class GStreamerSpectrumProcessor
 {
-    private readonly IMemoryMessageBus _messageBus;
     private readonly Lock _lock = new();
+    private readonly IMemoryMessageBus _messageBus;
     private float[] _currentLevels = new float[10];
     private float[] _nextLevels = new float[10];
 

@@ -1,0 +1,150 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Album.Plugin.Editors.MediaScanSettingsEditorView"
+    x:DataType="editors:MediaScanSettingsEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="using:Album.Plugin.Editors"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <common:SectionPanel
+        IsExpandable="False"
+        Padding="12,12"
+        Title="Media Scan / MusicBrainz">
+        <StackPanel Spacing="10">
+
+            <!--  AcoustID API key  -->
+            <Grid ColumnDefinitions="*,200">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock FontSize="12" Text="AcoustID API key" />
+                    <TextBlock
+                        FontSize="10"
+                        Margin="0,2,0,0"
+                        Text="Register for free at acoustid.org/login" />
+                </StackPanel>
+                <TextBox
+                    Grid.Column="1"
+                    Text="{CompiledBinding AcoustIdApiKey,
+                                           Mode=TwoWay}"
+                    VerticalAlignment="Center" />
+            </Grid>
+
+            <!--  Use MusicBrainz  -->
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock FontSize="12" Text="Query MusicBrainz during scan" />
+                    <TextBlock
+                        FontSize="10"
+                        Margin="0,2,0,0"
+                        Text="Enrich metadata from MusicBrainz. Disable for a faster tag-only scan." />
+                </StackPanel>
+                <CheckBox
+                    Grid.Column="1"
+                    IsChecked="{CompiledBinding UseMusicBrainz,
+                                                Mode=TwoWay}"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center" />
+            </Grid>
+
+            <!--  Minimum confidence  -->
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock FontSize="12" Text="Minimum confidence" />
+                    <TextBlock
+                        FontSize="10"
+                        Margin="0,2,0,0"
+                        Text="Matches below this threshold are skipped (0.5 – 1.0)" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="1"
+                    Margin="8,0,0,0"
+                    Orientation="Horizontal"
+                    Spacing="8"
+                    VerticalAlignment="Center">
+                    <Slider
+                        Maximum="1.0"
+                        Minimum="0.5"
+                        SmallChange="0.05"
+                        TickFrequency="0.05"
+                        Value="{CompiledBinding MinimumConfidence,
+                                                Mode=TwoWay}"
+                        VerticalAlignment="Center"
+                        Width="140" />
+                    <TextBlock
+                        FontSize="12"
+                        Text="{CompiledBinding MinimumConfidence,
+                                               StringFormat={}{0:P0}}"
+                        VerticalAlignment="Center"
+                        Width="36" />
+                </StackPanel>
+            </Grid>
+
+            <!--  Scan parallelism  -->
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock FontSize="12" Text="Scan parallelism" />
+                    <TextBlock
+                        FontSize="10"
+                        Margin="0,2,0,0"
+                        Text="Concurrent scan jobs (1 – 16)" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="1"
+                    Margin="8,0,0,0"
+                    Orientation="Horizontal"
+                    Spacing="4"
+                    VerticalAlignment="Center">
+                    <Button
+                        Command="{CompiledBinding DecrementParallelismCommand}"
+                        Height="35"
+                        Width="35">
+                        <common:AppIcon
+                            Height="10"
+                            Kind="Minus"
+                            Width="10" />
+                    </Button>
+                    <TextBlock
+                        FontSize="13"
+                        Text="{CompiledBinding ScanParallelism}"
+                        TextAlignment="Center"
+                        VerticalAlignment="Center"
+                        Width="24" />
+                    <Button
+                        Command="{CompiledBinding IncrementParallelismCommand}"
+                        Height="35"
+                        Width="35">
+                        <common:AppIcon
+                            Height="10"
+                            Kind="Plus"
+                            Width="10" />
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+            <!--  Save  -->
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    FontSize="11"
+                    Foreground="{DynamicResource SemiColorSecondary}"
+                    Grid.Column="0"
+                    Text="Changes take effect immediately and persist across restarts"
+                    VerticalAlignment="Center" />
+                <Button
+                    Command="{CompiledBinding ApplyCommand}"
+                    Grid.Column="1"
+                    Height="35"
+                    Width="35">
+                    <ToolTip.Tip>Save Media Scan settings</ToolTip.Tip>
+                    <common:AppIcon
+                        Height="20"
+                        Kind="ContentSave"
+                        Width="20" />
+                </Button>
+            </Grid>
+
+        </StackPanel>
+    </common:SectionPanel>
+
+</UserControl>

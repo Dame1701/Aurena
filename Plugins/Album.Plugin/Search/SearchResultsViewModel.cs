@@ -47,6 +47,7 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
             TrackResults.Clear();
             this.RaisePropertyChanged(nameof(HasAlbumResults));
             this.RaisePropertyChanged(nameof(HasTrackResults));
+            this.RaisePropertyChanged(nameof(HasNoAlbumOrTrackResults));
         });
     }
 
@@ -59,6 +60,7 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
                 AlbumResults.Clear();
                 AlbumResults.AddRange(e.Albums.Select(a => _albumGridItemFactory(a)));
                 this.RaisePropertyChanged(nameof(HasAlbumResults));
+                this.RaisePropertyChanged(nameof(HasNoAlbumOrTrackResults));
             }
             catch (Exception ex)
             {
@@ -77,6 +79,7 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
                 TrackResults.AddRange(e.Results.Select(r =>
                     new TrackSearchResultViewModel(r.Track, r.Album, _messageBus)));
                 this.RaisePropertyChanged(nameof(HasTrackResults));
+                this.RaisePropertyChanged(nameof(HasNoAlbumOrTrackResults));
             }
             catch (Exception ex)
             {

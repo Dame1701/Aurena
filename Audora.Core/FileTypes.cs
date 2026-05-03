@@ -10,9 +10,12 @@ public static class FileTypes
 {
     private const string ArtworkFilename = "folder.jpg";
     public const string ArtworkStoreName = ".artwork";
+    public const string MetadataStoreName = ".metadata";
 
     public static string GetArtworkStorePath(string poolRootPath, AlbumId albumId)
-        => Path.Combine(poolRootPath, ArtworkStoreName, $"{albumId}.jpg");
+    {
+        return Path.Combine(poolRootPath, ArtworkStoreName, $"{albumId}.jpg");
+    }
 
     public static bool IsMusicFile(string filePath)
     {

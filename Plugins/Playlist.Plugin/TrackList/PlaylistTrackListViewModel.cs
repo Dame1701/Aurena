@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Audora.Core;
 using Audora.Core.Events;
@@ -23,6 +22,8 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
     private readonly ITrackStore _trackStore;
     private string _editingPlaylistName = string.Empty;
     private bool _isRenamingPlaylist;
+
+    private List<PlaylistTrackItemViewModel> _items = [];
     private string _selectedPlaylistName = string.Empty;
     private int _selectedTrackIndex;
 
@@ -100,8 +101,6 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
     }
 
     public TrackCollection? SelectedTrackCollection { get; private set; }
-
-    private List<PlaylistTrackItemViewModel> _items = [];
     public IReadOnlyList<PlaylistTrackItemViewModel> Items => _items;
 
     private void SetItems(IEnumerable<PlaylistTrackItemViewModel> items)

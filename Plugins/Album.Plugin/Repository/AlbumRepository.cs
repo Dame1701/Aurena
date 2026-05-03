@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Models;
+using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 
@@ -24,7 +25,9 @@ internal class AlbumRepository
         var artistSet = _context.Set<Artist>();
         var artist = await artistSet.FirstOrDefaultAsync(a => a.Name == name);
         if (artist is not null)
+        {
             return artist;
+        }
 
         artist = new Artist(name);
         await artistSet.AddAsync(artist);
@@ -82,10 +85,13 @@ internal class AlbumRepository
         var album = await _dbSet
             .Include(a => a.Tracks)
             .Include(a => a.ArtistRef)
-            .Include(a => a.MediaPool)
             .FirstOrDefaultAsync(a => a.Id == id);
 
-        if (album is not null) SyncArtistName(album);
+        if (album is not null)
+        {
+            SyncArtistName(album);
+        }
+
         return album;
     }
 
@@ -105,7 +111,6 @@ internal class AlbumRepository
         await foreach (var album in _dbSet
                            .Include(a => a.Tracks)
                            .Include(a => a.ArtistRef)
-                           .Include(a => a.MediaPool)
                            .OrderBy(e => e.Name)
                            .AsNoTracking()
                            .AsAsyncEnumerable())
@@ -115,37 +120,18 @@ internal class AlbumRepository
         }
     }
 
-    public async Task<Models.Album?> FindAlbumByNameAsync(string name)
+    public async Task<Models.Album?> FindAlbumByTagsAsync(string albumName, ArtistId artistId)
     {
         var album = await _dbSet
             .Include(a => a.Tracks)
             .Include(a => a.ArtistRef)
-            .SingleOrDefaultAsync(a => a.Name == name);
+            .SingleOrDefaultAsync(a => a.Name == albumName && a.ArtistId == artistId);
 
-        if (album is not null) SyncArtistName(album);
-        return album;
-    }
+        if (album is not null)
+        {
+            SyncArtistName(album);
+        }
 
-    public async Task<Models.Album?> FindAlbumByNameInPoolAsync(string name, Guid poolId)
-    {
-        var album = await _dbSet
-            .Include(a => a.Tracks)
-            .Include(a => a.ArtistRef)
-            .SingleOrDefaultAsync(a => a.Name == name && a.MediaPoolId == poolId);
-
-        if (album is not null) SyncArtistName(album);
-        return album;
-    }
-
-    public async Task<Models.Album?> FindAlbumByDirectoryAsync(string relativeDir, Guid poolId)
-    {
-        var album = await _dbSet
-            .Include(a => a.Tracks)
-            .Include(a => a.ArtistRef)
-            .Include(a => a.MediaPool)
-            .SingleOrDefaultAsync(a => a.DirectoryPath == relativeDir && a.MediaPoolId == poolId);
-
-        if (album is not null) SyncArtistName(album);
         return album;
     }
 
@@ -159,7 +145,8 @@ internal class AlbumRepository
         _context.Entry(album).State = EntityState.Detached;
     }
 
-    public async Task<IReadOnlyList<TrackId>> RemoveStaleTracksAsync(AlbumId albumId, HashSet<string?> currentFileNames)
+    public async Task<IReadOnlyList<TrackId>> RemoveStaleTracksAsync(AlbumId albumId,
+        HashSet<string> currentRelativePaths)
     {
         var album = await _dbSet.Include(a => a.Tracks).FirstOrDefaultAsync(a => a.Id == albumId);
         if (album is null)
@@ -167,7 +154,7 @@ internal class AlbumRepository
             return [];
         }
 
-        var stale = album.Tracks.Where(t => !currentFileNames.Contains(t.FilePath)).ToList();
+        var stale = album.Tracks.Where(t => !currentRelativePaths.Contains(t.FilePath)).ToList();
         foreach (var track in stale)
         {
             _context.Remove(track);
@@ -179,6 +166,18 @@ internal class AlbumRepository
         }
 
         return stale.ConvertAll(t => t.Id);
+    }
+
+    public async Task UpdateTrackMbRecordingIdAsync(TrackId trackId, string mbRecordingId)
+    {
+        var track = await _context.Set<Track>().FirstOrDefaultAsync(t => t.Id == trackId);
+        if (track is null)
+        {
+            return;
+        }
+
+        track.MbRecordingId = mbRecordingId;
+        await _context.SaveChangesAsync();
     }
 
     public async Task<IReadOnlyList<TrackId>> DeleteAlbumAsync(AlbumId id)
@@ -193,6 +192,122 @@ internal class AlbumRepository
         _dbSet.Remove(album);
         await _context.SaveChangesAsync();
         return removedTrackIds;
+    }
+
+    public async Task<Models.Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId)
+    {
+        var album = await _dbSet
+            .Include(a => a.Tracks)
+            .Include(a => a.ArtistRef)
+            .FirstOrDefaultAsync(a => a.MbReleaseGroupId == mbReleaseGroupId);
+
+        if (album is not null)
+        {
+            SyncArtistName(album);
+        }
+
+        return album;
+    }
+
+    public async Task UpsertUnassignedTrackAsync(Track track)
+    {
+        var trackSet = _context.Set<Track>();
+        var existing = await trackSet.FirstOrDefaultAsync(t =>
+            t.FilePath == track.FilePath && t.MediaPoolId == track.MediaPoolId);
+
+        if (existing is null)
+        {
+            await trackSet.AddAsync(track);
+        }
+        else
+        {
+            existing.Name = track.Name;
+            existing.Index = track.Index;
+            existing.DiscNumber = track.DiscNumber;
+            existing.Duration = track.Duration;
+            existing.MbRecordingId = track.MbRecordingId;
+        }
+
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task<List<Track>> GetUnassignedTracksAsync()
+    {
+        return await _context.Set<Track>()
+            .Where(t => EF.Property<AlbumId?>(t, "AlbumId") == null)
+            .ToListAsync();
+    }
+
+    public async Task MoveTracksToAlbumAsync(AlbumId targetAlbumId, IReadOnlyList<TrackId> trackIds)
+    {
+        var targetAlbum = await _dbSet
+            .Include(a => a.Tracks)
+            .FirstOrDefaultAsync(a => a.Id == targetAlbumId);
+
+        if (targetAlbum is null)
+        {
+            return;
+        }
+
+        // Move tracks currently owned by other albums
+        var sourceAlbums = await _dbSet
+            .Include(a => a.Tracks)
+            .Where(a => a.Tracks.Any(t => trackIds.Contains(t.Id)))
+            .ToListAsync();
+
+        foreach (var source in sourceAlbums)
+        {
+            var toMove = source.Tracks.Where(t => trackIds.Contains(t.Id)).ToList();
+            foreach (var track in toMove)
+            {
+                source.Tracks.Remove(track);
+                targetAlbum.Tracks.Add(track);
+            }
+        }
+
+        // Also claim any unassigned tracks (null AlbumId shadow FK)
+        var assignedIds = sourceAlbums.SelectMany(a => a.Tracks.Select(t => t.Id)).ToHashSet();
+        var unassigned = await _context.Set<Track>()
+            .Where(t => trackIds.Contains(t.Id) && EF.Property<AlbumId?>(t, "AlbumId") == null)
+            .ToListAsync();
+
+        foreach (var track in unassigned)
+        {
+            targetAlbum.Tracks.Add(track);
+        }
+
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task<IReadOnlyList<AlbumId>> ClearAllAlbumsAsync()
+    {
+        var ids = await _dbSet.Select(a => a.Id).ToListAsync();
+        if (ids.Count == 0)
+        {
+            return ids;
+        }
+
+        await _context.Database.ExecuteSqlRawAsync("UPDATE Alb_AlbumTrack SET AlbumId = NULL");
+        await _context.Database.ExecuteSqlRawAsync("DELETE FROM Alb_Album");
+
+        return ids;
+    }
+
+    public async Task<IReadOnlyList<AlbumId>> DeleteEmptyAlbumsAsync()
+    {
+        var empty = await _dbSet
+            .Include(a => a.Tracks)
+            .Where(a => !a.Tracks.Any())
+            .ToListAsync();
+
+        if (empty.Count == 0)
+        {
+            return [];
+        }
+
+        _dbSet.RemoveRange(empty);
+        await _context.SaveChangesAsync();
+        return empty.ConvertAll(a => a.Id);
     }
 
     private static void SyncArtistName(Models.Album album)

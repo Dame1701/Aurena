@@ -3,7 +3,9 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Reactive;
 using Album.Plugin.Events;
+using Album.Plugin.Services;
 using Album.Plugin.TrackList;
 using Audora.Core.Events;
 using Audora.Core.Extensions;
@@ -24,14 +26,17 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 {
     private readonly Func<Models.Album, AlbumGridItemViewModel> _albumGridItemFactory;
     private readonly string[] _articles = ["The ", "A ", "An "];
+    private readonly IArtworkService _artworkService;
     private readonly IDispatcher _dispatcher;
     private readonly ILogger<AlbumsPluginViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly TrackListViewModel _trackListViewModel;
+    private CancellationTokenSource? _artworkCts;
     private AlbumId? _selectedAlbumId;
 
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
+        IArtworkService artworkService,
         Func<Models.Album, AlbumGridItemViewModel> albumGridItemFactory,
         TrackListViewModel trackListViewModel,
         IDispatcher dispatcher,
@@ -41,6 +46,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _logger = logger;
         _dispatcher = dispatcher;
         _messageBus = messageBus;
+        _artworkService = artworkService;
         _albumGridItemFactory = albumGridItemFactory;
         _trackListViewModel = trackListViewModel;
         ScanActions = libraryScanActions.Select(a => new LibraryScanActionViewModel(a)).ToList();
@@ -52,9 +58,46 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned).BindToApplicationLifetime();
         _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged)
             .BindToApplicationLifetime();
+
+        ScanArtworkCommand = ReactiveCommand.Create(StartArtworkScan,
+            this.WhenAnyValue(x => x.IsArtworkScanning, s => !s));
+
+        Albums.CollectionChanged += (_, _) => this.RaisePropertyChanged(nameof(AlbumCount));
     }
 
     public IReadOnlyList<LibraryScanActionViewModel> ScanActions { get; }
+
+    public bool IsArtworkScanning
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public int ArtworkCurrent
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public int ArtworkTotal
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public string ArtworkCurrentLabel
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    public string ArtworkProgressText
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    public ReactiveCommand<Unit, Unit> ScanArtworkCommand { get; }
 
     public override IconDescriptor Icon => MaterialIconKind.Album;
 
@@ -67,6 +110,8 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     public override bool SupportsSearch => true;
 
     public ObservableCollection<AlbumGridItemViewModel> Albums { get; } = [];
+
+    public int AlbumCount => Albums.Count;
 
     protected override Task InitialiseAsync()
     {
@@ -225,6 +270,52 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     protected override void ScanForMedia()
     {
         _messageBus.Publish(new MediaLibraryScanItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
+    }
+
+    private void StartArtworkScan()
+    {
+        _ = Task.Run(RunArtworkScanAsync);
+    }
+
+    private async Task RunArtworkScanAsync()
+    {
+        _artworkCts = new CancellationTokenSource();
+        await Dispatcher.UIThread.InvokeAsync(() => IsArtworkScanning = true);
+
+        var progress = new Progress<ArtworkScanProgress>(p =>
+        {
+            Dispatcher.UIThread.Post(() =>
+            {
+                ArtworkCurrent = p.Current;
+                ArtworkTotal = p.Total;
+                ArtworkCurrentLabel = $"{p.Artist} — {p.AlbumName}";
+                ArtworkProgressText = $"{p.Current} of {p.Total}";
+            });
+        });
+
+        try
+        {
+            await _artworkService.RetrieveAllArtwork(progress, _artworkCts.Token);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Artwork scan failed");
+        }
+        finally
+        {
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                IsArtworkScanning = false;
+                ArtworkCurrentLabel = string.Empty;
+                ArtworkProgressText = string.Empty;
+                ArtworkCurrent = 0;
+                ArtworkTotal = 0;
+            });
+            _artworkCts = null;
+        }
     }
 
     private void UpdateAlbumList(List<AlbumGridItemViewModel> albums)

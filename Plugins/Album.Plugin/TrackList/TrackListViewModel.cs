@@ -29,6 +29,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private uint _collectionYear;
 
     private bool _isEditMode;
+
+    // Items list for UI binding — may include DiscGroupHeaderViewModel entries when multi-disc.
+    private List<object> _items = [];
     private string _originalArtist = string.Empty;
     private string _originalName = string.Empty;
     private List<(string FilePath, string Name, string Index)> _originalTrackState = [];
@@ -135,9 +138,6 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     // Flat list of TrackViewModels — used for all editing / save logic.
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
-
-    // Items list for UI binding — may include DiscGroupHeaderViewModel entries when multi-disc.
-    private List<object> _items = [];
     public IReadOnlyList<object> Items => _items;
 
     public bool IsEditMode

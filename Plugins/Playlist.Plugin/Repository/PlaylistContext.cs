@@ -21,7 +21,9 @@ public class PlaylistContext : DbContext
     {
         modelBuilder.ApplyConfiguration(new PlaylistEntityConfiguration());
         modelBuilder.ApplyConfiguration(new PlaylistTrackEntityConfiguration());
-        modelBuilder.Entity<Track>().ToTable("Alb_AlbumTrack", t => t.ExcludeFromMigrations());
+        modelBuilder.Entity<Track>()
+            .ToTable("Alb_AlbumTrack", t => t.ExcludeFromMigrations())
+            .Ignore(t => t.Sidecar);
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

@@ -25,18 +25,10 @@ namespace Album.Plugin.Migrations
                     b.Property<Guid>("ArtistId")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("ArtworkPath")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("DirectoryPath")
-                        .IsRequired()
-                        .HasMaxLength(1000)
-                        .HasColumnType("TEXT");
-
                     b.Property<uint>("Disc")
                         .HasColumnType("INTEGER");
 
-                    b.Property<Guid?>("MediaPoolId")
+                    b.Property<string>("MbReleaseGroupId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -50,9 +42,9 @@ namespace Album.Plugin.Migrations
 
                     b.HasIndex("ArtistId");
 
-                    b.HasIndex("MediaPoolId");
+                    b.HasIndex("MbReleaseGroupId");
 
-                    b.HasIndex("DirectoryPath", "MediaPoolId")
+                    b.HasIndex("Name", "ArtistId")
                         .IsUnique();
 
                     b.ToTable("Alb_Album", (string)null);
@@ -73,6 +65,43 @@ namespace Album.Plugin.Migrations
                         .IsUnique();
 
                     b.ToTable("Alb_Artist", (string)null);
+                });
+
+            modelBuilder.Entity("Album.Plugin.Models.TrackFingerprint", b =>
+                {
+                    b.Property<int>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("INTEGER");
+
+                    b.Property<double?>("Confidence")
+                        .HasColumnType("REAL");
+
+                    b.Property<double>("Duration")
+                        .HasColumnType("REAL");
+
+                    b.Property<string>("Fingerprint")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("FingerprintedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("MbRecordingId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("TagsUpdatedAt")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TrackId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("TrackId")
+                        .IsUnique();
+
+                    b.ToTable("Tgr_TrackFingerprint", (string)null);
                 });
 
             modelBuilder.Entity("Audora.Core.Models.MediaPool", b =>
@@ -105,7 +134,7 @@ namespace Album.Plugin.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid>("AlbumId")
+                    b.Property<Guid?>("AlbumId")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("DiscNumber")
@@ -120,6 +149,12 @@ namespace Album.Plugin.Migrations
 
                     b.Property<int>("Index")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("MbRecordingId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("MediaPoolId")
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
                         .IsRequired()
@@ -140,22 +175,14 @@ namespace Album.Plugin.Migrations
                         .OnDelete(DeleteBehavior.Cascade)
                         .IsRequired();
 
-                    b.HasOne("Audora.Core.Models.MediaPool", "MediaPool")
-                        .WithMany()
-                        .HasForeignKey("MediaPoolId");
-
                     b.Navigation("ArtistRef");
-
-                    b.Navigation("MediaPool");
                 });
 
             modelBuilder.Entity("Audora.Core.Models.Track", b =>
                 {
                     b.HasOne("Album.Plugin.Models.Album", null)
                         .WithMany("Tracks")
-                        .HasForeignKey("AlbumId")
-                        .OnDelete(DeleteBehavior.Cascade)
-                        .IsRequired();
+                        .HasForeignKey("AlbumId");
                 });
 
             modelBuilder.Entity("Album.Plugin.Models.Album", b =>

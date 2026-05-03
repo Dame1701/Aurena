@@ -34,4 +34,10 @@ public sealed class Track
     public TimeSpan Duration { get; set; }
 
     public string FilePath { get; set; }
+
+    public Guid? MediaPoolId { get; set; }
+
+    public string? MbRecordingId { get; set; }
+
+    [IgnoreMember] public TrackSidecar? Sidecar { get; set; }
 }

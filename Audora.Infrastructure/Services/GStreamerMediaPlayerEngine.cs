@@ -24,16 +24,16 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 {
     private const int PositionUpdateThrottleMs = 250;
     private const int SeekSettleMs = 500;
+    private readonly GStreamerCrossfadeController _crossfade;
 
     private readonly CrossfadeSettings _crossfadeSettings;
+    private readonly GStreamerEqualizerController _equalizer;
     private readonly Lock _lock = new();
     private readonly ILogger<GStreamerMediaPlayerEngine> _logger;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly Timer _positionTimer;
     private readonly GStreamerPipelineFactory _pipelineFactory;
+    private readonly Timer _positionTimer;
     private readonly GStreamerSpectrumProcessor _spectrum;
-    private readonly GStreamerEqualizerController _equalizer;
-    private readonly GStreamerCrossfadeController _crossfade;
 
     // ── Pipeline state machine ───────────────────────────────────────────────
     //
@@ -75,13 +75,13 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
     private Bus? _bus;
     private Element? _currentAudioFilter; // held to prevent GC of managed wrapper
     private Track? _currentTrack;
-    private Element? _playbin;
-    private double _userVolume = 1.0;
-    private bool _isMuted;
+    private MainLoop? _glibLoop;
     private bool _isDisposed;
+    private bool _isMuted;
     private DateTime _lastPositionUpdate = DateTime.MinValue; // timer-thread only
     private DateTime _lastSeekTime = DateTime.MinValue;
-    private MainLoop? _glibLoop;
+    private Element? _playbin;
+    private double _userVolume = 1.0;
 
     public GStreamerMediaPlayerEngine(
         IMemoryMessageBus messageBus,
@@ -101,8 +101,8 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
             crossfadeSettings,
             messageBus,
             GetSnapshot,
-            new MessageHandler(OnBusMessage),
-            new MessageHandler(OnNextBusMessage));
+            OnBusMessage,
+            OnNextBusMessage);
         _crossfade.Completed += OnCrossfadeCompleted;
 
         LogGStreamerPreflightDiagnostics();

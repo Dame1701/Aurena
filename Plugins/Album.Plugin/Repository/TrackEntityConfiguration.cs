@@ -15,5 +15,7 @@ internal class TrackEntityConfiguration : IEntityTypeConfiguration<Track>
         builder.HasKey(a => a.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.ToTable("Alb_AlbumTrack");
+        builder.Property(x => x.MediaPoolId).IsRequired(false);
+        builder.Ignore(x => x.Sidecar);
     }
 }

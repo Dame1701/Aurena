@@ -13,14 +13,17 @@ namespace Album.Plugin.Models;
 [MessagePackObject(true)]
 public sealed class Album : TrackCollection
 {
-    public Album(string name, string artist, uint disc, uint year, string directoryPath)
+    // Artist is stored as a FK to Alb_Artist; this backing field holds the name
+    // in memory for display and event payloads.
+    private string _artist = string.Empty;
+
+    public Album(string name, string artist, uint disc, uint year)
     {
         Id = AlbumId.Generate();
         Name = name;
         _artist = artist;
         Disc = disc;
         Year = year;
-        DirectoryPath = directoryPath;
     }
 
     public Album(AlbumId albumId, string name)
@@ -41,10 +44,6 @@ public sealed class Album : TrackCollection
     public AlbumId Id { get; init; }
     public override string Name { get; set; }
 
-    // Artist is stored as a FK to Alb_Artist; this backing field holds the name
-    // in memory for display and event payloads.
-    private string _artist = string.Empty;
-
     [NotMapped]
     public override string Artist
     {
@@ -54,20 +53,23 @@ public sealed class Album : TrackCollection
 
     public ArtistId ArtistId { get; set; }
 
-    [IgnoreMember]
-    public Artist? ArtistRef { get; set; }
+    [IgnoreMember] public Artist? ArtistRef { get; set; }
 
     public override uint Year { get; set; }
 
     public uint Disc { get; set; }
 
+    public string? MbReleaseGroupId { get; set; }
+
     public List<Track> Tracks { get; init; } = [];
 
-    public string DirectoryPath { get; set; } = string.Empty;
+    [NotMapped]
+    public string DirectoryPath =>
+        Tracks.FirstOrDefault()?.FilePath is string fp ? Path.GetDirectoryName(fp) ?? string.Empty : string.Empty;
 
-    public Guid? MediaPoolId { get; set; }
+    [NotMapped] public Guid? MediaPoolId => Tracks.FirstOrDefault(t => t.MediaPoolId.HasValue)?.MediaPoolId;
 
-    public MediaPool? MediaPool { get; set; }
+    [NotMapped] public MediaPool? MediaPool { get; set; }
 
     [NotMapped]
     public override string? ArtworkPath

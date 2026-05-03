@@ -23,6 +23,11 @@ internal static class ArtworkUrls
         return $"https://coverartarchive.org/release/{mbid}/front";
     }
 
+    public static string GetCoverArtArchiveByReleaseGroupUrl(string mbReleaseGroupId)
+    {
+        return $"https://coverartarchive.org/release-group/{mbReleaseGroupId}/front";
+    }
+
     public static string GetDeezerUrl(string albumName, string artist, int maxResults)
     {
         var term = Uri.EscapeDataString($"{artist} {albumName}");

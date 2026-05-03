@@ -11,9 +11,9 @@ namespace Audora.Infrastructure.Services;
 
 internal sealed class GStreamerEqualizerController
 {
-    private readonly ILogger<GStreamerEqualizerController> _logger;
     private readonly double[] _gains = new double[10];
     private readonly Lock _lock = new();
+    private readonly ILogger<GStreamerEqualizerController> _logger;
     private Element? _current;
     private Element? _next;
 

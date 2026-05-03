@@ -1,21 +1,27 @@
 // --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Album.Plugin.Actions;
+using Album.Plugin.Editors;
 using Album.Plugin.Remote;
 using Album.Plugin.Repository;
 using Album.Plugin.Search;
 using Album.Plugin.Services;
+using Album.Plugin.Settings;
 using Album.Plugin.Subsonic;
 using Album.Plugin.TrackList;
+using Album.Plugin.UI;
 using Audora.Core;
 using Audora.Core.MessageBus;
 using Audora.Core.Remote;
 using Audora.Services.Subsonic;
 using Audora.UI;
+using Audora.UI.Editors;
 using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using ISearchResultsViewModel = Audora.UI.ISearchResultsViewModel;
 
@@ -26,6 +32,12 @@ public class RegisterPlugin : IPluginRegistration
 {
     public void RegisterServices(ServiceCollection services)
     {
+        services.AddSingleton<MediaScanSettings>(sp =>
+        {
+            var config = sp.GetRequiredService<IConfiguration>();
+            return config.GetSection(MediaScanSettings.SectionName).Get<MediaScanSettings>() ?? new MediaScanSettings();
+        });
+
         services
             .AddDbContext<AlbumContext>()
             .AddScoped<AlbumRepository>()
@@ -42,6 +54,12 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<ITrackStore, AlbumTrackStore>()
             .AddSingleton<IArtworkService, ArtworkService>()
             .AddSingleton<AlbumScanner>()
+            .AddSingleton<AlbumAssemblyService>()
+            .AddSingleton<FingerprintService>()
+            .AddSingleton<MediaScanViewModel>()
+            .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<MediaScanViewModel>())
+            .AddSingleton<ScanAlbumAction>()
+            .AddSingleton<IAlbumContextAction>(sp => sp.GetRequiredService<ScanAlbumAction>())
             .AddSingleton<AlbumTagWriter>()
             .AddSingleton<AlbumMediaLibrary>()
             .AddHostedService<AlbumMediaLibrary>(sp => sp.GetRequiredService<AlbumMediaLibrary>())
@@ -54,11 +72,27 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<ISubsonicLibraryService, SubsonicAlbumService>()
             .AddSingleton<AlbumRemoteSearchProvider>()
             .AddSingleton<IRemoteSearchProvider>(sp => sp.GetRequiredService<AlbumRemoteSearchProvider>());
+
+        services.AddSingleton<MediaScanSettingsEditorViewModel>(sp =>
+            new MediaScanSettingsEditorViewModel(
+                sp.GetRequiredService<IMemoryMessageBus>(),
+                sp.GetRequiredService<MediaScanSettings>()));
+        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<MediaScanSettingsEditorViewModel>());
+
+        services.AddHttpClient("AcoustID");
+        services.AddHttpClient("MusicBrainz", client =>
+        {
+            client.DefaultRequestHeaders.UserAgent.ParseAdd(
+                "Audora/1.0 ( https://github.com/AudoraMusic/Audora )");
+        });
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
         globalDataTemplates.RegisterTemplate(typeof(AlbumsPluginViewModel), typeof(AlbumsPluginView));
+        globalDataTemplates.RegisterTemplate(typeof(MediaScanViewModel), typeof(MediaScanView));
+        globalDataTemplates.RegisterTemplate(typeof(MediaScanSettingsEditorViewModel),
+            typeof(MediaScanSettingsEditorView));
         globalDataTemplates.RegisterTemplate(typeof(TrackListViewModel), typeof(TrackListView));
         globalDataTemplates.RegisterTemplate(typeof(SearchResultsViewModel), typeof(SearchResultsView));
     }

@@ -8,6 +8,9 @@ using Album.Plugin.Repository;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Audora.Core.Models;
+using Audora.Core.Services;
+using Audora.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
@@ -18,12 +21,14 @@ internal sealed class ArtworkService : IArtworkService
     private readonly HttpClient _httpClient;
     private readonly JsonSerializerOptions _jsonSerializerOptions;
     private readonly ILogger<ArtworkService> _logger;
+    private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _scopeFactory;
 
     public ArtworkService(HttpClient httpClient,
         JsonSerializerOptions jsonSerializerOptions,
         IServiceScopeFactory scopeFactory,
+        IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
         ILogger<ArtworkService> logger)
     {
@@ -31,49 +36,56 @@ internal sealed class ArtworkService : IArtworkService
         _httpClient.DefaultRequestHeaders.Add("User-Agent", "Audora/1.0");
         _jsonSerializerOptions = jsonSerializerOptions;
         _logger = logger;
+        _mediaPoolService = mediaPoolService;
         _messageBus = messageBus;
         _messageBus.SubscribeAsync<AlbumArtworkRequestEvent>(AlbumArtworkRequest).BindToApplicationLifetime();
         _scopeFactory = scopeFactory;
     }
 
-    public async Task RetrieveAllArtwork(CancellationToken cancellationToken = default)
+    public async Task RetrieveAllArtwork(IProgress<ArtworkScanProgress>? progress = null,
+        CancellationToken cancellationToken = default)
     {
         using var scope = _scopeFactory.CreateScope();
         var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
 
-        _logger.LogInformation("Starting artwork retrieval");
+        var poolMap = await BuildPoolMapAsync();
 
-        await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable()
-                           .WithCancellation(cancellationToken))
+        var allAlbums = await albumRepository.GetAllAlbumsAsync();
+        var pending = allAlbums
+            .Select(a => (album: a, poolRoot: ResolvePoolRootPath(a, poolMap)))
+            .Where(x => x.poolRoot is not null &&
+                        !File.Exists(FileTypes.GetArtworkStorePath(x.poolRoot!, x.album.Id)))
+            .ToList();
+
+        _logger.LogInformation("Starting artwork retrieval — {Count} albums need artwork", pending.Count);
+
+        var current = 0;
+        foreach (var (album, poolRootPath) in pending)
         {
-            if (cancellationToken.IsCancellationRequested) break;
-
-            if (album.MediaPool is null)
+            if (cancellationToken.IsCancellationRequested)
             {
-                _logger.LogWarning("Skipping artwork for '{Album}' — no media pool", album.Name);
-                continue;
+                break;
             }
 
-            var artworkPath = FileTypes.GetArtworkStorePath(album.MediaPool.RootPath, album.Id);
-            if (File.Exists(artworkPath)) continue;
+            progress?.Report(new ArtworkScanProgress(++current, pending.Count, album.Artist, album.Name));
 
-            EnsureArtworkDirectory(album.MediaPool.RootPath);
-
-            _messageBus.Publish(
-                new MediaEngineFileScannedEvent($"Getting artwork for: {album.Artist}, {album.Name}"));
+            EnsureArtworkDirectory(poolRootPath!);
+            var artworkPath = FileTypes.GetArtworkStorePath(poolRootPath!, album.Id);
 
             try
             {
-                if (await GetArtwork(album, cancellationToken))
+                if (await GetArtworkCoreAsync(album, poolRootPath!, cancellationToken))
                 {
+                    PrepareForEvent(album, poolRootPath!);
                     _messageBus.Publish(new AlbumUpdatedEvent(album));
                     continue;
                 }
 
-                var folderJpg = FileTypes.CreateArtworkFilename(ResolveAbsoluteDir(album));
+                var folderJpg = FileTypes.CreateArtworkFilename(ResolveAbsoluteDir(album, poolRootPath!));
                 if (File.Exists(folderJpg))
                 {
                     File.Copy(folderJpg, artworkPath);
+                    PrepareForEvent(album, poolRootPath!);
                     _messageBus.Publish(new AlbumUpdatedEvent(album));
                 }
             }
@@ -83,19 +95,41 @@ internal sealed class ArtworkService : IArtworkService
                     album.Name, album.Artist);
             }
         }
-
-        _messageBus.Publish(new MediaEngineFileScannedEvent(null));
     }
 
     public async Task<bool> GetArtwork(Models.Album album, CancellationToken cancellationToken = default)
     {
-        if (album.MediaPool is null) return false;
+        var poolMap = await BuildPoolMapAsync();
+        var poolRootPath = ResolvePoolRootPath(album, poolMap);
+        if (poolRootPath is null)
+        {
+            return false;
+        }
 
-        EnsureArtworkDirectory(album.MediaPool.RootPath);
-        var outputFilename = FileTypes.GetArtworkStorePath(album.MediaPool.RootPath, album.Id);
+        EnsureArtworkDirectory(poolRootPath);
+        return await GetArtworkCoreAsync(album, poolRootPath, cancellationToken);
+    }
+
+    private async Task<bool> GetArtworkCoreAsync(Models.Album album, string poolRootPath,
+        CancellationToken cancellationToken)
+    {
+        var outputFilename = FileTypes.GetArtworkStorePath(poolRootPath, album.Id);
+
+        var mbReleaseId = await VoteMbReleaseIdFromSidecarsAsync(album, poolRootPath);
+        if (mbReleaseId is not null &&
+            await GetArtworkFromCaaReleaseAsync(mbReleaseId, outputFilename, cancellationToken))
+        {
+            return true;
+        }
+
+        if (!string.IsNullOrEmpty(album.MbReleaseGroupId) &&
+            await GetArtworkFromCaaReleaseGroupAsync(album.MbReleaseGroupId, outputFilename, cancellationToken))
+        {
+            return true;
+        }
 
         var albumCandidates = BuildNameVariants(album.Name);
-        var folderName = Path.GetFileName(ResolveAbsoluteDir(album).TrimEnd(Path.DirectorySeparatorChar));
+        var folderName = Path.GetFileName(ResolveAbsoluteDir(album, poolRootPath).TrimEnd(Path.DirectorySeparatorChar));
         if (!string.Equals(folderName, album.Name, StringComparison.OrdinalIgnoreCase))
         {
             albumCandidates.AddRange(BuildNameVariants(folderName));
@@ -117,16 +151,90 @@ internal sealed class ArtworkService : IArtworkService
         return false;
     }
 
+    private static async Task<string?> VoteMbReleaseIdFromSidecarsAsync(Models.Album album, string poolRootPath)
+    {
+        var votes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
+        foreach (var track in album.Tracks)
+        {
+            var absolutePath = Path.IsPathRooted(track.FilePath)
+                ? track.FilePath
+                : Path.Combine(poolRootPath, track.FilePath);
+
+            var sidecar = await TrackSidecarStore.ReadAsync(absolutePath);
+            if (sidecar?.ReleaseCandidates is null)
+            {
+                continue;
+            }
+
+            foreach (var candidate in sidecar.ReleaseCandidates)
+            {
+                if (string.IsNullOrEmpty(candidate.MbReleaseId))
+                {
+                    continue;
+                }
+
+                votes.TryGetValue(candidate.MbReleaseId, out var count);
+                votes[candidate.MbReleaseId] = count + 1;
+            }
+        }
+
+        return votes.Count > 0 ? votes.MaxBy(kv => kv.Value).Key : null;
+    }
+
+    private async Task<bool> GetArtworkFromCaaReleaseAsync(
+        string mbReleaseId, string outputFilename, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var imageData = await _httpClient.GetByteArrayAsync(
+                ArtworkUrls.GetCoverArtArchiveUrl(mbReleaseId), cancellationToken);
+            await File.WriteAllBytesAsync(outputFilename, imageData, cancellationToken);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogDebug(ex, "CAA release fetch failed for '{Id}'", mbReleaseId);
+            return false;
+        }
+    }
+
+    private async Task<bool> GetArtworkFromCaaReleaseGroupAsync(
+        string mbReleaseGroupId, string outputFilename, CancellationToken cancellationToken)
+    {
+        try
+        {
+            var imageData = await _httpClient.GetByteArrayAsync(
+                ArtworkUrls.GetCoverArtArchiveByReleaseGroupUrl(mbReleaseGroupId), cancellationToken);
+            await File.WriteAllBytesAsync(outputFilename, imageData, cancellationToken);
+            return true;
+        }
+        catch (Exception ex) when (ex is not OperationCanceledException)
+        {
+            _logger.LogDebug(ex, "CAA release-group fetch failed for '{Id}'", mbReleaseGroupId);
+            return false;
+        }
+    }
+
     private async Task AlbumArtworkRequest(AlbumArtworkRequestEvent e)
     {
         using var scope = _scopeFactory.CreateScope();
         var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
 
         var album = await albumRepository.GetAlbumByIdAsync(e.Id);
-        if (album is null || album.MediaPool is null) return;
+        if (album is null)
+        {
+            return;
+        }
 
-        EnsureArtworkDirectory(album.MediaPool.RootPath);
-        var artworkPath = FileTypes.GetArtworkStorePath(album.MediaPool.RootPath, album.Id);
+        var poolMap = await BuildPoolMapAsync();
+        var poolRootPath = ResolvePoolRootPath(album, poolMap);
+        if (poolRootPath is null)
+        {
+            return;
+        }
+
+        EnsureArtworkDirectory(poolRootPath);
+        var artworkPath = FileTypes.GetArtworkStorePath(poolRootPath, album.Id);
 
         if (File.Exists(artworkPath) && !e.ForceReplace)
         {
@@ -134,20 +242,52 @@ internal sealed class ArtworkService : IArtworkService
             return;
         }
 
-        if (await GetArtwork(album))
+        if (await GetArtworkCoreAsync(album, poolRootPath, CancellationToken.None))
         {
+            PrepareForEvent(album, poolRootPath);
             _messageBus.Publish(new AlbumUpdatedEvent(album));
         }
     }
 
-    private static void EnsureArtworkDirectory(string poolRootPath)
-        => Directory.CreateDirectory(Path.Combine(poolRootPath, FileTypes.ArtworkStoreName));
-
-    private static string ResolveAbsoluteDir(Models.Album album)
+    private async Task<Dictionary<Guid, string>> BuildPoolMapAsync()
     {
-        if (Path.IsPathRooted(album.DirectoryPath) || album.MediaPool is null)
+        var pools = await _mediaPoolService.GetAllAsync();
+        return pools.ToDictionary(p => p.Id, p => p.RootPath);
+    }
+
+    private static string? ResolvePoolRootPath(Models.Album album, Dictionary<Guid, string> poolMap)
+    {
+        var poolId = album.MediaPoolId;
+        return poolId.HasValue && poolMap.TryGetValue(poolId.Value, out var root) ? root : null;
+    }
+
+    private static void PrepareForEvent(Models.Album album, string poolRootPath)
+    {
+        album.MediaPool = new MediaPool { RootPath = poolRootPath };
+        foreach (var track in album.Tracks.Where(t => !Path.IsPathRooted(t.FilePath)))
+        {
+            track.FilePath = Path.Combine(poolRootPath, track.FilePath);
+        }
+    }
+
+    private static void EnsureArtworkDirectory(string poolRootPath)
+    {
+        Directory.CreateDirectory(Path.Combine(poolRootPath, FileTypes.ArtworkStoreName));
+    }
+
+    private static string ResolveAbsoluteDir(Models.Album album, string poolRootPath)
+    {
+        if (string.IsNullOrEmpty(album.DirectoryPath))
+        {
+            return poolRootPath;
+        }
+
+        if (Path.IsPathRooted(album.DirectoryPath))
+        {
             return album.DirectoryPath;
-        return Path.Combine(album.MediaPool.RootPath, album.DirectoryPath);
+        }
+
+        return Path.Combine(poolRootPath, album.DirectoryPath);
     }
 
     private async Task<bool> TryAllServicesAsync(string albumName, string artist, string outputFilename,
@@ -203,7 +343,10 @@ internal sealed class ArtworkService : IArtworkService
             var results = searchResponse?.Results ?? [];
             var foundArtwork = results.FirstOrDefault(a => NamesMatch(a.ArtistName, artist))
                                ?? (results.Count == 1 ? results[0] : null);
-            if (foundArtwork is null || string.IsNullOrEmpty(foundArtwork.ArtworkUrl600)) return false;
+            if (foundArtwork is null || string.IsNullOrEmpty(foundArtwork.ArtworkUrl600))
+            {
+                return false;
+            }
 
             var imageData = await _httpClient.GetByteArrayAsync(foundArtwork.ArtworkUrl600, cancellationToken);
             await File.WriteAllBytesAsync(outputFilename, imageData, cancellationToken);
@@ -244,7 +387,10 @@ internal sealed class ArtworkService : IArtworkService
             var release = releases.FirstOrDefault(r =>
                               r.ArtistCredit.Any(ac => NamesMatch(ac.Artist?.Name, artist)))
                           ?? (releases.Count == 1 ? releases[0] : null);
-            if (release is null) return false;
+            if (release is null)
+            {
+                return false;
+            }
 
             var imageData =
                 await _httpClient.GetByteArrayAsync(ArtworkUrls.GetCoverArtArchiveUrl(release.Id), cancellationToken);
@@ -283,7 +429,10 @@ internal sealed class ArtworkService : IArtworkService
             var data = searchResponse?.Data ?? [];
             var foundAlbum = data.FirstOrDefault(a => NamesMatch(a.Artist?.Name, artist))
                              ?? (data.Count == 1 ? data[0] : null);
-            if (foundAlbum is null || string.IsNullOrEmpty(foundAlbum.CoverXl)) return false;
+            if (foundAlbum is null || string.IsNullOrEmpty(foundAlbum.CoverXl))
+            {
+                return false;
+            }
 
             var imageData = await _httpClient.GetByteArrayAsync(foundAlbum.CoverXl, cancellationToken);
             await File.WriteAllBytesAsync(outputFilename, imageData, cancellationToken);

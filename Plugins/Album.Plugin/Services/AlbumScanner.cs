@@ -9,6 +9,7 @@ using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
+using Audora.Core.Services;
 using Microsoft.Extensions.Logging;
 using File = TagLib.File;
 
@@ -96,17 +97,13 @@ internal sealed class AlbumScanner(
 
         messageBus.Publish(new MediaEngineFileScannedEvent(filePath));
 
-        var albumName = "Unknown";
+        var albumName = fileInfo.Directory?.Name ?? "Unknown";
         var artistName = "Unknown";
         uint year = 0;
         uint disc = 1;
 
-        if (fileInfo.Directory is not null)
-        {
-            albumName = fileInfo.Directory.Name;
-        }
-
-        var track = new Track(fileInfo.Name);
+        var relativeFilePath = Path.GetRelativePath(pool.RootPath, filePath);
+        var track = new Track(relativeFilePath);
 
         // Run TagLib on a separate task with a timeout — it can hang on corrupt or
         // network-backed files with no way to cancel from the outside.
@@ -119,18 +116,24 @@ internal sealed class AlbumScanner(
                 using var mediaFileMetadata = File.Create(new ReadOnlyFileAbstraction(filePath));
                 if (mediaFileMetadata is not null)
                 {
-                    if (mediaFileMetadata.Tag.Album is not null)
+                    if (!string.IsNullOrWhiteSpace(mediaFileMetadata.Tag.Album))
                     {
                         albumName = mediaFileMetadata.Tag.Album;
                     }
 
                     year = mediaFileMetadata.Tag.Year;
                     disc = mediaFileMetadata.Tag.Disc;
-                    artistName = mediaFileMetadata.Tag.GetLikelyArtist();
+                    var likelyArtist = mediaFileMetadata.Tag.GetLikelyArtist();
+                    if (!string.IsNullOrWhiteSpace(likelyArtist))
+                    {
+                        artistName = likelyArtist;
+                    }
+
                     track.Name = mediaFileMetadata.Tag.Title ?? track.Name;
                     track.Index = (int)mediaFileMetadata.Tag.Track;
                     track.DiscNumber = (int)mediaFileMetadata.Tag.Disc;
                     track.Duration = mediaFileMetadata.Properties.Duration;
+                    track.MbRecordingId = mediaFileMetadata.Tag.MusicBrainzTrackId;
                 }
             }, taglibCts.Token);
         }
@@ -139,17 +142,26 @@ internal sealed class AlbumScanner(
             errors.Add($"Timed out reading tags from '{filePath}' — file skipped.");
         }
 
-        var relativeDir = fileInfo.Directory is not null
-            ? Path.GetRelativePath(pool.RootPath, fileInfo.Directory.FullName)
-            : string.Empty;
+        var sidecar = await TrackSidecarStore.ReadAsync(filePath);
+        if (sidecar is not null)
+        {
+            track.Sidecar = sidecar;
+            if (string.IsNullOrEmpty(track.MbRecordingId) && !string.IsNullOrEmpty(sidecar.MbRecordingId))
+            {
+                track.MbRecordingId = sidecar.MbRecordingId;
+            }
+        }
+
+        var artist = await albumRepository.FindOrCreateArtistAsync(artistName);
+        track.MediaPoolId = pool.Id;
 
         var added = false;
-        var album = await albumRepository.FindAlbumByDirectoryAsync(relativeDir, pool.Id);
+        var album = await albumRepository.FindAlbumByTagsAsync(albumName, artist.Id);
         if (album is null)
         {
-            album = new Models.Album(albumName, artistName, disc, year, relativeDir)
+            album = new Models.Album(albumName, artistName, disc, year)
             {
-                MediaPoolId = pool.Id
+                ArtistId = artist.Id
             };
 
             added = true;
@@ -157,10 +169,8 @@ internal sealed class AlbumScanner(
 
         album.Disc = disc;
         album.Year = year;
-        album.DirectoryPath = relativeDir;
 
-        // Deduplicate by file path only — name-based deduplication would silently
-        // drop legitimate same-titled tracks (e.g., same title across disc numbers).
+        // Deduplicate by file path — track.FilePath is the full relative path from pool root.
         var existingTrack = album.Tracks.FirstOrDefault(t => t.FilePath == track.FilePath);
         if (existingTrack is null)
         {
@@ -172,6 +182,7 @@ internal sealed class AlbumScanner(
             existingTrack.Index = track.Index;
             existingTrack.DiscNumber = track.DiscNumber;
             existingTrack.Duration = track.Duration;
+            existingTrack.MbRecordingId = track.MbRecordingId;
         }
 
         var removedTrackIds = await albumRepository.AddOrUpdateAsync(album);
@@ -181,18 +192,16 @@ internal sealed class AlbumScanner(
         }
 
         // Detach from EF tracking before mutating paths. Without this, EF's identity map
-        // returns this same object on the next FindAlbumByDirectoryAsync call (for the next
+        // returns this same object on the next FindAlbumByTagsAsync call (for the next
         // track in the same album), and the subsequent SaveChanges would write the absolute
         // paths back to the DB — breaking deduplication on every rescan.
         albumRepository.Detach(album);
 
-        var resolvedDir = Path.Combine(pool.RootPath, relativeDir);
-        album.DirectoryPath = resolvedDir;
         foreach (var t in album.Tracks)
         {
             if (!Path.IsPathRooted(t.FilePath))
             {
-                t.FilePath = Path.Combine(resolvedDir, t.FilePath);
+                t.FilePath = Path.Combine(pool.RootPath, t.FilePath);
             }
         }
 
