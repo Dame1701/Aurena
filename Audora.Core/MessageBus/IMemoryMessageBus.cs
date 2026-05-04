@@ -11,4 +11,6 @@ public interface IMemoryMessageBus
     IDisposable SubscribeAsync<T>(Func<T, Task> handler);
 
     void Publish<T>(T domainEvent) where T : class;
+
+    void PublishSync<T>(T domainEvent) where T : class;
 }

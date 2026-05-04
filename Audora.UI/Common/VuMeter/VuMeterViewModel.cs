@@ -181,5 +181,9 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
         public void Publish<T>(T domainEvent) where T : class
         {
         }
+
+        public void PublishSync<T>(T domainEvent) where T : class
+        {
+        }
     }
 }

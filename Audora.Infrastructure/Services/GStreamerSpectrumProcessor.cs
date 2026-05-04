@@ -62,7 +62,7 @@ internal sealed partial class GStreamerSpectrumProcessor
                 }
             }
 
-            _messageBus.Publish(new SpectrumLevelChangedEvent(merged));
+            _messageBus.PublishSync(new SpectrumLevelChangedEvent(merged));
         }
         catch
         {

@@ -91,6 +91,50 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
         }, _cts.Token);
     }
 
+    // Invokes handlers synchronously on the calling thread. Only use for fast, non-blocking
+    // handlers (e.g. high-frequency audio callbacks) where Task.Run scheduling latency matters.
+    public void PublishSync<T>(T domainEvent) where T : class
+    {
+        if (_cts.IsCancellationRequested)
+        {
+            return;
+        }
+
+        if (!_handlers.TryGetValue(typeof(T), out var handlerList))
+        {
+            return;
+        }
+
+        WeakAction[] snapshot;
+        lock (handlerList)
+        {
+            handlerList.RemoveAll(h => !h.IsAlive);
+            if (handlerList.Count == 0)
+            {
+                return;
+            }
+
+            snapshot = [.. handlerList];
+        }
+
+        foreach (var handler in snapshot)
+        {
+            if (_cts.IsCancellationRequested)
+            {
+                break;
+            }
+
+            try
+            {
+                handler.InvokeAsync(domainEvent).GetAwaiter().GetResult();
+            }
+            catch (Exception ex)
+            {
+                logger.LogError(ex, "Handler execution failed for event type {EventType}", typeof(T).Name);
+            }
+        }
+    }
+
     private sealed class WeakAction
     {
         // Compiled delegate: (instance, arg) => handler(arg) [or handler.Method(instance, arg)]

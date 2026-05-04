@@ -28,6 +28,10 @@ internal static class DesignStubs
         public void Publish<T>(T domainEvent) where T : class
         {
         }
+
+        public void PublishSync<T>(T domainEvent) where T : class
+        {
+        }
     }
 
     private sealed class NullEmailService : IEmailService
