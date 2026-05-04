@@ -106,7 +106,7 @@ public class ArtworkImage : Control, IDisposable
             }
             catch
             {
-                Source = null;
+                Dispatcher.UIThread.Post(() => Source = null);
             }
         }
     }
@@ -178,9 +178,17 @@ public class ArtworkImage : Control, IDisposable
         var cached = target.AlbumArtworkCacheService.TryGetCachedImage(target.AlbumId);
         if (cached != null)
         {
-            _heldAlbumIdAndService = target;
-            Source = cached;
-            Opacity = 1;
+            Dispatcher.UIThread.Post(() =>
+            {
+                if (_loadGeneration != generation)
+                {
+                    target.AlbumArtworkCacheService.ReleaseImage(target.AlbumId);
+                    return;
+                }
+                _heldAlbumIdAndService = target;
+                Source = cached;
+                Opacity = 1;
+            }, DispatcherPriority.Background);
             return;
         }
 
