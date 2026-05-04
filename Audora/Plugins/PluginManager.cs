@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
+using System.Threading.Tasks;
 using Audora.Core.Extensions;
 using Audora.UI;
 using Avalonia.Controls.Templates;
@@ -32,9 +33,9 @@ internal static class PluginManager
             null)
     ];
 
-    public static void ScanAndRegister(
+    public static async Task ScanAndRegister(
         string pluginsDirectoryPath,
-        Action<string> pluginStatus,
+        Func<string, Task> pluginStatus,
         ServiceCollection services,
         DataTemplates dataTemplates,
         ILogger logger)
@@ -106,7 +107,7 @@ internal static class PluginManager
 
             try
             {
-                pluginStatus.Invoke(pluginAssemblyFile.Name);
+                await pluginStatus(pluginAssemblyFile.Name);
 
                 var pluginRegistrationInstance = Activator.CreateInstance(implementingType);
                 foreach (var registrationMethod in RegistrationMethods)

@@ -118,18 +118,23 @@ public class App : Application
 
                     DataTemplates.RegisterFileManagerTemplates();
 
-                    PluginManager.ScanAndRegister(
+                    await PluginManager.ScanAndRegister(
                         "Plugins",
-                        status =>
+                        async status =>
                         {
                             if (dataContext is not null)
-                            {
-                                dataContext.Status = status;
-                            }
+                                await Dispatcher.UIThread.InvokeAsync(() => dataContext.Status = status);
                         },
                         collection,
                         DataTemplates,
                         pluginLogger);
+
+                    if (dataContext is not null)
+                        await Dispatcher.UIThread.InvokeAsync(() =>
+                        {
+                            dataContext.Header = "Launching...";
+                            dataContext.Status = string.Empty;
+                        });
 
                     Log.Logger.Debug("Building service provider");
                     _services = collection.BuildServiceProvider();

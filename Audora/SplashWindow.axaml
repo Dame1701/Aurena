@@ -33,7 +33,7 @@
                     FontSize="18"
                     HorizontalAlignment="Center"
                     Margin="0,20,0,0"
-                    Text="Loading plugins..." />
+                    Text="{CompiledBinding Header}" />
                 <TextBlock
                     FontSize="8"
                     HorizontalAlignment="Center"
