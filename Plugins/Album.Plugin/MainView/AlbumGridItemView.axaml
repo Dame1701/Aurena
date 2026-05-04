@@ -15,13 +15,14 @@
         Background="Transparent"
         BorderThickness="0"
         Command="{CompiledBinding AlbumSelectedCommand}"
-        Height="{CompiledBinding CalculatedHeight,
-                                 RelativeSource={RelativeSource AncestorType=plugin:AlbumGridItemView}}"
         HorizontalAlignment="Stretch"
         Padding="0">
         <Border>
-            <Grid RowDefinitions="*,Auto">
-                <Panel Grid.Row="0">
+            <Grid RowDefinitions="Auto,Auto">
+                <Panel
+                    Grid.Row="0"
+                    Height="{CompiledBinding CalculatedHeight,
+                                             RelativeSource={RelativeSource AncestorType=plugin:AlbumGridItemView}}">
                     <Panel.Styles>
                         <Style Selector="Button#ContextMenuButton">
                             <Setter Property="Opacity" Value="0" />

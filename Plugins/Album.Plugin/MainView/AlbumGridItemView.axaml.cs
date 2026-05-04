@@ -44,8 +44,6 @@ public partial class AlbumGridItemView : ReactiveUserControl<AlbumGridItemViewMo
                     $"Are you sure you want to delete \"{vm.Name}\"? This will permanently remove the album and its files from disk.");
         }
 
-        AlbumInfoGrid.SizeChanged += (_, _) => UpdateHeight(Bounds.Width);
-
         PrecomputeHeight();
 
         base.OnAttachedToVisualTree(e);
@@ -92,7 +90,7 @@ public partial class AlbumGridItemView : ReactiveUserControl<AlbumGridItemViewMo
             return;
         }
 
-        CalculatedHeight = width + AlbumInfoGrid.Bounds.Height + AlbumInfoGrid.Margin.Top + AlbumInfoGrid.Margin.Bottom;
+        CalculatedHeight = width;
     }
 
     private void OnAlbumContextMenuOpening(object? sender, CancelEventArgs e)
