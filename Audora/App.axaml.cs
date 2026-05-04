@@ -21,6 +21,7 @@ using Audora.Themes;
 using Audora.UI;
 using Audora.UI.Editors;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Threading;
@@ -182,11 +183,20 @@ public class App : Application
                             var vm = services.GetRequiredService<MainWindowViewModel>();
 
                             Log.Logger.Debug("Creating main window");
-                            var mainWindow = new MainWindowView { DataContext = vm, Opacity = 0 };
+                            var mainWindow = new MainWindowView
+                            {
+                                DataContext = vm,
+                                Opacity = 0,
+                                WindowDecorations = WindowDecorations.None
+                            };
                             desktop.MainWindow = mainWindow;
                             mainWindow.Show();
 
-                            // Yield until layout and the first render pass complete before crossfading
+                            // Yield until layout and the first render pass complete
+                            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+
+                            // Restore frame while content is still at Opacity=0 so the snap is invisible
+                            mainWindow.WindowDecorations = WindowDecorations.Full;
                             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
 
                             await Task.WhenAll(splash.FadeOutAsync(), mainWindow.FadeInAsync());
