@@ -100,7 +100,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
 
     // ─── MediaPluginViewModel ─────────────────────────────────────────────────
 
-    public override IconDescriptor Icon => MaterialIconKind.Disc;
+    public override IconDescriptor Icon => GeometryIcons.CdRip;
     public override string PluginName => "Ripper";
     public override string FriendlyName => "CD Ripper";
 
