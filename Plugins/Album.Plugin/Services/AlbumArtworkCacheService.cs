@@ -32,38 +32,66 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
             .Subscribe(_ => RemoveUnusedEntries());
     }
 
-    public IImage? GetArtworkImage(AlbumId albumId)
+    public IImage? TryGetCachedImage(AlbumId albumId)
     {
-        IImage? result = null;
-
         lock (_sync)
         {
-            if (_artworkCacheStore.TryGetValue(albumId, out var albumArtworkImage))
+            if (_artworkCacheStore.TryGetValue(albumId, out var cached))
             {
-                albumArtworkImage.IncrementReferences();
-                result = albumArtworkImage.Image;
-            }
-            else
-            {
-                var album = _trackStore.GetItem((Guid)albumId);
-                if (album is not null && File.Exists(album.ArtworkPath))
-                {
-                    var bitmap = BitmapUtilities.CreateFromFile(album.ArtworkPath);
-                    if (bitmap is not null)
-                    {
-                        var newArtwork = new AlbumArtworkImage(bitmap);
-                        _artworkCacheStore.Add(albumId, newArtwork);
-                        result = newArtwork.Image;
-                    }
-                }
+                cached.IncrementReferences();
+                return cached.Image;
             }
         }
 
-        // Trigger eviction check outside the lock — Subject.OnNext is thread-safe
-        // but calling it while holding _sync risks reentrancy if the Rx chain ever
-        // dispatches synchronously.
-        _evictionTrigger.OnNext(Unit.Default);
-        return result;
+        return null;
+    }
+
+    public IImage? GetArtworkImage(AlbumId albumId)
+    {
+        // Fast path: already cached — hold lock only for the dictionary lookup.
+        lock (_sync)
+        {
+            if (_artworkCacheStore.TryGetValue(albumId, out var cached))
+            {
+                cached.IncrementReferences();
+                _evictionTrigger.OnNext(Unit.Default);
+                return cached.Image;
+            }
+        }
+
+        // Slow path: load from disk outside the lock so that ReleaseImage calls on
+        // the UI thread are never blocked waiting for a background disk read.
+        var album = _trackStore.GetItem((Guid)albumId);
+        if (album is null || !File.Exists(album.ArtworkPath))
+        {
+            _evictionTrigger.OnNext(Unit.Default);
+            return null;
+        }
+
+        var bitmap = BitmapUtilities.CreateFromFile(album.ArtworkPath);
+        if (bitmap is null)
+        {
+            _evictionTrigger.OnNext(Unit.Default);
+            return null;
+        }
+
+        // Re-acquire lock to insert — another thread may have loaded the same album
+        // concurrently, in which case we discard our copy and use theirs.
+        lock (_sync)
+        {
+            if (_artworkCacheStore.TryGetValue(albumId, out var raceWinner))
+            {
+                bitmap.Dispose();
+                raceWinner.IncrementReferences();
+                _evictionTrigger.OnNext(Unit.Default);
+                return raceWinner.Image;
+            }
+
+            var newArtwork = new AlbumArtworkImage(bitmap);
+            _artworkCacheStore.Add(albumId, newArtwork);
+            _evictionTrigger.OnNext(Unit.Default);
+            return newArtwork.Image;
+        }
     }
 
     public void ReleaseImage(AlbumId albumId)

@@ -1,11 +1,14 @@
 using Audora.Core.TypedIds;
 using Avalonia;
+using Avalonia.Animation;
+using Avalonia.Animation.Easings;
 using Avalonia.Automation;
 using Avalonia.Automation.Peers;
 using Avalonia.Controls;
 using Avalonia.Controls.Automation.Peers;
 using Avalonia.Media;
 using Avalonia.Metadata;
+using Avalonia.Threading;
 
 namespace Audora.UI.Common;
 
@@ -25,6 +28,14 @@ public class ArtworkImage : Control, IDisposable
             nameof(StretchDirection),
             StretchDirection.Both);
 
+    private static readonly Transitions FadeInTransitions = new()
+    {
+        new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(200), Easing = new CubicEaseOut() }
+    };
+
+    private int _loadGeneration;
+    private AlbumIdAndService? _heldAlbumIdAndService;
+
     static ArtworkImage()
     {
         AffectsRender<ArtworkImage>(SourceProperty, StretchProperty, StretchDirectionProperty);
@@ -36,6 +47,7 @@ public class ArtworkImage : Control, IDisposable
     public ArtworkImage()
     {
         PropertyChanged += OnPropertyChanged;
+        Opacity = 0;
     }
 
     public AlbumIdAndService AlbumIdAndService
@@ -67,6 +79,7 @@ public class ArtworkImage : Control, IDisposable
 
     public void Dispose()
     {
+        Release();
         PropertyChanged -= OnPropertyChanged;
     }
 
@@ -150,24 +163,65 @@ public class ArtworkImage : Control, IDisposable
     private void OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property != AlbumIdAndServiceProperty)
+            return;
+
+        Release();
+
+        if (e.NewValue is AlbumIdAndService newVal && newVal.AlbumId != AlbumId.Empty)
+            StartLoadAsync(newVal);
+    }
+
+    private void StartLoadAsync(AlbumIdAndService target)
+    {
+        var generation = ++_loadGeneration;
+
+        var cached = target.AlbumArtworkCacheService.TryGetCachedImage(target.AlbumId);
+        if (cached != null)
         {
+            _heldAlbumIdAndService = target;
+            Source = cached;
+            Opacity = 1;
             return;
         }
 
-        if (e.NewValue is AlbumIdAndService newAlbumIdAndService)
-        {
-            if (newAlbumIdAndService.AlbumId != AlbumId.Empty)
+        Task.Run(() => target.AlbumArtworkCacheService.GetArtworkImage(target.AlbumId))
+            .ContinueWith(t =>
             {
-                Source = newAlbumIdAndService.AlbumArtworkCacheService.GetArtworkImage(newAlbumIdAndService.AlbumId);
-            }
-        }
+                if (!t.IsCompletedSuccessfully)
+                    return;
 
-        if (e.OldValue is AlbumIdAndService oldAlbumIdAndService)
+                var image = t.Result;
+
+                Dispatcher.UIThread.Post(() =>
+                {
+                    if (_loadGeneration != generation)
+                    {
+                        target.AlbumArtworkCacheService.ReleaseImage(target.AlbumId);
+                        return;
+                    }
+
+                    _heldAlbumIdAndService = target;
+                    Source = image;
+                    if (image != null)
+                    {
+                        Transitions = FadeInTransitions;
+                        Opacity = 1;
+                    }
+                }, DispatcherPriority.Background);
+            }, TaskScheduler.Default);
+    }
+
+    private void Release()
+    {
+        _loadGeneration++;
+        Transitions = null;
+        Source = null;
+        Opacity = 0;
+
+        if (_heldAlbumIdAndService is { } held)
         {
-            if (oldAlbumIdAndService.AlbumId != AlbumId.Empty)
-            {
-                oldAlbumIdAndService.AlbumArtworkCacheService.ReleaseImage(oldAlbumIdAndService.AlbumId);
-            }
+            held.AlbumArtworkCacheService.ReleaseImage(held.AlbumId);
+            _heldAlbumIdAndService = null;
         }
     }
 }

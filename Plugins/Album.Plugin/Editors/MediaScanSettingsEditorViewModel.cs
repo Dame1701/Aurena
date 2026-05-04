@@ -41,7 +41,7 @@ public class MediaScanSettingsEditorViewModel : EditorViewModel
 
     public override IconDescriptor Icon => MaterialIconKind.FolderMusic;
     public override string FriendlyName => "Media Manager";
-    public override string EditorName => "MediaScan";
+    public override string EditorName => "MediaManager";
 
     public string AcoustIdApiKey
     {
