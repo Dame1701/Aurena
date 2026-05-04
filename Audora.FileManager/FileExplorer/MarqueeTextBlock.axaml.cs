@@ -17,6 +17,11 @@ public partial class MarqueeTextBlock : UserControl
     public static readonly StyledProperty<string?> TextProperty =
         AvaloniaProperty.Register<MarqueeTextBlock, string?>(nameof(Text));
 
+    private static int _openContextMenus;
+
+    public static void OnContextMenuOpened() => _openContextMenus++;
+    public static void OnContextMenuClosed() => _openContextMenus = Math.Max(0, _openContextMenus - 1);
+
     private readonly UnconstrainedPanel _panel;
     private readonly Stopwatch _sw = new();
 
@@ -64,6 +69,7 @@ public partial class MarqueeTextBlock : UserControl
     protected override void OnPointerEntered(PointerEventArgs e)
     {
         base.OnPointerEntered(e);
+        if (_openContextMenus > 0) return;
 
         if (_inScrollMode)
         {
@@ -104,7 +110,7 @@ public partial class MarqueeTextBlock : UserControl
         StopAll();
         if (_inScrollMode)
         {
-            StartAnimation(0); // return animation — RestoreEllipsis called on completion
+            StartAnimation(0);
         }
     }
 
@@ -133,6 +139,15 @@ public partial class MarqueeTextBlock : UserControl
         _textBlock.TextTrimming = TextTrimming.CharacterEllipsis;
         _panel.IsScrollMode = false;
         _panel.InvalidateMeasure();
+    }
+
+    public void Stop()
+    {
+        StopAll();
+        if (_inScrollMode)
+        {
+            RestoreEllipsis();
+        }
     }
 
     private void StopAll()
@@ -171,6 +186,14 @@ public partial class MarqueeTextBlock : UserControl
 
     private void OnAnimTick(object? sender, EventArgs e)
     {
+        if (_openContextMenus > 0)
+        {
+            _animTimer!.Stop();
+            _animTimer = null;
+            if (_inScrollMode) RestoreEllipsis();
+            return;
+        }
+
         var elapsed = _sw.Elapsed.TotalMilliseconds;
         if (elapsed >= _animTotalMs)
         {

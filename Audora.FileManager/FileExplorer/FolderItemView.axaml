@@ -18,6 +18,18 @@
         DoubleTapped="OnDoubleTapped"
         HorizontalAlignment="Stretch"
         Padding="10,12">
+        <Border.ContextMenu>
+            <ContextMenu Closed="OnContextMenuClosed" Opening="OnContextMenuOpening">
+                <MenuItem Command="{CompiledBinding RevealCommand}" Header="Reveal">
+                    <MenuItem.Icon>
+                        <common:AppIcon
+                            Height="16"
+                            Kind="FolderOpen"
+                            Width="16" />
+                    </MenuItem.Icon>
+                </MenuItem>
+            </ContextMenu>
+        </Border.ContextMenu>
         <Border.Styles>
             <Style Selector="Border:pointerover">
                 <Setter Property="Background" Value="{DynamicResource SemiColorFillSecondary}" />
@@ -34,7 +46,8 @@
             <fe:MarqueeTextBlock
                 FontSize="11"
                 Text="{CompiledBinding Name}"
-                Width="140" />
+                Width="140"
+                x:Name="FolderMarquee" />
         </StackPanel>
     </Border>
 

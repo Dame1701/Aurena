@@ -5,6 +5,7 @@
 using System.Reactive;
 using Audora.UI;
 using Audora.UI.Icons;
+using Audora.UI.Utilities;
 using Material.Icons;
 using ReactiveUI;
 
@@ -20,6 +21,7 @@ public class FolderItemViewModel : ReactiveObject
         Pool = pool;
         IsMediaPool = isMediaPool;
         NavigateCommand = ReactiveCommand.Create(() => onNavigate(this));
+        RevealCommand = ReactiveCommand.Create(() => FileUtilities.OpenFolder(FullPath));
     }
 
     public string Name { get; }
@@ -30,4 +32,5 @@ public class FolderItemViewModel : ReactiveObject
     public IconDescriptor FolderIcon => IsMediaPool ? MaterialIconKind.Harddisk : MaterialIconKind.Folder;
 
     public ReactiveCommand<Unit, Unit> NavigateCommand { get; }
+    public ReactiveCommand<Unit, Unit> RevealCommand { get; }
 }
