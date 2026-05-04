@@ -7,6 +7,7 @@ using System.Reactive;
 using Album.Plugin.Events;
 using Album.Plugin.Services;
 using Album.Plugin.TrackList;
+using Album.Plugin.UI;
 using Audora.Core.Events;
 using Audora.Core.Extensions;
 using Audora.Core.MediaLibrary;
@@ -39,6 +40,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         IArtworkService artworkService,
         Func<Models.Album, AlbumGridItemViewModel> albumGridItemFactory,
         TrackListViewModel trackListViewModel,
+        MediaScanViewModel mediaScanViewModel,
         IDispatcher dispatcher,
         ILogger<AlbumsPluginViewModel> logger,
         IEnumerable<ILibraryScanAction> libraryScanActions)
@@ -49,7 +51,10 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _artworkService = artworkService;
         _albumGridItemFactory = albumGridItemFactory;
         _trackListViewModel = trackListViewModel;
+        ScanViewModel = mediaScanViewModel;
         ScanActions = libraryScanActions.Select(a => new LibraryScanActionViewModel(a)).ToList();
+        ShowScannerCommand = ReactiveCommand.Create(() => { ShowScanner = true; });
+        HideScannerCommand = ReactiveCommand.Create(() => { ShowScanner = false; });
         _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated).BindToApplicationLifetime();
@@ -62,8 +67,29 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         ScanArtworkCommand = ReactiveCommand.Create(StartArtworkScan,
             this.WhenAnyValue(x => x.IsArtworkScanning, s => !s));
 
-        Albums.CollectionChanged += (_, _) => this.RaisePropertyChanged(nameof(AlbumCount));
+        Albums.CollectionChanged += (_, _) =>
+        {
+            this.RaisePropertyChanged(nameof(AlbumCount));
+            this.RaisePropertyChanged(nameof(ShowAlbumCount));
+        };
     }
+
+    public MediaScanViewModel ScanViewModel { get; }
+
+    public bool ShowScanner
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(ShowAlbumCount));
+        }
+    }
+
+    public bool ShowAlbumCount => !ShowScanner && AlbumCount > 0;
+
+    public ReactiveCommand<Unit, Unit> ShowScannerCommand { get; }
+    public ReactiveCommand<Unit, Unit> HideScannerCommand { get; }
 
     public IReadOnlyList<LibraryScanActionViewModel> ScanActions { get; }
 

@@ -13,13 +13,9 @@ namespace Audora.FileManager;
 
 public class FileManagerHostViewModel : MediaPluginViewModel
 {
-    public FileManagerHostViewModel(
-        FileExplorerViewModel fileExplorer,
-        IEnumerable<IMediaScanProvider> scanProviders)
+    public FileManagerHostViewModel(FileExplorerViewModel fileExplorer)
     {
         FileExplorer = fileExplorer;
-        ScanProviders = scanProviders.ToList();
-        SelectedScanProvider = ScanProviders.FirstOrDefault();
 
         this.WhenAnyValue(x => x.IsSelected)
             .Where(selected => selected && FileExplorer.CurrentFolders.Count == 0)
@@ -31,19 +27,6 @@ public class FileManagerHostViewModel : MediaPluginViewModel
     public override string PluginName => "FileManager";
 
     public FileExplorerViewModel FileExplorer { get; }
-    public IReadOnlyList<IMediaScanProvider> ScanProviders { get; }
-
-    public IMediaScanProvider? SelectedScanProvider
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public int ActiveTabIndex
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
 
     public override void PerformSearch(string searchTerms)
     {

@@ -57,8 +57,6 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<AlbumAssemblyService>()
             .AddSingleton<FingerprintService>()
             .AddSingleton<MediaScanViewModel>()
-            .AddSingleton<AlbumMediaScanProvider>()
-            .AddSingleton<IMediaScanProvider>(sp => sp.GetRequiredService<AlbumMediaScanProvider>())
             .AddSingleton<ScanAlbumAction>()
             .AddSingleton<IAlbumContextAction>(sp => sp.GetRequiredService<ScanAlbumAction>())
             .AddSingleton<AlbumTagWriter>()

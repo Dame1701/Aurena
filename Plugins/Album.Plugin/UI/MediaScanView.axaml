@@ -174,22 +174,23 @@
                     VerticalAlignment="Center">
                     <ToolTip.Tip>Ignore cached sidecars and re-query MusicBrainz for every file</ToolTip.Tip>
                 </CheckBox>
+
                 <Button
+                    Background="Transparent"
                     Command="{CompiledBinding StartLibraryScanCommand}"
-                    Height="32"
-                    IsVisible="{CompiledBinding !IsScanning}"
-                    Padding="10,0">
-                    <StackPanel Orientation="Horizontal" Spacing="5">
-                        <common:AppIcon
-                            Height="16"
-                            Kind="Fingerprint"
-                            Width="16" />
-                        <TextBlock
-                            FontSize="11"
-                            Text="Scan Library"
-                            VerticalAlignment="Center" />
-                    </StackPanel>
-                    <ToolTip.Tip>Fingerprint all media pools and update tags from MusicBrainz</ToolTip.Tip>
+                    Height="35"
+                    Margin="0,0,2,0"
+                    Width="35">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Library Scanner" />
+                            <TextBlock Text="Scan all media pools for Albums, Compilations and Singles" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Height="25"
+                        Kind="FolderSearch"
+                        Width="25" />
                 </Button>
             </StackPanel>
         </Grid>

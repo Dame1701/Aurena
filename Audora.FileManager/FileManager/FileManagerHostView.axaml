@@ -8,16 +8,6 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <TabControl SelectedIndex="{CompiledBinding ActiveTabIndex}">
-
-        <TabItem Header="File Browser">
-            <ContentControl Content="{CompiledBinding FileExplorer}" />
-        </TabItem>
-
-        <TabItem Header="{CompiledBinding SelectedScanProvider.Label, FallbackValue='Media Scan'}" IsVisible="{CompiledBinding SelectedScanProvider, Converter={x:Static ObjectConverters.IsNotNull}}">
-            <ContentControl Content="{CompiledBinding SelectedScanProvider.ScanViewModel}" />
-        </TabItem>
-
-    </TabControl>
+    <ContentControl Content="{CompiledBinding FileExplorer}" />
 
 </UserControl>
