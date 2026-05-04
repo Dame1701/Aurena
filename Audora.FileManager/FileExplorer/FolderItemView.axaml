@@ -17,7 +17,8 @@
         Cursor="Hand"
         DoubleTapped="OnDoubleTapped"
         HorizontalAlignment="Stretch"
-        Padding="10,12">
+        Padding="10,12"
+        x:Name="ItemBorder">
         <Border.ContextMenu>
             <ContextMenu Closed="OnContextMenuClosed" Opening="OnContextMenuOpening">
                 <MenuItem Command="{CompiledBinding RevealCommand}" Header="Reveal">

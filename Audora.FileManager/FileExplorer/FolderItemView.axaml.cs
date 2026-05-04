@@ -6,6 +6,7 @@ using System.ComponentModel;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.Interactivity;
+using Avalonia.Media;
 
 namespace Audora.FileManager.FileExplorer;
 
@@ -26,11 +27,16 @@ public partial class FolderItemView : UserControl
 
     private void OnContextMenuOpening(object? sender, CancelEventArgs e)
     {
+        FolderMarquee.Stop();
         MarqueeTextBlock.OnContextMenuOpened();
+        // Freeze background so X11 enter/leave events can't toggle the pointerover style
+        // and repaint the window while the popup is compositing on top.
+        ItemBorder.Background = Brushes.Transparent;
     }
 
     private void OnContextMenuClosed(object? sender, RoutedEventArgs e)
     {
         MarqueeTextBlock.OnContextMenuClosed();
+        ItemBorder.ClearValue(Border.BackgroundProperty);
     }
 }
