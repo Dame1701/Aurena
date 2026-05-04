@@ -7,55 +7,57 @@ using System;
 using System.Collections.Generic;
 using System.Linq;
 
-namespace Avalonia.Layout
+namespace Avalonia.Layout;
+
+/// <summary>
+///     Represents the state of a StackLayout.
+/// </summary>
+public class StackLayoutState
 {
-    /// <summary>
-    /// Represents the state of a StackLayout.
-    /// </summary>
-    public class StackLayoutState
+    private const int BufferSize = 100;
+    private readonly List<double> _estimationBuffer = new();
+
+    internal FlowLayoutAlgorithm FlowAlgorithm { get; } = new();
+    internal double MaxArrangeBounds { get; private set; }
+    internal int TotalElementsMeasured { get; private set; }
+    internal double TotalElementSize { get; private set; }
+
+    internal void InitializeForContext(VirtualizingLayoutContext context, IFlowLayoutAlgorithmDelegates callbacks)
     {
-        private const int BufferSize = 100;
-        private readonly List<double> _estimationBuffer = new List<double>();
+        FlowAlgorithm.InitializeForContext(context, callbacks);
 
-        internal FlowLayoutAlgorithm FlowAlgorithm { get; } = new FlowLayoutAlgorithm();
-        internal double MaxArrangeBounds { get; private set; }
-        internal int TotalElementsMeasured { get; private set; }
-        internal double TotalElementSize { get; private set; }
-
-        internal void InitializeForContext(VirtualizingLayoutContext context, IFlowLayoutAlgorithmDelegates callbacks)
+        if (_estimationBuffer.Count == 0)
         {
-            FlowAlgorithm.InitializeForContext(context, callbacks);
-
-            if (_estimationBuffer.Count == 0)
-            {
-                _estimationBuffer.AddRange(Enumerable.Repeat(0.0, BufferSize));
-            }
-
-            context.LayoutState = this;
+            _estimationBuffer.AddRange(Enumerable.Repeat(0.0, BufferSize));
         }
 
-        internal void UninitializeForContext(VirtualizingLayoutContext context)
+        context.LayoutState = this;
+    }
+
+    internal void UninitializeForContext(VirtualizingLayoutContext context)
+    {
+        FlowAlgorithm.UninitializeForContext(context);
+    }
+
+    internal void OnElementMeasured(int elementIndex, double majorSize, double minorSize)
+    {
+        var estimationBufferIndex = elementIndex % _estimationBuffer.Count;
+        var alreadyMeasured = _estimationBuffer[estimationBufferIndex] != 0;
+
+        if (!alreadyMeasured)
         {
-            FlowAlgorithm.UninitializeForContext(context);
+            TotalElementsMeasured++;
         }
 
-        internal void OnElementMeasured(int elementIndex, double majorSize, double minorSize)
-        {
-            int estimationBufferIndex = elementIndex % _estimationBuffer.Count;
-            bool alreadyMeasured = _estimationBuffer[estimationBufferIndex] != 0;
+        TotalElementSize -= _estimationBuffer[estimationBufferIndex];
+        TotalElementSize += majorSize;
+        _estimationBuffer[estimationBufferIndex] = majorSize;
 
-            if (!alreadyMeasured)
-            {
-                TotalElementsMeasured++;
-            }
+        MaxArrangeBounds = Math.Max(MaxArrangeBounds, minorSize);
+    }
 
-            TotalElementSize -= _estimationBuffer[estimationBufferIndex];
-            TotalElementSize += majorSize;
-            _estimationBuffer[estimationBufferIndex] = majorSize;
-
-            MaxArrangeBounds = Math.Max(MaxArrangeBounds, minorSize);
-        }
-
-        internal void OnMeasureStart() => MaxArrangeBounds = 0;
+    internal void OnMeasureStart()
+    {
+        MaxArrangeBounds = 0;
     }
 }

@@ -1,27 +1,26 @@
 ﻿using System.Collections.Generic;
 using System.Linq;
 
-namespace Avalonia.Layout.Utils
+namespace Avalonia.Layout.Utils;
+
+internal static class ListUtils
 {
-    internal static class ListUtils
+    public static void Resize<T>(this List<T> list, int size, T value)
     {
-        public static void Resize<T>(this List<T> list, int size, T value)
+        var cur = list.Count;
+
+        if (size < cur)
         {
-            int cur = list.Count;
-
-            if (size < cur)
+            list.RemoveRange(size, cur - size);
+        }
+        else if (size > cur)
+        {
+            if (size > list.Capacity)
             {
-                list.RemoveRange(size, cur - size);
+                list.Capacity = size;
             }
-            else if (size > cur)
-            {
-                if (size > list.Capacity)
-                {
-                    list.Capacity = size;
-                }
 
-                list.AddRange(Enumerable.Repeat(value, size - cur));
-            }
+            list.AddRange(Enumerable.Repeat(value, size - cur));
         }
     }
 }

@@ -8,8 +8,8 @@
 
     <ItemGroup>
         <PackageReference Include="Avalonia" Version="12.0.1"/>
-        <PackageReference Include="ReactiveUI" Version="23.2.1" />
-        <PackageReference Include="ReactiveUI.Avalonia" Version="12.0.1" />
+        <PackageReference Include="ReactiveUI" Version="23.2.1"/>
+        <PackageReference Include="ReactiveUI.Avalonia" Version="12.0.1"/>
         <PackageReference Include="Material.Icons" Version="3.0.2"/>
         <PackageReference Include="Material.Icons.Avalonia" Version="3.0.2"/>
         <PackageReference Include="TagLibSharp" Version="2.3.0"/>
@@ -18,7 +18,7 @@
     <ItemGroup>
         <ProjectReference Include="..\Audora.UI\Audora.UI.csproj"/>
         <ProjectReference Include="..\Audora.Core\Audora.Core.csproj"/>
-        <ProjectReference Include="..\Avalonia\Avalonia.Controls.ItemsRepeater\Avalonia.Controls.ItemsRepeater.csproj" />
+        <ProjectReference Include="..\Avalonia\Avalonia.Controls.ItemsRepeater\Avalonia.Controls.ItemsRepeater.csproj"/>
     </ItemGroup>
 
 </Project>

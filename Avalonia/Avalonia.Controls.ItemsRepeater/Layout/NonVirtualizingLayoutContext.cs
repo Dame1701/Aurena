@@ -5,27 +5,28 @@
 
 using System.Collections.Generic;
 
-namespace Avalonia.Layout
+namespace Avalonia.Layout;
+
+/// <summary>
+///     Represents the base class for layout context types that do not support virtualization.
+/// </summary>
+public abstract class NonVirtualizingLayoutContext : LayoutContext
 {
+    private VirtualizingLayoutContext? _contextAdapter;
+
     /// <summary>
-    /// Represents the base class for layout context types that do not support virtualization.
+    ///     Gets the collection of child controls from the container that provides the context.
     /// </summary>
-    public abstract class NonVirtualizingLayoutContext : LayoutContext
+    public IReadOnlyList<Layoutable> Children => ChildrenCore;
+
+    /// <summary>
+    ///     Implements the behavior for getting the return value of <see cref="Children" /> in a
+    ///     derived or custom <see cref="NonVirtualizingLayoutContext" />.
+    /// </summary>
+    protected abstract IReadOnlyList<Layoutable> ChildrenCore { get; }
+
+    internal VirtualizingLayoutContext GetVirtualizingContextAdapter()
     {
-        private VirtualizingLayoutContext? _contextAdapter;
-
-        /// <summary>
-        /// Gets the collection of child controls from the container that provides the context.
-        /// </summary>
-        public IReadOnlyList<Layoutable> Children => ChildrenCore;
-
-        /// <summary>
-        /// Implements the behavior for getting the return value of <see cref="Children"/> in a
-        /// derived or custom <see cref="NonVirtualizingLayoutContext"/>.
-        /// </summary>
-        protected abstract IReadOnlyList<Layoutable> ChildrenCore { get; }
-
-        internal VirtualizingLayoutContext GetVirtualizingContextAdapter() =>
-            _contextAdapter ??= new LayoutContextAdapter(this);
+        return _contextAdapter ??= new LayoutContextAdapter(this);
     }
 }

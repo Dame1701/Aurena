@@ -19,9 +19,6 @@ public partial class MarqueeTextBlock : UserControl
 
     private static int _openContextMenus;
 
-    public static void OnContextMenuOpened() => _openContextMenus++;
-    public static void OnContextMenuClosed() => _openContextMenus = Math.Max(0, _openContextMenus - 1);
-
     private readonly UnconstrainedPanel _panel;
     private readonly Stopwatch _sw = new();
 
@@ -57,6 +54,16 @@ public partial class MarqueeTextBlock : UserControl
         set => SetValue(TextProperty, value);
     }
 
+    public static void OnContextMenuOpened()
+    {
+        _openContextMenus++;
+    }
+
+    public static void OnContextMenuClosed()
+    {
+        _openContextMenus = Math.Max(0, _openContextMenus - 1);
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
@@ -69,7 +76,10 @@ public partial class MarqueeTextBlock : UserControl
     protected override void OnPointerEntered(PointerEventArgs e)
     {
         base.OnPointerEntered(e);
-        if (_openContextMenus > 0) return;
+        if (_openContextMenus > 0)
+        {
+            return;
+        }
 
         if (_inScrollMode)
         {
@@ -190,7 +200,11 @@ public partial class MarqueeTextBlock : UserControl
         {
             _animTimer!.Stop();
             _animTimer = null;
-            if (_inScrollMode) RestoreEllipsis();
+            if (_inScrollMode)
+            {
+                RestoreEllipsis();
+            }
+
             return;
         }
 

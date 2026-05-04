@@ -11,8 +11,8 @@
         <PackageReference Include="Material.Icons.Avalonia" Version="3.0.2"/>
         <PackageReference Include="Avalonia" Version="12.0.1"/>
         <PackageReference Include="Avalonia.Desktop" Version="12.0.1"/>
-        <PackageReference Include="ReactiveUI" Version="23.2.1" />
-        <PackageReference Include="ReactiveUI.Avalonia" Version="12.0.1" />
+        <PackageReference Include="ReactiveUI" Version="23.2.1"/>
+        <PackageReference Include="ReactiveUI.Avalonia" Version="12.0.1"/>
         <PackageReference Include="Avalonia.Themes.Fluent" Version="12.0.1"/>
         <PackageReference Include="Avalonia.Fonts.Inter" Version="12.0.1"/>
         <!--Condition below is needed to remove AvaloniaUI.DiagnosticsSupport package from build output in Release configuration.-->

@@ -124,18 +124,22 @@ public class App : Application
                         async status =>
                         {
                             if (dataContext is not null)
+                            {
                                 await Dispatcher.UIThread.InvokeAsync(() => dataContext.Status = status);
+                            }
                         },
                         collection,
                         DataTemplates,
                         pluginLogger);
 
                     if (dataContext is not null)
+                    {
                         await Dispatcher.UIThread.InvokeAsync(() =>
                         {
                             dataContext.Header = "Launching...";
                             dataContext.Status = string.Empty;
                         });
+                    }
 
                     Log.Logger.Debug("Building service provider");
                     _services = collection.BuildServiceProvider();

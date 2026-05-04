@@ -30,11 +30,13 @@ public class ArtworkImage : Control, IDisposable
 
     private readonly Transitions _fadeInTransitions = new()
     {
-        new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(200), Easing = new CubicEaseOut() }
+        new DoubleTransition
+            { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(200), Easing = new CubicEaseOut() }
     };
 
-    private int _loadGeneration;
     private AlbumIdAndService? _heldAlbumIdAndService;
+
+    private int _loadGeneration;
 
     static ArtworkImage()
     {
@@ -163,12 +165,16 @@ public class ArtworkImage : Control, IDisposable
     private void OnPropertyChanged(object? sender, AvaloniaPropertyChangedEventArgs e)
     {
         if (e.Property != AlbumIdAndServiceProperty)
+        {
             return;
+        }
 
         Release();
 
         if (e.NewValue is AlbumIdAndService newVal && newVal.AlbumId != AlbumId.Empty)
+        {
             StartLoadAsync(newVal);
+        }
     }
 
     private void StartLoadAsync(AlbumIdAndService target)
@@ -185,6 +191,7 @@ public class ArtworkImage : Control, IDisposable
                     target.AlbumArtworkCacheService.ReleaseImage(target.AlbumId);
                     return;
                 }
+
                 _heldAlbumIdAndService = target;
                 Source = cached;
                 Opacity = 1;
@@ -196,7 +203,9 @@ public class ArtworkImage : Control, IDisposable
             .ContinueWith(t =>
             {
                 if (!t.IsCompletedSuccessfully)
+                {
                     return;
+                }
 
                 var image = t.Result;
 

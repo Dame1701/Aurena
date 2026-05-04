@@ -5,63 +5,72 @@
 
 using Avalonia.Controls.Templates;
 
-namespace Avalonia.Controls
+namespace Avalonia.Controls;
+
+internal class ItemTemplateWrapper : IElementFactory
 {
-    internal class ItemTemplateWrapper : IElementFactory
+    private readonly IDataTemplate _dataTemplate;
+
+    public ItemTemplateWrapper(IDataTemplate dataTemplate)
     {
-        private readonly IDataTemplate _dataTemplate;
+        _dataTemplate = dataTemplate;
+    }
 
-        public ItemTemplateWrapper(IDataTemplate dataTemplate) => _dataTemplate = dataTemplate;
+    public Control Build(object? param)
+    {
+        return GetElement(null, param);
+    }
 
-        public Control Build(object? param) => GetElement(null, param);
-        public bool Match(object? data) => _dataTemplate.Match(data);
+    public bool Match(object? data)
+    {
+        return _dataTemplate.Match(data);
+    }
 
-        public Control GetElement(ElementFactoryGetArgs args)
+    public Control GetElement(ElementFactoryGetArgs args)
+    {
+        return GetElement(args.Parent, args.Data);
+    }
+
+    public void RecycleElement(ElementFactoryRecycleArgs args)
+    {
+        RecycleElement(args.Parent, args.Element!);
+    }
+
+    private Control GetElement(Control? parent, object? data)
+    {
+        var selectedTemplate = _dataTemplate;
+        var recyclePool = RecyclePool.GetPoolInstance(selectedTemplate);
+        Control? element = null;
+
+        if (recyclePool != null)
         {
-            return GetElement(args.Parent, args.Data);
+            // try to get an element from the recycle pool.
+            element = recyclePool.TryGetElement(string.Empty, parent);
         }
 
-        public void RecycleElement(ElementFactoryRecycleArgs args)
+        if (element == null)
         {
-            RecycleElement(args.Parent, args.Element!);
+            // no element was found in recycle pool, create a new element
+            element = selectedTemplate.Build(data)!;
+
+            // Associate template with element
+            element.SetValue(RecyclePool.OriginTemplateProperty, selectedTemplate);
         }
 
-        private Control GetElement(Control? parent, object? data)
+        return element;
+    }
+
+    private void RecycleElement(Control? parent, Control element)
+    {
+        var selectedTemplate = _dataTemplate;
+        var recyclePool = RecyclePool.GetPoolInstance(selectedTemplate);
+        if (recyclePool == null)
         {
-            var selectedTemplate = _dataTemplate;
-            var recyclePool = RecyclePool.GetPoolInstance(selectedTemplate);
-            Control? element = null;
-
-            if (recyclePool != null)
-            {
-                // try to get an element from the recycle pool.
-                element = recyclePool.TryGetElement(string.Empty, parent);
-            }
-
-            if (element == null)
-            {
-                // no element was found in recycle pool, create a new element
-                element = selectedTemplate.Build(data)!;
-
-                // Associate template with element
-                element.SetValue(RecyclePool.OriginTemplateProperty, selectedTemplate);
-            }
-
-            return element;
+            // No Recycle pool in the template, create one.
+            recyclePool = new RecyclePool();
+            RecyclePool.SetPoolInstance(selectedTemplate, recyclePool);
         }
 
-        private void RecycleElement(Control? parent, Control element)
-        {
-            var selectedTemplate = _dataTemplate;
-            var recyclePool = RecyclePool.GetPoolInstance(selectedTemplate);
-            if (recyclePool == null)
-            {
-                // No Recycle pool in the template, create one.
-                recyclePool = new RecyclePool();
-                RecyclePool.SetPoolInstance(selectedTemplate, recyclePool);
-            }
-
-            recyclePool.PutElement(element, "" /* key */, parent);
-        }
+        recyclePool.PutElement(element, "" /* key */, parent);
     }
 }

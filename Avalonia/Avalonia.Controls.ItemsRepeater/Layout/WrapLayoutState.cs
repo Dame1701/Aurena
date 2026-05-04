@@ -4,143 +4,139 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 
-namespace Avalonia.Layout
+namespace Avalonia.Layout;
+
+internal class WrapLayoutState
 {
-    internal class WrapLayoutState
+    private readonly VirtualizingLayoutContext _context;
+    private readonly List<WrapItem> _items = new();
+
+    public WrapLayoutState(VirtualizingLayoutContext context)
     {
-        private List<WrapItem> _items = new List<WrapItem>();
-        private VirtualizingLayoutContext _context;
+        _context = context;
+    }
 
-        public WrapLayoutState(VirtualizingLayoutContext context)
+    public Orientation Orientation { get; private set; }
+
+    public UvMeasure Spacing { get; internal set; }
+
+    public double AvailableU { get; internal set; }
+
+    internal WrapItem GetItemAt(int index)
+    {
+        if (index < 0)
         {
-            this._context = context;
+            throw new IndexOutOfRangeException();
         }
 
-        public Orientation Orientation { get; private set; }
-
-        public UvMeasure Spacing { get; internal set; }
-
-        public double AvailableU { get; internal set; }
-
-        internal WrapItem GetItemAt(int index)
+        if (index <= _items.Count - 1)
         {
-            if (index < 0)
-            {
-                throw new IndexOutOfRangeException();
-            }
-
-            if (index <= (_items.Count - 1))
-            {
-                return _items[index];
-            }
-            else
-            {
-                WrapItem item = new WrapItem(index);
-                _items.Add(item);
-                return item;
-            }
+            return _items[index];
         }
 
-        internal void Clear()
+        var item = new WrapItem(index);
+        _items.Add(item);
+        return item;
+    }
+
+    internal void Clear()
+    {
+        _items.Clear();
+    }
+
+    internal void RemoveFromIndex(int index)
+    {
+        if (index >= _items.Count)
         {
-            _items.Clear();
+            // Item was added/removed but we haven't realized that far yet
+            return;
         }
 
-        internal void RemoveFromIndex(int index)
+        var numToRemove = _items.Count - index;
+        _items.RemoveRange(index, numToRemove);
+    }
+
+    internal void SetOrientation(Orientation orientation)
+    {
+        foreach (var item in _items)
         {
-            if (index >= _items.Count)
+            if (!item.Measure.HasValue)
             {
-                // Item was added/removed but we haven't realized that far yet
-                return;
+                continue;
             }
 
-            int numToRemove = _items.Count - index;
-            _items.RemoveRange(index, numToRemove);
+            var measure = item.Measure.Value;
+            var v = measure.V;
+            measure.V = measure.U;
+            measure.U = v;
+            item.Measure = measure;
+            item.Position = null;
         }
 
-        internal void SetOrientation(Orientation orientation)
+        Orientation = orientation;
+        AvailableU = 0;
+    }
+
+    internal void ClearPositions()
+    {
+        foreach (var item in _items)
         {
-            foreach (var item in _items)
-            {
-                if (!item.Measure.HasValue)
-                    continue;
+            item.Position = null;
+        }
+    }
 
-                UvMeasure measure = item.Measure.Value;
-                double v = measure.V;
-                measure.V = measure.U;
-                measure.U = v;
-                item.Measure = measure;
-                item.Position = null;
-            }
-
-            Orientation = orientation;
-            AvailableU = 0;
+    internal double GetHeight()
+    {
+        if (_items.Count == 0)
+        {
+            return 0;
         }
 
-        internal void ClearPositions()
+        var calculateAverage = true;
+        if (_items.Count == _context.ItemCount && _items[_items.Count - 1].Position.HasValue)
         {
-            foreach (var item in _items)
-            {
-                item.Position = null;
-            }
+            calculateAverage = false;
         }
 
-        internal double GetHeight()
+        UvMeasure? lastPosition = null;
+        double maxV = 0;
+
+        var itemCount = _items.Count;
+        for (var i = _items.Count - 1; i >= 0; i--)
         {
-            if (_items.Count == 0)
+            var item = _items[i];
+            if (item.Position == null)
             {
-                return 0;
+                itemCount--;
+                continue;
             }
 
-            bool calculateAverage = true;
-            if ((_items.Count == _context.ItemCount) && _items[_items.Count - 1].Position.HasValue)
+            if (lastPosition != null)
             {
-                calculateAverage = false;
-            }
-
-            UvMeasure? lastPosition = null;
-            double maxV = 0;
-
-            int itemCount = _items.Count;
-            for (int i = _items.Count - 1; i >= 0; i--)
-            {
-                var item = _items[i];
-                if (item.Position == null)
+                if (lastPosition.Value.V > item.Position.Value.V)
                 {
-                    itemCount--;
-                    continue;
+                    // This is a row above the last item. Exit and calculate the average
+                    break;
                 }
-
-                if (lastPosition != null)
-                {
-                    if (lastPosition.Value.V > item.Position.Value.V)
-                    {
-                        // This is a row above the last item. Exit and calculate the average
-                        break;
-                    }
-                }
-
-                lastPosition = item.Position;
-                maxV = Math.Max(maxV, item.Measure!.Value.V);
             }
 
-            double totalHeight = lastPosition!.Value.V + maxV;
-            if (calculateAverage)
-            {
-                return (totalHeight / itemCount) * _context.ItemCount;
-            }
-            else
-            {
-                return totalHeight;
-            }
+            lastPosition = item.Position;
+            maxV = Math.Max(maxV, item.Measure!.Value.V);
         }
 
-        internal void RecycleElementAt(int index)
+        var totalHeight = lastPosition!.Value.V + maxV;
+        if (calculateAverage)
         {
-            var element = _context.GetOrCreateElementAt(index);
-            _context.RecycleElement(element);
+            return totalHeight / itemCount * _context.ItemCount;
         }
+
+        return totalHeight;
+    }
+
+    internal void RecycleElementAt(int index)
+    {
+        var element = _context.GetOrCreateElementAt(index);
+        _context.RecycleElement(element);
     }
 }

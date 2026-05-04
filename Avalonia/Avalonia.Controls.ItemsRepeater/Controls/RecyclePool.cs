@@ -9,104 +9,115 @@ using System.Linq;
 using System.Runtime.CompilerServices;
 using Avalonia.Controls.Templates;
 
-namespace Avalonia.Controls
+namespace Avalonia.Controls;
+
+public class RecyclePool
 {
-    public class RecyclePool
+    internal static readonly AttachedProperty<IDataTemplate> OriginTemplateProperty =
+        AvaloniaProperty.RegisterAttached<RecyclePool, Control, IDataTemplate>("OriginTemplate");
+
+    internal static readonly AttachedProperty<string> ReuseKeyProperty =
+        AvaloniaProperty.RegisterAttached<RecyclePool, Control, string>("ReuseKey", string.Empty);
+
+    private static readonly ConditionalWeakTable<IDataTemplate, RecyclePool> s_pools = new();
+    private readonly Dictionary<string, List<ElementInfo>> _elements = new();
+
+    public static RecyclePool? GetPoolInstance(IDataTemplate dataTemplate)
     {
-        internal static readonly AttachedProperty<IDataTemplate> OriginTemplateProperty =
-            AvaloniaProperty.RegisterAttached<RecyclePool, Control, IDataTemplate>("OriginTemplate");
+        s_pools.TryGetValue(dataTemplate, out var result);
+        return result;
+    }
 
-        internal static readonly AttachedProperty<string> ReuseKeyProperty =
-            AvaloniaProperty.RegisterAttached<RecyclePool, Control, string>("ReuseKey", string.Empty);
+    public static void SetPoolInstance(IDataTemplate dataTemplate, RecyclePool value)
+    {
+        s_pools.Add(dataTemplate, value);
+    }
 
-        private static ConditionalWeakTable<IDataTemplate, RecyclePool> s_pools = new ConditionalWeakTable<IDataTemplate, RecyclePool>();
-        private readonly Dictionary<string, List<ElementInfo>> _elements = new Dictionary<string, List<ElementInfo>>();
+    public void PutElement(Control element, string key, Control? owner)
+    {
+        var ownerAsPanel = EnsureOwnerIsPanelOrNull(owner);
+        var elementInfo = new ElementInfo(element, ownerAsPanel);
 
-        public static RecyclePool? GetPoolInstance(IDataTemplate dataTemplate)
+        if (!_elements.TryGetValue(key, out var pool))
         {
-            s_pools.TryGetValue(dataTemplate, out var result);
-            return result;
+            pool = new List<ElementInfo>();
+            _elements.Add(key, pool);
         }
 
-        public static void SetPoolInstance(IDataTemplate dataTemplate, RecyclePool value) => s_pools.Add(dataTemplate, value);
+        pool.Add(elementInfo);
+    }
 
-        public void PutElement(Control element, string key, Control? owner)
+    public Control? TryGetElement(string key, Control? owner)
+    {
+        if (_elements.TryGetValue(key, out var elements))
         {
-            var ownerAsPanel = EnsureOwnerIsPanelOrNull(owner);
-            var elementInfo = new ElementInfo(element, ownerAsPanel);
-
-            if (!_elements.TryGetValue(key, out var pool))
+            if (elements.Count > 0)
             {
-                pool = new List<ElementInfo>();
-                _elements.Add(key, pool);
-            }
+                // Prefer an element from the same owner or with no owner so that we don't incur
+                // the enter/leave cost during recycling.
+                // TODO: prioritize elements with the same owner to those without an owner.
+                var elementInfo = elements.FirstOrDefault(x => x.Owner == owner) ?? elements.LastOrDefault();
+                elements.Remove(elementInfo!);
 
-            pool.Add(elementInfo);
-        }
-
-        public Control? TryGetElement(string key, Control? owner)
-        {
-            if (_elements.TryGetValue(key, out var elements))
-            {
-                if (elements.Count > 0)
+                var ownerAsPanel = EnsureOwnerIsPanelOrNull(owner);
+                if (elementInfo!.Owner != null && elementInfo.Owner != ownerAsPanel)
                 {
-                    // Prefer an element from the same owner or with no owner so that we don't incur
-                    // the enter/leave cost during recycling.
-                    // TODO: prioritize elements with the same owner to those without an owner.
-                    var elementInfo = elements.FirstOrDefault(x => x.Owner == owner) ?? elements.LastOrDefault();
-                    elements.Remove(elementInfo!);
-
-                    var ownerAsPanel = EnsureOwnerIsPanelOrNull(owner);
-                    if (elementInfo!.Owner != null && elementInfo.Owner != ownerAsPanel)
+                    // Element is still under its parent. remove it from its parent.
+                    var panel = elementInfo.Owner;
+                    if (panel != null)
                     {
-                        // Element is still under its parent. remove it from its parent.
-                        var panel = elementInfo.Owner;
-                        if (panel != null)
+                        var childIndex = panel.Children.IndexOf(elementInfo.Element);
+                        if (childIndex == -1)
                         {
-                            int childIndex = panel.Children.IndexOf(elementInfo.Element);
-                            if (childIndex == -1)
-                            {
-                                throw new KeyNotFoundException("ItemsRepeater's child not found in its Children collection.");
-                            }
-
-                            panel.Children.RemoveAt(childIndex);
+                            throw new KeyNotFoundException(
+                                "ItemsRepeater's child not found in its Children collection.");
                         }
+
+                        panel.Children.RemoveAt(childIndex);
                     }
-
-                    return elementInfo.Element;
                 }
-            }
 
-            return null;
+                return elementInfo.Element;
+            }
         }
 
-        internal string GetReuseKey(Control element) => element.GetValue(ReuseKeyProperty);
-        internal void SetReuseKey(Control element, string value) => element.SetValue(ReuseKeyProperty, value);
+        return null;
+    }
 
-        private Panel? EnsureOwnerIsPanelOrNull(Control? owner)
+    internal string GetReuseKey(Control element)
+    {
+        return element.GetValue(ReuseKeyProperty);
+    }
+
+    internal void SetReuseKey(Control element, string value)
+    {
+        element.SetValue(ReuseKeyProperty, value);
+    }
+
+    private Panel? EnsureOwnerIsPanelOrNull(Control? owner)
+    {
+        if (owner is Panel panel)
         {
-            if (owner is Panel panel)
-            {
-                return panel;
-            }
-            else if (owner != null)
-            {
-                throw new InvalidOperationException("Owner must be IPanel or null.");
-            }
-
-            return null;
+            return panel;
         }
 
-        private class ElementInfo
+        if (owner != null)
         {
-            public ElementInfo(Control element, Panel? owner)
-            {
-                Element = element;
-                Owner = owner;
-            }
-            
-            public Control Element { get; }
-            public Panel? Owner { get;}
+            throw new InvalidOperationException("Owner must be IPanel or null.");
         }
+
+        return null;
+    }
+
+    private class ElementInfo
+    {
+        public ElementInfo(Control element, Panel? owner)
+        {
+            Element = element;
+            Owner = owner;
+        }
+
+        public Control Element { get; }
+        public Panel? Owner { get; }
     }
 }

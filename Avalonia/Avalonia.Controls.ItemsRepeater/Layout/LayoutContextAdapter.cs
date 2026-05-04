@@ -5,41 +5,57 @@
 
 using System;
 
-namespace Avalonia.Layout
+namespace Avalonia.Layout;
+
+internal class LayoutContextAdapter : VirtualizingLayoutContext
 {
-    internal class LayoutContextAdapter : VirtualizingLayoutContext
+    private readonly NonVirtualizingLayoutContext _nonVirtualizingContext;
+
+    public LayoutContextAdapter(NonVirtualizingLayoutContext nonVirtualizingContext)
     {
-        private readonly NonVirtualizingLayoutContext _nonVirtualizingContext;
+        _nonVirtualizingContext = nonVirtualizingContext;
+    }
 
-        public LayoutContextAdapter(NonVirtualizingLayoutContext nonVirtualizingContext)
+    protected override object? LayoutStateCore
+    {
+        get => _nonVirtualizingContext.LayoutState;
+        set => _nonVirtualizingContext.LayoutState = value;
+    }
+
+    protected override Point LayoutOriginCore
+    {
+        get => default;
+        set
         {
-            _nonVirtualizingContext = nonVirtualizingContext;
-        }
-
-        protected override object? LayoutStateCore 
-        { 
-            get => _nonVirtualizingContext.LayoutState;
-            set => _nonVirtualizingContext.LayoutState = value; 
-        }
-
-        protected override Point LayoutOriginCore 
-        {
-            get => default;
-            set 
-            { 
-                if (value != default)
-                {
-                    throw new InvalidOperationException("LayoutOrigin must be at (0,0) when RealizationRect is infinite sized.");
-                }
+            if (value != default)
+            {
+                throw new InvalidOperationException(
+                    "LayoutOrigin must be at (0,0) when RealizationRect is infinite sized.");
             }
         }
+    }
 
-        protected override Rect RealizationRectCore() => new Rect(Size.Infinity);
+    protected override Rect RealizationRectCore()
+    {
+        return new Rect(Size.Infinity);
+    }
 
-        protected override int ItemCountCore() => _nonVirtualizingContext.Children.Count;
-        protected override object GetItemAtCore(int index) => _nonVirtualizingContext.Children[index];
-        protected override Layoutable GetOrCreateElementAtCore(int index, ElementRealizationOptions options) =>
-            _nonVirtualizingContext.Children[index];
-        protected override void RecycleElementCore(Layoutable element) { }
+    protected override int ItemCountCore()
+    {
+        return _nonVirtualizingContext.Children.Count;
+    }
+
+    protected override object GetItemAtCore(int index)
+    {
+        return _nonVirtualizingContext.Children[index];
+    }
+
+    protected override Layoutable GetOrCreateElementAtCore(int index, ElementRealizationOptions options)
+    {
+        return _nonVirtualizingContext.Children[index];
+    }
+
+    protected override void RecycleElementCore(Layoutable element)
+    {
     }
 }

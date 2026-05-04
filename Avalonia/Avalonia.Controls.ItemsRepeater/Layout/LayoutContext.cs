@@ -3,26 +3,25 @@
 //
 // Licensed to The Avalonia Project under MIT License, courtesy of The .NET Foundation.
 
-namespace Avalonia.Layout
+namespace Avalonia.Layout;
+
+/// <summary>
+///     Represents the base class for an object that facilitates communication between an attached
+///     layout and its host container.
+/// </summary>
+public class LayoutContext : AvaloniaObject
 {
     /// <summary>
-    /// Represents the base class for an object that facilitates communication between an attached
-    /// layout and its host container.
+    ///     Gets or sets an object that represents the state of a layout.
     /// </summary>
-    public class LayoutContext : AvaloniaObject
+    public object? LayoutState
     {
-        /// <summary>
-        /// Gets or sets an object that represents the state of a layout.
-        /// </summary>
-        public object? LayoutState 
-        {
-            get => LayoutStateCore;
-            set => LayoutStateCore = value;
-        }
-
-        /// <summary>
-        /// Implements the behavior of <see cref="LayoutState"/> in a derived or custom LayoutContext.
-        /// </summary>
-        protected virtual object? LayoutStateCore { get; set; }
+        get => LayoutStateCore;
+        set => LayoutStateCore = value;
     }
+
+    /// <summary>
+    ///     Implements the behavior of <see cref="LayoutState" /> in a derived or custom LayoutContext.
+    /// </summary>
+    protected virtual object? LayoutStateCore { get; set; }
 }
