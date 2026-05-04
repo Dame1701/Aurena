@@ -170,7 +170,7 @@ public class App : Application
                     _ = services.GetRequiredService<IMediaPlayerEngine>();
                     Log.Logger.Debug("Media engine ready — opening main window");
 
-                    Dispatcher.UIThread.Post(() =>
+                    Dispatcher.UIThread.InvokeAsync((Func<Task>)(async () =>
                     {
                         try
                         {
@@ -181,10 +181,16 @@ public class App : Application
                             Log.Logger.Debug("Resolving MainWindowViewModel");
                             var vm = services.GetRequiredService<MainWindowViewModel>();
 
-                            Log.Logger.Debug("Creating and showing main window");
-                            var mainWindow = new MainWindowView { DataContext = vm };
+                            Log.Logger.Debug("Creating main window");
+                            var mainWindow = new MainWindowView { DataContext = vm, Opacity = 0 };
                             desktop.MainWindow = mainWindow;
                             mainWindow.Show();
+
+                            // Yield until layout and the first render pass complete before crossfading
+                            await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
+
+                            await Task.WhenAll(splash.FadeOutAsync(), mainWindow.FadeInAsync());
+                            mainWindow.Opacity = 1;
                             splash.Close();
 
                             Log.Logger.Information("Startup complete");
@@ -194,7 +200,7 @@ public class App : Application
                             Log.Logger.Fatal(ex, "Fatal error resolving services or opening main window");
                             throw;
                         }
-                    });
+                    }));
                 }
                 catch (Exception ex)
                 {

@@ -7,6 +7,7 @@ using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Threading;
+using System.Threading.Tasks;
 using Avalonia;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
@@ -90,6 +91,24 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
 
         // Dispose subscriptions if DataContext is ever replaced
         DataContextChanged += (_, _) => d.Dispose();
+    }
+
+    public async Task FadeInAsync()
+    {
+        var tcs = new TaskCompletionSource();
+        var anim = new Animation
+        {
+            Duration = TimeSpan.FromMilliseconds(400),
+            FillMode = FillMode.Forward,
+            Children =
+            {
+                new KeyFrame { Cue = new Cue(0d), Setters = { new Setter(OpacityProperty, 0.0) } },
+                new KeyFrame { Cue = new Cue(1d), Setters = { new Setter(OpacityProperty, 1.0) } }
+            }
+        };
+        anim.RunAsync(this, CancellationToken.None).ContinueWith(_ => tcs.SetResult());
+        await tcs.Task;
+        Opacity = 1.0;
     }
 
     private async void AnimateColumnWidth(double targetWidth)

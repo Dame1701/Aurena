@@ -21,6 +21,9 @@ public partial class SplashWindow : ReactiveWindow<SplashWindowViewModel>
         DataContext = new SplashWindowViewModel();
     }
 
+    public Task FadeOutAsync() =>
+        AnimateOpacityAsync(1, 0, TimeSpan.FromMilliseconds(350));
+
     protected override void OnOpened(EventArgs e)
     {
         base.OnOpened(e);
