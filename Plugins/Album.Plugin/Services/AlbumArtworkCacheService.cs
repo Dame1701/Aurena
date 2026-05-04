@@ -48,7 +48,10 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 
     public IImage? GetArtworkImage(AlbumId albumId)
     {
-        // Fast path: already cached — hold lock only for the dictionary lookup.
+        // Hold the lock for the cache lookup and store/filesystem checks — these are
+        // fast. Only the actual bitmap decode is moved outside to avoid blocking
+        // ReleaseImage calls on the UI thread.
+        string? artworkPath;
         lock (_sync)
         {
             if (_artworkCacheStore.TryGetValue(albumId, out var cached))
@@ -57,25 +60,26 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
                 _evictionTrigger.OnNext(Unit.Default);
                 return cached.Image;
             }
+
+            var album = _trackStore.GetItem((Guid)albumId);
+            if (album is null || !File.Exists(album.ArtworkPath))
+            {
+                _evictionTrigger.OnNext(Unit.Default);
+                return null;
+            }
+
+            artworkPath = album.ArtworkPath;
         }
 
-        // Slow path: load from disk outside the lock so that ReleaseImage calls on
-        // the UI thread are never blocked waiting for a background disk read.
-        var album = _trackStore.GetItem((Guid)albumId);
-        if (album is null || !File.Exists(album.ArtworkPath))
-        {
-            _evictionTrigger.OnNext(Unit.Default);
-            return null;
-        }
-
-        var bitmap = BitmapUtilities.CreateFromFile(album.ArtworkPath);
+        // Bitmap decode is the only thing that happens outside the lock.
+        var bitmap = BitmapUtilities.CreateFromFile(artworkPath);
         if (bitmap is null)
         {
             _evictionTrigger.OnNext(Unit.Default);
             return null;
         }
 
-        // Re-acquire lock to insert — another thread may have loaded the same album
+        // Re-acquire to insert — another thread may have decoded the same image
         // concurrently, in which case we discard our copy and use theirs.
         lock (_sync)
         {

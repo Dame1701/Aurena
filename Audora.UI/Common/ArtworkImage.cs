@@ -28,7 +28,7 @@ public class ArtworkImage : Control, IDisposable
             nameof(StretchDirection),
             StretchDirection.Both);
 
-    private static readonly Transitions FadeInTransitions = new()
+    private readonly Transitions _fadeInTransitions = new()
     {
         new DoubleTransition { Property = OpacityProperty, Duration = TimeSpan.FromMilliseconds(200), Easing = new CubicEaseOut() }
     };
@@ -204,7 +204,7 @@ public class ArtworkImage : Control, IDisposable
                     Source = image;
                     if (image != null)
                     {
-                        Transitions = FadeInTransitions;
+                        Transitions = _fadeInTransitions;
                         Opacity = 1;
                     }
                 }, DispatcherPriority.Background);
