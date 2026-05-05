@@ -131,23 +131,32 @@ public class LinuxDiscService : IDiscService
                              "Install gstreamer1.0-plugins-base.");
 
             source["device"] = device;
-            source["track"] = track.Number;
+            source["track"] = (uint)track.Number;
 
-            var convert = ElementFactory.Make("audioconvert", "convert");
-            var caps = Caps.FromString("audio/x-raw,format=S16LE,rate=44100,channels=2,layout=interleaved");
-            var capsFilter = ElementFactory.Make("capsfilter", "caps");
-            capsFilter["caps"] = caps;
+            var convert = ElementFactory.Make("audioconvert", "convert")
+                          ?? throw new InvalidOperationException(
+                              "GStreamer element 'audioconvert' not found. " +
+                              "Install gstreamer1.0-plugins-base.");
 
             var encoder = BuildEncoder(encodingProfile);
-            var sink = ElementFactory.Make("filesink", "sink");
+
+            var sink = ElementFactory.Make("filesink", "sink")
+                       ?? throw new InvalidOperationException(
+                           "GStreamer element 'filesink' not found.");
 
             sink["location"] = outputPath;
 
-            pipeline.Add(source, convert, capsFilter, encoder, sink);
-            source.Link(convert);
-            convert.Link(capsFilter);
-            capsFilter.Link(encoder);
-            encoder.Link(sink);
+            pipeline.Add(source);
+            pipeline.Add(convert);
+            pipeline.Add(encoder);
+            pipeline.Add(sink);
+
+            if (!source.Link(convert))
+                throw new InvalidOperationException("Failed to link cdparanoiasrc → audioconvert.");
+            if (!convert.Link(encoder))
+                throw new InvalidOperationException("Failed to link audioconvert → encoder.");
+            if (!encoder.Link(sink))
+                throw new InvalidOperationException("Failed to link encoder → filesink.");
 
             var bus = pipeline.Bus;
             pipeline.SetState(State.Playing);
@@ -600,6 +609,8 @@ public class LinuxDiscService : IDiscService
             using var file = TagLib.File.Create(path);
             file.Tag.Title = track.Title;
             file.Tag.Performers = string.IsNullOrEmpty(track.Artist) ? [] : [track.Artist];
+            if (!string.IsNullOrEmpty(track.AlbumArtist))
+                file.Tag.AlbumArtists = [track.AlbumArtist];
             file.Tag.Track = (uint)track.Number;
             file.Save();
         }

@@ -57,7 +57,7 @@
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="local:DiscTrackViewModel">
                     <Border Padding="1.5">
-                        <Grid ColumnDefinitions="28,28,2*,*,52,28,auto" VerticalAlignment="Center">
+                        <Grid ColumnDefinitions="28,28,2*,*,52,28,24" VerticalAlignment="Center">
 
                             <!--  Checkbox  -->
                             <CheckBox
@@ -157,6 +157,7 @@
                                 Height="18"
                                 IsVisible="{CompiledBinding HasError}"
                                 Kind="AlertCircle"
+                                ToolTip.Tip="{CompiledBinding ErrorMessage}"
                                 VerticalAlignment="Center"
                                 Width="18" />
                         </Grid>

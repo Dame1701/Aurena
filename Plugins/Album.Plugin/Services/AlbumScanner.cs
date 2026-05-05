@@ -103,6 +103,7 @@ internal sealed class AlbumScanner(
         uint disc = 1;
 
         var relativeFilePath = Path.GetRelativePath(pool.RootPath, filePath);
+        var trackDirectory = Path.GetDirectoryName(relativeFilePath) ?? string.Empty;
         var track = new Track(relativeFilePath);
 
         // Run TagLib on a separate task with a timeout — it can hang on corrupt or
@@ -157,6 +158,8 @@ internal sealed class AlbumScanner(
 
         var added = false;
         var album = await albumRepository.FindAlbumByTagsAsync(albumName, artist.Id);
+        if (album is null && !string.IsNullOrEmpty(trackDirectory))
+            album = await albumRepository.FindAlbumByNameInDirectoryAsync(albumName, trackDirectory);
         if (album is null)
         {
             album = new Models.Album(albumName, artistName, disc, year)

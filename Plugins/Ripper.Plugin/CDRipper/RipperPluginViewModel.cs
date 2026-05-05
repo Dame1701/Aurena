@@ -394,6 +394,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
             trackVm.IsComplete = false;
             trackVm.HasError = false;
             trackVm.Progress = 0;
+            trackVm.Track.AlbumArtist = DiscArtist;
 
             var filename = $"{trackVm.Number:D2} {MakeSafeFilename(trackVm.Title)}.{ext}";
             var outputPath = Path.Combine(outputDir, filename);
@@ -429,6 +430,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
                 {
                     trackVm.IsRipping = false;
                     trackVm.HasError = true;
+                    trackVm.ErrorMessage = ex.Message;
                 });
                 StatusMessage = $"Error on track {trackVm.Number}: {ex.Message}";
             }

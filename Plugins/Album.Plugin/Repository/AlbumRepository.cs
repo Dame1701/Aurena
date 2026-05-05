@@ -135,6 +135,21 @@ internal class AlbumRepository
         return album;
     }
 
+    public async Task<Models.Album?> FindAlbumByNameInDirectoryAsync(string albumName, string trackDirectory)
+    {
+        var prefix = trackDirectory + "/";
+        var album = await _dbSet
+            .Include(a => a.Tracks)
+            .Include(a => a.ArtistRef)
+            .Where(a => a.Name == albumName && a.Tracks.Any(t => t.FilePath.StartsWith(prefix)))
+            .FirstOrDefaultAsync();
+
+        if (album is not null)
+            SyncArtistName(album);
+
+        return album;
+    }
+
     public void Detach(Models.Album album)
     {
         foreach (var track in album.Tracks)

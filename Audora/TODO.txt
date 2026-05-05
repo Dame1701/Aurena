@@ -13,6 +13,7 @@ Album Plugin
 - Allow track ratings
 - Allow AI to build playlists based on prompts
 - When I return to the albums list there seems to be a bit of a momentary Ui glitch, the context menu icon flickers of the currently hovered over album and clicking on it is not responsive at first i.e. it takes a while to open the track list.
+- No confirm delete for removing an album and deletes all tracks by default. Must do a CA style what do you want to delete
 
 Web Remote
 - If the app is restarted, and the web ui reconnects the player retains the previous state but is now unresponsive until I search and open a new track
@@ -24,8 +25,6 @@ Search
 - Search box should only show in Albums and Podcasts windows. Hidden in all others
 
 General
-- Eject not ejecting disc
-- Need a setting to specify CD drive
 - Ability to save different equaliser settings and ability to assign them to a particular album if we want
 - Have some equaliser presets for particular genres of music, could auto apply these based on the detected genre
 - Fix if invalid data entered into year get red exception on screen
@@ -40,8 +39,11 @@ Media Pools
 - Need username and password plus various protocols such as smb support
 
 Disc Ripper Plugin
+- Eject not ejecting disc
+- Need a setting to specify CD drive and speed and rip quality settings
 - When new encoding profiles added need the ripper profile drop down to be updated
 - Rename plugin as it doesn't just rip CDs. Maybe audio transformation or similar
+- UI shifts when the tick or ! show after track rip. Need the box to be predefined or pre sized even if empty. Also scroll bar covers it a bit
 
 Export
 - Export any files from anything e.g. album, playlist to an output folder in the selected encoding format

@@ -103,6 +103,12 @@ public class DiscTrackViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    public string ErrorMessage
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
     /// <summary>0–100, updated during ripping.</summary>
     public double Progress
     {
