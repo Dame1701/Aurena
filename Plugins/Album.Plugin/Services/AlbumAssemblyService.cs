@@ -154,13 +154,6 @@ public class AlbumAssemblyService(
         return reviewItems;
     }
     
-    public async Task CommitMatchAsync(SweepMatchItem match, CancellationToken cancellationToken = default)
-    {
-        using var scope = scopeFactory.CreateScope();
-        var repository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
-        await CommitMatchAsync(match, repository);
-    }
-
     private async Task CommitMatchAsync(SweepMatchItem match, AlbumRepository repository)
     {
         var artist = await repository.FindOrCreateArtistAsync(match.ArtistName);
@@ -237,7 +230,8 @@ public class AlbumAssemblyService(
             break;
         }
 
-        return dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
+        return dir
+            .TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar)
             .ToLowerInvariant();
     }
 
@@ -307,8 +301,9 @@ public class AlbumAssemblyService(
         // meaningfully with the MB name (same album, just a variant like "(Disc 2)" or
         // "(Remastered 2019)"). Only fall back to the MB name when there is no tag name
         // or the two names are genuinely unrelated.
-        var releaseName = !string.IsNullOrEmpty(tagAlbumName) && !string.IsNullOrEmpty(mbReleaseName)
-                                                              && TokenOverlap(tagAlbumName, mbReleaseName) >= 0.5
+        var releaseName = !string.IsNullOrEmpty(tagAlbumName)
+                          && !string.IsNullOrEmpty(mbReleaseName)
+                          && TokenOverlap(tagAlbumName, mbReleaseName) >= 0.5
             ? tagAlbumName
             : tagAlbumName ?? mbReleaseName ?? folderName;
 
@@ -331,18 +326,16 @@ public class AlbumAssemblyService(
             return 0;
         }
 
-        return (double)bWords.Count(w => aWords.Contains(w)) / Math.Max(aWords.Count, bWords.Length);
+        return (double)bWords.Count(aWords.Contains) / Math.Max(aWords.Count, bWords.Length);
     }
 
     private static string? ResolvePoolRoot(Models.Album album, List<MediaPoolItem> pools)
     {
         var poolId = album.MediaPoolId;
-        if (poolId is null)
-        {
-            return null;
-        }
-
-        return pools.FirstOrDefault(p => p.Id == poolId.Value)?.RootPath;
+        
+        return poolId is null 
+            ? null 
+            : pools.FirstOrDefault(p => p.Id == poolId.Value)?.RootPath;
     }
 
     private record TrackWithMeta(
