@@ -153,18 +153,7 @@ public class AlbumAssemblyService(
         progress?.Report($"Done. {committed} albums assembled. {reviewItems.Count} group(s) need review.");
         return reviewItems;
     }
-
-    public async Task ClearAlbumsAsync()
-    {
-        using var scope = scopeFactory.CreateScope();
-        var repository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
-        var clearedIds = await repository.ClearAllAlbumsAsync();
-        foreach (var id in clearedIds)
-        {
-            messageBus.Publish(new AlbumRemovedEvent(id));
-        }
-    }
-
+    
     public async Task CommitMatchAsync(SweepMatchItem match, CancellationToken cancellationToken = default)
     {
         using var scope = scopeFactory.CreateScope();

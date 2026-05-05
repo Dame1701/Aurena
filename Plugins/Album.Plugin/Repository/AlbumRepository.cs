@@ -293,21 +293,7 @@ internal class AlbumRepository
 
         await _context.SaveChangesAsync();
     }
-
-    public async Task<IReadOnlyList<AlbumId>> ClearAllAlbumsAsync()
-    {
-        var ids = await _dbSet.Select(a => a.Id).ToListAsync();
-        if (ids.Count == 0)
-        {
-            return ids;
-        }
-
-        await _context.Database.ExecuteSqlRawAsync("UPDATE Alb_AlbumTrack SET AlbumId = NULL");
-        await _context.Database.ExecuteSqlRawAsync("DELETE FROM Alb_Album");
-
-        return ids;
-    }
-
+    
     public async Task<IReadOnlyList<AlbumId>> DeleteEmptyAlbumsAsync()
     {
         var empty = await _dbSet
