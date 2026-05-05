@@ -84,6 +84,21 @@
                         Width="16" />
                 </Button>
                 <Button
+                    Command="{CompiledBinding LoadDiscCommand}"
+                    IsEnabled="{CompiledBinding IsNotRipping}"
+                    Padding="6">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Load CD" />
+                            <TextBlock Text="Clear current disc and read the drive again" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Height="16"
+                        Kind="Disc"
+                        Width="16" />
+                </Button>
+                <Button
                     Command="{CompiledBinding EjectCommand}"
                     IsEnabled="{CompiledBinding IsNotRipping}"
                     Padding="6">

@@ -108,6 +108,9 @@ public class LinuxDiscService : IDiscService
             }
         }
 
+        foreach (var t in tracks)
+            t.DiscNumber = disc.DiscNumber;
+
         return disc;
     }
 
@@ -545,7 +548,22 @@ public class LinuxDiscService : IDiscService
             return;
         }
 
-        var medium = mediaEl[0];
+        // For multi-disc releases mediaEl contains every disc. Find the one whose
+        // embedded disc ID matches the ID we queried so disc 2 doesn't get disc 1 tracks.
+        var medium = mediaEl.EnumerateArray()
+            .FirstOrDefault(m =>
+                m.TryGetProperty("discs", out var discs) &&
+                discs.EnumerateArray().Any(d =>
+                    d.TryGetProperty("id", out var dId) && dId.GetString() == discId));
+
+        // Fall back to the first medium if the disc ID isn't present in the response
+        // (older MusicBrainz responses or single-disc releases).
+        if (medium.ValueKind == JsonValueKind.Undefined)
+            medium = mediaEl[0];
+
+        if (medium.TryGetProperty("position", out var posEl))
+            disc.DiscNumber = posEl.GetInt32();
+
         if (!medium.TryGetProperty("tracks", out var tracksEl))
         {
             return;
@@ -553,12 +571,12 @@ public class LinuxDiscService : IDiscService
 
         foreach (var mbTrack in tracksEl.EnumerateArray())
         {
-            if (!mbTrack.TryGetProperty("position", out var posEl))
+            if (!mbTrack.TryGetProperty("position", out var trackPosEl))
             {
                 continue;
             }
 
-            var position = posEl.GetInt32();
+            var position = trackPosEl.GetInt32();
             var discTrack = disc.Tracks.FirstOrDefault(t => t.Number == position);
             if (discTrack is null)
             {
@@ -612,6 +630,7 @@ public class LinuxDiscService : IDiscService
             if (!string.IsNullOrEmpty(track.AlbumArtist))
                 file.Tag.AlbumArtists = [track.AlbumArtist];
             file.Tag.Track = (uint)track.Number;
+            file.Tag.Disc = (uint)track.DiscNumber;
             file.Save();
         }
         catch
