@@ -81,8 +81,7 @@ public class AlbumAssemblyService(
                 return [];
             }
 
-            var absolutePath = track.MediaPoolId.HasValue &&
-                               poolLookup.TryGetValue(track.MediaPoolId.Value, out var pool)
+            var absolutePath = track.MediaPoolId.HasValue && poolLookup.TryGetValue(track.MediaPoolId.Value, out var pool)
                 ? Path.Combine(pool.RootPath, track.FilePath)
                 : track.FilePath;
 

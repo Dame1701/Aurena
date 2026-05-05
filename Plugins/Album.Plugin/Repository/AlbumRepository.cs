@@ -248,8 +248,12 @@ internal class AlbumRepository
 
     public async Task<List<Track>> GetUnassignedTracksAsync()
     {
+        var assignedTrackIds = _context.Set<Models.Album>()
+            .SelectMany(a => a.Tracks)
+            .Select(t => t.Id);
+        
         return await _context.Set<Track>()
-            .Where(t => EF.Property<AlbumId?>(t, "AlbumId") == null)
+            .Where(t => !assignedTrackIds.Contains(t.Id))
             .ToListAsync();
     }
 
@@ -259,12 +263,9 @@ internal class AlbumRepository
             .Include(a => a.Tracks)
             .FirstOrDefaultAsync(a => a.Id == targetAlbumId);
 
-        if (targetAlbum is null)
-        {
-            return;
-        }
+        if (targetAlbum is null) return;
 
-        // Move tracks currently owned by other albums
+        // 1. Handle tracks currently in OTHER valid albums
         var sourceAlbums = await _dbSet
             .Include(a => a.Tracks)
             .Where(a => a.Tracks.Any(t => trackIds.Contains(t.Id)))
@@ -280,15 +281,27 @@ internal class AlbumRepository
             }
         }
 
-        // Also claim any unassigned tracks (null AlbumId shadow FK)
-        var assignedIds = sourceAlbums.SelectMany(a => a.Tracks.Select(t => t.Id)).ToHashSet();
-        var unassigned = await _context.Set<Track>()
-            .Where(t => trackIds.Contains(t.Id) && EF.Property<AlbumId?>(t, "AlbumId") == null)
-            .ToListAsync();
+        // 2. Handle the "Ghosts" and the "Clean" Unassigned
+        // We look for ANY track in our list that isn't already in the target 
+        // and isn't currently sitting in another loaded source album.
+        var processedIds = sourceAlbums.SelectMany(a => a.Tracks.Select(t => t.Id)).ToHashSet();
+        var remainingIds = trackIds.Where(id => !processedIds.Contains(id)).ToList();
 
-        foreach (var track in unassigned)
+        if (remainingIds.Any())
         {
-            targetAlbum.Tracks.Add(track);
+            var remainingTracks = await _context.Set<Track>()
+                .Where(t => remainingIds.Contains(t.Id))
+                .ToListAsync();
+
+            foreach (var track in remainingTracks)
+            {
+                // This is the critical "Hack-Buster":
+                // Wipe whatever is in the shadow property (Ghost ID or Null) 
+                // to force EF to see this as a fresh assignment.
+                _context.Entry(track).Property("AlbumId").CurrentValue = null;
+            
+                targetAlbum.Tracks.Add(track);
+            }
         }
 
         await _context.SaveChangesAsync();
