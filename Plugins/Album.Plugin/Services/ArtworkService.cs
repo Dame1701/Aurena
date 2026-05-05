@@ -107,7 +107,14 @@ internal sealed class ArtworkService : IArtworkService
         }
 
         EnsureArtworkDirectory(poolRootPath);
-        return await GetArtworkCoreAsync(album, poolRootPath, cancellationToken);
+        if (!await GetArtworkCoreAsync(album, poolRootPath, cancellationToken))
+        {
+            return false;
+        }
+
+        PrepareForEvent(album, poolRootPath);
+        _messageBus.Publish(new AlbumUpdatedEvent(album));
+        return true;
     }
 
     private async Task<bool> GetArtworkCoreAsync(Models.Album album, string poolRootPath,
