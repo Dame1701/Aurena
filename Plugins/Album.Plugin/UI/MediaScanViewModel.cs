@@ -215,7 +215,7 @@ public class MediaScanViewModel : MediaPluginViewModel
             .ToList();
 
         await RunScanAsync(files);
-        
+
         await Dispatcher.UIThread.InvokeAsync(() => SweepStatusMessage = "Starting album assembly...");
 
         var progress = new Progress<string>(msg =>

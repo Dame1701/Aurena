@@ -81,7 +81,8 @@ public class AlbumAssemblyService(
                 return [];
             }
 
-            var absolutePath = track.MediaPoolId.HasValue && poolLookup.TryGetValue(track.MediaPoolId.Value, out var pool)
+            var absolutePath = track.MediaPoolId.HasValue &&
+                               poolLookup.TryGetValue(track.MediaPoolId.Value, out var pool)
                 ? Path.Combine(pool.RootPath, track.FilePath)
                 : track.FilePath;
 
@@ -152,7 +153,7 @@ public class AlbumAssemblyService(
         progress?.Report($"Done. {committed} albums assembled. {reviewItems.Count} group(s) need review.");
         return reviewItems;
     }
-    
+
     private async Task CommitMatchAsync(SweepMatchItem match, AlbumRepository repository)
     {
         var artist = await repository.FindOrCreateArtistAsync(match.ArtistName);
@@ -331,9 +332,9 @@ public class AlbumAssemblyService(
     private static string? ResolvePoolRoot(Models.Album album, List<MediaPoolItem> pools)
     {
         var poolId = album.MediaPoolId;
-        
-        return poolId is null 
-            ? null 
+
+        return poolId is null
+            ? null
             : pools.FirstOrDefault(p => p.Id == poolId.Value)?.RootPath;
     }
 

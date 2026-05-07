@@ -145,7 +145,9 @@ internal class AlbumRepository
             .FirstOrDefaultAsync();
 
         if (album is not null)
+        {
             SyncArtistName(album);
+        }
 
         return album;
     }
@@ -251,7 +253,7 @@ internal class AlbumRepository
         var assignedTrackIds = _context.Set<Models.Album>()
             .SelectMany(a => a.Tracks)
             .Select(t => t.Id);
-        
+
         return await _context.Set<Track>()
             .Where(t => !assignedTrackIds.Contains(t.Id))
             .ToListAsync();
@@ -263,7 +265,10 @@ internal class AlbumRepository
             .Include(a => a.Tracks)
             .FirstOrDefaultAsync(a => a.Id == targetAlbumId);
 
-        if (targetAlbum is null) return;
+        if (targetAlbum is null)
+        {
+            return;
+        }
 
         // 1. Handle tracks currently in OTHER valid albums
         var sourceAlbums = await _dbSet
@@ -299,14 +304,14 @@ internal class AlbumRepository
                 // Wipe whatever is in the shadow property (Ghost ID or Null) 
                 // to force EF to see this as a fresh assignment.
                 _context.Entry(track).Property("AlbumId").CurrentValue = null;
-            
+
                 targetAlbum.Tracks.Add(track);
             }
         }
 
         await _context.SaveChangesAsync();
     }
-    
+
     public async Task<IReadOnlyList<AlbumId>> DeleteEmptyAlbumsAsync()
     {
         var empty = await _dbSet

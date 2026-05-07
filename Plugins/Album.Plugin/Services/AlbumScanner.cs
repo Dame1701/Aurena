@@ -159,7 +159,10 @@ internal sealed class AlbumScanner(
         var added = false;
         var album = await albumRepository.FindAlbumByTagsAsync(albumName, artist.Id);
         if (album is null && !string.IsNullOrEmpty(trackDirectory))
+        {
             album = await albumRepository.FindAlbumByNameInDirectoryAsync(albumName, trackDirectory);
+        }
+
         if (album is null)
         {
             album = new Models.Album(albumName, artistName, disc, year)

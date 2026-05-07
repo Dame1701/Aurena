@@ -109,7 +109,9 @@ public class LinuxDiscService : IDiscService
         }
 
         foreach (var t in tracks)
+        {
             t.DiscNumber = disc.DiscNumber;
+        }
 
         return disc;
     }
@@ -155,11 +157,19 @@ public class LinuxDiscService : IDiscService
             pipeline.Add(sink);
 
             if (!source.Link(convert))
+            {
                 throw new InvalidOperationException("Failed to link cdparanoiasrc → audioconvert.");
+            }
+
             if (!convert.Link(encoder))
+            {
                 throw new InvalidOperationException("Failed to link audioconvert → encoder.");
+            }
+
             if (!encoder.Link(sink))
+            {
                 throw new InvalidOperationException("Failed to link encoder → filesink.");
+            }
 
             var bus = pipeline.Bus;
             pipeline.SetState(State.Playing);
@@ -559,10 +569,14 @@ public class LinuxDiscService : IDiscService
         // Fall back to the first medium if the disc ID isn't present in the response
         // (older MusicBrainz responses or single-disc releases).
         if (medium.ValueKind == JsonValueKind.Undefined)
+        {
             medium = mediaEl[0];
+        }
 
         if (medium.TryGetProperty("position", out var posEl))
+        {
             disc.DiscNumber = posEl.GetInt32();
+        }
 
         if (!medium.TryGetProperty("tracks", out var tracksEl))
         {
@@ -628,7 +642,10 @@ public class LinuxDiscService : IDiscService
             file.Tag.Title = track.Title;
             file.Tag.Performers = string.IsNullOrEmpty(track.Artist) ? [] : [track.Artist];
             if (!string.IsNullOrEmpty(track.AlbumArtist))
+            {
                 file.Tag.AlbumArtists = [track.AlbumArtist];
+            }
+
             file.Tag.Track = (uint)track.Number;
             file.Tag.Disc = (uint)track.DiscNumber;
             file.Save();

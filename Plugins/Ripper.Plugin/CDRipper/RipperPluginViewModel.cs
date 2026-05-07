@@ -12,7 +12,6 @@ using Audora.Core.MessageBus;
 using Audora.UI;
 using Audora.UI.Icons;
 using Avalonia.Threading;
-using Material.Icons;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
 using Ripper.Plugin.Events;

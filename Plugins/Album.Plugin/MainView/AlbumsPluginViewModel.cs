@@ -228,7 +228,9 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             {
                 var existingAlbum = Albums.SingleOrDefault(x => x.Album.Id == e.Id);
                 if (existingAlbum is not null)
+                {
                     Albums.Remove(existingAlbum);
+                }
             }
             catch (Exception exception)
             {

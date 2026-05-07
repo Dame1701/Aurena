@@ -12,7 +12,7 @@ public class AacFormatDescriptor : IEncodingFormatDescriptor
 {
     public EncodingFormat Format => EncodingFormat.Aac;
     public string DisplayName => "AAC";
-    public string FileExtension => "aac";
+    public string FileExtension => "m4a";
     public Type ViewModelType => typeof(AacSettingsViewModel);
     public Type ViewType => typeof(AacSettingsView);
 
@@ -64,7 +64,9 @@ public class AacFormatDescriptor : IEncodingFormatDescriptor
                 fdkEncoder["rate-control"] = 1;
                 fdkEncoder["vbr-preset"] = settings.VbrPreset;
                 if (settings.PeakBitrate > 0)
+                {
                     fdkEncoder["peak-bitrate"] = settings.PeakBitrate * 1000;
+                }
             }
             else
             {
@@ -85,30 +87,25 @@ public class AacFormatDescriptor : IEncodingFormatDescriptor
             encoder = avEncoder;
         }
 
-        // aacparse re-frames the raw AAC bitstream as ADTS, which is what .aac files
-        // expect and what TagLib requires to read the file.
-        var aacparse = ElementFactory.Make("aacparse", "aacparse")
-                       ?? throw new InvalidOperationException(
-                           "GStreamer element 'aacparse' not found. " +
-                           "Install gstreamer1.0-plugins-bad.");
-
-        var adtsCaps = Caps.FromString("audio/mpeg,mpegversion=4,stream-format=adts");
-        var capsfilter = ElementFactory.Make("capsfilter", "adts-caps")
-                         ?? throw new InvalidOperationException("GStreamer element 'capsfilter' not found.");
-        capsfilter["caps"] = adtsCaps;
+        // Wrap in an MP4 (M4A) container. Raw ADTS has no duration field so TagLib can only
+        // estimate from bitrate, which is wrong for VBR. mp4mux writes the exact duration in
+        // the moov atom header, making it readable by TagLib and all media players.
+        var mux = ElementFactory.Make("mp4mux", "mux")
+                  ?? ElementFactory.Make("qtmux", "mux")
+                  ?? throw new InvalidOperationException(
+                      "No MP4 muxer found. " +
+                      "Install gstreamer1.0-plugins-good (mp4mux/qtmux).");
 
         var bin = new Bin("encoder");
-        bin.Add(encoder);
-        bin.Add(aacparse);
-        bin.Add(capsfilter);
+        bin.Add(encoder, mux);
 
-        if (!encoder.Link(aacparse))
-            throw new InvalidOperationException("Failed to link AAC encoder → aacparse.");
-        if (!aacparse.Link(capsfilter))
-            throw new InvalidOperationException("Failed to link aacparse → capsfilter.");
+        if (!encoder.Link(mux))
+        {
+            throw new InvalidOperationException("Failed to link AAC encoder → mp4mux.");
+        }
 
         bin.AddPad(new GhostPad("sink", encoder.GetStaticPad("sink")));
-        bin.AddPad(new GhostPad("src", capsfilter.GetStaticPad("src")));
+        bin.AddPad(new GhostPad("src", mux.GetStaticPad("src")));
 
         return bin;
     }
