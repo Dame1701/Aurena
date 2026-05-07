@@ -21,9 +21,11 @@ namespace Album.Plugin.TrackList;
 public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 {
     private readonly IAudioPlayService _audioPlayService;
+    private readonly Func<Models.Album, AlbumGridItemViewModel> _albumViewModelFactory;
     private readonly IReadOnlyList<ITrackContextAction> _contextActions;
     private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
+    private AlbumGridItemViewModel? _currentAlbumViewModel;
     private string _collectionArtist = string.Empty;
     private string? _collectionArtworkPath;
     private string _collectionName = string.Empty;
@@ -44,9 +46,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         IMemoryMessageBus messageBus,
         IAudioPlayService audioPlayService,
         IDispatcher dispatcher,
-        IEnumerable<ITrackContextAction> contextActions)
+        IEnumerable<ITrackContextAction> contextActions,
+        Func<Models.Album, AlbumGridItemViewModel> albumViewModelFactory)
     {
         _contextActions = contextActions.ToList();
+        _albumViewModelFactory = albumViewModelFactory;
         _dispatcher = dispatcher;
         _messageBus = messageBus;
 
@@ -113,6 +117,12 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     }
 
     public TrackCollection? SelectedTrackCollection { get; private set; }
+
+    public AlbumGridItemViewModel? CurrentAlbumViewModel
+    {
+        get => _currentAlbumViewModel;
+        private set => this.RaiseAndSetIfChanged(ref _currentAlbumViewModel, value);
+    }
 
     public string CollectionName
     {
@@ -533,6 +543,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
             SelectedTrackCollection = e.TrackCollection;
             SyncCollectionHeader();
+            UpdateCurrentAlbumViewModel();
             Tracks.Clear();
             Tracks.AddRange(e.TrackCollection.OrderedTracks.Select(CreateTrackViewModel));
             RebuildItems();
@@ -588,6 +599,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         this.RaisePropertyChanged(nameof(CanEdit));
         this.RaisePropertyChanged(nameof(ShowEditButton));
         SyncCollectionHeader();
+        UpdateCurrentAlbumViewModel();
     }
 
     private void SyncCollectionHeader()
@@ -596,6 +608,13 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         CollectionArtist = SelectedTrackCollection?.Artist ?? string.Empty;
         CollectionYear = SelectedTrackCollection?.Year ?? 0;
         CollectionArtworkPath = SelectedTrackCollection?.ArtworkPath;
+    }
+
+    private void UpdateCurrentAlbumViewModel()
+    {
+        CurrentAlbumViewModel = SelectedTrackCollection is Models.Album album
+            ? _albumViewModelFactory(album)
+            : null;
     }
 
     private void AutoFixTrackNumbersIfNeeded()
@@ -655,6 +674,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         {
             SelectedTrackCollection = e.Album;
             SyncCollectionHeader();
+            UpdateCurrentAlbumViewModel();
             Tracks.Clear();
             Tracks.AddRange(e.Album.OrderedTracks.Select(CreateTrackViewModel));
             RebuildItems();

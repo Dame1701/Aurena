@@ -193,6 +193,11 @@
         </Setter>
     </Style>
 
+    <!--  ── ContextMenu: suppress spurious scroll arrows ────────────────────────  -->
+    <Style Selector="ContextMenu /template/ ScrollViewer">
+        <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+    </Style>
+
     <!--  ── Track list alternating rows ─────────────────────────────────────────  -->
     <Style Selector="ListBox.track-list ListBoxItem:nth-child(odd) /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource AudoraTrackRowAlternateBrush}" />
