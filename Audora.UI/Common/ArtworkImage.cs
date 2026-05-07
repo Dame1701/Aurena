@@ -85,6 +85,12 @@ public class ArtworkImage : Control, IDisposable
         PropertyChanged -= OnPropertyChanged;
     }
 
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        Release();
+        base.OnDetachedFromVisualTree(e);
+    }
+
     public sealed override void Render(DrawingContext context)
     {
         var source = Source;
@@ -184,18 +190,9 @@ public class ArtworkImage : Control, IDisposable
         var cached = target.AlbumArtworkCacheService.TryGetCachedImage(target.AlbumId);
         if (cached != null)
         {
-            Dispatcher.UIThread.Post(() =>
-            {
-                if (_loadGeneration != generation)
-                {
-                    target.AlbumArtworkCacheService.ReleaseImage(target.AlbumId);
-                    return;
-                }
-
-                _heldAlbumIdAndService = target;
-                Source = cached;
-                Opacity = 1;
-            }, DispatcherPriority.Background);
+            _heldAlbumIdAndService = target;
+            Source = cached;
+            Opacity = 1;
             return;
         }
 
