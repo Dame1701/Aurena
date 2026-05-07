@@ -53,7 +53,7 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())
             .AddSingleton<ITrackStore, AlbumTrackStore>()
             .AddSingleton<IArtworkService, ArtworkService>()
-            .AddSingleton<AlbumScanner>()
+            .AddSingleton<TrackScanService>()
             .AddSingleton<AlbumAssemblyService>()
             .AddSingleton<FingerprintService>()
             .AddSingleton<MediaScanViewModel>()

@@ -28,7 +28,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
     private readonly MediaScanViewModel _mediaScanViewModel;
     private readonly IMemoryMessageBus _messageBus;
     private readonly Lock _scanLock = new();
-    private readonly AlbumScanner _scanner;
+    private readonly TrackScanService _scanner;
     private readonly ISearchService _searchService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly AlbumTagWriter _tagWriter;
@@ -40,7 +40,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         IMemoryMessageBus messageBus,
         IArtworkService artworkService,
         ISearchService searchService,
-        AlbumScanner scanner,
+        TrackScanService scanner,
         AlbumTagWriter tagWriter,
         MediaScanViewModel mediaScanViewModel,
         ILogger<AlbumMediaLibrary> logger)
@@ -165,7 +165,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
                         continue;
                     }
 
-                    await _scanner.ScanAsync(albumRepository, pool, pool.RootPath, newAlbums, Errors,
+                    await _scanner.ScanDirectoryAsync(albumRepository, pool, pool.RootPath, newAlbums, Errors,
                         album => Albums[album.Id] = album, token);
                 }
 
@@ -317,7 +317,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         }
 
         var newAlbums = new List<Models.Album>();
-        await _scanner.ScanAsync(albumRepository, pool, e.OutputDirectory, newAlbums, Errors,
+        await _scanner.ScanDirectoryAsync(albumRepository, pool, e.OutputDirectory, newAlbums, Errors,
             album => Albums[album.Id] = album);
         _searchService.AddAlbumsToSearchIndex(newAlbums);
         _searchService.AddTracksToSearchIndex(newAlbums.SelectMany(a => a.Tracks.Select(t => (t, a))));
@@ -432,7 +432,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             var newAlbums = new List<Models.Album>();
             foreach (var dir in trackDirs.Where(d => Directory.Exists(d!)))
             {
-                await _scanner.ScanAsync(albumRepository, pool, dir!, newAlbums, Errors,
+                await _scanner.ScanDirectoryAsync(albumRepository, pool, dir!, newAlbums, Errors,
                     album => Albums[album.Id] = album);
             }
 
