@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Windows.Input;
+using Album.Plugin.Events;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -52,6 +53,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged)
             .BindToApplicationLifetime();
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged).BindToApplicationLifetime();
+        _messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated).BindToApplicationLifetime();
 
         _audioPlayService = audioPlayService;
 
@@ -640,6 +642,23 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             SelectedTrackCollection.Artist,
             SelectedTrackCollection.Year,
             updates));
+    }
+
+    private void OnAlbumUpdated(AlbumUpdatedEvent e)
+    {
+        if (e.Album.CollectionId != SelectedTrackCollection?.CollectionId)
+        {
+            return;
+        }
+
+        _dispatcher.Post(() =>
+        {
+            SelectedTrackCollection = e.Album;
+            SyncCollectionHeader();
+            Tracks.Clear();
+            Tracks.AddRange(e.Album.OrderedTracks.Select(CreateTrackViewModel));
+            RebuildItems();
+        });
     }
 
     private void TrackChanged(TrackChangedEvent e)

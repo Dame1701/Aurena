@@ -1,0 +1,48 @@
+<Window
+    CanResize="False"
+    SizeToContent="Height"
+    Title="Fix Track Durations"
+    Width="420"
+    WindowStartupLocation="CenterOwner"
+    x:Class="Album.Plugin.FixDurations.FixDurationsDialog"
+    x:DataType="local:FixDurationsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:local="using:Album.Plugin.FixDurations"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Margin="20" Spacing="12">
+        <TextBlock
+            FontWeight="SemiBold"
+            Text="Probing track durations via GStreamer…"
+            IsVisible="{Binding !IsComplete}" />
+        <TextBlock
+            FontWeight="SemiBold"
+            Text="Complete"
+            IsVisible="{Binding IsComplete}" />
+
+        <ProgressBar
+            IsIndeterminate="False"
+            Maximum="100"
+            Minimum="0"
+            Value="{Binding Progress}" />
+
+        <TextBlock
+            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+            Text="{Binding CurrentTrackName}"
+            TextTrimming="CharacterEllipsis"
+            IsVisible="{Binding !IsComplete}" />
+
+        <TextBlock Text="{Binding StatusText}" />
+
+        <StackPanel HorizontalAlignment="Right" Orientation="Horizontal" Spacing="8">
+            <Button
+                Command="{Binding CancelCommand}"
+                Content="Cancel"
+                IsVisible="{Binding !IsComplete}" />
+            <Button
+                Command="{Binding CloseCommand}"
+                Content="Close"
+                IsDefault="True"
+                IsVisible="{Binding IsComplete}" />
+        </StackPanel>
+    </StackPanel>
+</Window>

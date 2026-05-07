@@ -100,6 +100,11 @@ public partial class AlbumGridItemView : ReactiveUserControl<AlbumGridItemViewMo
             return;
         }
 
+        RefreshContextActions(menu, vm);
+    }
+
+    private void RefreshContextActions(ContextMenu menu, AlbumGridItemViewModel vm)
+    {
         foreach (var item in _injectedContextMenuItems)
         {
             menu.Items.Remove(item);
@@ -123,6 +128,11 @@ public partial class AlbumGridItemView : ReactiveUserControl<AlbumGridItemViewMo
         foreach (var action in actions)
         {
             var item = new MenuItem { Header = action.Label, Command = action.Command };
+            if (action.IconKind is { } kind)
+            {
+                item.Icon = new AppIcon { Width = 16, Height = 16, Kind = kind };
+            }
+
             menu.Items.Insert(insertAt++, item);
             _injectedContextMenuItems.Add(item);
         }
@@ -172,6 +182,11 @@ public partial class AlbumGridItemView : ReactiveUserControl<AlbumGridItemViewMo
     private void Button_OnClick(object? sender, RoutedEventArgs e)
     {
         e.Handled = true;
+        if (AlbumContextMenu is not null && DataContext is AlbumGridItemViewModel vm)
+        {
+            RefreshContextActions(AlbumContextMenu, vm);
+        }
+
         AlbumContextMenu?.Open(sender as Control);
     }
 }

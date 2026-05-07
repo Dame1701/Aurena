@@ -28,6 +28,9 @@
         <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.6">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
+        <PackageReference Include="gstreamer-sharp-netcore" Version="0.0.8">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
         <PackageReference Include="TagLibSharp" Version="2.3.0">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>

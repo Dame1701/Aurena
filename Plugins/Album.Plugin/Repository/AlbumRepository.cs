@@ -185,6 +185,18 @@ internal class AlbumRepository
         return stale.ConvertAll(t => t.Id);
     }
 
+    public async Task UpdateTrackDurationAsync(TrackId trackId, TimeSpan duration)
+    {
+        var track = await _context.Set<Track>().FirstOrDefaultAsync(t => t.Id == trackId);
+        if (track is null)
+        {
+            return;
+        }
+
+        track.Duration = duration;
+        await _context.SaveChangesAsync();
+    }
+
     public async Task UpdateTrackMbRecordingIdAsync(TrackId trackId, string mbRecordingId)
     {
         var track = await _context.Set<Track>().FirstOrDefaultAsync(t => t.Id == trackId);

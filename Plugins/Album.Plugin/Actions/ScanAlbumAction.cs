@@ -6,6 +6,7 @@ using Album.Plugin.Settings;
 using Album.Plugin.UI;
 using Audora.Core.Models;
 using Audora.UI;
+using Material.Icons;
 
 namespace Album.Plugin.Actions;
 
@@ -15,6 +16,7 @@ public class ScanAlbumAction(
     MediaScanSettings settings) : IAlbumContextAction
 {
     public string Label => "Fingerprint & Tag Album";
+    public MaterialIconKind? IconKind => MaterialIconKind.Fingerprint;
 
     public bool CanExecute(AlbumContextInfo album)
     {
