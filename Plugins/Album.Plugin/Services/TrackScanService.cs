@@ -257,7 +257,11 @@ public sealed class TrackScanService(
     {
         var tags = ReadCurrentTags(absolutePath);
 
+        ct.ThrowIfCancellationRequested();
+
         var recording = !forceRescan ? await LoadSidecarAsync(absolutePath) : null;
+
+        ct.ThrowIfCancellationRequested();
 
         if (recording is not null &&
             AdjustedConfidence(recording, tags.Title, tags.Artist) < TagFallbackThreshold)

@@ -196,16 +196,11 @@
         </Grid>
 
         <!--  ── Results list ──────────────────────────────────────────────────  -->
-        <ItemsControl
+        <ScrollViewer
             Grid.Row="3"
-            ItemsSource="{CompiledBinding Results}"
-            ScrollViewer.HorizontalScrollBarVisibility="Disabled"
-            ScrollViewer.VerticalScrollBarVisibility="Auto">
-            <ItemsControl.ItemsPanel>
-                <ItemsPanelTemplate>
-                    <VirtualizingStackPanel />
-                </ItemsPanelTemplate>
-            </ItemsControl.ItemsPanel>
+            HorizontalScrollBarVisibility="Disabled"
+            VerticalScrollBarVisibility="Auto">
+        <ItemsControl ItemsSource="{CompiledBinding Results}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="ui:MediaScanResultItemViewModel">
                     <Border
@@ -328,6 +323,7 @@
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
         </ItemsControl>
+        </ScrollViewer>
 
     </Grid>
 </UserControl>

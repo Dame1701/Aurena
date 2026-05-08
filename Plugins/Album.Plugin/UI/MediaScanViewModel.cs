@@ -146,10 +146,18 @@ public class MediaScanViewModel : MediaPluginViewModel
     {
         _ = Task.Run(async () =>
         {
+            var ct = BeginScan();
             var files = CollectAudioFiles(albumPath)
                 .Select(f => (Pool: (MediaPoolItem)null!, Path: f))
                 .ToList();
-            await RunScanAsync(files, forceRescan);
+            try
+            {
+                await RunScanAsync(files, ct, forceRescan);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
             _messageBus.Publish(new AlbumReindexRequestEvent(albumId));
         });
     }
@@ -159,10 +167,18 @@ public class MediaScanViewModel : MediaPluginViewModel
     {
         _ = Task.Run(async () =>
         {
+            var ct = BeginScan();
             var files = absolutePaths
                 .Select(f => (Pool: pool!, Path: f))
                 .ToList();
-            await RunScanAsync(files, forceRescan);
+            try
+            {
+                await RunScanAsync(files, ct, forceRescan);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
             if (albumId.HasValue)
             {
                 _messageBus.Publish(new AlbumReindexRequestEvent(albumId.Value));
@@ -179,14 +195,23 @@ public class MediaScanViewModel : MediaPluginViewModel
             .SelectMany(p => CollectAudioFiles(p.RootPath).Select(f => (Pool: p, Path: f)))
             .ToList();
 
-        await RunScanAsync(files);
+        var ct = BeginScan();
+
+        try
+        {
+            await RunScanAsync(files, ct);
+        }
+        catch (OperationCanceledException)
+        {
+            return;
+        }
 
         await Dispatcher.UIThread.InvokeAsync(() => SweepStatusMessage = "Starting album assembly...");
 
         var progress = new Progress<string>(msg =>
             Dispatcher.UIThread.Post(() => SweepStatusMessage = msg));
 
-        var partials = await _assemblyService.RunSweepAsync(progress, CancellationToken.None);
+        var partials = await _assemblyService.RunSweepAsync(progress, ct);
 
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
@@ -200,14 +225,18 @@ public class MediaScanViewModel : MediaPluginViewModel
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
     }
 
-    private async Task RunScanAsync(IReadOnlyList<(MediaPoolItem Pool, string Path)> files,
-        bool forceRescan = false)
+    // Cancels any running scan and returns a fresh token for the next one.
+    private CancellationToken BeginScan()
     {
         CancelScan();
         _trackScanService.ClearCache();
         _scanCts = new CancellationTokenSource();
-        var ct = _scanCts.Token;
+        return _scanCts.Token;
+    }
 
+    private async Task RunScanAsync(IReadOnlyList<(MediaPoolItem Pool, string Path)> files,
+        CancellationToken ct, bool forceRescan = false)
+    {
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
             Results.Clear();
@@ -223,25 +252,15 @@ public class MediaScanViewModel : MediaPluginViewModel
 
         try
         {
-            var semaphore = new SemaphoreSlim(_settings.ScanParallelism);
-            var tasks = files.Select(async entry =>
-            {
-                await semaphore.WaitAsync(ct);
-                try
-                {
-                    await ProcessEntryAsync(entry.Path, entry.Pool, forceRescan || ForceRescan, ct);
-                }
-                finally
-                {
-                    semaphore.Release();
-                }
-            });
-
-            await Task.WhenAll(tasks);
+            await Parallel.ForEachAsync(files,
+                new ParallelOptions { MaxDegreeOfParallelism = _settings.ScanParallelism, CancellationToken = ct },
+                async (entry, token) =>
+                    await ProcessEntryAsync(entry.Path, entry.Pool, forceRescan || ForceRescan, token));
         }
         catch (OperationCanceledException)
         {
             _logger.LogInformation("Media scan cancelled");
+            throw;
         }
         finally
         {
@@ -254,21 +273,10 @@ public class MediaScanViewModel : MediaPluginViewModel
     {
         var result = await _trackScanService.IdentifyFileAsync(filePath, pool, forceRescan, ct);
 
-        await Dispatcher.UIThread.InvokeAsync(() =>
+        ct.ThrowIfCancellationRequested();
+
+        Dispatcher.UIThread.Post(() =>
         {
-            var item = new MediaScanResultItemViewModel(
-                filePath, result.TagTitle, result.TagArtist, ApplyItemAsync, RejectItem);
-
-            item.Match = result.Recording;
-            item.Status = result.Status switch
-            {
-                FileScanStatus.Matched => MediaScanItemStatus.Applied,
-                FileScanStatus.LowConfidence => MediaScanItemStatus.LowConfidence,
-                FileScanStatus.Failed => MediaScanItemStatus.Failed,
-                _ => MediaScanItemStatus.NoMatch
-            };
-
-            Results.Add(item);
             Processed++;
 
             switch (result.Status)
@@ -277,6 +285,11 @@ public class MediaScanViewModel : MediaPluginViewModel
                     Matched++;
                     break;
                 case FileScanStatus.LowConfidence:
+                    var item = new MediaScanResultItemViewModel(
+                        filePath, result.TagTitle, result.TagArtist, ApplyItemAsync, RejectItem);
+                    item.Match = result.Recording;
+                    item.Status = MediaScanItemStatus.LowConfidence;
+                    Results.Add(item);
                     LowConfidenceCount++;
                     PendingCount++;
                     break;
@@ -319,8 +332,15 @@ public class MediaScanViewModel : MediaPluginViewModel
 
     private void CancelScan()
     {
-        _scanCts?.Cancel();
+        _messageBus.Publish(new CancelLibraryScanEvent(MediaLibraryIds.AlbumMediaLibraryId));
+        var cts = _scanCts;
         _scanCts = null;
+        if (cts != null)
+        {
+            // Cancel on a thread pool thread — Cancel() synchronously invokes all registered CT
+            // callbacks, which with thousands of queued semaphore waiters would block the UI thread.
+            _ = Task.Run(() => { cts.Cancel(); cts.Dispose(); });
+        }
     }
 
     private static IEnumerable<string> CollectAudioFiles(string root)

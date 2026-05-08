@@ -134,7 +134,7 @@ public class AlbumAssemblyService(
             progress?.Report($"Committing: {meta.ReleaseName} ({tracks.Count} tracks)");
             try
             {
-                await CommitMatchAsync(sweepItem, repository);
+                await CommitMatchAsync(sweepItem, repository, poolLookup);
                 committed++;
 
                 if (string.IsNullOrEmpty(meta.MbReleaseGroupId))
@@ -152,7 +152,8 @@ public class AlbumAssemblyService(
         return reviewItems;
     }
 
-    private async Task CommitMatchAsync(SweepMatchItem match, AlbumRepository repository)
+    private async Task CommitMatchAsync(SweepMatchItem match, AlbumRepository repository,
+        Dictionary<Guid, MediaPoolItem> poolLookup)
     {
         var artist = await repository.FindOrCreateArtistAsync(match.ArtistName);
 
@@ -191,6 +192,16 @@ public class AlbumAssemblyService(
         var updated = await repository.GetAlbumByIdAsync(album.Id);
         if (updated is not null)
         {
+            foreach (var track in updated.Tracks)
+            {
+                if (track.MediaPoolId.HasValue &&
+                    poolLookup.TryGetValue(track.MediaPoolId.Value, out var pool) &&
+                    !Path.IsPathRooted(track.FilePath))
+                {
+                    track.FilePath = Path.Combine(pool.RootPath, track.FilePath);
+                }
+            }
+
             if (isNew)
             {
                 messageBus.Publish(new AlbumAddedEvent(updated));

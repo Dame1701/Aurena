@@ -321,6 +321,8 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
         if (!File.Exists(track.FilePath))
         {
+            _logger.LogWarning("GStreamer: track file not found: '{FilePath}'", track.FilePath);
+
             lock (_lock)
             {
                 _currentTrack = track;

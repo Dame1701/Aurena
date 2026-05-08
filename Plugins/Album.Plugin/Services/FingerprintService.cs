@@ -30,21 +30,21 @@ public class FingerprintService(
     public async Task<(string Fingerprint, double Duration)?> GetFingerprintAsync(
         string filePath, CancellationToken cancellationToken = default)
     {
+        using var process = new Process();
+        process.StartInfo = new ProcessStartInfo
+        {
+            FileName = "fpcalc",
+            ArgumentList = { "-json", "-length", "120", filePath },
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
+        };
+
+        process.Start();
+
         try
         {
-            using var process = new Process();
-            process.StartInfo = new ProcessStartInfo
-            {
-                FileName = "fpcalc",
-                ArgumentList = { "-json", "-length", "120", filePath },
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            };
-
-            process.Start();
-
             var json = await process.StandardOutput.ReadToEndAsync(cancellationToken);
             await process.WaitForExitAsync(cancellationToken);
 
@@ -61,12 +61,12 @@ public class FingerprintService(
             var fingerprint = root.GetProperty("fingerprint").GetString();
             var duration = root.GetProperty("duration").GetDouble();
 
-            if (string.IsNullOrEmpty(fingerprint))
-            {
-                return null;
-            }
-
-            return (fingerprint, duration);
+            return string.IsNullOrEmpty(fingerprint) ? null : (fingerprint, duration);
+        }
+        catch (OperationCanceledException)
+        {
+            try { process.Kill(); } catch { /* best effort */ }
+            throw;
         }
         catch (Exception ex)
         {
@@ -136,6 +136,10 @@ public class FingerprintService(
                 .OrderByDescending(r => r.Score)
                 .ToList();
         }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
         catch (Exception ex)
         {
             logger.LogError(ex, "AcoustID lookup failed");
@@ -181,6 +185,10 @@ public class FingerprintService(
                 releaseCandidates);
             _mbRecordingCache[mbRecordingId] = result;
             return result;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -231,6 +239,10 @@ public class FingerprintService(
             }
 
             return result;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {
@@ -305,6 +317,10 @@ public class FingerprintService(
             }
 
             return null;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
         }
         catch (Exception ex)
         {

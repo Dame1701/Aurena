@@ -64,6 +64,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<TrackFingerprintedEvent>(OnTrackFingerprintedAsync).BindToApplicationLifetime();
+        _messageBus.Subscribe<CancelLibraryScanEvent>(e => { if (e.Id == Id) Stop(); }).BindToApplicationLifetime();
     }
 
     public MediaLibraryId Id => MediaLibraryIds.AlbumMediaLibraryId;
@@ -186,7 +187,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
                 State = ScannerState.RetrievingArtwork;
                 try
                 {
-                    await _artworkService.RetrieveAllArtwork();
+                    await _artworkService.RetrieveAllArtwork(cancellationToken: token);
                 }
                 catch (Exception ex)
                 {
