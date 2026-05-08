@@ -192,6 +192,9 @@ public class AlbumAssemblyService(
         var updated = await repository.GetAlbumByIdAsync(album.Id);
         if (updated is not null)
         {
+            // Detach before mutating paths — same reason as ScanFileForAlbumAsync: a subsequent
+            // SaveChanges in the same scope would otherwise write absolute paths back to the DB.
+            repository.Detach(updated);
             foreach (var track in updated.Tracks)
             {
                 if (track.MediaPoolId.HasValue &&
