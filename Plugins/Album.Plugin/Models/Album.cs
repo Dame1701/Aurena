@@ -4,6 +4,7 @@
 
 using System.ComponentModel.DataAnnotations.Schema;
 using Audora.Core;
+using Audora.Core.Abstractions;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using MessagePack;
@@ -61,7 +62,7 @@ public sealed class Album : TrackCollection
 
     public string? MbReleaseGroupId { get; set; }
 
-    public List<Track> Tracks { get; init; } = [];
+    public List<AlbumTrack> Tracks { get; init; } = [];
 
     [NotMapped]
     public string DirectoryPath =>
@@ -78,13 +79,14 @@ public sealed class Album : TrackCollection
         set { }
     }
 
-    public override List<Track> OrderedTracks
+    public override List<ITrack> OrderedTracks
     {
         get
         {
             return Tracks
                 .OrderBy(x => x.DiscNumber)
                 .ThenBy(x => x.Index)
+                .Cast<ITrack>()
                 .ToList();
         }
     }

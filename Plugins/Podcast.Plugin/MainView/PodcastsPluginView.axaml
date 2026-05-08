@@ -6,15 +6,10 @@
     x:DataType="plugin:PodcastsPluginViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Audora.UI.Common"
-    xmlns:core="using:Audora.Core.Models"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:plugin="using:Podcast.Plugin"
-    xmlns:valueConverters="using:Audora.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <UserControl.Resources>
-        <valueConverters:AlbumListSortModeEnumToBoolConverter x:Key="AlbumListSortModeToBoolConverter" />
-    </UserControl.Resources>
     <Grid RowDefinitions="Auto,*,Auto">
         <StackPanel
             Grid.Row="1"
@@ -35,79 +30,7 @@
             ColumnDefinitions="*,Auto"
             Grid.Row="2"
             Margin="0,8,0,0">
-            <StackPanel
-                Grid.Column="1"
-                HorizontalAlignment="Right"
-                Orientation="Horizontal">
-                <common:ToggleRadioButton
-                    Background="Transparent"
-                    Command="{CompiledBinding ChangeSortModeCommand}"
-                    CommandParameter="{x:Static core:AlbumListSortMode.Artist}"
-                    Height="35"
-                    HorizontalAlignment="Left"
-                    IsChecked="{CompiledBinding SortMode,
-                                                Converter={StaticResource AlbumListSortModeToBoolConverter},
-                                                ConverterParameter={x:Static core:AlbumListSortMode.Artist},
-                                                Mode=TwoWay}"
-                    Margin="0,0,2,0"
-                    Width="35">
-                    <common:AppIcon
-                        Height="25"
-                        Kind="AccountMusic"
-                        Width="25" />
-                </common:ToggleRadioButton>
-                <common:ToggleRadioButton
-                    Background="Transparent"
-                    Command="{CompiledBinding ChangeSortModeCommand}"
-                    CommandParameter="{x:Static core:AlbumListSortMode.Album}"
-                    Height="35"
-                    HorizontalAlignment="Left"
-                    IsChecked="{CompiledBinding SortMode,
-                                                Converter={StaticResource AlbumListSortModeToBoolConverter},
-                                                ConverterParameter={x:Static core:AlbumListSortMode.Album},
-                                                Mode=TwoWay}"
-                    Margin="0,0,2,0"
-                    Width="35">
-                    <common:AppIcon
-                        Height="25"
-                        Kind="Album"
-                        Width="25" />
-                </common:ToggleRadioButton>
-                <common:ToggleRadioButton
-                    Background="Transparent"
-                    Command="{CompiledBinding ChangeSortModeCommand}"
-                    CommandParameter="{x:Static core:AlbumListSortMode.Year}"
-                    Height="35"
-                    HorizontalAlignment="Left"
-                    IsChecked="{CompiledBinding SortMode,
-                                                Converter={StaticResource AlbumListSortModeToBoolConverter},
-                                                ConverterParameter={x:Static core:AlbumListSortMode.Year},
-                                                Mode=TwoWay}"
-                    Margin="0,0,2,0"
-                    Width="35">
-                    <common:AppIcon
-                        Height="25"
-                        Kind="CalendarRange"
-                        Width="25" />
-                </common:ToggleRadioButton>
-                <common:ToggleRadioButton
-                    Background="Transparent"
-                    Command="{CompiledBinding ChangeSortModeCommand}"
-                    CommandParameter="{x:Static core:AlbumListSortMode.DateAdded}"
-                    Height="35"
-                    HorizontalAlignment="Left"
-                    IsChecked="{CompiledBinding SortMode,
-                                                Converter={StaticResource AlbumListSortModeToBoolConverter},
-                                                ConverterParameter={x:Static core:AlbumListSortMode.DateAdded},
-                                                Mode=TwoWay}"
-                    Margin="0,0,2,0"
-                    Width="35">
-                    <common:AppIcon
-                        Height="25"
-                        Kind="NewBox"
-                        Width="25" />
-                </common:ToggleRadioButton>
-            </StackPanel>
+            <common:SortOptionsControl Grid.Column="1" SortOptions="{CompiledBinding SortOptions}" />
         </Grid>
     </Grid>
 </UserControl>

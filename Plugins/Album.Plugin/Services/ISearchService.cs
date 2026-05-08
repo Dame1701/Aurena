@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Models;
+using Album.Plugin.Models;
 using Audora.Core.TypedIds;
 
 namespace Album.Plugin.Services;
@@ -15,7 +15,7 @@ public interface ISearchService : IDisposable
 
     List<AlbumId> SearchAlbums(string searchTerms);
 
-    void AddTracksToSearchIndex(IEnumerable<(Track track, Models.Album album)> tracks);
+    void AddTracksToSearchIndex(IEnumerable<(AlbumTrack track, Models.Album album)> tracks);
 
     void RemoveTracksFromSearchIndex(IEnumerable<TrackId> trackIds);
 

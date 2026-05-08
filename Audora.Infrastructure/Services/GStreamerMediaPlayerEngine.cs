@@ -3,10 +3,10 @@
 // --------------------------------------------------------------
 
 using Audora.Core;
+using Audora.Core.Abstractions;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
-using Audora.Core.Models;
 using Audora.Core.Services;
 using GLib;
 using Gst;
@@ -74,7 +74,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
     private Bus? _bus;
     private Element? _currentAudioFilter; // held to prevent GC of managed wrapper
-    private Track? _currentTrack;
+    private ITrack? _currentTrack;
     private MainLoop? _glibLoop;
     private bool _isDisposed;
     private bool _isMuted;
@@ -169,7 +169,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         get
         {
             Element? playbin;
-            Track? track;
+            ITrack? track;
             lock (_lock)
             {
                 if (_isDisposed || State == PlayerState.NoMedia)
@@ -197,7 +197,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         set
         {
             Element? playbin;
-            Track? track;
+            ITrack? track;
             lock (_lock)
             {
                 if (_isDisposed)
@@ -284,7 +284,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         }
     }
 
-    public void Load(Track track)
+    public void Load(ITrack track)
     {
         _crossfade.Cancel();
         _crossfade.ClearNext();
@@ -438,7 +438,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
         _crossfade.ForceComplete();
     }
 
-    public void PreloadNextTrack(Track? track)
+    public void PreloadNextTrack(ITrack? track)
     {
         _crossfade.Cancel();
         _crossfade.ClearNext();
@@ -647,7 +647,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
     private void HandleEndOfStream()
     {
-        Track? track;
+        ITrack? track;
         lock (_lock)
         {
             track = _currentTrack;
@@ -696,7 +696,7 @@ internal sealed class GStreamerMediaPlayerEngine : IMediaPlayerEngine, IDisposab
 
     private void CheckPosition()
     {
-        Track? track;
+        ITrack? track;
 
         lock (_lock)
         {

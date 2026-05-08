@@ -3,10 +3,10 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
+using Album.Plugin.Models;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
-using Audora.Core.Models;
 using Audora.UI;
 using Audora.UI.Utilities;
 using Microsoft.Extensions.DependencyInjection;

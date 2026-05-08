@@ -1,0 +1,33 @@
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Audora.Playlists.Editor.PlaylistTracksView"
+    x:DataType="editor:PlaylistsEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editor="using:Audora.Playlists.Editor"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid>
+        <ListBox
+            CornerRadius="5"
+            DragDrop.AllowDrop="True"
+            DragDrop.DragLeave="OnDragLeave"
+            DragDrop.DragOver="OnDragOver"
+            DragDrop.Drop="OnDrop"
+            Grid.Row="0"
+            ItemsSource="{CompiledBinding PlaylistTracks}">
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                    <Setter Property="Padding" Value="0" />
+                </Style>
+            </ListBox.Styles>
+            <ListBox.ItemTemplate>
+                <DataTemplate>
+                    <editor:TrackItemView />
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </Grid>
+</UserControl>

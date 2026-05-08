@@ -1,0 +1,41 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Audora.UI.Common.SortOptionsControl"
+    x:Name="Control"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ItemsControl ItemsSource="{Binding #Control.SortOptions}">
+        <ItemsControl.ItemsPanel>
+            <ItemsPanelTemplate>
+                <StackPanel Orientation="Horizontal" />
+            </ItemsPanelTemplate>
+        </ItemsControl.ItemsPanel>
+        <ItemsControl.ItemTemplate>
+            <DataTemplate x:DataType="common:SortOption">
+                <common:ToggleRadioButton
+                    Background="Transparent"
+                    Command="{CompiledBinding SelectCommand}"
+                    Height="35"
+                    HorizontalAlignment="Left"
+                    IsChecked="{CompiledBinding IsActive,
+                                                Mode=TwoWay}"
+                    Margin="0,0,2,0"
+                    Width="35">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="{CompiledBinding Label}" />
+                            <TextBlock Text="{CompiledBinding Tooltip}" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Height="25"
+                        Kind="{CompiledBinding IconKind}"
+                        Width="25" />
+                </common:ToggleRadioButton>
+            </DataTemplate>
+        </ItemsControl.ItemTemplate>
+    </ItemsControl>
+</UserControl>

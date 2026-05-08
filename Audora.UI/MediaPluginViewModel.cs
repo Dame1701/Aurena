@@ -5,7 +5,7 @@
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
-using Audora.Core.Models;
+using Audora.UI.Common;
 using Audora.UI.Icons;
 using ReactiveUI;
 using Serilog;
@@ -16,7 +16,6 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
 {
     protected MediaPluginViewModel()
     {
-        ChangeSortModeCommand = ReactiveCommand.Create<AlbumListSortMode>(ApplySortMode);
         ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
 
         this.WhenActivated(disposables =>
@@ -46,6 +45,8 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
 
     public virtual bool TriggersJukeboxMode => false;
 
+    public virtual IReadOnlyList<SortOption> SortOptions => [];
+
     public bool IsSelected
     {
         get;
@@ -66,12 +67,6 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
         }
     } = true;
 
-    public AlbumListSortMode SortMode
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = AlbumListSortMode.Album;
-
     public string OperationInfo
     {
         get;
@@ -90,7 +85,6 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
 
     public ICommand? SelectCommand { get; set; }
 
-    public ICommand ChangeSortModeCommand { get; }
     public ICommand ScanForMediaCommand { get; }
 
     public ViewModelActivator Activator { get; } = new();
@@ -102,35 +96,4 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
 
     public abstract void PerformSearch(string searchTerms);
     protected abstract void ScanForMedia();
-    protected abstract void SortByAlbum();
-    protected abstract void SortByArtist();
-    protected abstract void SortByYear();
-    protected abstract void SortByDateAdded();
-
-    private void ApplySortMode(AlbumListSortMode mode)
-    {
-        SortMode = mode;
-        UpdateSort();
-    }
-
-    protected void UpdateSort()
-    {
-        switch (SortMode)
-        {
-            case AlbumListSortMode.Album:
-                SortByAlbum();
-                break;
-            case AlbumListSortMode.Artist:
-                SortByArtist();
-                break;
-            case AlbumListSortMode.Year:
-                SortByYear();
-                break;
-            case AlbumListSortMode.DateAdded:
-                SortByDateAdded();
-                break;
-            default:
-                throw new ArgumentOutOfRangeException(nameof(SortMode), SortMode, null);
-        }
-    }
 }

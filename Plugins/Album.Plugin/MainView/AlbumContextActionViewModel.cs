@@ -3,8 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Audora.Core.Models;
-using Audora.UI;
+using Album.Plugin.Models;
 using Material.Icons;
 using ReactiveUI;
 

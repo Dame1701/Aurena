@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Models;
+using Audora.Core.Abstractions;
 
 namespace Audora.Core.Services;
 
@@ -12,7 +12,7 @@ public interface IMediaPlayerEngine
     float Position { get; set; }
     float Volume { get; set; }
     bool IsMuted { get; set; }
-    void Load(Track track);
+    void Load(ITrack track);
     void Play();
     void Pause();
     void Stop();
@@ -22,7 +22,7 @@ public interface IMediaPlayerEngine
     ///     blend in when crossfade begins. Pass <c>null</c> to cancel any pending
     ///     pre-load. No-op on engines that do not support crossfade.
     /// </summary>
-    void PreloadNextTrack(Track? track);
+    void PreloadNextTrack(ITrack? track);
 
     /// <summary>
     ///     Immediately finalises any active crossfade: the next pipeline is promoted

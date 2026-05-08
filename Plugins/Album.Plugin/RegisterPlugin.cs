@@ -13,6 +13,7 @@ using Album.Plugin.Subsonic;
 using Album.Plugin.TrackList;
 using Album.Plugin.UI;
 using Audora.Core;
+using Audora.Core.Abstractions;
 using Audora.Core.MessageBus;
 using Audora.Core.Remote;
 using Audora.Services.Subsonic;
@@ -52,6 +53,7 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<AlbumsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())
             .AddSingleton<ITrackStore, AlbumTrackStore>()
+            .AddSingleton<ITrackSource, AlbumTrackSource>()
             .AddSingleton<IArtworkService, ArtworkService>()
             .AddSingleton<TrackScanService>()
             .AddSingleton<AlbumAssemblyService>()

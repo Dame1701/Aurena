@@ -9,7 +9,7 @@ public sealed record SubsonicPlaylistSummary(string Id, string Name, int SongCou
 
 /// <summary>
 ///     Provides playlist CRUD for the embedded Subsonic server.
-///     Implemented by Playlist.Plugin and registered in DI.
+///     Implemented by Audora.Playlists and registered in DI.
 /// </summary>
 public interface ISubsonicPlaylistService
 {

@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Core;
+using Audora.Core.Abstractions;
 using Audora.Core.Configuration;
 using Audora.Core.Enums;
 using Audora.Core.Events;
@@ -34,7 +35,7 @@ internal class AudioPlayService : IAudioPlayService
 
     // Index of the track that will become current after the next crossfade.
     private int _nextCrossfadeIndex = -1;
-    private volatile Track? _playingTrack;
+    private volatile ITrack? _playingTrack;
 
     private volatile int _playingTrackIndex;
     private Queue<int> _shuffleQueue = new();
@@ -100,7 +101,7 @@ internal class AudioPlayService : IAudioPlayService
 
     public TrackCollection? PlayingTrackCollection { get; private set; }
 
-    public Track? GetTrackFromIndex(int index)
+    public ITrack? GetTrackFromIndex(int index)
     {
         if (PlayingTrackCollection is null || index < 0)
         {

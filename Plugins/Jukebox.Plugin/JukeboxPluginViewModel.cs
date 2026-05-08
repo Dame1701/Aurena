@@ -89,22 +89,6 @@ public sealed class JukeboxPluginViewModel : MediaPluginViewModel
     {
     }
 
-    protected override void SortByAlbum()
-    {
-    }
-
-    protected override void SortByArtist()
-    {
-    }
-
-    protected override void SortByYear()
-    {
-    }
-
-    protected override void SortByDateAdded()
-    {
-    }
-
     private Task OnQueueChangedAsync(JukeboxQueueChangedEvent e)
     {
         _dispatcher.Post(() => UpdateFromState(e.State));

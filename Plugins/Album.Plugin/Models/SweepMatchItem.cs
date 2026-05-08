@@ -2,8 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Models;
-
 namespace Album.Plugin.Models;
 
 public record SweepMatchItem(
@@ -14,7 +12,7 @@ public record SweepMatchItem(
     IReadOnlyList<ReleaseGroupSecondaryType> SecondaryTypes,
     string FirstReleaseDate,
     int ExpectedTrackCount,
-    IReadOnlyList<Track> Tracks)
+    IReadOnlyList<AlbumTrack> Tracks)
 {
     public double Confidence => ExpectedTrackCount > 0
         ? Math.Min(1.0, Tracks.Count / (double)ExpectedTrackCount)

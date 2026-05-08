@@ -137,22 +137,6 @@ public class MediaScanViewModel : MediaPluginViewModel
     {
     }
 
-    protected override void SortByAlbum()
-    {
-    }
-
-    protected override void SortByArtist()
-    {
-    }
-
-    protected override void SortByYear()
-    {
-    }
-
-    protected override void SortByDateAdded()
-    {
-    }
-
     private void StartLibraryScan()
     {
         _ = Task.Run(RunLibraryScanAsync);

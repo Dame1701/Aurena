@@ -1,0 +1,64 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.ComponentModel.DataAnnotations.Schema;
+using Audora.Core.Abstractions;
+using Audora.Core.Models;
+using Audora.Core.TypedIds;
+using MessagePack;
+
+namespace Audora.Playlists.Models;
+
+[MessagePackObject(true)]
+public sealed class Playlist : TrackCollection
+{
+    public Playlist(string name)
+    {
+        Id = PlaylistId.Generate();
+        Name = name;
+    }
+
+    // Required for EF core
+#pragma warning disable CS8618
+    private Playlist()
+    {
+    }
+#pragma warning restore CS8618
+
+    [NotMapped] public override Guid CollectionId => (Guid)Id;
+
+    public PlaylistId Id { get; init; }
+
+    public override string Name { get; set; }
+
+    public override string Artist { get; set; } = string.Empty;
+
+    public override List<ITrack> OrderedTracks
+    {
+        get
+        {
+            return PlaylistTracks
+                .OrderBy(x => x.Index)
+                .Select(x => x.ResolvedTrack ?? new UnresolvedTrack(x.TrackId))
+                .ToList();
+        }
+    }
+
+    public List<PlaylistTrack> PlaylistTracks { get; init; } = [];
+
+    public override string SourcePluginName => "Playlists";
+
+    public override string? ArtworkPath { get; set; }
+
+    public void SyncTracks(List<PlaylistTrack> playlistTracks)
+    {
+        PlaylistTracks.Clear();
+        for (var i = 0; i < playlistTracks.Count; i++)
+        {
+            playlistTracks[i].Index = i;
+        }
+
+        PlaylistTracks.AddRange(playlistTracks);
+    }
+}

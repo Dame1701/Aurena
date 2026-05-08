@@ -3,14 +3,13 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Repository;
-using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Gst;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using GstState = Gst.State;
-using SystemTask = System.Threading.Tasks.Task;
 using SystemUri = System.Uri;
+using Task = System.Threading.Tasks.Task;
 
 namespace Album.Plugin.Services;
 
@@ -24,7 +23,7 @@ public sealed class DurationFixService(
 {
     private static readonly TimeSpan ChangedThreshold = TimeSpan.FromSeconds(1);
 
-    public async System.Threading.Tasks.Task<DurationFixResult> FixAsync(
+    public async Task<DurationFixResult> FixAsync(
         IReadOnlyList<(TrackId Id, string AbsolutePath, TimeSpan StoredDuration, string Name)> tracks,
         IProgress<DurationFixProgress> progress,
         CancellationToken ct)
@@ -41,7 +40,7 @@ public sealed class DurationFixService(
             var (id, path, stored, name) = tracks[i];
             progress.Report(new DurationFixProgress(i + 1, tracks.Count, name));
 
-            var probed = await System.Threading.Tasks.Task.Run(() => ProbeFileDuration(path, ct), ct);
+            var probed = await Task.Run(() => ProbeFileDuration(path, ct), ct);
 
             if (probed is null)
             {

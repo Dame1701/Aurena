@@ -14,6 +14,7 @@ using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
 using Audora.UI;
+using Audora.UI.Common;
 using Audora.UI.Icons;
 using Avalonia.Threading;
 using DynamicData;
@@ -31,8 +32,10 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private readonly IDispatcher _dispatcher;
     private readonly ILogger<AlbumsPluginViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly SortOption[] _sortOptions;
     private readonly TrackListViewModel _trackListViewModel;
     private CancellationTokenSource? _artworkCts;
+    private Action _currentSort = () => { };
     private AlbumId? _selectedAlbumId;
 
     public AlbumsPluginViewModel(
@@ -55,6 +58,46 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         ScanActions = libraryScanActions.Select(a => new LibraryScanActionViewModel(a)).ToList();
         ShowScannerCommand = ReactiveCommand.Create(() => { ShowScanner = true; });
         HideScannerCommand = ReactiveCommand.Create(() => { ShowScanner = false; });
+
+        var artist = new SortOption
+        {
+            Label = "Artist", Tooltip = "Order albums alphabetically by artist name",
+            IconKind = MaterialIconKind.AccountMusic, SelectCommand = null!
+        };
+        var album = new SortOption
+        {
+            Label = "Album", Tooltip = "Order albums alphabetically by album title", IconKind = MaterialIconKind.Album,
+            IsActive = true, SelectCommand = null!
+        };
+        var year = new SortOption
+        {
+            Label = "Year", Tooltip = "Order albums by release year", IconKind = MaterialIconKind.CalendarRange,
+            SelectCommand = null!
+        };
+        var dateAdded = new SortOption
+        {
+            Label = "Date Added", Tooltip = "Order albums by when they were added to the library",
+            IconKind = MaterialIconKind.NewBox, SelectCommand = null!
+        };
+        _sortOptions = [artist, album, year, dateAdded];
+        _currentSort = SortByAlbum;
+
+        void Select(SortOption selected, Action sort)
+        {
+            foreach (var o in _sortOptions)
+            {
+                o.IsActive = false;
+            }
+
+            selected.IsActive = true;
+            _currentSort = sort;
+            sort();
+        }
+
+        artist.SelectCommand = ReactiveCommand.Create(() => Select(artist, SortByArtist));
+        album.SelectCommand = ReactiveCommand.Create(() => Select(album, SortByAlbum));
+        year.SelectCommand = ReactiveCommand.Create(() => Select(year, SortByYear));
+        dateAdded.SelectCommand = ReactiveCommand.Create(() => Select(dateAdded, SortByDateAdded));
         _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated).BindToApplicationLifetime();
@@ -135,6 +178,8 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     public override bool SupportsSearch => true;
 
+    public override IReadOnlyList<SortOption> SortOptions => _sortOptions;
+
     public ObservableCollection<AlbumGridItemViewModel> Albums { get; } = [];
 
     public int AlbumCount => Albums.Count;
@@ -166,7 +211,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
                 _logger.LogUiOperationFailed("add albums batch", exception);
             }
 
-            UpdateSort();
+            _currentSort();
         });
     }
 
@@ -183,7 +228,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
                 _logger.LogUiOperationFailed("add album", exception);
             }
 
-            UpdateSort();
+            _currentSort();
         });
     }
 
@@ -197,7 +242,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
                 if (existingAlbum is null)
                 {
                     Albums.Add(_albumGridItemFactory(e.Album));
-                    UpdateSort();
+                    _currentSort();
                     return;
                 }
 
@@ -252,7 +297,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         }
     }
 
-    protected override void SortByAlbum()
+    private void SortByAlbum()
     {
         var sortedAlbums = Albums
             .OrderBy(a =>
@@ -269,7 +314,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         UpdateAlbumList(sortedAlbums);
     }
 
-    protected override void SortByArtist()
+    private void SortByArtist()
     {
         var sortedAlbums = Albums
             .OrderBy(a =>
@@ -286,11 +331,11 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         UpdateAlbumList(sortedAlbums);
     }
 
-    protected override void SortByDateAdded()
+    private void SortByDateAdded()
     {
     }
 
-    protected override void SortByYear()
+    private void SortByYear()
     {
         var sortedAlbums = Albums.OrderBy(a => a.Album.Year).ToList();
         UpdateAlbumList(sortedAlbums);

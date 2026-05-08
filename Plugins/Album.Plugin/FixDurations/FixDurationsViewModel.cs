@@ -9,15 +9,14 @@ namespace Album.Plugin.FixDurations;
 
 public sealed class FixDurationsViewModel : ReactiveObject
 {
+    private readonly CancellationTokenSource _cts = new();
     private string _currentTrackName = string.Empty;
+    private int _failedCount;
+    private int _fixedCount;
+    private bool _isComplete;
     private int _processedCount;
     private int _totalCount;
-    private bool _isComplete;
-    private int _fixedCount;
     private int _unchangedCount;
-    private int _failedCount;
-
-    private readonly CancellationTokenSource _cts = new();
 
     public FixDurationsViewModel()
     {

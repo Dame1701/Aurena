@@ -7,8 +7,6 @@ using Album.Plugin.Events;
 using Album.Plugin.Models;
 using Album.Plugin.Repository;
 using Audora.Core.MessageBus;
-using Audora.Core.Models;
-using Audora.Core.Services;
 using Audora.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -339,7 +337,7 @@ public class AlbumAssemblyService(
     }
 
     private record TrackWithMeta(
-        Track Track,
+        AlbumTrack Track,
         string AbsolutePath,
         string Artist,
         string Album,

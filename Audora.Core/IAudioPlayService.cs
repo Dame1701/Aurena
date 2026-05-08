@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Abstractions;
 using Audora.Core.Models;
 
 namespace Audora.Core;
@@ -22,7 +23,7 @@ public interface IAudioPlayService
 
     public bool IsMuted { get; set; }
 
-    public Track? GetTrackFromIndex(int index);
+    public ITrack? GetTrackFromIndex(int index);
 
     public void Play();
 

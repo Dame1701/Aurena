@@ -1,0 +1,46 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Audora.Core.Abstractions;
+using Audora.Core.TypedIds;
+using MessagePack;
+
+namespace Album.Plugin.Models;
+
+[MessagePackObject(true)]
+public sealed class AlbumTrack : ITrack
+{
+    public AlbumTrack(string filePath)
+    {
+        Id = TrackId.Generate();
+        FilePath = filePath;
+    }
+
+    // Required for EF Core
+#pragma warning disable CS8618
+    private AlbumTrack()
+    {
+    }
+#pragma warning restore CS8618
+
+    public Guid? MediaPoolId { get; set; }
+
+    public string? MbRecordingId { get; set; }
+
+    [IgnoreMember] public TrackSidecar? Sidecar { get; set; }
+
+    public TrackId Id { get; init; }
+
+    public string SourceId => "album";
+
+    public string Name { get; set; } = "Unknown";
+
+    public int Index { get; set; }
+
+    public int DiscNumber { get; set; }
+
+    public TimeSpan Duration { get; set; }
+
+    public string FilePath { get; set; }
+}

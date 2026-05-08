@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Core;
+using Audora.Core.Abstractions;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using MessagePack;
@@ -43,18 +44,19 @@ public sealed class Podcast : TrackCollection
 
     public uint Disc { get; set; }
 
-    public List<Track> Tracks { get; init; } = [];
+    public List<PodcastEpisode> Tracks { get; init; } = [];
 
     public string DirectoryPath { get; set; } = string.Empty;
 
     public override string? ArtworkPath { get; set; }
 
-    public override List<Track> OrderedTracks
+    public override List<ITrack> OrderedTracks
     {
         get
         {
             return Tracks
                 .OrderBy(x => x.Index)
+                .Cast<ITrack>()
                 .ToList();
         }
     }

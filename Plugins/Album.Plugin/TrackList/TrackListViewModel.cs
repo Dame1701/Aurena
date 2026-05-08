@@ -7,6 +7,7 @@ using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Windows.Input;
 using Album.Plugin.Events;
+using Album.Plugin.Models;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -20,16 +21,16 @@ namespace Album.Plugin.TrackList;
 
 public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 {
-    private readonly IAudioPlayService _audioPlayService;
     private readonly Func<Models.Album, AlbumGridItemViewModel> _albumViewModelFactory;
+    private readonly IAudioPlayService _audioPlayService;
     private readonly IReadOnlyList<ITrackContextAction> _contextActions;
     private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;
-    private AlbumGridItemViewModel? _currentAlbumViewModel;
     private string _collectionArtist = string.Empty;
     private string? _collectionArtworkPath;
     private string _collectionName = string.Empty;
     private uint _collectionYear;
+    private AlbumGridItemViewModel? _currentAlbumViewModel;
 
     private bool _isEditMode;
 
@@ -324,7 +325,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         return trackCount;
     }
 
-    private TrackViewModel CreateTrackViewModel(Track track)
+    private TrackViewModel CreateTrackViewModel(AlbumTrack track)
     {
         var actions = _contextActions
             .Where(a => a.CanExecute(track))
@@ -545,7 +546,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             SyncCollectionHeader();
             UpdateCurrentAlbumViewModel();
             Tracks.Clear();
-            Tracks.AddRange(e.TrackCollection.OrderedTracks.Select(CreateTrackViewModel));
+            Tracks.AddRange(e.TrackCollection.OrderedTracks.Cast<AlbumTrack>().Select(CreateTrackViewModel));
             RebuildItems();
             // Restore selection after the ListBox has processed the new items.
             _selectedTrackIndex = -1;
@@ -563,7 +564,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
         if (SelectedTrackCollection is not null)
         {
-            Tracks.AddRange(SelectedTrackCollection.OrderedTracks.Select(CreateTrackViewModel));
+            Tracks.AddRange(SelectedTrackCollection.OrderedTracks.Cast<AlbumTrack>().Select(CreateTrackViewModel));
             RebuildItems();
             AutoFixTrackNumbersIfNeeded();
         }
@@ -676,7 +677,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             SyncCollectionHeader();
             UpdateCurrentAlbumViewModel();
             Tracks.Clear();
-            Tracks.AddRange(e.Album.OrderedTracks.Select(CreateTrackViewModel));
+            Tracks.AddRange(e.Album.OrderedTracks.Cast<AlbumTrack>().Select(CreateTrackViewModel));
             RebuildItems();
         });
     }

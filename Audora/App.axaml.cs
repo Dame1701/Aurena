@@ -14,6 +14,7 @@ using Audora.Core.Services;
 using Audora.FileManager;
 using Audora.Infrastructure;
 using Audora.Infrastructure.Services;
+using Audora.Playlists;
 using Audora.Plugins;
 using Audora.Remote;
 using Audora.Subsonic;
@@ -102,6 +103,7 @@ public class App : Application
             collection.AddEditors();
             collection.AddSubsonicServer(configuration);
             collection.AddRemoteApi(configuration);
+            collection.AddPlaylists();
 
             collection.AddSingleton<IConfiguration>(configuration);
 
@@ -118,6 +120,7 @@ public class App : Application
                     Log.Logger.Debug("Scanning plugins from '{Path}'", pluginsPath);
 
                     DataTemplates.RegisterFileManagerTemplates();
+                    DataTemplates.RegisterPlaylistTemplates();
 
                     await PluginManager.ScanAndRegister(
                         "Plugins",

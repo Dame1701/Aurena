@@ -4,10 +4,10 @@
 
 using Album.Plugin.Events;
 using Album.Plugin.FixDurations;
+using Album.Plugin.Models;
 using Album.Plugin.Repository;
 using Album.Plugin.Services;
 using Audora.Core.MessageBus;
-using Audora.Core.Models;
 using Audora.UI;
 using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
@@ -23,7 +23,10 @@ public sealed class FixDurationsAction(
     public string Label => "Fix track durations";
     public MaterialIconKind? IconKind => MaterialIconKind.ClockEdit;
 
-    public bool CanExecute(AlbumContextInfo album) => true;
+    public bool CanExecute(AlbumContextInfo album)
+    {
+        return true;
+    }
 
     public void Execute(AlbumContextInfo album)
     {
@@ -57,7 +60,7 @@ public sealed class FixDurationsAction(
                 var absPath = !Path.IsPathRooted(t.FilePath) && poolRoot is not null
                     ? Path.Combine(poolRoot, t.FilePath)
                     : t.FilePath;
-                return (t.Id, AbsolutePath: absPath, t.Duration, Name: t.Name);
+                return (t.Id, AbsolutePath: absPath, t.Duration, t.Name);
             })
             .ToList();
 

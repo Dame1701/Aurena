@@ -2,11 +2,11 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Album.Plugin.Models;
 using Audora.Core.Events;
-using Audora.Core.Models;
 
 namespace Album.Plugin.Events;
 
-public sealed record TrackSearchResult(Track Track, Models.Album Album);
+public sealed record TrackSearchResult(AlbumTrack Track, Models.Album Album);
 
 public sealed record TrackSearchResultsEvent(List<TrackSearchResult> Results) : AppEvent;

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Abstractions;
 using MessagePack;
 
 namespace Audora.Core.Models;
@@ -19,7 +20,7 @@ public class TrackCollection
 
     public virtual string? ArtworkPath { get; set; }
 
-    public virtual List<Track> OrderedTracks { get; set; } = [];
+    [IgnoreMember] public virtual List<ITrack> OrderedTracks { get; set; } = [];
 
     public virtual bool IsEditable => false;
 

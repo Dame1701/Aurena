@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Models;
-using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 
@@ -187,7 +186,7 @@ internal class AlbumRepository
 
     public async Task UpdateTrackDurationAsync(TrackId trackId, TimeSpan duration)
     {
-        var track = await _context.Set<Track>().FirstOrDefaultAsync(t => t.Id == trackId);
+        var track = await _context.Set<AlbumTrack>().FirstOrDefaultAsync(t => t.Id == trackId);
         if (track is null)
         {
             return;
@@ -199,7 +198,7 @@ internal class AlbumRepository
 
     public async Task UpdateTrackMbRecordingIdAsync(TrackId trackId, string mbRecordingId)
     {
-        var track = await _context.Set<Track>().FirstOrDefaultAsync(t => t.Id == trackId);
+        var track = await _context.Set<AlbumTrack>().FirstOrDefaultAsync(t => t.Id == trackId);
         if (track is null)
         {
             return;
@@ -238,9 +237,9 @@ internal class AlbumRepository
         return album;
     }
 
-    public async Task UpsertUnassignedTrackAsync(Track track)
+    public async Task UpsertUnassignedTrackAsync(AlbumTrack track)
     {
-        var trackSet = _context.Set<Track>();
+        var trackSet = _context.Set<AlbumTrack>();
         var existing = await trackSet.FirstOrDefaultAsync(t =>
             t.FilePath == track.FilePath && t.MediaPoolId == track.MediaPoolId);
 
@@ -260,13 +259,13 @@ internal class AlbumRepository
         await _context.SaveChangesAsync();
     }
 
-    public async Task<List<Track>> GetUnassignedTracksAsync()
+    public async Task<List<AlbumTrack>> GetUnassignedTracksAsync()
     {
         var assignedTrackIds = _context.Set<Models.Album>()
             .SelectMany(a => a.Tracks)
             .Select(t => t.Id);
 
-        return await _context.Set<Track>()
+        return await _context.Set<AlbumTrack>()
             .Where(t => !assignedTrackIds.Contains(t.Id))
             .ToListAsync();
     }
@@ -306,7 +305,7 @@ internal class AlbumRepository
 
         if (remainingIds.Any())
         {
-            var remainingTracks = await _context.Set<Track>()
+            var remainingTracks = await _context.Set<AlbumTrack>()
                 .Where(t => remainingIds.Contains(t.Id))
                 .ToListAsync();
 

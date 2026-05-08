@@ -60,6 +60,7 @@
         <ProjectReference Include="..\Audora.Remote\Audora.Remote.csproj"/>
         <ProjectReference Include="..\Audora.Services\Audora.Services.csproj"/>
         <ProjectReference Include="..\Audora.UI\Audora.UI.csproj"/>
+        <ProjectReference Include="..\Audora.Playlists\Audora.Playlists.csproj"/>
     </ItemGroup>
 
     <!-- Build Angular web UI before the main app so wwwroot is populated in Audora.Remote. -->
@@ -94,8 +95,6 @@
          This ensures plugin changes are picked up whenever Audora is built/run in the IDE. -->
     <ItemGroup Label="Plugins">
         <ProjectReference Include="..\Plugins\Album.Plugin\Album.Plugin.csproj"
-                          ReferenceOutputAssembly="false" Private="false"/>
-        <ProjectReference Include="..\Plugins\Playlist.Plugin\Playlist.Plugin.csproj"
                           ReferenceOutputAssembly="false" Private="false"/>
         <ProjectReference Include="..\Plugins\Podcast.Plugin\Podcast.Plugin.csproj"
                           ReferenceOutputAssembly="false" Private="false"/>

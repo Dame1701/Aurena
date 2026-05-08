@@ -50,6 +50,44 @@ namespace Album.Plugin.Migrations
                     b.ToTable("Alb_Album", (string)null);
                 });
 
+            modelBuilder.Entity("Album.Plugin.Models.AlbumTrack", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("AlbumId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("DiscNumber")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<TimeSpan>("Duration")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("FilePath")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Index")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("MbRecordingId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid?>("MediaPoolId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("AlbumId");
+
+                    b.ToTable("Alb_AlbumTrack", (string)null);
+                });
+
             modelBuilder.Entity("Album.Plugin.Models.Artist", b =>
                 {
                     b.Property<Guid>("Id")
@@ -129,44 +167,6 @@ namespace Album.Plugin.Migrations
                         });
                 });
 
-            modelBuilder.Entity("Audora.Core.Models.Track", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid?>("AlbumId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("DiscNumber")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<TimeSpan>("Duration")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("FilePath")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<int>("Index")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("MbRecordingId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<Guid?>("MediaPoolId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("AlbumId");
-
-                    b.ToTable("Alb_AlbumTrack", (string)null);
-                });
-
             modelBuilder.Entity("Album.Plugin.Models.Album", b =>
                 {
                     b.HasOne("Album.Plugin.Models.Artist", "ArtistRef")
@@ -178,7 +178,7 @@ namespace Album.Plugin.Migrations
                     b.Navigation("ArtistRef");
                 });
 
-            modelBuilder.Entity("Audora.Core.Models.Track", b =>
+            modelBuilder.Entity("Album.Plugin.Models.AlbumTrack", b =>
                 {
                     b.HasOne("Album.Plugin.Models.Album", null)
                         .WithMany("Tracks")

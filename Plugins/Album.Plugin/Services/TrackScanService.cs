@@ -4,13 +4,13 @@
 
 using Album.Plugin.Events;
 using Album.Plugin.Extensions;
+using Album.Plugin.Models;
 using Album.Plugin.Repository;
+using Album.Plugin.Settings;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
-using Album.Plugin.Settings;
-using Audora.Core.Services;
 using Audora.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -18,7 +18,13 @@ using File = TagLib.File;
 
 namespace Album.Plugin.Services;
 
-internal enum FileScanStatus { Matched, LowConfidence, NoMatch, Failed }
+internal enum FileScanStatus
+{
+    Matched,
+    LowConfidence,
+    NoMatch,
+    Failed
+}
 
 internal record FileScanResult(
     string FilePath,
@@ -38,7 +44,10 @@ public sealed class TrackScanService(
     private const int MaxCandidates = 3;
     private const double TagFallbackThreshold = 0.5;
 
-    internal void ClearCache() => fingerprintService.ClearSessionCache();
+    internal void ClearCache()
+    {
+        fingerprintService.ClearSessionCache();
+    }
 
     // ── Fast-scan path ──────────────────────────────────────────────────────
     // Recursively scans a directory tree, creating and updating Album entities
@@ -120,7 +129,7 @@ public sealed class TrackScanService(
 
         var relativeFilePath = Path.GetRelativePath(pool.RootPath, filePath);
         var trackDirectory = Path.GetDirectoryName(relativeFilePath) ?? string.Empty;
-        var track = new Track(relativeFilePath);
+        var track = new AlbumTrack(relativeFilePath);
 
         // TagLib can hang on corrupt or network-backed files; enforce a hard timeout.
         using var taglibCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -425,7 +434,7 @@ public sealed class TrackScanService(
                 // best-effort duration read
             }
 
-            var track = new Track(relativePath)
+            var track = new AlbumTrack(relativePath)
             {
                 Name = recording.Title,
                 Index = tags.TrackNumber > 0 ? (int)tags.TrackNumber : recording.TrackNumber,
@@ -511,12 +520,16 @@ public sealed class TrackScanService(
         });
     }
 
-    private static bool HasSufficientTags(TagData tags) =>
-        !string.IsNullOrEmpty(tags.MbRecordingId) ||
-        (!string.IsNullOrWhiteSpace(tags.Title) && !string.IsNullOrWhiteSpace(tags.Artist));
+    private static bool HasSufficientTags(TagData tags)
+    {
+        return !string.IsNullOrEmpty(tags.MbRecordingId) ||
+               (!string.IsNullOrWhiteSpace(tags.Title) && !string.IsNullOrWhiteSpace(tags.Artist));
+    }
 
-    private static bool IsFundamentalMismatch(TagData tags, MusicBrainzRecording mb) =>
-        TokenOverlap(tags.Title, mb.Title) < 0.3 && TokenOverlap(tags.Artist, mb.Artist) < 0.3;
+    private static bool IsFundamentalMismatch(TagData tags, MusicBrainzRecording mb)
+    {
+        return TokenOverlap(tags.Title, mb.Title) < 0.3 && TokenOverlap(tags.Artist, mb.Artist) < 0.3;
+    }
 
     private static double CombinedScore(MusicBrainzRecording recording, string existingTitle, string existingArtist)
     {
@@ -579,6 +592,9 @@ public sealed class TrackScanService(
         public Stream ReadStream => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         public Stream WriteStream => throw new NotSupportedException();
 
-        public void CloseStream(Stream stream) => stream.Close();
+        public void CloseStream(Stream stream)
+        {
+            stream.Close();
+        }
     }
 }

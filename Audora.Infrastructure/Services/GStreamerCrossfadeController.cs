@@ -2,10 +2,10 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Abstractions;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
-using Audora.Core.Models;
 using GLib;
 using Gst;
 using DateTime = System.DateTime;
@@ -23,7 +23,7 @@ internal sealed class CrossfadeTransition
 {
     public required Element NextPlaybin { get; init; }
     public required Bus NextBus { get; init; }
-    public required Track NextTrack { get; init; }
+    public required ITrack NextTrack { get; init; }
     public Element? NextEqualizer { get; init; }
     public Element? NextAudioFilter { get; init; }
 }
@@ -47,7 +47,7 @@ internal sealed class GStreamerCrossfadeController : IDisposable
     private Element? _nextEqualizer;
 
     private Element? _nextPlaybin;
-    private Track? _nextTrack;
+    private ITrack? _nextTrack;
 
     public GStreamerCrossfadeController(
         CrossfadeSettings settings,
@@ -85,7 +85,7 @@ internal sealed class GStreamerCrossfadeController : IDisposable
         }
     }
 
-    public Track? NextTrack
+    public ITrack? NextTrack
     {
         get
         {
@@ -105,7 +105,7 @@ internal sealed class GStreamerCrossfadeController : IDisposable
 
     public event Action<CrossfadeTransition>? Completed;
 
-    public void SetNext(Element nextPlaybin, Bus nextBus, Track track, Element? equalizer, Element? audioFilter)
+    public void SetNext(Element nextPlaybin, Bus nextBus, ITrack track, Element? equalizer, Element? audioFilter)
     {
         lock (_lock)
         {
@@ -262,7 +262,7 @@ internal sealed class GStreamerCrossfadeController : IDisposable
     {
         Element? nextPlaybin;
         Bus? nextBus;
-        Track? nextTrack;
+        ITrack? nextTrack;
         Element? nextEqualizer;
         Element? nextAudioFilter;
         Timer? timerToDispose;

@@ -1,7 +1,7 @@
 using Audora.Core;
+using Audora.Core.Abstractions;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
-using Audora.Core.Models;
 using Audora.Core.Services;
 
 namespace Audora.Infrastructure.Services;
@@ -11,7 +11,7 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
     private readonly IMemoryMessageBus _messageBus;
     private readonly Timer? _timer;
     private TimeSpan _currentPosition;
-    private Track? _currentTrack;
+    private ITrack? _currentTrack;
 
     public DummyMediaPlayerEngine(IMemoryMessageBus messageBus)
     {
@@ -45,7 +45,7 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
         }
     }
 
-    public void Load(Track track)
+    public void Load(ITrack track)
     {
         _currentTrack = track;
     }
@@ -68,7 +68,7 @@ public class DummyMediaPlayerEngine : IMediaPlayerEngine
         _messageBus.Publish(new MediaPlayerStateChangedEvent(State));
     }
 
-    public void PreloadNextTrack(Track? track)
+    public void PreloadNextTrack(ITrack? track)
     {
         /* Crossfade not supported. */
     }

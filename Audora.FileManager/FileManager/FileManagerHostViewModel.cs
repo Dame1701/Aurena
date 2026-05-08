@@ -35,20 +35,4 @@ public class FileManagerHostViewModel : MediaPluginViewModel
     protected override void ScanForMedia()
     {
     }
-
-    protected override void SortByAlbum()
-    {
-    }
-
-    protected override void SortByArtist()
-    {
-    }
-
-    protected override void SortByYear()
-    {
-    }
-
-    protected override void SortByDateAdded()
-    {
-    }
 }

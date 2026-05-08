@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Audora.Core.Models;
+using Audora.Core.Abstractions;
 using Audora.UI;
 using ReactiveUI;
 
@@ -11,7 +11,7 @@ namespace Album.Plugin.TrackList;
 
 public class TrackContextActionViewModel : ReactiveObject
 {
-    public TrackContextActionViewModel(ITrackContextAction action, Track track)
+    public TrackContextActionViewModel(ITrackContextAction action, ITrack track)
     {
         Label = action.Label;
         Command = ReactiveCommand.Create(() => action.Execute(track));

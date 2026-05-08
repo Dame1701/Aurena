@@ -2,13 +2,13 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Models;
+using Audora.Core.Abstractions;
 
 namespace Audora.UI;
 
 public interface ITrackContextAction
 {
     string Label { get; }
-    bool CanExecute(Track track);
-    void Execute(Track track);
+    bool CanExecute(ITrack track);
+    void Execute(ITrack track);
 }

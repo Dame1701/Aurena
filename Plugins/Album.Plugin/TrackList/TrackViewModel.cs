@@ -3,17 +3,17 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Audora.Core.Models;
+using Album.Plugin.Models;
 using Avalonia;
 using ReactiveUI;
 
 namespace Album.Plugin.TrackList;
 
-public class TrackViewModel(Track track) : ReactiveObject
+public class TrackViewModel(AlbumTrack track) : ReactiveObject
 {
     private bool _isEditMode;
 
-    public Track Track { get; } = track;
+    public AlbumTrack Track { get; } = track;
 
     public bool IsEditMode
     {
