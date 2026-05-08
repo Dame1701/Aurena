@@ -15,7 +15,6 @@
         <ProgressBar
             Grid.Row="0"
             IsIndeterminate="False"
-            IsVisible="{CompiledBinding IsScanning}"
             Margin="0,0,0,6"
             Maximum="{CompiledBinding Total}"
             Minimum="0"
@@ -148,29 +147,12 @@
                     </StackPanel>
                     <ToolTip.Tip>Apply all low-confidence matches without further review</ToolTip.Tip>
                 </Button>
-                <Button
-                    Command="{CompiledBinding CancelScanCommand}"
-                    Height="32"
-                    IsVisible="{CompiledBinding IsScanning}"
-                    Padding="10,0">
-                    <StackPanel Orientation="Horizontal" Spacing="5">
-                        <common:AppIcon
-                            Height="16"
-                            Kind="Close"
-                            Width="16" />
-                        <TextBlock
-                            FontSize="11"
-                            Text="Cancel"
-                            VerticalAlignment="Center" />
-                    </StackPanel>
-                    <ToolTip.Tip>Stop the current scan</ToolTip.Tip>
-                </Button>
                 <CheckBox
                     Content="Rewrite metadata files"
                     FontSize="11"
                     IsChecked="{CompiledBinding ForceRescan,
                                                 Mode=TwoWay}"
-                    IsVisible="{CompiledBinding !IsScanning}"
+                    IsVisible="{CompiledBinding !IsBusy}"
                     VerticalAlignment="Center">
                     <ToolTip.Tip>Ignore cached sidecars and re-query MusicBrainz for every file</ToolTip.Tip>
                 </CheckBox>
@@ -179,6 +161,7 @@
                     Background="Transparent"
                     Command="{CompiledBinding StartLibraryScanCommand}"
                     Height="35"
+                    IsVisible="{CompiledBinding !IsBusy}"
                     Margin="0,0,2,0"
                     Width="35">
                     <ToolTip.Tip>
@@ -190,6 +173,20 @@
                     <common:AppIcon
                         Height="25"
                         Kind="FolderSearch"
+                        Width="25" />
+                </Button>
+
+                <Button
+                    Background="Transparent"
+                    Command="{CompiledBinding CancelScanCommand}"
+                    Height="35"
+                    IsVisible="{CompiledBinding IsBusy}"
+                    Margin="0,0,2,0"
+                    Width="35">
+                    <ToolTip.Tip>Stop the current scan</ToolTip.Tip>
+                    <common:AppIcon
+                        Height="25"
+                        Kind="StopCircleOutline"
                         Width="25" />
                 </Button>
             </StackPanel>

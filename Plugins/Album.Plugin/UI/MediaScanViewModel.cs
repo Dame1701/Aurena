@@ -28,6 +28,7 @@ public class MediaScanViewModel : MediaPluginViewModel
     private readonly MediaScanSettings _settings;
     private readonly TrackScanService _trackScanService;
     private CancellationTokenSource? _scanCts;
+    private readonly ObservableAsPropertyHelper<bool> _isBusy;
 
     public MediaScanViewModel(
         TrackScanService trackScanService,
@@ -44,16 +45,22 @@ public class MediaScanViewModel : MediaPluginViewModel
         _settings = settings;
         _logger = logger;
 
+        _isBusy = this.WhenAnyValue(x => x.IsScanning, x => x.IsSweeping, (s, sw) => s || sw)
+            .ToProperty(this, x => x.IsBusy);
+
         var notScanning = this.WhenAnyValue(x => x.IsScanning, s => !s);
         ApplyAllPendingCommand = ReactiveCommand.CreateFromTask(ApplyAllPendingAsync, notScanning);
-        CancelScanCommand = ReactiveCommand.Create(CancelScan, this.WhenAnyValue(x => x.IsScanning));
+        CancelScanCommand = ReactiveCommand.Create(CancelScan,
+            this.WhenAnyValue(x => x.IsBusy));
         StartLibraryScanCommand = ReactiveCommand.Create(StartLibraryScan,
-            this.WhenAnyValue(x => x.IsScanning, scanning => !scanning));
+            this.WhenAnyValue(x => x.IsBusy, busy => !busy));
     }
 
     public override IconDescriptor Icon => MaterialIconKind.FolderMusic;
     public override string FriendlyName => "Media Management";
     public override string PluginName => "Albums";
+
+    public bool IsBusy => _isBusy.Value;
 
     public bool HasApiKey => !string.IsNullOrWhiteSpace(_settings.AcoustIdApiKey);
 
@@ -206,7 +213,11 @@ public class MediaScanViewModel : MediaPluginViewModel
             return;
         }
 
-        await Dispatcher.UIThread.InvokeAsync(() => SweepStatusMessage = "Starting album assembly...");
+        await Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            IsSweeping = true;
+            SweepStatusMessage = "Starting album assembly...";
+        });
 
         var progress = new Progress<string>(msg =>
             Dispatcher.UIThread.Post(() => SweepStatusMessage = msg));
