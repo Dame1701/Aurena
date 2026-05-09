@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Jukebox.Plugin.Models;
+namespace Jukebox.Plugin.Data.Models;
 
 public class JukeboxUser
 {

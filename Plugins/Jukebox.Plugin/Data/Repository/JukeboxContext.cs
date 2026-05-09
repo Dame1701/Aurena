@@ -3,10 +3,10 @@
 // --------------------------------------------------------------
 
 using Audora.Core;
-using Jukebox.Plugin.Models;
+using Jukebox.Plugin.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
-namespace Jukebox.Plugin.Data;
+namespace Jukebox.Plugin.Data.Repository;
 
 public class JukeboxContext : DbContext
 {

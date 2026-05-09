@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Jukebox.Plugin.Migrations
+namespace Jukebox.Plugin.Data.Migrations
 {
     /// <inheritdoc />
     public partial class Initial : Migration

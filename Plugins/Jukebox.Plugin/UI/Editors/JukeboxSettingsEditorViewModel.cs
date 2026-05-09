@@ -10,7 +10,7 @@ using Audora.UI.Icons;
 using Jukebox.Plugin.Configuration;
 using ReactiveUI;
 
-namespace Jukebox.Plugin.Editors;
+namespace Jukebox.Plugin.UI.Editors;
 
 public class JukeboxSettingsEditorViewModel : EditorViewModel
 {

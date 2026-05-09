@@ -2,7 +2,7 @@
     d:DesignHeight="600"
     d:DesignWidth="500"
     mc:Ignorable="d"
-    x:Class="Jukebox.Plugin.NowPlaying.JukeboxNowPlayingView"
+    x:Class="Jukebox.Plugin.UI.NowPlaying.JukeboxNowPlayingView"
     x:DataType="vm:JukeboxPluginViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Audora.UI.Common"
