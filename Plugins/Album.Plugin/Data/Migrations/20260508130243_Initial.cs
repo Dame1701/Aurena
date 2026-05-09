@@ -1,0 +1,141 @@
+﻿using System;
+using Microsoft.EntityFrameworkCore.Migrations;
+
+#nullable disable
+
+namespace Album.Plugin.Data.Migrations
+{
+    /// <inheritdoc />
+    public partial class Initial : Migration
+    {
+        /// <inheritdoc />
+        protected override void Up(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.CreateTable(
+                name: "Alb_Artist",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Name = table.Column<string>(type: "TEXT", nullable: false)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Alb_Artist", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Tgr_TrackFingerprint",
+                columns: table => new
+                {
+                    Id = table.Column<int>(type: "INTEGER", nullable: false)
+                        .Annotation("Sqlite:Autoincrement", true),
+                    TrackId = table.Column<string>(type: "TEXT", nullable: false),
+                    Fingerprint = table.Column<string>(type: "TEXT", nullable: false),
+                    Duration = table.Column<double>(type: "REAL", nullable: false),
+                    MbRecordingId = table.Column<string>(type: "TEXT", nullable: true),
+                    Confidence = table.Column<double>(type: "REAL", nullable: true),
+                    FingerprintedAt = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    TagsUpdatedAt = table.Column<DateTime>(type: "TEXT", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Tgr_TrackFingerprint", x => x.Id);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Alb_Album",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Name = table.Column<string>(type: "TEXT", nullable: false),
+                    ArtistId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Year = table.Column<uint>(type: "INTEGER", nullable: false),
+                    Disc = table.Column<uint>(type: "INTEGER", nullable: false),
+                    MbReleaseGroupId = table.Column<string>(type: "TEXT", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Alb_Album", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Alb_Album_Alb_Artist_ArtistId",
+                        column: x => x.ArtistId,
+                        principalTable: "Alb_Artist",
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
+                });
+
+            migrationBuilder.CreateTable(
+                name: "Alb_AlbumTrack",
+                columns: table => new
+                {
+                    Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    Name = table.Column<string>(type: "TEXT", nullable: false),
+                    Index = table.Column<int>(type: "INTEGER", nullable: false),
+                    DiscNumber = table.Column<int>(type: "INTEGER", nullable: false),
+                    Duration = table.Column<TimeSpan>(type: "TEXT", nullable: false),
+                    FilePath = table.Column<string>(type: "TEXT", nullable: false),
+                    MediaPoolId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    MbRecordingId = table.Column<string>(type: "TEXT", nullable: true),
+                    AlbumId = table.Column<Guid>(type: "TEXT", nullable: true)
+                },
+                constraints: table =>
+                {
+                    table.PrimaryKey("PK_Alb_AlbumTrack", x => x.Id);
+                    table.ForeignKey(
+                        name: "FK_Alb_AlbumTrack_Alb_Album_AlbumId",
+                        column: x => x.AlbumId,
+                        principalTable: "Alb_Album",
+                        principalColumn: "Id");
+                });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Alb_Album_ArtistId",
+                table: "Alb_Album",
+                column: "ArtistId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Alb_Album_MbReleaseGroupId",
+                table: "Alb_Album",
+                column: "MbReleaseGroupId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Alb_Album_Name_ArtistId",
+                table: "Alb_Album",
+                columns: new[] { "Name", "ArtistId" },
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Alb_AlbumTrack_AlbumId",
+                table: "Alb_AlbumTrack",
+                column: "AlbumId");
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Alb_Artist_Name",
+                table: "Alb_Artist",
+                column: "Name",
+                unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Tgr_TrackFingerprint_TrackId",
+                table: "Tgr_TrackFingerprint",
+                column: "TrackId",
+                unique: true);
+        }
+
+        /// <inheritdoc />
+        protected override void Down(MigrationBuilder migrationBuilder)
+        {
+            migrationBuilder.DropTable(
+                name: "Alb_AlbumTrack");
+
+            migrationBuilder.DropTable(
+                name: "Tgr_TrackFingerprint");
+
+            migrationBuilder.DropTable(
+                name: "Alb_Album");
+
+            migrationBuilder.DropTable(
+                name: "Alb_Artist");
+        }
+    }
+}

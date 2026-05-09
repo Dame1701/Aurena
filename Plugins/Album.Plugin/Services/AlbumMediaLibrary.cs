@@ -3,9 +3,13 @@
 // --------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using Models = Album.Plugin.Data.Models;
 using Album.Plugin.Events;
-using Album.Plugin.Repository;
-using Album.Plugin.UI;
+using Album.Plugin.Data.Repository;
+using Album.Plugin.Services.Artwork;
+using Album.Plugin.Services.Scan;
+using Album.Plugin.Services.Search;
+using Album.Plugin.UI.MediaScan;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;

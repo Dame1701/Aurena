@@ -2,9 +2,9 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.Models;
+using Album.Plugin.Data.Models;
 using Album.Plugin.Settings;
-using Album.Plugin.UI;
+using Album.Plugin.UI.MediaScan;
 using Audora.UI;
 using Material.Icons;
 

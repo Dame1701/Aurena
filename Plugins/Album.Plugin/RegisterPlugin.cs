@@ -2,16 +2,20 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Models = Album.Plugin.Data.Models;
 using Album.Plugin.Actions;
-using Album.Plugin.Editors;
-using Album.Plugin.Remote;
-using Album.Plugin.Repository;
-using Album.Plugin.Search;
+using Album.Plugin.UI.MediaScan;
+using Album.Plugin.Integrations.Remote;
+using Album.Plugin.Data.Repository;
+using Album.Plugin.UI.Search;
 using Album.Plugin.Services;
+using Album.Plugin.Services.Artwork;
+using Album.Plugin.Services.Scan;
+using Album.Plugin.Services.Search;
+using Album.Plugin.UI.Albums;
 using Album.Plugin.Settings;
-using Album.Plugin.Subsonic;
-using Album.Plugin.TrackList;
-using Album.Plugin.UI;
+using Album.Plugin.Integrations.Subsonic;
+using Album.Plugin.UI.Tracks;
 using Audora.Core;
 using Audora.Core.Abstractions;
 using Audora.Core.MessageBus;

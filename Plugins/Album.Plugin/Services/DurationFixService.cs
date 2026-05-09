@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.Repository;
+using Album.Plugin.Data.Repository;
 using Audora.Core.TypedIds;
 using Gst;
 using Microsoft.Extensions.DependencyInjection;

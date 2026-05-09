@@ -1,0 +1,21 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Album.Plugin.Data.Models;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+
+namespace Album.Plugin.Data.Repository;
+
+internal class TrackEntityConfiguration : IEntityTypeConfiguration<AlbumTrack>
+{
+    public void Configure(EntityTypeBuilder<AlbumTrack> builder)
+    {
+        builder.HasKey(a => a.Id);
+        builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.ToTable("Alb_AlbumTrack");
+        builder.Property(x => x.MediaPoolId).IsRequired(false);
+        builder.Ignore(x => x.Sidecar);
+    }
+}

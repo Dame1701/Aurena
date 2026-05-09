@@ -3,9 +3,10 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Events;
-using Album.Plugin.FixDurations;
-using Album.Plugin.Models;
-using Album.Plugin.Repository;
+using Album.Plugin.UI.Dialogs;
+using Album.Plugin.Data.Models;
+using Models = Album.Plugin.Data.Models;
+using Album.Plugin.Data.Repository;
 using Album.Plugin.Services;
 using Audora.Core.MessageBus;
 using Audora.UI;

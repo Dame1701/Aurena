@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.Models;
-using Album.Plugin.Repository;
+using Album.Plugin.Data.Models;
+using Album.Plugin.Data.Repository;
 using Audora.Core;
 using Audora.Core.Abstractions;
 using Audora.Core.TypedIds;
