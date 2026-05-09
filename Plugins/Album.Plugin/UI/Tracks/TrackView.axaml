@@ -65,16 +65,32 @@
                 Text="{CompiledBinding EditName}"
                 VerticalAlignment="Center" />
 
-            <!--  Duration (view mode only)  -->
-            <TextBlock
-                FontFamily="{StaticResource SpaceMono-Bold}"
-                FontSize="13"
+            <!--  Duration + fingerprint indicator (view mode only)  -->
+            <StackPanel
                 Grid.Column="2"
                 IsVisible="{CompiledBinding IsNotEditMode}"
                 Margin="10,0,0,0"
-                Text="{CompiledBinding Track.Duration,
-                                       Converter={StaticResource TimeSpanToTrackDurationConverter}}"
-                VerticalAlignment="Center" />
+                Orientation="Horizontal"
+                Spacing="6"
+                VerticalAlignment="Center">
+                <Border
+                    Background="Transparent"
+                    IsVisible="{CompiledBinding IsFingerprinted}"
+                    VerticalAlignment="Center">
+                    <ToolTip.Tip>Track has been identified via MusicBrainz fingerprinting</ToolTip.Tip>
+                    <common:AppIcon
+                        Foreground="{DynamicResource SemiColorPrimary}"
+                        Height="13"
+                        Kind="Fingerprint"
+                        Width="13" />
+                </Border>
+                <TextBlock
+                    FontFamily="{StaticResource SpaceMono-Bold}"
+                    FontSize="13"
+                    Text="{CompiledBinding Track.Duration,
+                                           Converter={StaticResource TimeSpanToTrackDurationConverter}}"
+                    VerticalAlignment="Center" />
+            </StackPanel>
 
             <!--  Reorder buttons (edit mode only)  -->
             <StackPanel

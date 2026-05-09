@@ -66,6 +66,8 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = ReactiveCommand.Create(() => { });
 
+    public bool IsFingerprinted => !string.IsNullOrEmpty(Track.MbRecordingId);
+
     public IReadOnlyList<TrackContextActionViewModel> ContextActions { get; init; } = [];
     public bool HasContextActions => ContextActions.Count > 0;
 
