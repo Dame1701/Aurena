@@ -5,10 +5,12 @@
 using System.Diagnostics;
 using System.Net;
 using System.Reactive;
+using System.Reactive.Linq;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Services;
+using Audora.UI.Certificates;
 using Audora.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
@@ -60,6 +62,8 @@ public class RemoteApiSettingsViewModel : ReactiveObject
         EmailCaCertificateCommand = ReactiveCommand.CreateFromTask(EmailCaCertificateAsync);
         ToggleCertificatePasswordVisibilityCommand = ReactiveCommand.Create(ToggleCertificatePasswordVisibility);
         ClearCertificateCommand = ReactiveCommand.Create(ClearCertificate);
+        BrowseCertCommand = ReactiveCommand.CreateFromTask(BrowseCertAsync);
+        GenerateCertCommand = ReactiveCommand.CreateFromTask(GenerateCertAsync);
 
         messageBus.Subscribe<RemoteApiStateChangedEvent>(OnRemoteApiStateChanged).BindToApplicationLifetime();
     }
@@ -152,10 +156,16 @@ public class RemoteApiSettingsViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _remoteApiCaEmailRecipient, value);
     }
 
+    public Interaction<Unit, string?> BrowseCertInteraction { get; } = new();
+    public Interaction<Unit, string?> SelectCertFolderInteraction { get; } = new();
+    public Interaction<string, bool> ConfirmOverwriteInteraction { get; } = new();
+
     public ReactiveCommand<Unit, Unit> ApplyRemoteApiCommand { get; }
-    public ReactiveCommand<Unit, Unit> EmailCaCertificateCommand { get; }
-    public ReactiveCommand<Unit, Unit> ToggleCertificatePasswordVisibilityCommand { get; }
+    public ReactiveCommand<Unit, Unit> BrowseCertCommand { get; }
     public ReactiveCommand<Unit, Unit> ClearCertificateCommand { get; }
+    public ReactiveCommand<Unit, Unit> EmailCaCertificateCommand { get; }
+    public ReactiveCommand<Unit, Unit> GenerateCertCommand { get; }
+    public ReactiveCommand<Unit, Unit> ToggleCertificatePasswordVisibilityCommand { get; }
 
     public void Initialise()
     {
@@ -234,6 +244,59 @@ public class RemoteApiSettingsViewModel : ReactiveObject
             { ErrorMessage: not null and var msg } => $"Error: {msg}",
             _ => "Stopped"
         };
+    }
+
+    private async Task BrowseCertAsync()
+    {
+        var pfxPath = await BrowseCertInteraction.Handle(Unit.Default);
+        if (pfxPath is null)
+            return;
+
+        RemoteApiCertificatePath = pfxPath;
+        var caCertPath = Path.Combine(Path.GetDirectoryName(pfxPath)!, "audora-ca.crt");
+        if (File.Exists(caCertPath))
+            RemoteApiCaCertificatePath = caCertPath;
+    }
+
+    private async Task GenerateCertAsync()
+    {
+        var folderPath = await SelectCertFolderInteraction.Handle(Unit.Default);
+        if (folderPath is null)
+            return;
+
+        var caExists = File.Exists(Path.Combine(folderPath, "audora-ca.crt"));
+        var pfxExists = File.Exists(Path.Combine(folderPath, "audora-server.pfx"));
+
+        if (caExists || pfxExists)
+        {
+            var message = (caExists, pfxExists) switch
+            {
+                (true, true) =>
+                    "audora-ca.crt and audora-server.pfx already exist in this folder and will be overwritten. Continue?",
+                (true, false) => "audora-ca.crt already exists in this folder and will be overwritten. Continue?",
+                _ => "audora-server.pfx already exists in this folder and will be overwritten. Continue?"
+            };
+
+            if (!await ConfirmOverwriteInteraction.Handle(message))
+                return;
+        }
+
+        try
+        {
+            var result = CertificateGenerator.Generate(
+                folderPath,
+                string.IsNullOrWhiteSpace(RemoteApiCertificatePassword) ? null : RemoteApiCertificatePassword);
+
+            RemoteApiCertificatePath = result.ServerPfxPath;
+            RemoteApiCaCertificatePath = result.CaCertPath;
+            RemoteApiStatus = $"Certificates generated in {folderPath}";
+            RemoteApiStatusIsError = false;
+        }
+        catch (Exception ex)
+        {
+            RemoteApiStatus = $"Generation failed: {ex.Message}";
+            RemoteApiStatusIsError = true;
+        }
     }
 
     private static bool TryStart(string filename, string arguments)

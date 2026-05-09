@@ -25,7 +25,6 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
     public static readonly StyledProperty<double> EditorColumnWidthProperty =
         AvaloniaProperty.Register<MainWindowView, double>(nameof(EditorColumnWidth));
 
-    private CancellationTokenSource? _animationCts;
     private double _expandedColumnWidth;
 
     public MainWindowView()
@@ -53,43 +52,33 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm)
-        {
             return;
-        }
 
         var editorsVm = vm.EditorsHostViewModel;
         EditorColumnWidth = editorsVm.SelectedEditorMinWidth;
 
         var d = new CompositeDisposable();
 
-        editorsVm.WhenAnyValue(x => x.SelectedEditorMinWidth)
-            .Skip(1) // initial value already applied on the line above
-            .Subscribe(w =>
-            {
-                if (!editorsVm.IsCollapsed)
+        var targetWidths = Observable.Merge(
+            editorsVm.WhenAnyValue(x => x.IsCollapsed)
+                .Select(collapsed =>
                 {
-                    AnimateColumnWidth(w);
-                }
-            })
+                    if (collapsed)
+                        _expandedColumnWidth = EditorsGrid.ColumnDefinitions[0].ActualWidth;
+                    return collapsed
+                        ? CollapsedColumnWidth
+                        : editorsVm.SelectedEditorMinWidth > 0 ? editorsVm.SelectedEditorMinWidth : _expandedColumnWidth;
+                }),
+            editorsVm.WhenAnyValue(x => x.SelectedEditorMinWidth)
+                .Skip(1)
+                .Where(_ => !editorsVm.IsCollapsed));
+
+        targetWidths
+            .Select(w => Observable.FromAsync(ct => AnimateColumnWidthAsync(w, ct)))
+            .Switch()
+            .Subscribe()
             .DisposeWith(d);
 
-        editorsVm.WhenAnyValue(x => x.IsCollapsed)
-            .Subscribe(collapsed =>
-            {
-                if (collapsed)
-                {
-                    _expandedColumnWidth = EditorsGrid.ColumnDefinitions[0].ActualWidth;
-                    AnimateColumnWidth(CollapsedColumnWidth);
-                }
-                else
-                {
-                    var w = editorsVm.SelectedEditorMinWidth;
-                    AnimateColumnWidth(w > 0 ? w : _expandedColumnWidth);
-                }
-            })
-            .DisposeWith(d);
-
-        // Dispose subscriptions if DataContext is ever replaced
         DataContextChanged += (_, _) => d.Dispose();
     }
 
@@ -106,18 +95,14 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
                 new KeyFrame { Cue = new Cue(1d), Setters = { new Setter(OpacityProperty, 1.0) } }
             }
         };
-        anim.RunAsync(this, CancellationToken.None).ContinueWith(_ => tcs.SetResult());
+        await anim.RunAsync(this, CancellationToken.None).ContinueWith(_ => tcs.SetResult());
         await tcs.Task;
         Opacity = 1.0;
     }
 
-    private async void AnimateColumnWidth(double targetWidth)
+    private async Task AnimateColumnWidthAsync(double targetWidth, CancellationToken ct)
     {
-        _animationCts?.Cancel();
-        _animationCts = new CancellationTokenSource();
-
         var startWidth = EditorColumnWidth > 0 ? EditorColumnWidth : targetWidth;
-
         var animation = new Animation
         {
             Duration = TimeSpan.FromMilliseconds(250),
@@ -125,26 +110,16 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
             FillMode = FillMode.Forward,
             Children =
             {
-                new KeyFrame
-                {
-                    Cue = new Cue(0d),
-                    Setters = { new Setter(EditorColumnWidthProperty, startWidth) }
-                },
-                new KeyFrame
-                {
-                    Cue = new Cue(1d),
-                    Setters = { new Setter(EditorColumnWidthProperty, targetWidth) }
-                }
+                new KeyFrame { Cue = new Cue(0d), Setters = { new Setter(EditorColumnWidthProperty, startWidth) } },
+                new KeyFrame { Cue = new Cue(1d), Setters = { new Setter(EditorColumnWidthProperty, targetWidth) } }
             }
         };
 
         try
         {
-            await animation.RunAsync(this, _animationCts.Token);
-            EditorColumnWidth = targetWidth; // commit base value so next cancel doesn't snap back
+            await animation.RunAsync(this, ct);
+            EditorColumnWidth = targetWidth;
         }
-        catch (OperationCanceledException)
-        {
-        }
+        catch (OperationCanceledException) { }
     }
 }

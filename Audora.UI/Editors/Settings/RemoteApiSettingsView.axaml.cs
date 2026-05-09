@@ -2,17 +2,21 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.UI.Certificates;
+using System.Reactive;
+using System.Reactive.Disposables;
 using Audora.UI.Common;
+using Avalonia;
 using Avalonia.Controls;
-using Avalonia.Interactivity;
 using Avalonia.Markup.Xaml;
 using Avalonia.Platform.Storage;
+using ReactiveUI;
 
 namespace Audora.UI.Editors.Settings;
 
 public partial class RemoteApiSettingsView : UserControl
 {
+    private IDisposable? _interactions;
+
     public RemoteApiSettingsView()
     {
         InitializeComponent();
@@ -21,15 +25,34 @@ public partial class RemoteApiSettingsView : UserControl
     private void InitializeComponent()
     {
         AvaloniaXamlLoader.Load(this);
-        this.FindControl<Button>("BrowseCertButton")!.Click += OnBrowseCertClicked;
-        this.FindControl<Button>("GenerateCertButton")!.Click += OnGenerateCertClicked;
     }
 
-    private async void OnBrowseCertClicked(object? sender, RoutedEventArgs e)
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        if (DataContext is RemoteApiSettingsViewModel vm)
+        {
+            _interactions = new CompositeDisposable(
+                vm.BrowseCertInteraction.RegisterHandler(HandleBrowseCert),
+                vm.SelectCertFolderInteraction.RegisterHandler(HandleSelectCertFolder),
+                vm.ConfirmOverwriteInteraction.RegisterHandler(HandleConfirmOverwrite)
+            );
+        }
+    }
+
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnDetachedFromVisualTree(e);
+        _interactions?.Dispose();
+        _interactions = null;
+    }
+
+    private async Task HandleBrowseCert(IInteractionContext<Unit, string?> context)
     {
         var topLevel = TopLevel.GetTopLevel(this);
         if (topLevel is null)
         {
+            context.SetOutput(null);
             return;
         }
 
@@ -48,24 +71,15 @@ public partial class RemoteApiSettingsView : UserControl
             ]
         });
 
-        if (files.Count > 0 && DataContext is RemoteApiSettingsViewModel vm)
-        {
-            var pfxPath = files[0].Path.LocalPath;
-            vm.RemoteApiCertificatePath = pfxPath;
-
-            var caCertPath = Path.Combine(Path.GetDirectoryName(pfxPath)!, "audora-ca.crt");
-            if (File.Exists(caCertPath))
-            {
-                vm.RemoteApiCaCertificatePath = caCertPath;
-            }
-        }
+        context.SetOutput(files.Count > 0 ? files[0].Path.LocalPath : null);
     }
 
-    private async void OnGenerateCertClicked(object? sender, RoutedEventArgs e)
+    private async Task HandleSelectCertFolder(IInteractionContext<Unit, string?> context)
     {
         var topLevel = TopLevel.GetTopLevel(this);
-        if (topLevel is null || DataContext is not RemoteApiSettingsViewModel vm)
+        if (topLevel is null)
         {
+            context.SetOutput(null);
             return;
         }
 
@@ -79,50 +93,14 @@ public partial class RemoteApiSettingsView : UserControl
             SuggestedStartLocation = homeFolder
         });
 
-        if (folders.Count == 0)
-        {
-            return;
-        }
+        context.SetOutput(folders.Count > 0 ? folders[0].Path.LocalPath : null);
+    }
 
-        var folderPath = folders[0].Path.LocalPath;
-
-        var caExists = File.Exists(Path.Combine(folderPath, "audora-ca.crt"));
-        var pfxExists = File.Exists(Path.Combine(folderPath, "audora-server.pfx"));
-
-        if (caExists || pfxExists)
-        {
-            var message = (caExists, pfxExists) switch
-            {
-                (true, true) =>
-                    "audora-ca.crt and audora-server.pfx already exist in this folder and will be overwritten. Continue?",
-                (true, false) => "audora-ca.crt already exists in this folder and will be overwritten. Continue?",
-                _ => "audora-server.pfx already exists in this folder and will be overwritten. Continue?"
-            };
-
-            var owner = TopLevel.GetTopLevel(this) as Window;
-            var dialog = new ConfirmationDialog(message);
-            var confirmed = await dialog.ShowDialog<bool?>(owner);
-            if (confirmed is not true)
-            {
-                return;
-            }
-        }
-
-        try
-        {
-            var result = CertificateGenerator.Generate(
-                folderPath,
-                string.IsNullOrWhiteSpace(vm.RemoteApiCertificatePassword) ? null : vm.RemoteApiCertificatePassword);
-
-            vm.RemoteApiCertificatePath = result.ServerPfxPath;
-            vm.RemoteApiCaCertificatePath = result.CaCertPath;
-            vm.RemoteApiStatus = $"Certificates generated in {folderPath}";
-            vm.RemoteApiStatusIsError = false;
-        }
-        catch (Exception ex)
-        {
-            vm.RemoteApiStatus = $"Generation failed: {ex.Message}";
-            vm.RemoteApiStatusIsError = true;
-        }
+    private async Task HandleConfirmOverwrite(IInteractionContext<string, bool> context)
+    {
+        var owner = (TopLevel.GetTopLevel(this) as Window)!;
+        var dialog = new ConfirmationDialog(context.Input);
+        var confirmed = await dialog.ShowDialog<bool?>(owner);
+        context.SetOutput(confirmed is true);
     }
 }
