@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using ReactiveUI;
-using Ripper.Plugin.Editor;
+using Ripper.Plugin.UI.EncodingProfiles;
 
 namespace Ripper.Plugin.Formats.Mp3;
 

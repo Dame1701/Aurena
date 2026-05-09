@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.UI;
-using Ripper.Plugin.Models;
+using Ripper.Plugin.Data.Models;
 
 namespace Ripper.Plugin.Services;
 

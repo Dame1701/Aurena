@@ -10,15 +10,14 @@ using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
-using Ripper.Plugin.Editor;
+using Ripper.Plugin.UI.EncodingProfiles;
 using Ripper.Plugin.Formats;
-using Ripper.Plugin.MainView;
-using Ripper.Plugin.Repository;
+using Ripper.Plugin.UI.Ripper;
+using Ripper.Plugin.Data.Repository;
 using Ripper.Plugin.Services;
 using Ripper.Plugin.TrackSplitter;
 using Ripper.Plugin.TrackSplitter.Actions;
 using Ripper.Plugin.TrackSplitter.Services;
-using Ripper.Plugin.TrackSplitter.UI;
 
 namespace Ripper.Plugin;
 

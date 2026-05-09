@@ -4,8 +4,8 @@
 
 using Audora.UI;
 using Microsoft.Extensions.DependencyInjection;
-using Ripper.Plugin.Models;
-using Ripper.Plugin.Repository;
+using Ripper.Plugin.Data.Models;
+using Ripper.Plugin.Data.Repository;
 
 namespace Ripper.Plugin.Services;
 

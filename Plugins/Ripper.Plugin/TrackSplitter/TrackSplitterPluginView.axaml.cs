@@ -8,7 +8,7 @@ using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
-using Ripper.Plugin.TrackSplitter.UI;
+using Ripper.Plugin.TrackSplitter;
 
 namespace Ripper.Plugin.TrackSplitter;
 

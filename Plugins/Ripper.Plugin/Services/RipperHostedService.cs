@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using Ripper.Plugin.Repository;
+using Ripper.Plugin.Data.Repository;
 
 namespace Ripper.Plugin.Services;
 

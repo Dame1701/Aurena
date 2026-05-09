@@ -10,7 +10,7 @@ using Audora.UI;
 using Gst;
 using Microsoft.Extensions.Logging;
 using Ripper.Plugin.Formats;
-using Ripper.Plugin.Models;
+using Ripper.Plugin.Data.Models;
 using Application = Gst.Application;
 using Task = System.Threading.Tasks.Task;
 

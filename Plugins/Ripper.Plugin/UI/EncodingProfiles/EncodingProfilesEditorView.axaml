@@ -1,0 +1,152 @@
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="520"
+    mc:Ignorable="d"
+    x:Class="Ripper.Plugin.UI.EncodingProfiles.EncodingProfilesEditorView"
+    x:DataType="editor:EncodingProfilesEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editor="using:Ripper.Plugin.UI.EncodingProfiles"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="using:Audora.UI"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid Margin="12,8" RowDefinitions="*, Auto">
+        <!--  ── Profile list ────────────────────────────────────────────────────  -->
+        <common:SectionPanel
+            Grid.Row="0"
+            IsExpandable="False"
+            Title="Profiles">
+            <Grid RowDefinitions="*,Auto">
+                <ListBox
+                    Grid.Row="0"
+                    ItemsSource="{CompiledBinding Profiles}"
+                    SelectedItem="{CompiledBinding SelectedProfile,
+                                                   Mode=TwoWay}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="ui:EncodingProfileItem">
+                            <Grid ColumnDefinitions="*,Auto" Margin="4,4">
+                                <TextBlock
+                                    FontSize="14"
+                                    Grid.Column="0"
+                                    Text="{CompiledBinding Name}" />
+                                <TextBlock
+                                    FontSize="11"
+                                    Grid.Column="1"
+                                    Text="{CompiledBinding Format}"
+                                    VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Grid ColumnDefinitions="*,*" Grid.Row="1">
+                    <StackPanel
+                        Grid.Column="0"
+                        HorizontalAlignment="Left"
+                        Orientation="Horizontal">
+                        <Button
+                            Command="{CompiledBinding DeleteCommand}"
+                            Height="35"
+                            Width="35">
+                            <common:AppIcon
+                                Foreground="DarkRed"
+                                Height="25"
+                                Kind="Trash"
+                                Width="25" />
+                            <ToolTip.Tip>
+                                <StackPanel>
+                                    <TextBlock FontWeight="Bold" Text="Delete" />
+                                    <TextBlock Text="Permanently remove the selected encoding profile" />
+                                </StackPanel>
+                            </ToolTip.Tip>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel
+                        Grid.Column="1"
+                        HorizontalAlignment="Right"
+                        Orientation="Horizontal"
+                        Spacing="5">
+                        <Button
+                            Command="{CompiledBinding SaveCommand}"
+                            Height="35"
+                            Width="35">
+                            <common:AppIcon
+                                Height="25"
+                                Kind="ContentSave"
+                                Width="25" />
+                            <ToolTip.Tip>
+                                <StackPanel>
+                                    <TextBlock FontWeight="Bold" Text="Save" />
+                                    <TextBlock Text="Save changes to the selected encoding profile" />
+                                </StackPanel>
+                            </ToolTip.Tip>
+                        </Button>
+                        <Button
+                            Command="{CompiledBinding AddCommand}"
+                            Height="35"
+                            Width="35">
+                            <common:AppIcon
+                                Height="25"
+                                Kind="NewBox"
+                                Width="25" />
+                            <ToolTip.Tip>
+                                <StackPanel>
+                                    <TextBlock FontWeight="Bold" Text="New Profile" />
+                                    <TextBlock Text="Create a new encoding profile with custom format settings" />
+                                </StackPanel>
+                            </ToolTip.Tip>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </common:SectionPanel>
+
+        <!--  ── Settings ─────────────────────────────────────────────────────────  -->
+        <common:SectionPanel
+            Grid.Row="1"
+            IsExpandable="False"
+            Title="Settings">
+            <StackPanel IsVisible="{CompiledBinding IsEditing}" Spacing="14">
+
+                <!--  Name  -->
+                <StackPanel Spacing="4">
+                    <TextBlock FontSize="10" Text="Name" />
+                    <TextBox
+                        DoubleTapped="NameBox_DoubleTapped"
+                        FontSize="12"
+                        PlaceholderText="e.g. High Quality MP3"
+                        Text="{CompiledBinding EditName,
+                                               Mode=TwoWay}"
+                        ToolTip.Tip="Double-click to auto-generate a name from the current settings" />
+                </StackPanel>
+
+                <!--  Format selector  -->
+                <StackPanel Spacing="4">
+                    <TextBlock FontSize="10" Text="Format" />
+                    <ItemsControl ItemsSource="{CompiledBinding FormatItems}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" Spacing="0" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="editor:FormatSelectorItemViewModel">
+                                <common:ToggleRadioButton
+                                    BorderThickness="{CompiledBinding BorderThickness}"
+                                    Content="{CompiledBinding DisplayName}"
+                                    CornerRadius="{CompiledBinding CornerRadius}"
+                                    GroupName="FormatGroup"
+                                    IsChecked="{CompiledBinding IsSelected,
+                                                                Mode=TwoWay}" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+
+                <!--  Format-specific settings  -->
+                <common:AnimatedHeightContentControl Content="{CompiledBinding CurrentSettings}" />
+            </StackPanel>
+        </common:SectionPanel>
+    </Grid>
+</UserControl>

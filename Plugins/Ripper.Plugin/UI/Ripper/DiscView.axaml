@@ -1,0 +1,191 @@
+<UserControl
+    d:DesignHeight="600"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Ripper.Plugin.UI.Ripper.DiscView"
+    x:DataType="local:RipperPluginViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:Ripper.Plugin.UI.Ripper"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="using:Audora.UI"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Design.DataContext>
+        <local:RipperPluginViewModelDesign />
+    </Design.DataContext>
+
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
+
+        <!--  Header: disc icon + editable metadata  -->
+        <Grid
+            ColumnDefinitions="Auto,*"
+            Grid.Row="0"
+            Margin="0,10,0,20">
+            <common:AppIcon
+                Grid.Column="0"
+                Height="52"
+                Kind="Disc"
+                Margin="0,0,12,0"
+                VerticalAlignment="Center"
+                Width="52" />
+            <StackPanel Grid.Column="1" Spacing="5">
+                <TextBox
+                    FontSize="15"
+                    FontWeight="SemiBold"
+                    IsEnabled="{CompiledBinding IsNotRipping}"
+                    PlaceholderText="Album title"
+                    Text="{CompiledBinding DiscTitle}" />
+                <Grid ColumnDefinitions="*,90">
+                    <TextBox
+                        Grid.Column="0"
+                        IsEnabled="{CompiledBinding IsNotRipping}"
+                        Margin="0,0,6,0"
+                        PlaceholderText="Artist"
+                        Text="{CompiledBinding DiscArtist}" />
+                    <TextBox
+                        Grid.Column="1"
+                        IsEnabled="{CompiledBinding IsNotRipping}"
+                        PlaceholderText="Year"
+                        Text="{CompiledBinding DiscYearText}" />
+                </Grid>
+            </StackPanel>
+        </Grid>
+
+        <!--  Toolbar: select-all checkbox + refresh/eject buttons  -->
+        <Grid Grid.Row="1" Margin="0,0,0,5">
+            <CheckBox
+                Content="Select all tracks"
+                HorizontalAlignment="Left"
+                IsChecked="{CompiledBinding AllTracksSelected,
+                                            Mode=TwoWay}"
+                IsEnabled="{CompiledBinding IsNotRipping}"
+                IsThreeState="False"
+                Margin="2,0,0,0"
+                VerticalAlignment="Center" />
+            <StackPanel
+                HorizontalAlignment="Right"
+                Orientation="Horizontal"
+                Spacing="4">
+                <Button
+                    Command="{CompiledBinding RefreshMetadataCommand}"
+                    IsEnabled="{CompiledBinding IsNotRipping}"
+                    Padding="6">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Refresh Metadata" />
+                            <TextBlock Text="Look up disc metadata from MusicBrainz" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Height="16"
+                        Kind="Refresh"
+                        Width="16" />
+                </Button>
+                <Button
+                    Command="{CompiledBinding LoadDiscCommand}"
+                    IsEnabled="{CompiledBinding IsNotRipping}"
+                    Padding="6">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Load CD" />
+                            <TextBlock Text="Clear current disc and read the drive again" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Height="16"
+                        Kind="Disc"
+                        Width="16" />
+                </Button>
+                <Button
+                    Command="{CompiledBinding EjectCommand}"
+                    IsEnabled="{CompiledBinding IsNotRipping}"
+                    Padding="6">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Eject" />
+                            <TextBlock Text="Eject the disc from the drive" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Height="16"
+                        Kind="Eject"
+                        Width="16" />
+                </Button>
+            </StackPanel>
+        </Grid>
+
+        <!--  Track list  -->
+        <local:DiscTrackListView Grid.Row="2" Padding="0,5,0,20" />
+
+        <!--  Footer: status + pool / profile selectors + rip / cancel button  -->
+        <Grid
+            ColumnDefinitions="*,Auto"
+            Grid.Row="3"
+            Margin="0,0,0,0">
+            <TextBlock
+                FontSize="12"
+                Grid.Column="0"
+                Text="{CompiledBinding StatusMessage}"
+                TextTrimming="CharacterEllipsis"
+                VerticalAlignment="Center" />
+            <StackPanel
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Spacing="6"
+                VerticalAlignment="Center">
+                <ComboBox
+                    IsEnabled="{CompiledBinding IsNotRipping}"
+                    ItemsSource="{CompiledBinding AvailablePools}"
+                    PlaceholderText="No pools"
+                    SelectedItem="{CompiledBinding SelectedPool,
+                                                   Mode=TwoWay}"
+                    Width="140">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="ui:MediaPoolItem">
+                            <TextBlock Text="{CompiledBinding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <ComboBox
+                    IsEnabled="{CompiledBinding IsNotRipping}"
+                    ItemsSource="{CompiledBinding AvailableProfiles}"
+                    PlaceholderText="No profiles"
+                    SelectedItem="{CompiledBinding SelectedProfile,
+                                                   Mode=TwoWay}"
+                    Width="160">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="ui:EncodingProfileItem">
+                            <TextBlock Text="{CompiledBinding Name}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+                <Button
+                    Command="{CompiledBinding CancelRipCommand}"
+                    Content="Cancel"
+                    IsVisible="{CompiledBinding IsRipping}">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Cancel" />
+                            <TextBlock Text="Stop the rip in progress" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                </Button>
+                <Button
+                    Command="{CompiledBinding RipSelectedCommand}"
+                    Content="Rip Selected Tracks"
+                    IsVisible="{CompiledBinding IsNotRipping}">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Rip Selected Tracks" />
+                            <TextBlock Text="Encode the checked tracks to the selected pool and format" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                </Button>
+            </StackPanel>
+        </Grid>
+
+    </Grid>
+
+</UserControl>
