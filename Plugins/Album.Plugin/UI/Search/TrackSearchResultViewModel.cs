@@ -3,11 +3,10 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Album.Plugin.Data.Models;
-using Models = Album.Plugin.Data.Models;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using ReactiveUI;
+using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.UI.Search;
 
@@ -15,7 +14,7 @@ public class TrackSearchResultViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
 
-    public TrackSearchResultViewModel(AlbumTrack track, Models.Album album, IMemoryMessageBus messageBus)
+    public TrackSearchResultViewModel(Models.AlbumTrack track, Models.Album album, IMemoryMessageBus messageBus)
     {
         _messageBus = messageBus;
         Track = track;
@@ -28,7 +27,7 @@ public class TrackSearchResultViewModel : ReactiveObject
         NavigateToAlbumCommand = ReactiveCommand.Create(NavigateToAlbum);
     }
 
-    public AlbumTrack Track { get; }
+    public Models.AlbumTrack Track { get; }
     public string TrackName { get; }
     public string AlbumName { get; }
     public string Artist { get; }

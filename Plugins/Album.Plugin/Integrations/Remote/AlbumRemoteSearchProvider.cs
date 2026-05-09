@@ -2,13 +2,13 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Models = Album.Plugin.Data.Models;
 using Album.Plugin.Data.Repository;
 using Album.Plugin.Services.Search;
 using Audora.Core.Remote;
 using Audora.Core.Remote.Dtos;
 using Audora.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
+using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Integrations.Remote;
 

@@ -2,8 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.Data.Models;
-using Models = Album.Plugin.Data.Models;
 using Audora.Core.TypedIds;
 using Lucene.Net.Analysis.Standard;
 using Lucene.Net.Documents;
@@ -12,6 +10,7 @@ using Lucene.Net.QueryParsers.Classic;
 using Lucene.Net.Search;
 using Lucene.Net.Store;
 using Lucene.Net.Util;
+using Models = Album.Plugin.Data.Models;
 using Lock = System.Threading.Lock;
 
 namespace Album.Plugin.Services.Search;
@@ -183,7 +182,7 @@ internal sealed class SearchService : ISearchService
         }
     }
 
-    public void AddTracksToSearchIndex(IEnumerable<(AlbumTrack track, Models.Album album)> tracks)
+    public void AddTracksToSearchIndex(IEnumerable<(Models.AlbumTrack track, Models.Album album)> tracks)
     {
         lock (_sync)
         {

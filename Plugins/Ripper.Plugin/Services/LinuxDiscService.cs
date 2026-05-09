@@ -9,8 +9,8 @@ using System.Text.Json;
 using Audora.UI;
 using Gst;
 using Microsoft.Extensions.Logging;
-using Ripper.Plugin.Formats;
 using Ripper.Plugin.Data.Models;
+using Ripper.Plugin.Formats;
 using Application = Gst.Application;
 using Task = System.Threading.Tasks.Task;
 

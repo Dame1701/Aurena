@@ -250,19 +250,25 @@ public class RemoteApiSettingsViewModel : ReactiveObject
     {
         var pfxPath = await BrowseCertInteraction.Handle(Unit.Default);
         if (pfxPath is null)
+        {
             return;
+        }
 
         RemoteApiCertificatePath = pfxPath;
         var caCertPath = Path.Combine(Path.GetDirectoryName(pfxPath)!, "audora-ca.crt");
         if (File.Exists(caCertPath))
+        {
             RemoteApiCaCertificatePath = caCertPath;
+        }
     }
 
     private async Task GenerateCertAsync()
     {
         var folderPath = await SelectCertFolderInteraction.Handle(Unit.Default);
         if (folderPath is null)
+        {
             return;
+        }
 
         var caExists = File.Exists(Path.Combine(folderPath, "audora-ca.crt"));
         var pfxExists = File.Exists(Path.Combine(folderPath, "audora-server.pfx"));
@@ -278,7 +284,9 @@ public class RemoteApiSettingsViewModel : ReactiveObject
             };
 
             if (!await ConfirmOverwriteInteraction.Handle(message))
+            {
                 return;
+            }
         }
 
         try

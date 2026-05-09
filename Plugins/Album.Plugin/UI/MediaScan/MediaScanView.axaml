@@ -197,129 +197,129 @@
             Grid.Row="3"
             HorizontalScrollBarVisibility="Disabled"
             VerticalScrollBarVisibility="Auto">
-        <ItemsControl ItemsSource="{CompiledBinding Results}">
-            <ItemsControl.ItemTemplate>
-                <DataTemplate x:DataType="ui:MediaScanResultItemViewModel">
-                    <Border
-                        BorderBrush="{DynamicResource SemiColorBorder}"
-                        BorderThickness="0,0,0,1"
-                        Padding="4,6">
-                        <Grid ColumnDefinitions="*,*,72,Auto">
+            <ItemsControl ItemsSource="{CompiledBinding Results}">
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="ui:MediaScanResultItemViewModel">
+                        <Border
+                            BorderBrush="{DynamicResource SemiColorBorder}"
+                            BorderThickness="0,0,0,1"
+                            Padding="4,6">
+                            <Grid ColumnDefinitions="*,*,72,Auto">
 
-                            <!--  Filename + current artist  -->
-                            <StackPanel
-                                Grid.Column="0"
-                                Spacing="1"
-                                VerticalAlignment="Center">
-                                <TextBlock
-                                    FontSize="12"
-                                    FontWeight="SemiBold"
-                                    Text="{CompiledBinding FileName}"
-                                    TextTrimming="CharacterEllipsis" />
-                                <TextBlock
-                                    FontSize="10"
-                                    Foreground="{DynamicResource SemiColorSecondary}"
-                                    Text="{CompiledBinding OldArtist}"
-                                    TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
-
-                            <!--  Old title → proposed title + proposed artist  -->
-                            <StackPanel
-                                Grid.Column="1"
-                                Margin="8,0"
-                                Spacing="1"
-                                VerticalAlignment="Center">
-                                <StackPanel Orientation="Horizontal" Spacing="4">
+                                <!--  Filename + current artist  -->
+                                <StackPanel
+                                    Grid.Column="0"
+                                    Spacing="1"
+                                    VerticalAlignment="Center">
+                                    <TextBlock
+                                        FontSize="12"
+                                        FontWeight="SemiBold"
+                                        Text="{CompiledBinding FileName}"
+                                        TextTrimming="CharacterEllipsis" />
                                     <TextBlock
                                         FontSize="10"
                                         Foreground="{DynamicResource SemiColorSecondary}"
-                                        Text="{CompiledBinding OldTitle}"
-                                        TextTrimming="CharacterEllipsis" />
-                                    <common:AppIcon
-                                        Height="10"
-                                        IsVisible="{CompiledBinding HasMatch}"
-                                        Kind="ArrowRight"
-                                        VerticalAlignment="Center"
-                                        Width="10" />
-                                    <TextBlock
-                                        FontSize="10"
-                                        IsVisible="{CompiledBinding HasMatch}"
-                                        Text="{CompiledBinding ProposedTitle}"
+                                        Text="{CompiledBinding OldArtist}"
                                         TextTrimming="CharacterEllipsis" />
                                 </StackPanel>
-                                <TextBlock
-                                    FontSize="10"
-                                    Foreground="{DynamicResource SemiColorSecondary}"
-                                    IsVisible="{CompiledBinding HasMatch}"
-                                    Text="{CompiledBinding ProposedArtist}"
-                                    TextTrimming="CharacterEllipsis" />
-                            </StackPanel>
 
-                            <!--  Confidence + status label  -->
-                            <StackPanel
-                                Grid.Column="2"
-                                Margin="4,0"
-                                Spacing="2"
-                                VerticalAlignment="Center">
-                                <TextBlock
-                                    FontSize="11"
-                                    FontWeight="SemiBold"
-                                    HorizontalAlignment="Center"
-                                    IsVisible="{CompiledBinding HasMatch}"
-                                    Text="{CompiledBinding ConfidenceText}" />
-                                <TextBlock
-                                    FontSize="9"
-                                    Foreground="{DynamicResource SemiColorSecondary}"
-                                    HorizontalAlignment="Center"
-                                    Text="{CompiledBinding StatusLabel}" />
-                            </StackPanel>
-
-                            <!--  Apply / Reject (only for LowConfidence items)  -->
-                            <StackPanel
-                                Grid.Column="3"
-                                IsVisible="{CompiledBinding IsLowConfidence}"
-                                Orientation="Horizontal"
-                                Spacing="4"
-                                VerticalAlignment="Center">
-                                <Button
-                                    Command="{CompiledBinding ApplyCommand}"
-                                    Height="28"
-                                    Padding="8,0">
+                                <!--  Old title → proposed title + proposed artist  -->
+                                <StackPanel
+                                    Grid.Column="1"
+                                    Margin="8,0"
+                                    Spacing="1"
+                                    VerticalAlignment="Center">
                                     <StackPanel Orientation="Horizontal" Spacing="4">
-                                        <common:AppIcon
-                                            Height="14"
-                                            Kind="Check"
-                                            Width="14" />
                                         <TextBlock
                                             FontSize="10"
-                                            Text="Apply"
-                                            VerticalAlignment="Center" />
-                                    </StackPanel>
-                                    <ToolTip.Tip>Apply these tags to the file</ToolTip.Tip>
-                                </Button>
-                                <Button
-                                    Command="{CompiledBinding RejectCommand}"
-                                    Height="28"
-                                    Padding="8,0">
-                                    <StackPanel Orientation="Horizontal" Spacing="4">
+                                            Foreground="{DynamicResource SemiColorSecondary}"
+                                            Text="{CompiledBinding OldTitle}"
+                                            TextTrimming="CharacterEllipsis" />
                                         <common:AppIcon
-                                            Height="14"
-                                            Kind="Close"
-                                            Width="14" />
+                                            Height="10"
+                                            IsVisible="{CompiledBinding HasMatch}"
+                                            Kind="ArrowRight"
+                                            VerticalAlignment="Center"
+                                            Width="10" />
                                         <TextBlock
                                             FontSize="10"
-                                            Text="Reject"
-                                            VerticalAlignment="Center" />
+                                            IsVisible="{CompiledBinding HasMatch}"
+                                            Text="{CompiledBinding ProposedTitle}"
+                                            TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
-                                    <ToolTip.Tip>Skip this match</ToolTip.Tip>
-                                </Button>
-                            </StackPanel>
+                                    <TextBlock
+                                        FontSize="10"
+                                        Foreground="{DynamicResource SemiColorSecondary}"
+                                        IsVisible="{CompiledBinding HasMatch}"
+                                        Text="{CompiledBinding ProposedArtist}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
 
-                        </Grid>
-                    </Border>
-                </DataTemplate>
-            </ItemsControl.ItemTemplate>
-        </ItemsControl>
+                                <!--  Confidence + status label  -->
+                                <StackPanel
+                                    Grid.Column="2"
+                                    Margin="4,0"
+                                    Spacing="2"
+                                    VerticalAlignment="Center">
+                                    <TextBlock
+                                        FontSize="11"
+                                        FontWeight="SemiBold"
+                                        HorizontalAlignment="Center"
+                                        IsVisible="{CompiledBinding HasMatch}"
+                                        Text="{CompiledBinding ConfidenceText}" />
+                                    <TextBlock
+                                        FontSize="9"
+                                        Foreground="{DynamicResource SemiColorSecondary}"
+                                        HorizontalAlignment="Center"
+                                        Text="{CompiledBinding StatusLabel}" />
+                                </StackPanel>
+
+                                <!--  Apply / Reject (only for LowConfidence items)  -->
+                                <StackPanel
+                                    Grid.Column="3"
+                                    IsVisible="{CompiledBinding IsLowConfidence}"
+                                    Orientation="Horizontal"
+                                    Spacing="4"
+                                    VerticalAlignment="Center">
+                                    <Button
+                                        Command="{CompiledBinding ApplyCommand}"
+                                        Height="28"
+                                        Padding="8,0">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <common:AppIcon
+                                                Height="14"
+                                                Kind="Check"
+                                                Width="14" />
+                                            <TextBlock
+                                                FontSize="10"
+                                                Text="Apply"
+                                                VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <ToolTip.Tip>Apply these tags to the file</ToolTip.Tip>
+                                    </Button>
+                                    <Button
+                                        Command="{CompiledBinding RejectCommand}"
+                                        Height="28"
+                                        Padding="8,0">
+                                        <StackPanel Orientation="Horizontal" Spacing="4">
+                                            <common:AppIcon
+                                                Height="14"
+                                                Kind="Close"
+                                                Width="14" />
+                                            <TextBlock
+                                                FontSize="10"
+                                                Text="Reject"
+                                                VerticalAlignment="Center" />
+                                        </StackPanel>
+                                        <ToolTip.Tip>Skip this match</ToolTip.Tip>
+                                    </Button>
+                                </StackPanel>
+
+                            </Grid>
+                        </Border>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
         </ScrollViewer>
 
     </Grid>

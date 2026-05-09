@@ -4,7 +4,6 @@
 
 using Avalonia.Markup.Xaml;
 using ReactiveUI.Avalonia;
-using Ripper.Plugin.TrackSplitter;
 
 namespace Ripper.Plugin.TrackSplitter;
 

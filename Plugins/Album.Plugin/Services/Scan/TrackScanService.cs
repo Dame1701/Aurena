@@ -2,13 +2,11 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.Extensions;
-using Album.Plugin.Data.Models;
-using Models = Album.Plugin.Data.Models;
-using Album.Plugin.Data.Repository;
-using Album.Plugin.Settings;
 using Album.Plugin.Integrations.MusicBrainz;
+using Album.Plugin.Settings;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -16,6 +14,7 @@ using Audora.Core.Models;
 using Audora.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Models = Album.Plugin.Data.Models;
 using File = TagLib.File;
 
 namespace Album.Plugin.Services.Scan;
@@ -131,7 +130,7 @@ public sealed class TrackScanService(
 
         var relativeFilePath = Path.GetRelativePath(pool.RootPath, filePath);
         var trackDirectory = Path.GetDirectoryName(relativeFilePath) ?? string.Empty;
-        var track = new AlbumTrack(relativeFilePath);
+        var track = new Models.AlbumTrack(relativeFilePath);
 
         // TagLib can hang on corrupt or network-backed files; enforce a hard timeout.
         using var taglibCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -440,7 +439,7 @@ public sealed class TrackScanService(
                 // best-effort duration read
             }
 
-            var track = new AlbumTrack(relativePath)
+            var track = new Models.AlbumTrack(relativePath)
             {
                 Name = recording.Title,
                 Index = tags.TrackNumber > 0 ? (int)tags.TrackNumber : recording.TrackNumber,
@@ -511,7 +510,7 @@ public sealed class TrackScanService(
 
     private static Task WriteSidecarAsync(string filePath, MusicBrainzRecording recording, TagData tags)
     {
-        return TrackSidecarStore.WriteAsync(filePath, new TrackSidecar
+        return TrackSidecarStore.WriteAsync(filePath, new Models.TrackSidecar
         {
             MbRecordingId = recording.MbRecordingId,
             Title = recording.Title,

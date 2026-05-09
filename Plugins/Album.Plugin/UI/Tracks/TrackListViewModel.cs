@@ -8,8 +8,6 @@ using System.Reactive.Disposables.Fluent;
 using System.Windows.Input;
 using Album.Plugin.Events;
 using Album.Plugin.UI.Albums;
-using Album.Plugin.Data.Models;
-using Models = Album.Plugin.Data.Models;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -18,6 +16,7 @@ using Audora.UI;
 using Avalonia.Threading;
 using DynamicData;
 using ReactiveUI;
+using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.UI.Tracks;
 
@@ -327,7 +326,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         return trackCount;
     }
 
-    private TrackViewModel CreateTrackViewModel(AlbumTrack track)
+    private TrackViewModel CreateTrackViewModel(Models.AlbumTrack track)
     {
         var actions = _contextActions
             .Where(a => a.CanExecute(track))
@@ -548,7 +547,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             SyncCollectionHeader();
             UpdateCurrentAlbumViewModel();
             Tracks.Clear();
-            Tracks.AddRange(e.TrackCollection.OrderedTracks.Cast<AlbumTrack>().Select(CreateTrackViewModel));
+            Tracks.AddRange(e.TrackCollection.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
             RebuildItems();
             // Restore selection after the ListBox has processed the new items.
             _selectedTrackIndex = -1;
@@ -566,7 +565,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
         if (SelectedTrackCollection is not null)
         {
-            Tracks.AddRange(SelectedTrackCollection.OrderedTracks.Cast<AlbumTrack>().Select(CreateTrackViewModel));
+            Tracks.AddRange(
+                SelectedTrackCollection.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
             RebuildItems();
             AutoFixTrackNumbersIfNeeded();
         }
@@ -679,7 +679,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             SyncCollectionHeader();
             UpdateCurrentAlbumViewModel();
             Tracks.Clear();
-            Tracks.AddRange(e.Album.OrderedTracks.Cast<AlbumTrack>().Select(CreateTrackViewModel));
+            Tracks.AddRange(e.Album.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
             RebuildItems();
         });
     }

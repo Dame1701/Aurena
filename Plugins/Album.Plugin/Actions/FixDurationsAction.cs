@@ -2,16 +2,15 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.Events;
-using Album.Plugin.UI.Dialogs;
-using Album.Plugin.Data.Models;
-using Models = Album.Plugin.Data.Models;
 using Album.Plugin.Data.Repository;
+using Album.Plugin.Events;
 using Album.Plugin.Services;
+using Album.Plugin.UI.Dialogs;
 using Audora.Core.MessageBus;
 using Audora.UI;
 using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
+using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Actions;
 
@@ -24,17 +23,17 @@ public sealed class FixDurationsAction(
     public string Label => "Fix track durations";
     public MaterialIconKind? IconKind => MaterialIconKind.ClockEdit;
 
-    public bool CanExecute(AlbumContextInfo album)
+    public bool CanExecute(Models.AlbumContextInfo album)
     {
         return true;
     }
 
-    public void Execute(AlbumContextInfo album)
+    public void Execute(Models.AlbumContextInfo album)
     {
         _ = RunAsync(album);
     }
 
-    private async Task RunAsync(AlbumContextInfo albumInfo)
+    private async Task RunAsync(Models.AlbumContextInfo albumInfo)
     {
         Models.Album? album;
         using (var scope = scopeFactory.CreateScope())

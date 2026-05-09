@@ -5,7 +5,6 @@
 using Audora.UI;
 using Audora.UI.Icons;
 using Material.Icons;
-using Ripper.Plugin.TrackSplitter;
 
 namespace Ripper.Plugin.TrackSplitter;
 

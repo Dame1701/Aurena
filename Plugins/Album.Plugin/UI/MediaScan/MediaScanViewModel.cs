@@ -4,7 +4,6 @@
 
 using System.Collections.ObjectModel;
 using System.Reactive;
-using Album.Plugin.Services;
 using Album.Plugin.Services.Scan;
 using Album.Plugin.Settings;
 using Audora.Core.Events;
@@ -23,13 +22,13 @@ namespace Album.Plugin.UI.MediaScan;
 public class MediaScanViewModel : MediaPluginViewModel
 {
     private readonly AlbumAssemblyService _assemblyService;
+    private readonly ObservableAsPropertyHelper<bool> _isBusy;
     private readonly ILogger<MediaScanViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly MediaScanSettings _settings;
     private readonly TrackScanService _trackScanService;
     private CancellationTokenSource? _scanCts;
-    private readonly ObservableAsPropertyHelper<bool> _isBusy;
 
     public MediaScanViewModel(
         TrackScanService trackScanService,
@@ -166,6 +165,7 @@ public class MediaScanViewModel : MediaPluginViewModel
             {
                 return;
             }
+
             _messageBus.Publish(new AlbumReindexRequestEvent(albumId));
         });
     }
@@ -187,6 +187,7 @@ public class MediaScanViewModel : MediaPluginViewModel
             {
                 return;
             }
+
             if (albumId.HasValue)
             {
                 _messageBus.Publish(new AlbumReindexRequestEvent(albumId.Value));
@@ -351,7 +352,11 @@ public class MediaScanViewModel : MediaPluginViewModel
         {
             // Cancel on a thread pool thread — Cancel() synchronously invokes all registered CT
             // callbacks, which with thousands of queued semaphore waiters would block the UI thread.
-            _ = Task.Run(() => { cts.Cancel(); cts.Dispose(); });
+            _ = Task.Run(() =>
+            {
+                cts.Cancel();
+                cts.Dispose();
+            });
         }
     }
 

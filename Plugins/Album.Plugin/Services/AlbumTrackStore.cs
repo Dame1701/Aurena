@@ -2,12 +2,12 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Models = Album.Plugin.Data.Models;
 using Album.Plugin.Events;
 using Audora.Core;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
+using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Services;
 

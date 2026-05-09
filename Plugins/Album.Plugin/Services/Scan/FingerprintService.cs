@@ -66,7 +66,15 @@ public class FingerprintService(
         }
         catch (OperationCanceledException)
         {
-            try { process.Kill(); } catch { /* best effort */ }
+            try
+            {
+                process.Kill();
+            }
+            catch
+            {
+                /* best effort */
+            }
+
             throw;
         }
         catch (Exception ex)

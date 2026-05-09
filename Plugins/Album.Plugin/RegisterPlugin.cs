@@ -2,19 +2,18 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Models = Album.Plugin.Data.Models;
 using Album.Plugin.Actions;
-using Album.Plugin.UI.MediaScan;
-using Album.Plugin.Integrations.Remote;
 using Album.Plugin.Data.Repository;
-using Album.Plugin.UI.Search;
+using Album.Plugin.Integrations.Remote;
+using Album.Plugin.Integrations.Subsonic;
 using Album.Plugin.Services;
 using Album.Plugin.Services.Artwork;
 using Album.Plugin.Services.Scan;
 using Album.Plugin.Services.Search;
-using Album.Plugin.UI.Albums;
 using Album.Plugin.Settings;
-using Album.Plugin.Integrations.Subsonic;
+using Album.Plugin.UI.Albums;
+using Album.Plugin.UI.MediaScan;
+using Album.Plugin.UI.Search;
 using Album.Plugin.UI.Tracks;
 using Audora.Core;
 using Audora.Core.Abstractions;
@@ -28,6 +27,7 @@ using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
+using Models = Album.Plugin.Data.Models;
 using ISearchResultsViewModel = Audora.UI.ISearchResultsViewModel;
 
 namespace Album.Plugin;

@@ -3,9 +3,8 @@
 // --------------------------------------------------------------
 
 using System.Text.Json;
-using Models = Album.Plugin.Data.Models;
-using Album.Plugin.Events;
 using Album.Plugin.Data.Repository;
+using Album.Plugin.Events;
 using Album.Plugin.Services.Scan;
 using Audora.Core;
 using Audora.Core.Events;
@@ -14,6 +13,7 @@ using Audora.Core.Models;
 using Audora.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Services.Artwork;
 

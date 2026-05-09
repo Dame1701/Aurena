@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
-using Models = Album.Plugin.Data.Models;
 using Album.Plugin.Events;
 using Album.Plugin.UI.Albums;
 using Audora.Core.MessageBus;
@@ -12,6 +11,7 @@ using Avalonia.Threading;
 using DynamicData;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
+using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.UI.Search;
 

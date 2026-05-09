@@ -2,13 +2,13 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Models = Album.Plugin.Data.Models;
 using Album.Plugin.Data.Repository;
 using Audora.Core;
 using Audora.Core.TypedIds;
 using Audora.Services.Subsonic;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Integrations.Subsonic;
 

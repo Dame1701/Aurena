@@ -52,24 +52,29 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
     private void OnDataContextChanged(object? sender, EventArgs e)
     {
         if (DataContext is not MainWindowViewModel vm)
+        {
             return;
+        }
 
         var editorsVm = vm.EditorsHostViewModel;
         EditorColumnWidth = editorsVm.SelectedEditorMinWidth;
 
         var d = new CompositeDisposable();
 
-        var targetWidths = Observable.Merge(
-            editorsVm.WhenAnyValue(x => x.IsCollapsed)
-                .Select(collapsed =>
+        var targetWidths = editorsVm.WhenAnyValue(x => x.IsCollapsed)
+            .Select(collapsed =>
+            {
+                if (collapsed)
                 {
-                    if (collapsed)
-                        _expandedColumnWidth = EditorsGrid.ColumnDefinitions[0].ActualWidth;
-                    return collapsed
-                        ? CollapsedColumnWidth
-                        : editorsVm.SelectedEditorMinWidth > 0 ? editorsVm.SelectedEditorMinWidth : _expandedColumnWidth;
-                }),
-            editorsVm.WhenAnyValue(x => x.SelectedEditorMinWidth)
+                    _expandedColumnWidth = EditorsGrid.ColumnDefinitions[0].ActualWidth;
+                }
+
+                return collapsed
+                    ? CollapsedColumnWidth
+                    : editorsVm.SelectedEditorMinWidth > 0
+                        ? editorsVm.SelectedEditorMinWidth
+                        : _expandedColumnWidth;
+            }).Merge(editorsVm.WhenAnyValue(x => x.SelectedEditorMinWidth)
                 .Skip(1)
                 .Where(_ => !editorsVm.IsCollapsed));
 
@@ -120,6 +125,8 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
             await animation.RunAsync(this, ct);
             EditorColumnWidth = targetWidth;
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException)
+        {
+        }
     }
 }

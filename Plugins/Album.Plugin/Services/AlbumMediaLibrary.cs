@@ -3,9 +3,8 @@
 // --------------------------------------------------------------
 
 using System.Collections.Concurrent;
-using Models = Album.Plugin.Data.Models;
-using Album.Plugin.Events;
 using Album.Plugin.Data.Repository;
+using Album.Plugin.Events;
 using Album.Plugin.Services.Artwork;
 using Album.Plugin.Services.Scan;
 using Album.Plugin.Services.Search;
@@ -20,6 +19,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using Models = Album.Plugin.Data.Models;
 using TrackSearchResult = Album.Plugin.Events.TrackSearchResult;
 
 namespace Album.Plugin.Services;
@@ -68,7 +68,13 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<TrackFingerprintedEvent>(OnTrackFingerprintedAsync).BindToApplicationLifetime();
-        _messageBus.Subscribe<CancelLibraryScanEvent>(e => { if (e.Id == Id) Stop(); }).BindToApplicationLifetime();
+        _messageBus.Subscribe<CancelLibraryScanEvent>(e =>
+        {
+            if (e.Id == Id)
+            {
+                Stop();
+            }
+        }).BindToApplicationLifetime();
     }
 
     public MediaLibraryId Id => MediaLibraryIds.AlbumMediaLibraryId;

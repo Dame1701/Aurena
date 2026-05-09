@@ -10,10 +10,10 @@ using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Jukebox.Plugin.Configuration;
 using Jukebox.Plugin.Data.Repository;
-using Jukebox.Plugin.UI.Editors;
-using Jukebox.Plugin.UI.NowPlaying;
 using Jukebox.Plugin.Remote;
 using Jukebox.Plugin.Services;
+using Jukebox.Plugin.UI.Editors;
+using Jukebox.Plugin.UI.NowPlaying;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 

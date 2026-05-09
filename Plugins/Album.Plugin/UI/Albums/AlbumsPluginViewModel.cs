@@ -4,11 +4,10 @@
 
 using System.Collections.ObjectModel;
 using System.Reactive;
-using Models = Album.Plugin.Data.Models;
 using Album.Plugin.Events;
 using Album.Plugin.Services.Artwork;
-using Album.Plugin.UI.Tracks;
 using Album.Plugin.UI.MediaScan;
+using Album.Plugin.UI.Tracks;
 using Audora.Core.Events;
 using Audora.Core.Extensions;
 using Audora.Core.MediaLibrary;
@@ -22,6 +21,7 @@ using DynamicData;
 using Material.Icons;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
+using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.UI.Albums;
 

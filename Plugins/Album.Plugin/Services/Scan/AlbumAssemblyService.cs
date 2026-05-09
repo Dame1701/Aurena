@@ -3,14 +3,13 @@
 // --------------------------------------------------------------
 
 using System.Text.RegularExpressions;
-using Album.Plugin.Events;
-using Album.Plugin.Data.Models;
-using Models = Album.Plugin.Data.Models;
 using Album.Plugin.Data.Repository;
+using Album.Plugin.Events;
 using Audora.Core.MessageBus;
 using Audora.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Services.Scan;
 
@@ -24,7 +23,7 @@ public class AlbumAssemblyService(
     private static readonly Regex DiscFolderPattern = new(
         @"^(cd|disc|disk)\s*\d+$", RegexOptions.IgnoreCase | RegexOptions.Compiled);
 
-    public async Task<IReadOnlyList<SweepMatchItem>> RunSweepAsync(
+    public async Task<IReadOnlyList<Models.SweepMatchItem>> RunSweepAsync(
         IProgress<string>? progress = null,
         CancellationToken cancellationToken = default)
     {
@@ -105,7 +104,7 @@ public class AlbumAssemblyService(
         // Every track in a folder belongs to that album — no thresholds, no competition.
         // Groups with no MB sidecar data are committed under the folder name and returned
         // for review so the user knows they need fingerprinting.
-        var reviewItems = new List<SweepMatchItem>();
+        var reviewItems = new List<Models.SweepMatchItem>();
         var committed = 0;
 
         foreach (var group in folderGroups)
@@ -122,7 +121,7 @@ public class AlbumAssemblyService(
 
             var meta = VoteForAlbumMetadata(tracks, folderName);
 
-            var sweepItem = new SweepMatchItem(
+            var sweepItem = new Models.SweepMatchItem(
                 meta.MbReleaseGroupId,
                 meta.ReleaseName,
                 meta.ArtistName,
@@ -153,7 +152,7 @@ public class AlbumAssemblyService(
         return reviewItems;
     }
 
-    private async Task CommitMatchAsync(SweepMatchItem match, AlbumRepository repository,
+    private async Task CommitMatchAsync(Models.SweepMatchItem match, AlbumRepository repository,
         Dictionary<Guid, MediaPoolItem> poolLookup)
     {
         var artist = await repository.FindOrCreateArtistAsync(match.ArtistName);
@@ -254,7 +253,7 @@ public class AlbumAssemblyService(
     private static FolderAlbumMeta VoteForAlbumMetadata(IReadOnlyList<TrackWithMeta> tracks, string folderName)
     {
         var rgVotes = new Dictionary<string, int>();
-        var rgInfo = new Dictionary<string, ReleaseCandidate>();
+        var rgInfo = new Dictionary<string, Models.ReleaseCandidate>();
 
         foreach (var track in tracks)
         {
@@ -292,7 +291,7 @@ public class AlbumAssemblyService(
                 .FirstOrDefault()?.Key ?? folderName;
 
             return new FolderAlbumMeta(string.Empty, albumName, artist,
-                ReleaseGroupPrimaryType.Unknown, [], string.Empty);
+                Models.ReleaseGroupPrimaryType.Unknown, [], string.Empty);
         }
 
         var winnerRgId = rgVotes.OrderByDescending(kvp => kvp.Value).First().Key;
@@ -352,17 +351,17 @@ public class AlbumAssemblyService(
     }
 
     private record TrackWithMeta(
-        AlbumTrack Track,
+        Models.AlbumTrack Track,
         string AbsolutePath,
         string Artist,
         string Album,
-        IReadOnlyList<ReleaseCandidate> ReleaseCandidates);
+        IReadOnlyList<Models.ReleaseCandidate> ReleaseCandidates);
 
     private record FolderAlbumMeta(
         string MbReleaseGroupId,
         string ReleaseName,
         string ArtistName,
-        ReleaseGroupPrimaryType PrimaryType,
-        IReadOnlyList<ReleaseGroupSecondaryType> SecondaryTypes,
+        Models.ReleaseGroupPrimaryType PrimaryType,
+        IReadOnlyList<Models.ReleaseGroupSecondaryType> SecondaryTypes,
         string FirstReleaseDate);
 }

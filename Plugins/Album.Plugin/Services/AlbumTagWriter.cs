@@ -2,13 +2,13 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Models = Album.Plugin.Data.Models;
+using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.Extensions;
-using Album.Plugin.Data.Repository;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Microsoft.Extensions.Logging;
+using Models = Album.Plugin.Data.Models;
 using File = TagLib.File;
 
 namespace Album.Plugin.Services;

@@ -6,7 +6,6 @@ using Audora.Core.Abstractions;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI;
-using Ripper.Plugin.TrackSplitter;
 
 namespace Ripper.Plugin.TrackSplitter.Actions;
 

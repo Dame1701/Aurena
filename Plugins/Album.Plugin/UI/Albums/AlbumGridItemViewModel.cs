@@ -3,8 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Album.Plugin.Data.Models;
-using Models = Album.Plugin.Data.Models;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -12,6 +10,7 @@ using Audora.UI;
 using Audora.UI.Utilities;
 using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
+using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.UI.Albums;
 
@@ -184,8 +183,8 @@ public class AlbumGridItemViewModel : ReactiveObject
         _messageBus.Publish(new DeleteAlbumRequestEvent(Album.Id));
     }
 
-    private AlbumContextInfo ToContextInfo()
+    private Models.AlbumContextInfo ToContextInfo()
     {
-        return new AlbumContextInfo(Album.Id, Album.Name, Album.Artist, Album.DirectoryPath, Album.MediaPoolId);
+        return new Models.AlbumContextInfo(Album.Id, Album.Name, Album.Artist, Album.DirectoryPath, Album.MediaPoolId);
     }
 }
