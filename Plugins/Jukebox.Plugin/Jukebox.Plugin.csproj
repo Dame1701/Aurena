@@ -53,7 +53,6 @@
 
     <ItemGroup>
         <Folder Include="Data\Migrations\"/>
-        <Folder Include="MainView\"/>
     </ItemGroup>
 
 </Project>
