@@ -116,14 +116,16 @@ public class App : Application
                     using var pluginLoggerFactory = new SerilogLoggerFactory(Log.Logger);
                     var pluginLogger = pluginLoggerFactory.CreateLogger("PluginManager");
 
-                    var pluginsPath = Path.GetFullPath("Plugins");
+                    var appPath = AppContext.BaseDirectory;
+                    var pluginsPath = Path.Combine(appPath, "Plugins");
+
                     Log.Logger.Debug("Scanning plugins from '{Path}'", pluginsPath);
 
                     DataTemplates.RegisterFileManagerTemplates();
                     DataTemplates.RegisterPlaylistTemplates();
 
                     await PluginManager.ScanAndRegister(
-                        "Plugins",
+                        pluginsPath,
                         async status =>
                         {
                             if (dataContext is not null)
@@ -178,7 +180,7 @@ public class App : Application
                     _ = services.GetRequiredService<IMediaPlayerEngine>();
                     Log.Logger.Debug("Media engine ready — opening main window");
 
-                    Dispatcher.UIThread.InvokeAsync((Func<Task>)(async () =>
+                    await Dispatcher.UIThread.InvokeAsync((Func<Task>)(async () =>
                     {
                         try
                         {
