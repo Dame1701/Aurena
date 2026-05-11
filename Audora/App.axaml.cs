@@ -140,10 +140,7 @@ public class App : Application
                     if (dataContext is not null)
                     {
                         await Dispatcher.UIThread.InvokeAsync(() =>
-                        {
-                            dataContext.Header = "Launching...";
-                            dataContext.Status = string.Empty;
-                        });
+                            dataContext.Status = "Initialising services...");
                     }
 
                     Log.Logger.Debug("Building service provider");
@@ -160,6 +157,12 @@ public class App : Application
                         Log.Logger.Debug("Starting hosted service: {Name}", serviceName);
                         try
                         {
+                            if (dataContext is not null)
+                            {
+                                await Dispatcher.UIThread.InvokeAsync(() =>
+                                    dataContext.Status = $"Starting {ToDisplayName(serviceName)}...");
+                            }
+
                             await hostedService.StartAsync(CancellationToken.None);
                             _hostedServices.Add(hostedService);
                             Log.Logger.Debug("Hosted service started: {Name}", serviceName);
@@ -171,6 +174,12 @@ public class App : Application
                     }
 
                     Log.Logger.Debug("All hosted services started");
+
+                    if (dataContext is not null)
+                    {
+                        await Dispatcher.UIThread.InvokeAsync(() =>
+                            dataContext.Status = "Starting media engine...");
+                    }
 
                     // Eagerly construct the media engine on this background thread so that
                     // any native initialisation failure (e.g. GStreamer not installed) is
@@ -187,6 +196,9 @@ public class App : Application
                             Log.Logger.Debug("Resolving optional services");
                             _ = services.GetService<IAlbumArtworkCacheService>();
                             _ = services.GetRequiredService<SettingsPersistenceService>();
+
+                            if (dataContext is not null)
+                                dataContext.Status = "Initialising UI...";
 
                             Log.Logger.Debug("Resolving MainWindowViewModel");
                             var vm = services.GetRequiredService<MainWindowViewModel>();
@@ -274,6 +286,13 @@ public class App : Application
         }
 
         return logConfig.CreateLogger();
+    }
+
+    private static string ToDisplayName(string typeName)
+    {
+        var name = typeName.Replace("Service", "").Replace("HostedService", "").Trim();
+        var result = System.Text.RegularExpressions.Regex.Replace(name, "([a-z])([A-Z])", "$1 $2");
+        return result;
     }
 
     private static LogEventLevel ToSerilogLevel(string melLevel)
