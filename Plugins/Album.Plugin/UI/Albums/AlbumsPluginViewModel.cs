@@ -298,10 +298,12 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         }
     }
 
+    protected override void OnSortDirectionChanged() => _currentSort();
+
     private void SortByAlbum()
     {
         var sortedAlbums = Albums
-            .OrderBy(a =>
+            .OrderByDirection(SortDescending, a =>
             {
                 var name = a.Album.Name;
                 var article =
@@ -318,7 +320,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private void SortByArtist()
     {
         var sortedAlbums = Albums
-            .OrderBy(a =>
+            .OrderByDirection(SortDescending, a =>
             {
                 var name = a.Album.Artist;
                 var article =
@@ -334,11 +336,13 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     private void SortByDateAdded()
     {
+        var sortedAlbums = Albums.OrderByDirection(SortDescending, a => a.Album.DateAdded).ToList();
+        UpdateAlbumList(sortedAlbums);
     }
 
     private void SortByYear()
     {
-        var sortedAlbums = Albums.OrderBy(a => a.Album.Year).ToList();
+        var sortedAlbums = Albums.OrderByDirection(SortDescending, a => a.Album.Year).ToList();
         UpdateAlbumList(sortedAlbums);
     }
 

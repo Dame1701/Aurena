@@ -37,7 +37,11 @@
             ColumnDefinitions="*,Auto"
             Grid.Row="2"
             Margin="0,8,0,0">
-            <common:SortOptionsControl Grid.Column="1" SortOptions="{CompiledBinding SortOptions}" />
+            <common:SortOptionsControl
+                Grid.Column="1"
+                SortDescending="{CompiledBinding SortDescending}"
+                SortOptions="{CompiledBinding SortOptions}"
+                ToggleSortDirectionCommand="{CompiledBinding ToggleSortDirectionCommand}" />
         </Grid>
     </Grid>
 </UserControl>

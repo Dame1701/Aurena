@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Album.Plugin.Data.Migrations
 {
     [DbContext(typeof(AlbumContext))]
-    [Migration("20260508130243_Initial")]
+    [Migration("20260511202443_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -26,6 +26,9 @@ namespace Album.Plugin.Data.Migrations
                         .HasColumnType("TEXT");
 
                     b.Property<Guid>("ArtistId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("DateAdded")
                         .HasColumnType("TEXT");
 
                     b.Property<uint>("Disc")

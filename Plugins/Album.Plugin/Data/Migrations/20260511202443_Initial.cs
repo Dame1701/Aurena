@@ -51,7 +51,8 @@ namespace Album.Plugin.Data.Migrations
                     ArtistId = table.Column<Guid>(type: "TEXT", nullable: false),
                     Year = table.Column<uint>(type: "INTEGER", nullable: false),
                     Disc = table.Column<uint>(type: "INTEGER", nullable: false),
-                    MbReleaseGroupId = table.Column<string>(type: "TEXT", nullable: true)
+                    MbReleaseGroupId = table.Column<string>(type: "TEXT", nullable: true),
+                    DateAdded = table.Column<DateTime>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -69,13 +70,13 @@ namespace Album.Plugin.Data.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
+                    MediaPoolId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    MbRecordingId = table.Column<string>(type: "TEXT", nullable: true),
                     Name = table.Column<string>(type: "TEXT", nullable: false),
                     Index = table.Column<int>(type: "INTEGER", nullable: false),
                     DiscNumber = table.Column<int>(type: "INTEGER", nullable: false),
                     Duration = table.Column<TimeSpan>(type: "TEXT", nullable: false),
                     FilePath = table.Column<string>(type: "TEXT", nullable: false),
-                    MediaPoolId = table.Column<Guid>(type: "TEXT", nullable: true),
-                    MbRecordingId = table.Column<string>(type: "TEXT", nullable: true),
                     AlbumId = table.Column<Guid>(type: "TEXT", nullable: true)
                 },
                 constraints: table =>

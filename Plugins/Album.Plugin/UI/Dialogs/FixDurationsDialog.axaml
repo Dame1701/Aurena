@@ -13,7 +13,7 @@
         <TextBlock
             FontWeight="SemiBold"
             IsVisible="{Binding !IsComplete}"
-            Text="Probing track durations via GStreamer…" />
+            Text="Probing track durations…" />
         <TextBlock
             FontWeight="SemiBold"
             IsVisible="{Binding IsComplete}"

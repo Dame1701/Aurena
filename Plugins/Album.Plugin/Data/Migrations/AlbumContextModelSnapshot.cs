@@ -25,6 +25,9 @@ namespace Album.Plugin.Data.Migrations
                     b.Property<Guid>("ArtistId")
                         .HasColumnType("TEXT");
 
+                    b.Property<DateTime>("DateAdded")
+                        .HasColumnType("TEXT");
+
                     b.Property<uint>("Disc")
                         .HasColumnType("INTEGER");
 

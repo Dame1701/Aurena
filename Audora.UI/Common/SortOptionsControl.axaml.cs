@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Windows.Input;
 using Avalonia;
 using Avalonia.Controls;
 
@@ -13,6 +14,15 @@ public partial class SortOptionsControl : UserControl
         AvaloniaProperty.Register<SortOptionsControl, IReadOnlyList<SortOption>>(
             nameof(SortOptions), []);
 
+    public static readonly StyledProperty<bool> SortDescendingProperty =
+        AvaloniaProperty.Register<SortOptionsControl, bool>(nameof(SortDescending));
+
+    public static readonly StyledProperty<bool> SortAscendingProperty =
+        AvaloniaProperty.Register<SortOptionsControl, bool>(nameof(SortAscending), true);
+
+    public static readonly StyledProperty<ICommand?> ToggleSortDirectionCommandProperty =
+        AvaloniaProperty.Register<SortOptionsControl, ICommand?>(nameof(ToggleSortDirectionCommand));
+
     public SortOptionsControl()
     {
         InitializeComponent();
@@ -22,5 +32,30 @@ public partial class SortOptionsControl : UserControl
     {
         get => GetValue(SortOptionsProperty);
         set => SetValue(SortOptionsProperty, value);
+    }
+
+    public bool SortDescending
+    {
+        get => GetValue(SortDescendingProperty);
+        set => SetValue(SortDescendingProperty, value);
+    }
+
+    public bool SortAscending
+    {
+        get => GetValue(SortAscendingProperty);
+        private set => SetValue(SortAscendingProperty, value);
+    }
+
+    public ICommand? ToggleSortDirectionCommand
+    {
+        get => GetValue(ToggleSortDirectionCommandProperty);
+        set => SetValue(ToggleSortDirectionCommandProperty, value);
+    }
+
+    protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
+    {
+        base.OnPropertyChanged(change);
+        if (change.Property == SortDescendingProperty)
+            SortAscending = !(bool)change.NewValue!;
     }
 }

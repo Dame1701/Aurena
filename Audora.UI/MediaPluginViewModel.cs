@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
@@ -17,6 +18,11 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
     protected MediaPluginViewModel()
     {
         ScanForMediaCommand = ReactiveCommand.Create(ScanForMedia);
+        ToggleSortDirectionCommand = ReactiveCommand.Create(() =>
+        {
+            SortDescending = !SortDescending;
+            OnSortDirectionChanged();
+        });
 
         this.WhenActivated(disposables =>
         {
@@ -46,6 +52,18 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
     public virtual bool TriggersJukeboxMode => false;
 
     public virtual IReadOnlyList<SortOption> SortOptions => [];
+
+    public bool SortDescending
+    {
+        get;
+        protected set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public ReactiveCommand<Unit, Unit> ToggleSortDirectionCommand { get; }
+
+    protected virtual void OnSortDirectionChanged()
+    {
+    }
 
     public bool IsSelected
     {

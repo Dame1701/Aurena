@@ -183,7 +183,9 @@
             <common:SortOptionsControl
                 Grid.Column="1"
                 IsVisible="{CompiledBinding !ShowScanner}"
-                SortOptions="{CompiledBinding SortOptions}" />
+                SortDescending="{CompiledBinding SortDescending}"
+                SortOptions="{CompiledBinding SortOptions}"
+                ToggleSortDirectionCommand="{CompiledBinding ToggleSortDirectionCommand}" />
         </Grid>
     </Grid>
 </UserControl>

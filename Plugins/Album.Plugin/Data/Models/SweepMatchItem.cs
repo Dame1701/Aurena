@@ -12,13 +12,15 @@ public record SweepMatchItem(
     IReadOnlyList<ReleaseGroupSecondaryType> SecondaryTypes,
     string FirstReleaseDate,
     int ExpectedTrackCount,
-    IReadOnlyList<AlbumTrack> Tracks)
+    IReadOnlyList<AlbumTrack> Tracks,
+    DateTime DateAdded,
+    uint FallbackYear = 0)
 {
     public double Confidence => ExpectedTrackCount > 0
         ? Math.Min(1.0, Tracks.Count / (double)ExpectedTrackCount)
         : 0;
 
-    public int Year => FirstReleaseDate.Length >= 4 && int.TryParse(FirstReleaseDate[..4], out var y) ? y : 0;
+    public int Year => FirstReleaseDate.Length >= 4 && int.TryParse(FirstReleaseDate[..4], out var y) ? y : (int)FallbackYear;
 
     public bool IsCompilation => SecondaryTypes.Contains(ReleaseGroupSecondaryType.Compilation);
 }

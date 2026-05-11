@@ -62,6 +62,8 @@ public sealed class Album : TrackCollection
 
     public string? MbReleaseGroupId { get; set; }
 
+    public DateTime DateAdded { get; set; }
+
     public List<AlbumTrack> Tracks { get; init; } = [];
 
     [NotMapped]
