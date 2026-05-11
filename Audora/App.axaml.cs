@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Audora.Core;
@@ -198,7 +199,9 @@ public class App : Application
                             _ = services.GetRequiredService<SettingsPersistenceService>();
 
                             if (dataContext is not null)
+                            {
                                 dataContext.Status = "Initialising UI...";
+                            }
 
                             Log.Logger.Debug("Resolving MainWindowViewModel");
                             var vm = services.GetRequiredService<MainWindowViewModel>();
@@ -291,7 +294,7 @@ public class App : Application
     private static string ToDisplayName(string typeName)
     {
         var name = typeName.Replace("Service", "").Replace("HostedService", "").Trim();
-        var result = System.Text.RegularExpressions.Regex.Replace(name, "([a-z])([A-Z])", "$1 $2");
+        var result = Regex.Replace(name, "([a-z])([A-Z])", "$1 $2");
         return result;
     }
 

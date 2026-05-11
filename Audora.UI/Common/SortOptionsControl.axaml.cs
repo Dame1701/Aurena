@@ -56,6 +56,8 @@ public partial class SortOptionsControl : UserControl
     {
         base.OnPropertyChanged(change);
         if (change.Property == SortDescendingProperty)
+        {
             SortAscending = !(bool)change.NewValue!;
+        }
     }
 }

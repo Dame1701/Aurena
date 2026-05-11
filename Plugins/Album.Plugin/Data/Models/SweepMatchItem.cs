@@ -20,7 +20,9 @@ public record SweepMatchItem(
         ? Math.Min(1.0, Tracks.Count / (double)ExpectedTrackCount)
         : 0;
 
-    public int Year => FirstReleaseDate.Length >= 4 && int.TryParse(FirstReleaseDate[..4], out var y) ? y : (int)FallbackYear;
+    public int Year => FirstReleaseDate.Length >= 4 && int.TryParse(FirstReleaseDate[..4], out var y)
+        ? y
+        : (int)FallbackYear;
 
     public bool IsCompilation => SecondaryTypes.Contains(ReleaseGroupSecondaryType.Compilation);
 }

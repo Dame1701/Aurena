@@ -10,7 +10,9 @@ public static class EnumerableExtensions
         this IEnumerable<TSource> source,
         bool descending,
         Func<TSource, TKey> keySelector)
-        => descending
+    {
+        return descending
             ? source.OrderByDescending(keySelector)
             : source.OrderBy(keySelector);
+    }
 }

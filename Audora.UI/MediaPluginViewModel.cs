@@ -61,10 +61,6 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
 
     public ReactiveCommand<Unit, Unit> ToggleSortDirectionCommand { get; }
 
-    protected virtual void OnSortDirectionChanged()
-    {
-    }
-
     public bool IsSelected
     {
         get;
@@ -106,6 +102,10 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
     public ICommand ScanForMediaCommand { get; }
 
     public ViewModelActivator Activator { get; } = new();
+
+    protected virtual void OnSortDirectionChanged()
+    {
+    }
 
     protected virtual Task InitialiseAsync()
     {

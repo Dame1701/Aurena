@@ -298,7 +298,10 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         }
     }
 
-    protected override void OnSortDirectionChanged() => _currentSort();
+    protected override void OnSortDirectionChanged()
+    {
+        _currentSort();
+    }
 
     private void SortByAlbum()
     {

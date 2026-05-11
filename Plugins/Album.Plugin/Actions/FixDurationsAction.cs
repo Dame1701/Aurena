@@ -49,10 +49,11 @@ public sealed class FixDurationsAction(
         }
 
         var allPools = await mediaPoolService.GetAllAsync();
-        var poolsById = allPools.ToDictionary(p => p.Id, p => new MediaPool { Id = p.Id, Name = p.Name, RootPath = p.RootPath });
+        var poolsById = allPools.ToDictionary(p => p.Id,
+            p => new MediaPool { Id = p.Id, Name = p.Name, RootPath = p.RootPath });
 
-        string? poolRoot = albumInfo.MediaPoolId.HasValue &&
-                           poolsById.TryGetValue(albumInfo.MediaPoolId.Value, out var selectedPool)
+        var poolRoot = albumInfo.MediaPoolId.HasValue &&
+                       poolsById.TryGetValue(albumInfo.MediaPoolId.Value, out var selectedPool)
             ? selectedPool.RootPath
             : null;
 
@@ -84,12 +85,16 @@ public sealed class FixDurationsAction(
                 foreach (var track in updated.Tracks)
                 {
                     if (track.MediaPoolId.HasValue && poolsById.TryGetValue(track.MediaPoolId.Value, out var pool))
+                    {
                         track.FilePath = Path.Combine(pool.RootPath, track.FilePath);
+                    }
                 }
 
                 var albumPoolId = updated.Tracks.FirstOrDefault(t => t.MediaPoolId.HasValue)?.MediaPoolId;
                 if (albumPoolId.HasValue && poolsById.TryGetValue(albumPoolId.Value, out var albumPool))
+                {
                     updated.MediaPool = albumPool;
+                }
 
                 messageBus.Publish(new AlbumUpdatedEvent(updated));
             }

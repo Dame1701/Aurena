@@ -183,7 +183,11 @@ public class AlbumAssemblyService(
         else
         {
             album!.Name = match.ReleaseName;
-            if (match.Year > 0) album.Year = (uint)match.Year;
+            if (match.Year > 0)
+            {
+                album.Year = (uint)match.Year;
+            }
+
             album.ArtistId = artist.Id;
         }
 

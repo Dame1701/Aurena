@@ -40,8 +40,8 @@
                         HorizontalAlignment="Left"
                         Margin="2,2,0,0"
                         VerticalAlignment="Top"
-                        x:Name="ContextMenuButton"
-                        ZIndex="1" />
+                        ZIndex="1"
+                        x:Name="ContextMenuButton" />
                 </Panel>
                 <Grid
                     Grid.Row="1"
