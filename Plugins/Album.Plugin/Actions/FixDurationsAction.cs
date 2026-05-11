@@ -7,6 +7,7 @@ using Album.Plugin.Events;
 using Album.Plugin.Services;
 using Album.Plugin.UI.Dialogs;
 using Audora.Core.MessageBus;
+using Audora.Core.Models;
 using Audora.UI;
 using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
@@ -47,12 +48,13 @@ public sealed class FixDurationsAction(
             return;
         }
 
-        string? poolRoot = null;
-        if (albumInfo.MediaPoolId.HasValue)
-        {
-            var pools = await mediaPoolService.GetAllAsync();
-            poolRoot = pools.FirstOrDefault(p => p.Id == albumInfo.MediaPoolId.Value)?.RootPath;
-        }
+        var allPools = await mediaPoolService.GetAllAsync();
+        var poolsById = allPools.ToDictionary(p => p.Id, p => new MediaPool { Id = p.Id, Name = p.Name, RootPath = p.RootPath });
+
+        string? poolRoot = albumInfo.MediaPoolId.HasValue &&
+                           poolsById.TryGetValue(albumInfo.MediaPoolId.Value, out var selectedPool)
+            ? selectedPool.RootPath
+            : null;
 
         var tracks = album.Tracks
             .Select(t =>
@@ -64,8 +66,7 @@ public sealed class FixDurationsAction(
             })
             .ToList();
 
-        var vm = new FixDurationsViewModel();
-        vm.TotalCount = tracks.Count;
+        var vm = new FixDurationsViewModel { TotalCount = tracks.Count };
 
         await FixDurationsDialog.ShowAsync(vm, (progress, ct) => fixService.FixAsync(tracks, progress, ct));
 
@@ -80,6 +81,16 @@ public sealed class FixDurationsAction(
 
             if (updated is not null)
             {
+                foreach (var track in updated.Tracks)
+                {
+                    if (track.MediaPoolId.HasValue && poolsById.TryGetValue(track.MediaPoolId.Value, out var pool))
+                        track.FilePath = Path.Combine(pool.RootPath, track.FilePath);
+                }
+
+                var albumPoolId = updated.Tracks.FirstOrDefault(t => t.MediaPoolId.HasValue)?.MediaPoolId;
+                if (albumPoolId.HasValue && poolsById.TryGetValue(albumPoolId.Value, out var albumPool))
+                    updated.MediaPool = albumPool;
+
                 messageBus.Publish(new AlbumUpdatedEvent(updated));
             }
         }

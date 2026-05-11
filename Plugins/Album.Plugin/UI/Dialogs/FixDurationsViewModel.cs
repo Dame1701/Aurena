@@ -10,12 +10,8 @@ namespace Album.Plugin.UI.Dialogs;
 public sealed class FixDurationsViewModel : ReactiveObject
 {
     private readonly CancellationTokenSource _cts = new();
-    private string _currentTrackName = string.Empty;
     private int _failedCount;
     private int _fixedCount;
-    private bool _isComplete;
-    private int _processedCount;
-    private int _totalCount;
     private int _unchangedCount;
 
     public FixDurationsViewModel()
@@ -31,16 +27,16 @@ public sealed class FixDurationsViewModel : ReactiveObject
 
     public string CurrentTrackName
     {
-        get => _currentTrackName;
-        set => this.RaiseAndSetIfChanged(ref _currentTrackName, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public int ProcessedCount
     {
-        get => _processedCount;
+        get;
         set
         {
-            this.RaiseAndSetIfChanged(ref _processedCount, value);
+            this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(Progress));
             this.RaisePropertyChanged(nameof(StatusText));
         }
@@ -48,10 +44,10 @@ public sealed class FixDurationsViewModel : ReactiveObject
 
     public int TotalCount
     {
-        get => _totalCount;
+        get;
         set
         {
-            this.RaiseAndSetIfChanged(ref _totalCount, value);
+            this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(Progress));
             this.RaisePropertyChanged(nameof(StatusText));
         }
@@ -65,10 +61,10 @@ public sealed class FixDurationsViewModel : ReactiveObject
 
     public bool IsComplete
     {
-        get => _isComplete;
+        get;
         set
         {
-            this.RaiseAndSetIfChanged(ref _isComplete, value);
+            this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(StatusText));
         }
     }
