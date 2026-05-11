@@ -75,7 +75,7 @@ internal sealed class AlbumRemoteSearchProvider(ISearchService searchService, IS
             results.Add(new RemoteSearchResult(
                 trackId.ToString(),
                 "track",
-                track.Name ?? string.Empty,
+                track.Name,
                 album.Artist,
                 album.Name,
                 album.CollectionId.ToString()));
