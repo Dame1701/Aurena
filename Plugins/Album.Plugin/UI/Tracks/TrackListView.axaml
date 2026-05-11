@@ -5,6 +5,7 @@
     x:Class="Album.Plugin.UI.Tracks.TrackListView"
     x:DataType="trackList:TrackListViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:albums="using:Album.Plugin.UI.Albums"
     xmlns:behaviors="using:Audora.UI.Behaviors"
     xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -26,18 +27,10 @@
                 HorizontalAlignment="Left"
                 Width="200">
                 <Panel.Styles>
-                    <Style Selector="Button#AlbumContextMenuButton">
+                    <Style Selector="UserControl#ContextMenuButton">
                         <Setter Property="Opacity" Value="0" />
-                        <Setter Property="Transitions">
-                            <Transitions>
-                                <DoubleTransition
-                                    Duration="0:0:0.15"
-                                    Easing="CubicEaseOut"
-                                    Property="Opacity" />
-                            </Transitions>
-                        </Setter>
                     </Style>
-                    <Style Selector="Panel:pointerover Button#AlbumContextMenuButton">
+                    <Style Selector="Panel:pointerover UserControl#ContextMenuButton">
                         <Setter Property="Opacity" Value="1" />
                     </Style>
                 </Panel.Styles>
@@ -49,82 +42,13 @@
                     VerticalAlignment="Stretch">
                     <Image Source="{CompiledBinding CollectionArtworkPath, FallbackValue='', Converter={StaticResource UriToImageConverter}, TargetNullValue='No Album Selected'}" Stretch="UniformToFill" />
                 </Border>
-                <Button
-                    Click="AlbumContextMenuButton_OnClick"
-                    Height="35"
+                <albums:AlbumContextMenuButton
+                    DataContext="{CompiledBinding CurrentAlbumViewModel}"
                     HorizontalAlignment="Left"
-                    HorizontalContentAlignment="Center"
                     Margin="2,2,0,0"
                     VerticalAlignment="Top"
-                    VerticalContentAlignment="Center"
-                    Width="35"
-                    ZIndex="1"
-                    x:Name="AlbumContextMenuButton">
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Album Options" />
-                            <TextBlock Text="Open album actions: artwork, rescan, locate, delete" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                    <Button.ContextMenu>
-                        <ContextMenu
-                            Opacity="0.9"
-                            Opening="OnAlbumContextMenuOpening"
-                            x:Name="AlbumContextMenu">
-                            <MenuItem Command="{CompiledBinding CurrentAlbumViewModel.GetArtworkCommand}" Header="Get album artwork">
-                                <MenuItem.Icon>
-                                    <common:AppIcon
-                                        Height="16"
-                                        Kind="Palette"
-                                        Width="16" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Click="ImportArtworkMenuItem_OnClick" Header="Import album artwork">
-                                <MenuItem.Icon>
-                                    <common:AppIcon
-                                        Height="16"
-                                        Kind="ImagePlus"
-                                        Width="16" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Command="{CompiledBinding CurrentAlbumViewModel.RescanAlbumCommand}" Header="Rescan album">
-                                <MenuItem.Icon>
-                                    <common:AppIcon
-                                        Height="16"
-                                        Kind="BarcodeScan"
-                                        Width="16" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <MenuItem Command="{CompiledBinding CurrentAlbumViewModel.RevealLocationCommand}" Header="Locate in file system">
-                                <MenuItem.Icon>
-                                    <common:AppIcon
-                                        Height="16"
-                                        Kind="FolderOpen"
-                                        Width="16" />
-                                </MenuItem.Icon>
-                            </MenuItem>
-                            <Separator />
-                            <MenuItem Command="{CompiledBinding CurrentAlbumViewModel.DeleteAlbumCommand}" Header="Delete album">
-                                <MenuItem.Icon>
-                                    <common:AppIcon
-                                        Foreground="{DynamicResource AudoraErrorForegroundBrush}"
-                                        Height="16"
-                                        Kind="TrashCan"
-                                        Width="16" />
-                                </MenuItem.Icon>
-                                <MenuItem.Styles>
-                                    <Style Selector="MenuItem">
-                                        <Setter Property="Foreground" Value="{DynamicResource AudoraErrorForegroundBrush}" />
-                                    </Style>
-                                </MenuItem.Styles>
-                            </MenuItem>
-                        </ContextMenu>
-                    </Button.ContextMenu>
-                    <common:AppIcon
-                        Height="25"
-                        Kind="MenuOpen"
-                        Width="25" />
-                </Button>
+                    x:Name="ContextMenuButton"
+                    ZIndex="1" />
             </Panel>
             <Grid
                 Grid.Column="1"

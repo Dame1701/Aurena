@@ -21,18 +21,10 @@
             <Grid RowDefinitions="Auto,Auto">
                 <Panel Grid.Row="0" Height="{CompiledBinding CalculatedHeight, RelativeSource={RelativeSource AncestorType=plugin:AlbumGridItemView}}">
                     <Panel.Styles>
-                        <Style Selector="Button#ContextMenuButton">
+                        <Style Selector="UserControl#ContextMenuButton">
                             <Setter Property="Opacity" Value="0" />
-                            <Setter Property="Transitions">
-                                <Transitions>
-                                    <DoubleTransition
-                                        Duration="0:0:0.15"
-                                        Easing="CubicEaseOut"
-                                        Property="Opacity" />
-                                </Transitions>
-                            </Setter>
                         </Style>
-                        <Style Selector="Panel:pointerover Button#ContextMenuButton">
+                        <Style Selector="Panel:pointerover UserControl#ContextMenuButton">
                             <Setter Property="Opacity" Value="1" />
                         </Style>
                     </Panel.Styles>
@@ -44,82 +36,12 @@
                         VerticalAlignment="Stretch">
                         <common:ArtworkImage AlbumIdAndService="{CompiledBinding AlbumIdAndService}" Stretch="UniformToFill" />
                     </Border>
-                    <Button
-                        Click="Button_OnClick"
-                        Height="35"
+                    <plugin:AlbumContextMenuButton
                         HorizontalAlignment="Left"
-                        HorizontalContentAlignment="Center"
                         Margin="2,2,0,0"
                         VerticalAlignment="Top"
-                        VerticalContentAlignment="Center"
-                        Width="35"
-                        ZIndex="1"
-                        x:Name="ContextMenuButton">
-                        <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Album Options" />
-                                <TextBlock Text="Open album actions: artwork, rescan, locate, delete" />
-                            </StackPanel>
-                        </ToolTip.Tip>
-                        <Button.ContextMenu>
-                            <ContextMenu
-                                Opacity="0.9"
-                                Opening="OnAlbumContextMenuOpening"
-                                x:Name="AlbumContextMenu">
-                                <MenuItem Command="{CompiledBinding GetArtworkCommand}" Header="Get album artwork">
-                                    <MenuItem.Icon>
-                                        <common:AppIcon
-                                            Height="16"
-                                            Kind="Palette"
-                                            Width="16" />
-                                    </MenuItem.Icon>
-                                </MenuItem>
-                                <MenuItem Command="{CompiledBinding ImportArtworkCommand}" Header="Import album artwork">
-                                    <MenuItem.Icon>
-                                        <common:AppIcon
-                                            Height="16"
-                                            Kind="ImagePlus"
-                                            Width="16" />
-                                    </MenuItem.Icon>
-                                </MenuItem>
-                                <MenuItem Command="{CompiledBinding RescanAlbumCommand}" Header="Rescan album">
-                                    <MenuItem.Icon>
-                                        <common:AppIcon
-                                            Height="16"
-                                            Kind="BarcodeScan"
-                                            Width="16" />
-                                    </MenuItem.Icon>
-                                </MenuItem>
-                                <MenuItem Command="{CompiledBinding RevealLocationCommand}" Header="Locate in file system">
-                                    <MenuItem.Icon>
-                                        <common:AppIcon
-                                            Height="16"
-                                            Kind="FolderOpen"
-                                            Width="16" />
-                                    </MenuItem.Icon>
-                                </MenuItem>
-                                <Separator />
-                                <MenuItem Command="{CompiledBinding DeleteAlbumCommand}" Header="Delete album">
-                                    <MenuItem.Icon>
-                                        <common:AppIcon
-                                            Foreground="{DynamicResource AudoraErrorForegroundBrush}"
-                                            Height="16"
-                                            Kind="TrashCan"
-                                            Width="16" />
-                                    </MenuItem.Icon>
-                                    <MenuItem.Styles>
-                                        <Style Selector="MenuItem">
-                                            <Setter Property="Foreground" Value="{DynamicResource AudoraErrorForegroundBrush}" />
-                                        </Style>
-                                    </MenuItem.Styles>
-                                </MenuItem>
-                            </ContextMenu>
-                        </Button.ContextMenu>
-                        <common:AppIcon
-                            Height="25"
-                            Kind="MenuOpen"
-                            Width="25" />
-                    </Button>
+                        x:Name="ContextMenuButton"
+                        ZIndex="1" />
                 </Panel>
                 <Grid
                     Grid.Row="1"
