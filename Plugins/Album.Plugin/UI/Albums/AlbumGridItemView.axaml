@@ -74,7 +74,7 @@
                                             Width="16" />
                                     </MenuItem.Icon>
                                 </MenuItem>
-                                <MenuItem Click="ImportArtworkMenuItem_OnClick" Header="Import album artwork">
+                                <MenuItem Command="{CompiledBinding ImportArtworkCommand}" Header="Import album artwork">
                                     <MenuItem.Icon>
                                         <common:AppIcon
                                             Height="16"

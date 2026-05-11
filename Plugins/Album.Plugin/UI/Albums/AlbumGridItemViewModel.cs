@@ -2,6 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive;
+using System.Reactive.Linq;
 using System.Windows.Input;
 using Audora.Core;
 using Audora.Core.Events;
@@ -41,6 +43,7 @@ public class AlbumGridItemViewModel : ReactiveObject
         RescanAlbumCommand = ReactiveCommand.Create(RescanAlbum);
         RevealLocationCommand = ReactiveCommand.CreateFromTask(RevealLocation);
         DeleteAlbumCommand = ReactiveCommand.CreateFromTask(DeleteAlbum);
+        ImportArtworkCommand = ReactiveCommand.CreateFromTask(ImportArtworkAsync);
 
         _album = album;
     }
@@ -80,6 +83,10 @@ public class AlbumGridItemViewModel : ReactiveObject
     public ICommand RevealLocationCommand { get; }
 
     public ICommand DeleteAlbumCommand { get; }
+
+    public ICommand ImportArtworkCommand { get; }
+
+    public Interaction<Unit, string?> ImportArtworkInteraction { get; } = new();
 
     public Func<Task<bool>>? ConfirmReplaceArtwork { get; set; }
 
@@ -171,6 +178,17 @@ public class AlbumGridItemViewModel : ReactiveObject
             ? await mediaPoolRepository.ResolvePathAsync(Album.MediaPoolId.Value, Album.DirectoryPath)
             : Album.DirectoryPath;
         FileUtilities.OpenFolder(path);
+    }
+
+    private async Task ImportArtworkAsync()
+    {
+        var path = await ImportArtworkInteraction.Handle(Unit.Default);
+        if (path is null)
+        {
+            return;
+        }
+
+        await ApplyImportedArtworkAsync(path);
     }
 
     private async Task DeleteAlbum()
