@@ -91,7 +91,7 @@
                           ReferenceOutputAssembly="false" Private="false"/>
         <ProjectReference Include="..\Plugins\Podcast.Plugin\Podcast.Plugin.csproj"
                           ReferenceOutputAssembly="false" Private="false"/>
-        <ProjectReference Include="..\Plugins\Ripper.Plugin\Ripper.Plugin.csproj"
+        <ProjectReference Include="..\Plugins\AudioTransformation.Plugin\AudioTransformation.Plugin.csproj"
                           ReferenceOutputAssembly="false" Private="false"/>
         <ProjectReference Include="..\Plugins\Jukebox.Plugin\Jukebox.Plugin.csproj"
                           ReferenceOutputAssembly="false" Private="false"/>

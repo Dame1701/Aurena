@@ -8,7 +8,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Plugins\Ripper.Plugin\Ripper.Plugin.csproj"/>
+        <ProjectReference Include="..\Plugins\AudioTransformation.Plugin\AudioTransformation.Plugin.csproj"/>
     </ItemGroup>
 
 </Project>

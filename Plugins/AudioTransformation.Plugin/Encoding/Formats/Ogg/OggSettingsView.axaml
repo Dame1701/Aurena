@@ -1,0 +1,132 @@
+<UserControl
+    d:DesignHeight="260"
+    d:DesignWidth="300"
+    mc:Ignorable="d"
+    x:Class="AudioTransformation.Plugin.Encoding.Formats.Ogg.OggSettingsView"
+    x:DataType="ogg:OggSettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:converters="using:AudioTransformation.Plugin.Encoding"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editor="using:AudioTransformation.Plugin.Encoding"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ogg="using:AudioTransformation.Plugin.Encoding.Formats.Ogg"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Resources>
+        <converters:ZeroBitrateToDisabledConverter x:Key="ZeroBitrateToDisabled" />
+    </UserControl.Resources>
+
+    <StackPanel Spacing="20">
+
+        <!--  Mode + mode-specific control  -->
+        <Grid ColumnDefinitions="*,20,*">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock FontSize="10" Text="Mode" />
+                <ItemsControl ItemsSource="{CompiledBinding ModeItems}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Horizontal" Spacing="0" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="editor:SegmentedButtonItem">
+                            <common:ToggleRadioButton
+                                BorderThickness="{CompiledBinding BorderThickness}"
+                                Content="{CompiledBinding Label}"
+                                CornerRadius="{CompiledBinding CornerRadius}"
+                                GroupName="OggModeGroup"
+                                IsChecked="{CompiledBinding IsSelected,
+                                                            Mode=TwoWay}" />
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </StackPanel>
+
+            <!--  Quality mode: slider  -->
+            <StackPanel
+                Grid.Column="2"
+                IsVisible="{CompiledBinding IsQualityMode}"
+                Spacing="4">
+                <Grid ColumnDefinitions="*,Auto">
+                    <TextBlock
+                        FontSize="10"
+                        Grid.Column="0"
+                        Text="Quality"
+                        VerticalAlignment="Center" />
+                    <TextBlock
+                        FontSize="10"
+                        Foreground="{DynamicResource AudoraInfoForegroundBrush}"
+                        Grid.Column="1"
+                        Text="{CompiledBinding Quality}"
+                        VerticalAlignment="Center" />
+                </Grid>
+                <Slider
+                    IsSnapToTickEnabled="True"
+                    Maximum="10"
+                    Minimum="0"
+                    SmallChange="1"
+                    TickFrequency="1"
+                    Value="{CompiledBinding Quality,
+                                            Mode=TwoWay}" />
+                <Grid ColumnDefinitions="*,*">
+                    <TextBlock
+                        FontSize="9"
+                        Grid.Column="0"
+                        Text="Smaller / lower quality" />
+                    <TextBlock
+                        FontSize="9"
+                        Grid.Column="1"
+                        HorizontalAlignment="Right"
+                        Text="Larger / higher quality" />
+                </Grid>
+            </StackPanel>
+
+            <!--  Bitrate mode: target  -->
+            <StackPanel
+                Grid.Column="2"
+                IsVisible="{CompiledBinding IsBitrateMode}"
+                Spacing="4">
+                <TextBlock FontSize="10" Text="Target bitrate (kbps)" />
+                <ComboBox
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{CompiledBinding AvailableBitrates}"
+                    SelectedItem="{CompiledBinding TargetBitrate,
+                                                   Mode=TwoWay}" />
+            </StackPanel>
+        </Grid>
+
+        <!--  Bitrate mode: min / max side-by-side  -->
+        <Grid ColumnDefinitions="*,20,*" IsVisible="{CompiledBinding IsBitrateMode}">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock FontSize="10" Text="Min bitrate (kbps)" />
+                <ComboBox
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{CompiledBinding AvailableMinMaxBitrates}"
+                    SelectedItem="{CompiledBinding MinBitrate,
+                                                   Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="4">
+                <TextBlock FontSize="10" Text="Max bitrate (kbps)" />
+                <ComboBox
+                    HorizontalAlignment="Stretch"
+                    ItemsSource="{CompiledBinding AvailableMinMaxBitrates}"
+                    SelectedItem="{CompiledBinding MaxBitrate,
+                                                   Mode=TwoWay}">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate>
+                            <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                </ComboBox>
+            </StackPanel>
+        </Grid>
+
+    </StackPanel>
+</UserControl>

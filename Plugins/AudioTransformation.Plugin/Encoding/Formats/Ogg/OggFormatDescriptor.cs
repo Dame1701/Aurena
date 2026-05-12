@@ -1,0 +1,96 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.Text.Json;
+using Audora.UI;
+using Gst;
+
+namespace AudioTransformation.Plugin.Encoding.Formats.Ogg;
+
+public class OggFormatDescriptor : IEncodingFormatDescriptor
+{
+    public EncodingFormat Format => EncodingFormat.Ogg;
+    public string DisplayName => "OGG";
+    public string FileExtension => "ogg";
+    public Type ViewModelType => typeof(OggSettingsViewModel);
+    public Type ViewType => typeof(OggSettingsView);
+
+    public IFormatSettingsViewModel CreateDefaultViewModel()
+    {
+        return new OggSettingsViewModel();
+    }
+
+    public void PopulateViewModel(IFormatSettingsViewModel vm, string data)
+    {
+        var settings = string.IsNullOrEmpty(data)
+            ? new OggProfileSettings()
+            : JsonSerializer.Deserialize<OggProfileSettings>(data) ?? new OggProfileSettings();
+        var o = (OggSettingsViewModel)vm;
+        o.Mode = settings.Mode;
+        o.Quality = settings.Quality;
+        o.TargetBitrate = settings.TargetBitrate;
+        o.MinBitrate = settings.MinBitrate;
+        o.MaxBitrate = settings.MaxBitrate;
+    }
+
+    public string SerializeViewModel(IFormatSettingsViewModel vm)
+    {
+        var o = (OggSettingsViewModel)vm;
+        return JsonSerializer.Serialize(new OggProfileSettings
+        {
+            Mode = o.Mode,
+            Quality = o.Quality,
+            TargetBitrate = o.TargetBitrate,
+            MinBitrate = o.MinBitrate,
+            MaxBitrate = o.MaxBitrate
+        });
+    }
+
+    public string CreateDefaultData()
+    {
+        return JsonSerializer.Serialize(new OggProfileSettings());
+    }
+
+    public Element BuildGStreamerEncoder(string data)
+    {
+        var settings = JsonSerializer.Deserialize<OggProfileSettings>(data) ?? new OggProfileSettings();
+
+        var vorbisenc = ElementFactory.Make("vorbisenc", "vorbisenc")
+                        ?? throw new InvalidOperationException(
+                            "GStreamer element 'vorbisenc' not found. " +
+                            "Install gstreamer1.0-plugins-base.");
+        var oggmux = ElementFactory.Make("oggmux", "oggmux")
+                     ?? throw new InvalidOperationException(
+                         "GStreamer element 'oggmux' not found. " +
+                         "Install gstreamer1.0-plugins-base.");
+
+        if (settings.Mode == OggMode.Bitrate)
+        {
+            vorbisenc["managed"] = true;
+            vorbisenc["bitrate"] = settings.TargetBitrate * 1000;
+            if (settings.MinBitrate > 0)
+            {
+                vorbisenc["min-bitrate"] = settings.MinBitrate * 1000;
+            }
+
+            if (settings.MaxBitrate > 0)
+            {
+                vorbisenc["max-bitrate"] = settings.MaxBitrate * 1000;
+            }
+        }
+        else
+        {
+            vorbisenc["quality"] = settings.Quality / 10.0f;
+        }
+
+        var bin = new Bin("encoder");
+        bin.Add(vorbisenc, oggmux);
+        vorbisenc.Link(oggmux);
+
+        bin.AddPad(new GhostPad("sink", vorbisenc.GetStaticPad("sink")));
+        bin.AddPad(new GhostPad("src", oggmux.GetStaticPad("src")));
+
+        return bin;
+    }
+}

@@ -1,0 +1,75 @@
+<UserControl
+    d:DesignHeight="180"
+    d:DesignWidth="300"
+    mc:Ignorable="d"
+    x:Class="AudioTransformation.Plugin.Encoding.Formats.Flac.FlacSettingsView"
+    x:DataType="flac:FlacSettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:flac="using:AudioTransformation.Plugin.Encoding.Formats.Flac"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <StackPanel Spacing="20">
+
+        <!--  Compression level: full-width slider  -->
+        <StackPanel Spacing="4">
+            <Grid ColumnDefinitions="*,Auto">
+                <TextBlock
+                    FontSize="10"
+                    Grid.Column="0"
+                    Text="Compression level"
+                    VerticalAlignment="Center" />
+                <TextBlock
+                    FontSize="10"
+                    Foreground="{DynamicResource AudoraInfoForegroundBrush}"
+                    Grid.Column="1"
+                    Text="{CompiledBinding CompressionLevel}"
+                    VerticalAlignment="Center" />
+            </Grid>
+            <Slider
+                IsSnapToTickEnabled="True"
+                Maximum="8"
+                Minimum="0"
+                SmallChange="1"
+                TickFrequency="1"
+                Value="{CompiledBinding CompressionLevel,
+                                        Mode=TwoWay}" />
+            <Grid ColumnDefinitions="*,*">
+                <TextBlock
+                    FontSize="9"
+                    Grid.Column="0"
+                    Text="Faster / larger" />
+                <TextBlock
+                    FontSize="9"
+                    Grid.Column="1"
+                    HorizontalAlignment="Right"
+                    Text="Slower / smaller" />
+            </Grid>
+        </StackPanel>
+
+        <!--  Stereo: mid-side / loose mid-side side-by-side  -->
+        <Grid ColumnDefinitions="*,20,*">
+            <CheckBox
+                Content="Mid-side stereo"
+                Grid.Column="0"
+                IsChecked="{CompiledBinding MidSideStereo,
+                                            Mode=TwoWay}" />
+            <CheckBox
+                Content="Loose mid-side"
+                Grid.Column="2"
+                IsChecked="{CompiledBinding LooseMidSideStereo,
+                                            Mode=TwoWay}" />
+        </Grid>
+
+        <!--  Streamable subset: half-width  -->
+        <Grid ColumnDefinitions="*,20,*">
+            <CheckBox
+                Content="Streamable subset (recommended)"
+                Grid.Column="0"
+                IsChecked="{CompiledBinding StreamableSubset,
+                                            Mode=TwoWay}" />
+        </Grid>
+
+    </StackPanel>
+</UserControl>

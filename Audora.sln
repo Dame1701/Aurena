@@ -22,7 +22,7 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Podcast.Plugin", "Plugins\P
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Audora.UI", "Audora.UI\Audora.UI.csproj", "{7D3ACD81-71C6-4143-8AEC-612A3C19F435}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Ripper.Plugin", "Plugins\Ripper.Plugin\Ripper.Plugin.csproj", "{22B2BC48-CDBB-4BC4-AB0F-C518BD221B92}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "AudioTransformation.Plugin", "Plugins\AudioTransformation.Plugin\AudioTransformation.Plugin.csproj", "{22B2BC48-CDBB-4BC4-AB0F-C518BD221B92}"
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Jukebox.Plugin", "Plugins\Jukebox.Plugin\Jukebox.Plugin.csproj", "{B4F7A291-3D2C-4E8A-9B5F-C617D084E392}"
 EndProject

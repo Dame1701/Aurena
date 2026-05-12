@@ -1,0 +1,32 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Audora.Core;
+using Microsoft.EntityFrameworkCore;
+using AudioTransformation.Plugin.Data.Models;
+
+namespace AudioTransformation.Plugin.Data.Repository;
+
+public class EncodingProfileContext : DbContext
+{
+    public DbSet<EncodingProfile> EncodingProfiles => Set<EncodingProfile>();
+
+    protected override void OnConfiguring(DbContextOptionsBuilder options)
+    {
+        options.UseSqlite($"Data Source={AudoraPaths.DatabasePath}",
+            b => b.MigrationsHistoryTable("__RipperPluginMigrationsHistory"));
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.Entity<EncodingProfile>(e =>
+        {
+            e.HasKey(p => p.Id);
+            e.ToTable("Rip_EncodingProfile");
+            e.Property(p => p.Name).IsRequired();
+            e.Property(p => p.Format).HasConversion<string>();
+            e.Property(p => p.Data).IsRequired();
+        });
+    }
+}

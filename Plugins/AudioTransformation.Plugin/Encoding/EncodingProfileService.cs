@@ -1,0 +1,57 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Audora.UI;
+using Microsoft.Extensions.DependencyInjection;
+using AudioTransformation.Plugin.Data.Models;
+using AudioTransformation.Plugin.Data.Repository;
+
+namespace AudioTransformation.Plugin.Encoding;
+
+public class EncodingProfileService(IServiceScopeFactory scopeFactory) : IEncodingProfileService
+{
+    public async Task<List<EncodingProfileItem>> GetAllAsync()
+    {
+        using var scope = scopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<EncodingProfileRepository>();
+        var profiles = await repo.GetAllAsync();
+        return profiles.Select(ToItem).ToList();
+    }
+
+    public async Task<EncodingProfileItem> AddAsync(string name, EncodingFormat format, string data)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<EncodingProfileRepository>();
+        var profile = new EncodingProfile { Name = name, Format = format, Data = data };
+        var added = await repo.AddAsync(profile);
+        return ToItem(added);
+    }
+
+    public async Task UpdateAsync(EncodingProfileItem item)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<EncodingProfileRepository>();
+        var profile = new EncodingProfile
+        {
+            Id = item.Id,
+            Name = item.Name,
+            Format = item.Format,
+            Data = item.Data
+        };
+        await repo.UpdateAsync(profile);
+    }
+
+    public async Task DeleteAsync(Guid id)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<EncodingProfileRepository>();
+        await repo.DeleteAsync(id);
+    }
+
+    private static EncodingProfileItem ToItem(EncodingProfile profile)
+    {
+        return new EncodingProfileItem
+            { Id = profile.Id, Name = profile.Name, Format = profile.Format, Data = profile.Data };
+    }
+}
