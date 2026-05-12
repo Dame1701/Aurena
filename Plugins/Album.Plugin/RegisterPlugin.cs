@@ -2,19 +2,14 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.Actions;
+using Album.Plugin.Albums;
+using Album.Plugin.Artwork;
 using Album.Plugin.Data.Repository;
-using Album.Plugin.Integrations.Remote;
+using Album.Plugin.Tools.DurationFix;
 using Album.Plugin.Integrations.Subsonic;
-using Album.Plugin.Services;
-using Album.Plugin.Services.Artwork;
-using Album.Plugin.Services.Scan;
-using Album.Plugin.Services.Search;
-using Album.Plugin.Settings;
-using Album.Plugin.UI.Albums;
-using Album.Plugin.UI.MediaScan;
-using Album.Plugin.UI.Search;
-using Album.Plugin.UI.Tracks;
+using Album.Plugin.MediaScan;
+using Album.Plugin.Search;
+using Album.Plugin.Tracks;
 using Audora.Core;
 using Audora.Core.Abstractions;
 using Audora.Core.MessageBus;

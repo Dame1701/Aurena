@@ -1,0 +1,139 @@
+<UserControl
+    Background="Transparent"
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Album.Plugin.Tracks.TrackView"
+    x:DataType="trackList:TrackViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:trackList="using:Album.Plugin.Tracks"
+    xmlns:valueConverters="using:Audora.UI.ValueConverters"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
+    </UserControl.Resources>
+    <UserControl.ContextMenu>
+        <ContextMenu Opening="OnContextMenuOpening" />
+    </UserControl.ContextMenu>
+    <Border
+        BorderThickness="0,0,0,1"
+        Margin="0,0,12,0"
+        Padding="{CompiledBinding RowPadding}"
+        VerticalAlignment="Stretch">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+            <!--  View mode: track index  -->
+            <TextBlock
+                FontFamily="{StaticResource SpaceMono-Bold}"
+                FontSize="13"
+                Grid.Column="0"
+                IsVisible="{CompiledBinding IsNotEditMode}"
+                Margin="0,0,10,0"
+                Text="{CompiledBinding Track.Index}"
+                TextAlignment="Right"
+                VerticalAlignment="Center"
+                Width="24" />
+            <!--  Edit mode: track index  -->
+            <TextBox
+                FontSize="13"
+                Grid.Column="0"
+                IsVisible="{CompiledBinding IsEditMode}"
+                Margin="0,0,6,0"
+                MinHeight="0"
+                Padding="8,7"
+                Text="{CompiledBinding EditIndex}"
+                VerticalAlignment="Center"
+                Width="40" />
+
+            <!--  View mode: track name  -->
+            <TextBlock
+                FontSize="13"
+                Grid.Column="1"
+                IsVisible="{CompiledBinding IsNotEditMode}"
+                Text="{CompiledBinding Track.Name}"
+                VerticalAlignment="Center" />
+            <!--  Edit mode: track name  -->
+            <TextBox
+                FontSize="13"
+                Grid.Column="1"
+                IsVisible="{CompiledBinding IsEditMode}"
+                Margin="0,0,6,0"
+                MinHeight="0"
+                Padding="8,7"
+                Text="{CompiledBinding EditName}"
+                VerticalAlignment="Center" />
+
+            <!--  Duration + fingerprint indicator (view mode only)  -->
+            <StackPanel
+                Grid.Column="2"
+                IsVisible="{CompiledBinding IsNotEditMode}"
+                Margin="10,0,0,0"
+                Orientation="Horizontal"
+                Spacing="6"
+                VerticalAlignment="Center">
+                <Border
+                    Background="Transparent"
+                    IsVisible="{CompiledBinding IsFingerprinted}"
+                    VerticalAlignment="Center">
+                    <ToolTip.Tip>Track has been identified via MusicBrainz fingerprinting</ToolTip.Tip>
+                    <common:AppIcon
+                        Foreground="{DynamicResource SemiColorPrimary}"
+                        Height="13"
+                        Kind="Fingerprint"
+                        Width="13" />
+                </Border>
+                <TextBlock
+                    FontFamily="{StaticResource SpaceMono-Bold}"
+                    FontSize="13"
+                    Text="{CompiledBinding Track.Duration,
+                                           Converter={StaticResource TimeSpanToTrackDurationConverter}}"
+                    VerticalAlignment="Center" />
+            </StackPanel>
+
+            <!--  Reorder buttons (edit mode only)  -->
+            <StackPanel
+                Grid.Column="3"
+                IsVisible="{CompiledBinding IsEditMode}"
+                Orientation="Horizontal"
+                VerticalAlignment="Center">
+                <Button
+                    Command="{CompiledBinding MoveUpCommand}"
+                    Height="28"
+                    IsEnabled="{CompiledBinding CanMoveUp}"
+                    Padding="0"
+                    Width="28">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Move Up" />
+                            <TextBlock Text="Move this track one position earlier in the list" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Height="20"
+                        Kind="ArrowUpCircle"
+                        Width="20" />
+                </Button>
+                <Button
+                    Command="{CompiledBinding MoveDownCommand}"
+                    Height="28"
+                    IsEnabled="{CompiledBinding CanMoveDown}"
+                    Margin="4,0,0,0"
+                    Padding="0"
+                    Width="28">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Move Down" />
+                            <TextBlock Text="Move this track one position later in the list" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Height="20"
+                        Kind="ArrowDownCircle"
+                        Width="20" />
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Border>
+</UserControl>

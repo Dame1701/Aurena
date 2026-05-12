@@ -1,0 +1,191 @@
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Album.Plugin.Albums.AlbumsPluginView"
+    x:DataType="plugin:AlbumsPluginViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:plugin="using:Album.Plugin.Albums"
+    xmlns:ui="using:Audora.UI"
+    xmlns:valueConverters="using:Audora.UI.ValueConverters"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <valueConverters:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
+    </UserControl.Resources>
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <ContentControl
+            Content="{CompiledBinding ScanViewModel}"
+            Grid.Row="1"
+            IsVisible="{CompiledBinding ShowScanner}" />
+
+        <ScrollViewer
+            Grid.Row="1"
+            HorizontalScrollBarVisibility="Disabled"
+            IsVisible="{CompiledBinding !ShowScanner}"
+            VerticalScrollBarVisibility="Auto"
+            x:Name="ScrollViewer">
+            <ItemsRepeater
+                HorizontalAlignment="Stretch"
+                ItemsSource="{CompiledBinding Albums}"
+                Margin="5">
+                <ItemsRepeater.Layout>
+                    <UniformGridLayout
+                        ItemsStretch="Fill"
+                        MinItemWidth="200"
+                        Orientation="Horizontal" />
+                </ItemsRepeater.Layout>
+                <ItemsRepeater.ItemTemplate>
+                    <DataTemplate>
+                        <plugin:AlbumGridItemView />
+                    </DataTemplate>
+                </ItemsRepeater.ItemTemplate>
+            </ItemsRepeater>
+        </ScrollViewer>
+        <Grid
+            ColumnDefinitions="*,Auto"
+            Grid.Row="2"
+            Margin="0,8,0,0">
+            <TextBlock
+                Grid.ColumnSpan="2"
+                HorizontalAlignment="Center"
+                IsVisible="{CompiledBinding ShowAlbumCount}"
+                Opacity="0.55"
+                Text="{CompiledBinding AlbumCount,
+                                       StringFormat='{}{0} albums'}"
+                VerticalAlignment="Center" />
+            <Button
+                Command="{CompiledBinding HideScannerCommand}"
+                Grid.Column="0"
+                Height="40"
+                HorizontalAlignment="Left"
+                IsVisible="{CompiledBinding ShowScanner}"
+                VerticalAlignment="Top"
+                Width="40">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Back" />
+                        <TextBlock Text="Return to the album library" />
+                    </StackPanel>
+                </ToolTip.Tip>
+                <common:AppIcon
+                    Height="25"
+                    Kind="ArrowULeftTop"
+                    Width="25" />
+            </Button>
+            <Grid
+                ColumnDefinitions="Auto,*"
+                Grid.Column="0"
+                IsVisible="{CompiledBinding !ShowScanner}">
+                <StackPanel Grid.Column="0" Orientation="Horizontal">
+                    <Button
+                        Background="Transparent"
+                        Command="{CompiledBinding ScanArtworkCommand}"
+                        Height="35"
+                        IsEnabled="{CompiledBinding !IsArtworkScanning}"
+                        Margin="0,0,2,0"
+                        Width="35">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Scan Artwork" />
+                                <TextBlock Text="Download missing artwork for all albums" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Height="25"
+                            Kind="ImageSearch"
+                            Width="25" />
+                    </Button>
+                    <Button
+                        Background="Transparent"
+                        Command="{CompiledBinding ShowScannerCommand}"
+                        Height="35"
+                        Margin="0,0,2,0"
+                        Width="35">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Library Scanner" />
+                                <TextBlock Text="Scan all media pools for Albums, Compilations and Singles" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Height="25"
+                            Kind="FolderSearch"
+                            Width="25" />
+                    </Button>
+                    <ItemsControl IsVisible="{CompiledBinding ScanActions.Count}" ItemsSource="{CompiledBinding ScanActions}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <StackPanel Orientation="Horizontal" />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="ui:LibraryScanActionViewModel">
+                                <Button
+                                    Background="Transparent"
+                                    Command="{CompiledBinding Command}"
+                                    Height="35"
+                                    Margin="2,0,0,0"
+                                    Width="35">
+                                    <ToolTip.Tip>
+                                        <StackPanel>
+                                            <TextBlock FontWeight="Bold" Text="{CompiledBinding Label}" />
+                                            <TextBlock Text="{CompiledBinding ToolTip}" />
+                                        </StackPanel>
+                                    </ToolTip.Tip>
+                                    <common:AppIcon
+                                        Height="25"
+                                        Kind="{CompiledBinding Icon}"
+                                        Width="25" />
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <Grid Grid.Column="1" Margin="8,0,0,0">
+                    <TextBlock
+                        IsVisible="{CompiledBinding !IsArtworkScanning}"
+                        Opacity="{CompiledBinding ShowOperationInfoMessage,
+                                                  Converter={StaticResource BooleanToOpacityConverter}}"
+                        Text="{CompiledBinding OperationInfo}"
+                        TextTrimming="CharacterEllipsis"
+                        VerticalAlignment="Center">
+                        <TextBlock.Transitions>
+                            <Transitions>
+                                <DoubleTransition Duration="0:0:0.3" Property="Opacity" />
+                            </Transitions>
+                        </TextBlock.Transitions>
+                    </TextBlock>
+                    <StackPanel
+                        IsVisible="{CompiledBinding IsArtworkScanning}"
+                        Orientation="Vertical"
+                        VerticalAlignment="Center">
+                        <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,3">
+                            <TextBlock
+                                Grid.Column="0"
+                                Text="{CompiledBinding ArtworkCurrentLabel}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                Grid.Column="1"
+                                Margin="8,0,0,0"
+                                Text="{CompiledBinding ArtworkProgressText}" />
+                        </Grid>
+                        <ProgressBar
+                            Maximum="{CompiledBinding ArtworkTotal}"
+                            Minimum="0"
+                            Value="{CompiledBinding ArtworkCurrent}" />
+                    </StackPanel>
+                </Grid>
+            </Grid>
+            <common:SortOptionsControl
+                Grid.Column="1"
+                IsVisible="{CompiledBinding !ShowScanner}"
+                SortDescending="{CompiledBinding SortDescending}"
+                SortOptions="{CompiledBinding SortOptions}"
+                ToggleSortDirectionCommand="{CompiledBinding ToggleSortDirectionCommand}" />
+        </Grid>
+    </Grid>
+</UserControl>

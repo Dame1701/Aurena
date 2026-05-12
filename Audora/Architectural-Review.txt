@@ -1,0 +1,1 @@
+Need to break the code down into the different services in each plugin and then take one at a time and understnad how theyt are triggered, what they do and how they fit together
