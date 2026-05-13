@@ -116,7 +116,6 @@ Remote playback
   - When deleting an album it should give an option to delete the media too or just the database entry. Like the old CA dialog.
   - If we can't get album artwork we should also try folder.jpg
       
-
- 
-
+Finger Printing albums
+ - When tracks are in multiple releases only show possible releases that all tracks scanned could all belong to. If there is only one automatically select that
                                                                                             
