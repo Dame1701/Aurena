@@ -567,7 +567,6 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             Tracks.AddRange(
                 SelectedTrackCollection.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
             RebuildItems();
-            AutoFixTrackNumbersIfNeeded();
         }
         else
         {
@@ -617,52 +616,6 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         CurrentAlbumViewModel = SelectedTrackCollection is Models.Album album
             ? _albumViewModelFactory(album)
             : null;
-    }
-
-    private void AutoFixTrackNumbersIfNeeded()
-    {
-        if (SelectedTrackCollection is null || !SelectedTrackCollection.IsEditable)
-        {
-            return;
-        }
-
-        var hasBrokenNumbers = Tracks.Any(vm => vm.Track.Index <= 0)
-                               || Tracks
-                                   .GroupBy(vm => (vm.Track.DiscNumber, vm.Track.Index))
-                                   .Any(g => g.Count() > 1);
-
-        if (!hasBrokenNumbers)
-        {
-            return;
-        }
-
-        // Renumber in display order, resetting to 1 at each disc boundary.
-        var multiDisc = IsMultiDisc;
-        var currentDisc = -1;
-        var discTrackNumber = 0;
-
-        for (var i = 0; i < Tracks.Count; i++)
-        {
-            if (multiDisc && Tracks[i].Track.DiscNumber != currentDisc)
-            {
-                currentDisc = Tracks[i].Track.DiscNumber;
-                discTrackNumber = 0;
-            }
-
-            discTrackNumber++;
-            Tracks[i].Track.Index = discTrackNumber;
-        }
-
-        var updates = Tracks
-            .Select(vm => new TrackTagUpdate(vm.Track.FilePath, vm.Track.Name, vm.Track.Index))
-            .ToList();
-
-        _messageBus.Publish(new SaveTrackTagsRequestedEvent(
-            SelectedTrackCollection,
-            SelectedTrackCollection.Name,
-            SelectedTrackCollection.Artist,
-            SelectedTrackCollection.Year,
-            updates));
     }
 
     private void OnAlbumUpdated(AlbumUpdatedEvent e)
