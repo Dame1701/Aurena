@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Jukebox.Plugin.Configuration;
+namespace Jukebox.Plugin.Jukebox;
 
 public class JukeboxSettings
 {

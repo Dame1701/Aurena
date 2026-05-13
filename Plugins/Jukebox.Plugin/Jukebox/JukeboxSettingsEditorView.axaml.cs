@@ -4,11 +4,11 @@
 
 using Avalonia.Controls;
 
-namespace Jukebox.Plugin.UI.NowPlaying;
+namespace Jukebox.Plugin.Jukebox;
 
-public partial class JukeboxNowPlayingView : UserControl
+public partial class JukeboxSettingsEditorView : UserControl
 {
-    public JukeboxNowPlayingView()
+    public JukeboxSettingsEditorView()
     {
         InitializeComponent();
     }

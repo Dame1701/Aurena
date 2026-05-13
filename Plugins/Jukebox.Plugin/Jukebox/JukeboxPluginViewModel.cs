@@ -14,7 +14,7 @@ using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using ReactiveUI;
 
-namespace Jukebox.Plugin;
+namespace Jukebox.Plugin.Jukebox;
 
 public sealed class JukeboxPluginViewModel : MediaPluginViewModel
 {

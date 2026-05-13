@@ -8,11 +8,10 @@ using Audora.Core.Events;
 using Audora.Core.Jukebox;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
-using Jukebox.Plugin.Configuration;
 using Jukebox.Plugin.Data.Repository;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Jukebox.Plugin.Services;
+namespace Jukebox.Plugin.Jukebox;
 
 public sealed class JukeboxService : IJukeboxService
 {

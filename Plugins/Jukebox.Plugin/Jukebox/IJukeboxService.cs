@@ -4,7 +4,7 @@
 
 using Audora.Core.Jukebox;
 
-namespace Jukebox.Plugin.Services;
+namespace Jukebox.Plugin.Jukebox;
 
 public interface IJukeboxService
 {

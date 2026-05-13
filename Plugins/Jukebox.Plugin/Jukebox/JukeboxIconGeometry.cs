@@ -4,7 +4,7 @@
 
 using Avalonia.Media;
 
-namespace Jukebox.Plugin.Assets;
+namespace Jukebox.Plugin.Jukebox;
 
 /// <summary>
 ///     Parsed path geometry from jukebox-icon.svg (viewBox 0 0 512 512).

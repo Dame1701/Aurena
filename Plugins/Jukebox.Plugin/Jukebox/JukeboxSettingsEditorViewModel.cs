@@ -7,10 +7,9 @@ using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI.Editors;
 using Audora.UI.Icons;
-using Jukebox.Plugin.Configuration;
 using ReactiveUI;
 
-namespace Jukebox.Plugin.UI.Editors;
+namespace Jukebox.Plugin.Jukebox;
 
 public class JukeboxSettingsEditorViewModel : EditorViewModel
 {
