@@ -405,7 +405,7 @@ public class SubsonicHostedService : IHostedService
             return;
         }
 
-        var songIds = ctx.Request.Query["songId"].ToList();
+        var songIds = ctx.Request.Query["songId"].Where(s => s is not null).Select(s => s!).ToList();
         var summary = await playlists.CreatePlaylistAsync(name, songIds);
 
         await WriteSubsonicAsync(ctx, new
@@ -426,7 +426,7 @@ public class SubsonicHostedService : IHostedService
             return;
         }
 
-        var songIds = ctx.Request.Query["songIdToAdd"].ToList();
+        var songIds = ctx.Request.Query["songIdToAdd"].Where(s => s is not null).Select(s => s!).ToList();
         await playlists.UpdatePlaylistAsync(playlistId, songIds);
 
         await WriteOkAsync(ctx);
