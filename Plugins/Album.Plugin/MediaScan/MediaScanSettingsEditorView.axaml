@@ -12,7 +12,7 @@
     <common:SectionPanel
         IsExpandable="False"
         Padding="12,12"
-        Title="Media Scan / MusicBrainz">
+        Title="Media Scan / Fingerprinting">
         <StackPanel Spacing="10">
 
             <!--  AcoustID API key  -->
@@ -28,23 +28,6 @@
                     Grid.Column="1"
                     Text="{CompiledBinding AcoustIdApiKey,
                                            Mode=TwoWay}"
-                    VerticalAlignment="Center" />
-            </Grid>
-
-            <!--  Use MusicBrainz  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="Query MusicBrainz during scan" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Enrich metadata from MusicBrainz. Disable for a faster tag-only scan." />
-                </StackPanel>
-                <CheckBox
-                    Grid.Column="1"
-                    IsChecked="{CompiledBinding UseMusicBrainz,
-                                                Mode=TwoWay}"
-                    Margin="8,0,0,0"
                     VerticalAlignment="Center" />
             </Grid>
 
@@ -78,48 +61,6 @@
                                                StringFormat={}{0:P0}}"
                         VerticalAlignment="Center"
                         Width="36" />
-                </StackPanel>
-            </Grid>
-
-            <!--  Scan parallelism  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="Scan parallelism" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Concurrent scan jobs (1 – 16)" />
-                </StackPanel>
-                <StackPanel
-                    Grid.Column="1"
-                    Margin="8,0,0,0"
-                    Orientation="Horizontal"
-                    Spacing="4"
-                    VerticalAlignment="Center">
-                    <Button
-                        Command="{CompiledBinding DecrementParallelismCommand}"
-                        Height="35"
-                        Width="35">
-                        <common:AppIcon
-                            Height="10"
-                            Kind="Minus"
-                            Width="10" />
-                    </Button>
-                    <TextBlock
-                        FontSize="13"
-                        Text="{CompiledBinding ScanParallelism}"
-                        TextAlignment="Center"
-                        VerticalAlignment="Center"
-                        Width="24" />
-                    <Button
-                        Command="{CompiledBinding IncrementParallelismCommand}"
-                        Height="35"
-                        Width="35">
-                        <common:AppIcon
-                            Height="10"
-                            Kind="Plus"
-                            Width="10" />
-                    </Button>
                 </StackPanel>
             </Grid>
 

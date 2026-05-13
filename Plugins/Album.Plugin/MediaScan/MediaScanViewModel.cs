@@ -7,7 +7,6 @@ using System.Reactive;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
-using Audora.Core.TypedIds;
 using Audora.UI;
 using Audora.UI.Icons;
 using Avalonia.Threading;
@@ -19,24 +18,26 @@ namespace Album.Plugin.MediaScan;
 
 public class MediaScanViewModel : MediaPluginViewModel
 {
+    private const int MaxParallelScans = 4;
+    
     private readonly AlbumAssemblyService _assemblyService;
     private readonly ObservableAsPropertyHelper<bool> _isBusy;
     private readonly ILogger<MediaScanViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly MediaScanSettings _settings;
-    private readonly TrackScanService _trackScanService;
+    private readonly TrackIdentificationService _identificationService;
     private CancellationTokenSource? _scanCts;
 
     public MediaScanViewModel(
-        TrackScanService trackScanService,
+        TrackIdentificationService identificationService,
         AlbumAssemblyService assemblyService,
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
         MediaScanSettings settings,
         ILogger<MediaScanViewModel> logger)
     {
-        _trackScanService = trackScanService;
+        _identificationService = identificationService;
         _assemblyService = assemblyService;
         _mediaPoolService = mediaPoolService;
         _messageBus = messageBus;
@@ -147,52 +148,6 @@ public class MediaScanViewModel : MediaPluginViewModel
         _ = Task.Run(RunLibraryScanAsync);
     }
 
-    public void StartAlbumScan(string albumPath, AlbumId albumId, bool forceRescan = false)
-    {
-        _ = Task.Run(async () =>
-        {
-            var ct = BeginScan();
-            var files = CollectAudioFiles(albumPath)
-                .Select(f => (Pool: (MediaPoolItem)null!, Path: f))
-                .ToList();
-            try
-            {
-                await RunScanAsync(files, ct, forceRescan);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-
-            _messageBus.Publish(new AlbumReindexRequestEvent(albumId));
-        });
-    }
-
-    public void ScanTracks(IReadOnlyList<string> absolutePaths, MediaPoolItem? pool = null,
-        bool forceRescan = false, AlbumId? albumId = null)
-    {
-        _ = Task.Run(async () =>
-        {
-            var ct = BeginScan();
-            var files = absolutePaths
-                .Select(f => (Pool: pool!, Path: f))
-                .ToList();
-            try
-            {
-                await RunScanAsync(files, ct, forceRescan);
-            }
-            catch (OperationCanceledException)
-            {
-                return;
-            }
-
-            if (albumId.HasValue)
-            {
-                _messageBus.Publish(new AlbumReindexRequestEvent(albumId.Value));
-            }
-        });
-    }
-
     private async Task RunLibraryScanAsync()
     {
         var pools = await _mediaPoolService.GetAllAsync();
@@ -240,7 +195,7 @@ public class MediaScanViewModel : MediaPluginViewModel
     private CancellationToken BeginScan()
     {
         CancelScan();
-        _trackScanService.ClearCache();
+        _identificationService.ClearCache();
         _scanCts = new CancellationTokenSource();
         return _scanCts.Token;
     }
@@ -264,7 +219,7 @@ public class MediaScanViewModel : MediaPluginViewModel
         try
         {
             await Parallel.ForEachAsync(files,
-                new ParallelOptions { MaxDegreeOfParallelism = _settings.ScanParallelism, CancellationToken = ct },
+                new ParallelOptions { MaxDegreeOfParallelism = MaxParallelScans, CancellationToken = ct },
                 async (entry, token) =>
                     await ProcessEntryAsync(entry.Path, entry.Pool, forceRescan || ForceRescan, token));
         }
@@ -282,7 +237,7 @@ public class MediaScanViewModel : MediaPluginViewModel
     private async Task ProcessEntryAsync(string filePath, MediaPoolItem? pool, bool forceRescan,
         CancellationToken ct)
     {
-        var result = await _trackScanService.IdentifyFileAsync(filePath, pool, forceRescan, ct);
+        var result = await _identificationService.IdentifyFileAsync(filePath, pool, forceRescan, ct);
 
         ct.ThrowIfCancellationRequested();
 

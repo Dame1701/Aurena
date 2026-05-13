@@ -27,7 +27,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
     private const int BatchRetrieveCount = 10;
     private readonly IArtworkService _artworkService;
     private readonly ILogger<AlbumMediaLibrary> _logger;
-    private readonly MediaScanViewModel _mediaScanViewModel;
     private readonly IMemoryMessageBus _messageBus;
     private readonly Lock _scanLock = new();
     private readonly TrackScanService _scanner;
@@ -44,7 +43,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
         ISearchService searchService,
         TrackScanService scanner,
         AlbumTagWriter tagWriter,
-        MediaScanViewModel mediaScanViewModel,
         ILogger<AlbumMediaLibrary> logger)
     {
         _logger = logger;
@@ -53,7 +51,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _searchService = searchService;
         _scanner = scanner;
         _tagWriter = tagWriter;
-        _mediaScanViewModel = mediaScanViewModel;
 
         _messageBus = messageBus;
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync).BindToApplicationLifetime();
@@ -61,7 +58,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _messageBus.Subscribe<MediaLibrarySearchItemsEvent>(SearchItems).BindToApplicationLifetime();
 
         _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum).BindToApplicationLifetime();
-        _messageBus.Subscribe<AlbumReindexRequestEvent>(ReindexAlbum).BindToApplicationLifetime();
         _messageBus.Subscribe<DeleteAlbumRequestEvent>(DeleteAlbum).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync).BindToApplicationLifetime();
@@ -370,28 +366,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
             return;
         }
 
-        var absoluteTrackPaths = albumToRescan.Tracks
-            .Select(t => t.FilePath)
-            .Where(File.Exists)
-            .ToList();
-
-        if (absoluteTrackPaths.Count == 0)
-        {
-            _logger.LogWarning("RescanAlbum: no tracks found for album {Id}", e.Id);
-            return;
-        }
-
-        _mediaScanViewModel.ScanTracks(absoluteTrackPaths, null, true, e.Id);
-    }
-
-    private void ReindexAlbum(AlbumReindexRequestEvent e)
-    {
-        if (!Albums.TryGetValue(e.Id, out var albumToRescan))
-        {
-            _logger.LogWarning("ReindexAlbum: album {Id} not found in cache", e.Id);
-            return;
-        }
-
         Task.Run(async () =>
         {
             using var scope = _serviceScopeFactory.CreateScope();
@@ -419,24 +393,18 @@ internal sealed class AlbumMediaLibrary : IHostedService
             foreach (var dir in trackDirs)
             {
                 if (!Directory.Exists(dir))
-                {
                     continue;
-                }
 
                 foreach (var f in Directory.GetFiles(dir))
                 {
                     if (FileTypes.IsSupportedFile(f) && !FileTypes.IsArtworkFile(f))
-                    {
                         currentRelativePaths.Add(Path.GetRelativePath(pool.RootPath, f));
-                    }
                 }
             }
 
             var removedIds = await albumRepository.RemoveStaleTracksAsync(albumToRescan.Id, currentRelativePaths);
             if (removedIds.Count > 0)
-            {
                 _messageBus.Publish(new TracksRemovedEvent(removedIds.ToArray()));
-            }
 
             var newAlbums = new List<Models.Album>();
             foreach (var dir in trackDirs.Where(d => Directory.Exists(d!)))

@@ -1,12 +1,14 @@
 // --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
 using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Windows.Input;
 using Album.Plugin.Albums;
+using Album.Plugin.MediaScan;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -25,12 +27,16 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private readonly IAudioPlayService _audioPlayService;
     private readonly IReadOnlyList<ITrackContextAction> _contextActions;
     private readonly IDispatcher _dispatcher;
+    private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly MediaScanSettings _settings;
+    private readonly TrackIdentificationService _trackIdentificationService;
     private string _collectionArtist = string.Empty;
     private string? _collectionArtworkPath;
     private string _collectionName = string.Empty;
     private uint _collectionYear;
     private AlbumGridItemViewModel? _currentAlbumViewModel;
+    private CancellationTokenSource? _fingerprintCts;
 
     private bool _isEditMode;
 
@@ -48,12 +54,18 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         IAudioPlayService audioPlayService,
         IDispatcher dispatcher,
         IEnumerable<ITrackContextAction> contextActions,
-        Func<Models.Album, AlbumGridItemViewModel> albumViewModelFactory)
+        Func<Models.Album, AlbumGridItemViewModel> albumViewModelFactory,
+        TrackIdentificationService trackIdentificationService,
+        IMediaPoolService mediaPoolService,
+        MediaScanSettings settings)
     {
         _contextActions = contextActions.ToList();
         _albumViewModelFactory = albumViewModelFactory;
         _dispatcher = dispatcher;
         _messageBus = messageBus;
+        _trackIdentificationService = trackIdentificationService;
+        _mediaPoolService = mediaPoolService;
+        _settings = settings;
 
         _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged)
             .BindToApplicationLifetime();
@@ -64,12 +76,17 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
         BackToMainViewCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
-        EditCommand = ReactiveCommand.Create(EnterEditMode);
-        CancelEditCommand = ReactiveCommand.Create(CancelEdit);
+        EditCommand = ReactiveCommand.CreateFromTask(EnterEditModeAsync);
+        CancelEditCommand = ReactiveCommand.CreateFromTask(CancelEditAsync);
         var canSave = this.WhenAnyValue(x => x.HasUnsavedChanges);
-        SaveTagsCommand = ReactiveCommand.Create(SaveTags, canSave);
+        SaveTagsCommand = ReactiveCommand.CreateFromTask(SaveTagsAsync, canSave);
         RenumberCommand = ReactiveCommand.Create(RenumberAndUpdateMoveability);
         SortByFilenameCommand = ReactiveCommand.Create(SortByFilename);
+        var notRunning = this.WhenAnyValue(x => x.IsFingerprintRunning, r => !r);
+        FingerprintCommand = ReactiveCommand.CreateFromTask(RunFingerprintAsync, notRunning);
+        CancelFingerprintCommand = ReactiveCommand.Create(
+            CancelFingerprint,
+            this.WhenAnyValue(x => x.IsFingerprintRunning));
     }
 
     public ICommand BackToMainViewCommand { get; }
@@ -85,6 +102,50 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     public ICommand RenumberCommand { get; }
 
     public ICommand SortByFilenameCommand { get; }
+
+    public ICommand FingerprintCommand { get; }
+
+    public ICommand CancelFingerprintCommand { get; }
+
+    public SidecarEditorViewModel? ActiveSidecarEditor
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public bool IsFingerprintRunning
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(IsFingerprintIndeterminate));
+        }
+    }
+
+    public int FingerprintProgress
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(IsFingerprintIndeterminate));
+        }
+    }
+
+    public int FingerprintTotal
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public bool IsFingerprintIndeterminate => IsFingerprintRunning && FingerprintProgress == 0;
+
+    public string FingerprintCurrentTrackName
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     // Track index within the flat Tracks list (used for playback).
     public int SelectedTrackIndex
@@ -334,6 +395,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         var vm = new TrackViewModel(track) { ContextActions = actions };
         vm.MoveUpCommand = ReactiveCommand.Create(() => MoveTrackUp(vm));
         vm.MoveDownCommand = ReactiveCommand.Create(() => MoveTrackDown(vm));
+        vm.OpenSidecarEditorCommand = ReactiveCommand.Create(() => OpenSidecarEditor(vm));
         return vm;
     }
 
@@ -417,6 +479,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
     }
 
+    private void OpenSidecarEditor(TrackViewModel vm)
+    {
+        ActiveSidecarEditor = new SidecarEditorViewModel(vm, () => ActiveSidecarEditor = null);
+    }
+
     private void ItemDoubleClicked(int selectedTrackIndex)
     {
         if (SelectedTrackCollection is null)
@@ -427,12 +494,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _messageBus.Publish(new MediaEngineTrackChangedEvent(SelectedTrackCollection, selectedTrackIndex));
     }
 
-    private void EnterEditMode()
+    private async Task EnterEditModeAsync()
     {
         if (SelectedTrackCollection is null)
-        {
             return;
-        }
 
         EditCollectionName = SelectedTrackCollection.Name;
         EditCollectionArtist = SelectedTrackCollection.Artist;
@@ -442,6 +507,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         {
             vm.ResetEditFields();
             vm.IsEditMode = true;
+            vm.OriginalSidecar = null;
+            vm.ProposedSidecar = null;
         }
 
         _originalName = EditCollectionName;
@@ -465,10 +532,30 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
         UpdateMoveability();
         IsEditMode = true;
+
+        // Load sidecars in the background — edit mode is already active so the UI is responsive.
+        var pools = await _mediaPoolService.GetAllAsync();
+        var poolLookup = pools.ToDictionary(p => p.Id, p => p.RootPath);
+
+        await Task.WhenAll(Tracks.Select(async vm =>
+        {
+            if (vm.Track.MediaPoolId is null ||
+                !poolLookup.TryGetValue(vm.Track.MediaPoolId.Value, out var root))
+                return;
+            vm.OriginalSidecar = await TrackSidecarStore.ReadAsync(Path.Combine(root, vm.Track.FilePath));
+        }));
     }
 
-    private void CancelEdit()
+    private async Task CancelEditAsync()
     {
+        if (HasUnsavedChanges)
+        {
+            var leave = await UnsavedChangesDialog.ShowAsync();
+            if (!leave)
+                return;
+        }
+
+        CancelFingerprint();
         _trackEditSubscriptions.Dispose();
         _trackEditSubscriptions = new CompositeDisposable();
 
@@ -480,12 +567,24 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         IsEditMode = false;
     }
 
-    private void SaveTags()
+    private void CancelFingerprint()
+    {
+        _fingerprintCts?.Cancel();
+    }
+
+    private async Task SaveTagsAsync()
     {
         if (SelectedTrackCollection is null)
-        {
             return;
-        }
+
+        // Snapshot VM state before the rebuild clears the track list.
+        var snapshots = Tracks.Select(vm => (
+            vm.Track.MediaPoolId,
+            vm.Track.FilePath,
+            EditName: vm.EditName,
+            EditIndex: vm.EditIndex,
+            Source: vm.ProposedSidecar ?? vm.OriginalSidecar
+        )).ToList();
 
         var updates = Tracks
             .Select(vm => new TrackTagUpdate(
@@ -495,25 +594,25 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             .ToList();
 
         var parsedYear = uint.TryParse(EditCollectionYear, out var yr) ? yr : SelectedTrackCollection.Year;
+        var collectionName = EditCollectionName;
+        var collectionArtist = EditCollectionArtist;
 
         _messageBus.Publish(new SaveTrackTagsRequestedEvent(
             SelectedTrackCollection,
-            EditCollectionName,
-            EditCollectionArtist,
+            collectionName,
+            collectionArtist,
             parsedYear,
             updates));
 
         // Update in-memory model so the view reflects the changes immediately.
-        SelectedTrackCollection.Name = EditCollectionName;
-        SelectedTrackCollection.Artist = EditCollectionArtist;
+        SelectedTrackCollection.Name = collectionName;
+        SelectedTrackCollection.Artist = collectionArtist;
         SelectedTrackCollection.Year = parsedYear;
         foreach (var vm in Tracks)
         {
             vm.Track.Name = vm.EditName;
             if (int.TryParse(vm.EditIndex, out var idx))
-            {
                 vm.Track.Index = idx;
-            }
         }
 
         // Rebuild the track list so TextBlocks pick up the updated Track properties.
@@ -527,7 +626,239 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _trackEditSubscriptions.Dispose();
         _trackEditSubscriptions = new CompositeDisposable();
         IsEditMode = false;
+
+        // Write sidecars with the final edit-field values applied.
+        var pools = await _mediaPoolService.GetAllAsync();
+        var poolLookup = pools.ToDictionary(p => p.Id, p => p.RootPath);
+
+        await Task.WhenAll(snapshots
+            .Where(s => s.Source is not null
+                && s.MediaPoolId is not null
+                && poolLookup.ContainsKey(s.MediaPoolId.Value))
+            .Select(s =>
+            {
+                var absPath = Path.Combine(poolLookup[s.MediaPoolId!.Value], s.FilePath);
+                var toWrite = new Models.TrackSidecar
+                {
+                    MbRecordingId = s.Source!.MbRecordingId,
+                    Title = s.EditName,
+                    Artist = s.Source.Artist,
+                    Album = collectionName,
+                    Year = parsedYear,
+                    TrackNumber = uint.TryParse(s.EditIndex, out var tn) ? tn : s.Source.TrackNumber,
+                    DiscNumber = s.Source.DiscNumber,
+                    Confidence = s.Source.Confidence,
+                    FingerprintedAt = s.Source.FingerprintedAt,
+                    ReleaseCandidates = s.Source.ReleaseCandidates
+                };
+                return TrackSidecarStore.WriteAsync(absPath, toWrite);
+            }));
     }
+
+    private async Task RunFingerprintAsync()
+    {
+        _fingerprintCts?.Dispose();
+        _fingerprintCts = new CancellationTokenSource();
+        var ct = _fingerprintCts.Token;
+
+        IsFingerprintRunning = true;
+        FingerprintProgress = 0;
+        FingerprintCurrentTrackName = "Starting scan...";
+
+        try
+        {
+            var pools = await _mediaPoolService.GetAllAsync();
+            var poolLookup = pools.ToDictionary(p => p.Id, p => p.RootPath);
+
+            var trackPaths = new List<(TrackViewModel Vm, string AbsPath)>();
+            var sortedTracks = Tracks
+                .OrderBy(vm => vm.Track.DiscNumber)
+                .ThenBy(vm => vm.Track.Index);
+
+            foreach (var vm in sortedTracks)
+            {
+                vm.FingerprintStatus = TrackFingerprintStatus.None;
+                vm.FingerprintTooltip = string.Empty;
+                vm.FingerprintRecording = null;
+                vm.ChosenRelease = null;
+
+                if (vm.Track.MediaPoolId is null ||
+                    !poolLookup.TryGetValue(vm.Track.MediaPoolId.Value, out var root))
+                {
+                    vm.FingerprintStatus = TrackFingerprintStatus.Failed;
+                    vm.FingerprintTooltip = "Track has no associated media pool";
+                    continue;
+                }
+
+                trackPaths.Add((vm, Path.Combine(root, vm.Track.FilePath)));
+            }
+
+            FingerprintTotal = Math.Max(1, trackPaths.Count);
+
+            var pathToVm = trackPaths.ToDictionary(x => x.AbsPath, x => x.Vm);
+            var results = new ConcurrentDictionary<string, FileScanResult>();
+
+            await _trackIdentificationService.IdentifyTracksAsync(
+                trackPaths.Select(x => x.AbsPath).ToList(),
+                pool: null,
+                forceRescan: true,
+                writeSidecars: false,
+                onResult: result =>
+                {
+                    results[result.FilePath] = result;
+                    _dispatcher.Post(() =>
+                    {
+                        if (!pathToVm.TryGetValue(result.FilePath, out var vm))
+                            return;
+
+                        vm.FingerprintRecording = result.Recording;
+                        vm.FingerprintStatus = result.Status switch
+                        {
+                            FileScanStatus.Matched => TrackFingerprintStatus.Matched,
+                            FileScanStatus.LowConfidence => TrackFingerprintStatus.LowConfidence,
+                            FileScanStatus.NoMatch => TrackFingerprintStatus.NoMatch,
+                            FileScanStatus.Failed => TrackFingerprintStatus.Failed,
+                            _ => TrackFingerprintStatus.Failed
+                        };
+                        vm.FingerprintTooltip = BuildFingerprintTooltip(result);
+                        FingerprintCurrentTrackName = $"Currently scanning: {vm.Track.Name ?? Path.GetFileName(result.FilePath)}";
+                        FingerprintProgress++;
+                    }, DispatcherPriority.Normal);
+                },
+                ct: ct);
+
+            ct.ThrowIfCancellationRequested();
+
+            // Collect tracks with multiple release candidates for user disambiguation.
+            var ambiguous = trackPaths
+                .Where(x => results.TryGetValue(x.AbsPath, out var r) && r.Recording?.ReleaseCandidates.Count > 1)
+                .Select(x =>
+                {
+                    var r = results[x.AbsPath];
+                    return new TrackReleaseChoiceViewModel(r.Recording!.Title, x.AbsPath, r.Recording.ReleaseCandidates);
+                })
+                .ToList();
+
+            if (ambiguous.Count > 0)
+            {
+                var dialogVm = new FingerprintMatchDialogViewModel(ambiguous);
+                var confirmed = await FingerprintMatchDialog.ShowAsync(dialogVm);
+                if (!confirmed)
+                    return;
+
+                var choiceByPath = ambiguous.ToDictionary(c => c.AbsolutePath, c => c.SelectedCandidate?.Candidate);
+                foreach (var (vm, absPath) in trackPaths)
+                {
+                    if (choiceByPath.TryGetValue(absPath, out var chosen))
+                        vm.ChosenRelease = chosen;
+                }
+            }
+
+            // Auto-assign the single candidate where no choice was made.
+            foreach (var (vm, absPath) in trackPaths)
+            {
+                if (vm.ChosenRelease is not null)
+                    continue;
+                if (results.TryGetValue(absPath, out var r) && r.Recording?.ReleaseCandidates.Count == 1)
+                    vm.ChosenRelease = r.Recording.ReleaseCandidates[0];
+            }
+
+            // Update track names from fingerprint results.
+            foreach (var (vm, absPath) in trackPaths)
+            {
+                if (!results.TryGetValue(absPath, out var r) || r.Recording is null)
+                    continue;
+                if (vm.FingerprintStatus is TrackFingerprintStatus.Matched or TrackFingerprintStatus.LowConfidence)
+                    vm.EditName = r.Recording.Title;
+            }
+
+            // Majority-release vote → update album header fields.
+            var winner = trackPaths
+                .Where(x => x.Vm.ChosenRelease is not null)
+                .GroupBy(x => x.Vm.ChosenRelease!.MbReleaseId)
+                .OrderByDescending(g => g.Count())
+                .FirstOrDefault()
+                ?.First().Vm.ChosenRelease;
+
+            if (winner is not null)
+            {
+                EditCollectionName = winner.ReleaseName;
+                EditCollectionArtist = winner.ArtistName;
+
+                var yearStr = await _trackIdentificationService
+                    .GetFirstReleaseDateAsync(winner.MbReleaseGroupId, winner.MbReleaseId, ct);
+
+                if (yearStr.Length < 4)
+                {
+                    yearStr = results.Values
+                        .SelectMany(r => r.Recording?.ReleaseCandidates ?? [])
+                        .Where(rc => string.IsNullOrEmpty(winner.MbReleaseGroupId)
+                            || rc.MbReleaseGroupId == winner.MbReleaseGroupId)
+                        .Select(rc => rc.ReleaseDate)
+                        .Where(d => d.Length >= 4)
+                        .OrderBy(d => d)
+                        .FirstOrDefault()
+                        ?? winner.ReleaseDate;
+                }
+
+                if (yearStr.Length >= 4 && uint.TryParse(yearStr[..4], out var year))
+                    EditCollectionYear = year.ToString();
+            }
+
+            // Build ProposedSidecar for each identified track now that names and year are resolved.
+            var resolvedYear = uint.TryParse(EditCollectionYear, out var ey) ? ey : 0u;
+            foreach (var (vm, _) in trackPaths)
+            {
+                var rec = vm.FingerprintRecording;
+                if (rec is null) continue;
+
+                var chosen = vm.ChosenRelease;
+                var candidates = chosen is not null
+                    ? new[] { chosen }.Concat(rec.ReleaseCandidates.Where(c => c.MbReleaseId != chosen.MbReleaseId)).ToList()
+                    : rec.ReleaseCandidates.ToList();
+
+                vm.ProposedSidecar = new Models.TrackSidecar
+                {
+                    MbRecordingId = rec.MbRecordingId,
+                    Title = vm.EditName,
+                    Artist = rec.Artist,
+                    Album = chosen?.ReleaseName ?? winner?.ReleaseName ?? rec.Album,
+                    Year = resolvedYear > 0 ? resolvedYear : rec.Year,
+                    TrackNumber = uint.TryParse(vm.EditIndex, out var tn) ? tn : (uint)rec.TrackNumber,
+                    DiscNumber = vm.Track.DiscNumber > 0 ? (uint)vm.Track.DiscNumber : 1u,
+                    Confidence = rec.Confidence,
+                    FingerprintedAt = DateTimeOffset.UtcNow,
+                    ReleaseCandidates = candidates
+                };
+            }
+        }
+        catch (OperationCanceledException)
+        {
+            // Cancelled — leave partial results visible.
+        }
+        finally
+        {
+            FingerprintProgress = FingerprintTotal;
+            FingerprintCurrentTrackName = string.Empty;
+            IsFingerprintRunning = false;
+            _fingerprintCts?.Dispose();
+            _fingerprintCts = null;
+        }
+    }
+
+    private string BuildFingerprintTooltip(FileScanResult result) =>
+        result.Status switch
+        {
+            FileScanStatus.Matched =>
+                $"Identified with {result.Recording!.Confidence:P0} confidence",
+            FileScanStatus.LowConfidence =>
+                $"Matched with low confidence ({result.Recording!.Confidence:P0}, threshold is {_settings.MinimumConfidence:P0})",
+            FileScanStatus.NoMatch =>
+                "No match found in MusicBrainz",
+            FileScanStatus.Failed =>
+                "Fingerprinting failed — check AcoustID API key or file format",
+            _ => string.Empty
+        };
 
     private void TrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
     {

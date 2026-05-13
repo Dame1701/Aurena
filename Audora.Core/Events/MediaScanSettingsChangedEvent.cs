@@ -9,6 +9,4 @@ namespace Audora.Core.Events;
 [MessagePackObject(true)]
 public sealed record MediaScanSettingsChangedEvent(
     string AcoustIdApiKey,
-    double MinimumConfidence,
-    int ScanParallelism,
-    bool UseMusicBrainz) : AppEvent;
+    double MinimumConfidence) : AppEvent;

@@ -1,13 +1,16 @@
 // --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
 using System.Windows.Input;
 using Album.Plugin.Data.Models;
+using Album.Plugin.Integrations.MusicBrainz;
 using Avalonia;
 using ReactiveUI;
 
 namespace Album.Plugin.Tracks;
+
+public enum TrackFingerprintStatus { None, Running, Matched, LowConfidence, NoMatch, Failed }
 
 public class TrackViewModel(AlbumTrack track) : ReactiveObject
 {
@@ -23,6 +26,8 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
             this.RaiseAndSetIfChanged(ref _isEditMode, value);
             this.RaisePropertyChanged(nameof(IsNotEditMode));
             this.RaisePropertyChanged(nameof(RowPadding));
+            this.RaisePropertyChanged(nameof(ShowSidecarEditor));
+            this.RaisePropertyChanged(nameof(ShowFingerprintPanel));
         }
     }
 
@@ -67,6 +72,69 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
     } = ReactiveCommand.Create(() => { });
 
     public bool IsFingerprinted => !string.IsNullOrEmpty(Track.MbRecordingId);
+
+    public TrackFingerprintStatus FingerprintStatus
+    {
+        get;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(ShowFingerprintMatched));
+            this.RaisePropertyChanged(nameof(ShowFingerprintLowConfidence));
+            this.RaisePropertyChanged(nameof(ShowFingerprintFailed));
+            this.RaisePropertyChanged(nameof(ShowFingerprintPanel));
+        }
+    }
+
+    public string FingerprintTooltip
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    public MusicBrainzRecording? FingerprintRecording { get; set; }
+    public ReleaseCandidate? ChosenRelease { get; set; }
+
+    public TrackSidecar? OriginalSidecar
+    {
+        get;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(HasSidecar));
+            this.RaisePropertyChanged(nameof(ShowSidecarEditor));
+        }
+    }
+
+    public TrackSidecar? ProposedSidecar
+    {
+        get;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(HasSidecar));
+            this.RaisePropertyChanged(nameof(ShowSidecarEditor));
+        }
+    }
+
+    public bool HasSidecar => OriginalSidecar is not null || ProposedSidecar is not null;
+
+    public bool ShowSidecarEditor => _isEditMode && HasSidecar;
+
+    public ICommand OpenSidecarEditorCommand
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = ReactiveCommand.Create(() => { });
+
+    public bool ShowFingerprintMatched => FingerprintStatus == TrackFingerprintStatus.Matched;
+    public bool ShowFingerprintLowConfidence => FingerprintStatus == TrackFingerprintStatus.LowConfidence;
+    public bool ShowFingerprintFailed => FingerprintStatus is TrackFingerprintStatus.Failed or TrackFingerprintStatus.NoMatch;
+    public bool ShowFingerprintPanel => _isEditMode && FingerprintStatus is
+        TrackFingerprintStatus.Matched or
+        TrackFingerprintStatus.LowConfidence or
+        TrackFingerprintStatus.Failed or
+        TrackFingerprintStatus.NoMatch;
 
     public IReadOnlyList<TrackContextActionViewModel> ContextActions { get; init; } = [];
     public bool HasContextActions => ContextActions.Count > 0;

@@ -1,0 +1,57 @@
+<UserControl
+    d:DesignHeight="40"
+    d:DesignWidth="700"
+    mc:Ignorable="d"
+    x:Class="Album.Plugin.Tracks.SidecarFieldRow"
+    x:DataType="trackList:SidecarFieldRowViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:trackList="using:Album.Plugin.Tracks"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid
+        ColumnDefinitions="160,*,Auto,*"
+        Margin="0,4,0,4"
+        VerticalAlignment="Center">
+        <TextBlock
+            FontSize="13"
+            FontWeight="SemiBold"
+            Grid.Column="0"
+            Opacity="0.7"
+            Text="{CompiledBinding FieldName}"
+            VerticalAlignment="Center" />
+        <TextBox
+            FontSize="13"
+            Grid.Column="1"
+            IsReadOnly="True"
+            Margin="10,0,0,0"
+            MinHeight="0"
+            Opacity="0.6"
+            Padding="8,7"
+            Text="{CompiledBinding CurrentValue}"
+            VerticalAlignment="Center" />
+        <Button
+            Command="{CompiledBinding CopyCurrentToProposedCommand}"
+            Grid.Column="2"
+            Height="32"
+            Margin="5,0,0,0"
+            Padding="0"
+            VerticalAlignment="Center"
+            Width="32">
+            <ToolTip.Tip>Copy current value to proposed</ToolTip.Tip>
+            <common:AppIcon
+                Height="18"
+                Kind="ArrowRight"
+                Width="18" />
+        </Button>
+        <TextBox
+            FontSize="13"
+            Grid.Column="3"
+            Margin="5,0,0,0"
+            MinHeight="0"
+            Padding="8,7"
+            Text="{CompiledBinding ProposedValue, Mode=TwoWay}"
+            VerticalAlignment="Center" />
+    </Grid>
+</UserControl>

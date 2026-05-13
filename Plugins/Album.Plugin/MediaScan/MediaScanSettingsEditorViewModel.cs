@@ -24,16 +24,6 @@ public class MediaScanSettingsEditorViewModel : EditorViewModel
 
         AcoustIdApiKey = settings.AcoustIdApiKey;
         MinimumConfidence = settings.MinimumConfidence;
-        ScanParallelism = settings.ScanParallelism;
-        UseMusicBrainz = settings.UseMusicBrainz;
-
-        DecrementParallelismCommand = ReactiveCommand.Create(
-            () => { ScanParallelism--; },
-            this.WhenAnyValue(x => x.ScanParallelism, p => p > 1));
-
-        IncrementParallelismCommand = ReactiveCommand.Create(
-            () => { ScanParallelism++; },
-            this.WhenAnyValue(x => x.ScanParallelism, p => p < 16));
 
         ApplyCommand = ReactiveCommand.Create(Apply);
     }
@@ -54,33 +44,15 @@ public class MediaScanSettingsEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public int ScanParallelism
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public bool UseMusicBrainz
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
     public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
-    public ReactiveCommand<Unit, Unit> DecrementParallelismCommand { get; }
-    public ReactiveCommand<Unit, Unit> IncrementParallelismCommand { get; }
 
     private void Apply()
     {
         _settings.AcoustIdApiKey = AcoustIdApiKey;
         _settings.MinimumConfidence = MinimumConfidence;
-        _settings.ScanParallelism = ScanParallelism;
-        _settings.UseMusicBrainz = UseMusicBrainz;
 
         _messageBus.Publish(new MediaScanSettingsChangedEvent(
             AcoustIdApiKey,
-            MinimumConfidence,
-            ScanParallelism,
-            UseMusicBrainz));
+            MinimumConfidence));
     }
 }

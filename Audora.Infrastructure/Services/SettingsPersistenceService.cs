@@ -168,8 +168,6 @@ public class SettingsPersistenceService
         {
             mediaScan["AcoustIdApiKey"] = e.AcoustIdApiKey;
             mediaScan["MinimumConfidence"] = e.MinimumConfidence;
-            mediaScan["ScanParallelism"] = e.ScanParallelism;
-            mediaScan["UseMusicBrainz"] = e.UseMusicBrainz;
         });
     }
 

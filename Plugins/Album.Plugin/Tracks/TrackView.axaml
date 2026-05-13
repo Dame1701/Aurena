@@ -23,7 +23,7 @@
         Margin="0,0,12,0"
         Padding="{CompiledBinding RowPadding}"
         VerticalAlignment="Stretch">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
             <!--  View mode: track index  -->
             <TextBlock
                 FontFamily="{StaticResource SpaceMono-Bold}"
@@ -59,7 +59,7 @@
                 FontSize="13"
                 Grid.Column="1"
                 IsVisible="{CompiledBinding IsEditMode}"
-                Margin="0,0,6,0"
+                Margin="0,0,2,0"
                 MinHeight="0"
                 Padding="8,7"
                 Text="{CompiledBinding EditName}"
@@ -92,10 +92,82 @@
                     VerticalAlignment="Center" />
             </StackPanel>
 
+            <!--  Sidecar editor button (edit mode only, when at least one sidecar exists)  -->
+            <Button
+                Command="{CompiledBinding OpenSidecarEditorCommand}"
+                Grid.Column="3"
+                Height="28"
+                IsVisible="{CompiledBinding ShowSidecarEditor}"
+                Margin="4,0,0,0"
+                Padding="0"
+                VerticalAlignment="Center"
+                Width="28">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Edit Metadata" />
+                        <TextBlock Text="Review and edit the proposed sidecar metadata" />
+                    </StackPanel>
+                </ToolTip.Tip>
+                <common:AppIcon
+                    Height="18"
+                    Kind="FileDocumentEditOutline"
+                    Width="18" />
+            </Button>
+
+            <!--  Fingerprint result icon (edit mode only, when a result is available)  -->
+            <Panel
+                Grid.Column="4"
+                HorizontalAlignment="Center"
+                IsVisible="{CompiledBinding ShowFingerprintPanel}"
+                Margin="4,0,4,0"
+                VerticalAlignment="Center"
+                Width="22">
+                <Border
+                    HorizontalAlignment="Center"
+                    IsVisible="{CompiledBinding ShowFingerprintMatched}"
+                    VerticalAlignment="Center">
+                    <ToolTip.Tip>
+                        <TextBlock Text="{CompiledBinding FingerprintTooltip}" />
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Foreground="#4CAF50"
+                        Height="18"
+                        Kind="CheckCircle"
+                        Width="18" />
+                </Border>
+                <Border
+                    HorizontalAlignment="Center"
+                    IsVisible="{CompiledBinding ShowFingerprintLowConfidence}"
+                    VerticalAlignment="Center">
+                    <ToolTip.Tip>
+                        <TextBlock Text="{CompiledBinding FingerprintTooltip}" />
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Foreground="#FF9800"
+                        Height="18"
+                        Kind="AlertCircle"
+                        Width="18" />
+                </Border>
+                <Border
+                    HorizontalAlignment="Center"
+                    IsVisible="{CompiledBinding ShowFingerprintFailed}"
+                    VerticalAlignment="Center">
+                    <ToolTip.Tip>
+                        <TextBlock Text="{CompiledBinding FingerprintTooltip}" />
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Foreground="#F44336"
+                        Height="18"
+                        Kind="CloseCircle"
+                        Width="18" />
+                </Border>
+            </Panel>
+
             <!--  Reorder buttons (edit mode only)  -->
             <StackPanel
-                Grid.Column="3"
+                Grid.Column="5"
                 IsVisible="{CompiledBinding IsEditMode}"
+                Margin="4,0,8,0"
                 Orientation="Horizontal"
                 VerticalAlignment="Center">
                 <Button

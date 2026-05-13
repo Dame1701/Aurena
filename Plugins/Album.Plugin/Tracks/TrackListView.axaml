@@ -16,10 +16,12 @@
     <UserControl.Resources>
         <valueConverters:UriToImageConverter x:Key="UriToImageConverter" />
     </UserControl.Resources>
+    <Panel>
     <Grid
         ColumnDefinitions="*"
+        IsVisible="{CompiledBinding ActiveSidecarEditor, Converter={x:Static ObjectConverters.IsNull}}"
         Margin="0,0,0,0"
-        RowDefinitions="Auto, *, Auto">
+        RowDefinitions="Auto, *, Auto, Auto">
         <Grid ColumnDefinitions="Auto,*" Grid.Row="0">
             <Panel
                 Grid.Column="0"
@@ -156,9 +158,53 @@
                 </DataTemplate>
             </ListBox.DataTemplates>
         </ListBox>
+        <!--  Fingerprint progress  -->
+        <Grid
+            ColumnDefinitions="*, Auto"
+            Grid.Row="2"
+            IsVisible="{CompiledBinding IsFingerprintRunning}"
+            Margin="0,8,0,0"
+            RowDefinitions="Auto, Auto">
+            <ProgressBar
+                Grid.Column="0"
+                Grid.Row="0"
+                IsIndeterminate="{CompiledBinding IsFingerprintIndeterminate}"
+                Maximum="{CompiledBinding FingerprintTotal}"
+                Minimum="0"
+                Value="{CompiledBinding FingerprintProgress}"
+                VerticalAlignment="Center" />
+            <Button
+                Command="{CompiledBinding CancelFingerprintCommand}"
+                Grid.Column="1"
+                Grid.Row="0"
+                Grid.RowSpan="2"
+                Height="28"
+                Margin="8,0,0,0"
+                Padding="0"
+                VerticalAlignment="Top"
+                Width="28">
+                <ToolTip.Tip>
+                    <TextBlock Text="Cancel fingerprinting" />
+                </ToolTip.Tip>
+                <common:AppIcon
+                    Height="18"
+                    Kind="Close"
+                    Width="18" />
+            </Button>
+            <TextBlock
+                FontSize="12"
+                Grid.Column="0"
+                Grid.Row="1"
+                Margin="0,3,0,0"
+                Opacity="0.6"
+                Text="{CompiledBinding FingerprintCurrentTrackName}"
+                TextAlignment="Center"
+                TextTrimming="CharacterEllipsis" />
+        </Grid>
+
         <Grid
             ColumnDefinitions="Auto,*,Auto"
-            Grid.Row="2"
+            Grid.Row="3"
             Margin="0,8,0,0">
             <!--  Left-side buttons  -->
             <StackPanel
@@ -215,6 +261,24 @@
                     <common:AppIcon
                         Height="25"
                         Kind="SortAlphabeticalAscending"
+                        Width="25" />
+                </Button>
+                <!--  Fingerprint button (edit mode)  -->
+                <Button
+                    Command="{CompiledBinding FingerprintCommand}"
+                    Height="40"
+                    IsEnabled="{CompiledBinding !IsFingerprintRunning}"
+                    IsVisible="{CompiledBinding IsEditMode}"
+                    Width="40">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Identify Tracks" />
+                            <TextBlock Text="Fingerprint tracks and match against MusicBrainz" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Height="25"
+                        Kind="Fingerprint"
                         Width="25" />
                 </Button>
                 <!--  Save button (edit mode)  -->
@@ -278,4 +342,16 @@
             </StackPanel>
         </Grid>
     </Grid>
+
+    <!--  Sidecar editor overlay — shown when a track's metadata button is pressed  -->
+    <ContentControl
+        Content="{CompiledBinding ActiveSidecarEditor}"
+        IsVisible="{CompiledBinding ActiveSidecarEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <ContentControl.DataTemplates>
+            <DataTemplate DataType="trackList:SidecarEditorViewModel">
+                <trackList:SidecarEditorView />
+            </DataTemplate>
+        </ContentControl.DataTemplates>
+    </ContentControl>
+    </Panel>
 </UserControl>

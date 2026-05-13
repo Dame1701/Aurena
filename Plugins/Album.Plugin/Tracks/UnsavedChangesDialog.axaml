@@ -1,0 +1,22 @@
+<Window
+    CanResize="False"
+    SizeToContent="Height"
+    Title="Unsaved Changes"
+    Width="380"
+    WindowStartupLocation="CenterOwner"
+    x:Class="Album.Plugin.Tracks.UnsavedChangesDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Margin="20" Spacing="16">
+        <TextBlock
+            Text="You have unsaved changes. Are you sure you want to leave without saving?"
+            TextWrapping="Wrap" />
+        <StackPanel
+            HorizontalAlignment="Right"
+            Orientation="Horizontal"
+            Spacing="8">
+            <Button Content="Stay" x:Name="StayButton" />
+            <Button Content="Leave without saving" x:Name="LeaveButton" />
+        </StackPanel>
+    </StackPanel>
+</Window>

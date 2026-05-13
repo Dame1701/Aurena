@@ -25,6 +25,7 @@ public class FingerprintService(
     // Per-scan recording cache — avoids re-fetching the same MB recording ID when multiple
     // files share a candidate (common in albums). Call ClearSessionCache() before each scan.
     private readonly ConcurrentDictionary<string, MusicBrainzRecording?> _mbRecordingCache = new();
+    private readonly ConcurrentDictionary<string, string> _releaseGroupDateCache = new();
     private DateTime _lastMbRequest = DateTime.MinValue;
 
     public async Task<(string Fingerprint, double Duration)?> GetFingerprintAsync(
@@ -158,6 +159,90 @@ public class FingerprintService(
     public void ClearSessionCache()
     {
         _mbRecordingCache.Clear();
+        _releaseGroupDateCache.Clear();
+    }
+
+    // Returns the original commercial release date for the album concept.
+    // Tries the release-group endpoint first (uses cache); if the release-group ID
+    // is absent or that call fails, falls back to querying the specific release which
+    // embeds its release-group with first-release-date.
+    public async Task<string> GetFirstReleaseDateAsync(
+        string releaseGroupId, string releaseId, CancellationToken cancellationToken = default)
+    {
+        // Fast path: release-group ID already known.
+        if (!string.IsNullOrEmpty(releaseGroupId))
+        {
+            var fromGroup = await GetReleaseGroupFirstReleaseDateAsync(releaseGroupId, cancellationToken);
+            if (fromGroup.Length >= 4)
+                return fromGroup;
+        }
+
+        // Fallback: look up the specific release — it embeds its release-group.
+        if (string.IsNullOrEmpty(releaseId))
+            return string.Empty;
+
+        try
+        {
+            var url = $"https://musicbrainz.org/ws/2/release/{releaseId}?inc=release-groups&fmt=json";
+            using var response = await RateLimitedMusicBrainzGetAsync(url, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                return string.Empty;
+
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            if (!doc.RootElement.TryGetProperty("release-group", out var rg))
+                return string.Empty;
+
+            var rgId = rg.TryGetProperty("id", out var idEl) ? idEl.GetString() ?? string.Empty : string.Empty;
+            var date = rg.TryGetProperty("first-release-date", out var dateEl)
+                ? dateEl.GetString() ?? string.Empty
+                : string.Empty;
+
+            if (!string.IsNullOrEmpty(rgId))
+                _releaseGroupDateCache[rgId] = date;
+
+            return date;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Release lookup failed for '{Id}'", releaseId);
+            return string.Empty;
+        }
+    }
+
+    private async Task<string> GetReleaseGroupFirstReleaseDateAsync(
+        string releaseGroupId, CancellationToken cancellationToken)
+    {
+        if (_releaseGroupDateCache.TryGetValue(releaseGroupId, out var cached))
+            return cached;
+
+        try
+        {
+            var url = $"https://musicbrainz.org/ws/2/release-group/{releaseGroupId}?fmt=json";
+            using var response = await RateLimitedMusicBrainzGetAsync(url, cancellationToken);
+            if (!response.IsSuccessStatusCode)
+                return string.Empty;
+
+            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
+            var date = doc.RootElement.TryGetProperty("first-release-date", out var el)
+                ? el.GetString() ?? string.Empty
+                : string.Empty;
+
+            _releaseGroupDateCache[releaseGroupId] = date;
+            return date;
+        }
+        catch (OperationCanceledException)
+        {
+            throw;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Release group lookup failed for '{Id}'", releaseGroupId);
+            return string.Empty;
+        }
     }
 
     public async Task<MusicBrainzRecording?> LookupMusicBrainzAsync(
