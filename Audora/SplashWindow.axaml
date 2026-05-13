@@ -2,6 +2,7 @@
     Background="Transparent"
     CanResize="False"
     Height="200"
+    Opacity="{CompiledBinding Opacity}"
     ShowInTaskbar="False"
     Title="SplashWindow"
     Width="400"
@@ -17,6 +18,11 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Window.Transitions>
+        <Transitions>
+            <DoubleTransition Duration="0:0:0.5" Easing="CubicEaseOut" Property="Opacity" />
+        </Transitions>
+    </Window.Transitions>
     <Grid>
         <Border
             Background="{DynamicResource AudoraSplashBackgroundBrush}"

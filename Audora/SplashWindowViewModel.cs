@@ -17,4 +17,14 @@ public class SplashWindowViewModel : ReactiveObject
             this.RaisePropertyChanged();
         }
     } = string.Empty;
+
+    public double Opacity
+    {
+        get;
+        set
+        {
+            field = value;
+            this.RaisePropertyChanged();
+        }
+    } = 0;
 }
