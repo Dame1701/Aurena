@@ -8,7 +8,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 
 namespace Album.Plugin.Tracks;
 
-public partial class UnsavedChangesDialog : Window
+public class UnsavedChangesDialog : Window
 {
     private bool _confirmed;
 

@@ -2,13 +2,12 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.Data.Repository;
 using Album.Plugin.Albums;
+using Album.Plugin.Data.Repository;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
-using Audora.UI;
 using Microsoft.Extensions.Logging;
 using Models = Album.Plugin.Data.Models;
 using File = TagLib.File;
@@ -29,12 +28,16 @@ public sealed class TrackScanService(
         CancellationToken ct = default)
     {
         if (ct.IsCancellationRequested)
+        {
             return;
+        }
 
         foreach (var filePath in Directory.GetFiles(absolutePath))
         {
             if (ct.IsCancellationRequested)
+            {
                 return;
+            }
 
             try
             {
@@ -50,7 +53,9 @@ public sealed class TrackScanService(
         foreach (var directoryPath in Directory.GetDirectories(absolutePath))
         {
             if (ct.IsCancellationRequested)
+            {
                 return;
+            }
 
             try
             {
@@ -74,7 +79,9 @@ public sealed class TrackScanService(
         CancellationToken ct)
     {
         if (!FileTypes.IsSupportedFile(filePath) || FileTypes.IsArtworkFile(filePath))
+        {
             return;
+        }
 
         messageBus.Publish(new MediaEngineFileScannedEvent(filePath));
 
@@ -101,7 +108,9 @@ public sealed class TrackScanService(
             {
                 using var metadata = File.Create(new ReadOnlyFileAbstraction(filePath));
                 if (metadata is null)
+                {
                     return;
+                }
 
                 tagAlbum = metadata.Tag.Album ?? string.Empty;
                 if (!string.IsNullOrWhiteSpace(tagAlbum))
@@ -132,7 +141,9 @@ public sealed class TrackScanService(
                 track.MbRecordingId = metadata.Tag.MusicBrainzTrackId;
 
                 if (year > 0 || track.Index > 0)
+                {
                     hasAnyTag = true;
+                }
             }, taglibCts.Token);
         }
         catch (OperationCanceledException)
@@ -152,7 +163,7 @@ public sealed class TrackScanService(
                 Year = year,
                 TrackNumber = (uint)track.Index,
                 DiscNumber = (uint)track.DiscNumber,
-                MbRecordingId = track.MbRecordingId ?? string.Empty,
+                MbRecordingId = track.MbRecordingId ?? string.Empty
             };
             await TrackSidecarStore.WriteAsync(filePath, sidecar);
         }
@@ -160,13 +171,40 @@ public sealed class TrackScanService(
         if (sidecar is not null)
         {
             track.Sidecar = sidecar;
-            if (!string.IsNullOrEmpty(sidecar.MbRecordingId)) track.MbRecordingId = sidecar.MbRecordingId;
-            if (!string.IsNullOrEmpty(sidecar.Album)) albumName = sidecar.Album;
-            if (!string.IsNullOrEmpty(sidecar.Artist)) artistName = sidecar.Artist;
-            if (sidecar.Year > 0) year = sidecar.Year;
-            if (!string.IsNullOrEmpty(sidecar.Title)) track.Name = sidecar.Title;
-            if (sidecar.TrackNumber > 0) track.Index = (int)sidecar.TrackNumber;
-            if (sidecar.DiscNumber > 0) track.DiscNumber = (int)sidecar.DiscNumber;
+            if (!string.IsNullOrEmpty(sidecar.MbRecordingId))
+            {
+                track.MbRecordingId = sidecar.MbRecordingId;
+            }
+
+            if (!string.IsNullOrEmpty(sidecar.Album))
+            {
+                albumName = sidecar.Album;
+            }
+
+            if (!string.IsNullOrEmpty(sidecar.Artist))
+            {
+                artistName = sidecar.Artist;
+            }
+
+            if (sidecar.Year > 0)
+            {
+                year = sidecar.Year;
+            }
+
+            if (!string.IsNullOrEmpty(sidecar.Title))
+            {
+                track.Name = sidecar.Title;
+            }
+
+            if (sidecar.TrackNumber > 0)
+            {
+                track.Index = (int)sidecar.TrackNumber;
+            }
+
+            if (sidecar.DiscNumber > 0)
+            {
+                track.DiscNumber = (int)sidecar.DiscNumber;
+            }
         }
 
         var artist = await albumRepository.FindOrCreateArtistAsync(artistName);
@@ -242,6 +280,9 @@ public sealed class TrackScanService(
         public Stream ReadStream => new FileStream(path, FileMode.Open, FileAccess.Read, FileShare.ReadWrite);
         public Stream WriteStream => throw new NotSupportedException();
 
-        public void CloseStream(Stream stream) => stream.Close();
+        public void CloseStream(Stream stream)
+        {
+            stream.Close();
+        }
     }
 }

@@ -6,7 +6,7 @@ using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.Tracks;
 
-public partial class SidecarEditorView : ReactiveUserControl<SidecarEditorViewModel>
+public class SidecarEditorView : ReactiveUserControl<SidecarEditorViewModel>
 {
     public SidecarEditorView()
     {

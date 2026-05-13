@@ -5,17 +5,16 @@
 using System.Collections.ObjectModel;
 using System.Text;
 using System.Windows.Input;
+using AudioTransformation.Plugin.Encoding.Formats.Aac;
+using AudioTransformation.Plugin.Encoding.Formats.Flac;
+using AudioTransformation.Plugin.Encoding.Formats.Mp3;
+using AudioTransformation.Plugin.Encoding.Formats.Ogg;
 using Audora.Core.MessageBus;
 using Audora.UI;
 using Audora.UI.Editors;
 using Audora.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
-using AudioTransformation.Plugin.Encoding;
-using AudioTransformation.Plugin.Encoding.Formats.Aac;
-using AudioTransformation.Plugin.Encoding.Formats.Flac;
-using AudioTransformation.Plugin.Encoding.Formats.Mp3;
-using AudioTransformation.Plugin.Encoding.Formats.Ogg;
 
 namespace AudioTransformation.Plugin.Encoding;
 

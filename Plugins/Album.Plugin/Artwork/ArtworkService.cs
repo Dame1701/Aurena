@@ -3,8 +3,8 @@
 // --------------------------------------------------------------
 
 using System.Text.Json;
-using Album.Plugin.Data.Repository;
 using Album.Plugin.Albums;
+using Album.Plugin.Data.Repository;
 using Album.Plugin.MediaScan;
 using Audora.Core;
 using Audora.Core.Events;

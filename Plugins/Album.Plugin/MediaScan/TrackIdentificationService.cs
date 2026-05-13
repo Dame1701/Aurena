@@ -40,11 +40,16 @@ public sealed class TrackIdentificationService(
     private const int MaxCandidates = 3;
     private const double TagFallbackThreshold = 0.5;
 
-    internal void ClearCache() => fingerprintService.ClearSessionCache();
+    internal void ClearCache()
+    {
+        fingerprintService.ClearSessionCache();
+    }
 
     internal Task<string> GetFirstReleaseDateAsync(
-        string releaseGroupId, string releaseId, CancellationToken ct = default) =>
-        fingerprintService.GetFirstReleaseDateAsync(releaseGroupId, releaseId, ct);
+        string releaseGroupId, string releaseId, CancellationToken ct = default)
+    {
+        return fingerprintService.GetFirstReleaseDateAsync(releaseGroupId, releaseId, ct);
+    }
 
     internal async Task IdentifyTracksAsync(
         IReadOnlyList<string> absolutePaths,
@@ -151,7 +156,10 @@ public sealed class TrackIdentificationService(
         }
 
         if (writeSidecars)
+        {
             await WriteSidecarAsync(filePath, recording, tags);
+        }
+
         return recording;
     }
 
@@ -171,17 +179,23 @@ public sealed class TrackIdentificationService(
             foreach (var (mbId, score) in candidates)
             {
                 if (score < MinCandidateScore || allRecordings.Count >= MaxCandidates)
+                {
                     break;
+                }
 
                 var recording = await fingerprintService.LookupMusicBrainzAsync(mbId, score, ct);
                 if (recording is null)
+                {
                     continue;
+                }
 
                 allRecordings.Add(recording);
 
                 var best = allRecordings.OrderByDescending(r => CombinedScore(r, tags.Title, tags.Artist)).First();
                 if (AdjustedConfidence(best, tags.Title, tags.Artist) >= settings.MinimumConfidence)
+                {
                     break;
+                }
             }
 
             if (allRecordings.Count > 0)
@@ -217,14 +231,21 @@ public sealed class TrackIdentificationService(
             var tagResult = await fingerprintService.SearchByTagsAsync(
                 tags.Title, tags.Artist, tags.Album, tags.MbRecordingId, ct);
             if (tagResult is not null && (result is null || tagResult.Confidence > result.Confidence))
+            {
                 result = tagResult;
+            }
         }
 
         if (result is null)
+        {
             return (null, fingerprintFailed);
+        }
 
         if (writeSidecars)
+        {
             await WriteSidecarAsync(filePath, result, tags);
+        }
+
         return (result, fingerprintFailed);
     }
 
@@ -271,7 +292,9 @@ public sealed class TrackIdentificationService(
         {
             using var tf = File.Create(filePath);
             if (tf is null)
+            {
                 return TagData.Empty;
+            }
 
             var artist = tf.Tag.FirstAlbumArtist is { Length: > 0 } aa
                 ? aa
@@ -296,7 +319,9 @@ public sealed class TrackIdentificationService(
     {
         var sidecar = await TrackSidecarStore.ReadAsync(filePath);
         if (sidecar is null || string.IsNullOrEmpty(sidecar.MbRecordingId))
+        {
             return null;
+        }
 
         var best = sidecar.ReleaseCandidates.Count > 0 ? sidecar.ReleaseCandidates[0] : null;
         var year = sidecar.Year > 0 ? sidecar.Year
@@ -325,19 +350,25 @@ public sealed class TrackIdentificationService(
         });
     }
 
-    private static bool HasSufficientTags(TagData tags) =>
-        !string.IsNullOrEmpty(tags.MbRecordingId) ||
-        (!string.IsNullOrWhiteSpace(tags.Title) && !string.IsNullOrWhiteSpace(tags.Artist));
+    private static bool HasSufficientTags(TagData tags)
+    {
+        return !string.IsNullOrEmpty(tags.MbRecordingId) ||
+               (!string.IsNullOrWhiteSpace(tags.Title) && !string.IsNullOrWhiteSpace(tags.Artist));
+    }
 
-    private static bool IsFundamentalMismatch(TagData tags, MusicBrainzRecording mb) =>
-        TokenOverlap(tags.Title, mb.Title) < 0.3 && TokenOverlap(tags.Artist, mb.Artist) < 0.3;
+    private static bool IsFundamentalMismatch(TagData tags, MusicBrainzRecording mb)
+    {
+        return TokenOverlap(tags.Title, mb.Title) < 0.3 && TokenOverlap(tags.Artist, mb.Artist) < 0.3;
+    }
 
     private static double CombinedScore(MusicBrainzRecording recording, string existingTitle, string existingArtist)
     {
         var hasTitle = !string.IsNullOrWhiteSpace(existingTitle);
         var hasArtist = !string.IsNullOrWhiteSpace(existingArtist);
         if (!hasTitle && !hasArtist)
+        {
             return recording.Confidence;
+        }
 
         var titleSim = hasTitle ? TokenOverlap(existingTitle, recording.Title) : 0.5;
         var artistSim = hasArtist ? TokenOverlap(existingArtist, recording.Artist) : 0.5;
@@ -350,7 +381,9 @@ public sealed class TrackIdentificationService(
         var hasTitle = !string.IsNullOrWhiteSpace(existingTitle);
         var hasArtist = !string.IsNullOrWhiteSpace(existingArtist);
         if (!hasTitle && !hasArtist)
+        {
             return recording.Confidence;
+        }
 
         var titleSim = hasTitle ? TokenOverlap(existingTitle, recording.Title) : 1.0;
         var artistSim = hasArtist ? TokenOverlap(existingArtist, recording.Artist) : 1.0;
@@ -363,7 +396,10 @@ public sealed class TrackIdentificationService(
         var aWords = a.ToLowerInvariant().Split(sep, StringSplitOptions.RemoveEmptyEntries).ToHashSet();
         var bWords = b.ToLowerInvariant().Split(sep, StringSplitOptions.RemoveEmptyEntries);
         if (aWords.Count == 0)
+        {
             return 0;
+        }
+
         return (double)bWords.Count(w => aWords.Contains(w)) / Math.Max(aWords.Count, bWords.Length);
     }
 

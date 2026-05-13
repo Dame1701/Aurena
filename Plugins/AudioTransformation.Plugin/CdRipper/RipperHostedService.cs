@@ -2,11 +2,11 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using AudioTransformation.Plugin.Data.Repository;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using AudioTransformation.Plugin.Data.Repository;
 
 namespace AudioTransformation.Plugin.CdRipper;
 

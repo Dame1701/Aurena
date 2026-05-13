@@ -174,23 +174,31 @@ public class FingerprintService(
         {
             var fromGroup = await GetReleaseGroupFirstReleaseDateAsync(releaseGroupId, cancellationToken);
             if (fromGroup.Length >= 4)
+            {
                 return fromGroup;
+            }
         }
 
         // Fallback: look up the specific release — it embeds its release-group.
         if (string.IsNullOrEmpty(releaseId))
+        {
             return string.Empty;
+        }
 
         try
         {
             var url = $"https://musicbrainz.org/ws/2/release/{releaseId}?inc=release-groups&fmt=json";
             using var response = await RateLimitedMusicBrainzGetAsync(url, cancellationToken);
             if (!response.IsSuccessStatusCode)
+            {
                 return string.Empty;
+            }
 
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
             if (!doc.RootElement.TryGetProperty("release-group", out var rg))
+            {
                 return string.Empty;
+            }
 
             var rgId = rg.TryGetProperty("id", out var idEl) ? idEl.GetString() ?? string.Empty : string.Empty;
             var date = rg.TryGetProperty("first-release-date", out var dateEl)
@@ -198,7 +206,9 @@ public class FingerprintService(
                 : string.Empty;
 
             if (!string.IsNullOrEmpty(rgId))
+            {
                 _releaseGroupDateCache[rgId] = date;
+            }
 
             return date;
         }
@@ -217,14 +227,18 @@ public class FingerprintService(
         string releaseGroupId, CancellationToken cancellationToken)
     {
         if (_releaseGroupDateCache.TryGetValue(releaseGroupId, out var cached))
+        {
             return cached;
+        }
 
         try
         {
             var url = $"https://musicbrainz.org/ws/2/release-group/{releaseGroupId}?fmt=json";
             using var response = await RateLimitedMusicBrainzGetAsync(url, cancellationToken);
             if (!response.IsSuccessStatusCode)
+            {
                 return string.Empty;
+            }
 
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
             var date = doc.RootElement.TryGetProperty("first-release-date", out var el)

@@ -5,10 +5,10 @@
 using Album.Plugin.Albums;
 using Album.Plugin.Artwork;
 using Album.Plugin.Data.Repository;
-using Album.Plugin.Tools.DurationFix;
 using Album.Plugin.Integrations.Subsonic;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Search;
+using Album.Plugin.Tools.DurationFix;
 using Album.Plugin.Tracks;
 using Audora.Core;
 using Audora.Core.Abstractions;

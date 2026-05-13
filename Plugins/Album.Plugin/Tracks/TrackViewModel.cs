@@ -10,7 +10,15 @@ using ReactiveUI;
 
 namespace Album.Plugin.Tracks;
 
-public enum TrackFingerprintStatus { None, Running, Matched, LowConfidence, NoMatch, Failed }
+public enum TrackFingerprintStatus
+{
+    None,
+    Running,
+    Matched,
+    LowConfidence,
+    NoMatch,
+    Failed
+}
 
 public class TrackViewModel(AlbumTrack track) : ReactiveObject
 {
@@ -129,7 +137,10 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
 
     public bool ShowFingerprintMatched => FingerprintStatus == TrackFingerprintStatus.Matched;
     public bool ShowFingerprintLowConfidence => FingerprintStatus == TrackFingerprintStatus.LowConfidence;
-    public bool ShowFingerprintFailed => FingerprintStatus is TrackFingerprintStatus.Failed or TrackFingerprintStatus.NoMatch;
+
+    public bool ShowFingerprintFailed =>
+        FingerprintStatus is TrackFingerprintStatus.Failed or TrackFingerprintStatus.NoMatch;
+
     public bool ShowFingerprintPanel => _isEditMode && FingerprintStatus is
         TrackFingerprintStatus.Matched or
         TrackFingerprintStatus.LowConfidence or

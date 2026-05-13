@@ -7,6 +7,7 @@ using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
+using AudioTransformation.Plugin.Encoding;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI;
@@ -14,7 +15,6 @@ using Audora.UI.Icons;
 using Avalonia.Threading;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
-using AudioTransformation.Plugin.Encoding;
 using Serilog;
 
 namespace AudioTransformation.Plugin.CdRipper;

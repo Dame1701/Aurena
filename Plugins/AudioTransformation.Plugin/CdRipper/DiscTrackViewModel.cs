@@ -3,10 +3,10 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
+using AudioTransformation.Plugin.Data.Models;
 using Audora.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
-using AudioTransformation.Plugin.Data.Models;
 
 namespace AudioTransformation.Plugin.CdRipper;
 

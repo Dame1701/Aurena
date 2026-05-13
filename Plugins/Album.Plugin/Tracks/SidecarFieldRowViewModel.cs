@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Windows.Input;
 using ReactiveUI;
 
 namespace Album.Plugin.Tracks;
@@ -31,5 +32,5 @@ public class SidecarFieldRowViewModel : ReactiveObject
 
     public bool IsDirty => ProposedValue != _initialProposedValue;
 
-    public System.Windows.Input.ICommand CopyCurrentToProposedCommand { get; }
+    public ICommand CopyCurrentToProposedCommand { get; }
 }

@@ -8,11 +8,11 @@ using System.Reactive;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
+using AudioTransformation.Plugin.TrackSplitter.Services;
 using Audora.UI;
 using Audora.UI.Utilities;
 using Avalonia.Threading;
 using ReactiveUI;
-using AudioTransformation.Plugin.TrackSplitter.Services;
 using Serilog;
 using File = TagLib.File;
 

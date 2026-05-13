@@ -6,11 +6,11 @@ using System.Runtime.InteropServices;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using AudioTransformation.Plugin.Data.Models;
+using AudioTransformation.Plugin.Encoding;
 using Audora.UI;
 using Gst;
 using Microsoft.Extensions.Logging;
-using AudioTransformation.Plugin.Data.Models;
-using AudioTransformation.Plugin.Encoding;
 using Application = Gst.Application;
 using Task = System.Threading.Tasks.Task;
 

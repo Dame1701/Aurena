@@ -3,10 +3,9 @@
 // --------------------------------------------------------------
 
 using System.Reactive.Disposables;
+using AudioTransformation.Plugin.Data.Models;
 using Audora.Core.MessageBus;
 using Audora.UI;
-using AudioTransformation.Plugin.Data.Models;
-using AudioTransformation.Plugin.CdRipper;
 
 namespace AudioTransformation.Plugin.CdRipper;
 

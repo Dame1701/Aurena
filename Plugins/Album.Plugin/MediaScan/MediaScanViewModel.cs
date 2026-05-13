@@ -19,14 +19,14 @@ namespace Album.Plugin.MediaScan;
 public class MediaScanViewModel : MediaPluginViewModel
 {
     private const int MaxParallelScans = 4;
-    
+
     private readonly AlbumAssemblyService _assemblyService;
+    private readonly TrackIdentificationService _identificationService;
     private readonly ObservableAsPropertyHelper<bool> _isBusy;
     private readonly ILogger<MediaScanViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly MediaScanSettings _settings;
-    private readonly TrackIdentificationService _identificationService;
     private CancellationTokenSource? _scanCts;
 
     public MediaScanViewModel(

@@ -497,7 +497,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private async Task EnterEditModeAsync()
     {
         if (SelectedTrackCollection is null)
+        {
             return;
+        }
 
         EditCollectionName = SelectedTrackCollection.Name;
         EditCollectionArtist = SelectedTrackCollection.Artist;
@@ -541,7 +543,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         {
             if (vm.Track.MediaPoolId is null ||
                 !poolLookup.TryGetValue(vm.Track.MediaPoolId.Value, out var root))
+            {
                 return;
+            }
+
             vm.OriginalSidecar = await TrackSidecarStore.ReadAsync(Path.Combine(root, vm.Track.FilePath));
         }));
     }
@@ -552,7 +557,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         {
             var leave = await UnsavedChangesDialog.ShowAsync();
             if (!leave)
+            {
                 return;
+            }
         }
 
         CancelFingerprint();
@@ -575,14 +582,16 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private async Task SaveTagsAsync()
     {
         if (SelectedTrackCollection is null)
+        {
             return;
+        }
 
         // Snapshot VM state before the rebuild clears the track list.
         var snapshots = Tracks.Select(vm => (
             vm.Track.MediaPoolId,
             vm.Track.FilePath,
-            EditName: vm.EditName,
-            EditIndex: vm.EditIndex,
+            vm.EditName,
+            vm.EditIndex,
             Source: vm.ProposedSidecar ?? vm.OriginalSidecar
         )).ToList();
 
@@ -612,7 +621,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         {
             vm.Track.Name = vm.EditName;
             if (int.TryParse(vm.EditIndex, out var idx))
+            {
                 vm.Track.Index = idx;
+            }
         }
 
         // Rebuild the track list so TextBlocks pick up the updated Track properties.
@@ -633,8 +644,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
         await Task.WhenAll(snapshots
             .Where(s => s.Source is not null
-                && s.MediaPoolId is not null
-                && poolLookup.ContainsKey(s.MediaPoolId.Value))
+                        && s.MediaPoolId is not null
+                        && poolLookup.ContainsKey(s.MediaPoolId.Value))
             .Select(s =>
             {
                 var absPath = Path.Combine(poolLookup[s.MediaPoolId!.Value], s.FilePath);
@@ -700,8 +711,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
             await _trackIdentificationService.IdentifyTracksAsync(
                 trackPaths.Select(x => x.AbsPath).ToList(),
-                pool: null,
-                forceRescan: true,
+                null,
+                true,
                 writeSidecars: false,
                 onResult: result =>
                 {
@@ -709,7 +720,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                     _dispatcher.Post(() =>
                     {
                         if (!pathToVm.TryGetValue(result.FilePath, out var vm))
+                        {
                             return;
+                        }
 
                         vm.FingerprintRecording = result.Recording;
                         vm.FingerprintStatus = result.Status switch
@@ -721,7 +734,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                             _ => TrackFingerprintStatus.Failed
                         };
                         vm.FingerprintTooltip = BuildFingerprintTooltip(result);
-                        FingerprintCurrentTrackName = $"Currently scanning: {vm.Track.Name ?? Path.GetFileName(result.FilePath)}";
+                        FingerprintCurrentTrackName =
+                            $"Currently scanning: {vm.Track.Name ?? Path.GetFileName(result.FilePath)}";
                         FingerprintProgress++;
                     }, DispatcherPriority.Normal);
                 },
@@ -735,7 +749,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 .Select(x =>
                 {
                     var r = results[x.AbsPath];
-                    return new TrackReleaseChoiceViewModel(r.Recording!.Title, x.AbsPath, r.Recording.ReleaseCandidates);
+                    return new TrackReleaseChoiceViewModel(r.Recording!.Title, x.AbsPath,
+                        r.Recording.ReleaseCandidates);
                 })
                 .ToList();
 
@@ -744,13 +759,17 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 var dialogVm = new FingerprintMatchDialogViewModel(ambiguous);
                 var confirmed = await FingerprintMatchDialog.ShowAsync(dialogVm);
                 if (!confirmed)
+                {
                     return;
+                }
 
                 var choiceByPath = ambiguous.ToDictionary(c => c.AbsolutePath, c => c.SelectedCandidate?.Candidate);
                 foreach (var (vm, absPath) in trackPaths)
                 {
                     if (choiceByPath.TryGetValue(absPath, out var chosen))
+                    {
                         vm.ChosenRelease = chosen;
+                    }
                 }
             }
 
@@ -758,18 +777,28 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             foreach (var (vm, absPath) in trackPaths)
             {
                 if (vm.ChosenRelease is not null)
+                {
                     continue;
+                }
+
                 if (results.TryGetValue(absPath, out var r) && r.Recording?.ReleaseCandidates.Count == 1)
+                {
                     vm.ChosenRelease = r.Recording.ReleaseCandidates[0];
+                }
             }
 
             // Update track names from fingerprint results.
             foreach (var (vm, absPath) in trackPaths)
             {
                 if (!results.TryGetValue(absPath, out var r) || r.Recording is null)
+                {
                     continue;
+                }
+
                 if (vm.FingerprintStatus is TrackFingerprintStatus.Matched or TrackFingerprintStatus.LowConfidence)
+                {
                     vm.EditName = r.Recording.Title;
+                }
             }
 
             // Majority-release vote → update album header fields.
@@ -791,18 +820,20 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 if (yearStr.Length < 4)
                 {
                     yearStr = results.Values
-                        .SelectMany(r => r.Recording?.ReleaseCandidates ?? [])
-                        .Where(rc => string.IsNullOrEmpty(winner.MbReleaseGroupId)
-                            || rc.MbReleaseGroupId == winner.MbReleaseGroupId)
-                        .Select(rc => rc.ReleaseDate)
-                        .Where(d => d.Length >= 4)
-                        .OrderBy(d => d)
-                        .FirstOrDefault()
-                        ?? winner.ReleaseDate;
+                                  .SelectMany(r => r.Recording?.ReleaseCandidates ?? [])
+                                  .Where(rc => string.IsNullOrEmpty(winner.MbReleaseGroupId)
+                                               || rc.MbReleaseGroupId == winner.MbReleaseGroupId)
+                                  .Select(rc => rc.ReleaseDate)
+                                  .Where(d => d.Length >= 4)
+                                  .OrderBy(d => d)
+                                  .FirstOrDefault()
+                              ?? winner.ReleaseDate;
                 }
 
                 if (yearStr.Length >= 4 && uint.TryParse(yearStr[..4], out var year))
+                {
                     EditCollectionYear = year.ToString();
+                }
             }
 
             // Build ProposedSidecar for each identified track now that names and year are resolved.
@@ -810,11 +841,15 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             foreach (var (vm, _) in trackPaths)
             {
                 var rec = vm.FingerprintRecording;
-                if (rec is null) continue;
+                if (rec is null)
+                {
+                    continue;
+                }
 
                 var chosen = vm.ChosenRelease;
                 var candidates = chosen is not null
-                    ? new[] { chosen }.Concat(rec.ReleaseCandidates.Where(c => c.MbReleaseId != chosen.MbReleaseId)).ToList()
+                    ? new[] { chosen }.Concat(rec.ReleaseCandidates.Where(c => c.MbReleaseId != chosen.MbReleaseId))
+                        .ToList()
                     : rec.ReleaseCandidates.ToList();
 
                 vm.ProposedSidecar = new Models.TrackSidecar
@@ -846,8 +881,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         }
     }
 
-    private string BuildFingerprintTooltip(FileScanResult result) =>
-        result.Status switch
+    private string BuildFingerprintTooltip(FileScanResult result)
+    {
+        return result.Status switch
         {
             FileScanStatus.Matched =>
                 $"Identified with {result.Recording!.Confidence:P0} confidence",
@@ -859,6 +895,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 "Fingerprinting failed — check AcoustID API key or file format",
             _ => string.Empty
         };
+    }
 
     private void TrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
     {

@@ -4,7 +4,6 @@
 
 using Album.Plugin.Albums;
 using Album.Plugin.Data.Repository;
-using Album.Plugin.MediaScan;
 using Album.Plugin.Tracks;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;

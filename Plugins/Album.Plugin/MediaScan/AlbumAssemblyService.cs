@@ -3,8 +3,8 @@
 // --------------------------------------------------------------
 
 using System.Text.RegularExpressions;
-using Album.Plugin.Data.Repository;
 using Album.Plugin.Albums;
+using Album.Plugin.Data.Repository;
 using Audora.Core.MessageBus;
 using Audora.UI;
 using Microsoft.Extensions.DependencyInjection;

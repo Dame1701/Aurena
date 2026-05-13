@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.Data.Repository;
 using Album.Plugin.Albums;
+using Album.Plugin.Data.Repository;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Microsoft.Extensions.Logging;

@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.UI;
 using AudioTransformation.Plugin.TrackSplitter.Services;
+using Audora.UI;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 

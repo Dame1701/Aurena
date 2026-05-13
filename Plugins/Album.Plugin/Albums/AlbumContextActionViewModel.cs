@@ -3,8 +3,8 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Album.Plugin.Tracks;
 using Album.Plugin.Data.Models;
+using Album.Plugin.Tracks;
 using Material.Icons;
 using ReactiveUI;
 

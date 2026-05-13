@@ -51,7 +51,8 @@
             Margin="5,0,0,0"
             MinHeight="0"
             Padding="8,7"
-            Text="{CompiledBinding ProposedValue, Mode=TwoWay}"
+            Text="{CompiledBinding ProposedValue,
+                                   Mode=TwoWay}"
             VerticalAlignment="Center" />
     </Grid>
 </UserControl>

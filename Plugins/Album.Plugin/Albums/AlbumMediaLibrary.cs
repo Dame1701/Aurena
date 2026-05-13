@@ -3,8 +3,8 @@
 // --------------------------------------------------------------
 
 using System.Collections.Concurrent;
-using Album.Plugin.Data.Repository;
 using Album.Plugin.Artwork;
+using Album.Plugin.Data.Repository;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Search;
 using Audora.Core;
@@ -393,18 +393,24 @@ internal sealed class AlbumMediaLibrary : IHostedService
             foreach (var dir in trackDirs)
             {
                 if (!Directory.Exists(dir))
+                {
                     continue;
+                }
 
                 foreach (var f in Directory.GetFiles(dir))
                 {
                     if (FileTypes.IsSupportedFile(f) && !FileTypes.IsArtworkFile(f))
+                    {
                         currentRelativePaths.Add(Path.GetRelativePath(pool.RootPath, f));
+                    }
                 }
             }
 
             var removedIds = await albumRepository.RemoveStaleTracksAsync(albumToRescan.Id, currentRelativePaths);
             if (removedIds.Count > 0)
+            {
                 _messageBus.Publish(new TracksRemovedEvent(removedIds.ToArray()));
+            }
 
             var newAlbums = new List<Models.Album>();
             foreach (var dir in trackDirs.Where(d => Directory.Exists(d!)))

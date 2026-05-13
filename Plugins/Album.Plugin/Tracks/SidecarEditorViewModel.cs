@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Windows.Input;
 using Album.Plugin.Data.Models;
 using ReactiveUI;
 
@@ -9,8 +10,8 @@ namespace Album.Plugin.Tracks;
 
 public class SidecarEditorViewModel : ReactiveObject
 {
-    private readonly TrackViewModel _track;
     private readonly Action _navigateBack;
+    private readonly TrackViewModel _track;
 
     public SidecarEditorViewModel(TrackViewModel track, Action navigateBack)
     {
@@ -26,13 +27,13 @@ public class SidecarEditorViewModel : ReactiveObject
 
         Fields =
         [
-            new("Title",                orig?.Title,             prop?.Title),
-            new("Artist",               orig?.Artist,            prop?.Artist),
-            new("Album",                orig?.Album,             prop?.Album),
-            new("Year",                 orig?.Year.ToString(),   prop?.Year.ToString()),
-            new("Track Number",         orig?.TrackNumber.ToString(), prop?.TrackNumber.ToString()),
-            new("Disc Number",          orig?.DiscNumber.ToString(),  prop?.DiscNumber.ToString()),
-            new("MusicBrainz Recording ID", orig?.MbRecordingId, prop?.MbRecordingId),
+            new SidecarFieldRowViewModel("Title", orig?.Title, prop?.Title),
+            new SidecarFieldRowViewModel("Artist", orig?.Artist, prop?.Artist),
+            new SidecarFieldRowViewModel("Album", orig?.Album, prop?.Album),
+            new SidecarFieldRowViewModel("Year", orig?.Year.ToString(), prop?.Year.ToString()),
+            new SidecarFieldRowViewModel("Track Number", orig?.TrackNumber.ToString(), prop?.TrackNumber.ToString()),
+            new SidecarFieldRowViewModel("Disc Number", orig?.DiscNumber.ToString(), prop?.DiscNumber.ToString()),
+            new SidecarFieldRowViewModel("MusicBrainz Recording ID", orig?.MbRecordingId, prop?.MbRecordingId)
         ];
 
         SaveCommand = ReactiveCommand.CreateFromTask(SaveAsync);
@@ -45,8 +46,8 @@ public class SidecarEditorViewModel : ReactiveObject
 
     public IReadOnlyList<SidecarFieldRowViewModel> Fields { get; }
 
-    public System.Windows.Input.ICommand SaveCommand { get; }
-    public System.Windows.Input.ICommand BackCommand { get; }
+    public ICommand SaveCommand { get; }
+    public ICommand BackCommand { get; }
 
     private bool HasChanges => Fields.Any(f => f.IsDirty);
 
@@ -56,16 +57,16 @@ public class SidecarEditorViewModel : ReactiveObject
 
         _track.ProposedSidecar = new TrackSidecar
         {
-            MbRecordingId  = GetField("MusicBrainz Recording ID"),
-            Title          = GetField("Title"),
-            Artist         = GetField("Artist"),
-            Album          = GetField("Album"),
-            Year           = uint.TryParse(GetField("Year"), out var y) ? y : source.Year,
-            TrackNumber    = uint.TryParse(GetField("Track Number"), out var tn) ? tn : source.TrackNumber,
-            DiscNumber     = uint.TryParse(GetField("Disc Number"), out var dn) ? dn : source.DiscNumber,
-            Confidence        = source.Confidence,
-            FingerprintedAt   = source.FingerprintedAt,
-            ReleaseCandidates = source.ReleaseCandidates,
+            MbRecordingId = GetField("MusicBrainz Recording ID"),
+            Title = GetField("Title"),
+            Artist = GetField("Artist"),
+            Album = GetField("Album"),
+            Year = uint.TryParse(GetField("Year"), out var y) ? y : source.Year,
+            TrackNumber = uint.TryParse(GetField("Track Number"), out var tn) ? tn : source.TrackNumber,
+            DiscNumber = uint.TryParse(GetField("Disc Number"), out var dn) ? dn : source.DiscNumber,
+            Confidence = source.Confidence,
+            FingerprintedAt = source.FingerprintedAt,
+            ReleaseCandidates = source.ReleaseCandidates
         };
 
         _navigateBack();
@@ -78,14 +79,18 @@ public class SidecarEditorViewModel : ReactiveObject
         {
             var leave = await UnsavedChangesDialog.ShowAsync();
             if (!leave)
+            {
                 return;
+            }
         }
 
         _navigateBack();
     }
 
-    private string GetField(string name) =>
-        Fields.FirstOrDefault(f => f.FieldName == name)?.ProposedValue ?? string.Empty;
+    private string GetField(string name)
+    {
+        return Fields.FirstOrDefault(f => f.FieldName == name)?.ProposedValue ?? string.Empty;
+    }
 
     private static string FormatDuration(TimeSpan duration)
     {

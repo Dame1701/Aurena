@@ -6,7 +6,7 @@ using Avalonia.Controls;
 
 namespace Jukebox.Plugin.Jukebox;
 
-public partial class JukeboxNowPlayingView : UserControl
+public class JukeboxNowPlayingView : UserControl
 {
     public JukeboxNowPlayingView()
     {

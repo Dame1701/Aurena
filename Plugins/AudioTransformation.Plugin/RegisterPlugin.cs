@@ -3,6 +3,12 @@
 // --------------------------------------------------------------
 
 using System.Reflection;
+using AudioTransformation.Plugin.CdRipper;
+using AudioTransformation.Plugin.Data.Repository;
+using AudioTransformation.Plugin.Encoding;
+using AudioTransformation.Plugin.TrackSplitter;
+using AudioTransformation.Plugin.TrackSplitter.Actions;
+using AudioTransformation.Plugin.TrackSplitter.Services;
 using Audora.Core.MessageBus;
 using Audora.UI;
 using Audora.UI.Editors;
@@ -10,12 +16,6 @@ using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
-using AudioTransformation.Plugin.Data.Repository;
-using AudioTransformation.Plugin.Encoding;
-using AudioTransformation.Plugin.CdRipper;
-using AudioTransformation.Plugin.TrackSplitter;
-using AudioTransformation.Plugin.TrackSplitter.Actions;
-using AudioTransformation.Plugin.TrackSplitter.Services;
 
 namespace AudioTransformation.Plugin;
 

@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Data.Repository;
-using Album.Plugin.Search;
 using Audora.Core.Remote;
 using Audora.Core.Remote.Dtos;
 using Audora.Core.TypedIds;

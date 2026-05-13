@@ -4,7 +4,6 @@
 
 using Avalonia;
 using ReactiveUI;
-using AudioTransformation.Plugin.Encoding;
 
 namespace AudioTransformation.Plugin.Encoding;
 
