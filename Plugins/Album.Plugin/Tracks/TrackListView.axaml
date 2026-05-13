@@ -118,6 +118,7 @@
                 Classes="track-list"
                 Classes.editMode="{CompiledBinding IsEditMode}"
                 CornerRadius="5"
+                Grid.IsSharedSizeScope="True"
                 Grid.Row="1"
                 ItemsSource="{CompiledBinding Items}"
                 Margin="0,20,0,0"

@@ -36,6 +36,7 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
             this.RaisePropertyChanged(nameof(RowPadding));
             this.RaisePropertyChanged(nameof(ShowSidecarEditor));
             this.RaisePropertyChanged(nameof(ShowFingerprintPanel));
+            this.RaisePropertyChanged(nameof(ShowFingerprintBadge));
         }
     }
 
@@ -140,6 +141,8 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
 
     public bool ShowFingerprintFailed =>
         FingerprintStatus is TrackFingerprintStatus.Failed or TrackFingerprintStatus.NoMatch;
+
+    public bool ShowFingerprintBadge => _isEditMode && IsFingerprinted;
 
     public bool ShowFingerprintPanel => _isEditMode && FingerprintStatus is
         TrackFingerprintStatus.Matched or

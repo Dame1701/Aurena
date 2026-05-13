@@ -23,7 +23,15 @@
         Margin="0,0,12,0"
         Padding="{CompiledBinding RowPadding}"
         VerticalAlignment="Stretch">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto,Auto,Auto">
+        <Grid>
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="TrackSidecar" />
+                <ColumnDefinition Width="Auto" SharedSizeGroup="TrackFingerprintResult" />
+                <ColumnDefinition Width="Auto" />
+            </Grid.ColumnDefinitions>
             <!--  View mode: track index  -->
             <TextBlock
                 FontFamily="{StaticResource SpaceMono-Bold}"
@@ -47,23 +55,38 @@
                 VerticalAlignment="Center"
                 Width="40" />
 
-            <!--  View mode: track name  -->
-            <TextBlock
-                FontSize="13"
-                Grid.Column="1"
-                IsVisible="{CompiledBinding IsNotEditMode}"
-                Text="{CompiledBinding Track.Name}"
-                VerticalAlignment="Center" />
-            <!--  Edit mode: track name  -->
-            <TextBox
-                FontSize="13"
-                Grid.Column="1"
-                IsVisible="{CompiledBinding IsEditMode}"
-                Margin="0,0,2,0"
-                MinHeight="0"
-                Padding="8,7"
-                Text="{CompiledBinding EditName}"
-                VerticalAlignment="Center" />
+            <Panel Grid.Column="1">
+                <!--  View mode: track name  -->
+                <TextBlock
+                    FontSize="13"
+                    IsVisible="{CompiledBinding IsNotEditMode}"
+                    Text="{CompiledBinding Track.Name}"
+                    VerticalAlignment="Center" />
+                <!--  Edit mode: track name  -->
+                <TextBox
+                    FontSize="13"
+                    IsVisible="{CompiledBinding IsEditMode}"
+                    Margin="0,0,2,0"
+                    MinHeight="0"
+                    Padding="8,7"
+                    Text="{CompiledBinding EditName}"
+                    VerticalAlignment="Center" />
+                <!--  Fingerprint badge overlay (edit mode, already identified)  -->
+                <Border
+                    Background="Transparent"
+                    HorizontalAlignment="Right"
+                    IsVisible="{CompiledBinding ShowFingerprintBadge}"
+                    Margin="0,0,10,0"
+                    VerticalAlignment="Center"
+                    ZIndex="1">
+                    <ToolTip.Tip>Track has been identified via MusicBrainz fingerprinting</ToolTip.Tip>
+                    <common:AppIcon
+                        Foreground="{DynamicResource SemiColorPrimary}"
+                        Height="13"
+                        Kind="Fingerprint"
+                        Width="13" />
+                </Border>
+            </Panel>
 
             <!--  Duration + fingerprint indicator (view mode only)  -->
             <StackPanel
