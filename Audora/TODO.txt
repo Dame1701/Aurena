@@ -117,5 +117,8 @@ Remote playback
   - If we can't get album artwork we should also try folder.jpg
       
 Finger Printing albums
- - When tracks are in multiple releases only show possible releases that all tracks scanned could all belong to. If there is only one automatically select that
+ - The choose tracks dialog needs some work. Individual track choosing probably makes no sense or at least have a drop down with all of them in it and allow the user to globally apply it
+  to all the tracks.
+  If you don't confirm the dialog and cancel out of it, none of the sidecars are updated. Maybe all but the ones you haven't confirmed should be
+  Need to show unsaved unmatching sidecars with an icon in orange maybe so you can see what's not been reviewed
                                                                                             

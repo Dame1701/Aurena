@@ -16,4 +16,18 @@ public class TrackSidecar
     public double Confidence { get; set; }
     public DateTimeOffset FingerprintedAt { get; set; }
     public List<ReleaseCandidate> ReleaseCandidates { get; set; } = [];
+
+    public TrackSidecar Clone() => new()
+    {
+        MbRecordingId = MbRecordingId,
+        Title = Title,
+        Artist = Artist,
+        Album = Album,
+        Year = Year,
+        TrackNumber = TrackNumber,
+        DiscNumber = DiscNumber,
+        Confidence = Confidence,
+        FingerprintedAt = FingerprintedAt,
+        ReleaseCandidates = [..ReleaseCandidates]
+    };
 }

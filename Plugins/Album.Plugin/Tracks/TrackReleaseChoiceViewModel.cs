@@ -25,12 +25,16 @@ public class TrackReleaseChoiceViewModel : ReactiveObject
     public TrackReleaseChoiceViewModel(
         string trackName,
         string absolutePath,
-        IReadOnlyList<ReleaseCandidate> candidates)
+        IReadOnlyList<ReleaseCandidate> candidates,
+        string? preferredMbReleaseId = null)
     {
         TrackName = trackName;
         AbsolutePath = absolutePath;
         Candidates = candidates.Select(c => new ReleaseCandidateItemViewModel(c)).ToList();
-        SelectedCandidate = Candidates.FirstOrDefault();
+        SelectedCandidate = preferredMbReleaseId is not null
+            ? Candidates.FirstOrDefault(c => c.Candidate.MbReleaseId == preferredMbReleaseId)
+              ?? Candidates.FirstOrDefault()
+            : Candidates.FirstOrDefault();
     }
 
     public string TrackName { get; }

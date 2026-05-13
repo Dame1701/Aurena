@@ -55,7 +55,7 @@ public class SidecarEditorViewModel : ReactiveObject
     {
         var source = _track.ProposedSidecar ?? _track.OriginalSidecar ?? new TrackSidecar();
 
-        _track.ProposedSidecar = new TrackSidecar
+        var saved = new TrackSidecar
         {
             MbRecordingId = GetField("MusicBrainz Recording ID"),
             Title = GetField("Title"),
@@ -68,6 +68,15 @@ public class SidecarEditorViewModel : ReactiveObject
             FingerprintedAt = source.FingerprintedAt,
             ReleaseCandidates = source.ReleaseCandidates
         };
+
+        _track.ProposedSidecar = saved;
+        _track.OriginalSidecar = saved.Clone();
+
+        if (!string.IsNullOrWhiteSpace(saved.Title))
+            _track.EditName = saved.Title;
+
+        if (saved.TrackNumber > 0)
+            _track.EditIndex = saved.TrackNumber.ToString();
 
         _navigateBack();
         return Task.CompletedTask;

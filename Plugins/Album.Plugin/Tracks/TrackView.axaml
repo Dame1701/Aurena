@@ -128,13 +128,22 @@
                 <ToolTip.Tip>
                     <StackPanel>
                         <TextBlock FontWeight="Bold" Text="Edit Metadata" />
-                        <TextBlock Text="Review and edit the proposed sidecar metadata" />
+                        <TextBlock Text="{CompiledBinding SidecarEditorTooltip}" />
                     </StackPanel>
                 </ToolTip.Tip>
-                <common:AppIcon
-                    Height="18"
-                    Kind="FileDocumentEditOutline"
-                    Width="18" />
+                <Panel>
+                    <common:AppIcon
+                        Height="18"
+                        IsVisible="{CompiledBinding !HasSidecarChanges}"
+                        Kind="FileDocumentEditOutline"
+                        Width="18" />
+                    <common:AppIcon
+                        Foreground="{DynamicResource AudoraWarningForegroundBrush}"
+                        Height="18"
+                        IsVisible="{CompiledBinding HasSidecarChanges}"
+                        Kind="FileDocumentEditOutline"
+                        Width="18" />
+                </Panel>
             </Button>
 
             <!--  Fingerprint result icon (edit mode only, when a result is available)  -->
@@ -153,7 +162,7 @@
                         <TextBlock Text="{CompiledBinding FingerprintTooltip}" />
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Foreground="#4CAF50"
+                        Foreground="{DynamicResource AudoraSuccessForegroundBrush}"
                         Height="18"
                         Kind="CheckCircle"
                         Width="18" />
@@ -166,7 +175,7 @@
                         <TextBlock Text="{CompiledBinding FingerprintTooltip}" />
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Foreground="#FF9800"
+                        Foreground="{DynamicResource AudoraWarningForegroundBrush}"
                         Height="18"
                         Kind="AlertCircle"
                         Width="18" />
@@ -179,7 +188,7 @@
                         <TextBlock Text="{CompiledBinding FingerprintTooltip}" />
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Foreground="#F44336"
+                        Foreground="{DynamicResource AudoraErrorForegroundBrush}"
                         Height="18"
                         Kind="CloseCircle"
                         Width="18" />

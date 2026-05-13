@@ -112,6 +112,8 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(HasSidecar));
             this.RaisePropertyChanged(nameof(ShowSidecarEditor));
+            this.RaisePropertyChanged(nameof(HasSidecarChanges));
+            this.RaisePropertyChanged(nameof(SidecarEditorTooltip));
         }
     }
 
@@ -123,12 +125,34 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(HasSidecar));
             this.RaisePropertyChanged(nameof(ShowSidecarEditor));
+            this.RaisePropertyChanged(nameof(HasSidecarChanges));
+            this.RaisePropertyChanged(nameof(SidecarEditorTooltip));
         }
     }
 
     public bool HasSidecar => OriginalSidecar is not null || ProposedSidecar is not null;
 
     public bool ShowSidecarEditor => _isEditMode && HasSidecar;
+
+    public bool HasSidecarChanges
+    {
+        get
+        {
+            if (ProposedSidecar is null) return false;
+            if (OriginalSidecar is null) return true;
+            return ProposedSidecar.MbRecordingId != OriginalSidecar.MbRecordingId
+                || ProposedSidecar.Title != OriginalSidecar.Title
+                || ProposedSidecar.Artist != OriginalSidecar.Artist
+                || ProposedSidecar.Album != OriginalSidecar.Album
+                || ProposedSidecar.Year != OriginalSidecar.Year
+                || ProposedSidecar.TrackNumber != OriginalSidecar.TrackNumber
+                || ProposedSidecar.DiscNumber != OriginalSidecar.DiscNumber;
+        }
+    }
+
+    public string SidecarEditorTooltip => HasSidecarChanges
+        ? "Proposed metadata differs from saved — review and confirm changes"
+        : "Review and edit the proposed sidecar metadata";
 
     public ICommand OpenSidecarEditorCommand
     {

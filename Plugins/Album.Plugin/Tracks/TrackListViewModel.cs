@@ -743,47 +743,74 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
             ct.ThrowIfCancellationRequested();
 
-            // Collect tracks with multiple release candidates for user disambiguation.
+            var totalTracks = trackPaths.Count;
+
+            static Models.ReleaseCandidate? ComputeWinner(
+                IEnumerable<(TrackViewModel Vm, string AbsPath)> tracks, int count) =>
+                tracks
+                    .Where(x => x.Vm.ChosenRelease is not null)
+                    .GroupBy(x => x.Vm.ChosenRelease!.MbReleaseId)
+                    .OrderByDescending(g => g.Count())
+                    .ThenByDescending(g => g.First().Vm.ChosenRelease!.TotalTracks == count ? 1 : 0)
+                    .FirstOrDefault()
+                    ?.First().Vm.ChosenRelease;
+
+            // Phase 1: auto-assign single-candidate tracks.
+            foreach (var (vm, absPath) in trackPaths)
+            {
+                if (results.TryGetValue(absPath, out var r) && r.Recording?.ReleaseCandidates.Count == 1)
+                    vm.ChosenRelease = r.Recording.ReleaseCandidates[0];
+            }
+
+            // Phase 2: preliminary winner from single-candidate assignments.
+            var winner = ComputeWinner(trackPaths, totalTracks);
+
+            // Phase 3: auto-assign multi-candidate tracks that have the winner as a candidate.
+            if (winner is not null)
+            {
+                foreach (var (vm, absPath) in trackPaths)
+                {
+                    if (vm.ChosenRelease is not null) continue;
+                    if (!results.TryGetValue(absPath, out var r) || r.Recording is null) continue;
+
+                    var match = r.Recording.ReleaseCandidates
+                        .FirstOrDefault(c => c.MbReleaseId == winner.MbReleaseId);
+                    if (match is not null)
+                        vm.ChosenRelease = match;
+                }
+
+                winner = ComputeWinner(trackPaths, totalTracks) ?? winner;
+            }
+
+            // Phase 4: show dialog only for truly unresolvable tracks, pre-selecting the best candidate.
             var ambiguous = trackPaths
-                .Where(x => results.TryGetValue(x.AbsPath, out var r) && r.Recording?.ReleaseCandidates.Count > 1)
+                .Where(x => x.Vm.ChosenRelease is null &&
+                            results.TryGetValue(x.AbsPath, out var r) &&
+                            r.Recording?.ReleaseCandidates.Count > 1)
                 .Select(x =>
                 {
                     var r = results[x.AbsPath];
+                    var preferred = winner?.MbReleaseId
+                        ?? r.Recording!.ReleaseCandidates
+                            .FirstOrDefault(c => c.TotalTracks == totalTracks)?.MbReleaseId;
                     return new TrackReleaseChoiceViewModel(r.Recording!.Title, x.AbsPath,
-                        r.Recording.ReleaseCandidates);
+                        r.Recording.ReleaseCandidates, preferred);
                 })
                 .ToList();
 
             if (ambiguous.Count > 0)
             {
                 var dialogVm = new FingerprintMatchDialogViewModel(ambiguous);
-                var confirmed = await FingerprintMatchDialog.ShowAsync(dialogVm);
-                if (!confirmed)
+                if (await FingerprintMatchDialog.ShowAsync(dialogVm))
                 {
-                    return;
-                }
-
-                var choiceByPath = ambiguous.ToDictionary(c => c.AbsolutePath, c => c.SelectedCandidate?.Candidate);
-                foreach (var (vm, absPath) in trackPaths)
-                {
-                    if (choiceByPath.TryGetValue(absPath, out var chosen))
+                    var choiceByPath = ambiguous.ToDictionary(c => c.AbsolutePath, c => c.SelectedCandidate?.Candidate);
+                    foreach (var (vm, absPath) in trackPaths)
                     {
-                        vm.ChosenRelease = chosen;
+                        if (choiceByPath.TryGetValue(absPath, out var chosen))
+                            vm.ChosenRelease = chosen;
                     }
-                }
-            }
 
-            // Auto-assign the single candidate where no choice was made.
-            foreach (var (vm, absPath) in trackPaths)
-            {
-                if (vm.ChosenRelease is not null)
-                {
-                    continue;
-                }
-
-                if (results.TryGetValue(absPath, out var r) && r.Recording?.ReleaseCandidates.Count == 1)
-                {
-                    vm.ChosenRelease = r.Recording.ReleaseCandidates[0];
+                    winner = ComputeWinner(trackPaths, totalTracks) ?? winner;
                 }
             }
 
@@ -791,23 +818,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             foreach (var (vm, absPath) in trackPaths)
             {
                 if (!results.TryGetValue(absPath, out var r) || r.Recording is null)
-                {
                     continue;
-                }
 
                 if (vm.FingerprintStatus is TrackFingerprintStatus.Matched or TrackFingerprintStatus.LowConfidence)
-                {
                     vm.EditName = r.Recording.Title;
-                }
             }
-
-            // Majority-release vote → update album header fields.
-            var winner = trackPaths
-                .Where(x => x.Vm.ChosenRelease is not null)
-                .GroupBy(x => x.Vm.ChosenRelease!.MbReleaseId)
-                .OrderByDescending(g => g.Count())
-                .FirstOrDefault()
-                ?.First().Vm.ChosenRelease;
 
             if (winner is not null)
             {
@@ -842,7 +857,13 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             {
                 var rec = vm.FingerprintRecording;
                 if (rec is null)
+                    continue;
+
+                // Track was shown in the dialog but not resolved — seed ProposedSidecar from OriginalSidecar
+                // so the user can manually edit it in the sidecar editor.
+                if (vm.ChosenRelease is null && rec.ReleaseCandidates.Count > 1)
                 {
+                    vm.ProposedSidecar = vm.OriginalSidecar?.Clone();
                     continue;
                 }
 
