@@ -142,9 +142,6 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
             if (OriginalSidecar is null) return true;
             return ProposedSidecar.MbRecordingId != OriginalSidecar.MbRecordingId
                 || ProposedSidecar.Title != OriginalSidecar.Title
-                || ProposedSidecar.Artist != OriginalSidecar.Artist
-                || ProposedSidecar.Album != OriginalSidecar.Album
-                || ProposedSidecar.Year != OriginalSidecar.Year
                 || ProposedSidecar.TrackNumber != OriginalSidecar.TrackNumber
                 || ProposedSidecar.DiscNumber != OriginalSidecar.DiscNumber;
         }

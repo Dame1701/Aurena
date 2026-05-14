@@ -11,10 +11,11 @@ public class SidecarFieldRowViewModel : ReactiveObject
 {
     private readonly string _initialProposedValue;
 
-    public SidecarFieldRowViewModel(string fieldName, string? currentValue, string? proposedValue)
+    public SidecarFieldRowViewModel(string fieldName, string? currentValue, string? proposedValue, bool isReadOnly = false)
     {
         FieldName = fieldName;
         CurrentValue = currentValue ?? string.Empty;
+        IsReadOnly = isReadOnly;
         _initialProposedValue = proposedValue ?? string.Empty;
         ProposedValue = _initialProposedValue;
         var canCopy = this.WhenAnyValue(x => x.ProposedValue, v => v != CurrentValue);
@@ -23,6 +24,7 @@ public class SidecarFieldRowViewModel : ReactiveObject
 
     public string FieldName { get; }
     public string CurrentValue { get; }
+    public bool IsReadOnly { get; }
 
     public string ProposedValue
     {

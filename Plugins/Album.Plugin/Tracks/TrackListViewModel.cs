@@ -79,7 +79,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         EditCommand = ReactiveCommand.CreateFromTask(EnterEditModeAsync);
         CancelEditCommand = ReactiveCommand.CreateFromTask(CancelEditAsync);
         var canSave = this.WhenAnyValue(x => x.HasUnsavedChanges);
-        SaveTagsCommand = ReactiveCommand.CreateFromTask(SaveTagsAsync, canSave);
+        SaveSidecarsCommand = ReactiveCommand.CreateFromTask(SaveSidecarsAsync, canSave);
         RenumberCommand = ReactiveCommand.Create(RenumberAndUpdateMoveability);
         SortByFilenameCommand = ReactiveCommand.Create(SortByFilename);
         var notRunning = this.WhenAnyValue(x => x.IsFingerprintRunning, r => !r);
@@ -97,7 +97,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     public ICommand CancelEditCommand { get; }
 
-    public ICommand SaveTagsCommand { get; }
+    public ICommand SaveSidecarsCommand { get; }
 
     public ICommand RenumberCommand { get; }
 
@@ -290,6 +290,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         {
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+            SyncCollectionFieldsToSidecars();
         }
     } = string.Empty;
 
@@ -300,6 +301,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         {
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+            SyncCollectionFieldsToSidecars();
         }
     } = string.Empty;
 
@@ -310,6 +312,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         {
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+            SyncCollectionFieldsToSidecars();
         }
     } = string.Empty;
 
@@ -579,12 +582,39 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _fingerprintCts?.Cancel();
     }
 
-    private async Task SaveTagsAsync()
+    private void SyncCollectionFieldsToSidecars()
     {
-        if (SelectedTrackCollection is null)
+        if (!IsEditMode) return;
+        var parsedYear = uint.TryParse(EditCollectionYear, out var yr) ? yr : 0u;
+        foreach (var vm in Tracks)
         {
-            return;
+            var source = vm.ProposedSidecar ?? vm.OriginalSidecar;
+            if (source is null) continue;
+            var updated = source.Clone();
+            updated.Artist = EditCollectionArtist;
+            updated.Album = EditCollectionName;
+            updated.Year = parsedYear;
+            vm.ProposedSidecar = updated;
         }
+    }
+
+    private async Task SaveSidecarsAsync()
+    {
+        if (SelectedTrackCollection is null) return;
+
+        var unreviewedCount = Tracks.Count(vm => vm.HasSidecarChanges);
+        if (unreviewedCount > 0)
+        {
+            var proceed = await ConfirmDialog.ShowAsync(
+                "Unreviewed Changes",
+                $"{unreviewedCount} track{(unreviewedCount == 1 ? " has" : "s have")} unreviewed sidecar changes. Continue saving anyway?",
+                "Save Anyway");
+            if (!proceed) return;
+        }
+
+        var parsedYear = uint.TryParse(EditCollectionYear, out var yr) ? yr : SelectedTrackCollection.Year;
+        var collectionName = EditCollectionName;
+        var collectionArtist = EditCollectionArtist;
 
         // Snapshot VM state before the rebuild clears the track list.
         var snapshots = Tracks.Select(vm => (
@@ -592,28 +622,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             vm.Track.FilePath,
             vm.EditName,
             vm.EditIndex,
-            Source: vm.ProposedSidecar ?? vm.OriginalSidecar
+            Sidecar: vm.ProposedSidecar ?? vm.OriginalSidecar
         )).ToList();
 
-        var updates = Tracks
-            .Select(vm => new TrackTagUpdate(
-                vm.Track.FilePath,
-                vm.EditName,
-                int.TryParse(vm.EditIndex, out var idx) ? idx : vm.Track.Index))
-            .ToList();
-
-        var parsedYear = uint.TryParse(EditCollectionYear, out var yr) ? yr : SelectedTrackCollection.Year;
-        var collectionName = EditCollectionName;
-        var collectionArtist = EditCollectionArtist;
-
-        _messageBus.Publish(new SaveTrackTagsRequestedEvent(
-            SelectedTrackCollection,
-            collectionName,
-            collectionArtist,
-            parsedYear,
-            updates));
-
-        // Update in-memory model so the view reflects the changes immediately.
+        // Update in-memory model so the view reflects changes immediately.
         SelectedTrackCollection.Name = collectionName;
         SelectedTrackCollection.Artist = collectionArtist;
         SelectedTrackCollection.Year = parsedYear;
@@ -621,29 +633,24 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         {
             vm.Track.Name = vm.EditName;
             if (int.TryParse(vm.EditIndex, out var idx))
-            {
                 vm.Track.Index = idx;
-            }
         }
 
-        // Rebuild the track list so TextBlocks pick up the updated Track properties.
         var updated = Tracks.ToList();
         Tracks.Clear();
         Tracks.AddRange(updated.Select(vm => CreateTrackViewModel(vm.Track)));
         RebuildItems();
-
         SyncCollectionHeader();
-
         _trackEditSubscriptions.Dispose();
         _trackEditSubscriptions = new CompositeDisposable();
         IsEditMode = false;
 
-        // Write sidecars with the final edit-field values applied.
+        // Write sidecars for tracks that have a proposed sidecar.
         var pools = await _mediaPoolService.GetAllAsync();
         var poolLookup = pools.ToDictionary(p => p.Id, p => p.RootPath);
 
         await Task.WhenAll(snapshots
-            .Where(s => s.Source is not null
+            .Where(s => s.Sidecar is not null
                         && s.MediaPoolId is not null
                         && poolLookup.ContainsKey(s.MediaPoolId.Value))
             .Select(s =>
@@ -651,16 +658,16 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 var absPath = Path.Combine(poolLookup[s.MediaPoolId!.Value], s.FilePath);
                 var toWrite = new Models.TrackSidecar
                 {
-                    MbRecordingId = s.Source!.MbRecordingId,
+                    MbRecordingId = s.Sidecar!.MbRecordingId,
                     Title = s.EditName,
-                    Artist = s.Source.Artist,
+                    Artist = collectionArtist,
                     Album = collectionName,
                     Year = parsedYear,
-                    TrackNumber = uint.TryParse(s.EditIndex, out var tn) ? tn : s.Source.TrackNumber,
-                    DiscNumber = s.Source.DiscNumber,
-                    Confidence = s.Source.Confidence,
-                    FingerprintedAt = s.Source.FingerprintedAt,
-                    ReleaseCandidates = s.Source.ReleaseCandidates
+                    TrackNumber = uint.TryParse(s.EditIndex, out var tn) ? tn : s.Sidecar.TrackNumber,
+                    DiscNumber = s.Sidecar.DiscNumber,
+                    Confidence = s.Sidecar.Confidence,
+                    FingerprintedAt = s.Sidecar.FingerprintedAt,
+                    ReleaseCandidates = s.Sidecar.ReleaseCandidates
                 };
                 return TrackSidecarStore.WriteAsync(absPath, toWrite);
             }));
@@ -671,6 +678,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _fingerprintCts?.Dispose();
         _fingerprintCts = new CancellationTokenSource();
         var ct = _fingerprintCts.Token;
+
+        _trackIdentificationService.ClearCache();
 
         IsFingerprintRunning = true;
         FingerprintProgress = 0;
@@ -745,72 +754,61 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
             var totalTracks = trackPaths.Count;
 
-            static Models.ReleaseCandidate? ComputeWinner(
-                IEnumerable<(TrackViewModel Vm, string AbsPath)> tracks, int count) =>
-                tracks
-                    .Where(x => x.Vm.ChosenRelease is not null)
-                    .GroupBy(x => x.Vm.ChosenRelease!.MbReleaseId)
-                    .OrderByDescending(g => g.Count())
-                    .ThenByDescending(g => g.First().Vm.ChosenRelease!.TotalTracks == count ? 1 : 0)
-                    .FirstOrDefault()
-                    ?.First().Vm.ChosenRelease;
-
-            // Phase 1: auto-assign single-candidate tracks.
-            foreach (var (vm, absPath) in trackPaths)
+            // Build coverage: how many tracks each release ID appears in.
+            static Dictionary<string, (int TrackCount, Models.ReleaseCandidate Candidate)> BuildCoverage(
+                IReadOnlyList<(TrackViewModel Vm, string AbsPath)> tracks,
+                ConcurrentDictionary<string, FileScanResult> scanResults)
             {
-                if (results.TryGetValue(absPath, out var r) && r.Recording?.ReleaseCandidates.Count == 1)
-                    vm.ChosenRelease = r.Recording.ReleaseCandidates[0];
+                var coverage = new Dictionary<string, (int TrackCount, Models.ReleaseCandidate Candidate)>();
+                foreach (var (_, absPath) in tracks)
+                {
+                    if (!scanResults.TryGetValue(absPath, out var r) || r.Recording is null) continue;
+                    var seen = new HashSet<string>();
+                    foreach (var c in r.Recording.ReleaseCandidates)
+                    {
+                        if (!seen.Add(c.MbReleaseId)) continue;
+                        coverage[c.MbReleaseId] = coverage.TryGetValue(c.MbReleaseId, out var e)
+                            ? (e.TrackCount + 1, e.Candidate)
+                            : (1, c);
+                    }
+                }
+                return coverage;
             }
 
-            // Phase 2: preliminary winner from single-candidate assignments.
-            var winner = ComputeWinner(trackPaths, totalTracks);
+            // Phase 1: find all releases covering at least 80% of tracks.
+            var coverage = BuildCoverage(trackPaths, results);
+            var threshold = (int)Math.Ceiling(totalTracks * 0.8);
+            var topReleases = coverage.Values
+                .Where(v => v.TrackCount >= threshold)
+                .OrderByDescending(v => v.TrackCount)
+                .ThenByDescending(v => v.Candidate.TotalTracks == totalTracks ? 1 : 0)
+                .Select(v => v.Candidate)
+                .ToList();
 
-            // Phase 3: auto-assign multi-candidate tracks that have the winner as a candidate.
+            Models.ReleaseCandidate? winner;
+            if (topReleases.Count == 0)
+            {
+                winner = null;
+            }
+            else if (topReleases.Count == 1)
+            {
+                winner = topReleases[0];
+            }
+            else
+            {
+                winner = await AlbumPickerDialog.ShowAsync(topReleases);
+            }
+
+            // Phase 2: assign every track to the winner where it appears in their candidate list.
             if (winner is not null)
             {
                 foreach (var (vm, absPath) in trackPaths)
                 {
-                    if (vm.ChosenRelease is not null) continue;
                     if (!results.TryGetValue(absPath, out var r) || r.Recording is null) continue;
-
                     var match = r.Recording.ReleaseCandidates
                         .FirstOrDefault(c => c.MbReleaseId == winner.MbReleaseId);
                     if (match is not null)
                         vm.ChosenRelease = match;
-                }
-
-                winner = ComputeWinner(trackPaths, totalTracks) ?? winner;
-            }
-
-            // Phase 4: show dialog only for truly unresolvable tracks, pre-selecting the best candidate.
-            var ambiguous = trackPaths
-                .Where(x => x.Vm.ChosenRelease is null &&
-                            results.TryGetValue(x.AbsPath, out var r) &&
-                            r.Recording?.ReleaseCandidates.Count > 1)
-                .Select(x =>
-                {
-                    var r = results[x.AbsPath];
-                    var preferred = winner?.MbReleaseId
-                        ?? r.Recording!.ReleaseCandidates
-                            .FirstOrDefault(c => c.TotalTracks == totalTracks)?.MbReleaseId;
-                    return new TrackReleaseChoiceViewModel(r.Recording!.Title, x.AbsPath,
-                        r.Recording.ReleaseCandidates, preferred);
-                })
-                .ToList();
-
-            if (ambiguous.Count > 0)
-            {
-                var dialogVm = new FingerprintMatchDialogViewModel(ambiguous);
-                if (await FingerprintMatchDialog.ShowAsync(dialogVm))
-                {
-                    var choiceByPath = ambiguous.ToDictionary(c => c.AbsolutePath, c => c.SelectedCandidate?.Candidate);
-                    foreach (var (vm, absPath) in trackPaths)
-                    {
-                        if (choiceByPath.TryGetValue(absPath, out var chosen))
-                            vm.ChosenRelease = chosen;
-                    }
-
-                    winner = ComputeWinner(trackPaths, totalTracks) ?? winner;
                 }
             }
 

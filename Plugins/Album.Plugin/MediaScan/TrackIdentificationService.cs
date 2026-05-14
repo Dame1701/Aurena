@@ -108,7 +108,10 @@ public sealed class TrackIdentificationService(
                 return new FileScanResult(absolutePath, tags.Title, tags.Artist, null, status);
             }
 
-            recording = fpResult;
+            var fpReleases = await fingerprintService.SearchRecordingReleasesAsync(fpResult.Title, fpResult.Artist, ct);
+            recording = fpReleases.Count > 0
+                ? fpResult with { ReleaseCandidates = fpReleases }
+                : fpResult;
         }
 
         if (recording is null)
@@ -121,7 +124,8 @@ public sealed class TrackIdentificationService(
             await UpsertUnassignedTrackAsync(absolutePath, pool, recording, tags);
         }
 
-        messageBus.Publish(new TrackFingerprintedEvent(absolutePath, recording.MbRecordingId));
+        if (!string.IsNullOrEmpty(recording.MbRecordingId))
+            messageBus.Publish(new TrackFingerprintedEvent(absolutePath, recording.MbRecordingId));
 
         var scanStatus = recording.Confidence >= settings.MinimumConfidence
             ? FileScanStatus.Matched
@@ -133,26 +137,18 @@ public sealed class TrackIdentificationService(
     private async Task<MusicBrainzRecording?> TagBasedLookupAsync(
         string filePath, TagData tags, CancellationToken ct, bool writeSidecars)
     {
-        var mbResult = await fingerprintService.SearchByTagsAsync(
-            tags.Title, tags.Artist, tags.Album, tags.MbRecordingId, ct);
+        var releases = await fingerprintService.SearchRecordingReleasesAsync(tags.Title, tags.Artist, ct);
+        if (releases.Count == 0) return null;
 
-        if (mbResult is null || IsFundamentalMismatch(tags, mbResult))
-        {
-            return null;
-        }
-
-        var recording = mbResult with
-        {
-            Title = !string.IsNullOrEmpty(tags.Title) ? tags.Title : mbResult.Title,
-            Artist = !string.IsNullOrEmpty(tags.Artist) ? tags.Artist : mbResult.Artist,
-        };
-
-        if (writeSidecars)
-        {
-            await WriteSidecarAsync(filePath, recording, tags);
-        }
-
-        return recording;
+        return new MusicBrainzRecording(
+            string.Empty,
+            tags.Title,
+            tags.Artist,
+            string.Empty,
+            tags.Year,
+            (int)tags.TrackNumber,
+            1.0,
+            releases);
     }
 
     private async Task<(MusicBrainzRecording? Result, bool FingerprintFailed)> FingerprintAndLookupAsync(
@@ -216,16 +212,6 @@ public sealed class TrackIdentificationService(
         {
             fingerprintFailed = true;
             logger.LogWarning("Fingerprint failed for '{FilePath}'", filePath);
-        }
-
-        if (result is null || result.Confidence < TagFallbackThreshold)
-        {
-            var tagResult = await fingerprintService.SearchByTagsAsync(
-                tags.Title, tags.Artist, tags.Album, tags.MbRecordingId, ct);
-            if (tagResult is not null && (result is null || tagResult.Confidence > result.Confidence))
-            {
-                result = tagResult;
-            }
         }
 
         if (result is null)
@@ -346,11 +332,6 @@ public sealed class TrackIdentificationService(
     {
         return !string.IsNullOrEmpty(tags.MbRecordingId) ||
                (!string.IsNullOrWhiteSpace(tags.Title) && !string.IsNullOrWhiteSpace(tags.Artist));
-    }
-
-    private static bool IsFundamentalMismatch(TagData tags, MusicBrainzRecording mb)
-    {
-        return TokenOverlap(tags.Title, mb.Title) < 0.3 && TokenOverlap(tags.Artist, mb.Artist) < 0.3;
     }
 
     private static double CombinedScore(MusicBrainzRecording recording, string existingTitle, string existingArtist)

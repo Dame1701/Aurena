@@ -18,6 +18,8 @@ public class FingerprintService(
 {
     private static readonly TimeSpan MbMinInterval = TimeSpan.FromMilliseconds(1100);
 
+    private static readonly int MbResultLimit = 200;
+    
     // MusicBrainz allows 1 request/second per IP. Serialise all calls through
     // a single gate and enforce the minimum interval between them.
     private readonly SemaphoreSlim _mbGate = new(1, 1);
@@ -272,7 +274,7 @@ public class FingerprintService(
         try
         {
             var url = $"https://musicbrainz.org/ws/2/recording/{mbRecordingId}" +
-                      "?inc=artist-credits+releases+release-groups+media&fmt=json";
+                      "?inc=artist-credits+releases+release-groups+media&fmt=json&limit={MbResultLimit}";
 
             using var response = await RateLimitedMusicBrainzGetAsync(url, cancellationToken);
             response.EnsureSuccessStatusCode();
@@ -358,72 +360,109 @@ public class FingerprintService(
         }
     }
 
-    public async Task<MusicBrainzRecording?> SearchByTagsAsync(
-        string title, string artist, string album, string existingMbId, CancellationToken ct)
+    public async Task<IReadOnlyList<ReleaseCandidate>> SearchRecordingReleasesAsync(
+        string title, string artist, CancellationToken ct)
     {
-        if (!string.IsNullOrEmpty(existingMbId))
-        {
-            return await LookupMusicBrainzAsync(existingMbId, 1.0, ct);
-        }
-
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(title))
-        {
             parts.Add($"recording:\"{EscapeLucene(title)}\"");
-        }
-
         if (!string.IsNullOrWhiteSpace(artist))
-        {
             parts.Add($"artist:\"{EscapeLucene(artist)}\"");
-        }
-
-        if (!string.IsNullOrWhiteSpace(album))
-        {
-            parts.Add($"release:\"{EscapeLucene(album)}\"");
-        }
 
         if (parts.Count == 0)
-        {
-            return null;
-        }
+            return [];
 
         var query = Uri.EscapeDataString(string.Join(" AND ", parts));
-        var url = $"https://musicbrainz.org/ws/2/recording?query={query}&limit=5&fmt=json";
+        var url = $"https://musicbrainz.org/ws/2/recording?query={query}&limit={MbResultLimit}&fmt=json";
 
         try
         {
             using var response = await RateLimitedMusicBrainzGetAsync(url, ct);
-            if (!response.IsSuccessStatusCode)
-            {
-                return null;
-            }
+            if (!response.IsSuccessStatusCode) return [];
 
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
-            var root = doc.RootElement;
+            if (!doc.RootElement.TryGetProperty("recordings", out var recordings)) return [];
 
-            if (!root.TryGetProperty("recordings", out var recordings))
-            {
-                return null;
-            }
+            var seen = new HashSet<string>();
+            var releases = new List<ReleaseCandidate>();
 
             foreach (var rec in recordings.EnumerateArray())
             {
-                var score = rec.TryGetProperty("score", out var scoreEl) ? scoreEl.GetInt32() : 0;
-                if (score < 85)
-                {
-                    break;
-                }
+                if (!rec.TryGetProperty("releases", out var recReleases)) continue;
 
-                var mbId = rec.TryGetProperty("id", out var idEl) ? idEl.GetString() : null;
-                if (string.IsNullOrEmpty(mbId))
+                foreach (var release in recReleases.EnumerateArray())
                 {
-                    continue;
-                }
+                    var releaseId = release.TryGetProperty("id", out var idEl)
+                        ? idEl.GetString() ?? string.Empty : string.Empty;
+                    if (string.IsNullOrEmpty(releaseId) || !seen.Add(releaseId)) continue;
 
-                return await LookupMusicBrainzAsync(mbId, score / 100.0, ct);
+                    var releaseName = release.TryGetProperty("title", out var titleEl)
+                        ? titleEl.GetString() ?? string.Empty : string.Empty;
+                    var status = release.TryGetProperty("status", out var statusEl)
+                        ? statusEl.GetString() ?? string.Empty : string.Empty;
+                    var country = release.TryGetProperty("country", out var countryEl)
+                        ? countryEl.GetString() ?? string.Empty : string.Empty;
+                    var releaseDate = release.TryGetProperty("date", out var dateEl)
+                        ? dateEl.GetString() ?? string.Empty : string.Empty;
+
+                    var mbReleaseGroupId = string.Empty;
+                    var primaryType = ReleaseGroupPrimaryType.Unknown;
+                    List<ReleaseGroupSecondaryType> secondaryTypes = [];
+                    var rgFirstReleaseDate = string.Empty;
+
+                    if (release.TryGetProperty("release-group", out var rg))
+                    {
+                        mbReleaseGroupId = rg.TryGetProperty("id", out var rgIdEl)
+                            ? rgIdEl.GetString() ?? string.Empty : string.Empty;
+                        primaryType = ReleaseGroupTypeParser.ParsePrimaryType(
+                            rg.TryGetProperty("primary-type", out var ptEl)
+                                ? ptEl.GetString() ?? string.Empty : string.Empty);
+                        rgFirstReleaseDate = rg.TryGetProperty("first-release-date", out var frdEl)
+                            ? frdEl.GetString() ?? string.Empty : string.Empty;
+                        if (rg.TryGetProperty("secondary-types", out var stEl))
+                            secondaryTypes =
+                            [
+                                ..stEl.EnumerateArray()
+                                    .Select(e => ReleaseGroupTypeParser.ParseSecondaryType(e.GetString() ?? string.Empty))
+                                    .Where(t => t != ReleaseGroupSecondaryType.Unknown)
+                            ];
+                    }
+
+                    var trackNumber = 0;
+                    var discNumber = 1;
+                    var totalTracks = 0;
+                    if (release.TryGetProperty("media", out var media))
+                    {
+                        foreach (var medium in media.EnumerateArray())
+                        {
+                            if (!medium.TryGetProperty("tracks", out var tracks)) continue;
+                            using var enumerator = tracks.EnumerateArray().GetEnumerator();
+                            if (!enumerator.MoveNext()) continue;
+
+                            if (medium.TryGetProperty("position", out var posEl))
+                                discNumber = posEl.GetInt32();
+                            if (medium.TryGetProperty("track-count", out var countEl))
+                                totalTracks = countEl.GetInt32();
+                            var trackEl = enumerator.Current;
+                            if (trackEl.TryGetProperty("number", out var numEl) &&
+                                int.TryParse(numEl.GetString(), out var n))
+                                trackNumber = n;
+                            break;
+                        }
+                    }
+
+                    var artistName = release.TryGetProperty("artist-credit", out var credits)
+                        ? BuildArtistCredit(credits) : artist;
+
+                    releases.Add(new ReleaseCandidate(
+                        releaseId, releaseName, artistName,
+                        trackNumber, discNumber, totalTracks, releaseDate,
+                        status, country,
+                        mbReleaseGroupId, primaryType, secondaryTypes, rgFirstReleaseDate));
+                }
             }
 
-            return null;
+            return releases;
         }
         catch (OperationCanceledException)
         {
@@ -431,8 +470,8 @@ public class FingerprintService(
         }
         catch (Exception ex)
         {
-            logger.LogError(ex, "MusicBrainz tag search failed");
-            return null;
+            logger.LogError(ex, "MusicBrainz recording search failed for '{Title}' / '{Artist}'", title, artist);
+            return [];
         }
     }
 

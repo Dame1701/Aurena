@@ -285,7 +285,7 @@
                     </Button>
                     <!--  Save button (edit mode)  -->
                     <Button
-                        Command="{CompiledBinding SaveTagsCommand}"
+                        Command="{CompiledBinding SaveSidecarsCommand}"
                         Height="40"
                         IsVisible="{CompiledBinding IsEditMode}"
                         Width="40">
