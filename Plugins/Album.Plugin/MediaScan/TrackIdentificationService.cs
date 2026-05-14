@@ -125,7 +125,9 @@ public sealed class TrackIdentificationService(
         }
 
         if (!string.IsNullOrEmpty(recording.MbRecordingId))
+        {
             messageBus.Publish(new TrackFingerprintedEvent(absolutePath, recording.MbRecordingId));
+        }
 
         var scanStatus = recording.Confidence >= settings.MinimumConfidence
             ? FileScanStatus.Matched
@@ -138,7 +140,10 @@ public sealed class TrackIdentificationService(
         string filePath, TagData tags, CancellationToken ct, bool writeSidecars)
     {
         var releases = await fingerprintService.SearchRecordingReleasesAsync(tags.Title, tags.Artist, ct);
-        if (releases.Count == 0) return null;
+        if (releases.Count == 0)
+        {
+            return null;
+        }
 
         return new MusicBrainzRecording(
             string.Empty,

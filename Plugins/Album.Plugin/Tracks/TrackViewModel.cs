@@ -138,12 +138,20 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
     {
         get
         {
-            if (ProposedSidecar is null) return false;
-            if (OriginalSidecar is null) return true;
+            if (ProposedSidecar is null)
+            {
+                return false;
+            }
+
+            if (OriginalSidecar is null)
+            {
+                return true;
+            }
+
             return ProposedSidecar.MbRecordingId != OriginalSidecar.MbRecordingId
-                || ProposedSidecar.Title != OriginalSidecar.Title
-                || ProposedSidecar.TrackNumber != OriginalSidecar.TrackNumber
-                || ProposedSidecar.DiscNumber != OriginalSidecar.DiscNumber;
+                   || ProposedSidecar.Title != OriginalSidecar.Title
+                   || ProposedSidecar.TrackNumber != OriginalSidecar.TrackNumber
+                   || ProposedSidecar.DiscNumber != OriginalSidecar.DiscNumber;
         }
     }
 

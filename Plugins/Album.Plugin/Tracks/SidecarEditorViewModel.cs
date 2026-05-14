@@ -70,10 +70,14 @@ public class SidecarEditorViewModel : ReactiveObject
         _track.OriginalSidecar = saved.Clone();
 
         if (!string.IsNullOrWhiteSpace(saved.Title))
+        {
             _track.EditName = saved.Title;
+        }
 
         if (saved.TrackNumber > 0)
+        {
             _track.EditIndex = saved.TrackNumber.ToString();
+        }
 
         _navigateBack();
         return Task.CompletedTask;

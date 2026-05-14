@@ -19,7 +19,7 @@ public class FingerprintService(
     private static readonly TimeSpan MbMinInterval = TimeSpan.FromMilliseconds(1100);
 
     private static readonly int MbResultLimit = 200;
-    
+
     // MusicBrainz allows 1 request/second per IP. Serialise all calls through
     // a single gate and enforce the minimum interval between them.
     private readonly SemaphoreSlim _mbGate = new(1, 1);
@@ -365,12 +365,19 @@ public class FingerprintService(
     {
         var parts = new List<string>();
         if (!string.IsNullOrWhiteSpace(title))
+        {
             parts.Add($"recording:\"{EscapeLucene(title)}\"");
+        }
+
         if (!string.IsNullOrWhiteSpace(artist))
+        {
             parts.Add($"artist:\"{EscapeLucene(artist)}\"");
+        }
 
         if (parts.Count == 0)
+        {
             return [];
+        }
 
         var query = Uri.EscapeDataString(string.Join(" AND ", parts));
         var url = $"https://musicbrainz.org/ws/2/recording?query={query}&limit={MbResultLimit}&fmt=json";
@@ -378,32 +385,49 @@ public class FingerprintService(
         try
         {
             using var response = await RateLimitedMusicBrainzGetAsync(url, ct);
-            if (!response.IsSuccessStatusCode) return [];
+            if (!response.IsSuccessStatusCode)
+            {
+                return [];
+            }
 
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
-            if (!doc.RootElement.TryGetProperty("recordings", out var recordings)) return [];
+            if (!doc.RootElement.TryGetProperty("recordings", out var recordings))
+            {
+                return [];
+            }
 
             var seen = new HashSet<string>();
             var releases = new List<ReleaseCandidate>();
 
             foreach (var rec in recordings.EnumerateArray())
             {
-                if (!rec.TryGetProperty("releases", out var recReleases)) continue;
+                if (!rec.TryGetProperty("releases", out var recReleases))
+                {
+                    continue;
+                }
 
                 foreach (var release in recReleases.EnumerateArray())
                 {
                     var releaseId = release.TryGetProperty("id", out var idEl)
-                        ? idEl.GetString() ?? string.Empty : string.Empty;
-                    if (string.IsNullOrEmpty(releaseId) || !seen.Add(releaseId)) continue;
+                        ? idEl.GetString() ?? string.Empty
+                        : string.Empty;
+                    if (string.IsNullOrEmpty(releaseId) || !seen.Add(releaseId))
+                    {
+                        continue;
+                    }
 
                     var releaseName = release.TryGetProperty("title", out var titleEl)
-                        ? titleEl.GetString() ?? string.Empty : string.Empty;
+                        ? titleEl.GetString() ?? string.Empty
+                        : string.Empty;
                     var status = release.TryGetProperty("status", out var statusEl)
-                        ? statusEl.GetString() ?? string.Empty : string.Empty;
+                        ? statusEl.GetString() ?? string.Empty
+                        : string.Empty;
                     var country = release.TryGetProperty("country", out var countryEl)
-                        ? countryEl.GetString() ?? string.Empty : string.Empty;
+                        ? countryEl.GetString() ?? string.Empty
+                        : string.Empty;
                     var releaseDate = release.TryGetProperty("date", out var dateEl)
-                        ? dateEl.GetString() ?? string.Empty : string.Empty;
+                        ? dateEl.GetString() ?? string.Empty
+                        : string.Empty;
 
                     var mbReleaseGroupId = string.Empty;
                     var primaryType = ReleaseGroupPrimaryType.Unknown;
@@ -413,19 +437,25 @@ public class FingerprintService(
                     if (release.TryGetProperty("release-group", out var rg))
                     {
                         mbReleaseGroupId = rg.TryGetProperty("id", out var rgIdEl)
-                            ? rgIdEl.GetString() ?? string.Empty : string.Empty;
+                            ? rgIdEl.GetString() ?? string.Empty
+                            : string.Empty;
                         primaryType = ReleaseGroupTypeParser.ParsePrimaryType(
                             rg.TryGetProperty("primary-type", out var ptEl)
-                                ? ptEl.GetString() ?? string.Empty : string.Empty);
+                                ? ptEl.GetString() ?? string.Empty
+                                : string.Empty);
                         rgFirstReleaseDate = rg.TryGetProperty("first-release-date", out var frdEl)
-                            ? frdEl.GetString() ?? string.Empty : string.Empty;
+                            ? frdEl.GetString() ?? string.Empty
+                            : string.Empty;
                         if (rg.TryGetProperty("secondary-types", out var stEl))
+                        {
                             secondaryTypes =
                             [
                                 ..stEl.EnumerateArray()
-                                    .Select(e => ReleaseGroupTypeParser.ParseSecondaryType(e.GetString() ?? string.Empty))
+                                    .Select(e =>
+                                        ReleaseGroupTypeParser.ParseSecondaryType(e.GetString() ?? string.Empty))
                                     .Where(t => t != ReleaseGroupSecondaryType.Unknown)
                             ];
+                        }
                     }
 
                     var trackNumber = 0;
@@ -435,24 +465,41 @@ public class FingerprintService(
                     {
                         foreach (var medium in media.EnumerateArray())
                         {
-                            if (!medium.TryGetProperty("tracks", out var tracks)) continue;
+                            if (!medium.TryGetProperty("tracks", out var tracks))
+                            {
+                                continue;
+                            }
+
                             using var enumerator = tracks.EnumerateArray().GetEnumerator();
-                            if (!enumerator.MoveNext()) continue;
+                            if (!enumerator.MoveNext())
+                            {
+                                continue;
+                            }
 
                             if (medium.TryGetProperty("position", out var posEl))
+                            {
                                 discNumber = posEl.GetInt32();
+                            }
+
                             if (medium.TryGetProperty("track-count", out var countEl))
+                            {
                                 totalTracks = countEl.GetInt32();
+                            }
+
                             var trackEl = enumerator.Current;
                             if (trackEl.TryGetProperty("number", out var numEl) &&
                                 int.TryParse(numEl.GetString(), out var n))
+                            {
                                 trackNumber = n;
+                            }
+
                             break;
                         }
                     }
 
                     var artistName = release.TryGetProperty("artist-credit", out var credits)
-                        ? BuildArtistCredit(credits) : artist;
+                        ? BuildArtistCredit(credits)
+                        : artist;
 
                     releases.Add(new ReleaseCandidate(
                         releaseId, releaseName, artistName,

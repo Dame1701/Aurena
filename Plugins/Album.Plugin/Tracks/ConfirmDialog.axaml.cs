@@ -8,7 +8,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 
 namespace Album.Plugin.Tracks;
 
-public partial class ConfirmDialog : Window
+public class ConfirmDialog : Window
 {
     public static readonly StyledProperty<string> MessageProperty =
         AvaloniaProperty.Register<ConfirmDialog, string>(nameof(Message));
@@ -24,7 +24,11 @@ public partial class ConfirmDialog : Window
     public ConfirmDialog()
     {
         InitializeComponent();
-        ConfirmButton.Click += (_, _) => { _confirmed = true; Close(); };
+        ConfirmButton.Click += (_, _) =>
+        {
+            _confirmed = true;
+            Close();
+        };
         CancelButton.Click += (_, _) => Close();
     }
 
@@ -46,7 +50,8 @@ public partial class ConfirmDialog : Window
         set => SetValue(CancelTextProperty, value);
     }
 
-    public static async Task<bool> ShowAsync(string title, string message, string confirmText = "Continue", string cancelText = "Cancel")
+    public static async Task<bool> ShowAsync(string title, string message, string confirmText = "Continue",
+        string cancelText = "Cancel")
     {
         var dialog = new ConfirmDialog
         {
@@ -58,7 +63,9 @@ public partial class ConfirmDialog : Window
 
         var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
         if (owner is not null)
+        {
             await dialog.ShowDialog(owner);
+        }
         else
         {
             var tcs = new TaskCompletionSource();

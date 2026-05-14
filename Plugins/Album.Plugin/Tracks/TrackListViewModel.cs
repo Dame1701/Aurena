@@ -520,7 +520,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _originalArtist = EditCollectionArtist;
         _originalYear = EditCollectionYear;
         _originalTrackState = Tracks
-            .Select(vm => (vm.Track.FilePath, vm.Track.Name ?? string.Empty, vm.Track.Index.ToString()))
+            .Select(vm => (vm.Track.FilePath, vm.Track.Name, vm.Track.Index.ToString()))
             .ToList();
 
         _trackEditSubscriptions.Dispose();
@@ -584,12 +584,20 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     private void SyncCollectionFieldsToSidecars()
     {
-        if (!IsEditMode) return;
+        if (!IsEditMode)
+        {
+            return;
+        }
+
         var parsedYear = uint.TryParse(EditCollectionYear, out var yr) ? yr : 0u;
         foreach (var vm in Tracks)
         {
             var source = vm.ProposedSidecar ?? vm.OriginalSidecar;
-            if (source is null) continue;
+            if (source is null)
+            {
+                continue;
+            }
+
             var updated = source.Clone();
             updated.Artist = EditCollectionArtist;
             updated.Album = EditCollectionName;
@@ -600,7 +608,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     private async Task SaveSidecarsAsync()
     {
-        if (SelectedTrackCollection is null) return;
+        if (SelectedTrackCollection is null)
+        {
+            return;
+        }
 
         var unreviewedCount = Tracks.Count(vm => vm.HasSidecarChanges);
         if (unreviewedCount > 0)
@@ -609,7 +620,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 "Unreviewed Changes",
                 $"{unreviewedCount} track{(unreviewedCount == 1 ? " has" : "s have")} unreviewed sidecar changes. Continue saving anyway?",
                 "Save Anyway");
-            if (!proceed) return;
+            if (!proceed)
+            {
+                return;
+            }
         }
 
         var parsedYear = uint.TryParse(EditCollectionYear, out var yr) ? yr : SelectedTrackCollection.Year;
@@ -633,7 +647,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         {
             vm.Track.Name = vm.EditName;
             if (int.TryParse(vm.EditIndex, out var idx))
+            {
                 vm.Track.Index = idx;
+            }
         }
 
         var updated = Tracks.ToList();
@@ -761,16 +777,25 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 var coverage = new Dictionary<string, (int TrackCount, Models.ReleaseCandidate Candidate)>();
                 foreach (var (_, absPath) in tracks)
                 {
-                    if (!scanResults.TryGetValue(absPath, out var r) || r.Recording is null) continue;
+                    if (!scanResults.TryGetValue(absPath, out var r) || r.Recording is null)
+                    {
+                        continue;
+                    }
+
                     var seen = new HashSet<string>();
                     foreach (var c in r.Recording.ReleaseCandidates)
                     {
-                        if (!seen.Add(c.MbReleaseId)) continue;
+                        if (!seen.Add(c.MbReleaseId))
+                        {
+                            continue;
+                        }
+
                         coverage[c.MbReleaseId] = coverage.TryGetValue(c.MbReleaseId, out var e)
                             ? (e.TrackCount + 1, e.Candidate)
                             : (1, c);
                     }
                 }
+
                 return coverage;
             }
 
@@ -803,11 +828,17 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             {
                 foreach (var (vm, absPath) in trackPaths)
                 {
-                    if (!results.TryGetValue(absPath, out var r) || r.Recording is null) continue;
+                    if (!results.TryGetValue(absPath, out var r) || r.Recording is null)
+                    {
+                        continue;
+                    }
+
                     var match = r.Recording.ReleaseCandidates
                         .FirstOrDefault(c => c.MbReleaseId == winner.MbReleaseId);
                     if (match is not null)
+                    {
                         vm.ChosenRelease = match;
+                    }
                 }
             }
 
@@ -815,10 +846,14 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             foreach (var (vm, absPath) in trackPaths)
             {
                 if (!results.TryGetValue(absPath, out var r) || r.Recording is null)
+                {
                     continue;
+                }
 
                 if (vm.FingerprintStatus is TrackFingerprintStatus.Matched or TrackFingerprintStatus.LowConfidence)
+                {
                     vm.EditName = r.Recording.Title;
+                }
             }
 
             if (winner is not null)
@@ -854,7 +889,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             {
                 var rec = vm.FingerprintRecording;
                 if (rec is null)
+                {
                     continue;
+                }
 
                 // Track was shown in the dialog but not resolved — seed ProposedSidecar from OriginalSidecar
                 // so the user can manually edit it in the sidecar editor.

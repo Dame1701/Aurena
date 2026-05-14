@@ -9,7 +9,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 
 namespace Album.Plugin.Tracks;
 
-public partial class AlbumPickerDialog : Window
+public class AlbumPickerDialog : Window
 {
     public AlbumPickerDialog()
     {
@@ -33,7 +33,9 @@ public partial class AlbumPickerDialog : Window
 
         var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.MainWindow;
         if (owner is not null)
+        {
             await dialog.ShowDialog(owner);
+        }
         else
         {
             var tcs = new TaskCompletionSource();

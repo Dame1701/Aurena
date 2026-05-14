@@ -17,17 +17,20 @@ public class TrackSidecar
     public DateTimeOffset FingerprintedAt { get; set; }
     public List<ReleaseCandidate> ReleaseCandidates { get; set; } = [];
 
-    public TrackSidecar Clone() => new()
+    public TrackSidecar Clone()
     {
-        MbRecordingId = MbRecordingId,
-        Title = Title,
-        Artist = Artist,
-        Album = Album,
-        Year = Year,
-        TrackNumber = TrackNumber,
-        DiscNumber = DiscNumber,
-        Confidence = Confidence,
-        FingerprintedAt = FingerprintedAt,
-        ReleaseCandidates = [..ReleaseCandidates]
-    };
+        return new TrackSidecar
+        {
+            MbRecordingId = MbRecordingId,
+            Title = Title,
+            Artist = Artist,
+            Album = Album,
+            Year = Year,
+            TrackNumber = TrackNumber,
+            DiscNumber = DiscNumber,
+            Confidence = Confidence,
+            FingerprintedAt = FingerprintedAt,
+            ReleaseCandidates = [..ReleaseCandidates]
+        };
+    }
 }

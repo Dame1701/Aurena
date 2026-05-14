@@ -11,7 +11,8 @@ public class SidecarFieldRowViewModel : ReactiveObject
 {
     private readonly string _initialProposedValue;
 
-    public SidecarFieldRowViewModel(string fieldName, string? currentValue, string? proposedValue, bool isReadOnly = false)
+    public SidecarFieldRowViewModel(string fieldName, string? currentValue, string? proposedValue,
+        bool isReadOnly = false)
     {
         FieldName = fieldName;
         CurrentValue = currentValue ?? string.Empty;
