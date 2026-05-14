@@ -149,8 +149,6 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
             }
 
             return ProposedSidecar.MbRecordingId != OriginalSidecar.MbRecordingId
-                   || ProposedSidecar.Title != OriginalSidecar.Title
-                   || ProposedSidecar.TrackNumber != OriginalSidecar.TrackNumber
                    || ProposedSidecar.DiscNumber != OriginalSidecar.DiscNumber;
         }
     }

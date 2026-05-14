@@ -109,9 +109,18 @@ public sealed class TrackIdentificationService(
             }
 
             var fpReleases = await fingerprintService.SearchRecordingReleasesAsync(fpResult.Title, fpResult.Artist, ct);
-            recording = fpReleases.Count > 0
-                ? fpResult with { ReleaseCandidates = fpReleases }
-                : fpResult;
+            if (fpReleases.Count > 0)
+            {
+                var existingIds = fpResult.ReleaseCandidates.Select(r => r.MbReleaseId).ToHashSet();
+                var extra = fpReleases.Where(r => !existingIds.Contains(r.MbReleaseId)).ToList();
+                recording = extra.Count > 0
+                    ? fpResult with { ReleaseCandidates = [..fpResult.ReleaseCandidates, ..extra] }
+                    : fpResult;
+            }
+            else
+            {
+                recording = fpResult;
+            }
         }
 
         if (recording is null)

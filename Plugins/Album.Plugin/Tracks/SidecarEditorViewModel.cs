@@ -27,8 +27,6 @@ public class SidecarEditorViewModel : ReactiveObject
 
         Fields =
         [
-            new SidecarFieldRowViewModel("Title", orig?.Title, prop?.Title),
-            new SidecarFieldRowViewModel("Track Number", orig?.TrackNumber.ToString(), prop?.TrackNumber.ToString()),
             new SidecarFieldRowViewModel("Disc Number", orig?.DiscNumber.ToString(), prop?.DiscNumber.ToString()),
             new SidecarFieldRowViewModel("MusicBrainz Recording ID", orig?.MbRecordingId, prop?.MbRecordingId)
         ];
@@ -55,11 +53,11 @@ public class SidecarEditorViewModel : ReactiveObject
         var saved = new TrackSidecar
         {
             MbRecordingId = GetField("MusicBrainz Recording ID"),
-            Title = GetField("Title"),
+            Title = source.Title,
             Artist = source.Artist,
             Album = source.Album,
             Year = source.Year,
-            TrackNumber = uint.TryParse(GetField("Track Number"), out var tn) ? tn : source.TrackNumber,
+            TrackNumber = source.TrackNumber,
             DiscNumber = uint.TryParse(GetField("Disc Number"), out var dn) ? dn : source.DiscNumber,
             Confidence = source.Confidence,
             FingerprintedAt = source.FingerprintedAt,
@@ -68,16 +66,6 @@ public class SidecarEditorViewModel : ReactiveObject
 
         _track.ProposedSidecar = saved;
         _track.OriginalSidecar = saved.Clone();
-
-        if (!string.IsNullOrWhiteSpace(saved.Title))
-        {
-            _track.EditName = saved.Title;
-        }
-
-        if (saved.TrackNumber > 0)
-        {
-            _track.EditIndex = saved.TrackNumber.ToString();
-        }
 
         _navigateBack();
         return Task.CompletedTask;

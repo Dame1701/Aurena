@@ -279,6 +279,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 }
             }
 
+            if (Tracks.Any(vm => vm.ProposedSidecar is not null))
+            {
+                return true;
+            }
+
             return false;
         }
     }
@@ -528,9 +533,28 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         foreach (var vm in Tracks)
         {
             vm.WhenAnyValue(t => t.EditName)
-                .Subscribe(_ => this.RaisePropertyChanged(nameof(HasUnsavedChanges)))
+                .Subscribe(name =>
+                {
+                    this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+                    var src = vm.ProposedSidecar ?? vm.OriginalSidecar;
+                    if (src is null) return;
+                    var updated = src.Clone();
+                    updated.Title = name;
+                    vm.ProposedSidecar = updated;
+                })
                 .DisposeWith(_trackEditSubscriptions);
             vm.WhenAnyValue(t => t.EditIndex)
+                .Subscribe(idx =>
+                {
+                    this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+                    var src = vm.ProposedSidecar ?? vm.OriginalSidecar;
+                    if (src is null || !uint.TryParse(idx, out var tn)) return;
+                    var updated = src.Clone();
+                    updated.TrackNumber = tn;
+                    vm.ProposedSidecar = updated;
+                })
+                .DisposeWith(_trackEditSubscriptions);
+            vm.WhenAnyValue(t => t.ProposedSidecar)
                 .Subscribe(_ => this.RaisePropertyChanged(nameof(HasUnsavedChanges)))
                 .DisposeWith(_trackEditSubscriptions);
         }

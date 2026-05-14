@@ -283,23 +283,6 @@
                             Kind="Fingerprint"
                             Width="25" />
                     </Button>
-                    <!--  Save button (edit mode)  -->
-                    <Button
-                        Command="{CompiledBinding SaveSidecarsCommand}"
-                        Height="40"
-                        IsVisible="{CompiledBinding IsEditMode}"
-                        Width="40">
-                        <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Save Tags" />
-                                <TextBlock Text="Write the edited track metadata to file tags" />
-                            </StackPanel>
-                        </ToolTip.Tip>
-                        <common:AppIcon
-                            Height="25"
-                            Kind="ContentSave"
-                            Width="25" />
-                    </Button>
                 </StackPanel>
                 <!--  Right-side buttons  -->
                 <StackPanel
@@ -322,6 +305,23 @@
                         <common:AppIcon
                             Height="25"
                             Kind="Pencil"
+                            Width="25" />
+                    </Button>
+                    <!--  Save button (edit mode)  -->
+                    <Button
+                        Command="{CompiledBinding SaveSidecarsCommand}"
+                        Height="40"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        Width="40">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Save Sidecars" />
+                                <TextBlock Text="Write the edited track metadata to sidecar files" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Height="25"
+                            Kind="ContentSave"
                             Width="25" />
                     </Button>
                     <!--  Cancel button (edit mode)  -->
