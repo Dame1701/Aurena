@@ -739,12 +739,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                             FileScanStatus.Matched => TrackFingerprintStatus.Matched,
                             FileScanStatus.LowConfidence => TrackFingerprintStatus.LowConfidence,
                             FileScanStatus.NoMatch => TrackFingerprintStatus.NoMatch,
-                            FileScanStatus.Failed => TrackFingerprintStatus.Failed,
                             _ => TrackFingerprintStatus.Failed
                         };
                         vm.FingerprintTooltip = BuildFingerprintTooltip(result);
                         FingerprintCurrentTrackName =
-                            $"Currently scanning: {vm.Track.Name ?? Path.GetFileName(result.FilePath)}";
+                            $"Currently scanning: {vm.Track.Name}";
                         FingerprintProgress++;
                     }, DispatcherPriority.Normal);
                 },
