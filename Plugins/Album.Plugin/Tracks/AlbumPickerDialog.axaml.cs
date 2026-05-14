@@ -9,7 +9,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 
 namespace Album.Plugin.Tracks;
 
-public class AlbumPickerDialog : Window
+public partial class AlbumPickerDialog : Window
 {
     public AlbumPickerDialog()
     {
