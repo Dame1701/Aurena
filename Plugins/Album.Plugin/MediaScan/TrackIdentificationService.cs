@@ -60,7 +60,7 @@ public sealed class TrackIdentificationService(
         bool writeSidecars = true)
     {
         await Parallel.ForEachAsync(absolutePaths,
-            new ParallelOptions { MaxDegreeOfParallelism = 4, CancellationToken = ct },
+            new ParallelOptions { MaxDegreeOfParallelism = 1, CancellationToken = ct },
             async (path, token) =>
             {
                 var result = await IdentifyFileAsync(path, pool, forceRescan, token, writeSidecars);
@@ -91,7 +91,7 @@ public sealed class TrackIdentificationService(
 
         if (recording is null && HasSufficientTags(tags))
         {
-            recording = await TagBasedLookupAsync(absolutePath, tags, ct, writeSidecars);
+            recording = await TagBasedLookupAsync(tags, ct);
         }
 
         if (recording is null)
@@ -137,7 +137,7 @@ public sealed class TrackIdentificationService(
     }
 
     private async Task<MusicBrainzRecording?> TagBasedLookupAsync(
-        string filePath, TagData tags, CancellationToken ct, bool writeSidecars)
+        TagData tags, CancellationToken ct)
     {
         var releases = await fingerprintService.SearchRecordingReleasesAsync(tags.Title, tags.Artist, ct);
         if (releases.Count == 0)

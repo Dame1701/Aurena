@@ -274,7 +274,7 @@ public class FingerprintService(
         try
         {
             var url = $"https://musicbrainz.org/ws/2/recording/{mbRecordingId}" +
-                      "?inc=artist-credits+releases+release-groups+media&fmt=json&limit={MbResultLimit}";
+                      $"?inc=artist-credits+releases+release-groups+media&fmt=json&limit={MbResultLimit}";
 
             using var response = await RateLimitedMusicBrainzGetAsync(url, cancellationToken);
             response.EnsureSuccessStatusCode();
@@ -306,60 +306,7 @@ public class FingerprintService(
             return null;
         }
     }
-
-    public async Task<IReadOnlyList<MusicBrainzReleaseTrack>> LookupReleaseTracksAsync(
-        string mbReleaseId, CancellationToken cancellationToken = default)
-    {
-        try
-        {
-            var url = $"https://musicbrainz.org/ws/2/release/{mbReleaseId}?inc=recordings&fmt=json";
-            using var response = await RateLimitedMusicBrainzGetAsync(url, cancellationToken);
-            response.EnsureSuccessStatusCode();
-
-            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-            var root = doc.RootElement;
-
-            var result = new List<MusicBrainzReleaseTrack>();
-            if (!root.TryGetProperty("media", out var media))
-            {
-                return result;
-            }
-
-            foreach (var medium in media.EnumerateArray())
-            {
-                var disc = medium.TryGetProperty("position", out var posEl) ? posEl.GetInt32() : 1;
-                if (!medium.TryGetProperty("tracks", out var tracks))
-                {
-                    continue;
-                }
-
-                foreach (var track in tracks.EnumerateArray())
-                {
-                    var position = track.TryGetProperty("position", out var tPosEl) ? tPosEl.GetInt32() : 0;
-                    var title = track.TryGetProperty("title", out var titleEl) ? titleEl.GetString() ?? "" : "";
-                    var recordingId = "";
-                    if (track.TryGetProperty("recording", out var rec))
-                    {
-                        recordingId = rec.TryGetProperty("id", out var recIdEl) ? recIdEl.GetString() ?? "" : "";
-                    }
-
-                    result.Add(new MusicBrainzReleaseTrack(position, disc, title, recordingId));
-                }
-            }
-
-            return result;
-        }
-        catch (OperationCanceledException)
-        {
-            throw;
-        }
-        catch (Exception ex)
-        {
-            logger.LogError(ex, "MusicBrainz release lookup failed for '{Id}'", mbReleaseId);
-            return [];
-        }
-    }
-
+    
     public async Task<IReadOnlyList<ReleaseCandidate>> SearchRecordingReleasesAsync(
         string title, string artist, CancellationToken ct)
     {
