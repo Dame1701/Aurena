@@ -16,7 +16,13 @@ public class ReleaseCandidateItemViewModel
         DisplayText = $"{candidate.ReleaseName} ({year}) — {candidate.ArtistName}";
     }
 
-    public ReleaseCandidate Candidate { get; }
+    internal ReleaseCandidateItemViewModel(string displayText)
+    {
+        Candidate = null;
+        DisplayText = displayText;
+    }
+
+    public ReleaseCandidate? Candidate { get; }
     public string DisplayText { get; }
 }
 
@@ -32,7 +38,7 @@ public class TrackReleaseChoiceViewModel : ReactiveObject
         AbsolutePath = absolutePath;
         Candidates = candidates.Select(c => new ReleaseCandidateItemViewModel(c)).ToList();
         SelectedCandidate = preferredMbReleaseId is not null
-            ? Candidates.FirstOrDefault(c => c.Candidate.MbReleaseId == preferredMbReleaseId)
+            ? Candidates.FirstOrDefault(c => c.Candidate?.MbReleaseId == preferredMbReleaseId)
               ?? Candidates.FirstOrDefault()
             : Candidates.FirstOrDefault();
     }

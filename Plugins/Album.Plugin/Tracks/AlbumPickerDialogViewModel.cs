@@ -12,10 +12,18 @@ internal class AlbumPickerDialogViewModel : ReactiveObject
 {
     private ReleaseCandidateItemViewModel? _selectedRelease;
 
-    public AlbumPickerDialogViewModel(IReadOnlyList<ReleaseCandidate> releases)
+    public AlbumPickerDialogViewModel(
+        IReadOnlyList<ReleaseCandidate> releases,
+        string currentName, string currentArtist, string currentYear)
     {
-        Releases = releases.Select(r => new ReleaseCandidateItemViewModel(r)).ToList();
-        _selectedRelease = Releases.FirstOrDefault();
+        var keepCurrent = new ReleaseCandidateItemViewModel(
+            $"{currentName} ({currentYear}) — {currentArtist}  [keep current]");
+
+        Releases = new[] { keepCurrent }
+            .Concat(releases.Select(r => new ReleaseCandidateItemViewModel(r)))
+            .ToList();
+
+        _selectedRelease = keepCurrent;
         ConfirmCommand = ReactiveCommand.Create(() => { });
         CancelCommand = ReactiveCommand.Create(() => { });
     }

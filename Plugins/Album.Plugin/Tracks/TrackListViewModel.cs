@@ -789,13 +789,13 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             {
                 winner = null;
             }
-            else if (topReleases.Count == 1)
-            {
-                winner = topReleases[0];
-            }
             else
             {
-                winner = await AlbumPickerDialog.ShowAsync(topReleases);
+                winner = await AlbumPickerDialog.ShowAsync(
+                    topReleases,
+                    EditCollectionName,
+                    EditCollectionArtist,
+                    EditCollectionYear);
             }
 
             // Phase 2: assign every track to the winner where it appears in their candidate list.

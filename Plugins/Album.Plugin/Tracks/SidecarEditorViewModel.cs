@@ -28,9 +28,6 @@ public class SidecarEditorViewModel : ReactiveObject
         Fields =
         [
             new SidecarFieldRowViewModel("Title", orig?.Title, prop?.Title),
-            new SidecarFieldRowViewModel("Artist", orig?.Artist, prop?.Artist, isReadOnly: true),
-            new SidecarFieldRowViewModel("Album", orig?.Album, prop?.Album, isReadOnly: true),
-            new SidecarFieldRowViewModel("Year", orig?.Year.ToString(), prop?.Year.ToString(), isReadOnly: true),
             new SidecarFieldRowViewModel("Track Number", orig?.TrackNumber.ToString(), prop?.TrackNumber.ToString()),
             new SidecarFieldRowViewModel("Disc Number", orig?.DiscNumber.ToString(), prop?.DiscNumber.ToString()),
             new SidecarFieldRowViewModel("MusicBrainz Recording ID", orig?.MbRecordingId, prop?.MbRecordingId)
@@ -59,9 +56,9 @@ public class SidecarEditorViewModel : ReactiveObject
         {
             MbRecordingId = GetField("MusicBrainz Recording ID"),
             Title = GetField("Title"),
-            Artist = GetField("Artist"),
-            Album = GetField("Album"),
-            Year = uint.TryParse(GetField("Year"), out var y) ? y : source.Year,
+            Artist = source.Artist,
+            Album = source.Album,
+            Year = source.Year,
             TrackNumber = uint.TryParse(GetField("Track Number"), out var tn) ? tn : source.TrackNumber,
             DiscNumber = uint.TryParse(GetField("Disc Number"), out var dn) ? dn : source.DiscNumber,
             Confidence = source.Confidence,

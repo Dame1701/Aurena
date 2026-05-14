@@ -26,7 +26,7 @@
     <StackPanel Margin="20" Spacing="12">
         <TextBlock
             FontWeight="SemiBold"
-            Text="Multiple releases match all of your tracks. Please select the correct album:"
+            Text="Select the correct album, or keep the current values:"
             TextWrapping="Wrap" />
         <ComboBox
             HorizontalAlignment="Stretch"

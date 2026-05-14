@@ -16,9 +16,11 @@ public partial class AlbumPickerDialog : Window
         InitializeComponent();
     }
 
-    internal static async Task<ReleaseCandidate?> ShowAsync(IReadOnlyList<ReleaseCandidate> releases)
+    internal static async Task<ReleaseCandidate?> ShowAsync(
+        IReadOnlyList<ReleaseCandidate> releases,
+        string currentName, string currentArtist, string currentYear)
     {
-        var vm = new AlbumPickerDialogViewModel(releases);
+        var vm = new AlbumPickerDialogViewModel(releases, currentName, currentArtist, currentYear);
         var dialog = new AlbumPickerDialog { DataContext = vm };
         ReleaseCandidate? result = null;
 
