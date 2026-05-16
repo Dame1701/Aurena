@@ -63,12 +63,6 @@ public class MediaScanViewModel : MediaPluginViewModel
 
     public bool HasApiKey => !string.IsNullOrWhiteSpace(_settings.AcoustIdApiKey);
 
-    public bool ForceRescan
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
     public ObservableCollection<MediaScanResultItemViewModel> Results { get; } = [];
 
     public bool IsScanning
@@ -201,7 +195,7 @@ public class MediaScanViewModel : MediaPluginViewModel
     }
 
     private async Task RunScanAsync(IReadOnlyList<(MediaPoolItem Pool, string Path)> files,
-        CancellationToken ct, bool forceRescan = false)
+        CancellationToken ct)
     {
         await Dispatcher.UIThread.InvokeAsync(() =>
         {
@@ -221,7 +215,7 @@ public class MediaScanViewModel : MediaPluginViewModel
             await Parallel.ForEachAsync(files,
                 new ParallelOptions { MaxDegreeOfParallelism = MaxParallelScans, CancellationToken = ct },
                 async (entry, token) =>
-                    await ProcessEntryAsync(entry.Path, entry.Pool, forceRescan || ForceRescan, token));
+                    await ProcessEntryAsync(entry.Path, entry.Pool, token));
         }
         catch (OperationCanceledException)
         {
@@ -234,33 +228,21 @@ public class MediaScanViewModel : MediaPluginViewModel
         }
     }
 
-    private async Task ProcessEntryAsync(string filePath, MediaPoolItem? pool, bool forceRescan,
-        CancellationToken ct)
+    private async Task ProcessEntryAsync(string filePath, MediaPoolItem pool, CancellationToken ct)
     {
-        var result = await _identificationService.IdentifyFileAsync(filePath, pool, forceRescan, ct);
+        var status = await _identificationService.IndexFileAsync(filePath, pool, ct);
 
         ct.ThrowIfCancellationRequested();
 
         Dispatcher.UIThread.Post(() =>
         {
             Processed++;
-
-            switch (result.Status)
+            switch (status)
             {
-                case FileScanStatus.Matched:
+                case FileIndexStatus.FromSidecar:
                     Matched++;
                     break;
-                case FileScanStatus.LowConfidence:
-                    var item = new MediaScanResultItemViewModel(
-                        filePath, result.TagTitle, result.TagArtist, ApplyItemAsync, RejectItem);
-                    item.Match = result.Recording;
-                    item.Status = MediaScanItemStatus.LowConfidence;
-                    Results.Add(item);
-                    LowConfidenceCount++;
-                    PendingCount++;
-                    break;
-                case FileScanStatus.NoMatch:
-                case FileScanStatus.Failed:
+                case FileIndexStatus.Failed:
                     FailedCount++;
                     break;
             }

@@ -123,17 +123,7 @@
                     </StackPanel>
                     <ToolTip.Tip>Apply all low-confidence matches without further review</ToolTip.Tip>
                 </Button>
-                <CheckBox
-                    Content="Rewrite metadata files"
-                    FontSize="11"
-                    IsChecked="{CompiledBinding ForceRescan,
-                                                Mode=TwoWay}"
-                    IsVisible="{CompiledBinding !IsBusy}"
-                    VerticalAlignment="Center">
-                    <ToolTip.Tip>Ignore cached sidecars and re-query MusicBrainz for every file</ToolTip.Tip>
-                </CheckBox>
-
-                <Button
+<Button
                     Background="Transparent"
                     Command="{CompiledBinding StartLibraryScanCommand}"
                     Height="35"

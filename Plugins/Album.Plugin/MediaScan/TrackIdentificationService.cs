@@ -22,6 +22,13 @@ internal enum FileScanStatus
     Failed
 }
 
+internal enum FileIndexStatus
+{
+    FromSidecar,
+    FromTags,
+    Failed
+}
+
 internal record FileScanResult(
     string FilePath,
     string TagTitle,
@@ -66,6 +73,80 @@ public sealed class TrackIdentificationService(
                 var result = await IdentifyFileAsync(path, pool, forceRescan, token, writeSidecars);
                 onResult?.Invoke(result);
             });
+    }
+
+    internal async Task<FileIndexStatus> IndexFileAsync(
+        string absolutePath,
+        MediaPoolItem pool,
+        CancellationToken ct = default)
+    {
+        var tags = ReadCurrentTags(absolutePath);
+        ct.ThrowIfCancellationRequested();
+
+        var sidecar = await LoadSidecarAsync(absolutePath);
+
+        // Write a baseline sidecar from tags so the per-album scan and sidecar editor
+        // always have something to work from, even before MusicBrainz identification.
+        if (sidecar is null)
+        {
+            await TrackSidecarStore.WriteAsync(absolutePath, new Models.TrackSidecar
+            {
+                MbRecordingId = tags.MbRecordingId,
+                Title = tags.Title,
+                Artist = tags.Artist,
+                Album = tags.Album,
+                Year = tags.Year,
+                TrackNumber = tags.TrackNumber,
+                DiscNumber = tags.DiscNumber > 0 ? tags.DiscNumber : 1,
+                Confidence = 0,
+                FingerprintedAt = DateTimeOffset.UtcNow
+            });
+        }
+
+        var name = sidecar?.Title is { Length: > 0 } st ? st
+            : tags.Title is { Length: > 0 } tt ? tt
+            : Path.GetFileNameWithoutExtension(absolutePath);
+
+        var trackIndex = sidecar is { TrackNumber: > 0 } sr ? sr.TrackNumber
+            : tags.TrackNumber > 0 ? (int)tags.TrackNumber : 0;
+
+        var discNumber = tags.DiscNumber > 0 ? (int)tags.DiscNumber : 1;
+
+        var mbRecordingId = sidecar?.MbRecordingId is { Length: > 0 } id ? id : tags.MbRecordingId;
+
+        var duration = TimeSpan.Zero;
+        try
+        {
+            duration = File.Create(absolutePath)?.Properties.Duration ?? TimeSpan.Zero;
+        }
+        catch
+        {
+            // best-effort
+        }
+
+        var relativePath = Path.GetRelativePath(pool.RootPath, absolutePath);
+        var track = new Models.AlbumTrack(relativePath)
+        {
+            Name = name,
+            Index = trackIndex,
+            DiscNumber = discNumber,
+            Duration = duration,
+            MediaPoolId = pool.Id,
+            MbRecordingId = mbRecordingId
+        };
+
+        try
+        {
+            using var scope = scopeFactory.CreateScope();
+            var repo = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+            await repo.UpsertUnassignedTrackAsync(track);
+            return sidecar is not null ? FileIndexStatus.FromSidecar : FileIndexStatus.FromTags;
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to index '{File}'", absolutePath);
+            return FileIndexStatus.Failed;
+        }
     }
 
     internal async Task<FileScanResult> IdentifyFileAsync(
