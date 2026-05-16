@@ -59,6 +59,9 @@ public sealed class TrackIdentificationService(
         return fingerprintService.GetFirstReleaseDateAsync(releaseGroupId, releaseId, ct);
     }
 
+    internal IReadOnlyList<string> GetCachedReleaseGroupGenres(string releaseGroupId) =>
+        fingerprintService.GetCachedReleaseGroupGenres(releaseGroupId);
+
     internal async Task IdentifyTracksAsync(
         IReadOnlyList<string> absolutePaths,
         MediaPoolItem? pool,

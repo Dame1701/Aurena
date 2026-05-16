@@ -31,6 +31,7 @@ public class FingerprintService(
     // files share a candidate (common in albums). Call ClearSessionCache() before each scan.
     private readonly ConcurrentDictionary<string, MusicBrainzRecording?> _mbRecordingCache = new();
     private readonly ConcurrentDictionary<string, string> _releaseGroupDateCache = new();
+    private readonly ConcurrentDictionary<string, IReadOnlyList<string>> _releaseGroupGenreCache = new();
     private DateTime _lastMbRequest = DateTime.MinValue;
 
     public async Task<(string Fingerprint, double Duration)?> GetFingerprintAsync(
@@ -171,7 +172,11 @@ public class FingerprintService(
     {
         _mbRecordingCache.Clear();
         _releaseGroupDateCache.Clear();
+        _releaseGroupGenreCache.Clear();
     }
+
+    public IReadOnlyList<string> GetCachedReleaseGroupGenres(string releaseGroupId) =>
+        _releaseGroupGenreCache.TryGetValue(releaseGroupId, out var genres) ? genres : [];
 
     // Returns the original commercial release date for the album concept.
     // Tries the release-group endpoint first (uses cache); if the release-group ID
@@ -244,7 +249,7 @@ public class FingerprintService(
 
         try
         {
-            var url = $"https://musicbrainz.org/ws/2/release-group/{releaseGroupId}?fmt=json";
+            var url = $"https://musicbrainz.org/ws/2/release-group/{releaseGroupId}?inc=genres&fmt=json";
             using var response = await RateLimitedMusicBrainzGetAsync(url, cancellationToken);
             if (!response.IsSuccessStatusCode)
             {
@@ -252,10 +257,13 @@ public class FingerprintService(
             }
 
             using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(cancellationToken));
-            var date = doc.RootElement.TryGetProperty("first-release-date", out var el)
+            var root = doc.RootElement;
+
+            var date = root.TryGetProperty("first-release-date", out var el)
                 ? el.GetString() ?? string.Empty
                 : string.Empty;
 
+            _releaseGroupGenreCache[releaseGroupId] = ParseGenres(root);
             _releaseGroupDateCache[releaseGroupId] = date;
             return date;
         }

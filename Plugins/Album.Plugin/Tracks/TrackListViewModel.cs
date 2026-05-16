@@ -879,6 +879,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 }
             }
 
+            IReadOnlyList<string> releaseGroupGenres = [];
             if (winner is not null)
             {
                 EditCollectionName = winner.ReleaseName;
@@ -886,6 +887,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
                 var yearStr = await _trackIdentificationService
                     .GetFirstReleaseDateAsync(winner.MbReleaseGroupId, winner.MbReleaseId, ct);
+
+                // GetFirstReleaseDateAsync fetches the release-group and caches genres there.
+                releaseGroupGenres = _trackIdentificationService
+                    .GetCachedReleaseGroupGenres(winner.MbReleaseGroupId);
 
                 if (yearStr.Length < 4)
                 {
@@ -916,11 +921,29 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                     continue;
                 }
 
-                // Track was shown in the dialog but not resolved — seed ProposedSidecar from OriginalSidecar
-                // so the user can manually edit it in the sidecar editor.
+                // Track has multiple release candidates and no chosen release — fill recording-level
+                // fields we know for certain (MbRecordingId, Genres, Confidence) but keep the
+                // release-specific fields (Album, Year) from the original so the user can resolve
+                // the ambiguity in the sidecar editor.
                 if (vm.ChosenRelease is null && rec.ReleaseCandidates.Count > 1)
                 {
-                    vm.ProposedSidecar = vm.OriginalSidecar?.Clone();
+                    var src = vm.OriginalSidecar ?? new Models.TrackSidecar();
+                    vm.ProposedSidecar = new Models.TrackSidecar
+                    {
+                        MbRecordingId = rec.MbRecordingId,
+                        Title = vm.EditName,
+                        Artist = !string.IsNullOrEmpty(rec.Artist) ? rec.Artist : src.Artist,
+                        Album = src.Album,
+                        Year = src.Year,
+                        TrackNumber = src.TrackNumber,
+                        DiscNumber = src.DiscNumber > 0 ? src.DiscNumber : 1u,
+                        Confidence = rec.Confidence,
+                        FingerprintedAt = DateTimeOffset.UtcNow,
+                        ReleaseCandidates = rec.ReleaseCandidates.ToList(),
+                        Genres = rec.Genres.Count > 0 ? [..rec.Genres]
+                            : releaseGroupGenres.Count > 0 ? [..releaseGroupGenres]
+                            : [..src.Genres]
+                    };
                     continue;
                 }
 
@@ -929,6 +952,12 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                     ? new[] { chosen }.Concat(rec.ReleaseCandidates.Where(c => c.MbReleaseId != chosen.MbReleaseId))
                         .ToList()
                     : rec.ReleaseCandidates.ToList();
+
+                // Prefer recording-level genres from MB; fall back to release-group genres
+                // (which are much better populated) when the recording has none.
+                var resolvedGenres = rec.Genres.Count > 0 ? [..rec.Genres]
+                    : releaseGroupGenres.Count > 0 ? [..releaseGroupGenres]
+                    : (List<string>)[];
 
                 vm.ProposedSidecar = new Models.TrackSidecar
                 {
@@ -941,7 +970,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                     DiscNumber = vm.Track.DiscNumber > 0 ? (uint)vm.Track.DiscNumber : 1u,
                     Confidence = rec.Confidence,
                     FingerprintedAt = DateTimeOffset.UtcNow,
-                    ReleaseCandidates = candidates
+                    ReleaseCandidates = candidates,
+                    Genres = resolvedGenres
                 };
             }
         }
