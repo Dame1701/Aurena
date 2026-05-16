@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using System.ComponentModel;
 using System.Diagnostics;
 using System.Text.Json;
 using Album.Plugin.Data.Models;
@@ -22,6 +23,8 @@ public class FingerprintService(
 
     // MusicBrainz allows 1 request/second per IP. Serialise all calls through
     // a single gate and enforce the minimum interval between them.
+    public bool FpcalcAvailable { get; private set; } = true;
+
     private readonly SemaphoreSlim _mbGate = new(1, 1);
 
     // Per-scan recording cache — avoids re-fetching the same MB recording ID when multiple
@@ -44,10 +47,10 @@ public class FingerprintService(
             CreateNoWindow = true
         };
 
-        process.Start();
-
         try
         {
+            process.Start();
+
             var json = await process.StandardOutput.ReadToEndAsync(cancellationToken);
             await process.WaitForExitAsync(cancellationToken);
 
@@ -78,6 +81,12 @@ public class FingerprintService(
             }
 
             throw;
+        }
+        catch (Win32Exception ex) when (ex.NativeErrorCode == 2)
+        {
+            FpcalcAvailable = false;
+            logger.LogError("fpcalc not found — install Chromaprint (e.g. 'sudo apt install libchromaprint-tools') to enable audio fingerprinting");
+            return null;
         }
         catch (Exception ex)
         {
@@ -274,7 +283,7 @@ public class FingerprintService(
         try
         {
             var url = $"https://musicbrainz.org/ws/2/recording/{mbRecordingId}" +
-                      $"?inc=artist-credits+releases+release-groups+media&fmt=json&limit={MbResultLimit}";
+                      $"?inc=artist-credits+releases+release-groups+media+genres&fmt=json&limit={MbResultLimit}";
 
             using var response = await RateLimitedMusicBrainzGetAsync(url, cancellationToken);
             response.EnsureSuccessStatusCode();
@@ -288,10 +297,11 @@ public class FingerprintService(
                 ? BuildArtistCredit(credits)
                 : string.Empty;
 
+            var genres = ParseGenres(root);
             var (album, year, trackNumber, releaseCandidates) = ExtractReleaseInfo(root, artist);
 
             var result = new MusicBrainzRecording(mbRecordingId, title, artist, album, year, trackNumber, confidence,
-                releaseCandidates);
+                releaseCandidates, genres);
             _mbRecordingCache[mbRecordingId] = result;
             return result;
         }
@@ -525,6 +535,25 @@ public class FingerprintService(
         }
 
         return string.Concat(parts);
+    }
+
+    private static IReadOnlyList<string> ParseGenres(JsonElement root)
+    {
+        if (!root.TryGetProperty("genres", out var genresEl))
+        {
+            return [];
+        }
+
+        return genresEl.EnumerateArray()
+            .Select(g => g.TryGetProperty("name", out var n) ? n.GetString() ?? string.Empty : string.Empty)
+            .Where(n => !string.IsNullOrEmpty(n))
+            .OrderByDescending(n =>
+            {
+                var el = genresEl.EnumerateArray()
+                    .FirstOrDefault(g => g.TryGetProperty("name", out var gn) && gn.GetString() == n);
+                return el.TryGetProperty("count", out var c) ? c.GetInt32() : 0;
+            })
+            .ToList();
     }
 
     private static (string Album, uint Year, int TrackNumber, IReadOnlyList<ReleaseCandidate> Candidates)

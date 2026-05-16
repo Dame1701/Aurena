@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
 
@@ -21,6 +22,13 @@ internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Models.Album>
         builder.Ignore(x => x.MediaPool);
 
         builder.Property(x => x.MbReleaseGroupId).IsRequired(false);
+
+        builder.Property(x => x.Genres)
+            .HasConversion(
+                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+                v => JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null) ?? new List<string>())
+            .HasColumnType("TEXT")
+            .IsRequired(false);
 
         builder.HasMany(x => x.Tracks).WithOne().IsRequired(false);
         builder.HasOne(x => x.ArtistRef).WithMany().HasForeignKey(x => x.ArtistId).IsRequired();

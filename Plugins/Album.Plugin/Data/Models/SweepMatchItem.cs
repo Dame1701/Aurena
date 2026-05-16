@@ -14,6 +14,7 @@ public record SweepMatchItem(
     int ExpectedTrackCount,
     IReadOnlyList<AlbumTrack> Tracks,
     DateTime DateAdded,
+    IReadOnlyList<string> Genres,
     uint FallbackYear = 0)
 {
     public double Confidence => ExpectedTrackCount > 0

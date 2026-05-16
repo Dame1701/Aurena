@@ -31,6 +31,9 @@ namespace Album.Plugin.Data.Migrations
                     b.Property<uint>("Disc")
                         .HasColumnType("INTEGER");
 
+                    b.Property<string>("Genres")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("MbReleaseGroupId")
                         .HasColumnType("TEXT");
 

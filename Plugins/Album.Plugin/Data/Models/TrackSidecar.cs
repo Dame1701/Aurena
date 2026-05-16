@@ -16,6 +16,7 @@ public class TrackSidecar
     public double Confidence { get; set; }
     public DateTimeOffset FingerprintedAt { get; set; }
     public List<ReleaseCandidate> ReleaseCandidates { get; set; } = [];
+    public List<string> Genres { get; set; } = [];
 
     public TrackSidecar Clone()
     {
@@ -30,7 +31,8 @@ public class TrackSidecar
             DiscNumber = DiscNumber,
             Confidence = Confidence,
             FingerprintedAt = FingerprintedAt,
-            ReleaseCandidates = [..ReleaseCandidates]
+            ReleaseCandidates = [..ReleaseCandidates],
+            Genres = [..Genres]
         };
     }
 }

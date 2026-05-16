@@ -34,7 +34,8 @@ internal record FileScanResult(
     string TagTitle,
     string TagArtist,
     MusicBrainzRecording? Recording,
-    FileScanStatus Status);
+    FileScanStatus Status,
+    string? FailureReason = null);
 
 public sealed class TrackIdentificationService(
     FingerprintService fingerprintService,
@@ -63,14 +64,13 @@ public sealed class TrackIdentificationService(
         MediaPoolItem? pool,
         bool forceRescan,
         Action<FileScanResult>? onResult,
-        CancellationToken ct = default,
-        bool writeSidecars = true)
+        CancellationToken ct = default)
     {
         await Parallel.ForEachAsync(absolutePaths,
             new ParallelOptions { MaxDegreeOfParallelism = 1, CancellationToken = ct },
             async (path, token) =>
             {
-                var result = await IdentifyFileAsync(path, pool, forceRescan, token, writeSidecars);
+                var result = await IdentifyFileAsync(path, pool, forceRescan, token);
                 onResult?.Invoke(result);
             });
     }
@@ -153,8 +153,7 @@ public sealed class TrackIdentificationService(
         string absolutePath,
         MediaPoolItem? pool,
         bool forceRescan,
-        CancellationToken ct = default,
-        bool writeSidecars = true)
+        CancellationToken ct = default)
     {
         var tags = ReadCurrentTags(absolutePath);
 
@@ -170,7 +169,10 @@ public sealed class TrackIdentificationService(
             recording = null;
         }
 
-        if (recording is null && HasSufficientTags(tags))
+        // Per-album scan (forceRescan) always goes straight to fingerprinting so the result
+        // is written as the proposed sidecar for user review. Tag-based search is only used
+        // for the non-forceRescan path when no sidecar exists.
+        if (recording is null && !forceRescan && HasSufficientTags(tags))
         {
             recording = await TagBasedLookupAsync(tags, ct);
         }
@@ -179,14 +181,29 @@ public sealed class TrackIdentificationService(
         {
             if (string.IsNullOrWhiteSpace(settings.AcoustIdApiKey))
             {
-                return new FileScanResult(absolutePath, tags.Title, tags.Artist, null, FileScanStatus.Failed);
+                return new FileScanResult(absolutePath, tags.Title, tags.Artist, null, FileScanStatus.Failed,
+                    "No AcoustID API key configured — add one in the Media Management settings");
             }
 
-            var (fpResult, fpFailed) = await FingerprintAndLookupAsync(absolutePath, tags, ct, writeSidecars);
+            var (fpResult, fpFailed) = await FingerprintAndLookupAsync(absolutePath, tags, ct);
             if (fpResult is null)
             {
-                var status = fpFailed ? FileScanStatus.Failed : FileScanStatus.NoMatch;
-                return new FileScanResult(absolutePath, tags.Title, tags.Artist, null, status);
+                string? reason;
+                FileScanStatus status;
+                if (fpFailed)
+                {
+                    status = FileScanStatus.Failed;
+                    reason = !fingerprintService.FpcalcAvailable
+                        ? "fpcalc is not installed — run: sudo apt install libchromaprint-tools"
+                        : "Fingerprinting failed — the file may be corrupt or in an unsupported format";
+                }
+                else
+                {
+                    status = FileScanStatus.NoMatch;
+                    reason = "No match found in AcoustID or MusicBrainz";
+                }
+
+                return new FileScanResult(absolutePath, tags.Title, tags.Artist, null, status, reason);
             }
 
             var fpReleases = await fingerprintService.SearchRecordingReleasesAsync(fpResult.Title, fpResult.Artist, ct);
@@ -243,11 +260,12 @@ public sealed class TrackIdentificationService(
             tags.Year,
             (int)tags.TrackNumber,
             1.0,
-            releases);
+            releases,
+            []);
     }
 
     private async Task<(MusicBrainzRecording? Result, bool FingerprintFailed)> FingerprintAndLookupAsync(
-        string filePath, TagData tags, CancellationToken ct, bool writeSidecars)
+        string filePath, TagData tags, CancellationToken ct)
     {
         MusicBrainzRecording? result = null;
         var fingerprintFailed = false;
@@ -312,11 +330,6 @@ public sealed class TrackIdentificationService(
         if (result is null)
         {
             return (null, fingerprintFailed);
-        }
-
-        if (writeSidecars)
-        {
-            await WriteSidecarAsync(filePath, result, tags);
         }
 
         return (result, fingerprintFailed);
@@ -403,7 +416,7 @@ public sealed class TrackIdentificationService(
         return new MusicBrainzRecording(
             sidecar.MbRecordingId, sidecar.Title, sidecar.Artist,
             sidecar.Album, year, (int)sidecar.TrackNumber,
-            sidecar.Confidence, sidecar.ReleaseCandidates);
+            sidecar.Confidence, sidecar.ReleaseCandidates, sidecar.Genres);
     }
 
     private static Task WriteSidecarAsync(string filePath, MusicBrainzRecording recording, TagData tags)
@@ -419,7 +432,8 @@ public sealed class TrackIdentificationService(
             DiscNumber = tags.DiscNumber > 0 ? tags.DiscNumber : 1,
             Confidence = recording.Confidence,
             FingerprintedAt = DateTimeOffset.UtcNow,
-            ReleaseCandidates = [..recording.ReleaseCandidates]
+            ReleaseCandidates = [..recording.ReleaseCandidates],
+            Genres = [..recording.Genres]
         });
     }
 

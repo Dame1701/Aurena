@@ -762,7 +762,6 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 trackPaths.Select(x => x.AbsPath).ToList(),
                 null,
                 true,
-                writeSidecars: false,
                 onResult: result =>
                 {
                     results[result.FilePath] = result;
@@ -969,9 +968,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             FileScanStatus.LowConfidence =>
                 $"Matched with low confidence ({result.Recording!.Confidence:P0}, threshold is {_settings.MinimumConfidence:P0})",
             FileScanStatus.NoMatch =>
-                "No match found in MusicBrainz",
+                result.FailureReason ?? "No match found in MusicBrainz",
             FileScanStatus.Failed =>
-                "Fingerprinting failed — check AcoustID API key or file format",
+                result.FailureReason ?? "Fingerprinting failed",
             _ => string.Empty
         };
     }

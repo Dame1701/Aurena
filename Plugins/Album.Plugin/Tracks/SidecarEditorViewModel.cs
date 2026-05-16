@@ -28,7 +28,10 @@ public class SidecarEditorViewModel : ReactiveObject
         Fields =
         [
             new SidecarFieldRowViewModel("Disc Number", orig?.DiscNumber.ToString(), prop?.DiscNumber.ToString()),
-            new SidecarFieldRowViewModel("MusicBrainz Recording ID", orig?.MbRecordingId, prop?.MbRecordingId)
+            new SidecarFieldRowViewModel("MusicBrainz Recording ID", orig?.MbRecordingId, prop?.MbRecordingId),
+            new SidecarFieldRowViewModel("Genres",
+                GenresToString(orig?.Genres),
+                GenresToString(prop?.Genres))
         ];
 
         SaveCommand = ReactiveCommand.CreateFromTask(SaveAsync);
@@ -61,7 +64,8 @@ public class SidecarEditorViewModel : ReactiveObject
             DiscNumber = uint.TryParse(GetField("Disc Number"), out var dn) ? dn : source.DiscNumber,
             Confidence = source.Confidence,
             FingerprintedAt = source.FingerprintedAt,
-            ReleaseCandidates = source.ReleaseCandidates
+            ReleaseCandidates = source.ReleaseCandidates,
+            Genres = ParseGenres(GetField("Genres"))
         };
 
         _track.ProposedSidecar = saved;
@@ -96,4 +100,11 @@ public class SidecarEditorViewModel : ReactiveObject
             ? duration.ToString(@"h\:mm\:ss")
             : duration.ToString(@"m\:ss");
     }
+
+    private static string GenresToString(IEnumerable<string>? genres) =>
+        genres is null ? string.Empty : string.Join(", ", genres);
+
+    private static List<string> ParseGenres(string value) =>
+        value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+            .ToList();
 }

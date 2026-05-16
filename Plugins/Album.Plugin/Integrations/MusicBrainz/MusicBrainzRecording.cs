@@ -14,4 +14,5 @@ public record MusicBrainzRecording(
     uint Year,
     int TrackNumber,
     double Confidence,
-    IReadOnlyList<ReleaseCandidate> ReleaseCandidates);
+    IReadOnlyList<ReleaseCandidate> ReleaseCandidates,
+    IReadOnlyList<string> Genres);

@@ -69,7 +69,8 @@ public class AlbumAssemblyService(
                     sidecar?.Artist ?? string.Empty,
                     sidecar?.Album ?? string.Empty,
                     sidecar?.Year ?? 0,
-                    sidecar?.ReleaseCandidates ?? []));
+                    sidecar?.ReleaseCandidates ?? [],
+                    sidecar?.Genres ?? []));
             }
         }
 
@@ -91,7 +92,8 @@ public class AlbumAssemblyService(
                 sidecar?.Artist ?? string.Empty,
                 sidecar?.Album ?? string.Empty,
                 sidecar?.Year ?? 0,
-                sidecar?.ReleaseCandidates ?? []));
+                sidecar?.ReleaseCandidates ?? [],
+                sidecar?.Genres ?? []));
         }
 
         // Phase 2: Group by album root folder.
@@ -138,6 +140,7 @@ public class AlbumAssemblyService(
                 tracks.Count,
                 tracks.Select(t => t.Track).ToList().AsReadOnly(),
                 dateAdded,
+                meta.Genres,
                 meta.FallbackYear);
 
             progress?.Report($"Committing: {meta.ReleaseName} ({tracks.Count} tracks)");
@@ -192,6 +195,11 @@ public class AlbumAssemblyService(
         }
 
         album.MbReleaseGroupId = match.MbReleaseGroupId;
+
+        if (match.Genres.Count > 0)
+        {
+            album.Genres = [..match.Genres];
+        }
 
         var trackIds = match.Tracks.Select(t => t.Id).ToList();
         await repository.AddOrUpdateAsync(album);
@@ -310,8 +318,15 @@ public class AlbumAssemblyService(
                 .OrderByDescending(g => g.Count())
                 .FirstOrDefault()?.Key ?? 0;
 
+            var genresNoMb = tracks
+                .SelectMany(t => t.Genres)
+                .GroupBy(g => g, StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(g => g.Count())
+                .Select(g => g.Key)
+                .ToList();
+
             return new FolderAlbumMeta(string.Empty, albumName, artist,
-                Models.ReleaseGroupPrimaryType.Unknown, [], string.Empty, year);
+                Models.ReleaseGroupPrimaryType.Unknown, [], string.Empty, year, genresNoMb);
         }
 
         var winnerRgId = rgVotes.OrderByDescending(kvp => kvp.Value).First().Key;
@@ -339,6 +354,13 @@ public class AlbumAssemblyService(
             ? tagAlbumName
             : tagAlbumName ?? mbReleaseName ?? folderName;
 
+        var genres = tracks
+            .SelectMany(t => t.Genres)
+            .GroupBy(g => g, StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(g => g.Count())
+            .Select(g => g.Key)
+            .ToList();
+
         return new FolderAlbumMeta(
             winnerRgId,
             releaseName,
@@ -346,7 +368,8 @@ public class AlbumAssemblyService(
             winnerInfo.ReleaseGroupPrimaryType,
             winnerInfo.ReleaseGroupSecondaryTypes,
             winnerInfo.ReleaseGroupFirstReleaseDate,
-            0);
+            0,
+            genres);
     }
 
     private static double TokenOverlap(string a, string b)
@@ -377,7 +400,8 @@ public class AlbumAssemblyService(
         string Artist,
         string Album,
         uint Year,
-        IReadOnlyList<Models.ReleaseCandidate> ReleaseCandidates);
+        IReadOnlyList<Models.ReleaseCandidate> ReleaseCandidates,
+        IReadOnlyList<string> Genres);
 
     private record FolderAlbumMeta(
         string MbReleaseGroupId,
@@ -386,5 +410,6 @@ public class AlbumAssemblyService(
         Models.ReleaseGroupPrimaryType PrimaryType,
         IReadOnlyList<Models.ReleaseGroupSecondaryType> SecondaryTypes,
         string FirstReleaseDate,
-        uint FallbackYear);
+        uint FallbackYear,
+        IReadOnlyList<string> Genres);
 }
