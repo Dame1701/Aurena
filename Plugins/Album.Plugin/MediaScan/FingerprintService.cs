@@ -263,7 +263,10 @@ public class FingerprintService(
                 ? el.GetString() ?? string.Empty
                 : string.Empty;
 
-            _releaseGroupGenreCache[releaseGroupId] = ParseGenres(root);
+            var genres = ParseGenres(root);
+            logger.LogDebug("Release-group {Id}: {Count} genre(s) — {Names}",
+                releaseGroupId, genres.Count, string.Join(", ", genres));
+            _releaseGroupGenreCache[releaseGroupId] = genres;
             _releaseGroupDateCache[releaseGroupId] = date;
             return date;
         }
@@ -545,22 +548,45 @@ public class FingerprintService(
         return string.Concat(parts);
     }
 
+    // MusicBrainz often has genres only on the artist entity, not on the recording/release-group
+    // itself. Parse the entity-level genres first; if empty, collect from all artist-credit artists.
     private static IReadOnlyList<string> ParseGenres(JsonElement root)
     {
-        if (!root.TryGetProperty("genres", out var genresEl))
+        var pairs = ExtractGenrePairs(root);
+
+        if (pairs.Count == 0 && root.TryGetProperty("artist-credit", out var credits))
+        {
+            foreach (var credit in credits.EnumerateArray())
+            {
+                if (credit.TryGetProperty("artist", out var artist))
+                {
+                    pairs.AddRange(ExtractGenrePairs(artist));
+                }
+            }
+        }
+
+        return pairs
+            .GroupBy(p => p.name, StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(g => g.Sum(p => p.count))
+            .Select(g => g.Key)
+            .ToList();
+    }
+
+    private static List<(string name, int count)> ExtractGenrePairs(JsonElement element)
+    {
+        if (!element.TryGetProperty("genres", out var genresEl))
         {
             return [];
         }
 
         return genresEl.EnumerateArray()
-            .Select(g => g.TryGetProperty("name", out var n) ? n.GetString() ?? string.Empty : string.Empty)
-            .Where(n => !string.IsNullOrEmpty(n))
-            .OrderByDescending(n =>
+            .Select(g =>
             {
-                var el = genresEl.EnumerateArray()
-                    .FirstOrDefault(g => g.TryGetProperty("name", out var gn) && gn.GetString() == n);
-                return el.TryGetProperty("count", out var c) ? c.GetInt32() : 0;
+                var name = g.TryGetProperty("name", out var n) ? n.GetString() ?? string.Empty : string.Empty;
+                var count = g.TryGetProperty("count", out var c) ? c.GetInt32() : 0;
+                return (name, count);
             })
+            .Where(p => !string.IsNullOrEmpty(p.name))
             .ToList();
     }
 

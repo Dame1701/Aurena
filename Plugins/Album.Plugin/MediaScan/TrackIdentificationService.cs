@@ -2,10 +2,12 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Album.Plugin.Albums;
 using Album.Plugin.Data.Repository;
 using Album.Plugin.Integrations.MusicBrainz;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Audora.Core.TypedIds;
 using Audora.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -62,6 +64,56 @@ public sealed class TrackIdentificationService(
     internal IReadOnlyList<string> GetCachedReleaseGroupGenres(string releaseGroupId) =>
         fingerprintService.GetCachedReleaseGroupGenres(releaseGroupId);
 
+    // Reads all written sidecars for the album's tracks, aggregates genres by frequency,
+    // and persists them to the Album.Genres column in the database.
+    internal async Task UpdateAlbumGenresFromSidecarsAsync(
+        AlbumId albumId,
+        IReadOnlyList<string> absoluteTrackPaths,
+        CancellationToken ct = default)
+    {
+        var allGenres = new List<string>();
+        foreach (var path in absoluteTrackPaths)
+        {
+            ct.ThrowIfCancellationRequested();
+            var sidecar = await TrackSidecarStore.ReadAsync(path);
+            if (sidecar is not null)
+            {
+                allGenres.AddRange(sidecar.Genres);
+            }
+        }
+
+        var aggregated = allGenres
+            .GroupBy(g => g, StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(g => g.Count())
+            .Select(g => g.Key)
+            .ToList();
+
+        if (aggregated.Count == 0)
+        {
+            return;
+        }
+
+        try
+        {
+            using var scope = scopeFactory.CreateScope();
+            var repo = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+            var album = await repo.GetAlbumByIdAsync(albumId);
+            if (album is null)
+            {
+                return;
+            }
+
+            album.Genres = aggregated;
+            await repo.AddOrUpdateAsync(album);
+
+            messageBus.Publish(new AlbumUpdatedEvent(album));
+        }
+        catch (Exception ex)
+        {
+            logger.LogWarning(ex, "Failed to update genres for album {Id}", albumId);
+        }
+    }
+
     internal async Task IdentifyTracksAsync(
         IReadOnlyList<string> absolutePaths,
         MediaPoolItem? pool,
@@ -102,7 +154,8 @@ public sealed class TrackIdentificationService(
                 TrackNumber = tags.TrackNumber,
                 DiscNumber = tags.DiscNumber > 0 ? tags.DiscNumber : 1,
                 Confidence = 0,
-                FingerprintedAt = DateTimeOffset.UtcNow
+                FingerprintedAt = DateTimeOffset.UtcNow,
+                Genres = [..tags.Genres]
             });
         }
 
@@ -389,6 +442,10 @@ public sealed class TrackIdentificationService(
                 ? aa
                 : tf.Tag.FirstPerformer ?? string.Empty;
 
+            var genres = tf.Tag.Genres is { Length: > 0 } g
+                ? (IReadOnlyList<string>)g.Where(s => !string.IsNullOrWhiteSpace(s)).ToList()
+                : [];
+
             return new TagData(
                 tf.Tag.Title ?? string.Empty,
                 artist,
@@ -396,7 +453,8 @@ public sealed class TrackIdentificationService(
                 tf.Tag.Year,
                 tf.Tag.Track,
                 tf.Tag.Disc,
-                tf.Tag.MusicBrainzTrackId ?? string.Empty);
+                tf.Tag.MusicBrainzTrackId ?? string.Empty,
+                genres);
         }
         catch
         {
@@ -495,9 +553,10 @@ public sealed class TrackIdentificationService(
         uint Year,
         uint TrackNumber,
         uint DiscNumber,
-        string MbRecordingId)
+        string MbRecordingId,
+        IReadOnlyList<string> Genres)
     {
         public static readonly TagData Empty = new(
-            string.Empty, string.Empty, string.Empty, 0, 0, 0, string.Empty);
+            string.Empty, string.Empty, string.Empty, 0, 0, 0, string.Empty, []);
     }
 }

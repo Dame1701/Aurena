@@ -37,6 +37,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private uint _collectionYear;
     private AlbumGridItemViewModel? _currentAlbumViewModel;
     private CancellationTokenSource? _fingerprintCts;
+    private Models.ReleaseCandidate? _fingerprintWinner;
 
     private bool _isEditMode;
 
@@ -689,28 +690,58 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         var pools = await _mediaPoolService.GetAllAsync();
         var poolLookup = pools.ToDictionary(p => p.Id, p => p.RootPath);
 
-        await Task.WhenAll(snapshots
+        var writtenSnapshots = snapshots
             .Where(s => s.Sidecar is not null
                         && s.MediaPoolId is not null
                         && poolLookup.ContainsKey(s.MediaPoolId.Value))
-            .Select(s =>
+            .ToList();
+
+        // Determine one release candidate to write to every sidecar — the fingerprint winner
+        // if we have one, otherwise vote across all existing sidecar candidates for the most
+        // common release group. This ensures all tracks in the album point at the same release.
+        var consensusCandidate = _fingerprintWinner
+            ?? writtenSnapshots
+                .Where(s => s.Sidecar is not null)
+                .SelectMany(s => s.Sidecar!.ReleaseCandidates)
+                .GroupBy(c => c.MbReleaseGroupId)
+                .Where(g => !string.IsNullOrEmpty(g.Key))
+                .OrderByDescending(g => g.Count())
+                .FirstOrDefault()
+                ?.First();
+
+        var consensusCandidateList = consensusCandidate is not null
+            ? [consensusCandidate]
+            : (List<Models.ReleaseCandidate>)[];
+
+        await Task.WhenAll(writtenSnapshots.Select(s =>
+        {
+            var absPath = Path.Combine(poolLookup[s.MediaPoolId!.Value], s.FilePath);
+            var toWrite = new Models.TrackSidecar
             {
-                var absPath = Path.Combine(poolLookup[s.MediaPoolId!.Value], s.FilePath);
-                var toWrite = new Models.TrackSidecar
-                {
-                    MbRecordingId = s.Sidecar!.MbRecordingId,
-                    Title = s.EditName,
-                    Artist = collectionArtist,
-                    Album = collectionName,
-                    Year = parsedYear,
-                    TrackNumber = uint.TryParse(s.EditIndex, out var tn) ? tn : s.Sidecar.TrackNumber,
-                    DiscNumber = s.Sidecar.DiscNumber,
-                    Confidence = s.Sidecar.Confidence,
-                    FingerprintedAt = s.Sidecar.FingerprintedAt,
-                    ReleaseCandidates = s.Sidecar.ReleaseCandidates
-                };
-                return TrackSidecarStore.WriteAsync(absPath, toWrite);
-            }));
+                MbRecordingId = s.Sidecar!.MbRecordingId,
+                Title = s.EditName,
+                Artist = collectionArtist,
+                Album = collectionName,
+                Year = parsedYear,
+                TrackNumber = uint.TryParse(s.EditIndex, out var tn) ? tn : s.Sidecar.TrackNumber,
+                DiscNumber = s.Sidecar.DiscNumber,
+                Confidence = s.Sidecar.Confidence,
+                FingerprintedAt = s.Sidecar.FingerprintedAt,
+                ReleaseCandidates = consensusCandidateList,
+                Genres = s.Sidecar.Genres
+            };
+            return TrackSidecarStore.WriteAsync(absPath, toWrite);
+        }));
+
+        // Aggregate genres from all written sidecars and persist to the album in the database.
+        if (SelectedTrackCollection is Models.Album album)
+        {
+            var allPaths = writtenSnapshots
+                .Select(s => Path.Combine(poolLookup[s.MediaPoolId!.Value], s.FilePath))
+                .ToList();
+
+            await _trackIdentificationService.UpdateAlbumGenresFromSidecarsAsync(album.Id, allPaths);
+        }
     }
 
     private async Task RunFingerprintAsync()
@@ -846,6 +877,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                     EditCollectionYear);
             }
 
+            _fingerprintWinner = winner;
+
             // Phase 2: assign every track to the winner where it appears in their candidate list.
             if (winner is not null)
             {
@@ -912,46 +945,24 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             }
 
             // Build ProposedSidecar for each identified track now that names and year are resolved.
+            // Use the results dictionary (populated synchronously) rather than vm.FingerprintRecording
+            // which is set via dispatcher.Post and may not have run yet.
             var resolvedYear = uint.TryParse(EditCollectionYear, out var ey) ? ey : 0u;
-            foreach (var (vm, _) in trackPaths)
+            foreach (var (vm, absPath) in trackPaths)
             {
-                var rec = vm.FingerprintRecording;
-                if (rec is null)
+                if (!results.TryGetValue(absPath, out var scanResult) || scanResult.Recording is null)
                 {
                     continue;
                 }
 
-                // Track has multiple release candidates and no chosen release — fill recording-level
-                // fields we know for certain (MbRecordingId, Genres, Confidence) but keep the
-                // release-specific fields (Album, Year) from the original so the user can resolve
-                // the ambiguity in the sidecar editor.
-                if (vm.ChosenRelease is null && rec.ReleaseCandidates.Count > 1)
-                {
-                    var src = vm.OriginalSidecar ?? new Models.TrackSidecar();
-                    vm.ProposedSidecar = new Models.TrackSidecar
-                    {
-                        MbRecordingId = rec.MbRecordingId,
-                        Title = vm.EditName,
-                        Artist = !string.IsNullOrEmpty(rec.Artist) ? rec.Artist : src.Artist,
-                        Album = src.Album,
-                        Year = src.Year,
-                        TrackNumber = src.TrackNumber,
-                        DiscNumber = src.DiscNumber > 0 ? src.DiscNumber : 1u,
-                        Confidence = rec.Confidence,
-                        FingerprintedAt = DateTimeOffset.UtcNow,
-                        ReleaseCandidates = rec.ReleaseCandidates.ToList(),
-                        Genres = rec.Genres.Count > 0 ? [..rec.Genres]
-                            : releaseGroupGenres.Count > 0 ? [..releaseGroupGenres]
-                            : [..src.Genres]
-                    };
-                    continue;
-                }
+                var rec = scanResult.Recording;
 
-                var chosen = vm.ChosenRelease;
-                var candidates = chosen is not null
-                    ? new[] { chosen }.Concat(rec.ReleaseCandidates.Where(c => c.MbReleaseId != chosen.MbReleaseId))
-                        .ToList()
-                    : rec.ReleaseCandidates.ToList();
+                // The winner is the album-level decision — store it directly on every track so
+                // all sidecars point at the same release group. Fall back to the track's own
+                // first candidate only when there was no album-level winner.
+                var candidates = winner is not null ? [winner]
+                    : rec.ReleaseCandidates.Count > 0 ? [rec.ReleaseCandidates[0]]
+                    : (List<Models.ReleaseCandidate>)[];
 
                 // Prefer recording-level genres from MB; fall back to release-group genres
                 // (which are much better populated) when the recording has none.
@@ -964,7 +975,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                     MbRecordingId = rec.MbRecordingId,
                     Title = vm.EditName,
                     Artist = rec.Artist,
-                    Album = chosen?.ReleaseName ?? winner?.ReleaseName ?? rec.Album,
+                    Album = winner?.ReleaseName ?? rec.Album,
                     Year = resolvedYear > 0 ? resolvedYear : rec.Year,
                     TrackNumber = uint.TryParse(vm.EditIndex, out var tn) ? tn : (uint)rec.TrackNumber,
                     DiscNumber = vm.Track.DiscNumber > 0 ? (uint)vm.Track.DiscNumber : 1u,
