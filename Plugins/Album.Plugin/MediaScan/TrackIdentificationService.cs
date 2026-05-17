@@ -62,16 +62,15 @@ public sealed class TrackIdentificationService(
     /// Reads sidecars for all track paths, aggregates genres by frequency,
     /// and persists them to the album's Genres column in the database.
     /// </summary>
-    internal async Task UpdateAlbumGenresFromSidecarsAsync(
+    internal async Task UpdateAlbumDetailsAsync(
         AlbumId albumId,
+        string name,
+        string artist,
+        uint year,
         IReadOnlyList<string> absoluteTrackPaths,
         CancellationToken ct = default)
     {
         var aggregated = await sidecarService.AggregateGenresAsync(absoluteTrackPaths, ct);
-        if (aggregated.Count == 0)
-        {
-            return;
-        }
 
         try
         {
@@ -83,13 +82,20 @@ public sealed class TrackIdentificationService(
                 return;
             }
 
-            album.Genres = [..aggregated];
+            album.Name = name;
+            album.Artist = artist;
+            album.Year = year;
+            if (aggregated.Count > 0)
+            {
+                album.Genres = [..aggregated];
+            }
+
             await repo.AddOrUpdateAsync(album);
             messageBus.Publish(new AlbumUpdatedEvent(album));
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Failed to update genres for album {Id}", albumId);
+            logger.LogWarning(ex, "Failed to update details for album {Id}", albumId);
         }
     }
 

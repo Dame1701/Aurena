@@ -74,13 +74,30 @@
         </ScrollViewer>
 
         <!--  Footer  -->
-        <Grid
-            ColumnDefinitions="Auto,*,Auto"
+        <StackPanel
             Grid.Row="2"
-            Margin="0,12,0,0">
+            HorizontalAlignment="Right"
+            Margin="0,12,0,0"
+            Orientation="Horizontal"
+            Spacing="4">
+            <Button
+                Command="{CompiledBinding SaveCommand}"
+                Height="40"
+                IsVisible="{CompiledBinding HasChanges}"
+                Width="40">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Confirm Changes" />
+                        <TextBlock Text="Accept the proposed metadata and return to the track list" />
+                    </StackPanel>
+                </ToolTip.Tip>
+                <common:AppIcon
+                    Height="25"
+                    Kind="CheckCircleOutline"
+                    Width="25" />
+            </Button>
             <Button
                 Command="{CompiledBinding BackCommand}"
-                Grid.Column="0"
                 Height="40"
                 Width="40">
                 <ToolTip.Tip>
@@ -94,22 +111,6 @@
                     Kind="ArrowULeftTop"
                     Width="25" />
             </Button>
-            <Button
-                Command="{CompiledBinding SaveCommand}"
-                Grid.Column="2"
-                Height="40"
-                Width="40">
-                <ToolTip.Tip>
-                    <StackPanel>
-                        <TextBlock FontWeight="Bold" Text="Save Sidecar" />
-                        <TextBlock Text="Apply proposed metadata and return to track list" />
-                    </StackPanel>
-                </ToolTip.Tip>
-                <common:AppIcon
-                    Height="25"
-                    Kind="ContentSave"
-                    Width="25" />
-            </Button>
-        </Grid>
+        </StackPanel>
     </Grid>
 </UserControl>

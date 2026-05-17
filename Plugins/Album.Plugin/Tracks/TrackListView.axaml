@@ -20,8 +20,7 @@
     <Panel>
         <Grid
             ColumnDefinitions="*"
-            IsVisible="{CompiledBinding ActiveSidecarEditor,
-                                        Converter={x:Static ObjectConverters.IsNull}}"
+            IsVisible="{CompiledBinding !HasActiveOverlay}"
             Margin="0,0,0,0"
             RowDefinitions="Auto, *, Auto, Auto">
             <Grid ColumnDefinitions="Auto,*" Grid.Row="0">
@@ -44,7 +43,7 @@
                         CornerRadius="5"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch">
-                        <Image Source="{CompiledBinding CollectionArtworkPath, FallbackValue='', Converter={StaticResource UriToImageConverter}, TargetNullValue='No Album Selected'}" Stretch="UniformToFill" />
+                        <Image Source="{CompiledBinding CollectionArtworkPath, Converter={StaticResource UriToImageConverter}}" Stretch="UniformToFill" />
                     </Border>
                     <albums:AlbumContextMenuButton
                         DataContext="{CompiledBinding CurrentAlbumViewModel}"
@@ -54,6 +53,34 @@
                         ZIndex="1"
                         x:Name="ContextMenuButton" />
                 </Panel>
+                <Button
+                    Command="{CompiledBinding OpenAlbumSidecarEditorCommand}"
+                    Grid.Column="1"
+                    HorizontalAlignment="Left"
+                    IsVisible="{CompiledBinding IsEditMode}"
+                    Margin="12,2,0,0"
+                    Padding="4"
+                    VerticalAlignment="Top">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Album Metadata" />
+                            <TextBlock Text="View and edit the album sidecar (MusicBrainz IDs, release dates, genres)" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <Panel>
+                        <common:AppIcon
+                            Height="18"
+                            IsVisible="{CompiledBinding !HasAlbumSidecarChanges}"
+                            Kind="FileDocumentOutline"
+                            Width="18" />
+                        <common:AppIcon
+                            Foreground="{DynamicResource AudoraWarningForegroundBrush}"
+                            Height="18"
+                            IsVisible="{CompiledBinding HasAlbumSidecarChanges}"
+                            Kind="FileDocumentOutline"
+                            Width="18" />
+                    </Panel>
+                </Button>
                 <Grid
                     Grid.Column="1"
                     Margin="12,0,0,0"
@@ -215,21 +242,21 @@
                     Orientation="Horizontal"
                     Spacing="4"
                     VerticalAlignment="Top">
-                    <!--  Back button (hidden in edit mode)  -->
+                    <!--  Edit button (can edit, view mode)  -->
                     <Button
-                        Command="{CompiledBinding BackToMainViewCommand}"
+                        Command="{CompiledBinding EditCommand}"
                         Height="40"
-                        IsVisible="{CompiledBinding IsNotEditMode}"
+                        IsVisible="{CompiledBinding ShowEditButton}"
                         Width="40">
                         <ToolTip.Tip>
                             <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Back" />
-                                <TextBlock Text="Return to the main library view" />
+                                <TextBlock FontWeight="Bold" Text="Edit" />
+                                <TextBlock Text="Edit track metadata for this collection" />
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
                             Height="25"
-                            Kind="ArrowULeftTop"
+                            Kind="Pencil"
                             Width="25" />
                     </Button>
                     <!--  Renumber button (edit mode only)  -->
@@ -291,21 +318,21 @@
                     Orientation="Horizontal"
                     Spacing="4"
                     VerticalAlignment="Top">
-                    <!--  Edit button (can edit, view mode)  -->
+                    <!--  Back button (hidden in edit mode)  -->
                     <Button
-                        Command="{CompiledBinding EditCommand}"
+                        Command="{CompiledBinding BackToMainViewCommand}"
                         Height="40"
-                        IsVisible="{CompiledBinding ShowEditButton}"
+                        IsVisible="{CompiledBinding IsNotEditMode}"
                         Width="40">
                         <ToolTip.Tip>
                             <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Edit" />
-                                <TextBlock Text="Edit track metadata for this collection" />
+                                <TextBlock FontWeight="Bold" Text="Back" />
+                                <TextBlock Text="Return to the main library view" />
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
                             Height="25"
-                            Kind="Pencil"
+                            Kind="ArrowULeftTop"
                             Width="25" />
                     </Button>
                     <!--  Save button (edit mode)  -->
@@ -316,8 +343,8 @@
                         Width="40">
                         <ToolTip.Tip>
                             <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Save Sidecars" />
-                                <TextBlock Text="Write the edited track metadata to sidecar files" />
+                                <TextBlock FontWeight="Bold" Text="Save Changes" />
+                                <TextBlock Text="Save all edited sidecars and changes made in the metadata editor" />
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
@@ -346,11 +373,26 @@
             </Grid>
         </Grid>
 
-        <!--  Sidecar editor overlay — shown when a track's metadata button is pressed  -->
-        <ContentControl Content="{CompiledBinding ActiveSidecarEditor}" IsVisible="{CompiledBinding ActiveSidecarEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <!--  Track sidecar editor overlay  -->
+        <ContentControl
+            Content="{CompiledBinding ActiveSidecarEditor}"
+            IsVisible="{CompiledBinding ActiveSidecarEditor,
+                                        Converter={x:Static ObjectConverters.IsNotNull}}">
             <ContentControl.DataTemplates>
                 <DataTemplate DataType="metadata:SidecarEditorViewModel">
                     <metadata:SidecarEditorView />
+                </DataTemplate>
+            </ContentControl.DataTemplates>
+        </ContentControl>
+
+        <!--  Album sidecar editor overlay  -->
+        <ContentControl
+            Content="{CompiledBinding ActiveAlbumSidecarEditor}"
+            IsVisible="{CompiledBinding ActiveAlbumSidecarEditor,
+                                        Converter={x:Static ObjectConverters.IsNotNull}}">
+            <ContentControl.DataTemplates>
+                <DataTemplate DataType="metadata:AlbumSidecarEditorViewModel">
+                    <metadata:AlbumSidecarEditorView />
                 </DataTemplate>
             </ContentControl.DataTemplates>
         </ContentControl>

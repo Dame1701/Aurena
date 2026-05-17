@@ -148,8 +148,11 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
                 return true;
             }
 
-            return ProposedSidecar.MbRecordingId != OriginalSidecar.MbRecordingId
-                   || ProposedSidecar.DiscNumber != OriginalSidecar.DiscNumber;
+            return ProposedSidecar.Title != OriginalSidecar.Title
+                   || ProposedSidecar.MbRecordingId != OriginalSidecar.MbRecordingId
+                   || ProposedSidecar.TrackNumber != OriginalSidecar.TrackNumber
+                   || ProposedSidecar.DiscNumber != OriginalSidecar.DiscNumber
+                   || !ProposedSidecar.Genres.SequenceEqual(OriginalSidecar.Genres, StringComparer.OrdinalIgnoreCase);
         }
     }
 

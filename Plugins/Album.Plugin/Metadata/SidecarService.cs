@@ -81,37 +81,9 @@ public class SidecarService
         {
             MbRecordingId = tags.MbRecordingId,
             Title = tags.Title,
-            Artist = tags.Artist,
-            Album = tags.Album,
-            Year = tags.Year,
             TrackNumber = tags.TrackNumber,
             DiscNumber = tags.DiscNumber > 0 ? tags.DiscNumber : 1,
-            Confidence = 0,
-            FingerprintedAt = DateTimeOffset.UtcNow,
             Genres = [..tags.Genres]
-        });
-    }
-
-    /// <summary>
-    /// Writes a sidecar from a MusicBrainz identification result, merging with tag data
-    /// where the tags are more reliable (e.g. album name, year, track number).
-    /// </summary>
-    public Task WriteFromRecordingAsync(
-        string trackFilePath, MusicBrainzRecording recording, TrackTags tags)
-    {
-        return WriteAsync(trackFilePath, new TrackSidecar
-        {
-            MbRecordingId = recording.MbRecordingId,
-            Title = recording.Title,
-            Artist = recording.Artist,
-            Album = !string.IsNullOrEmpty(tags.Album) ? tags.Album : recording.Album,
-            Year = tags.Year > 0 ? tags.Year : recording.Year,
-            TrackNumber = tags.TrackNumber > 0 ? tags.TrackNumber : (uint)recording.TrackNumber,
-            DiscNumber = tags.DiscNumber > 0 ? tags.DiscNumber : 1,
-            Confidence = recording.Confidence,
-            FingerprintedAt = DateTimeOffset.UtcNow,
-            ReleaseCandidates = [..recording.ReleaseCandidates],
-            Genres = [..recording.Genres]
         });
     }
 
@@ -127,15 +99,90 @@ public class SidecarService
             return null;
         }
 
-        var best = sidecar.ReleaseCandidates.Count > 0 ? sidecar.ReleaseCandidates[0] : null;
-        var year = sidecar.Year > 0 ? sidecar.Year
-            : best?.ReleaseDate is { Length: >= 4 } date && uint.TryParse(date[..4], out var y) ? y : 0;
-
         return new MusicBrainzRecording(
-            sidecar.MbRecordingId, sidecar.Title, sidecar.Artist,
-            sidecar.Album, year, (int)sidecar.TrackNumber,
-            sidecar.Confidence, sidecar.ReleaseCandidates, sidecar.Genres);
+            sidecar.MbRecordingId, sidecar.Title, string.Empty,
+            string.Empty, 0, (int)sidecar.TrackNumber,
+            sidecar.Confidence, [], sidecar.Genres);
     }
+
+    // -------------------------------------------------------------------------
+    // Album sidecar
+    // -------------------------------------------------------------------------
+
+    /// <summary>Returns the album sidecar path for a given album directory.</summary>
+    public string GetAlbumSidecarPath(string albumDirectoryPath)
+    {
+        return Path.Combine(albumDirectoryPath, FileTypes.MetadataStoreName, "album.json");
+    }
+
+    /// <summary>
+    /// Reads the album sidecar for a directory. Returns null if the file does not exist or cannot be parsed.
+    /// </summary>
+    public async Task<AlbumSidecar?> ReadAlbumAsync(string albumDirectoryPath)
+    {
+        var path = GetAlbumSidecarPath(albumDirectoryPath);
+        if (!File.Exists(path))
+        {
+            return null;
+        }
+
+        try
+        {
+            await using var stream = File.OpenRead(path);
+            return await JsonSerializer.DeserializeAsync<AlbumSidecar>(stream, JsonOptions);
+        }
+        catch
+        {
+            return null;
+        }
+    }
+
+    /// <summary>Writes an album sidecar, creating the metadata directory if needed.</summary>
+    public async Task WriteAlbumAsync(string albumDirectoryPath, AlbumSidecar sidecar)
+    {
+        Directory.CreateDirectory(Path.Combine(albumDirectoryPath, FileTypes.MetadataStoreName));
+        var path = GetAlbumSidecarPath(albumDirectoryPath);
+        await using var stream = File.Create(path);
+        await JsonSerializer.SerializeAsync(stream, sidecar, JsonOptions);
+    }
+
+    /// <summary>
+    /// Writes a baseline album sidecar from file tags.
+    /// Called when a directory is first scanned and no album sidecar exists yet.
+    /// </summary>
+    public Task WriteAlbumBaselineAsync(string albumDirectoryPath, TrackTags tags)
+    {
+        return WriteAlbumAsync(albumDirectoryPath, new AlbumSidecar
+        {
+            ReleaseName = tags.Album,
+            ArtistName = tags.Artist,
+            ReleaseDate = tags.Year > 0 ? tags.Year.ToString() : string.Empty,
+            OriginalReleaseDate = tags.Year > 0 ? tags.Year.ToString() : string.Empty,
+            Genres = [..tags.Genres]
+        });
+    }
+
+    /// <summary>
+    /// Writes an album sidecar from a MusicBrainz release candidate.
+    /// </summary>
+    public Task WriteAlbumFromCandidateAsync(string albumDirectoryPath, ReleaseCandidate candidate, IReadOnlyList<string> genres)
+    {
+        return WriteAlbumAsync(albumDirectoryPath, new AlbumSidecar
+        {
+            MbReleaseGroupId = candidate.MbReleaseGroupId,
+            MbReleaseId = candidate.MbReleaseId,
+            ReleaseName = candidate.ReleaseName,
+            ArtistName = candidate.ArtistName,
+            ReleaseDate = candidate.ReleaseDate,
+            OriginalReleaseDate = candidate.ReleaseGroupFirstReleaseDate,
+            TotalTracks = candidate.TotalTracks,
+            Genres = [..genres]
+        });
+    }
+
+    // -------------------------------------------------------------------------
+    // Aggregation helpers
+    // -------------------------------------------------------------------------
 
     /// <summary>
     /// Reads sidecars for all given track paths and returns genres aggregated by frequency —

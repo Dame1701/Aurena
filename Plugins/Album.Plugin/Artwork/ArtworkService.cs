@@ -126,7 +126,9 @@ internal sealed class ArtworkService : IArtworkService
     {
         var outputFilename = FileTypes.GetArtworkStorePath(poolRootPath, album.Id);
 
-        var mbReleaseId = await VoteMbReleaseIdFromSidecarsAsync(album, poolRootPath, _sidecarService);
+        var albumDir = ResolveAbsoluteDir(album, poolRootPath);
+        var albumSidecar = await _sidecarService.ReadAlbumAsync(albumDir);
+        var mbReleaseId = albumSidecar?.MbReleaseId is { Length: > 0 } id ? id : null;
         if (mbReleaseId is not null &&
             await GetArtworkFromCaaReleaseAsync(mbReleaseId, outputFilename, cancellationToken))
         {
@@ -160,36 +162,6 @@ internal sealed class ArtworkService : IArtworkService
         }
 
         return false;
-    }
-
-    private static async Task<string?> VoteMbReleaseIdFromSidecarsAsync(Models.Album album, string poolRootPath, SidecarService sidecarService)
-    {
-        var votes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
-        foreach (var track in album.Tracks)
-        {
-            var absolutePath = Path.IsPathRooted(track.FilePath)
-                ? track.FilePath
-                : Path.Combine(poolRootPath, track.FilePath);
-
-            var sidecar = await sidecarService.ReadAsync(absolutePath);
-            if (sidecar?.ReleaseCandidates is null)
-            {
-                continue;
-            }
-
-            foreach (var candidate in sidecar.ReleaseCandidates)
-            {
-                if (string.IsNullOrEmpty(candidate.MbReleaseId))
-                {
-                    continue;
-                }
-
-                votes.TryGetValue(candidate.MbReleaseId, out var count);
-                votes[candidate.MbReleaseId] = count + 1;
-            }
-        }
-
-        return votes.Count > 0 ? votes.MaxBy(kv => kv.Value).Key : null;
     }
 
     private async Task<bool> GetArtworkFromCaaReleaseAsync(

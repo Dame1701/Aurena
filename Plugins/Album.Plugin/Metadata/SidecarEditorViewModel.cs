@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive.Linq;
 using System.Windows.Input;
 using Album.Plugin.Data.Models;
 using Album.Plugin.Tracks;
@@ -28,12 +29,26 @@ public class SidecarEditorViewModel : ReactiveObject
 
         Fields =
         [
+            new SidecarFieldRowViewModel("Title", orig?.Title, prop?.Title),
+            new SidecarFieldRowViewModel("Track Number", orig?.TrackNumber.ToString(), prop?.TrackNumber.ToString()),
             new SidecarFieldRowViewModel("Disc Number", orig?.DiscNumber.ToString(), prop?.DiscNumber.ToString()),
             new SidecarFieldRowViewModel("MusicBrainz Recording ID", orig?.MbRecordingId, prop?.MbRecordingId),
             new SidecarFieldRowViewModel("Genres",
                 GenresToString(orig?.Genres),
-                GenresToString(prop?.Genres))
+                GenresToString(prop?.Genres)),
+            new SidecarFieldRowViewModel("Confidence",
+                FormatConfidence(orig?.Confidence),
+                FormatConfidence(prop?.Confidence),
+                isReadOnly: true),
+            new SidecarFieldRowViewModel("Fingerprinted At",
+                FormatTimestamp(orig?.FingerprintedAt),
+                FormatTimestamp(prop?.FingerprintedAt),
+                isReadOnly: true)
         ];
+
+        Fields.Select(f => f.WhenAnyValue(x => x.ProposedValue))
+            .Merge()
+            .Subscribe(_ => this.RaisePropertyChanged(nameof(HasChanges)));
 
         SaveCommand = ReactiveCommand.CreateFromTask(SaveAsync);
         BackCommand = ReactiveCommand.CreateFromTask(GoBackAsync);
@@ -48,7 +63,9 @@ public class SidecarEditorViewModel : ReactiveObject
     public ICommand SaveCommand { get; }
     public ICommand BackCommand { get; }
 
-    private bool HasChanges => Fields.Any(f => f.IsDirty);
+    public bool HasChanges => Fields.Any(f => f.ProposedValue != f.CurrentValue);
+
+    private bool HasEdits => Fields.Any(f => f.IsDirty);
 
     private Task SaveAsync()
     {
@@ -56,16 +73,12 @@ public class SidecarEditorViewModel : ReactiveObject
 
         var saved = new TrackSidecar
         {
+            Title = GetField("Title") is { Length: > 0 } t ? t : source.Title,
             MbRecordingId = GetField("MusicBrainz Recording ID"),
-            Title = source.Title,
-            Artist = source.Artist,
-            Album = source.Album,
-            Year = source.Year,
-            TrackNumber = source.TrackNumber,
+            TrackNumber = uint.TryParse(GetField("Track Number"), out var tn) ? tn : source.TrackNumber,
             DiscNumber = uint.TryParse(GetField("Disc Number"), out var dn) ? dn : source.DiscNumber,
             Confidence = source.Confidence,
             FingerprintedAt = source.FingerprintedAt,
-            ReleaseCandidates = source.ReleaseCandidates,
             Genres = ParseGenres(GetField("Genres"))
         };
 
@@ -78,7 +91,7 @@ public class SidecarEditorViewModel : ReactiveObject
 
     private async Task GoBackAsync()
     {
-        if (HasChanges)
+        if (HasEdits)
         {
             var leave = await UnsavedChangesDialog.ShowAsync();
             if (!leave)
@@ -97,6 +110,12 @@ public class SidecarEditorViewModel : ReactiveObject
         duration.TotalHours >= 1
             ? duration.ToString(@"h\:mm\:ss")
             : duration.ToString(@"m\:ss");
+
+    private static string FormatConfidence(double? confidence) =>
+        confidence is null ? string.Empty : confidence.Value.ToString("P0");
+
+    private static string FormatTimestamp(DateTimeOffset? ts) =>
+        ts is null or { Ticks: 0 } ? string.Empty : ts.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
 
     private static string GenresToString(IEnumerable<string>? genres) =>
         genres is null ? string.Empty : string.Join(", ", genres);

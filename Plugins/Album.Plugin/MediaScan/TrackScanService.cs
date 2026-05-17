@@ -88,6 +88,7 @@ public sealed class TrackScanService(
         messageBus.Publish(new MediaEngineFileScannedEvent(filePath));
 
         var fileInfo = new FileInfo(filePath);
+        var albumDirectory = fileInfo.DirectoryName ?? string.Empty;
         var albumName = fileInfo.Directory?.Name ?? "Unknown";
         var artistName = "Unknown";
         uint year = 0;
@@ -96,10 +97,26 @@ public sealed class TrackScanService(
         var tagTitle = string.Empty;
         var tagArtist = string.Empty;
         var tagAlbum = string.Empty;
+        var tagYear = 0u;
+        List<string> tagGenres = [];
 
         var relativeFilePath = Path.GetRelativePath(pool.RootPath, filePath);
         var trackDirectory = Path.GetDirectoryName(relativeFilePath) ?? string.Empty;
         var track = new Models.AlbumTrack(relativeFilePath);
+
+        // Album sidecar is the authoritative source for album-level metadata.
+        // Read it before tags so tags are only used as a fallback.
+        var albumSidecar = await sidecarService.ReadAlbumAsync(albumDirectory);
+        if (albumSidecar is not null)
+        {
+            if (!string.IsNullOrEmpty(albumSidecar.ReleaseName)) albumName = albumSidecar.ReleaseName;
+            if (!string.IsNullOrEmpty(albumSidecar.ArtistName)) artistName = albumSidecar.ArtistName;
+            var dateStr = !string.IsNullOrEmpty(albumSidecar.OriginalReleaseDate)
+                ? albumSidecar.OriginalReleaseDate
+                : albumSidecar.ReleaseDate;
+            if (dateStr?.Length >= 4 && uint.TryParse(dateStr[..4], out var sy) && sy > 0)
+                year = sy;
+        }
 
         // TagLib can hang on corrupt or network-backed files; enforce a hard timeout.
         using var taglibCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
@@ -115,36 +132,26 @@ public sealed class TrackScanService(
                 }
 
                 tagAlbum = metadata.Tag.Album ?? string.Empty;
-                if (!string.IsNullOrWhiteSpace(tagAlbum))
-                {
-                    albumName = tagAlbum;
-                    hasAnyTag = true;
-                }
-
-                year = metadata.Tag.Year;
-                disc = metadata.Tag.Disc;
                 tagArtist = metadata.Tag.GetLikelyArtist() ?? string.Empty;
-                if (!string.IsNullOrWhiteSpace(tagArtist))
-                {
-                    artistName = tagArtist;
-                    hasAnyTag = true;
-                }
-
                 tagTitle = metadata.Tag.Title ?? string.Empty;
-                if (!string.IsNullOrEmpty(tagTitle))
-                {
-                    track.Name = tagTitle;
-                    hasAnyTag = true;
-                }
+                tagYear = metadata.Tag.Year;
+                tagGenres = metadata.Tag.Genres?.ToList() ?? [];
+                disc = metadata.Tag.Disc;
 
                 track.Index = (int)metadata.Tag.Track;
                 track.DiscNumber = (int)metadata.Tag.Disc;
                 track.Duration = metadata.Properties.Duration;
                 track.MbRecordingId = metadata.Tag.MusicBrainzTrackId;
 
-                if (year > 0 || track.Index > 0)
+                hasAnyTag = !string.IsNullOrEmpty(tagTitle) || !string.IsNullOrEmpty(tagArtist)
+                            || !string.IsNullOrEmpty(tagAlbum) || track.Index > 0 || tagYear > 0;
+
+                // Only apply album-level tag data when no album sidecar exists.
+                if (albumSidecar is null)
                 {
-                    hasAnyTag = true;
+                    if (!string.IsNullOrWhiteSpace(tagAlbum)) albumName = tagAlbum;
+                    if (!string.IsNullOrWhiteSpace(tagArtist)) artistName = tagArtist;
+                    if (tagYear > 0) year = tagYear;
                 }
             }, taglibCts.Token);
         }
@@ -153,18 +160,30 @@ public sealed class TrackScanService(
             errors.Add($"Timed out reading tags from '{filePath}' — file skipped.");
         }
 
+        // Track sidecar is the authoritative source for recording-level metadata.
         var sidecar = await sidecarService.ReadAsync(filePath);
 
+        // Write album sidecar baseline if this directory doesn't have one yet.
+        if (albumSidecar is null && hasAnyTag)
+        {
+            await sidecarService.WriteAlbumAsync(albumDirectory, new Models.AlbumSidecar
+            {
+                ReleaseName = albumName,
+                ArtistName = artistName,
+                ReleaseDate = year > 0 ? year.ToString() : string.Empty,
+                OriginalReleaseDate = year > 0 ? year.ToString() : string.Empty,
+                Genres = tagGenres
+            });
+        }
+
+        // Write track sidecar baseline if none exists. Track-level fields only.
         if (sidecar is null && hasAnyTag)
         {
             sidecar = new Models.TrackSidecar
             {
                 Title = tagTitle,
-                Artist = tagArtist,
-                Album = tagAlbum,
-                Year = year,
                 TrackNumber = (uint)track.Index,
-                DiscNumber = (uint)track.DiscNumber,
+                DiscNumber = (uint)track.DiscNumber > 0 ? (uint)track.DiscNumber : 1,
                 MbRecordingId = track.MbRecordingId ?? string.Empty
             };
             await sidecarService.WriteAsync(filePath, sidecar);
@@ -173,40 +192,14 @@ public sealed class TrackScanService(
         if (sidecar is not null)
         {
             track.Sidecar = sidecar;
-            if (!string.IsNullOrEmpty(sidecar.MbRecordingId))
-            {
-                track.MbRecordingId = sidecar.MbRecordingId;
-            }
-
-            if (!string.IsNullOrEmpty(sidecar.Album))
-            {
-                albumName = sidecar.Album;
-            }
-
-            if (!string.IsNullOrEmpty(sidecar.Artist))
-            {
-                artistName = sidecar.Artist;
-            }
-
-            if (sidecar.Year > 0)
-            {
-                year = sidecar.Year;
-            }
-
-            if (!string.IsNullOrEmpty(sidecar.Title))
-            {
-                track.Name = sidecar.Title;
-            }
-
-            if (sidecar.TrackNumber > 0)
-            {
-                track.Index = (int)sidecar.TrackNumber;
-            }
-
-            if (sidecar.DiscNumber > 0)
-            {
-                track.DiscNumber = (int)sidecar.DiscNumber;
-            }
+            if (!string.IsNullOrEmpty(sidecar.MbRecordingId)) track.MbRecordingId = sidecar.MbRecordingId;
+            if (!string.IsNullOrEmpty(sidecar.Title)) track.Name = sidecar.Title;
+            if (sidecar.TrackNumber > 0) track.Index = (int)sidecar.TrackNumber;
+            if (sidecar.DiscNumber > 0) track.DiscNumber = (int)sidecar.DiscNumber;
+        }
+        else if (!string.IsNullOrEmpty(tagTitle))
+        {
+            track.Name = tagTitle;
         }
 
         var artist = await albumRepository.FindOrCreateArtistAsync(artistName);

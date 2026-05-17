@@ -66,13 +66,7 @@ public class AlbumAssemblyService(
                         : track.FilePath;
 
                 var sidecar = await sidecarService.ReadAsync(absolutePath);
-                allTrackMeta.Add(new TrackWithMeta(
-                    track, absolutePath,
-                    sidecar?.Artist ?? string.Empty,
-                    sidecar?.Album ?? string.Empty,
-                    sidecar?.Year ?? 0,
-                    sidecar?.ReleaseCandidates ?? [],
-                    sidecar?.Genres ?? []));
+                allTrackMeta.Add(new TrackWithMeta(track, absolutePath, sidecar?.Genres ?? []));
             }
         }
 
@@ -89,13 +83,7 @@ public class AlbumAssemblyService(
                 : track.FilePath;
 
             var sidecar = await sidecarService.ReadAsync(absolutePath);
-            allTrackMeta.Add(new TrackWithMeta(
-                track, absolutePath,
-                sidecar?.Artist ?? string.Empty,
-                sidecar?.Album ?? string.Empty,
-                sidecar?.Year ?? 0,
-                sidecar?.ReleaseCandidates ?? [],
-                sidecar?.Genres ?? []));
+            allTrackMeta.Add(new TrackWithMeta(track, absolutePath, sidecar?.Genres ?? []));
         }
 
         // Phase 2: Group by album root folder.
@@ -125,7 +113,11 @@ public class AlbumAssemblyService(
             var lastSegment = Path.GetFileName(folderPath);
             var folderName = string.IsNullOrEmpty(lastSegment) ? folderPath : lastSegment;
 
-            var meta = VoteForAlbumMetadata(tracks, folderName);
+            // Read the album sidecar from the case-preserved directory path.
+            var albumDir = AlbumDirectoryFor(tracks.First().AbsolutePath);
+            var albumSidecar = await sidecarService.ReadAlbumAsync(albumDir);
+
+            var meta = VoteForAlbumMetadata(tracks, folderName, albumSidecar);
 
             var dateAdded = tracks
                 .Select(t => File.Exists(t.AbsolutePath) ? File.GetCreationTimeUtc(t.AbsolutePath) : DateTime.MinValue)
@@ -240,10 +232,26 @@ public class AlbumAssemblyService(
         }
     }
 
-    // Returns the canonical album directory for a file.
-    // Uses GetFullPath so that symlinks, junctions, and casing differences don't split
-    // the same physical folder into two groups. Disc sub-folders (CD1, Disc 2, etc.) are
-    // stripped iteratively so nested structures like Album/Disc 1/CD1 collapse correctly.
+    // Case-preserved album directory — used for file I/O (sidecar reads/writes).
+    private static string AlbumDirectoryFor(string absolutePath)
+    {
+        var dir = Path.GetDirectoryName(Path.GetFullPath(absolutePath)) ?? absolutePath;
+        while (true)
+        {
+            var name = Path.GetFileName(dir);
+            if (!string.IsNullOrEmpty(name) && DiscFolderPattern.IsMatch(name))
+            {
+                var parent = Path.GetDirectoryName(dir);
+                if (parent is null) break;
+                dir = parent;
+                continue;
+            }
+            break;
+        }
+        return dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
+    }
+
+    // Lowercased/normalised album root — used only as a grouping key.
     private static string AlbumRootFor(string absolutePath)
     {
         var dir = Path.GetDirectoryName(Path.GetFullPath(absolutePath)) ?? absolutePath;
@@ -271,121 +279,63 @@ public class AlbumAssemblyService(
             .ToLowerInvariant();
     }
 
-    // Votes across all tracks' release candidates to pick the plurality MB release group.
-    // Each track casts at most one vote per release group (prevents multi-candidate inflation).
-    // Returns a metadata record using that winner; falls back to folder name if no MB data exists.
-    private static FolderAlbumMeta VoteForAlbumMetadata(IReadOnlyList<TrackWithMeta> tracks, string folderName)
+    // Resolves album metadata for a folder group.
+    // Primary source: album sidecar. Fallback: vote across track sidecars (backward compat).
+    private static FolderAlbumMeta VoteForAlbumMetadata(
+        IReadOnlyList<TrackWithMeta> tracks, string folderName, Models.AlbumSidecar? albumSidecar)
     {
-        var rgVotes = new Dictionary<string, int>();
-        var rgInfo = new Dictionary<string, Models.ReleaseCandidate>();
-
-        foreach (var track in tracks)
+        // Album sidecar with MB data is fully authoritative — no voting needed.
+        if (albumSidecar is not null && !string.IsNullOrEmpty(albumSidecar.MbReleaseGroupId))
         {
-            var seen = new HashSet<string>();
-            foreach (var rc in track.ReleaseCandidates)
-            {
-                if (string.IsNullOrEmpty(rc.MbReleaseGroupId))
-                {
-                    continue;
-                }
+            var genres = albumSidecar.Genres.Count > 0
+                ? albumSidecar.Genres
+                : AggregateGenres(tracks);
 
-                if (!seen.Add(rc.MbReleaseGroupId))
-                {
-                    continue;
-                }
-
-                rgVotes[rc.MbReleaseGroupId] = rgVotes.GetValueOrDefault(rc.MbReleaseGroupId, 0) + 1;
-                rgInfo.TryAdd(rc.MbReleaseGroupId, rc);
-            }
+            return new FolderAlbumMeta(
+                albumSidecar.MbReleaseGroupId,
+                !string.IsNullOrEmpty(albumSidecar.ReleaseName) ? albumSidecar.ReleaseName : folderName,
+                albumSidecar.ArtistName,
+                Models.ReleaseGroupPrimaryType.Unknown,
+                [],
+                albumSidecar.OriginalReleaseDate,
+                0,
+                genres);
         }
 
-        if (rgVotes.Count == 0)
+        // Album sidecar without MB data: use its fields as the base without voting.
+        if (albumSidecar is not null)
         {
-            var artist = tracks
-                .Where(t => !string.IsNullOrEmpty(t.Artist))
-                .GroupBy(t => t.Artist)
-                .OrderByDescending(g => g.Count())
-                .FirstOrDefault()?.Key ?? string.Empty;
+            var dateStr = !string.IsNullOrEmpty(albumSidecar.OriginalReleaseDate)
+                ? albumSidecar.OriginalReleaseDate
+                : albumSidecar.ReleaseDate;
+            var year = dateStr?.Length >= 4 && uint.TryParse(dateStr[..4], out var y) ? y : 0;
+            var genres = albumSidecar.Genres.Count > 0
+                ? albumSidecar.Genres
+                : AggregateGenres(tracks);
 
-            // Prefer the most-common album tag over the folder name — tags are authoritative.
-            var albumName = tracks
-                .Where(t => !string.IsNullOrEmpty(t.Album))
-                .GroupBy(t => t.Album)
-                .OrderByDescending(g => g.Count())
-                .FirstOrDefault()?.Key ?? folderName;
-
-            var year = tracks
-                .Where(t => t.Year > 0)
-                .GroupBy(t => t.Year)
-                .OrderByDescending(g => g.Count())
-                .FirstOrDefault()?.Key ?? 0;
-
-            var genresNoMb = tracks
-                .SelectMany(t => t.Genres)
-                .GroupBy(g => g, StringComparer.OrdinalIgnoreCase)
-                .OrderByDescending(g => g.Count())
-                .Select(g => g.Key)
-                .ToList();
-
-            return new FolderAlbumMeta(string.Empty, albumName, artist,
-                Models.ReleaseGroupPrimaryType.Unknown, [], string.Empty, year, genresNoMb);
+            return new FolderAlbumMeta(
+                string.Empty,
+                !string.IsNullOrEmpty(albumSidecar.ReleaseName) ? albumSidecar.ReleaseName : folderName,
+                albumSidecar.ArtistName,
+                Models.ReleaseGroupPrimaryType.Unknown,
+                [],
+                albumSidecar.OriginalReleaseDate,
+                year,
+                genres);
         }
 
-        var winnerRgId = rgVotes.OrderByDescending(kvp => kvp.Value).First().Key;
-        var winnerInfo = rgInfo[winnerRgId];
+        // No album sidecar — fall back to folder name. The user should rescan to generate one.
+        return new FolderAlbumMeta(string.Empty, folderName, string.Empty,
+            Models.ReleaseGroupPrimaryType.Unknown, [], string.Empty, 0, AggregateGenres(tracks));
+    }
 
-        var mbReleaseName = tracks
-            .SelectMany(t => t.ReleaseCandidates.Where(rc => rc.MbReleaseGroupId == winnerRgId))
-            .GroupBy(rc => rc.ReleaseName)
-            .OrderByDescending(g => g.Count())
-            .FirstOrDefault()?.Key;
-
-        var tagAlbumName = tracks
-            .Where(t => !string.IsNullOrEmpty(t.Album))
-            .GroupBy(t => t.Album)
-            .OrderByDescending(g => g.Count())
-            .FirstOrDefault()?.Key;
-
-        // Tags are the display-name truth. Use the tag consensus name when it overlaps
-        // meaningfully with the MB name (same album, just a variant like "(Disc 2)" or
-        // "(Remastered 2019)"). Only fall back to the MB name when there is no tag name
-        // or the two names are genuinely unrelated.
-        var releaseName = !string.IsNullOrEmpty(tagAlbumName)
-                          && !string.IsNullOrEmpty(mbReleaseName)
-                          && TokenOverlap(tagAlbumName, mbReleaseName) >= 0.5
-            ? tagAlbumName
-            : tagAlbumName ?? mbReleaseName ?? folderName;
-
-        var genres = tracks
+    private static List<string> AggregateGenres(IReadOnlyList<TrackWithMeta> tracks) =>
+        tracks
             .SelectMany(t => t.Genres)
             .GroupBy(g => g, StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(g => g.Count())
             .Select(g => g.Key)
             .ToList();
-
-        return new FolderAlbumMeta(
-            winnerRgId,
-            releaseName,
-            winnerInfo.ArtistName,
-            winnerInfo.ReleaseGroupPrimaryType,
-            winnerInfo.ReleaseGroupSecondaryTypes,
-            winnerInfo.ReleaseGroupFirstReleaseDate,
-            0,
-            genres);
-    }
-
-    private static double TokenOverlap(string a, string b)
-    {
-        var sep = new[] { ' ', '-', '_', '.', ',', '\'', '(', ')' };
-        var aWords = a.ToLowerInvariant().Split(sep, StringSplitOptions.RemoveEmptyEntries).ToHashSet();
-        var bWords = b.ToLowerInvariant().Split(sep, StringSplitOptions.RemoveEmptyEntries);
-        if (aWords.Count == 0)
-        {
-            return 0;
-        }
-
-        return (double)bWords.Count(aWords.Contains) / Math.Max(aWords.Count, bWords.Length);
-    }
 
     private static string? ResolvePoolRoot(Models.Album album, List<MediaPoolItem> pools)
     {
@@ -399,10 +349,6 @@ public class AlbumAssemblyService(
     private record TrackWithMeta(
         Models.AlbumTrack Track,
         string AbsolutePath,
-        string Artist,
-        string Album,
-        uint Year,
-        IReadOnlyList<Models.ReleaseCandidate> ReleaseCandidates,
         IReadOnlyList<string> Genres);
 
     private record FolderAlbumMeta(
