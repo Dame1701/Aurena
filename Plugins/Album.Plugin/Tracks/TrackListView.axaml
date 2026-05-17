@@ -10,6 +10,7 @@
     xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:metadata="using:Album.Plugin.Metadata"
     xmlns:trackList="using:Album.Plugin.Tracks"
     xmlns:valueConverters="using:Audora.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -348,8 +349,8 @@
         <!--  Sidecar editor overlay — shown when a track's metadata button is pressed  -->
         <ContentControl Content="{CompiledBinding ActiveSidecarEditor}" IsVisible="{CompiledBinding ActiveSidecarEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
             <ContentControl.DataTemplates>
-                <DataTemplate DataType="trackList:SidecarEditorViewModel">
-                    <trackList:SidecarEditorView />
+                <DataTemplate DataType="metadata:SidecarEditorViewModel">
+                    <metadata:SidecarEditorView />
                 </DataTemplate>
             </ContentControl.DataTemplates>
         </ContentControl>

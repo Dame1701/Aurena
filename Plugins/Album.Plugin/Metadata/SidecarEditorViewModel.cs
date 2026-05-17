@@ -4,9 +4,10 @@
 
 using System.Windows.Input;
 using Album.Plugin.Data.Models;
+using Album.Plugin.Tracks;
 using ReactiveUI;
 
-namespace Album.Plugin.Tracks;
+namespace Album.Plugin.Metadata;
 
 public class SidecarEditorViewModel : ReactiveObject
 {
@@ -89,17 +90,13 @@ public class SidecarEditorViewModel : ReactiveObject
         _navigateBack();
     }
 
-    private string GetField(string name)
-    {
-        return Fields.FirstOrDefault(f => f.FieldName == name)?.ProposedValue ?? string.Empty;
-    }
+    private string GetField(string name) =>
+        Fields.FirstOrDefault(f => f.FieldName == name)?.ProposedValue ?? string.Empty;
 
-    private static string FormatDuration(TimeSpan duration)
-    {
-        return duration.TotalHours >= 1
+    private static string FormatDuration(TimeSpan duration) =>
+        duration.TotalHours >= 1
             ? duration.ToString(@"h\:mm\:ss")
             : duration.ToString(@"m\:ss");
-    }
 
     private static string GenresToString(IEnumerable<string>? genres) =>
         genres is null ? string.Empty : string.Join(", ", genres);

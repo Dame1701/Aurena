@@ -5,7 +5,7 @@
 using System.Text.Json;
 using Album.Plugin.Albums;
 using Album.Plugin.Data.Repository;
-using Album.Plugin.MediaScan;
+using Album.Plugin.Metadata;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -25,12 +25,14 @@ internal sealed class ArtworkService : IArtworkService
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _scopeFactory;
+    private readonly SidecarService _sidecarService;
 
     public ArtworkService(HttpClient httpClient,
         JsonSerializerOptions jsonSerializerOptions,
         IServiceScopeFactory scopeFactory,
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
+        SidecarService sidecarService,
         ILogger<ArtworkService> logger)
     {
         _httpClient = httpClient;
@@ -41,6 +43,7 @@ internal sealed class ArtworkService : IArtworkService
         _messageBus = messageBus;
         _messageBus.SubscribeAsync<AlbumArtworkRequestEvent>(AlbumArtworkRequest).BindToApplicationLifetime();
         _scopeFactory = scopeFactory;
+        _sidecarService = sidecarService;
     }
 
     public async Task RetrieveAllArtwork(IProgress<ArtworkScanProgress>? progress = null,
@@ -123,7 +126,7 @@ internal sealed class ArtworkService : IArtworkService
     {
         var outputFilename = FileTypes.GetArtworkStorePath(poolRootPath, album.Id);
 
-        var mbReleaseId = await VoteMbReleaseIdFromSidecarsAsync(album, poolRootPath);
+        var mbReleaseId = await VoteMbReleaseIdFromSidecarsAsync(album, poolRootPath, _sidecarService);
         if (mbReleaseId is not null &&
             await GetArtworkFromCaaReleaseAsync(mbReleaseId, outputFilename, cancellationToken))
         {
@@ -159,7 +162,7 @@ internal sealed class ArtworkService : IArtworkService
         return false;
     }
 
-    private static async Task<string?> VoteMbReleaseIdFromSidecarsAsync(Models.Album album, string poolRootPath)
+    private static async Task<string?> VoteMbReleaseIdFromSidecarsAsync(Models.Album album, string poolRootPath, SidecarService sidecarService)
     {
         var votes = new Dictionary<string, int>(StringComparer.OrdinalIgnoreCase);
         foreach (var track in album.Tracks)
@@ -168,7 +171,7 @@ internal sealed class ArtworkService : IArtworkService
                 ? track.FilePath
                 : Path.Combine(poolRootPath, track.FilePath);
 
-            var sidecar = await TrackSidecarStore.ReadAsync(absolutePath);
+            var sidecar = await sidecarService.ReadAsync(absolutePath);
             if (sidecar?.ReleaseCandidates is null)
             {
                 continue;

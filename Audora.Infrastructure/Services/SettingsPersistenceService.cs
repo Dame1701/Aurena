@@ -164,10 +164,10 @@ public class SettingsPersistenceService
 
     private Task OnMediaScanSettingsChangedAsync(MediaScanSettingsChangedEvent e)
     {
-        return UpdateSettingAsync("MediaScan", mediaScan =>
+        return UpdateSettingAsync("AcoustId", acoustId =>
         {
-            mediaScan["AcoustIdApiKey"] = e.AcoustIdApiKey;
-            mediaScan["MinimumConfidence"] = e.MinimumConfidence;
+            acoustId["ApiKey"] = e.ApiKey;
+            acoustId["MinimumConfidence"] = e.MinimumConfidence;
         });
     }
 

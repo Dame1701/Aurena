@@ -4,6 +4,7 @@
 
 using System.Collections.ObjectModel;
 using System.Reactive;
+using Album.Plugin.Metadata;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
@@ -26,7 +27,7 @@ public class MediaScanViewModel : MediaPluginViewModel
     private readonly ILogger<MediaScanViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly MediaScanSettings _settings;
+    private readonly AcoustIdSettings _settings;
     private CancellationTokenSource? _scanCts;
 
     public MediaScanViewModel(
@@ -34,7 +35,7 @@ public class MediaScanViewModel : MediaPluginViewModel
         AlbumAssemblyService assemblyService,
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
-        MediaScanSettings settings,
+        AcoustIdSettings settings,
         ILogger<MediaScanViewModel> logger)
     {
         _identificationService = identificationService;
@@ -61,7 +62,7 @@ public class MediaScanViewModel : MediaPluginViewModel
 
     public bool IsBusy => _isBusy.Value;
 
-    public bool HasApiKey => !string.IsNullOrWhiteSpace(_settings.AcoustIdApiKey);
+    public bool HasApiKey => !string.IsNullOrWhiteSpace(_settings.ApiKey);
 
     public ObservableCollection<MediaScanResultItemViewModel> Results { get; } = [];
 

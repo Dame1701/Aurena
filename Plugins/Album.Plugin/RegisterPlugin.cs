@@ -7,6 +7,7 @@ using Album.Plugin.Artwork;
 using Album.Plugin.Data.Repository;
 using Album.Plugin.Integrations.Subsonic;
 using Album.Plugin.MediaScan;
+using Album.Plugin.Metadata;
 using Album.Plugin.Search;
 using Album.Plugin.Tools.DurationFix;
 using Album.Plugin.Tracks;
@@ -32,10 +33,10 @@ public class RegisterPlugin : IPluginRegistration
 {
     public void RegisterServices(ServiceCollection services)
     {
-        services.AddSingleton<MediaScanSettings>(sp =>
+        services.AddSingleton<AcoustIdSettings>(sp =>
         {
             var config = sp.GetRequiredService<IConfiguration>();
-            return config.GetSection(MediaScanSettings.SectionName).Get<MediaScanSettings>() ?? new MediaScanSettings();
+            return config.GetSection(AcoustIdSettings.SectionName).Get<AcoustIdSettings>() ?? new AcoustIdSettings();
         });
 
         services
@@ -56,7 +57,11 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<IArtworkService, ArtworkService>()
             .AddSingleton<TrackScanService>()
             .AddSingleton<AlbumAssemblyService>()
-            .AddSingleton<FingerprintService>()
+            .AddSingleton<SidecarService>()
+            .AddSingleton<FpcalcService>()
+            .AddSingleton<AcoustIdClient>()
+            .AddSingleton<MusicBrainzClient>()
+            .AddSingleton<MetadataManagementService>()
             .AddSingleton<TrackIdentificationService>()
             .AddSingleton<MediaScanViewModel>()
             .AddSingleton<DurationFixService>()
@@ -78,7 +83,7 @@ public class RegisterPlugin : IPluginRegistration
         services.AddSingleton<MediaScanSettingsEditorViewModel>(sp =>
             new MediaScanSettingsEditorViewModel(
                 sp.GetRequiredService<IMemoryMessageBus>(),
-                sp.GetRequiredService<MediaScanSettings>()));
+                sp.GetRequiredService<AcoustIdSettings>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<MediaScanSettingsEditorViewModel>());
 
         services.AddHttpClient("AcoustID");

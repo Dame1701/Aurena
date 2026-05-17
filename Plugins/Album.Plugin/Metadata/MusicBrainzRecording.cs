@@ -4,7 +4,7 @@
 
 using Album.Plugin.Data.Models;
 
-namespace Album.Plugin.Integrations.MusicBrainz;
+namespace Album.Plugin.Metadata;
 
 public record MusicBrainzRecording(
     string MbRecordingId,

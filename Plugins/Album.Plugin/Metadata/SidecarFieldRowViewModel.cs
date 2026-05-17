@@ -5,7 +5,7 @@
 using System.Windows.Input;
 using ReactiveUI;
 
-namespace Album.Plugin.Tracks;
+namespace Album.Plugin.Metadata;
 
 public class SidecarFieldRowViewModel : ReactiveObject
 {

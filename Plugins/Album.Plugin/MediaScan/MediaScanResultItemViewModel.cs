@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Album.Plugin.Integrations.MusicBrainz;
+using Album.Plugin.Metadata;
 using ReactiveUI;
 
 namespace Album.Plugin.MediaScan;

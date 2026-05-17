@@ -2,13 +2,13 @@
     d:DesignHeight="600"
     d:DesignWidth="800"
     mc:Ignorable="d"
-    x:Class="Album.Plugin.Tracks.SidecarEditorView"
-    x:DataType="trackList:SidecarEditorViewModel"
+    x:Class="Album.Plugin.Metadata.SidecarEditorView"
+    x:DataType="metadata:SidecarEditorViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:trackList="using:Album.Plugin.Tracks"
+    xmlns:metadata="using:Album.Plugin.Metadata"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid RowDefinitions="Auto,*,Auto">
 
@@ -66,8 +66,8 @@
         <ScrollViewer Grid.Row="1">
             <ItemsControl ItemsSource="{CompiledBinding Fields}" Margin="0,4,12,0">
                 <ItemsControl.DataTemplates>
-                    <DataTemplate DataType="trackList:SidecarFieldRowViewModel">
-                        <trackList:SidecarFieldRow />
+                    <DataTemplate DataType="metadata:SidecarFieldRowViewModel">
+                        <metadata:SidecarFieldRow />
                     </DataTemplate>
                 </ItemsControl.DataTemplates>
             </ItemsControl>

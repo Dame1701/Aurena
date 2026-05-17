@@ -4,7 +4,7 @@
 
 using System.Windows.Input;
 using Album.Plugin.Data.Models;
-using Album.Plugin.Integrations.MusicBrainz;
+using Album.Plugin.Metadata;
 using Avalonia;
 using ReactiveUI;
 

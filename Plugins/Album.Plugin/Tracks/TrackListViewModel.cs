@@ -9,6 +9,7 @@ using System.Reactive.Disposables.Fluent;
 using System.Windows.Input;
 using Album.Plugin.Albums;
 using Album.Plugin.MediaScan;
+using Album.Plugin.Metadata;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -29,7 +30,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private readonly IDispatcher _dispatcher;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly MediaScanSettings _settings;
+    private readonly AcoustIdSettings _settings;
+    private readonly SidecarService _sidecarService;
     private readonly TrackIdentificationService _trackIdentificationService;
     private string _collectionArtist = string.Empty;
     private string? _collectionArtworkPath;
@@ -58,7 +60,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         Func<Models.Album, AlbumGridItemViewModel> albumViewModelFactory,
         TrackIdentificationService trackIdentificationService,
         IMediaPoolService mediaPoolService,
-        MediaScanSettings settings)
+        SidecarService sidecarService,
+        AcoustIdSettings settings)
     {
         _contextActions = contextActions.ToList();
         _albumViewModelFactory = albumViewModelFactory;
@@ -67,6 +70,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _trackIdentificationService = trackIdentificationService;
         _mediaPoolService = mediaPoolService;
         _settings = settings;
+        _sidecarService = sidecarService;
 
         _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged)
             .BindToApplicationLifetime();
@@ -575,7 +579,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 return;
             }
 
-            vm.OriginalSidecar = await TrackSidecarStore.ReadAsync(Path.Combine(root, vm.Track.FilePath));
+            vm.OriginalSidecar = await _sidecarService.ReadAsync(Path.Combine(root, vm.Track.FilePath));
         }));
     }
 
@@ -730,7 +734,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 ReleaseCandidates = consensusCandidateList,
                 Genres = s.Sidecar.Genres
             };
-            return TrackSidecarStore.WriteAsync(absPath, toWrite);
+            return _sidecarService.WriteAsync(absPath, toWrite);
         }));
 
         // Aggregate genres from all written sidecars and persist to the album in the database.

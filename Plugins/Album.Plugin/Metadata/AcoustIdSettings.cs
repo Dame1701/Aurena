@@ -2,12 +2,12 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Album.Plugin.MediaScan;
+namespace Album.Plugin.Metadata;
 
-public class MediaScanSettings
+public class AcoustIdSettings
 {
-    public const string SectionName = "MediaScan";
+    public const string SectionName = "AcoustId";
 
-    public string AcoustIdApiKey { get; set; } = string.Empty;
+    public string ApiKey { get; set; } = string.Empty;
     public double MinimumConfidence { get; set; } = 0.8;
 }

@@ -4,6 +4,7 @@
 
 using Album.Plugin.Albums;
 using Album.Plugin.Data.Repository;
+using Album.Plugin.Metadata;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -15,6 +16,7 @@ using File = TagLib.File;
 namespace Album.Plugin.MediaScan;
 
 public sealed class TrackScanService(
+    SidecarService sidecarService,
     IMemoryMessageBus messageBus,
     ILogger<TrackScanService> logger)
 {
@@ -151,7 +153,7 @@ public sealed class TrackScanService(
             errors.Add($"Timed out reading tags from '{filePath}' — file skipped.");
         }
 
-        var sidecar = await TrackSidecarStore.ReadAsync(filePath);
+        var sidecar = await sidecarService.ReadAsync(filePath);
 
         if (sidecar is null && hasAnyTag)
         {
@@ -165,7 +167,7 @@ public sealed class TrackScanService(
                 DiscNumber = (uint)track.DiscNumber,
                 MbRecordingId = track.MbRecordingId ?? string.Empty
             };
-            await TrackSidecarStore.WriteAsync(filePath, sidecar);
+            await sidecarService.WriteAsync(filePath, sidecar);
         }
 
         if (sidecar is not null)

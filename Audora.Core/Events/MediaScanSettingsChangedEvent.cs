@@ -8,5 +8,5 @@ namespace Audora.Core.Events;
 
 [MessagePackObject(true)]
 public sealed record MediaScanSettingsChangedEvent(
-    string AcoustIdApiKey,
+    string ApiKey,
     double MinimumConfidence) : AppEvent;

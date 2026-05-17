@@ -2,13 +2,13 @@
     d:DesignHeight="40"
     d:DesignWidth="700"
     mc:Ignorable="d"
-    x:Class="Album.Plugin.Tracks.SidecarFieldRow"
-    x:DataType="trackList:SidecarFieldRowViewModel"
+    x:Class="Album.Plugin.Metadata.SidecarFieldRow"
+    x:DataType="metadata:SidecarFieldRowViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:trackList="using:Album.Plugin.Tracks"
+    xmlns:metadata="using:Album.Plugin.Metadata"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Styles>
         <Style Selector="TextBox.display-only">

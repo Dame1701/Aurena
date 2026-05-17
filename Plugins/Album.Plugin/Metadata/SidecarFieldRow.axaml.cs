@@ -4,11 +4,11 @@
 
 using ReactiveUI.Avalonia;
 
-namespace Album.Plugin.Tracks;
+namespace Album.Plugin.Metadata;
 
-public partial class SidecarEditorView : ReactiveUserControl<SidecarEditorViewModel>
+public partial class SidecarFieldRow : ReactiveUserControl<SidecarFieldRowViewModel>
 {
-    public SidecarEditorView()
+    public SidecarFieldRow()
     {
         InitializeComponent();
     }

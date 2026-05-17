@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Reactive;
+using Album.Plugin.Metadata;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI.Editors;
@@ -15,14 +16,14 @@ namespace Album.Plugin.MediaScan;
 public class MediaScanSettingsEditorViewModel : EditorViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
-    private readonly MediaScanSettings _settings;
+    private readonly AcoustIdSettings _settings;
 
-    public MediaScanSettingsEditorViewModel(IMemoryMessageBus messageBus, MediaScanSettings settings)
+    public MediaScanSettingsEditorViewModel(IMemoryMessageBus messageBus, AcoustIdSettings settings)
     {
         _messageBus = messageBus;
         _settings = settings;
 
-        AcoustIdApiKey = settings.AcoustIdApiKey;
+        ApiKey = settings.ApiKey;
         MinimumConfidence = settings.MinimumConfidence;
 
         ApplyCommand = ReactiveCommand.Create(Apply);
@@ -32,7 +33,7 @@ public class MediaScanSettingsEditorViewModel : EditorViewModel
     public override string FriendlyName => "Media Manager";
     public override string EditorName => "MediaManager";
 
-    public string AcoustIdApiKey
+    public string ApiKey
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
@@ -48,11 +49,9 @@ public class MediaScanSettingsEditorViewModel : EditorViewModel
 
     private void Apply()
     {
-        _settings.AcoustIdApiKey = AcoustIdApiKey;
+        _settings.ApiKey = ApiKey;
         _settings.MinimumConfidence = MinimumConfidence;
 
-        _messageBus.Publish(new MediaScanSettingsChangedEvent(
-            AcoustIdApiKey,
-            MinimumConfidence));
+        _messageBus.Publish(new MediaScanSettingsChangedEvent(ApiKey, MinimumConfidence));
     }
 }

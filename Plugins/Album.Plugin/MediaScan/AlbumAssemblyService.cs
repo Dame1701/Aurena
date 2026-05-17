@@ -5,6 +5,7 @@
 using System.Text.RegularExpressions;
 using Album.Plugin.Albums;
 using Album.Plugin.Data.Repository;
+using Album.Plugin.Metadata;
 using Audora.Core.MessageBus;
 using Audora.UI;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,6 +15,7 @@ using Models = Album.Plugin.Data.Models;
 namespace Album.Plugin.MediaScan;
 
 public class AlbumAssemblyService(
+    SidecarService sidecarService,
     IServiceScopeFactory scopeFactory,
     IMediaPoolService mediaPoolService,
     IMemoryMessageBus messageBus,
@@ -63,7 +65,7 @@ public class AlbumAssemblyService(
                         ? Path.Combine(poolRootPath, track.FilePath)
                         : track.FilePath;
 
-                var sidecar = await TrackSidecarStore.ReadAsync(absolutePath);
+                var sidecar = await sidecarService.ReadAsync(absolutePath);
                 allTrackMeta.Add(new TrackWithMeta(
                     track, absolutePath,
                     sidecar?.Artist ?? string.Empty,
@@ -86,7 +88,7 @@ public class AlbumAssemblyService(
                 ? Path.Combine(pool.RootPath, track.FilePath)
                 : track.FilePath;
 
-            var sidecar = await TrackSidecarStore.ReadAsync(absolutePath);
+            var sidecar = await sidecarService.ReadAsync(absolutePath);
             allTrackMeta.Add(new TrackWithMeta(
                 track, absolutePath,
                 sidecar?.Artist ?? string.Empty,
