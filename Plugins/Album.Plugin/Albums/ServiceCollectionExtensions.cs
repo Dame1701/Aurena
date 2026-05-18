@@ -1,0 +1,33 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Album.Plugin.Artwork;
+using Album.Plugin.Tracks;
+using Audora.Core;
+using Audora.Core.MessageBus;
+using Audora.UI;
+using Microsoft.Extensions.DependencyInjection;
+using Models = Album.Plugin.Data.Models;
+
+namespace Album.Plugin.Albums;
+
+public static class ServiceCollectionExtensions
+{
+    public static void AddAlbumServices(this IServiceCollection services)
+    {
+        services
+            .AddTransient<Func<Models.Album, AlbumGridItemViewModel>>(sp =>
+            {
+                var artworkCache = sp.GetRequiredService<IAlbumArtworkCacheService>();
+                var scopeFactory = sp.GetRequiredService<IServiceScopeFactory>();
+                var bus = sp.GetRequiredService<IMemoryMessageBus>();
+                var contextActions = sp.GetRequiredService<IEnumerable<IAlbumContextAction>>();
+                return album => new AlbumGridItemViewModel(artworkCache, scopeFactory, bus, contextActions, album);
+            })
+            .AddSingleton<AlbumsPluginViewModel>()
+            .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())
+            .AddSingleton<AlbumMediaLibrary>()
+            .AddHostedService<AlbumMediaLibrary>(sp => sp.GetRequiredService<AlbumMediaLibrary>());
+    }
+}
