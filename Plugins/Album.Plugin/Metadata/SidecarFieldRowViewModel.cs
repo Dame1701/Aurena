@@ -7,14 +7,15 @@ using ReactiveUI;
 
 namespace Album.Plugin.Metadata;
 
-public class TrackSidecarFieldRowViewModel : ReactiveObject
+public class SidecarFieldRowViewModel : ReactiveObject
 {
     private readonly string _initialProposedValue;
 
-    public TrackSidecarFieldRowViewModel(string fieldName, string? currentValue, string? proposedValue,
-        bool isReadOnly = false)
+    public SidecarFieldRowViewModel(string fieldName, string displayName, string? currentValue,
+        string? proposedValue, bool isReadOnly = false)
     {
         FieldName = fieldName;
+        DisplayName = displayName;
         CurrentValue = currentValue ?? string.Empty;
         IsReadOnly = isReadOnly;
         _initialProposedValue = proposedValue ?? string.Empty;
@@ -24,6 +25,7 @@ public class TrackSidecarFieldRowViewModel : ReactiveObject
     }
 
     public string FieldName { get; }
+    public string DisplayName { get; }
     public string CurrentValue { get; }
     public bool IsReadOnly { get; }
 

@@ -15,6 +15,14 @@ public class TrackSidecarEditorViewModel : ReactiveObject
     private readonly Action _navigateBack;
     private readonly TrackViewModel _track;
 
+    private const string TitleField = "Title";
+    private const string TrackNumberField = "TrackNumber";
+    private const string DiscNumberField = "DiscNumber";
+    private const string MbRecordingIdField = "MbRecordingId";
+    private const string GenresField = "Genres";
+    private const string ConfidenceField = "Confidence";
+    private const string FingerprintedAtField = "FingerprintedAt";
+
     public TrackSidecarEditorViewModel(TrackViewModel track, Action navigateBack)
     {
         _track = track;
@@ -29,19 +37,21 @@ public class TrackSidecarEditorViewModel : ReactiveObject
 
         Fields =
         [
-            new TrackSidecarFieldRowViewModel("Title", orig?.Title, prop?.Title),
-            new TrackSidecarFieldRowViewModel("Track Number", orig?.TrackNumber.ToString(),
+            new SidecarFieldRowViewModel(TitleField, "Title", orig?.Title, prop?.Title),
+            new SidecarFieldRowViewModel(TrackNumberField, "Track Number", orig?.TrackNumber.ToString(),
                 prop?.TrackNumber.ToString()),
-            new TrackSidecarFieldRowViewModel("Disc Number", orig?.DiscNumber.ToString(), prop?.DiscNumber.ToString()),
-            new TrackSidecarFieldRowViewModel("MusicBrainz Recording ID", orig?.MbRecordingId, prop?.MbRecordingId),
-            new TrackSidecarFieldRowViewModel("Genres",
+            new SidecarFieldRowViewModel(DiscNumberField, "Disc Number", orig?.DiscNumber.ToString(),
+                prop?.DiscNumber.ToString()),
+            new SidecarFieldRowViewModel(MbRecordingIdField, "MusicBrainz Recording ID", orig?.MbRecordingId,
+                prop?.MbRecordingId),
+            new SidecarFieldRowViewModel(GenresField, "Genres",
                 GenresToString(orig?.Genres),
                 GenresToString(prop?.Genres)),
-            new TrackSidecarFieldRowViewModel("Confidence",
+            new SidecarFieldRowViewModel(ConfidenceField, "Confidence",
                 FormatConfidence(orig?.Confidence),
                 FormatConfidence(prop?.Confidence),
                 true),
-            new TrackSidecarFieldRowViewModel("Fingerprinted At",
+            new SidecarFieldRowViewModel(FingerprintedAtField, "Fingerprinted At",
                 FormatTimestamp(orig?.FingerprintedAt),
                 FormatTimestamp(prop?.FingerprintedAt),
                 true)
@@ -59,7 +69,7 @@ public class TrackSidecarEditorViewModel : ReactiveObject
     public string TrackDisplayName { get; }
     public string TrackDisplayDuration { get; }
 
-    public IReadOnlyList<TrackSidecarFieldRowViewModel> Fields { get; }
+    public IReadOnlyList<SidecarFieldRowViewModel> Fields { get; }
 
     public ICommand SaveCommand { get; }
     public ICommand BackCommand { get; }
@@ -74,13 +84,13 @@ public class TrackSidecarEditorViewModel : ReactiveObject
 
         var saved = new TrackSidecar
         {
-            Title = GetField("Title") is { Length: > 0 } t ? t : source.Title,
-            MbRecordingId = GetField("MusicBrainz Recording ID"),
-            TrackNumber = uint.TryParse(GetField("Track Number"), out var tn) ? tn : source.TrackNumber,
-            DiscNumber = uint.TryParse(GetField("Disc Number"), out var dn) ? dn : source.DiscNumber,
+            Title = GetField(TitleField) is { Length: > 0 } t ? t : source.Title,
+            MbRecordingId = GetField(MbRecordingIdField),
+            TrackNumber = uint.TryParse(GetField(TrackNumberField), out var tn) ? tn : source.TrackNumber,
+            DiscNumber = uint.TryParse(GetField(DiscNumberField), out var dn) ? dn : source.DiscNumber,
             Confidence = source.Confidence,
             FingerprintedAt = source.FingerprintedAt,
-            Genres = ParseGenres(GetField("Genres"))
+            Genres = ParseGenres(GetField(GenresField))
         };
 
         _track.ProposedSidecar = saved;

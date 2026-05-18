@@ -144,6 +144,8 @@
         <entry key="MusicPlayer/Views/TrackList.axaml" value="MusicPlayer/MusicPlayer.csproj" />
         <entry key="Plugins/Album.Plugin/MainView/AlbumGridItemView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/MainView/AlbumsPluginView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Plugins/Album.Plugin/Metadata/TrackSidecarEditorView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Plugins/Album.Plugin/Metadata/TrackSidecarFieldRow.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/Search/SearchResultsView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/Search/SearchTrackResultView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/TrackList/TrackListView.axaml" value="Audora/Audora.csproj" />

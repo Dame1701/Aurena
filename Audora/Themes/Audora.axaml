@@ -57,7 +57,7 @@
 
                     <!--  ── Status foregrounds ───────────────────────────────────────────  -->
                     <SolidColorBrush Color="#C0392B" x:Key="AudoraErrorForegroundBrush" />
-                    <SolidColorBrush Color="#D35400" x:Key="AudoraWarningForegroundBrush" />
+                    <SolidColorBrush Color="#C49A00" x:Key="AudoraWarningForegroundBrush" />
                     <SolidColorBrush Color="#2980B9" x:Key="AudoraInfoForegroundBrush" />
                     <SolidColorBrush Color="#27AE60" x:Key="AudoraSuccessForegroundBrush" />
 
@@ -115,7 +115,7 @@
 
                     <!--  ── Status foregrounds ───────────────────────────────────────────  -->
                     <SolidColorBrush Color="#CC4444" x:Key="AudoraErrorForegroundBrush" />
-                    <SolidColorBrush Color="#CC6600" x:Key="AudoraWarningForegroundBrush" />
+                    <SolidColorBrush Color="#E6AC00" x:Key="AudoraWarningForegroundBrush" />
                     <SolidColorBrush Color="#4A9EFF" x:Key="AudoraInfoForegroundBrush" />
                     <SolidColorBrush Color="#44BB44" x:Key="AudoraSuccessForegroundBrush" />
 

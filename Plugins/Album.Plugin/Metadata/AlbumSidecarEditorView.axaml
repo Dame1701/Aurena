@@ -37,8 +37,8 @@
         <ScrollViewer Grid.Row="1">
             <ItemsControl ItemsSource="{CompiledBinding Fields}" Margin="0,4,12,0">
                 <ItemsControl.DataTemplates>
-                    <DataTemplate DataType="metadata:TrackSidecarFieldRowViewModel">
-                        <metadata:TrackSidecarFieldRow />
+                    <DataTemplate DataType="metadata:SidecarFieldRowViewModel">
+                        <metadata:SidecarFieldRow />
                     </DataTemplate>
                 </ItemsControl.DataTemplates>
             </ItemsControl>

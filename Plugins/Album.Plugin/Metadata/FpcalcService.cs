@@ -9,10 +9,6 @@ using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Metadata;
 
-/// <summary>
-///     Runs the fpcalc (Chromaprint) CLI tool to generate an audio fingerprint
-///     and duration for a given file.
-/// </summary>
 public class FpcalcService(ILogger<FpcalcService> logger)
 {
     public bool IsAvailable { get; private set; } = true;

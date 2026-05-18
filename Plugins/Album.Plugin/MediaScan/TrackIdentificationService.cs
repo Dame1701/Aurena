@@ -49,6 +49,8 @@ public sealed class TrackIdentificationService(
 {
     private const double TagFallbackThreshold = 0.5;
 
+    private const int NumberOfFpcalcInstancesToRunInParallel = 4;
+    
     internal void ClearCache()
     {
         metadataManagementService.ClearSessionCache();
@@ -113,8 +115,13 @@ public sealed class TrackIdentificationService(
         Action<FileScanResult>? onResult,
         CancellationToken ct = default)
     {
-        await Parallel.ForEachAsync(absolutePaths,
-            new ParallelOptions { MaxDegreeOfParallelism = 1, CancellationToken = ct },
+        await Parallel.ForEachAsync(
+            absolutePaths,
+            new ParallelOptions
+            {
+                MaxDegreeOfParallelism = NumberOfFpcalcInstancesToRunInParallel, 
+                CancellationToken = ct
+            },
             async (path, token) =>
             {
                 var result = await IdentifyFileAsync(path, pool, forceRescan, token);
@@ -131,9 +138,6 @@ public sealed class TrackIdentificationService(
         ct.ThrowIfCancellationRequested();
 
         var sidecar = await sidecarService.ReadAsync(absolutePath);
-
-        // Write a baseline sidecar from tags so the per-album scan and sidecar editor
-        // always have something to work from, even before MusicBrainz identification.
         if (sidecar is null)
         {
             await sidecarService.WriteBaselineAsync(absolutePath, tags);
@@ -143,7 +147,8 @@ public sealed class TrackIdentificationService(
             : tags.Title is { Length: > 0 } tt ? tt
             : Path.GetFileNameWithoutExtension(absolutePath);
 
-        var trackIndex = sidecar is { TrackNumber: > 0 } sr ? (int)sr.TrackNumber
+        var trackIndex = sidecar is { TrackNumber: > 0 }
+            ? (int)sidecar.TrackNumber
             : tags.TrackNumber > 0 ? (int)tags.TrackNumber : 0;
 
         var discNumber = tags.DiscNumber > 0 ? (int)tags.DiscNumber : 1;

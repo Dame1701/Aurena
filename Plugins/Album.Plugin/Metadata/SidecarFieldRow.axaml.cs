@@ -6,9 +6,9 @@ using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.Metadata;
 
-public partial class TrackSidecarFieldRow : ReactiveUserControl<TrackSidecarFieldRowViewModel>
+public partial class SidecarFieldRow : ReactiveUserControl<SidecarFieldRowViewModel>
 {
-    public TrackSidecarFieldRow()
+    public SidecarFieldRow()
     {
         InitializeComponent();
     }

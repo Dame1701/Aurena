@@ -15,6 +15,15 @@ public class AlbumSidecarEditorViewModel : ReactiveObject
     private readonly Action _navigateBack;
     private readonly Action<AlbumSidecar> _onSave;
 
+    private const string ReleaseNameField = "ReleaseName";
+    private const string ArtistField = "Artist";
+    private const string ReleaseDateField = "ReleaseDate";
+    private const string OriginalReleaseDateField = "OriginalReleaseDate";
+    private const string MbReleaseGroupIdField = "MbReleaseGroupId";
+    private const string MbReleaseIdField = "MbReleaseId";
+    private const string TotalTracksField = "TotalTracks";
+    private const string GenresField = "Genres";
+
     public AlbumSidecarEditorViewModel(
         AlbumSidecar? original,
         AlbumSidecar? proposed,
@@ -29,18 +38,19 @@ public class AlbumSidecarEditorViewModel : ReactiveObject
 
         Fields =
         [
-            new TrackSidecarFieldRowViewModel("Release Name", orig?.ReleaseName, prop?.ReleaseName),
-            new TrackSidecarFieldRowViewModel("Artist", orig?.ArtistName, prop?.ArtistName),
-            new TrackSidecarFieldRowViewModel("Release Date", orig?.ReleaseDate, prop?.ReleaseDate),
-            new TrackSidecarFieldRowViewModel("Original Release Date", orig?.OriginalReleaseDate,
-                prop?.OriginalReleaseDate),
-            new TrackSidecarFieldRowViewModel("MusicBrainz Release Group ID", orig?.MbReleaseGroupId,
-                prop?.MbReleaseGroupId),
-            new TrackSidecarFieldRowViewModel("MusicBrainz Release ID", orig?.MbReleaseId, prop?.MbReleaseId),
-            new TrackSidecarFieldRowViewModel("Total Tracks",
+            new SidecarFieldRowViewModel(ReleaseNameField, "Release Name", orig?.ReleaseName, prop?.ReleaseName),
+            new SidecarFieldRowViewModel(ArtistField, "Artist", orig?.ArtistName, prop?.ArtistName),
+            new SidecarFieldRowViewModel(ReleaseDateField, "Release Date", orig?.ReleaseDate, prop?.ReleaseDate),
+            new SidecarFieldRowViewModel(OriginalReleaseDateField, "Original Release Date",
+                orig?.OriginalReleaseDate, prop?.OriginalReleaseDate),
+            new SidecarFieldRowViewModel(MbReleaseGroupIdField, "MusicBrainz Release Group ID",
+                orig?.MbReleaseGroupId, prop?.MbReleaseGroupId),
+            new SidecarFieldRowViewModel(MbReleaseIdField, "MusicBrainz Release ID",
+                orig?.MbReleaseId, prop?.MbReleaseId),
+            new SidecarFieldRowViewModel(TotalTracksField, "Total Tracks",
                 orig?.TotalTracks > 0 ? orig.TotalTracks.ToString() : string.Empty,
                 prop?.TotalTracks > 0 ? prop.TotalTracks.ToString() : string.Empty),
-            new TrackSidecarFieldRowViewModel("Genres",
+            new SidecarFieldRowViewModel(GenresField, "Genres",
                 GenresToString(orig?.Genres),
                 GenresToString(prop?.Genres))
         ];
@@ -53,7 +63,7 @@ public class AlbumSidecarEditorViewModel : ReactiveObject
         BackCommand = ReactiveCommand.CreateFromTask(GoBackAsync);
     }
 
-    public IReadOnlyList<TrackSidecarFieldRowViewModel> Fields { get; }
+    public IReadOnlyList<SidecarFieldRowViewModel> Fields { get; }
 
     public ICommand SaveCommand { get; }
     public ICommand BackCommand { get; }
@@ -66,14 +76,14 @@ public class AlbumSidecarEditorViewModel : ReactiveObject
     {
         var sidecar = new AlbumSidecar
         {
-            ReleaseName = GetField("Release Name"),
-            ArtistName = GetField("Artist"),
-            ReleaseDate = GetField("Release Date"),
-            OriginalReleaseDate = GetField("Original Release Date"),
-            MbReleaseGroupId = GetField("MusicBrainz Release Group ID"),
-            MbReleaseId = GetField("MusicBrainz Release ID"),
-            TotalTracks = int.TryParse(GetField("Total Tracks"), out var tt) ? tt : 0,
-            Genres = ParseGenres(GetField("Genres"))
+            ReleaseName = GetField(ReleaseNameField),
+            ArtistName = GetField(ArtistField),
+            ReleaseDate = GetField(ReleaseDateField),
+            OriginalReleaseDate = GetField(OriginalReleaseDateField),
+            MbReleaseGroupId = GetField(MbReleaseGroupIdField),
+            MbReleaseId = GetField(MbReleaseIdField),
+            TotalTracks = int.TryParse(GetField(TotalTracksField), out var tt) ? tt : 0,
+            Genres = ParseGenres(GetField(GenresField))
         };
 
         _onSave(sidecar);

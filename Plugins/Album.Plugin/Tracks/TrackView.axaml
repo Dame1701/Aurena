@@ -177,7 +177,7 @@
                     <common:AppIcon
                         Foreground="{DynamicResource AudoraWarningForegroundBrush}"
                         Height="18"
-                        Kind="AlertCircle"
+                        Kind="Alert"
                         Width="18" />
                 </Border>
                 <Border

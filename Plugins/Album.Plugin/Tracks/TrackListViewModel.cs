@@ -568,7 +568,6 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             sidecar =>
             {
                 _originalAlbumSidecar = sidecar.Clone();
-                _proposedAlbumSidecar = sidecar;
                 EditCollectionName = sidecar.ReleaseName;
                 EditCollectionArtist = sidecar.ArtistName;
                 var yearStr = sidecar.ReleaseDate;
@@ -576,6 +575,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 {
                     EditCollectionYear = y.ToString();
                 }
+
+                _proposedAlbumSidecar = sidecar.Clone();
             },
             () => ActiveAlbumSidecarEditor = null);
     }
