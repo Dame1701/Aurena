@@ -18,7 +18,7 @@ public class SubsonicAlbumService(IServiceScopeFactory scopeFactory, ITrackStore
         int size, int offset, string? musicFolderId = null)
     {
         await using var scope = scopeFactory.CreateAsyncScope();
-        var repo = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+        var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
 
         var albums = await repo.GetAllAlbumsAsync();
 
@@ -46,7 +46,7 @@ public class SubsonicAlbumService(IServiceScopeFactory scopeFactory, ITrackStore
         }
 
         await using var scope = scopeFactory.CreateAsyncScope();
-        var repo = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+        var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
 
         var album = await repo.GetAlbumByIdAsync(id);
         if (album is null)

@@ -18,7 +18,7 @@ namespace Album.Plugin.MediaScan;
 internal interface ITrackScanService
 {
     Task ScanDirectoryAsync(
-        AlbumRepository albumRepository,
+        IAlbumRepository albumRepository,
         MediaPool pool,
         string absolutePath,
         List<Models.Album> newAlbums,
@@ -33,7 +33,7 @@ internal sealed class TrackScanService(
     ILogger<TrackScanService> logger) : ITrackScanService
 {
     public async Task ScanDirectoryAsync(
-        AlbumRepository albumRepository,
+        IAlbumRepository albumRepository,
         MediaPool pool,
         string absolutePath,
         List<Models.Album> newAlbums,
@@ -84,7 +84,7 @@ internal sealed class TrackScanService(
     }
 
     private async Task ScanFileForAlbumAsync(
-        AlbumRepository albumRepository,
+        IAlbumRepository albumRepository,
         MediaPool pool,
         string filePath,
         List<Models.Album> newAlbums,

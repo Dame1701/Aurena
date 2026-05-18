@@ -41,7 +41,7 @@ public class RegisterPlugin : IPluginRegistration
 
         services
             .AddDbContext<AlbumContext>()
-            .AddScoped<AlbumRepository>()
+            .AddScoped<IAlbumRepository, AlbumRepository>()
             .AddTransient<Func<Models.Album, AlbumGridItemViewModel>>(sp =>
             {
                 var artworkCache = sp.GetRequiredService<IAlbumArtworkCacheService>();

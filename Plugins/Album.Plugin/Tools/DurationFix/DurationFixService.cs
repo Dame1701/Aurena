@@ -66,7 +66,7 @@ public sealed class DurationFixService(
             try
             {
                 using var scope = scopeFactory.CreateScope();
-                var repo = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+                var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
                 await repo.UpdateTrackDurationAsync(id, probed.Value);
                 fixed_++;
                 logger.LogInformation("Fixed duration for {Name}: {Old} → {New}",

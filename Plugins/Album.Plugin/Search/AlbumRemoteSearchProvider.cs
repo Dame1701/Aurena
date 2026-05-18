@@ -24,7 +24,7 @@ internal sealed class AlbumRemoteSearchProvider(ISearchService searchService, IS
         var results = new List<RemoteSearchResult>();
 
         await using var scope = scopeFactory.CreateAsyncScope();
-        var repo = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+        var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
 
         foreach (var albumId in albumIds)
         {

@@ -140,7 +140,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             try
             {
                 using var scope = _serviceScopeFactory.CreateScope();
-                var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+                var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
                 var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
 
                 var pools = await mediaPoolRepository.GetAllAsync();
@@ -224,7 +224,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         try
         {
             using var scope = _serviceScopeFactory.CreateScope();
-            var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+            var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
             var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
 
             var pools = (await mediaPoolRepository.GetAllAsync())
@@ -312,7 +312,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
     private async Task OnAlbumRipCompletedAsync(AlbumRipCompletedEvent e)
     {
         using var scope = _serviceScopeFactory.CreateScope();
-        var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+        var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
         var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
 
         var pool = await mediaPoolRepository.GetByIdAsync(e.PoolId);
@@ -347,14 +347,14 @@ internal sealed class AlbumMediaLibrary : IHostedService
         track.MbRecordingId = e.MbRecordingId;
 
         using var scope = _serviceScopeFactory.CreateScope();
-        var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+        var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
         await albumRepository.UpdateTrackMbRecordingIdAsync(track.Id, e.MbRecordingId);
     }
 
     private async Task SaveTagsAsync(SaveTrackTagsRequestedEvent e)
     {
         using var scope = _serviceScopeFactory.CreateScope();
-        var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+        var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
         await _tagWriter.SaveTagsAsync(e, albumRepository);
     }
 
@@ -369,7 +369,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         Task.Run(async () =>
         {
             using var scope = _serviceScopeFactory.CreateScope();
-            var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+            var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
             var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
 
             if (albumToRescan.MediaPoolId is null)
@@ -435,7 +435,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         Task.Run(async () =>
         {
             using var scope = _serviceScopeFactory.CreateScope();
-            var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+            var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
 
             await albumRepository.DeleteAlbumAsync(albumToDelete.Id);
             Albums.TryRemove(e.Id, out _);

@@ -8,7 +8,28 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Album.Plugin.Data.Repository;
 
-internal class AlbumRepository
+internal interface IAlbumRepository
+{
+    Task<Artist> FindOrCreateArtistAsync(string name);
+    Task<IReadOnlyList<TrackId>> AddOrUpdateAsync(Models.Album album);
+    Task<Models.Album?> GetAlbumByIdAsync(AlbumId id);
+    Task<List<Models.Album>> GetAllAlbumsAsync();
+    IAsyncEnumerable<Models.Album> GetAllAlbumsAsyncEnumerable();
+    Task<Models.Album?> FindAlbumByTagsAsync(string albumName, ArtistId artistId);
+    Task<Models.Album?> FindAlbumByNameInDirectoryAsync(string albumName, string trackDirectory);
+    void Detach(Models.Album album);
+    Task<IReadOnlyList<TrackId>> RemoveStaleTracksAsync(AlbumId albumId, HashSet<string> currentRelativePaths);
+    Task UpdateTrackDurationAsync(TrackId trackId, TimeSpan duration);
+    Task UpdateTrackMbRecordingIdAsync(TrackId trackId, string mbRecordingId);
+    Task<IReadOnlyList<TrackId>> DeleteAlbumAsync(AlbumId id);
+    Task<Models.Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId);
+    Task UpsertUnassignedTrackAsync(AlbumTrack track);
+    Task<List<AlbumTrack>> GetUnassignedTracksAsync();
+    Task MoveTracksToAlbumAsync(AlbumId targetAlbumId, IReadOnlyList<TrackId> trackIds);
+    Task<IReadOnlyList<AlbumId>> DeleteEmptyAlbumsAsync();
+}
+
+internal class AlbumRepository : IAlbumRepository
 {
     private readonly AlbumContext _context;
     private readonly DbSet<Models.Album> _dbSet;

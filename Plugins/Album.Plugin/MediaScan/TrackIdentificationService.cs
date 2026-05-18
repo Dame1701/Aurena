@@ -94,7 +94,7 @@ internal sealed class TrackIdentificationService(
         try
         {
             using var scope = scopeFactory.CreateScope();
-            var repo = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+            var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
             var album = await repo.GetAlbumByIdAsync(albumId);
             if (album is null)
             {
@@ -188,7 +188,7 @@ internal sealed class TrackIdentificationService(
         try
         {
             using var scope = scopeFactory.CreateScope();
-            var repo = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+            var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
             await repo.UpsertUnassignedTrackAsync(track);
             return sidecar is not null ? FileIndexStatus.FromSidecar : FileIndexStatus.FromTags;
         }
@@ -306,7 +306,7 @@ internal sealed class TrackIdentificationService(
             };
 
             using var scope = scopeFactory.CreateScope();
-            var repo = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+            var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
             await repo.UpsertUnassignedTrackAsync(track);
         }
         catch (Exception ex)

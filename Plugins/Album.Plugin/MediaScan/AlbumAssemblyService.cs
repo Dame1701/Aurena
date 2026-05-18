@@ -39,7 +39,7 @@ internal class AlbumAssemblyService(
         progress?.Report("Loading library...");
 
         using var scope = scopeFactory.CreateScope();
-        var repository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+        var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
 
         var poolItems = await mediaPoolService.GetAllAsync();
         var allAlbums = await repository.GetAllAlbumsAsync();
@@ -165,7 +165,7 @@ internal class AlbumAssemblyService(
         return reviewItems;
     }
 
-    private async Task CommitMatchAsync(Models.SweepMatchItem match, AlbumRepository repository,
+    private async Task CommitMatchAsync(Models.SweepMatchItem match, IAlbumRepository repository,
         Dictionary<Guid, MediaPoolItem> poolLookup)
     {
         var artist = await repository.FindOrCreateArtistAsync(match.ArtistName);

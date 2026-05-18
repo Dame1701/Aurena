@@ -50,7 +50,7 @@ internal sealed class ArtworkService : IArtworkService
         CancellationToken cancellationToken = default)
     {
         using var scope = _scopeFactory.CreateScope();
-        var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+        var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
 
         var poolMap = await BuildPoolMapAsync();
 
@@ -201,7 +201,7 @@ internal sealed class ArtworkService : IArtworkService
     private async Task AlbumArtworkRequest(AlbumArtworkRequestEvent e)
     {
         using var scope = _scopeFactory.CreateScope();
-        var albumRepository = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+        var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
 
         var album = await albumRepository.GetAlbumByIdAsync(e.Id);
         if (album is null)

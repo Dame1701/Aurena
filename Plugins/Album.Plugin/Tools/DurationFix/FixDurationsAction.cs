@@ -38,7 +38,7 @@ public sealed class FixDurationsAction(
         Models.Album? album;
         using (var scope = scopeFactory.CreateScope())
         {
-            var repo = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+            var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
             album = await repo.GetAlbumByIdAsync(albumInfo.Id);
         }
 
@@ -75,7 +75,7 @@ public sealed class FixDurationsAction(
             Models.Album? updated;
             using (var scope = scopeFactory.CreateScope())
             {
-                var repo = scope.ServiceProvider.GetRequiredService<AlbumRepository>();
+                var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
                 updated = await repo.GetAlbumByIdAsync(albumInfo.Id);
             }
 

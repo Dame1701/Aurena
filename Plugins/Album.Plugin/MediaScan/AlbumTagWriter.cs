@@ -14,12 +14,12 @@ namespace Album.Plugin.MediaScan;
 
 internal interface IAlbumTagWriter
 {
-    Task SaveTagsAsync(SaveTrackTagsRequestedEvent e, AlbumRepository albumRepository);
+    Task SaveTagsAsync(SaveTrackTagsRequestedEvent e, IAlbumRepository albumRepository);
 }
 
 internal sealed class AlbumTagWriter(IMemoryMessageBus messageBus, ILogger<AlbumTagWriter> logger) : IAlbumTagWriter
 {
-    public async Task SaveTagsAsync(SaveTrackTagsRequestedEvent e, AlbumRepository albumRepository)
+    public async Task SaveTagsAsync(SaveTrackTagsRequestedEvent e, IAlbumRepository albumRepository)
     {
         if (e.Collection is not Models.Album album)
         {
