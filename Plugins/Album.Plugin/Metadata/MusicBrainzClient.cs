@@ -352,17 +352,23 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
         }
 
         return new ReleaseCandidate(
-            releaseDto.Id ?? string.Empty, releaseDto.Title ?? string.Empty, artistName,
-            trackNumber, discNumber, totalTracks,
+            releaseDto.Id ?? string.Empty, 
+            releaseDto.Title ?? string.Empty, artistName,
+            trackNumber, 
+            discNumber, 
+            totalTracks,
             releaseDto.Date ?? string.Empty,
             releaseDto.Status ?? string.Empty,
             releaseDto.Country ?? string.Empty,
-            mbReleaseGroupId, primaryType, secondaryTypes, rgFirstReleaseDate);
+            mbReleaseGroupId, 
+            primaryType, 
+            secondaryTypes, 
+            rgFirstReleaseDate);
     }
 
     private static string EscapeLucene(string s)
     {
-        return s.Replace("\\", "\\\\").Replace("\"", "\\\"");
+        return s.Replace("\\", @"\\").Replace("\"", "\\\"");
     }
 
     private sealed record MbExtractedReleaseDto(
