@@ -39,27 +39,17 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private uint _collectionYear;
     private AlbumGridItemViewModel? _currentAlbumViewModel;
     private CancellationTokenSource? _fingerprintCts;
-    private Models.AlbumSidecar? _originalAlbumSidecar;
-    private Models.AlbumSidecar? _proposedAlbumSidecarBacking;
-
-    private Models.AlbumSidecar? _proposedAlbumSidecar
-    {
-        get => _proposedAlbumSidecarBacking;
-        set
-        {
-            _proposedAlbumSidecarBacking = value;
-            this.RaisePropertyChanged(nameof(HasAlbumSidecarChanges));
-        }
-    }
 
     private bool _isEditMode;
 
     // Items list for UI binding — may include DiscGroupHeaderViewModel entries when multi-disc.
     private List<object> _items = [];
+    private Models.AlbumSidecar? _originalAlbumSidecar;
     private string _originalArtist = string.Empty;
     private string _originalName = string.Empty;
     private List<(string FilePath, string Name, string Index)> _originalTrackState = [];
     private string _originalYear = string.Empty;
+    private Models.AlbumSidecar? _proposedAlbumSidecarBacking;
     private int _selectedTrackIndex;
     private CompositeDisposable _trackEditSubscriptions = new();
 
@@ -108,6 +98,16 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             this.WhenAnyValue(x => x.IsEditMode));
     }
 
+    private Models.AlbumSidecar? _proposedAlbumSidecar
+    {
+        get => _proposedAlbumSidecarBacking;
+        set
+        {
+            _proposedAlbumSidecarBacking = value;
+            this.RaisePropertyChanged(nameof(HasAlbumSidecarChanges));
+        }
+    }
+
     public ICommand BackToMainViewCommand { get; }
 
     public ICommand ItemDoubleClickedCommand { get; }
@@ -154,9 +154,17 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     {
         get
         {
-            if (_proposedAlbumSidecar is null) return false;
+            if (_proposedAlbumSidecar is null)
+            {
+                return false;
+            }
+
             var orig = _originalAlbumSidecar;
-            if (orig is null) return true;
+            if (orig is null)
+            {
+                return true;
+            }
+
             return _proposedAlbumSidecar.ReleaseName != orig.ReleaseName
                    || _proposedAlbumSidecar.ArtistName != orig.ArtistName
                    || _proposedAlbumSidecar.ReleaseDate != orig.ReleaseDate
@@ -557,7 +565,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         ActiveAlbumSidecarEditor = new AlbumSidecarEditorViewModel(
             _originalAlbumSidecar,
             _proposedAlbumSidecar,
-            onSave: sidecar =>
+            sidecar =>
             {
                 _originalAlbumSidecar = sidecar.Clone();
                 _proposedAlbumSidecar = sidecar;
@@ -565,9 +573,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 EditCollectionArtist = sidecar.ArtistName;
                 var yearStr = sidecar.ReleaseDate;
                 if (yearStr.Length >= 4 && uint.TryParse(yearStr[..4], out var y))
+                {
                     EditCollectionYear = y.ToString();
+                }
             },
-            navigateBack: () => ActiveAlbumSidecarEditor = null);
+            () => ActiveAlbumSidecarEditor = null);
     }
 
     private void ItemDoubleClicked(int selectedTrackIndex)
@@ -618,7 +628,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 {
                     this.RaisePropertyChanged(nameof(HasUnsavedChanges));
                     var src = vm.ProposedSidecar ?? vm.OriginalSidecar;
-                    if (src is null) return;
+                    if (src is null)
+                    {
+                        return;
+                    }
+
                     var updated = src.Clone();
                     updated.Title = name;
                     vm.ProposedSidecar = updated;
@@ -629,7 +643,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 {
                     this.RaisePropertyChanged(nameof(HasUnsavedChanges));
                     var src = vm.ProposedSidecar ?? vm.OriginalSidecar;
-                    if (src is null || !uint.TryParse(idx, out var tn)) return;
+                    if (src is null || !uint.TryParse(idx, out var tn))
+                    {
+                        return;
+                    }
+
                     var updated = src.Clone();
                     updated.TrackNumber = tn;
                     vm.ProposedSidecar = updated;
@@ -704,16 +722,26 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     private void SyncCollectionFieldsToSidecars()
     {
-        if (!IsEditMode) return;
+        if (!IsEditMode)
+        {
+            return;
+        }
 
         var src = _proposedAlbumSidecar ?? _originalAlbumSidecar;
-        if (src is null) return;
+        if (src is null)
+        {
+            return;
+        }
 
         var parsedYear = uint.TryParse(EditCollectionYear, out var yr) ? yr : 0u;
         var updated = src.Clone();
         updated.ReleaseName = EditCollectionName;
         updated.ArtistName = EditCollectionArtist;
-        if (parsedYear > 0) updated.ReleaseDate = parsedYear.ToString();
+        if (parsedYear > 0)
+        {
+            updated.ReleaseDate = parsedYear.ToString();
+        }
+
         _proposedAlbumSidecar = updated;
     }
 
@@ -809,12 +837,15 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             if (albumDir is not null)
             {
                 var albumSidecarToWrite = _proposedAlbumSidecar?.Clone()
-                    ?? _originalAlbumSidecar?.Clone()
-                    ?? new Models.AlbumSidecar();
+                                          ?? _originalAlbumSidecar?.Clone()
+                                          ?? new Models.AlbumSidecar();
 
                 albumSidecarToWrite.ReleaseName = collectionName;
                 albumSidecarToWrite.ArtistName = collectionArtist;
-                if (parsedYear > 0) albumSidecarToWrite.ReleaseDate = parsedYear.ToString();
+                if (parsedYear > 0)
+                {
+                    albumSidecarToWrite.ReleaseDate = parsedYear.ToString();
+                }
 
                 await _sidecarService.WriteAlbumAsync(albumDir, albumSidecarToWrite);
                 _originalAlbumSidecar = albumSidecarToWrite;
@@ -883,7 +914,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 trackPaths.Select(x => x.AbsPath).ToList(),
                 null,
                 true,
-                onResult: result =>
+                result =>
                 {
                     results[result.FilePath] = result;
                     _dispatcher.Post(() =>
@@ -907,7 +938,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                         FingerprintProgress++;
                     }, DispatcherPriority.Normal);
                 },
-                ct: ct);
+                ct);
 
             ct.ThrowIfCancellationRequested();
 
@@ -1212,7 +1243,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             SelectedTrackCollection = e.Album;
             SyncCollectionHeader();
             if (CollectionArtworkPath is null)
+            {
                 CollectionArtworkPath = preservedArtworkPath;
+            }
+
             UpdateCurrentAlbumViewModel();
             Tracks.Clear();
             Tracks.AddRange(e.Album.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));

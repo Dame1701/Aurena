@@ -10,34 +10,24 @@ using Microsoft.Extensions.Logging;
 namespace Album.Plugin.Metadata;
 
 /// <summary>
-/// Runs the fpcalc (Chromaprint) CLI tool to generate an audio fingerprint
-/// and duration for a given file.
+///     Runs the fpcalc (Chromaprint) CLI tool to generate an audio fingerprint
+///     and duration for a given file.
 /// </summary>
 public class FpcalcService(ILogger<FpcalcService> logger)
 {
-    /// <summary>
-    /// False if fpcalc was not found on the system. Set on first failed attempt.
-    /// </summary>
     public bool IsAvailable { get; private set; } = true;
 
-    /// <summary>
-    /// Generates an audio fingerprint for the given file.
-    /// Returns null if fpcalc is unavailable, the file cannot be processed,
-    /// or the operation is cancelled.
-    /// </summary>
     public async Task<FpcalcResult?> GetFingerprintAsync(string filePath, CancellationToken ct = default)
     {
-        using var process = new Process
+        using var process = new Process();
+        process.StartInfo = new ProcessStartInfo
         {
-            StartInfo = new ProcessStartInfo
-            {
-                FileName = "fpcalc",
-                ArgumentList = { "-json", "-length", "120", filePath },
-                RedirectStandardOutput = true,
-                RedirectStandardError = true,
-                UseShellExecute = false,
-                CreateNoWindow = true
-            }
+            FileName = "fpcalc",
+            ArgumentList = { "-json", "-length", "120", filePath },
+            RedirectStandardOutput = true,
+            RedirectStandardError = true,
+            UseShellExecute = false,
+            CreateNoWindow = true
         };
 
         try
@@ -50,8 +40,9 @@ public class FpcalcService(ILogger<FpcalcService> logger)
             if (process.ExitCode != 0)
             {
                 var error = await process.StandardError.ReadToEndAsync(ct);
-                logger.LogWarning("fpcalc exited with code {Code} for '{File}': {Error}",
-                    process.ExitCode, filePath, error);
+                logger.LogWarning(
+                    "fpcalc exited with code {Code} for '{File}': {Error}", process.ExitCode, filePath, error);
+                
                 return null;
             }
 
@@ -64,7 +55,15 @@ public class FpcalcService(ILogger<FpcalcService> logger)
         }
         catch (OperationCanceledException)
         {
-            try { process.Kill(); } catch { /* best effort */ }
+            try
+            {
+                process.Kill();
+            }
+            catch
+            {
+                /* best effort */
+            }
+
             throw;
         }
         catch (Win32Exception ex) when (ex.NativeErrorCode == 2)

@@ -49,18 +49,25 @@ public sealed class TrackIdentificationService(
 {
     private const double TagFallbackThreshold = 0.5;
 
-    internal void ClearCache() => metadataManagementService.ClearSessionCache();
+    internal void ClearCache()
+    {
+        metadataManagementService.ClearSessionCache();
+    }
 
     internal Task<string> GetFirstReleaseDateAsync(
-        string releaseGroupId, string releaseId, CancellationToken ct = default) =>
-        metadataManagementService.GetFirstReleaseDateAsync(releaseGroupId, releaseId, ct);
+        string releaseGroupId, string releaseId, CancellationToken ct = default)
+    {
+        return metadataManagementService.GetFirstReleaseDateAsync(releaseGroupId, releaseId, ct);
+    }
 
-    internal IReadOnlyList<string> GetCachedReleaseGroupGenres(string releaseGroupId) =>
-        metadataManagementService.GetCachedReleaseGroupGenres(releaseGroupId);
+    internal IReadOnlyList<string> GetCachedReleaseGroupGenres(string releaseGroupId)
+    {
+        return metadataManagementService.GetCachedReleaseGroupGenres(releaseGroupId);
+    }
 
     /// <summary>
-    /// Reads sidecars for all track paths, aggregates genres by frequency,
-    /// and persists them to the album's Genres column in the database.
+    ///     Reads sidecars for all track paths, aggregates genres by frequency,
+    ///     and persists them to the album's Genres column in the database.
     /// </summary>
     internal async Task UpdateAlbumDetailsAsync(
         AlbumId albumId,
@@ -328,7 +335,9 @@ public sealed class TrackIdentificationService(
         }
     }
 
-    private static bool HasSufficientTags(TrackTags tags) =>
-        !string.IsNullOrEmpty(tags.MbRecordingId) ||
-        (!string.IsNullOrWhiteSpace(tags.Title) && !string.IsNullOrWhiteSpace(tags.Artist));
+    private static bool HasSufficientTags(TrackTags tags)
+    {
+        return !string.IsNullOrEmpty(tags.MbRecordingId) ||
+               (!string.IsNullOrWhiteSpace(tags.Title) && !string.IsNullOrWhiteSpace(tags.Artist));
+    }
 }

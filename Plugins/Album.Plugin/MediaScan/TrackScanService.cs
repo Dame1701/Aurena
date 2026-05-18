@@ -109,13 +109,23 @@ public sealed class TrackScanService(
         var albumSidecar = await sidecarService.ReadAlbumAsync(albumDirectory);
         if (albumSidecar is not null)
         {
-            if (!string.IsNullOrEmpty(albumSidecar.ReleaseName)) albumName = albumSidecar.ReleaseName;
-            if (!string.IsNullOrEmpty(albumSidecar.ArtistName)) artistName = albumSidecar.ArtistName;
+            if (!string.IsNullOrEmpty(albumSidecar.ReleaseName))
+            {
+                albumName = albumSidecar.ReleaseName;
+            }
+
+            if (!string.IsNullOrEmpty(albumSidecar.ArtistName))
+            {
+                artistName = albumSidecar.ArtistName;
+            }
+
             var dateStr = !string.IsNullOrEmpty(albumSidecar.OriginalReleaseDate)
                 ? albumSidecar.OriginalReleaseDate
                 : albumSidecar.ReleaseDate;
             if (dateStr?.Length >= 4 && uint.TryParse(dateStr[..4], out var sy) && sy > 0)
+            {
                 year = sy;
+            }
         }
 
         // TagLib can hang on corrupt or network-backed files; enforce a hard timeout.
@@ -144,14 +154,26 @@ public sealed class TrackScanService(
                 track.MbRecordingId = metadata.Tag.MusicBrainzTrackId;
 
                 hasAnyTag = !string.IsNullOrEmpty(tagTitle) || !string.IsNullOrEmpty(tagArtist)
-                            || !string.IsNullOrEmpty(tagAlbum) || track.Index > 0 || tagYear > 0;
+                                                            || !string.IsNullOrEmpty(tagAlbum) || track.Index > 0 ||
+                                                            tagYear > 0;
 
                 // Only apply album-level tag data when no album sidecar exists.
                 if (albumSidecar is null)
                 {
-                    if (!string.IsNullOrWhiteSpace(tagAlbum)) albumName = tagAlbum;
-                    if (!string.IsNullOrWhiteSpace(tagArtist)) artistName = tagArtist;
-                    if (tagYear > 0) year = tagYear;
+                    if (!string.IsNullOrWhiteSpace(tagAlbum))
+                    {
+                        albumName = tagAlbum;
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(tagArtist))
+                    {
+                        artistName = tagArtist;
+                    }
+
+                    if (tagYear > 0)
+                    {
+                        year = tagYear;
+                    }
                 }
             }, taglibCts.Token);
         }
@@ -192,10 +214,25 @@ public sealed class TrackScanService(
         if (sidecar is not null)
         {
             track.Sidecar = sidecar;
-            if (!string.IsNullOrEmpty(sidecar.MbRecordingId)) track.MbRecordingId = sidecar.MbRecordingId;
-            if (!string.IsNullOrEmpty(sidecar.Title)) track.Name = sidecar.Title;
-            if (sidecar.TrackNumber > 0) track.Index = (int)sidecar.TrackNumber;
-            if (sidecar.DiscNumber > 0) track.DiscNumber = (int)sidecar.DiscNumber;
+            if (!string.IsNullOrEmpty(sidecar.MbRecordingId))
+            {
+                track.MbRecordingId = sidecar.MbRecordingId;
+            }
+
+            if (!string.IsNullOrEmpty(sidecar.Title))
+            {
+                track.Name = sidecar.Title;
+            }
+
+            if (sidecar.TrackNumber > 0)
+            {
+                track.Index = (int)sidecar.TrackNumber;
+            }
+
+            if (sidecar.DiscNumber > 0)
+            {
+                track.DiscNumber = (int)sidecar.DiscNumber;
+            }
         }
         else if (!string.IsNullOrEmpty(tagTitle))
         {

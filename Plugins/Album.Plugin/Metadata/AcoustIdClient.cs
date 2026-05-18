@@ -2,28 +2,18 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Text.Json;
+using System.Net.Http.Json;
+using System.Text.Json.Serialization;
 using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Metadata;
 
-/// <summary>
-/// Looks up MusicBrainz recording IDs from an audio fingerprint using the AcoustID API.
-/// </summary>
 public class AcoustIdClient(IHttpClientFactory httpClientFactory, ILogger<AcoustIdClient> logger)
 {
     private const string LookupUrl = "https://api.acoustid.org/v2/lookup";
 
-    /// <summary>
-    /// Submits a fingerprint to AcoustID and returns matching MusicBrainz recording IDs
-    /// ordered by score descending. Returns an empty list if the API key is missing,
-    /// no match is found, or the call fails.
-    /// </summary>
     public async Task<IReadOnlyList<AcoustIdMatch>> LookupAsync(
-        string apiKey,
-        string fingerprint,
-        double duration,
-        CancellationToken ct = default)
+        string apiKey, string fingerprint, double duration, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(apiKey))
         {
@@ -34,53 +24,34 @@ public class AcoustIdClient(IHttpClientFactory httpClientFactory, ILogger<Acoust
         try
         {
             var client = httpClientFactory.CreateClient("AcoustID");
-            var content = new FormUrlEncodedContent(new Dictionary<string, string>
-            {
-                ["client"] = apiKey.Trim(),
-                ["meta"] = "recordings",
-                ["duration"] = ((int)duration).ToString(),
-                ["fingerprint"] = fingerprint
-            });
+            var content = new FormUrlEncodedContent([
+                new KeyValuePair<string, string>("client", apiKey.Trim()),
+                new KeyValuePair<string, string>("meta", "recordings"),
+                new KeyValuePair<string, string>("duration", ((int)duration).ToString()),
+                new KeyValuePair<string, string>("fingerprint", fingerprint)
+            ]);
 
             using var response = await client.PostAsync(LookupUrl, content, ct);
-            var body = await response.Content.ReadAsStringAsync(ct);
-
             if (!response.IsSuccessStatusCode)
             {
+                var body = await response.Content.ReadAsStringAsync(ct);
                 logger.LogError("AcoustID returned {Status}: {Body}", (int)response.StatusCode, body);
                 return [];
             }
 
-            using var doc = JsonDocument.Parse(body);
-            var root = doc.RootElement;
-
-            if (root.GetProperty("status").GetString() != "ok")
+            var result = await response.Content.ReadFromJsonAsync<AcoustIdResponse>(ct);
+            if (result?.Status != "ok")
             {
-                logger.LogWarning("AcoustID status was not ok: {Body}", body);
+                logger.LogWarning("AcoustID status was not ok: {Status}", result?.Status);
                 return [];
             }
 
-            var matches = new List<AcoustIdMatch>();
-
-            foreach (var result in root.GetProperty("results").EnumerateArray())
-            {
-                var score = result.GetProperty("score").GetDouble();
-                if (!result.TryGetProperty("recordings", out var recordings))
-                {
-                    continue;
-                }
-
-                foreach (var rec in recordings.EnumerateArray())
-                {
-                    var mbRecordingId = rec.GetProperty("id").GetString();
-                    if (!string.IsNullOrEmpty(mbRecordingId))
-                    {
-                        matches.Add(new AcoustIdMatch(mbRecordingId, score));
-                    }
-                }
-            }
-
-            return matches.OrderByDescending(m => m.Score).ToList();
+            return (result.Results ?? [])
+                .SelectMany(r => (r.Recordings ?? [])
+                    .Where(rec => !string.IsNullOrEmpty(rec.Id))
+                    .Select(rec => new AcoustIdMatch(rec.Id, r.Score)))
+                .OrderByDescending(m => m.Score)
+                .ToList();
         }
         catch (OperationCanceledException)
         {
@@ -92,9 +63,18 @@ public class AcoustIdClient(IHttpClientFactory httpClientFactory, ILogger<Acoust
             return [];
         }
     }
+
+    private sealed record AcoustIdResponse(
+        [property: JsonPropertyName("status")] string Status,
+        [property: JsonPropertyName("results")]
+        List<AcoustIdResult>? Results);
+
+    private sealed record AcoustIdResult(
+        [property: JsonPropertyName("score")] double Score,
+        [property: JsonPropertyName("recordings")]
+        List<AcoustIdRecording>? Recordings);
+
+    private sealed record AcoustIdRecording([property: JsonPropertyName("id")] string Id);
 }
 
-/// <summary>
-/// A MusicBrainz recording ID returned by AcoustID with its match confidence score.
-/// </summary>
 public record AcoustIdMatch(string MbRecordingId, double Score);

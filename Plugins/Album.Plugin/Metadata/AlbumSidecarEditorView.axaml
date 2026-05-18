@@ -13,7 +13,10 @@
     <Grid RowDefinitions="Auto,*,Auto">
 
         <!--  Column labels  -->
-        <Grid ColumnDefinitions="160,*,37,*" Grid.Row="0" Margin="0,0,12,8">
+        <Grid
+            ColumnDefinitions="160,*,37,*"
+            Grid.Row="0"
+            Margin="0,0,12,8">
             <TextBlock
                 FontSize="13"
                 FontWeight="SemiBold"

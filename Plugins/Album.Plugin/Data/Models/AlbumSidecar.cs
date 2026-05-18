@@ -15,15 +15,18 @@ public class AlbumSidecar
     public int TotalTracks { get; set; }
     public List<string> Genres { get; set; } = [];
 
-    public AlbumSidecar Clone() => new()
+    public AlbumSidecar Clone()
     {
-        MbReleaseGroupId = MbReleaseGroupId,
-        MbReleaseId = MbReleaseId,
-        ReleaseName = ReleaseName,
-        ArtistName = ArtistName,
-        ReleaseDate = ReleaseDate,
-        OriginalReleaseDate = OriginalReleaseDate,
-        TotalTracks = TotalTracks,
-        Genres = [..Genres]
-    };
+        return new AlbumSidecar
+        {
+            MbReleaseGroupId = MbReleaseGroupId,
+            MbReleaseId = MbReleaseId,
+            ReleaseName = ReleaseName,
+            ArtistName = ArtistName,
+            ReleaseDate = ReleaseDate,
+            OriginalReleaseDate = OriginalReleaseDate,
+            TotalTracks = TotalTracks,
+            Genres = [..Genres]
+        };
+    }
 }

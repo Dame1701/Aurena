@@ -39,11 +39,11 @@ public class SidecarEditorViewModel : ReactiveObject
             new SidecarFieldRowViewModel("Confidence",
                 FormatConfidence(orig?.Confidence),
                 FormatConfidence(prop?.Confidence),
-                isReadOnly: true),
+                true),
             new SidecarFieldRowViewModel("Fingerprinted At",
                 FormatTimestamp(orig?.FingerprintedAt),
                 FormatTimestamp(prop?.FingerprintedAt),
-                isReadOnly: true)
+                true)
         ];
 
         Fields.Select(f => f.WhenAnyValue(x => x.ProposedValue))
@@ -103,24 +103,36 @@ public class SidecarEditorViewModel : ReactiveObject
         _navigateBack();
     }
 
-    private string GetField(string name) =>
-        Fields.FirstOrDefault(f => f.FieldName == name)?.ProposedValue ?? string.Empty;
+    private string GetField(string name)
+    {
+        return Fields.FirstOrDefault(f => f.FieldName == name)?.ProposedValue ?? string.Empty;
+    }
 
-    private static string FormatDuration(TimeSpan duration) =>
-        duration.TotalHours >= 1
+    private static string FormatDuration(TimeSpan duration)
+    {
+        return duration.TotalHours >= 1
             ? duration.ToString(@"h\:mm\:ss")
             : duration.ToString(@"m\:ss");
+    }
 
-    private static string FormatConfidence(double? confidence) =>
-        confidence is null ? string.Empty : confidence.Value.ToString("P0");
+    private static string FormatConfidence(double? confidence)
+    {
+        return confidence is null ? string.Empty : confidence.Value.ToString("P0");
+    }
 
-    private static string FormatTimestamp(DateTimeOffset? ts) =>
-        ts is null or { Ticks: 0 } ? string.Empty : ts.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
+    private static string FormatTimestamp(DateTimeOffset? ts)
+    {
+        return ts is null or { Ticks: 0 } ? string.Empty : ts.Value.ToLocalTime().ToString("yyyy-MM-dd HH:mm");
+    }
 
-    private static string GenresToString(IEnumerable<string>? genres) =>
-        genres is null ? string.Empty : string.Join(", ", genres);
+    private static string GenresToString(IEnumerable<string>? genres)
+    {
+        return genres is null ? string.Empty : string.Join(", ", genres);
+    }
 
-    private static List<string> ParseGenres(string value) =>
-        value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    private static List<string> ParseGenres(string value)
+    {
+        return value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .ToList();
+    }
 }

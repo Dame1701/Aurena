@@ -242,12 +242,18 @@ public class AlbumAssemblyService(
             if (!string.IsNullOrEmpty(name) && DiscFolderPattern.IsMatch(name))
             {
                 var parent = Path.GetDirectoryName(dir);
-                if (parent is null) break;
+                if (parent is null)
+                {
+                    break;
+                }
+
                 dir = parent;
                 continue;
             }
+
             break;
         }
+
         return dir.TrimEnd(Path.DirectorySeparatorChar, Path.AltDirectorySeparatorChar);
     }
 
@@ -329,13 +335,15 @@ public class AlbumAssemblyService(
             Models.ReleaseGroupPrimaryType.Unknown, [], string.Empty, 0, AggregateGenres(tracks));
     }
 
-    private static List<string> AggregateGenres(IReadOnlyList<TrackWithMeta> tracks) =>
-        tracks
+    private static List<string> AggregateGenres(IReadOnlyList<TrackWithMeta> tracks)
+    {
+        return tracks
             .SelectMany(t => t.Genres)
             .GroupBy(g => g, StringComparer.OrdinalIgnoreCase)
             .OrderByDescending(g => g.Count())
             .Select(g => g.Key)
             .ToList();
+    }
 
     private static string? ResolvePoolRoot(Models.Album album, List<MediaPoolItem> pools)
     {

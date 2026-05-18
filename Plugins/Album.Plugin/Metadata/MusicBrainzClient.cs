@@ -2,16 +2,13 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Text.Json;
+using System.Net.Http.Json;
+using System.Text.Json.Serialization;
 using Album.Plugin.Data.Models;
 using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Metadata;
 
-/// <summary>
-/// Low-level MusicBrainz API client. Handles HTTP, rate-limiting (≤1 req/s),
-/// and JSON parsing. Does not cache — callers are responsible for caching.
-/// </summary>
 public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<MusicBrainzClient> logger)
 {
     private const int ResultLimit = 200;
@@ -24,34 +21,31 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
     // Public API
     // -------------------------------------------------------------------------
 
-    /// <summary>
-    /// Fetches a recording by its MusicBrainz recording ID.
-    /// Returns null if the recording is not found or the call fails.
-    /// </summary>
     public async Task<MusicBrainzRecording?> GetRecordingAsync(
         string mbRecordingId, double confidence, CancellationToken ct = default)
     {
-        var url = $"https://musicbrainz.org/ws/2/recording/{mbRecordingId}" +
-                  $"?inc=artist-credits+releases+release-groups+media+genres&fmt=json&limit={ResultLimit}";
+        var url =
+            $"https://musicbrainz.org/ws/2/recording/{mbRecordingId}" +
+            $"?inc=artist-credits+releases+release-groups+media+genres&fmt=json&limit={ResultLimit}";
 
         try
         {
             using var response = await GetAsync(url, ct);
             response.EnsureSuccessStatusCode();
 
-            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
-            var root = doc.RootElement;
+            var recording = await response.Content.ReadFromJsonAsync<MbRecordingResponse>(ct);
+            if (recording == null)
+            {
+                return null;
+            }
 
-            var title = root.GetProperty("title").GetString() ?? string.Empty;
-            var artist = root.TryGetProperty("artist-credit", out var credits)
-                ? BuildArtistCredit(credits)
-                : string.Empty;
-            var genres = ParseGenres(root);
-            var (album, year, trackNumber, releaseCandidates) = ExtractReleaseInfo(root, artist);
+            var artist = BuildArtistCredit(recording.ArtistCredit);
+            var genres = ParseGenres(recording.Genres, recording.ArtistCredit);
+            var release = ExtractReleaseInfo(recording.Releases, artist);
 
             return new MusicBrainzRecording(
-                mbRecordingId, title, artist, album, year, trackNumber,
-                confidence, releaseCandidates, genres);
+                mbRecordingId, recording.Title, artist, release.Album, release.Year, release.TrackNumber,
+                confidence, release.Candidates, genres);
         }
         catch (OperationCanceledException)
         {
@@ -64,10 +58,6 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
         }
     }
 
-    /// <summary>
-    /// Fetches genres and the first release date for a release group.
-    /// Returns null if the release group is not found or the call fails.
-    /// </summary>
     public async Task<MbReleaseGroupInfo?> GetReleaseGroupAsync(
         string releaseGroupId, CancellationToken ct = default)
     {
@@ -81,18 +71,18 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
                 return null;
             }
 
-            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
-            var root = doc.RootElement;
+            var rg = await response.Content.ReadFromJsonAsync<MbReleaseGroupApiResponse>(ct);
+            if (rg == null)
+            {
+                return null;
+            }
 
-            var date = root.TryGetProperty("first-release-date", out var dateEl)
-                ? dateEl.GetString() ?? string.Empty
-                : string.Empty;
-            var genres = ParseGenres(root);
+            var genres = ParseGenres(rg.Genres, null);
 
             logger.LogDebug("Release-group {Id}: {Count} genre(s) — {Names}",
                 releaseGroupId, genres.Count, string.Join(", ", genres));
 
-            return new MbReleaseGroupInfo(releaseGroupId, date, genres);
+            return new MbReleaseGroupInfo(releaseGroupId, rg.FirstReleaseDate ?? string.Empty, genres);
         }
         catch (OperationCanceledException)
         {
@@ -105,11 +95,6 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
         }
     }
 
-    /// <summary>
-    /// Fetches the release-group info embedded in a specific release.
-    /// Useful as a fallback when the release-group ID is not yet known.
-    /// Returns null if the release is not found or the call fails.
-    /// </summary>
     public async Task<MbReleaseGroupInfo?> GetReleaseGroupViaReleaseAsync(
         string releaseId, CancellationToken ct = default)
     {
@@ -123,25 +108,14 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
                 return null;
             }
 
-            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
-            if (!doc.RootElement.TryGetProperty("release-group", out var rg))
+            var release = await response.Content.ReadFromJsonAsync<MbReleaseApiResponse>(ct);
+            var rg = release?.ReleaseGroup;
+            if (rg == null || string.IsNullOrEmpty(rg.Id))
             {
                 return null;
             }
 
-            var rgId = rg.TryGetProperty("id", out var idEl) ? idEl.GetString() ?? string.Empty : string.Empty;
-            if (string.IsNullOrEmpty(rgId))
-            {
-                return null;
-            }
-
-            var date = rg.TryGetProperty("first-release-date", out var dateEl)
-                ? dateEl.GetString() ?? string.Empty
-                : string.Empty;
-
-            // The release endpoint doesn't include genres — caller should follow up
-            // with GetReleaseGroupAsync if genres are needed.
-            return new MbReleaseGroupInfo(rgId, date, []);
+            return new MbReleaseGroupInfo(rg.Id, rg.FirstReleaseDate ?? string.Empty, []);
         }
         catch (OperationCanceledException)
         {
@@ -154,23 +128,13 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
         }
     }
 
-    /// <summary>
-    /// Searches MusicBrainz for recordings matching a title and/or artist,
-    /// returning all release candidates found across all matching recordings.
-    /// </summary>
     public async Task<IReadOnlyList<ReleaseCandidate>> SearchRecordingsAsync(
         string title, string artist, CancellationToken ct = default)
     {
-        var parts = new List<string>();
-        if (!string.IsNullOrWhiteSpace(title))
-        {
-            parts.Add($"recording:\"{EscapeLucene(title)}\"");
-        }
-
-        if (!string.IsNullOrWhiteSpace(artist))
-        {
-            parts.Add($"artist:\"{EscapeLucene(artist)}\"");
-        }
+        var parts = new[] { ("recording", title), ("artist", artist) }
+            .Where(p => !string.IsNullOrWhiteSpace(p.Item2))
+            .Select(p => $"{p.Item1}:\"{EscapeLucene(p.Item2)}\"")
+            .ToList();
 
         if (parts.Count == 0)
         {
@@ -188,8 +152,8 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
                 return [];
             }
 
-            using var doc = JsonDocument.Parse(await response.Content.ReadAsStringAsync(ct));
-            if (!doc.RootElement.TryGetProperty("recordings", out var recordings))
+            var searchResult = await response.Content.ReadFromJsonAsync<MbRecordingSearchResponse>(ct);
+            if (searchResult?.Recordings == null)
             {
                 return [];
             }
@@ -197,24 +161,17 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
             var seen = new HashSet<string>();
             var releases = new List<ReleaseCandidate>();
 
-            foreach (var rec in recordings.EnumerateArray())
+            foreach (var rec in searchResult.Recordings)
             {
-                if (!rec.TryGetProperty("releases", out var recReleases))
+                var recArtist = BuildArtistCredit(rec.ArtistCredit);
+                if (string.IsNullOrEmpty(recArtist))
                 {
-                    continue;
+                    recArtist = artist;
                 }
 
-                // Use artist from the recording when the release doesn't have one
-                var recArtist = rec.TryGetProperty("artist-credit", out var recCredits)
-                    ? BuildArtistCredit(recCredits)
-                    : artist;
-
-                foreach (var release in recReleases.EnumerateArray())
+                foreach (var release in rec.Releases ?? [])
                 {
-                    var releaseId = release.TryGetProperty("id", out var idEl)
-                        ? idEl.GetString() ?? string.Empty
-                        : string.Empty;
-                    if (string.IsNullOrEmpty(releaseId) || !seen.Add(releaseId))
+                    if (string.IsNullOrEmpty(release.Id) || !seen.Add(release.Id))
                     {
                         continue;
                     }
@@ -236,12 +193,6 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
         }
     }
 
-    // -------------------------------------------------------------------------
-    // HTTP
-    // -------------------------------------------------------------------------
-
-    // Holds the gate for the full duration of the HTTP call so no second request
-    // can start until the first completes and the minimum interval has elapsed.
     private async Task<HttpResponseMessage> GetAsync(string url, CancellationToken ct)
     {
         await _gate.WaitAsync(ct);
@@ -257,6 +208,7 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
             var client = httpClientFactory.CreateClient("MusicBrainz");
             var response = await client.GetAsync(url, ct);
             _lastRequest = DateTime.UtcNow;
+
             return response;
         }
         finally
@@ -265,51 +217,41 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
         }
     }
 
-    // -------------------------------------------------------------------------
-    // Parsing helpers
-    // -------------------------------------------------------------------------
-
-    private static string BuildArtistCredit(JsonElement credits)
+    private static string BuildArtistCredit(List<MbArtistCredit>? credits)
     {
-        var parts = new List<string>();
-        foreach (var credit in credits.EnumerateArray())
+        if (credits == null)
         {
-            if (credit.TryGetProperty("artist", out var a))
+            return string.Empty;
+        }
+
+        var parts = new List<string>();
+        foreach (var credit in credits)
+        {
+            if (!string.IsNullOrEmpty(credit.Artist?.Name))
             {
-                var name = a.GetProperty("name").GetString();
-                if (!string.IsNullOrEmpty(name))
-                {
-                    parts.Add(name);
-                }
+                parts.Add(credit.Artist.Name);
             }
 
-            if (credit.TryGetProperty("joinphrase", out var join))
+            if (!string.IsNullOrEmpty(credit.JoinPhrase))
             {
-                var phrase = join.GetString();
-                if (!string.IsNullOrEmpty(phrase))
-                {
-                    parts.Add(phrase);
-                }
+                parts.Add(credit.JoinPhrase);
             }
         }
 
         return string.Concat(parts);
     }
 
-    // MusicBrainz often has genres only on the artist entity, not on the recording or
-    // release-group itself. Parse entity-level genres first; if empty, collect from
-    // all artist-credit artists.
-    private static IReadOnlyList<string> ParseGenres(JsonElement root)
+    private static IReadOnlyList<string> ParseGenres(List<MbGenre>? genres, List<MbArtistCredit>? artistCredits)
     {
-        var pairs = ExtractGenrePairs(root);
+        var pairs = ExtractGenrePairs(genres);
 
-        if (pairs.Count == 0 && root.TryGetProperty("artist-credit", out var credits))
+        if (pairs.Count == 0 && artistCredits != null)
         {
-            foreach (var credit in credits.EnumerateArray())
+            foreach (var credit in artistCredits)
             {
-                if (credit.TryGetProperty("artist", out var a))
+                if (credit.Artist != null)
                 {
-                    pairs.AddRange(ExtractGenrePairs(a));
+                    pairs.AddRange(ExtractGenrePairs(credit.Artist.Genres));
                 }
             }
         }
@@ -321,34 +263,22 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
             .ToList();
     }
 
-    private static List<(string Name, int Count)> ExtractGenrePairs(JsonElement element)
+    private static List<(string Name, int Count)> ExtractGenrePairs(List<MbGenre>? genres)
     {
-        if (!element.TryGetProperty("genres", out var genresEl))
-        {
-            return [];
-        }
-
-        return genresEl.EnumerateArray()
-            .Select(g => (
-                Name: g.TryGetProperty("name", out var n) ? n.GetString() ?? string.Empty : string.Empty,
-                Count: g.TryGetProperty("count", out var c) ? c.GetInt32() : 0))
-            .Where(p => !string.IsNullOrEmpty(p.Name))
+        return (genres ?? [])
+            .Where(g => !string.IsNullOrEmpty(g.Name))
+            .Select(g => (g.Name, g.Count))
             .ToList();
     }
 
-    private static (string Album, uint Year, int TrackNumber, IReadOnlyList<ReleaseCandidate> Candidates)
-        ExtractReleaseInfo(JsonElement root, string artist)
+    private static MbExtractedRelease ExtractReleaseInfo(List<MbRelease>? releases, string artist)
     {
-        if (!root.TryGetProperty("releases", out var releases))
+        if (releases == null || releases.Count == 0)
         {
-            return (string.Empty, 0, 0, []);
+            return new MbExtractedRelease(string.Empty, 0, 0, []);
         }
 
-        // Prefer the earliest-dated release — that's typically the original album rather than
-        // a remaster, compilation, or regional edition. Releases with no date sort to the end.
-        var sorted = releases.EnumerateArray()
-            .OrderBy(r => r.TryGetProperty("date", out var d) ? d.GetString() ?? "9999" : "9999")
-            .ToList();
+        var sorted = releases.OrderBy(r => r.Date ?? "9999").ToList();
 
         var bestAlbum = string.Empty;
         uint bestYear = 0;
@@ -364,6 +294,7 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
             {
                 bestAlbum = candidate.ReleaseName;
                 bestTrackNumber = candidate.TrackNumber;
+
                 if (candidate.ReleaseDate.Length >= 4 && uint.TryParse(candidate.ReleaseDate[..4], out var y))
                 {
                     bestYear = y;
@@ -371,112 +302,148 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
             }
         }
 
-        return (bestAlbum, bestYear, bestTrackNumber, candidates);
+        return new MbExtractedRelease(bestAlbum, bestYear, bestTrackNumber, candidates);
     }
 
-    private static ReleaseCandidate ParseReleaseCandidate(JsonElement release, string fallbackArtist)
+    private static ReleaseCandidate ParseReleaseCandidate(MbRelease release, string fallbackArtist)
     {
-        var mbReleaseId = release.TryGetProperty("id", out var idEl)
-            ? idEl.GetString() ?? string.Empty
-            : string.Empty;
-        var releaseName = release.TryGetProperty("title", out var titleEl)
-            ? titleEl.GetString() ?? string.Empty
-            : string.Empty;
-        var status = release.TryGetProperty("status", out var statusEl)
-            ? statusEl.GetString() ?? string.Empty
-            : string.Empty;
-        var country = release.TryGetProperty("country", out var countryEl)
-            ? countryEl.GetString() ?? string.Empty
-            : string.Empty;
-        var releaseDate = release.TryGetProperty("date", out var dateEl)
-            ? dateEl.GetString() ?? string.Empty
-            : string.Empty;
-
         var mbReleaseGroupId = string.Empty;
         var primaryType = ReleaseGroupPrimaryType.Unknown;
         List<ReleaseGroupSecondaryType> secondaryTypes = [];
         var rgFirstReleaseDate = string.Empty;
 
-        if (release.TryGetProperty("release-group", out var rg))
+        if (release.ReleaseGroup is { } rg)
         {
-            mbReleaseGroupId = rg.TryGetProperty("id", out var rgIdEl)
-                ? rgIdEl.GetString() ?? string.Empty
-                : string.Empty;
-            primaryType = ReleaseGroupTypeParser.ParsePrimaryType(
-                rg.TryGetProperty("primary-type", out var ptEl) ? ptEl.GetString() ?? string.Empty : string.Empty);
-            rgFirstReleaseDate = rg.TryGetProperty("first-release-date", out var frdEl)
-                ? frdEl.GetString() ?? string.Empty
-                : string.Empty;
-
-            if (rg.TryGetProperty("secondary-types", out var stEl))
-            {
-                secondaryTypes =
-                [
-                    ..stEl.EnumerateArray()
-                        .Select(e => ReleaseGroupTypeParser.ParseSecondaryType(e.GetString() ?? string.Empty))
-                        .Where(t => t != ReleaseGroupSecondaryType.Unknown)
-                ];
-            }
+            mbReleaseGroupId = rg.Id ?? string.Empty;
+            primaryType = ReleaseGroupTypeParser.ParsePrimaryType(rg.PrimaryType ?? string.Empty);
+            rgFirstReleaseDate = rg.FirstReleaseDate ?? string.Empty;
+            secondaryTypes = (rg.SecondaryTypes ?? [])
+                .Select(ReleaseGroupTypeParser.ParseSecondaryType)
+                .Where(t => t != ReleaseGroupSecondaryType.Unknown)
+                .ToList();
         }
 
         var trackNumber = 0;
         var discNumber = 1;
         var totalTracks = 0;
 
-        if (release.TryGetProperty("media", out var media))
+        foreach (var medium in release.Media ?? [])
         {
-            foreach (var medium in media.EnumerateArray())
+            var firstTrack = medium.Tracks?.FirstOrDefault();
+            if (firstTrack == null)
             {
-                if (!medium.TryGetProperty("tracks", out var tracks))
-                {
-                    continue;
-                }
-
-                using var enumerator = tracks.EnumerateArray().GetEnumerator();
-                if (!enumerator.MoveNext())
-                {
-                    continue;
-                }
-
-                if (medium.TryGetProperty("position", out var posEl))
-                {
-                    discNumber = posEl.GetInt32();
-                }
-
-                if (medium.TryGetProperty("track-count", out var countEl))
-                {
-                    totalTracks = countEl.GetInt32();
-                }
-
-                var trackEl = enumerator.Current;
-                if (trackEl.TryGetProperty("number", out var numEl) &&
-                    int.TryParse(numEl.GetString(), out var n))
-                {
-                    trackNumber = n;
-                }
-
-                break;
+                continue;
             }
+
+            discNumber = medium.Position ?? 1;
+            totalTracks = medium.TrackCount;
+            if (int.TryParse(firstTrack.Number, out var n))
+            {
+                trackNumber = n;
+            }
+
+            break;
         }
 
-        var artistName = release.TryGetProperty("artist-credit", out var credits)
-            ? BuildArtistCredit(credits)
-            : fallbackArtist;
+        var artistName = BuildArtistCredit(release.ArtistCredit);
+        if (string.IsNullOrEmpty(artistName))
+        {
+            artistName = fallbackArtist;
+        }
 
         return new ReleaseCandidate(
-            mbReleaseId, releaseName, artistName,
-            trackNumber, discNumber, totalTracks, releaseDate,
-            status, country,
+            release.Id ?? string.Empty, release.Title ?? string.Empty, artistName,
+            trackNumber, discNumber, totalTracks,
+            release.Date ?? string.Empty,
+            release.Status ?? string.Empty,
+            release.Country ?? string.Empty,
             mbReleaseGroupId, primaryType, secondaryTypes, rgFirstReleaseDate);
     }
 
-    private static string EscapeLucene(string s) =>
-        s.Replace("\\", "\\\\").Replace("\"", "\\\"");
+    private static string EscapeLucene(string s)
+    {
+        return s.Replace("\\", "\\\\").Replace("\"", "\\\"");
+    }
+
+    private sealed record MbExtractedRelease(
+        string Album,
+        uint Year,
+        int TrackNumber,
+        IReadOnlyList<ReleaseCandidate> Candidates);
+
+    private sealed record MbGenre(
+        [property: JsonPropertyName("name")] string Name,
+        [property: JsonPropertyName("count")] int Count);
+
+    private sealed record MbArtist(
+        [property: JsonPropertyName("name")] string Name,
+        [property: JsonPropertyName("genres")] List<MbGenre>? Genres);
+
+    private sealed record MbArtistCredit(
+        [property: JsonPropertyName("artist")] MbArtist? Artist,
+        [property: JsonPropertyName("joinphrase")]
+        string? JoinPhrase);
+
+    private sealed record MbTrack(
+        [property: JsonPropertyName("number")] string? Number);
+
+    private sealed record MbMedium(
+        [property: JsonPropertyName("position")]
+        int? Position,
+        [property: JsonPropertyName("track-count")]
+        int TrackCount,
+        [property: JsonPropertyName("tracks")] List<MbTrack>? Tracks);
+
+    private sealed record MbReleaseGroupEmbed(
+        [property: JsonPropertyName("id")] string? Id,
+        [property: JsonPropertyName("primary-type")]
+        string? PrimaryType,
+        [property: JsonPropertyName("secondary-types")]
+        List<string>? SecondaryTypes,
+        [property: JsonPropertyName("first-release-date")]
+        string? FirstReleaseDate);
+
+    private sealed record MbRelease(
+        [property: JsonPropertyName("id")] string? Id,
+        [property: JsonPropertyName("title")] string? Title,
+        [property: JsonPropertyName("status")] string? Status,
+        [property: JsonPropertyName("country")]
+        string? Country,
+        [property: JsonPropertyName("date")] string? Date,
+        [property: JsonPropertyName("artist-credit")]
+        List<MbArtistCredit>? ArtistCredit,
+        [property: JsonPropertyName("release-group")]
+        MbReleaseGroupEmbed? ReleaseGroup,
+        [property: JsonPropertyName("media")] List<MbMedium>? Media);
+
+    private sealed record MbRecordingResponse(
+        [property: JsonPropertyName("title")] string Title,
+        [property: JsonPropertyName("artist-credit")]
+        List<MbArtistCredit>? ArtistCredit,
+        [property: JsonPropertyName("genres")] List<MbGenre>? Genres,
+        [property: JsonPropertyName("releases")]
+        List<MbRelease>? Releases);
+
+    private sealed record MbReleaseGroupApiResponse(
+        [property: JsonPropertyName("first-release-date")]
+        string? FirstReleaseDate,
+        [property: JsonPropertyName("genres")] List<MbGenre>? Genres);
+
+    private sealed record MbReleaseApiResponse(
+        [property: JsonPropertyName("release-group")]
+        MbReleaseGroupEmbed? ReleaseGroup);
+
+    private sealed record MbRecordingSearchResponse(
+        [property: JsonPropertyName("recordings")]
+        List<MbRecordingSearchResult>? Recordings);
+
+    private sealed record MbRecordingSearchResult(
+        [property: JsonPropertyName("artist-credit")]
+        List<MbArtistCredit>? ArtistCredit,
+        [property: JsonPropertyName("releases")]
+        List<MbRelease>? Releases);
 }
 
-/// <summary>
-/// First release date and genres for a MusicBrainz release group.
-/// </summary>
 public record MbReleaseGroupInfo(
     string ReleaseGroupId,
     string FirstReleaseDate,

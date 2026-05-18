@@ -374,10 +374,7 @@
         </Grid>
 
         <!--  Track sidecar editor overlay  -->
-        <ContentControl
-            Content="{CompiledBinding ActiveSidecarEditor}"
-            IsVisible="{CompiledBinding ActiveSidecarEditor,
-                                        Converter={x:Static ObjectConverters.IsNotNull}}">
+        <ContentControl Content="{CompiledBinding ActiveSidecarEditor}" IsVisible="{CompiledBinding ActiveSidecarEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
             <ContentControl.DataTemplates>
                 <DataTemplate DataType="metadata:SidecarEditorViewModel">
                     <metadata:SidecarEditorView />
@@ -386,10 +383,7 @@
         </ContentControl>
 
         <!--  Album sidecar editor overlay  -->
-        <ContentControl
-            Content="{CompiledBinding ActiveAlbumSidecarEditor}"
-            IsVisible="{CompiledBinding ActiveAlbumSidecarEditor,
-                                        Converter={x:Static ObjectConverters.IsNotNull}}">
+        <ContentControl Content="{CompiledBinding ActiveAlbumSidecarEditor}" IsVisible="{CompiledBinding ActiveAlbumSidecarEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
             <ContentControl.DataTemplates>
                 <DataTemplate DataType="metadata:AlbumSidecarEditorViewModel">
                     <metadata:AlbumSidecarEditorView />

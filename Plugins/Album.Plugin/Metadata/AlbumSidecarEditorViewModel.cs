@@ -12,8 +12,8 @@ namespace Album.Plugin.Metadata;
 
 public class AlbumSidecarEditorViewModel : ReactiveObject
 {
-    private readonly Action<AlbumSidecar> _onSave;
     private readonly Action _navigateBack;
+    private readonly Action<AlbumSidecar> _onSave;
 
     public AlbumSidecarEditorViewModel(
         AlbumSidecar? original,
@@ -33,7 +33,8 @@ public class AlbumSidecarEditorViewModel : ReactiveObject
             new SidecarFieldRowViewModel("Artist", orig?.ArtistName, prop?.ArtistName),
             new SidecarFieldRowViewModel("Release Date", orig?.ReleaseDate, prop?.ReleaseDate),
             new SidecarFieldRowViewModel("Original Release Date", orig?.OriginalReleaseDate, prop?.OriginalReleaseDate),
-            new SidecarFieldRowViewModel("MusicBrainz Release Group ID", orig?.MbReleaseGroupId, prop?.MbReleaseGroupId),
+            new SidecarFieldRowViewModel("MusicBrainz Release Group ID", orig?.MbReleaseGroupId,
+                prop?.MbReleaseGroupId),
             new SidecarFieldRowViewModel("MusicBrainz Release ID", orig?.MbReleaseId, prop?.MbReleaseId),
             new SidecarFieldRowViewModel("Total Tracks",
                 orig?.TotalTracks > 0 ? orig.TotalTracks.ToString() : string.Empty,
@@ -83,19 +84,28 @@ public class AlbumSidecarEditorViewModel : ReactiveObject
         if (HasEdits)
         {
             var leave = await UnsavedChangesDialog.ShowAsync();
-            if (!leave) return;
+            if (!leave)
+            {
+                return;
+            }
         }
 
         _navigateBack();
     }
 
-    private string GetField(string name) =>
-        Fields.FirstOrDefault(f => f.FieldName == name)?.ProposedValue ?? string.Empty;
+    private string GetField(string name)
+    {
+        return Fields.FirstOrDefault(f => f.FieldName == name)?.ProposedValue ?? string.Empty;
+    }
 
-    private static string GenresToString(IEnumerable<string>? genres) =>
-        genres is null ? string.Empty : string.Join(", ", genres);
+    private static string GenresToString(IEnumerable<string>? genres)
+    {
+        return genres is null ? string.Empty : string.Join(", ", genres);
+    }
 
-    private static List<string> ParseGenres(string value) =>
-        value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
+    private static List<string> ParseGenres(string value)
+    {
+        return value.Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
             .ToList();
+    }
 }
