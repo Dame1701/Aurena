@@ -9,7 +9,15 @@ using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Metadata;
 
-public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<MusicBrainzClient> logger)
+internal interface IMusicBrainzClient
+{
+    Task<MusicBrainzRecording?> GetRecordingAsync(string mbRecordingId, double confidence, CancellationToken ct = default);
+    Task<MbReleaseGroupInfoDto?> GetReleaseGroupAsync(string releaseGroupId, CancellationToken ct = default);
+    Task<MbReleaseGroupInfoDto?> GetReleaseGroupViaReleaseAsync(string releaseId, CancellationToken ct = default);
+    Task<IReadOnlyList<ReleaseCandidate>> SearchRecordingsAsync(string title, string artist, CancellationToken ct = default);
+}
+
+public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<MusicBrainzClient> logger) : IMusicBrainzClient
 {
     private const int ResultLimit = 200;
     private static readonly TimeSpan MinInterval = TimeSpan.FromMilliseconds(1100);

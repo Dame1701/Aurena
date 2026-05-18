@@ -9,7 +9,13 @@ using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Metadata;
 
-public class FpcalcService(ILogger<FpcalcService> logger)
+internal interface IFpcalcService
+{
+    bool IsAvailable { get; }
+    Task<FpcalcResult?> GetFingerprintAsync(string filePath, CancellationToken ct = default);
+}
+
+internal class FpcalcService(ILogger<FpcalcService> logger) : IFpcalcService
 {
     public bool IsAvailable { get; private set; } = true;
 

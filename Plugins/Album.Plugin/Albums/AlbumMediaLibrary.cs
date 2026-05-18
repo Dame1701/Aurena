@@ -29,10 +29,10 @@ internal sealed class AlbumMediaLibrary : IHostedService
     private readonly ILogger<AlbumMediaLibrary> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly Lock _scanLock = new();
-    private readonly TrackScanService _scanner;
+    private readonly ITrackScanService _scanner;
     private readonly ISearchService _searchService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
-    private readonly AlbumTagWriter _tagWriter;
+    private readonly IAlbumTagWriter _tagWriter;
     private CancellationTokenSource _scanCts = new();
     private volatile ScannerState _state = ScannerState.Idle;
 
@@ -41,8 +41,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
         IMemoryMessageBus messageBus,
         IArtworkService artworkService,
         ISearchService searchService,
-        TrackScanService scanner,
-        AlbumTagWriter tagWriter,
+        ITrackScanService scanner,
+        IAlbumTagWriter tagWriter,
         ILogger<AlbumMediaLibrary> logger)
     {
         _logger = logger;

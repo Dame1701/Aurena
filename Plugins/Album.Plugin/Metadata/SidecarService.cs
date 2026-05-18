@@ -9,7 +9,20 @@ using Audora.Core;
 
 namespace Album.Plugin.Metadata;
 
-public class SidecarService
+public interface ISidecarService
+{
+    Task<TrackSidecar?> ReadAsync(string trackFilePath);
+    Task WriteAsync(string trackFilePath, TrackSidecar sidecar);
+    Task WriteBaselineAsync(string trackFilePath, TrackTags tags);
+    Task<MusicBrainzRecording?> ReadAsRecordingAsync(string trackFilePath);
+    Task<AlbumSidecar?> ReadAlbumAsync(string albumDirectoryPath);
+    Task WriteAlbumAsync(string albumDirectoryPath, AlbumSidecar sidecar);
+    Task WriteAlbumBaselineAsync(string albumDirectoryPath, TrackTags tags);
+    Task WriteAlbumFromCandidateAsync(string albumDirectoryPath, ReleaseCandidate candidate, IReadOnlyList<string> genres);
+    Task<IReadOnlyList<string>> AggregateGenresAsync(IReadOnlyList<string> trackFilePaths, CancellationToken ct = default);
+}
+
+internal class SidecarService : ISidecarService
 {
     public async Task<TrackSidecar?> ReadAsync(string trackFilePath)
     {

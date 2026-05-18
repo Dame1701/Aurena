@@ -17,9 +17,17 @@ public sealed record DurationFixProgress(int Current, int Total, string TrackNam
 
 public sealed record DurationFixResult(int Fixed, int Unchanged, int Failed);
 
+public interface IDurationFixService
+{
+    Task<DurationFixResult> FixAsync(
+        IReadOnlyList<(TrackId Id, string AbsolutePath, TimeSpan StoredDuration, string Name)> tracks,
+        IProgress<DurationFixProgress> progress,
+        CancellationToken ct);
+}
+
 public sealed class DurationFixService(
     IServiceScopeFactory scopeFactory,
-    ILogger<DurationFixService> logger)
+    ILogger<DurationFixService> logger) : IDurationFixService
 {
     private static readonly TimeSpan ChangedThreshold = TimeSpan.FromSeconds(1);
 

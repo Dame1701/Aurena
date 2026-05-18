@@ -8,7 +8,12 @@ using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Metadata;
 
-public class AcoustIdClient(IHttpClientFactory httpClientFactory, ILogger<AcoustIdClient> logger)
+internal interface IAcoustIdClient
+{
+    Task<IReadOnlyList<AcoustIdMatchDto>> LookupAsync(string apiKey, string fingerprint, double duration, CancellationToken ct = default);
+}
+
+public class AcoustIdClient(IHttpClientFactory httpClientFactory, ILogger<AcoustIdClient> logger) : IAcoustIdClient
 {
     private const string LookupUrl = "https://api.acoustid.org/v2/lookup";
 

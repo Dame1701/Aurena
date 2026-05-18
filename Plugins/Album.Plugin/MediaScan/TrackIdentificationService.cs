@@ -16,7 +16,18 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.MediaScan;
 
-internal enum FileScanStatus
+public interface ITrackIdentificationService
+{
+    void ClearCache();
+    Task<string> GetFirstReleaseDateAsync(string releaseGroupId, string releaseId, CancellationToken ct = default);
+    IReadOnlyList<string> GetCachedReleaseGroupGenres(string releaseGroupId);
+    Task UpdateAlbumDetailsAsync(AlbumId albumId, string name, string artist, uint year, IReadOnlyList<string> absoluteTrackPaths, CancellationToken ct = default);
+    Task IdentifyTracksAsync(IReadOnlyList<string> absolutePaths, MediaPoolItem? pool, bool forceRescan, Action<FileScanResult>? onResult, CancellationToken ct = default);
+    Task<FileIndexStatus> IndexFileAsync(string absolutePath, MediaPoolItem pool, CancellationToken ct = default);
+    Task<FileScanResult> IdentifyFileAsync(string absolutePath, MediaPoolItem? pool, bool forceRescan, CancellationToken ct = default);
+}
+
+public enum FileScanStatus
 {
     Matched,
     LowConfidence,
@@ -24,14 +35,14 @@ internal enum FileScanStatus
     Failed
 }
 
-internal enum FileIndexStatus
+public enum FileIndexStatus
 {
     FromSidecar,
     FromTags,
     Failed
 }
 
-internal record FileScanResult(
+public record FileScanResult(
     string FilePath,
     string TagTitle,
     string TagArtist,
@@ -39,29 +50,29 @@ internal record FileScanResult(
     FileScanStatus Status,
     string? FailureReason = null);
 
-public sealed class TrackIdentificationService(
-    MetadataManagementService metadataManagementService,
-    SidecarService sidecarService,
+internal sealed class TrackIdentificationService(
+    IMetadataManagementService metadataManagementService,
+    ISidecarService sidecarService,
     IServiceScopeFactory scopeFactory,
     IMemoryMessageBus messageBus,
     AcoustIdSettings settings,
-    ILogger<TrackIdentificationService> logger)
+    ILogger<TrackIdentificationService> logger) : ITrackIdentificationService
 {
     private const double TagFallbackThreshold = 0.5;
     private const int NumberOfFpcalcInstancesToRunInParallel = 4;
     
-    internal void ClearCache()
+    public void ClearCache()
     {
         metadataManagementService.ClearSessionCache();
     }
 
-    internal Task<string> GetFirstReleaseDateAsync(
+    public Task<string> GetFirstReleaseDateAsync(
         string releaseGroupId, string releaseId, CancellationToken ct = default)
     {
         return metadataManagementService.GetFirstReleaseDateAsync(releaseGroupId, releaseId, ct);
     }
 
-    internal IReadOnlyList<string> GetCachedReleaseGroupGenres(string releaseGroupId)
+    public IReadOnlyList<string> GetCachedReleaseGroupGenres(string releaseGroupId)
     {
         return metadataManagementService.GetCachedReleaseGroupGenres(releaseGroupId);
     }
@@ -70,7 +81,7 @@ public sealed class TrackIdentificationService(
     ///     Reads sidecars for all track paths, aggregates genres by frequency,
     ///     and persists them to the album's Genres column in the database.
     /// </summary>
-    internal async Task UpdateAlbumDetailsAsync(
+    public async Task UpdateAlbumDetailsAsync(
         AlbumId albumId,
         string name,
         string artist,
@@ -107,7 +118,7 @@ public sealed class TrackIdentificationService(
         }
     }
 
-    internal async Task IdentifyTracksAsync(
+    public async Task IdentifyTracksAsync(
         IReadOnlyList<string> absolutePaths,
         MediaPoolItem? pool,
         bool forceRescan,
@@ -128,7 +139,7 @@ public sealed class TrackIdentificationService(
             });
     }
 
-    internal async Task<FileIndexStatus> IndexFileAsync(
+    public async Task<FileIndexStatus> IndexFileAsync(
         string absolutePath,
         MediaPoolItem pool,
         CancellationToken ct = default)
@@ -188,7 +199,7 @@ public sealed class TrackIdentificationService(
         }
     }
 
-    internal async Task<FileScanResult> IdentifyFileAsync(
+    public async Task<FileScanResult> IdentifyFileAsync(
         string absolutePath,
         MediaPoolItem? pool,
         bool forceRescan,

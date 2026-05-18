@@ -14,12 +14,19 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.MediaScan;
 
-public class AlbumAssemblyService(
-    SidecarService sidecarService,
+public interface IAlbumAssemblyService
+{
+    Task<IReadOnlyList<Models.SweepMatchItem>> RunSweepAsync(
+        IProgress<string>? progress = null,
+        CancellationToken cancellationToken = default);
+}
+
+internal class AlbumAssemblyService(
+    ISidecarService sidecarService,
     IServiceScopeFactory scopeFactory,
     IMediaPoolService mediaPoolService,
     IMemoryMessageBus messageBus,
-    ILogger<AlbumAssemblyService> logger)
+    ILogger<AlbumAssemblyService> logger) : IAlbumAssemblyService
 {
     // Matches "CD1", "Disc 2", "disk3" etc. — these directories collapse to their parent.
     private static readonly Regex DiscFolderPattern = new(

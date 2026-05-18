@@ -21,8 +21,8 @@ public class MediaScanViewModel : MediaPluginViewModel
 {
     private const int MaxParallelScans = 4;
 
-    private readonly AlbumAssemblyService _assemblyService;
-    private readonly TrackIdentificationService _identificationService;
+    private readonly IAlbumAssemblyService _assemblyService;
+    private readonly ITrackIdentificationService _identificationService;
     private readonly ObservableAsPropertyHelper<bool> _isBusy;
     private readonly ILogger<MediaScanViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
@@ -31,8 +31,8 @@ public class MediaScanViewModel : MediaPluginViewModel
     private CancellationTokenSource? _scanCts;
 
     public MediaScanViewModel(
-        TrackIdentificationService identificationService,
-        AlbumAssemblyService assemblyService,
+        ITrackIdentificationService identificationService,
+        IAlbumAssemblyService assemblyService,
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
         AcoustIdSettings settings,

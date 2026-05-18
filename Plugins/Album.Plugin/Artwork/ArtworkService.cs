@@ -25,14 +25,14 @@ internal sealed class ArtworkService : IArtworkService
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _scopeFactory;
-    private readonly SidecarService _sidecarService;
+    private readonly ISidecarService _sidecarService;
 
     public ArtworkService(HttpClient httpClient,
         JsonSerializerOptions jsonSerializerOptions,
         IServiceScopeFactory scopeFactory,
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
-        SidecarService sidecarService,
+        ISidecarService sidecarService,
         ILogger<ArtworkService> logger)
     {
         _httpClient = httpClient;

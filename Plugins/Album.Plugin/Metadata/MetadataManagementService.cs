@@ -7,11 +7,21 @@ using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Metadata;
 
-public class MetadataManagementService(
-    FpcalcService fpcalcService,
-    AcoustIdClient acoustIdClient,
-    MusicBrainzClient musicBrainzClient,
-    ILogger<MetadataManagementService> logger)
+internal interface IMetadataManagementService
+{
+    bool IsFpcalcAvailable { get; }
+    void ClearSessionCache();
+    IReadOnlyList<string> GetCachedReleaseGroupGenres(string releaseGroupId);
+    Task<string> GetFirstReleaseDateAsync(string releaseGroupId, string releaseId, CancellationToken ct = default);
+    Task<IdentificationResult> IdentifyByFingerprintAsync(string filePath, TrackTags tags, string acoustIdApiKey, CancellationToken ct = default);
+    Task<MusicBrainzRecording?> IdentifyByTagsAsync(TrackTags tags, CancellationToken ct = default);
+}
+
+internal class MetadataManagementService(
+    IFpcalcService fpcalcService,
+    IAcoustIdClient acoustIdClient,
+    IMusicBrainzClient musicBrainzClient,
+    ILogger<MetadataManagementService> logger) : IMetadataManagementService
 {
     private const double MinCandidateScore = 0.4;
     private const int MaxCandidates = 3;

@@ -9,18 +9,11 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin.MediaScan;
 
-internal class MediaPoolService : IMediaPoolService
+internal class MediaPoolService(IServiceScopeFactory serviceScopeFactory) : IMediaPoolService
 {
-    private readonly IServiceScopeFactory _serviceScopeFactory;
-
-    public MediaPoolService(IServiceScopeFactory serviceScopeFactory)
-    {
-        _serviceScopeFactory = serviceScopeFactory;
-    }
-
     public async Task<List<MediaPoolItem>> GetAllAsync()
     {
-        using var scope = _serviceScopeFactory.CreateScope();
+        using var scope = serviceScopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
         var pools = await repo.GetAllAsync();
         return pools.Select(ToItem).ToList();
@@ -28,7 +21,7 @@ internal class MediaPoolService : IMediaPoolService
 
     public async Task<MediaPoolItem> AddAsync(string name, string rootPath, bool isDefault)
     {
-        using var scope = _serviceScopeFactory.CreateScope();
+        using var scope = serviceScopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
 
         if (isDefault)
@@ -50,7 +43,7 @@ internal class MediaPoolService : IMediaPoolService
 
     public async Task UpdateAsync(MediaPoolItem item)
     {
-        using var scope = _serviceScopeFactory.CreateScope();
+        using var scope = serviceScopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
 
         if (item.IsDefault)
@@ -71,14 +64,14 @@ internal class MediaPoolService : IMediaPoolService
 
     public async Task DeleteAsync(Guid id)
     {
-        using var scope = _serviceScopeFactory.CreateScope();
+        using var scope = serviceScopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
         await repo.DeleteAsync(id);
     }
 
     public async Task SetDefaultAsync(Guid id)
     {
-        using var scope = _serviceScopeFactory.CreateScope();
+        using var scope = serviceScopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
         await repo.SetDefaultAsync(id);
     }

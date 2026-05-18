@@ -31,8 +31,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly AcoustIdSettings _settings;
-    private readonly SidecarService _sidecarService;
-    private readonly TrackIdentificationService _trackIdentificationService;
+    private readonly ISidecarService _sidecarService;
+    private readonly ITrackIdentificationService _trackIdentificationService;
     private string _collectionArtist = string.Empty;
     private string? _collectionArtworkPath;
     private string _collectionName = string.Empty;
@@ -59,9 +59,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         IDispatcher dispatcher,
         IEnumerable<ITrackContextAction> contextActions,
         Func<Models.Album, AlbumGridItemViewModel> albumViewModelFactory,
-        TrackIdentificationService trackIdentificationService,
+        ITrackIdentificationService trackIdentificationService,
         IMediaPoolService mediaPoolService,
-        SidecarService sidecarService,
+        ISidecarService sidecarService,
         AcoustIdSettings settings)
     {
         _contextActions = contextActions.ToList();

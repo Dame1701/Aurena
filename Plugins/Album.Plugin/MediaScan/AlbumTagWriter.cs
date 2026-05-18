@@ -12,7 +12,12 @@ using File = TagLib.File;
 
 namespace Album.Plugin.MediaScan;
 
-internal sealed class AlbumTagWriter(IMemoryMessageBus messageBus, ILogger<AlbumTagWriter> logger)
+internal interface IAlbumTagWriter
+{
+    Task SaveTagsAsync(SaveTrackTagsRequestedEvent e, AlbumRepository albumRepository);
+}
+
+internal sealed class AlbumTagWriter(IMemoryMessageBus messageBus, ILogger<AlbumTagWriter> logger) : IAlbumTagWriter
 {
     public async Task SaveTagsAsync(SaveTrackTagsRequestedEvent e, AlbumRepository albumRepository)
     {

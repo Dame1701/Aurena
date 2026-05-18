@@ -15,12 +15,24 @@ using File = TagLib.File;
 
 namespace Album.Plugin.MediaScan;
 
-public sealed class TrackScanService(
-    SidecarService sidecarService,
-    IMemoryMessageBus messageBus,
-    ILogger<TrackScanService> logger)
+internal interface ITrackScanService
 {
-    internal async Task ScanDirectoryAsync(
+    Task ScanDirectoryAsync(
+        AlbumRepository albumRepository,
+        MediaPool pool,
+        string absolutePath,
+        List<Models.Album> newAlbums,
+        List<string> errors,
+        Action<Models.Album> cacheAlbum,
+        CancellationToken ct = default);
+}
+
+internal sealed class TrackScanService(
+    ISidecarService sidecarService,
+    IMemoryMessageBus messageBus,
+    ILogger<TrackScanService> logger) : ITrackScanService
+{
+    public async Task ScanDirectoryAsync(
         AlbumRepository albumRepository,
         MediaPool pool,
         string absolutePath,
