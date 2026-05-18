@@ -156,6 +156,18 @@
                 Width="22">
                 <Border
                     HorizontalAlignment="Center"
+                    IsVisible="{CompiledBinding IsFingerprintScanning}"
+                    RenderTransformOrigin="50%,50%"
+                    VerticalAlignment="Center"
+                    x:Name="ScanningSpinner">
+                    <common:AppIcon
+                        Height="18"
+                        Kind="Sync"
+                        Opacity="0.5"
+                        Width="18" />
+                </Border>
+                <Border
+                    HorizontalAlignment="Center"
                     IsVisible="{CompiledBinding ShowFingerprintMatched}"
                     VerticalAlignment="Center">
                     <ToolTip.Tip>

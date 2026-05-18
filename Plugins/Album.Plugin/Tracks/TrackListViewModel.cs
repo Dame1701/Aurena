@@ -894,6 +894,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 vm.FingerprintTooltip = string.Empty;
                 vm.FingerprintRecording = null;
                 vm.ChosenRelease = null;
+                vm.IsFingerprintScanning = false;
 
                 if (vm.Track.MediaPoolId is null ||
                     !poolLookup.TryGetValue(vm.Track.MediaPoolId.Value, out var root))
@@ -903,6 +904,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                     continue;
                 }
 
+                vm.IsFingerprintScanning = true;
                 trackPaths.Add((vm, Path.Combine(root, vm.Track.FilePath)));
             }
 
@@ -925,6 +927,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                             return;
                         }
 
+                        vm.IsFingerprintScanning = false;
                         vm.FingerprintRecording = result.Recording;
                         vm.FingerprintStatus = result.Status switch
                         {
@@ -1123,6 +1126,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             IsFingerprintRunning = false;
             _fingerprintCts?.Dispose();
             _fingerprintCts = null;
+            foreach (var vm in Tracks)
+            {
+                vm.IsFingerprintScanning = false;
+            }
         }
     }
 

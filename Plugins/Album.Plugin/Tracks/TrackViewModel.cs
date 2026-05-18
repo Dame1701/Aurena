@@ -95,6 +95,16 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
         }
     }
 
+    public bool IsFingerprintScanning
+    {
+        get;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(ShowFingerprintPanel));
+        }
+    }
+
     public string FingerprintTooltip
     {
         get;
@@ -174,11 +184,11 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
 
     public bool ShowFingerprintBadge => _isEditMode && IsFingerprinted;
 
-    public bool ShowFingerprintPanel => _isEditMode && FingerprintStatus is
+    public bool ShowFingerprintPanel => _isEditMode && (IsFingerprintScanning || FingerprintStatus is
         TrackFingerprintStatus.Matched or
         TrackFingerprintStatus.LowConfidence or
         TrackFingerprintStatus.Failed or
-        TrackFingerprintStatus.NoMatch;
+        TrackFingerprintStatus.NoMatch);
 
     public IReadOnlyList<TrackContextActionViewModel> ContextActions { get; init; } = [];
     public bool HasContextActions => ContextActions.Count > 0;
