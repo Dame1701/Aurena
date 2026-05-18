@@ -10,12 +10,12 @@ using ReactiveUI;
 
 namespace Album.Plugin.Metadata;
 
-public class SidecarEditorViewModel : ReactiveObject
+public class TrackSidecarEditorViewModel : ReactiveObject
 {
     private readonly Action _navigateBack;
     private readonly TrackViewModel _track;
 
-    public SidecarEditorViewModel(TrackViewModel track, Action navigateBack)
+    public TrackSidecarEditorViewModel(TrackViewModel track, Action navigateBack)
     {
         _track = track;
         _navigateBack = navigateBack;
@@ -29,18 +29,19 @@ public class SidecarEditorViewModel : ReactiveObject
 
         Fields =
         [
-            new SidecarFieldRowViewModel("Title", orig?.Title, prop?.Title),
-            new SidecarFieldRowViewModel("Track Number", orig?.TrackNumber.ToString(), prop?.TrackNumber.ToString()),
-            new SidecarFieldRowViewModel("Disc Number", orig?.DiscNumber.ToString(), prop?.DiscNumber.ToString()),
-            new SidecarFieldRowViewModel("MusicBrainz Recording ID", orig?.MbRecordingId, prop?.MbRecordingId),
-            new SidecarFieldRowViewModel("Genres",
+            new TrackSidecarFieldRowViewModel("Title", orig?.Title, prop?.Title),
+            new TrackSidecarFieldRowViewModel("Track Number", orig?.TrackNumber.ToString(),
+                prop?.TrackNumber.ToString()),
+            new TrackSidecarFieldRowViewModel("Disc Number", orig?.DiscNumber.ToString(), prop?.DiscNumber.ToString()),
+            new TrackSidecarFieldRowViewModel("MusicBrainz Recording ID", orig?.MbRecordingId, prop?.MbRecordingId),
+            new TrackSidecarFieldRowViewModel("Genres",
                 GenresToString(orig?.Genres),
                 GenresToString(prop?.Genres)),
-            new SidecarFieldRowViewModel("Confidence",
+            new TrackSidecarFieldRowViewModel("Confidence",
                 FormatConfidence(orig?.Confidence),
                 FormatConfidence(prop?.Confidence),
                 true),
-            new SidecarFieldRowViewModel("Fingerprinted At",
+            new TrackSidecarFieldRowViewModel("Fingerprinted At",
                 FormatTimestamp(orig?.FingerprintedAt),
                 FormatTimestamp(prop?.FingerprintedAt),
                 true)
@@ -58,7 +59,7 @@ public class SidecarEditorViewModel : ReactiveObject
     public string TrackDisplayName { get; }
     public string TrackDisplayDuration { get; }
 
-    public IReadOnlyList<SidecarFieldRowViewModel> Fields { get; }
+    public IReadOnlyList<TrackSidecarFieldRowViewModel> Fields { get; }
 
     public ICommand SaveCommand { get; }
     public ICommand BackCommand { get; }

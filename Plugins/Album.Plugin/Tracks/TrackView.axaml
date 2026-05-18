@@ -117,10 +117,10 @@
 
             <!--  Sidecar editor button (edit mode only, when at least one sidecar exists)  -->
             <Button
-                Command="{CompiledBinding OpenSidecarEditorCommand}"
+                Command="{CompiledBinding OpenTrackSidecarEditorCommand}"
                 Grid.Column="3"
                 Height="28"
-                IsVisible="{CompiledBinding ShowSidecarEditor}"
+                IsVisible="{CompiledBinding ShowTrackSidecarEditor}"
                 Margin="4,0,0,0"
                 Padding="0"
                 VerticalAlignment="Center"
@@ -128,7 +128,7 @@
                 <ToolTip.Tip>
                     <StackPanel>
                         <TextBlock FontWeight="Bold" Text="Edit Metadata" />
-                        <TextBlock Text="{CompiledBinding SidecarEditorTooltip}" />
+                        <TextBlock Text="{CompiledBinding TrackSidecarEditorTooltip}" />
                     </StackPanel>
                 </ToolTip.Tip>
                 <Panel>

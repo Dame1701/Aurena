@@ -34,7 +34,7 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
             this.RaiseAndSetIfChanged(ref _isEditMode, value);
             this.RaisePropertyChanged(nameof(IsNotEditMode));
             this.RaisePropertyChanged(nameof(RowPadding));
-            this.RaisePropertyChanged(nameof(ShowSidecarEditor));
+            this.RaisePropertyChanged(nameof(ShowTrackSidecarEditor));
             this.RaisePropertyChanged(nameof(ShowFingerprintPanel));
             this.RaisePropertyChanged(nameof(ShowFingerprintBadge));
         }
@@ -111,9 +111,9 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
         {
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(HasSidecar));
-            this.RaisePropertyChanged(nameof(ShowSidecarEditor));
+            this.RaisePropertyChanged(nameof(ShowTrackSidecarEditor));
             this.RaisePropertyChanged(nameof(HasSidecarChanges));
-            this.RaisePropertyChanged(nameof(SidecarEditorTooltip));
+            this.RaisePropertyChanged(nameof(TrackSidecarEditorTooltip));
         }
     }
 
@@ -124,15 +124,15 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
         {
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(HasSidecar));
-            this.RaisePropertyChanged(nameof(ShowSidecarEditor));
+            this.RaisePropertyChanged(nameof(ShowTrackSidecarEditor));
             this.RaisePropertyChanged(nameof(HasSidecarChanges));
-            this.RaisePropertyChanged(nameof(SidecarEditorTooltip));
+            this.RaisePropertyChanged(nameof(TrackSidecarEditorTooltip));
         }
     }
 
     public bool HasSidecar => OriginalSidecar is not null || ProposedSidecar is not null;
 
-    public bool ShowSidecarEditor => _isEditMode && HasSidecar;
+    public bool ShowTrackSidecarEditor => _isEditMode && HasSidecar;
 
     public bool HasSidecarChanges
     {
@@ -156,11 +156,11 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
         }
     }
 
-    public string SidecarEditorTooltip => HasSidecarChanges
+    public string TrackSidecarEditorTooltip => HasSidecarChanges
         ? "Proposed metadata differs from saved — review and confirm changes"
         : "Review and edit the proposed sidecar metadata";
 
-    public ICommand OpenSidecarEditorCommand
+    public ICommand OpenTrackSidecarEditorCommand
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);

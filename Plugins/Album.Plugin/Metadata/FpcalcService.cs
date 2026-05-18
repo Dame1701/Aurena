@@ -42,7 +42,7 @@ public class FpcalcService(ILogger<FpcalcService> logger)
                 var error = await process.StandardError.ReadToEndAsync(ct);
                 logger.LogWarning(
                     "fpcalc exited with code {Code} for '{File}': {Error}", process.ExitCode, filePath, error);
-                
+
                 return null;
             }
 

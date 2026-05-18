@@ -48,7 +48,7 @@ public class MetadataManagementService(
         {
             return string.Empty;
         }
-        
+
         var stub = await musicBrainzClient.GetReleaseGroupViaReleaseAsync(releaseId, ct);
         if (stub is null)
         {
@@ -60,7 +60,7 @@ public class MetadataManagementService(
             _releaseGroupCache.TryAdd(stub.ReleaseGroupId, stub);
             return stub.FirstReleaseDate;
         }
-        
+
         var full = await GetReleaseGroupInfoAsync(stub.ReleaseGroupId, ct);
         return full?.FirstReleaseDate ?? string.Empty;
     }

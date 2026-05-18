@@ -7,11 +7,11 @@ using ReactiveUI;
 
 namespace Album.Plugin.Metadata;
 
-public class SidecarFieldRowViewModel : ReactiveObject
+public class TrackSidecarFieldRowViewModel : ReactiveObject
 {
     private readonly string _initialProposedValue;
 
-    public SidecarFieldRowViewModel(string fieldName, string? currentValue, string? proposedValue,
+    public TrackSidecarFieldRowViewModel(string fieldName, string? currentValue, string? proposedValue,
         bool isReadOnly = false)
     {
         FieldName = fieldName;

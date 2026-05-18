@@ -29,17 +29,18 @@ public class AlbumSidecarEditorViewModel : ReactiveObject
 
         Fields =
         [
-            new SidecarFieldRowViewModel("Release Name", orig?.ReleaseName, prop?.ReleaseName),
-            new SidecarFieldRowViewModel("Artist", orig?.ArtistName, prop?.ArtistName),
-            new SidecarFieldRowViewModel("Release Date", orig?.ReleaseDate, prop?.ReleaseDate),
-            new SidecarFieldRowViewModel("Original Release Date", orig?.OriginalReleaseDate, prop?.OriginalReleaseDate),
-            new SidecarFieldRowViewModel("MusicBrainz Release Group ID", orig?.MbReleaseGroupId,
+            new TrackSidecarFieldRowViewModel("Release Name", orig?.ReleaseName, prop?.ReleaseName),
+            new TrackSidecarFieldRowViewModel("Artist", orig?.ArtistName, prop?.ArtistName),
+            new TrackSidecarFieldRowViewModel("Release Date", orig?.ReleaseDate, prop?.ReleaseDate),
+            new TrackSidecarFieldRowViewModel("Original Release Date", orig?.OriginalReleaseDate,
+                prop?.OriginalReleaseDate),
+            new TrackSidecarFieldRowViewModel("MusicBrainz Release Group ID", orig?.MbReleaseGroupId,
                 prop?.MbReleaseGroupId),
-            new SidecarFieldRowViewModel("MusicBrainz Release ID", orig?.MbReleaseId, prop?.MbReleaseId),
-            new SidecarFieldRowViewModel("Total Tracks",
+            new TrackSidecarFieldRowViewModel("MusicBrainz Release ID", orig?.MbReleaseId, prop?.MbReleaseId),
+            new TrackSidecarFieldRowViewModel("Total Tracks",
                 orig?.TotalTracks > 0 ? orig.TotalTracks.ToString() : string.Empty,
                 prop?.TotalTracks > 0 ? prop.TotalTracks.ToString() : string.Empty),
-            new SidecarFieldRowViewModel("Genres",
+            new TrackSidecarFieldRowViewModel("Genres",
                 GenresToString(orig?.Genres),
                 GenresToString(prop?.Genres))
         ];
@@ -52,7 +53,7 @@ public class AlbumSidecarEditorViewModel : ReactiveObject
         BackCommand = ReactiveCommand.CreateFromTask(GoBackAsync);
     }
 
-    public IReadOnlyList<SidecarFieldRowViewModel> Fields { get; }
+    public IReadOnlyList<TrackSidecarFieldRowViewModel> Fields { get; }
 
     public ICommand SaveCommand { get; }
     public ICommand BackCommand { get; }

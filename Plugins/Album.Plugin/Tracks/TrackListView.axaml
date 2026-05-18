@@ -374,10 +374,10 @@
         </Grid>
 
         <!--  Track sidecar editor overlay  -->
-        <ContentControl Content="{CompiledBinding ActiveSidecarEditor}" IsVisible="{CompiledBinding ActiveSidecarEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <ContentControl Content="{CompiledBinding ActiveTrackSidecarEditor}" IsVisible="{CompiledBinding ActiveTrackSidecarEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
             <ContentControl.DataTemplates>
-                <DataTemplate DataType="metadata:SidecarEditorViewModel">
-                    <metadata:SidecarEditorView />
+                <DataTemplate DataType="metadata:TrackSidecarEditorViewModel">
+                    <metadata:TrackSidecarEditorView />
                 </DataTemplate>
             </ContentControl.DataTemplates>
         </ContentControl>

@@ -128,7 +128,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     public ICommand OpenAlbumSidecarEditorCommand { get; }
 
-    public SidecarEditorViewModel? ActiveSidecarEditor
+    public TrackSidecarEditorViewModel? ActiveTrackSidecarEditor
     {
         get;
         private set
@@ -148,7 +148,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         }
     }
 
-    public bool HasActiveOverlay => ActiveSidecarEditor is not null || ActiveAlbumSidecarEditor is not null;
+    public bool HasActiveOverlay => ActiveTrackSidecarEditor is not null || ActiveAlbumSidecarEditor is not null;
 
     public bool HasAlbumSidecarChanges
     {
@@ -471,7 +471,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         var vm = new TrackViewModel(track) { ContextActions = actions };
         vm.MoveUpCommand = ReactiveCommand.Create(() => MoveTrackUp(vm));
         vm.MoveDownCommand = ReactiveCommand.Create(() => MoveTrackDown(vm));
-        vm.OpenSidecarEditorCommand = ReactiveCommand.Create(() => OpenSidecarEditor(vm));
+        vm.OpenTrackSidecarEditorCommand = ReactiveCommand.Create(() => OpenTrackSidecarEditor(vm));
         return vm;
     }
 
@@ -555,9 +555,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
     }
 
-    private void OpenSidecarEditor(TrackViewModel vm)
+    private void OpenTrackSidecarEditor(TrackViewModel vm)
     {
-        ActiveSidecarEditor = new SidecarEditorViewModel(vm, () => ActiveSidecarEditor = null);
+        ActiveTrackSidecarEditor = new TrackSidecarEditorViewModel(vm, () => ActiveTrackSidecarEditor = null);
     }
 
     private void OpenAlbumSidecarEditor()
