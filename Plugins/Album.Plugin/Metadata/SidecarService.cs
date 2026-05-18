@@ -18,12 +18,24 @@ public interface ISidecarService
     Task<AlbumSidecar?> ReadAlbumAsync(string albumDirectoryPath);
     Task WriteAlbumAsync(string albumDirectoryPath, AlbumSidecar sidecar);
     Task WriteAlbumBaselineAsync(string albumDirectoryPath, TrackTags tags);
-    Task WriteAlbumFromCandidateAsync(string albumDirectoryPath, ReleaseCandidate candidate, IReadOnlyList<string> genres);
-    Task<IReadOnlyList<string>> AggregateGenresAsync(IReadOnlyList<string> trackFilePaths, CancellationToken ct = default);
+
+    Task WriteAlbumFromCandidateAsync(string albumDirectoryPath, ReleaseCandidate candidate,
+        IReadOnlyList<string> genres);
+
+    Task<IReadOnlyList<string>> AggregateGenresAsync(IReadOnlyList<string> trackFilePaths,
+        CancellationToken ct = default);
 }
 
 internal class SidecarService : ISidecarService
 {
+    private static readonly JsonSerializerOptions JsonOptions = new()
+    {
+        WriteIndented = true,
+        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
+        PropertyNameCaseInsensitive = true,
+        Converters = { new JsonStringEnumConverter() }
+    };
+
     public async Task<TrackSidecar?> ReadAsync(string trackFilePath)
     {
         var path = GetTrackSidecarPath(trackFilePath);
@@ -42,7 +54,7 @@ internal class SidecarService : ISidecarService
             return null;
         }
     }
-    
+
     public async Task WriteAsync(string trackFilePath, TrackSidecar sidecar)
     {
         var dir = Path.GetDirectoryName(trackFilePath) ?? string.Empty;
@@ -77,7 +89,7 @@ internal class SidecarService : ISidecarService
             string.Empty, 0, (int)sidecar.TrackNumber,
             sidecar.Confidence, [], sidecar.Genres);
     }
-    
+
     public async Task<AlbumSidecar?> ReadAlbumAsync(string albumDirectoryPath)
     {
         var path = GetAlbumSidecarPath(albumDirectoryPath);
@@ -154,25 +166,17 @@ internal class SidecarService : ISidecarService
             .Select(g => g.Key)
             .ToList();
     }
-    
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        PropertyNameCaseInsensitive = true,
-        Converters = { new JsonStringEnumConverter() }
-    };
 
     private string GetAlbumSidecarPath(string albumDirectoryPath)
     {
         return Path.Combine(albumDirectoryPath, FileTypes.MetadataStoreName, "album.json");
     }
-    
+
     private string GetTrackSidecarPath(string trackFilePath)
     {
         var dir = Path.GetDirectoryName(trackFilePath) ?? string.Empty;
         var filename = Path.GetFileName(trackFilePath);
-        
+
         return Path.Combine(dir, FileTypes.MetadataStoreName, $"{filename}.json");
     }
 }

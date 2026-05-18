@@ -10,7 +10,8 @@ namespace Album.Plugin.Metadata;
 
 internal interface IAcoustIdClient
 {
-    Task<IReadOnlyList<AcoustIdMatchDto>> LookupAsync(string apiKey, string fingerprint, double duration, CancellationToken ct = default);
+    Task<IReadOnlyList<AcoustIdMatchDto>> LookupAsync(string apiKey, string fingerprint, double duration,
+        CancellationToken ct = default);
 }
 
 public class AcoustIdClient(IHttpClientFactory httpClientFactory, ILogger<AcoustIdClient> logger) : IAcoustIdClient

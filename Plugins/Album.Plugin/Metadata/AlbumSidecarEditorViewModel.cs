@@ -12,9 +12,6 @@ namespace Album.Plugin.Metadata;
 
 public class AlbumSidecarEditorViewModel : ReactiveObject
 {
-    private readonly Action _navigateBack;
-    private readonly Action<AlbumSidecar> _onSave;
-
     private const string ReleaseNameField = "ReleaseName";
     private const string ArtistField = "Artist";
     private const string ReleaseDateField = "ReleaseDate";
@@ -23,6 +20,8 @@ public class AlbumSidecarEditorViewModel : ReactiveObject
     private const string MbReleaseIdField = "MbReleaseId";
     private const string TotalTracksField = "TotalTracks";
     private const string GenresField = "Genres";
+    private readonly Action _navigateBack;
+    private readonly Action<AlbumSidecar> _onSave;
 
     public AlbumSidecarEditorViewModel(
         AlbumSidecar? original,

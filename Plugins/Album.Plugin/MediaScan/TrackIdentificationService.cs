@@ -21,10 +21,17 @@ public interface ITrackIdentificationService
     void ClearCache();
     Task<string> GetFirstReleaseDateAsync(string releaseGroupId, string releaseId, CancellationToken ct = default);
     IReadOnlyList<string> GetCachedReleaseGroupGenres(string releaseGroupId);
-    Task UpdateAlbumDetailsAsync(AlbumId albumId, string name, string artist, uint year, IReadOnlyList<string> absoluteTrackPaths, CancellationToken ct = default);
-    Task IdentifyTracksAsync(IReadOnlyList<string> absolutePaths, MediaPoolItem? pool, bool forceRescan, Action<FileScanResult>? onResult, CancellationToken ct = default);
+
+    Task UpdateAlbumDetailsAsync(AlbumId albumId, string name, string artist, uint year,
+        IReadOnlyList<string> absoluteTrackPaths, CancellationToken ct = default);
+
+    Task IdentifyTracksAsync(IReadOnlyList<string> absolutePaths, MediaPoolItem? pool, bool forceRescan,
+        Action<FileScanResult>? onResult, CancellationToken ct = default);
+
     Task<FileIndexStatus> IndexFileAsync(string absolutePath, MediaPoolItem pool, CancellationToken ct = default);
-    Task<FileScanResult> IdentifyFileAsync(string absolutePath, MediaPoolItem? pool, bool forceRescan, CancellationToken ct = default);
+
+    Task<FileScanResult> IdentifyFileAsync(string absolutePath, MediaPoolItem? pool, bool forceRescan,
+        CancellationToken ct = default);
 }
 
 public enum FileScanStatus
@@ -60,7 +67,7 @@ internal sealed class TrackIdentificationService(
 {
     private const double TagFallbackThreshold = 0.5;
     private const int NumberOfFpcalcInstancesToRunInParallel = 4;
-    
+
     public void ClearCache()
     {
         metadataManagementService.ClearSessionCache();
@@ -129,7 +136,7 @@ internal sealed class TrackIdentificationService(
             absolutePaths,
             new ParallelOptions
             {
-                MaxDegreeOfParallelism = NumberOfFpcalcInstancesToRunInParallel, 
+                MaxDegreeOfParallelism = NumberOfFpcalcInstancesToRunInParallel,
                 CancellationToken = ct
             },
             async (path, token) =>
@@ -159,7 +166,9 @@ internal sealed class TrackIdentificationService(
 
         var trackIndex = sidecar is { TrackNumber: > 0 }
             ? (int)sidecar.TrackNumber
-            : tags.TrackNumber > 0 ? (int)tags.TrackNumber : 0;
+            : tags.TrackNumber > 0
+                ? (int)tags.TrackNumber
+                : 0;
 
         var discNumber = tags.DiscNumber > 0 ? (int)tags.DiscNumber : 1;
         var mbRecordingId = sidecar?.MbRecordingId is { Length: > 0 } id ? id : tags.MbRecordingId;

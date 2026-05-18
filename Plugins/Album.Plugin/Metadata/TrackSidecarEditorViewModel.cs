@@ -12,9 +12,6 @@ namespace Album.Plugin.Metadata;
 
 public class TrackSidecarEditorViewModel : ReactiveObject
 {
-    private readonly Action _navigateBack;
-    private readonly TrackViewModel _track;
-
     private const string TitleField = "Title";
     private const string TrackNumberField = "TrackNumber";
     private const string DiscNumberField = "DiscNumber";
@@ -22,6 +19,8 @@ public class TrackSidecarEditorViewModel : ReactiveObject
     private const string GenresField = "Genres";
     private const string ConfidenceField = "Confidence";
     private const string FingerprintedAtField = "FingerprintedAt";
+    private readonly Action _navigateBack;
+    private readonly TrackViewModel _track;
 
     public TrackSidecarEditorViewModel(TrackViewModel track, Action navigateBack)
     {

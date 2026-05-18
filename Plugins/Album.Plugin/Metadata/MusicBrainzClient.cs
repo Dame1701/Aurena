@@ -11,13 +11,18 @@ namespace Album.Plugin.Metadata;
 
 internal interface IMusicBrainzClient
 {
-    Task<MusicBrainzRecording?> GetRecordingAsync(string mbRecordingId, double confidence, CancellationToken ct = default);
+    Task<MusicBrainzRecording?> GetRecordingAsync(string mbRecordingId, double confidence,
+        CancellationToken ct = default);
+
     Task<MbReleaseGroupInfoDto?> GetReleaseGroupAsync(string releaseGroupId, CancellationToken ct = default);
     Task<MbReleaseGroupInfoDto?> GetReleaseGroupViaReleaseAsync(string releaseId, CancellationToken ct = default);
-    Task<IReadOnlyList<ReleaseCandidate>> SearchRecordingsAsync(string title, string artist, CancellationToken ct = default);
+
+    Task<IReadOnlyList<ReleaseCandidate>> SearchRecordingsAsync(string title, string artist,
+        CancellationToken ct = default);
 }
 
-public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<MusicBrainzClient> logger) : IMusicBrainzClient
+public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<MusicBrainzClient> logger)
+    : IMusicBrainzClient
 {
     private const int ResultLimit = 200;
     private static readonly TimeSpan MinInterval = TimeSpan.FromMilliseconds(1100);
@@ -360,17 +365,17 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
         }
 
         return new ReleaseCandidate(
-            releaseDto.Id ?? string.Empty, 
+            releaseDto.Id ?? string.Empty,
             releaseDto.Title ?? string.Empty, artistName,
-            trackNumber, 
-            discNumber, 
+            trackNumber,
+            discNumber,
             totalTracks,
             releaseDto.Date ?? string.Empty,
             releaseDto.Status ?? string.Empty,
             releaseDto.Country ?? string.Empty,
-            mbReleaseGroupId, 
-            primaryType, 
-            secondaryTypes, 
+            mbReleaseGroupId,
+            primaryType,
+            secondaryTypes,
             rgFirstReleaseDate);
     }
 

@@ -2,9 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.Artwork;
 using Album.Plugin.Tracks;
-using Audora.Core;
 using Audora.Core.MessageBus;
 using Audora.UI;
 using Microsoft.Extensions.DependencyInjection;

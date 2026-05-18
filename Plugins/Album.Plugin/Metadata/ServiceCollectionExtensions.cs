@@ -22,7 +22,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IMusicBrainzClient, MusicBrainzClient>();
         services.AddSingleton<ISidecarService, SidecarService>();
         services.AddSingleton<IMetadataManagementService, MetadataManagementService>();
-        
+
         services.AddHttpClient("AcoustID");
         services.AddHttpClient("MusicBrainz", client =>
         {
