@@ -17,7 +17,7 @@ public class MetadataManagementService(
     private const int MaxCandidates = 3;
 
     private readonly ConcurrentDictionary<string, MusicBrainzRecording?> _recordingCache = new();
-    private readonly ConcurrentDictionary<string, MbReleaseGroupInfo> _releaseGroupCache = new();
+    private readonly ConcurrentDictionary<string, MbReleaseGroupInfoDto> _releaseGroupCache = new();
 
     public bool IsFpcalcAvailable => fpcalcService.IsAvailable;
 
@@ -149,7 +149,7 @@ public class MetadataManagementService(
             []);
     }
 
-    private async Task<MbReleaseGroupInfo?> GetReleaseGroupInfoAsync(
+    private async Task<MbReleaseGroupInfoDto?> GetReleaseGroupInfoAsync(
         string releaseGroupId, CancellationToken ct)
     {
         if (_releaseGroupCache.TryGetValue(releaseGroupId, out var cached))

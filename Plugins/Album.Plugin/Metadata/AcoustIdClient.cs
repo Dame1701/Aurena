@@ -12,7 +12,7 @@ public class AcoustIdClient(IHttpClientFactory httpClientFactory, ILogger<Acoust
 {
     private const string LookupUrl = "https://api.acoustid.org/v2/lookup";
 
-    public async Task<IReadOnlyList<AcoustIdMatch>> LookupAsync(
+    public async Task<IReadOnlyList<AcoustIdMatchDto>> LookupAsync(
         string apiKey, string fingerprint, double duration, CancellationToken ct = default)
     {
         if (string.IsNullOrWhiteSpace(apiKey))
@@ -39,7 +39,7 @@ public class AcoustIdClient(IHttpClientFactory httpClientFactory, ILogger<Acoust
                 return [];
             }
 
-            var result = await response.Content.ReadFromJsonAsync<AcoustIdResponse>(ct);
+            var result = await response.Content.ReadFromJsonAsync<AcoustIdResponseDto>(ct);
             if (result?.Status != "ok")
             {
                 logger.LogWarning("AcoustID status was not ok: {Status}", result?.Status);
@@ -49,7 +49,7 @@ public class AcoustIdClient(IHttpClientFactory httpClientFactory, ILogger<Acoust
             return (result.Results ?? [])
                 .SelectMany(r => (r.Recordings ?? [])
                     .Where(rec => !string.IsNullOrEmpty(rec.Id))
-                    .Select(rec => new AcoustIdMatch(rec.Id, r.Score)))
+                    .Select(rec => new AcoustIdMatchDto(rec.Id, r.Score)))
                 .OrderByDescending(m => m.Score)
                 .ToList();
         }
@@ -64,17 +64,17 @@ public class AcoustIdClient(IHttpClientFactory httpClientFactory, ILogger<Acoust
         }
     }
 
-    private sealed record AcoustIdResponse(
+    private sealed record AcoustIdResponseDto(
         [property: JsonPropertyName("status")] string Status,
         [property: JsonPropertyName("results")]
-        List<AcoustIdResult>? Results);
+        List<AcoustIdResultDto>? Results);
 
-    private sealed record AcoustIdResult(
+    private sealed record AcoustIdResultDto(
         [property: JsonPropertyName("score")] double Score,
         [property: JsonPropertyName("recordings")]
-        List<AcoustIdRecording>? Recordings);
+        List<AcoustIdRecordingDto>? Recordings);
 
-    private sealed record AcoustIdRecording([property: JsonPropertyName("id")] string Id);
+    private sealed record AcoustIdRecordingDto([property: JsonPropertyName("id")] string Id);
 }
 
-public record AcoustIdMatch(string MbRecordingId, double Score);
+public record AcoustIdMatchDto(string MbRecordingId, double Score);
