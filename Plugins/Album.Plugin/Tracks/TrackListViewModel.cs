@@ -905,6 +905,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 }
 
                 vm.IsFingerprintScanning = true;
+                vm.IsScanRunning = true;
                 trackPaths.Add((vm, Path.Combine(root, vm.Track.FilePath)));
             }
 
@@ -1129,6 +1130,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             foreach (var vm in Tracks)
             {
                 vm.IsFingerprintScanning = false;
+                vm.IsScanRunning = false;
             }
         }
     }

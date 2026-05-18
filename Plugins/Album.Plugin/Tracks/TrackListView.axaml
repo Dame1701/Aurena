@@ -53,34 +53,50 @@
                         ZIndex="1"
                         x:Name="ContextMenuButton" />
                 </Panel>
-                <Button
-                    Command="{CompiledBinding OpenAlbumSidecarEditorCommand}"
+                <StackPanel
                     Grid.Column="1"
                     HorizontalAlignment="Left"
                     IsVisible="{CompiledBinding IsEditMode}"
                     Margin="12,2,0,0"
-                    Padding="4"
+                    Orientation="Horizontal"
+                    Spacing="4"
                     VerticalAlignment="Top">
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Album Metadata" />
-                            <TextBlock Text="View and edit the album sidecar (MusicBrainz IDs, release dates, genres)" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                    <Panel>
+                    <Button
+                        Command="{CompiledBinding OpenAlbumSidecarEditorCommand}"
+                        IsEnabled="{CompiledBinding !IsFingerprintRunning}"
+                        Padding="4">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Album Metadata" />
+                                <TextBlock Text="View and edit the album sidecar (MusicBrainz IDs, release dates, genres)" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <Panel>
+                            <common:AppIcon
+                                Height="18"
+                                IsVisible="{CompiledBinding !HasAlbumSidecarChanges}"
+                                Kind="FileDocumentOutline"
+                                Width="18" />
+                            <common:AppIcon
+                                Foreground="{DynamicResource AudoraWarningForegroundBrush}"
+                                Height="18"
+                                IsVisible="{CompiledBinding HasAlbumSidecarChanges}"
+                                Kind="FileDocumentOutline"
+                                Width="18" />
+                        </Panel>
+                    </Button>
+                    <Border
+                        IsVisible="{CompiledBinding IsFingerprintRunning}"
+                        RenderTransformOrigin="50%,50%"
+                        VerticalAlignment="Center"
+                        x:Name="AlbumScanningSpinner">
                         <common:AppIcon
                             Height="18"
-                            IsVisible="{CompiledBinding !HasAlbumSidecarChanges}"
-                            Kind="FileDocumentOutline"
+                            Kind="Sync"
+                            Opacity="0.5"
                             Width="18" />
-                        <common:AppIcon
-                            Foreground="{DynamicResource AudoraWarningForegroundBrush}"
-                            Height="18"
-                            IsVisible="{CompiledBinding HasAlbumSidecarChanges}"
-                            Kind="FileDocumentOutline"
-                            Width="18" />
-                    </Panel>
-                </Button>
+                    </Border>
+                </StackPanel>
                 <Grid
                     Grid.Column="1"
                     Margin="12,0,0,0"

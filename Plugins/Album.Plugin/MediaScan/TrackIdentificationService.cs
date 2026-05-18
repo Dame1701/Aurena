@@ -48,7 +48,6 @@ public sealed class TrackIdentificationService(
     ILogger<TrackIdentificationService> logger)
 {
     private const double TagFallbackThreshold = 0.5;
-
     private const int NumberOfFpcalcInstancesToRunInParallel = 4;
     
     internal void ClearCache()

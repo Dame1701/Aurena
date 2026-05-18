@@ -105,6 +105,12 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
         }
     }
 
+    public bool IsScanRunning
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public string FingerprintTooltip
     {
         get;

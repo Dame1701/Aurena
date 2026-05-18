@@ -120,6 +120,7 @@
                 Command="{CompiledBinding OpenTrackSidecarEditorCommand}"
                 Grid.Column="3"
                 Height="28"
+                IsEnabled="{CompiledBinding !IsScanRunning}"
                 IsVisible="{CompiledBinding ShowTrackSidecarEditor}"
                 Margin="4,0,0,0"
                 Padding="0"
