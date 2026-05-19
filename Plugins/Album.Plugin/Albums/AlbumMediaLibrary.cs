@@ -7,6 +7,7 @@ using Album.Plugin.Artwork;
 using Album.Plugin.Data.Repository;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Search;
+using Album.Plugin.Tools.MergeAlbum;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
@@ -60,6 +61,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum).BindToApplicationLifetime();
         _messageBus.Subscribe<DeleteAlbumRequestEvent>(DeleteAlbum).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<AlbumMergeCompletedEvent>(OnAlbumMergeCompletedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<TrackFingerprintedEvent>(OnTrackFingerprintedAsync).BindToApplicationLifetime();
         _messageBus.Subscribe<CancelLibraryScanEvent>(e =>
@@ -330,6 +332,36 @@ internal sealed class AlbumMediaLibrary : IHostedService
         foreach (var newAlbum in newAlbums)
         {
             await _artworkService.GetArtwork(newAlbum);
+        }
+    }
+
+    private async Task OnAlbumMergeCompletedAsync(AlbumMergeCompletedEvent e)
+    {
+        using var scope = _serviceScopeFactory.CreateScope();
+        var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
+
+        var pool = await mediaPoolRepository.GetByIdAsync(e.PoolId);
+        if (pool is null)
+        {
+            return;
+        }
+
+        var newAlbums = new List<Models.Album>();
+        await _scanner.ScanDirectoryAsync(albumRepository, pool, e.OutputDirectory, newAlbums, Errors,
+            album => Albums[album.Id] = album);
+        _searchService.AddAlbumsToSearchIndex(newAlbums);
+        _searchService.AddTracksToSearchIndex(newAlbums.SelectMany(a => a.Tracks.Select(t => (t, a))));
+
+        foreach (var newAlbum in newAlbums)
+        {
+            await _artworkService.GetArtwork(newAlbum);
+        }
+
+        if (newAlbums.Count > 0)
+        {
+            _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(newAlbums[0]));
+            _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
         }
     }
 

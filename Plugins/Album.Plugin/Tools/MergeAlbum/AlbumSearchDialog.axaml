@@ -1,0 +1,45 @@
+<Window
+    MinHeight="280"
+    SizeToContent="Height"
+    Title="Select Target Album"
+    Width="560"
+    WindowStartupLocation="CenterOwner"
+    x:Class="Album.Plugin.Tools.MergeAlbum.AlbumSearchDialog"
+    x:DataType="local:AlbumSearchViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:local="using:Album.Plugin.Tools.MergeAlbum"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Margin="20" Spacing="12">
+        <TextBlock
+            FontWeight="SemiBold"
+            Text="Search for the album to merge into this one:"
+            TextWrapping="Wrap" />
+        <TextBox
+            Text="{CompiledBinding SearchText}"
+            Watermark="Type to search albums…" />
+        <ListBox
+            Classes="track-list"
+            ItemsSource="{CompiledBinding Results}"
+            MaxHeight="360"
+            MinHeight="80"
+            SelectedItem="{CompiledBinding SelectedResult}">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="local:AlbumSearchResultItem">
+                    <TextBlock Padding="8,6" Text="{CompiledBinding DisplayText}" />
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+        <StackPanel
+            HorizontalAlignment="Right"
+            Orientation="Horizontal"
+            Spacing="8">
+            <Button
+                Command="{CompiledBinding CancelCommand}"
+                Content="Cancel" />
+            <Button
+                Command="{CompiledBinding SelectCommand}"
+                Content="Select"
+                IsDefault="True" />
+        </StackPanel>
+    </StackPanel>
+</Window>
