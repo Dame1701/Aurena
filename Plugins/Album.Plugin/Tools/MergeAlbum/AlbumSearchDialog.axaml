@@ -1,36 +1,32 @@
 <Window
-    MinHeight="280"
-    SizeToContent="Height"
+    Height="600"
+    MinHeight="360"
     Title="Select Target Album"
-    Width="560"
+    Width="620"
     WindowStartupLocation="CenterOwner"
     x:Class="Album.Plugin.Tools.MergeAlbum.AlbumSearchDialog"
-    x:DataType="local:AlbumSearchViewModel"
+    x:DataType="shared:AlbumPickerViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:local="using:Album.Plugin.Tools.MergeAlbum"
+    xmlns:shared="using:Album.Plugin.Shared"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel Margin="20" Spacing="12">
+    <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto">
         <TextBlock
             FontWeight="SemiBold"
+            Grid.Row="0"
             Text="Search for the album to merge into this one:"
             TextWrapping="Wrap" />
         <TextBox
+            Grid.Row="1"
+            Margin="0,12,0,0"
             Text="{CompiledBinding SearchText}"
             Watermark="Type to search albums…" />
-        <ListBox
-            Classes="track-list"
-            ItemsSource="{CompiledBinding Results}"
-            MaxHeight="360"
-            MinHeight="80"
-            SelectedItem="{CompiledBinding SelectedResult}">
-            <ListBox.ItemTemplate>
-                <DataTemplate x:DataType="local:AlbumSearchResultItem">
-                    <TextBlock Padding="8,6" Text="{CompiledBinding DisplayText}" />
-                </DataTemplate>
-            </ListBox.ItemTemplate>
-        </ListBox>
+        <ScrollViewer Grid.Row="2" Margin="0,12,0,0">
+            <shared:AlbumPickerView />
+        </ScrollViewer>
         <StackPanel
+            Grid.Row="3"
             HorizontalAlignment="Right"
+            Margin="0,12,0,0"
             Orientation="Horizontal"
             Spacing="8">
             <Button
@@ -41,5 +37,5 @@
                 Content="Select"
                 IsDefault="True" />
         </StackPanel>
-    </StackPanel>
+    </Grid>
 </Window>

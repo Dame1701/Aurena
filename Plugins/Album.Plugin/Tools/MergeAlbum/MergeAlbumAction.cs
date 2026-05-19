@@ -19,6 +19,7 @@ namespace Album.Plugin.Tools.MergeAlbum;
 public sealed class MergeAlbumAction(
     ISearchService searchService,
     IServiceScopeFactory scopeFactory,
+    IAlbumArtworkCacheService artworkCache,
     IMediaPoolService mediaPoolService,
     ISidecarService sidecarService,
     IMergeAlbumService mergeService,
@@ -36,7 +37,7 @@ public sealed class MergeAlbumAction(
 
     private async Task RunAsync(Models.AlbumContextInfo sourceInfo)
     {
-        var targetId = await AlbumSearchDialog.ShowAsync(sourceInfo.Id, searchService, scopeFactory);
+        var targetId = await AlbumSearchDialog.ShowAsync(sourceInfo.Id, searchService, scopeFactory, artworkCache);
         if (targetId is null)
         {
             return;

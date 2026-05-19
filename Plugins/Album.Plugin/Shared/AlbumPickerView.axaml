@@ -1,0 +1,73 @@
+<UserControl
+    d:DesignHeight="400"
+    d:DesignWidth="600"
+    mc:Ignorable="d"
+    x:Class="Album.Plugin.Shared.AlbumPickerView"
+    x:DataType="shared:AlbumPickerViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:shared="using:Album.Plugin.Shared"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ItemsRepeater ItemsSource="{CompiledBinding Results}">
+        <ItemsRepeater.Layout>
+            <UniformGridLayout
+                ItemsStretch="None"
+                MinItemWidth="168"
+                Orientation="Horizontal" />
+        </ItemsRepeater.Layout>
+        <ItemsRepeater.ItemTemplate>
+            <DataTemplate x:DataType="shared:AlbumPickerItemViewModel">
+                <Button
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Command="{CompiledBinding SelectCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Stretch"
+                    Padding="0">
+                    <Panel>
+                        <Border Margin="8,8,8,4">
+                            <ToolTip.Tip>
+                                <StackPanel Spacing="2">
+                                    <TextBlock FontWeight="SemiBold" Text="{CompiledBinding Item.Name}" />
+                                    <TextBlock Text="{CompiledBinding Item.Artist}" />
+                                </StackPanel>
+                            </ToolTip.Tip>
+                            <Grid RowDefinitions="140,Auto,Auto">
+                                <Border
+                                    Background="{DynamicResource ArtworkBackgroundBrush}"
+                                    ClipToBounds="True"
+                                    CornerRadius="4"
+                                    Grid.Row="0"
+                                    Height="140">
+                                    <common:ArtworkImage
+                                        AlbumIdAndService="{CompiledBinding Item.AlbumIdAndService}"
+                                        Stretch="UniformToFill" />
+                                </Border>
+                                <TextBlock
+                                    FontWeight="SemiBold"
+                                    Grid.Row="1"
+                                    Margin="0,6,0,0"
+                                    Text="{CompiledBinding Item.Name}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    Grid.Row="2"
+                                    Margin="0,0,0,6"
+                                    Opacity="0.7"
+                                    Text="{CompiledBinding Item.Artist}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                        </Border>
+                        <Border
+                            BorderBrush="{DynamicResource SemiColorPrimary}"
+                            BorderThickness="2"
+                            CornerRadius="6"
+                            IsVisible="{CompiledBinding IsSelected}"
+                            Margin="6" />
+                    </Panel>
+                </Button>
+            </DataTemplate>
+        </ItemsRepeater.ItemTemplate>
+    </ItemsRepeater>
+</UserControl>

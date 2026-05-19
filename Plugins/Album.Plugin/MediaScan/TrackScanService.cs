@@ -254,10 +254,14 @@ internal sealed class TrackScanService(
         var artist = await albumRepository.FindOrCreateArtistAsync(artistName);
         track.MediaPoolId = pool.Id;
 
-        var album = await albumRepository.FindAlbumByTagsAsync(albumName, artist.Id);
-        if (album is null && !string.IsNullOrEmpty(trackDirectory))
+        Models.Album? album;
+        if (!string.IsNullOrEmpty(trackDirectory))
         {
             album = await albumRepository.FindAlbumByNameInDirectoryAsync(albumName, trackDirectory);
+        }
+        else
+        {
+            album = await albumRepository.FindAlbumByTagsAsync(albumName, artist.Id);
         }
 
         var added = false;

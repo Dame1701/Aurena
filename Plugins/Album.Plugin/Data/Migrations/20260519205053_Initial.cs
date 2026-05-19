@@ -52,6 +52,7 @@ namespace Album.Plugin.Data.Migrations
                     Year = table.Column<uint>(type: "INTEGER", nullable: false),
                     Disc = table.Column<uint>(type: "INTEGER", nullable: false),
                     MbReleaseGroupId = table.Column<string>(type: "TEXT", nullable: true),
+                    Genres = table.Column<string>(type: "TEXT", nullable: true),
                     DateAdded = table.Column<DateTime>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
@@ -102,8 +103,7 @@ namespace Album.Plugin.Data.Migrations
             migrationBuilder.CreateIndex(
                 name: "IX_Alb_Album_Name_ArtistId",
                 table: "Alb_Album",
-                columns: new[] { "Name", "ArtistId" },
-                unique: true);
+                columns: new[] { "Name", "ArtistId" });
 
             migrationBuilder.CreateIndex(
                 name: "IX_Alb_AlbumTrack_AlbumId",

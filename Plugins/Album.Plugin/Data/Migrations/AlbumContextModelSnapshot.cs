@@ -50,8 +50,7 @@ namespace Album.Plugin.Data.Migrations
 
                     b.HasIndex("MbReleaseGroupId");
 
-                    b.HasIndex("Name", "ArtistId")
-                        .IsUnique();
+                    b.HasIndex("Name", "ArtistId");
 
                     b.ToTable("Alb_Album", (string)null);
                 });

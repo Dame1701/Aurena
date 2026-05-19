@@ -3,7 +3,9 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Search;
+using Album.Plugin.Shared;
 using Audora.Core.TypedIds;
+using Audora.UI;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -21,9 +23,10 @@ public partial class AlbumSearchDialog : Window
     public static async Task<AlbumId?> ShowAsync(
         AlbumId excludeId,
         ISearchService searchService,
-        IServiceScopeFactory scopeFactory)
+        IServiceScopeFactory scopeFactory,
+        IAlbumArtworkCacheService artworkCache)
     {
-        var vm = new AlbumSearchViewModel(searchService, scopeFactory, excludeId);
+        var vm = new AlbumPickerViewModel(artworkCache, searchService, scopeFactory, excludeId);
         var dialog = new AlbumSearchDialog { DataContext = vm };
 
         AlbumId? result = null;
