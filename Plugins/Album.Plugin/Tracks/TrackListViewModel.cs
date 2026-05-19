@@ -1254,18 +1254,14 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
         _dispatcher.Post(() =>
         {
-            var preservedArtworkPath = CollectionArtworkPath;
-            SelectedTrackCollection = e.Album;
+            // Update metadata fields in-place so SelectedTrackCollection retains its
+            // resolved absolute file paths. DB-fetched albums carry relative paths and
+            // replacing SelectedTrackCollection with one breaks playback.
+            SelectedTrackCollection.Name = e.Album.Name;
+            SelectedTrackCollection.Artist = e.Album.Artist;
+            SelectedTrackCollection.Year = e.Album.Year;
             SyncCollectionHeader();
-            if (CollectionArtworkPath is null)
-            {
-                CollectionArtworkPath = preservedArtworkPath;
-            }
-
             UpdateCurrentAlbumViewModel();
-            Tracks.Clear();
-            Tracks.AddRange(e.Album.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
-            RebuildItems();
         });
     }
 
