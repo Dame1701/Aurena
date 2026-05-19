@@ -360,7 +360,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         if (newAlbums.Count > 0)
         {
-            _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(newAlbums[0]));
+            var finalAlbum = Albums.TryGetValue(newAlbums[0].Id, out var cached) ? cached : newAlbums[0];
+            _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(finalAlbum));
             _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
         }
     }
