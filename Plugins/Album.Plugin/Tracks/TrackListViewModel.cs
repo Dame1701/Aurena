@@ -797,6 +797,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         Tracks.AddRange(updated.Select(vm => CreateTrackViewModel(vm.Track)));
         RebuildItems();
         SyncCollectionHeader();
+        if (SelectedTrackCollection is Models.Album savedAlbum)
+        {
+            _messageBus.Publish(new AlbumUpdatedEvent(savedAlbum));
+        }
+
         _trackEditSubscriptions.Dispose();
         _trackEditSubscriptions = new CompositeDisposable();
         IsEditMode = false;

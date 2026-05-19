@@ -31,6 +31,7 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 
         messageBus.Subscribe<AlbumSearchResultsEvent>(OnAlbumSearchResults).BindToApplicationLifetime();
         messageBus.Subscribe<TrackSearchResultsEvent>(OnTrackSearchResults).BindToApplicationLifetime();
+        messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated).BindToApplicationLifetime();
     }
 
     public ObservableCollection<AlbumGridItemViewModel> AlbumResults { get; } = [];
@@ -85,6 +86,18 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to populate track search results");
+            }
+        });
+    }
+
+    private void OnAlbumUpdated(AlbumUpdatedEvent e)
+    {
+        Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            var existing = AlbumResults.FirstOrDefault(x => x.Album.Id == e.Album.Id);
+            if (existing is not null)
+            {
+                existing.Album = e.Album;
             }
         });
     }
