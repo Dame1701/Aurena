@@ -20,9 +20,6 @@ public class EditorsHostViewModel : ReactiveObject
     private readonly ObservableAsPropertyHelper<IconDescriptor> _collapseIcon;
     private readonly ObservableAsPropertyHelper<double> _selectedEditorMinWidth;
     private readonly ObservableAsPropertyHelper<bool> _selectedEditorResizable;
-    private bool _isCollapsed;
-
-    private EditorViewModel? _selectedEditor;
 
     public EditorsHostViewModel(
         IConfiguration configuration,
@@ -49,8 +46,8 @@ public class EditorsHostViewModel : ReactiveObject
 
     public EditorViewModel? SelectedEditor
     {
-        get => _selectedEditor;
-        private set => this.RaiseAndSetIfChanged(ref _selectedEditor, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public double SelectedEditorMinWidth => _selectedEditorMinWidth.Value;
@@ -59,8 +56,8 @@ public class EditorsHostViewModel : ReactiveObject
 
     public bool IsCollapsed
     {
-        get => _isCollapsed;
-        private set => this.RaiseAndSetIfChanged(ref _isCollapsed, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public IconDescriptor CollapseIcon => _collapseIcon.Value;

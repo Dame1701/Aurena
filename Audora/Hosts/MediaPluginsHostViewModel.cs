@@ -21,7 +21,7 @@ namespace Audora;
 
 public class MediaPluginsHostViewModel : ReactiveObject
 {
-    private readonly IDispatcher _dispatcher;
+
     private readonly IMemoryMessageBus _messageBus;
     private readonly ObservableAsPropertyHelper<string> _selectedPluginFriendlyName;
 
@@ -30,19 +30,14 @@ public class MediaPluginsHostViewModel : ReactiveObject
     private readonly ObservableAsPropertyHelper<bool> _showSearchResults;
     private readonly ObservableAsPropertyHelper<bool> _showTracks;
     private AppMode _appMode = AppMode.Player;
-    private MediaBrowserViewType _selectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
-
-    private MediaPluginViewModel? _selectedMediaPlugin;
 
     public MediaPluginsHostViewModel(
         IConfiguration configuration,
         IMemoryMessageBus messageBus,
         IEnumerable<MediaPluginViewModel> mediaPlugins,
-        ISearchResultsViewModel searchResultsViewModel,
-        IDispatcher dispatcher)
+        ISearchResultsViewModel searchResultsViewModel)
     {
         _messageBus = messageBus;
-        _dispatcher = dispatcher;
         SearchResultsViewModel = searchResultsViewModel;
 
         ClearSearchCommand = ReactiveCommand.Create(() => SearchText = string.Empty);
@@ -58,11 +53,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
         _showSearchResults = this.WhenAnyValue(x => x.SelectedMediaBrowserView)
             .Select(v => v == MediaBrowserViewType.SearchResults)
             .ToProperty(this, x => x.ShowSearchResults);
-
-        _selectedPluginFriendlyName = this.WhenAnyValue(x => x.SelectedMediaPlugin)
-            .Select(p => p?.FriendlyName ?? string.Empty)
-            .ToProperty(this, x => x.SelectedPluginFriendlyName);
-
+        
         _showSearch = this.WhenAnyValue(x => x.SelectedMediaPlugin)
             .Select(p => p?.SupportsSearch == true)
             .ToProperty(this, x => x.ShowSearch);
@@ -99,15 +90,15 @@ public class MediaPluginsHostViewModel : ReactiveObject
 
     public MediaPluginViewModel? SelectedMediaPlugin
     {
-        get => _selectedMediaPlugin;
-        private set => this.RaiseAndSetIfChanged(ref _selectedMediaPlugin, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public MediaBrowserViewType SelectedMediaBrowserView
     {
-        get => _selectedMediaBrowserView;
-        private set => this.RaiseAndSetIfChanged(ref _selectedMediaBrowserView, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = MediaBrowserViewType.MediaPanels;
 
     public ObservableCollection<MediaPluginViewModel> AvailablePlugins { get; init; }
 
@@ -120,9 +111,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
-
-    public string SelectedPluginFriendlyName => _selectedPluginFriendlyName.Value;
-
+    
     public IPluginDetailsViewModel? PluginDetailsViewModel => SelectedMediaPlugin?.DetailsViewModel;
 
     public bool ShowMediaPanels => _showMediaPanels.Value;

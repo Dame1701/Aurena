@@ -95,6 +95,11 @@
                     <!--  ── Track list alternate row ──────────────────────────────────  -->
                     <SolidColorBrush Color="#08000000" x:Key="AudoraTrackRowAlternateBrush" />
 
+                    <!--  ── Tooltip ──────────────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#FCFCFE" x:Key="AudoraToolTipBackgroundBrush" />
+                    <SolidColorBrush Color="#1C1C22" x:Key="AudoraToolTipForegroundBrush" />
+                    <SolidColorBrush Color="#C4C4D0" x:Key="AudoraToolTipBorderBrush" />
+
                 </ResourceDictionary>
 
                 <ResourceDictionary x:Key="Dark">
@@ -152,6 +157,11 @@
 
                     <!--  ── Track list alternate row ──────────────────────────────────  -->
                     <SolidColorBrush Color="#08FFFFFF" x:Key="AudoraTrackRowAlternateBrush" />
+
+                    <!--  ── Tooltip ──────────────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#252528" x:Key="AudoraToolTipBackgroundBrush" />
+                    <SolidColorBrush Color="#D8D8DC" x:Key="AudoraToolTipForegroundBrush" />
+                    <SolidColorBrush Color="#3E3E46" x:Key="AudoraToolTipBorderBrush" />
 
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>

@@ -20,7 +20,7 @@
             Grid.Row="0"
             IsVisible="{CompiledBinding !ShowTracks}"
             Padding="5">
-            <Grid ColumnDefinitions="Auto,2*,1*">
+            <Grid ColumnDefinitions="Auto,1*,2*">
                 <ItemsControl Grid.Column="0" ItemsSource="{CompiledBinding AvailablePlugins}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -43,16 +43,13 @@
                                     Height="25"
                                     Kind="{CompiledBinding Icon}"
                                     Width="25" />
+                                <ToolTip.Tip>
+                                    <TextBlock FontWeight="Bold" Text="{CompiledBinding FriendlyName}" />
+                                </ToolTip.Tip>
                             </common:ToggleRadioButton>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
                 </ItemsControl>
-                <TextBlock
-                    FontSize="16"
-                    Grid.Column="1"
-                    HorizontalAlignment="Center"
-                    Text="{CompiledBinding SelectedPluginFriendlyName}"
-                    VerticalAlignment="Center" />
                 <Grid
                     Grid.Column="2"
                     HorizontalAlignment="Stretch"
@@ -110,6 +107,5 @@
                 <ContentControl Content="{CompiledBinding SearchResultsViewModel}" Padding="5" />
             </Border>
         </Grid>
-
     </Grid>
 </UserControl>

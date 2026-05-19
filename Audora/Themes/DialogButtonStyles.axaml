@@ -37,6 +37,30 @@
             </Style>
         </ControlTheme>
 
+        <ControlTheme TargetType="ToolTip" x:Key="{x:Type ToolTip}">
+            <Setter Property="Background" Value="{DynamicResource AudoraToolTipBackgroundBrush}" />
+            <Setter Property="Foreground" Value="{DynamicResource AudoraToolTipForegroundBrush}" />
+            <Setter Property="BorderBrush" Value="{DynamicResource AudoraToolTipBorderBrush}" />
+            <Setter Property="BorderThickness" Value="1" />
+            <Setter Property="CornerRadius" Value="4" />
+            <Setter Property="Padding" Value="8,5" />
+            <Setter Property="Template">
+                <ControlTemplate>
+                    <Border
+                        Background="{TemplateBinding Background}"
+                        BorderBrush="{TemplateBinding BorderBrush}"
+                        BorderThickness="{TemplateBinding BorderThickness}"
+                        CornerRadius="{TemplateBinding CornerRadius}"
+                        Padding="{TemplateBinding Padding}">
+                        <ContentPresenter
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            Foreground="{TemplateBinding Foreground}" />
+                    </Border>
+                </ControlTemplate>
+            </Setter>
+        </ControlTheme>
+
         <ControlTheme
             BasedOn="{StaticResource {x:Type Button}}"
             TargetType="Button"

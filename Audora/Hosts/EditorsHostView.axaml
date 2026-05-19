@@ -58,6 +58,9 @@
                                     Height="25"
                                     Kind="{CompiledBinding Icon}"
                                     Width="25" />
+                                <ToolTip.Tip>
+                                    <TextBlock FontWeight="Bold" Text="{CompiledBinding FriendlyName}" />
+                                </ToolTip.Tip>
                             </controls:ToggleRadioButton>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
