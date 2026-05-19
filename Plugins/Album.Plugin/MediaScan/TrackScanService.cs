@@ -46,6 +46,9 @@ internal sealed class TrackScanService(
             return;
         }
 
+        var parentFolderName = Path.GetFileName(Path.GetDirectoryName(absolutePath)) ?? string.Empty;
+        await EnsureAlbumSidecarAsync(absolutePath, parentFolderName, errors, ct);
+
         foreach (var filePath in Directory.GetFiles(absolutePath))
         {
             if (ct.IsCancellationRequested)
@@ -102,7 +105,7 @@ internal sealed class TrackScanService(
         var fileInfo = new FileInfo(filePath);
         var albumDirectory = fileInfo.DirectoryName ?? string.Empty;
         var albumName = fileInfo.Directory?.Name ?? "Unknown";
-        var artistName = "Unknown";
+        var artistName = fileInfo.Directory?.Parent?.Name ?? "Unknown";
         uint year = 0;
         uint disc = 1;
         var hasAnyTag = false;
@@ -197,19 +200,6 @@ internal sealed class TrackScanService(
         // Track sidecar is the authoritative source for recording-level metadata.
         var sidecar = await sidecarService.ReadAsync(filePath);
 
-        // Write album sidecar baseline if this directory doesn't have one yet.
-        if (albumSidecar is null && hasAnyTag)
-        {
-            await sidecarService.WriteAlbumAsync(albumDirectory, new Models.AlbumSidecar
-            {
-                ReleaseName = albumName,
-                ArtistName = artistName,
-                ReleaseDate = year > 0 ? year.ToString() : string.Empty,
-                OriginalReleaseDate = year > 0 ? year.ToString() : string.Empty,
-                Genres = tagGenres
-            });
-        }
-
         // Write track sidecar baseline if none exists. Track-level fields only.
         if (sidecar is null && hasAnyTag)
         {
@@ -249,6 +239,10 @@ internal sealed class TrackScanService(
         else if (!string.IsNullOrEmpty(tagTitle))
         {
             track.Name = tagTitle;
+        }
+        else
+        {
+            track.Name = Path.GetFileNameWithoutExtension(filePath);
         }
 
         var artist = await albumRepository.FindOrCreateArtistAsync(artistName);
@@ -321,6 +315,103 @@ internal sealed class TrackScanService(
             messageBus.Publish(new AlbumUpdatedEvent(album));
         }
     }
+
+    private async Task EnsureAlbumSidecarAsync(
+        string directoryPath,
+        string defaultArtist,
+        List<string> errors,
+        CancellationToken ct)
+    {
+        if (await sidecarService.ReadAlbumAsync(directoryPath) is not null)
+        {
+            return;
+        }
+
+        var albumNames = new List<string>();
+        var artistNames = new List<string>();
+        var years = new List<uint>();
+        var genres = new List<string>();
+        var hasAudioFiles = false;
+
+        foreach (var filePath in Directory.GetFiles(directoryPath))
+        {
+            if (!FileTypes.IsSupportedFile(filePath) || FileTypes.IsArtworkFile(filePath))
+            {
+                continue;
+            }
+
+            hasAudioFiles = true;
+
+            if (ct.IsCancellationRequested)
+            {
+                return;
+            }
+
+            using var taglibCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+            taglibCts.CancelAfter(TimeSpan.FromSeconds(10));
+            try
+            {
+                await Task.Run(() =>
+                {
+                    using var metadata = File.Create(new ReadOnlyFileAbstraction(filePath));
+                    if (metadata is null)
+                    {
+                        return;
+                    }
+
+                    var tagAlbum = metadata.Tag.Album;
+                    var tagArtist = metadata.Tag.GetLikelyArtist();
+
+                    if (!string.IsNullOrWhiteSpace(tagAlbum)) albumNames.Add(tagAlbum);
+                    if (!string.IsNullOrWhiteSpace(tagArtist)) artistNames.Add(tagArtist);
+                    if (metadata.Tag.Year > 0) years.Add(metadata.Tag.Year);
+                    genres.AddRange(metadata.Tag.Genres?.ToList() ?? []);
+                }, taglibCts.Token);
+            }
+            catch (OperationCanceledException)
+            {
+                errors.Add($"Timed out reading tags from '{filePath}' — skipped for album metadata.");
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"Error reading tags from '{filePath}': {ex.Message}");
+            }
+        }
+
+        if (!hasAudioFiles)
+        {
+            return;
+        }
+
+        var folderName = Path.GetFileName(directoryPath) ?? string.Empty;
+        var majorityYear = MajorityValue(years);
+        var topGenres = genres
+            .GroupBy(g => g, StringComparer.OrdinalIgnoreCase)
+            .OrderByDescending(g => g.Count())
+            .Select(g => g.Key)
+            .ToList();
+
+        await sidecarService.WriteAlbumAsync(directoryPath, new Models.AlbumSidecar
+        {
+            ReleaseName = Majority(albumNames) ?? folderName,
+            ArtistName = Majority(artistNames) ?? defaultArtist,
+            ReleaseDate = majorityYear > 0 ? majorityYear.ToString() : string.Empty,
+            OriginalReleaseDate = majorityYear > 0 ? majorityYear.ToString() : string.Empty,
+            Genres = topGenres
+        });
+    }
+
+    private static string? Majority(List<string> values) =>
+        values.Count == 0 ? null :
+        values.GroupBy(v => v, StringComparer.OrdinalIgnoreCase)
+              .OrderByDescending(g => g.Count())
+              .First().Key;
+
+    private static uint MajorityValue(List<uint> values) =>
+        values.Count == 0 ? 0u :
+        values.GroupBy(v => v)
+              .OrderByDescending(g => g.Count())
+              .First().Key;
 
     private sealed class ReadOnlyFileAbstraction(string path) : File.IFileAbstraction
     {
