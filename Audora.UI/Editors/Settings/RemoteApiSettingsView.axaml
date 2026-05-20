@@ -9,7 +9,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <common:SectionPanel Padding="12,12" Title="Remote API">
+    <common:SectionPanel Title="Remote API">
         <StackPanel Spacing="10">
 
             <!--  Enabled toggle  -->
@@ -62,9 +62,7 @@
             </Grid>
 
             <!--  Certificate path  -->
-            <Grid
-                ColumnDefinitions="Auto,*,Auto,Auto"
-                IsVisible="{CompiledBinding RemoteApiHttpsEnabled}">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" IsVisible="{CompiledBinding RemoteApiHttpsEnabled}">
                 <TextBlock
                     FontSize="12"
                     Grid.Column="0"
@@ -75,9 +73,10 @@
                     FontSize="11"
                     Grid.Column="1"
                     IsReadOnly="True"
-                    Text="{CompiledBinding RemoteApiCertificatePath, Mode=TwoWay}"
-                    VerticalAlignment="Center"
-                    PlaceholderText="No certificate selected" />
+                    PlaceholderText="No certificate selected"
+                    Text="{CompiledBinding RemoteApiCertificatePath,
+                                           Mode=TwoWay}"
+                    VerticalAlignment="Center" />
                 <Button
                     Command="{CompiledBinding BrowseCertCommand}"
                     Grid.Column="2"
@@ -107,9 +106,7 @@
             </Grid>
 
             <!--  Certificate password  -->
-            <Grid
-                ColumnDefinitions="Auto,*,Auto"
-                IsVisible="{CompiledBinding RemoteApiHttpsEnabled}">
+            <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{CompiledBinding RemoteApiHttpsEnabled}">
                 <TextBlock
                     FontSize="12"
                     Grid.Column="0"
@@ -120,9 +117,10 @@
                     FontSize="11"
                     Grid.Column="1"
                     PasswordChar="{CompiledBinding CertificatePasswordChar}"
-                    Text="{CompiledBinding RemoteApiCertificatePassword, Mode=TwoWay}"
-                    VerticalAlignment="Center"
-                    PlaceholderText="Leave blank if none" />
+                    PlaceholderText="Leave blank if none"
+                    Text="{CompiledBinding RemoteApiCertificatePassword,
+                                           Mode=TwoWay}"
+                    VerticalAlignment="Center" />
                 <Button
                     Command="{CompiledBinding ToggleCertificatePasswordVisibilityCommand}"
                     Grid.Column="2"
@@ -137,9 +135,7 @@
             </Grid>
 
             <!--  Email CA certificate  -->
-            <Grid
-                ColumnDefinitions="Auto,*,Auto"
-                IsVisible="{CompiledBinding HasRemoteApiCaCertificate}">
+            <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{CompiledBinding HasRemoteApiCaCertificate}">
                 <TextBlock
                     FontSize="12"
                     Grid.Column="0"
@@ -149,8 +145,9 @@
                 <TextBox
                     FontSize="11"
                     Grid.Column="1"
-                    Text="{CompiledBinding RemoteApiCaEmailRecipient, Mode=TwoWay}"
                     PlaceholderText="Recipient email address"
+                    Text="{CompiledBinding RemoteApiCaEmailRecipient,
+                                           Mode=TwoWay}"
                     VerticalAlignment="Center" />
                 <Button
                     Command="{CompiledBinding EmailCaCertificateCommand}"

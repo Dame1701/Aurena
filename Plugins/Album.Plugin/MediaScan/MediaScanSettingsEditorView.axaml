@@ -8,11 +8,7 @@
     xmlns:editors="using:Album.Plugin.MediaScan"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-
-    <common:SectionPanel
-        IsExpandable="False"
-        Padding="12,12"
-        Title="Media Scan / Fingerprinting">
+    <common:SectionPanel IsExpandable="False" Title="Media Scan / Fingerprinting">
         <StackPanel Spacing="10">
 
             <!--  AcoustID API key  -->
@@ -84,8 +80,6 @@
                         Width="20" />
                 </Button>
             </Grid>
-
         </StackPanel>
     </common:SectionPanel>
-
 </UserControl>

@@ -9,7 +9,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <common:SectionPanel Padding="12,12" Title="Subsonic Server (AudioMuse-AI / Navidrome)">
+    <common:SectionPanel Title="Subsonic Server (AudioMuse-AI / Navidrome)">
         <StackPanel Spacing="10">
 
             <!--  Enabled toggle  -->

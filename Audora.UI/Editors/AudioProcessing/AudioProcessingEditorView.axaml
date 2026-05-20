@@ -12,7 +12,7 @@
     <Design.DataContext>
         <editors:AudioProcessingEditorViewModel />
     </Design.DataContext>
-    <StackPanel Margin="12,8" Spacing="12">
+    <StackPanel>
         <editors:EqualiserSettingsView />
         <editors:CrossfadeSettingsView />
     </StackPanel>

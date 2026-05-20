@@ -12,7 +12,7 @@
     xmlns:ui="using:Audora.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Grid Margin="12,8" RowDefinitions="*, Auto">
+    <Grid RowDefinitions="*, Auto">
         <!--  ── Profile list ────────────────────────────────────────────────────  -->
         <common:SectionPanel
             Grid.Row="0"

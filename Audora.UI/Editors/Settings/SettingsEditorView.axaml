@@ -7,15 +7,15 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Audora.UI.Editors"
-    xmlns:settings="using:Audora.UI.Editors.Settings"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:settings="using:Audora.UI.Editors.Settings"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Design.DataContext>
         <editors:SettingsEditorViewModel />
     </Design.DataContext>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel Margin="12,8" Spacing="12">
+        <StackPanel>
             <editors:VuMeterSettingsView DataContext="{CompiledBinding VuMeter}" />
             <editors:SubsonicServerSettingsView DataContext="{CompiledBinding Subsonic}" />
             <editors:AudioMuseSettingsView DataContext="{CompiledBinding AudioMuse}" />

@@ -85,7 +85,7 @@
                 <ContentControl
                     Content="{CompiledBinding SelectedEditor}"
                     Grid.Row="1"
-                    Padding="5" />
+                    Padding="12,8" />
             </Grid>
         </Border>
     </Grid>

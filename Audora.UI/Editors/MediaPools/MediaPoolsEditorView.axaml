@@ -12,8 +12,11 @@
     xmlns:ui="using:Audora.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Grid Margin="12,8" RowDefinitions="*,Auto">
-        <common:SectionPanel Grid.Row="0" IsExpandable="False" Title="Media Pools">
+    <Grid RowDefinitions="*,Auto">
+        <common:SectionPanel
+            Grid.Row="0"
+            IsExpandable="False"
+            Title="Media Pools">
             <Grid RowDefinitions="*,Auto">
                 <!--  ── Pool list ───────────────────────────────────────────────────────  -->
                 <ListBox
@@ -122,7 +125,10 @@
         </common:SectionPanel>
 
         <!--  ── Edit panel ──────────────────────────────────────────────────────  -->
-        <common:SectionPanel Grid.Row="1" IsExpandable="False" Title="Settings">
+        <common:SectionPanel
+            Grid.Row="1"
+            IsExpandable="False"
+            Title="Settings">
             <StackPanel IsEnabled="{CompiledBinding IsEditing}" Spacing="12">
                 <StackPanel Spacing="12">
                     <!--  Name + Default on one row  -->
