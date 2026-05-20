@@ -74,6 +74,8 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
                 else if (!EditorsGrid.Children.Contains(EditorSplitter))
                     EditorsGrid.Children.Insert(1, EditorSplitter);
 
+                MediaPluginsPanelView.Margin = collapsed ? new Thickness(0) : new Thickness(10, 0, 0, 0);
+
                 return collapsed
                     ? CollapsedColumnWidth
                     : editorsVm.SelectedEditorMinWidth > 0
