@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Core;
+using Audora.Core.Abstractions;
 using Audora.Core.Enums;
 using Audora.Core.Events;
 using Audora.Core.Jukebox;
@@ -50,8 +51,6 @@ public sealed class JukeboxService : IJukeboxService
         _scopeFactory = scopeFactory;
         _settings = settings;
 
-        messageBus.SubscribeAsync<MediaEngineTrackPlaybackFinishedEvent>(OnTrackFinishedAsync)
-            .BindToApplicationLifetime();
         messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync).BindToApplicationLifetime();
         messageBus.SubscribeAsync<JukeboxSettingsChangedEvent>(OnSettingsChangedAsync).BindToApplicationLifetime();
         messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync).BindToApplicationLifetime();
@@ -98,6 +97,7 @@ public sealed class JukeboxService : IJukeboxService
     {
         JukeboxEntry? addedEntry;
         int? cooldownSeconds = null;
+        var refreshNextTrack = false;
         lock (_lock)
         {
             var userCount = _queue.Count(e => e.UserId == userId);
@@ -145,27 +145,33 @@ public sealed class JukeboxService : IJukeboxService
                     return Task.FromResult(new AddTrackResult(true, null, addedEntry, cooldownSeconds));
                 }
             }
+
+            // The new entry is now the imminent next track — tell the audio service to
+            // preload it. This covers the common case where the queue was empty when the
+            // current track started (so nothing was preloaded) and a user has since queued.
+            refreshNextTrack = pos == 0 && _nowPlaying is not null;
         }
 
+        if (refreshNextTrack) _audioService.UpdateNextTrack();
         PublishState();
         return Task.FromResult(new AddTrackResult(true, null, addedEntry, cooldownSeconds));
     }
 
     public bool RemoveEntry(Guid entryId, string userId)
     {
+        bool refreshNextTrack = false;
         lock (_lock)
         {
             var entry = _queue.FirstOrDefault(e => e.EntryId == entryId && e.UserId == userId);
-            if (entry is null)
-            {
-                return false;
-            }
+            if (entry is null) return false;
 
+            refreshNextTrack = _queue.IndexOf(entry) == 0 && _nowPlaying is not null;
             _queue.Remove(entry);
             // Entry was still queued (not playing) — cancelling it resets the cooldown
             _cooldowns.Remove(userId);
         }
 
+        if (refreshNextTrack) _audioService.UpdateNextTrack();
         PublishState();
         return true;
     }
@@ -223,6 +229,8 @@ public sealed class JukeboxService : IJukeboxService
         lock (_lock)
         {
             _isActive = false;
+            _audioService.NextTrackProvider = null;
+            _audioService.TrackAdvancedByProvider = null;
         }
 
         PublishState();
@@ -296,22 +304,6 @@ public sealed class JukeboxService : IJukeboxService
         return _queue.Count;
     }
 
-    private Task OnTrackFinishedAsync(MediaEngineTrackPlaybackFinishedEvent _)
-    {
-        bool shouldAdvance;
-        lock (_lock)
-        {
-            shouldAdvance = _isActive;
-        }
-
-        if (shouldAdvance)
-        {
-            Advance();
-        }
-
-        return Task.CompletedTask;
-    }
-
     private Task OnSettingsChangedAsync(JukeboxSettingsChangedEvent e)
     {
         _settings.CooldownEnabled = e.CooldownEnabled;
@@ -354,6 +346,8 @@ public sealed class JukeboxService : IJukeboxService
             {
                 _isActive = false;
                 _expectedPlay = null;
+                _audioService.NextTrackProvider = null;
+                _audioService.TrackAdvancedByProvider = null;
             }
         }
 
@@ -380,6 +374,8 @@ public sealed class JukeboxService : IJukeboxService
         {
             _nowPlaying = null;
             _isActive = false;
+            _audioService.NextTrackProvider = null;
+            _audioService.TrackAdvancedByProvider = null;
             _audioService.Stop();
             PublishState();
             return;
@@ -387,7 +383,49 @@ public sealed class JukeboxService : IJukeboxService
 
         _nowPlaying = _queue[0];
         _queue.RemoveAt(0);
+        _audioService.NextTrackProvider = PeekNextJukeboxTrack;
+        _audioService.TrackAdvancedByProvider = OnJukeboxTrackAdvanced;
         PlayEntry(_nowPlaying);
+        PublishState();
+    }
+
+    private ITrack? PeekNextJukeboxTrack()
+    {
+        lock (_lock)
+        {
+            if (_queue.Count == 0) return null;
+            var entry = _queue[0];
+            foreach (var store in _trackStores)
+            {
+                var collection = store.GetItem(entry.CollectionId);
+                if (collection is not null && entry.TrackIndex < collection.OrderedTracks.Count)
+                {
+                    return collection.OrderedTracks[entry.TrackIndex];
+                }
+            }
+
+            return null;
+        }
+    }
+
+    private void OnJukeboxTrackAdvanced()
+    {
+        lock (_lock)
+        {
+            if (_queue.Count > 0)
+            {
+                _nowPlaying = _queue[0];
+                _queue.RemoveAt(0);
+            }
+            else
+            {
+                _nowPlaying = null;
+                _isActive = false;
+                _audioService.NextTrackProvider = null;
+                _audioService.TrackAdvancedByProvider = null;
+            }
+        }
+
         PublishState();
     }
 

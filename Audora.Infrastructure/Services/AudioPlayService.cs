@@ -5,7 +5,6 @@
 using Audora.Core;
 using Audora.Core.Abstractions;
 using Audora.Core.Configuration;
-using Audora.Core.Enums;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
@@ -31,10 +30,8 @@ internal class AudioPlayService : IAudioPlayService
     // Task.Run per Publish, so rapid track selections can overlap without this.
     private readonly SemaphoreSlim _trackChangeLock = new(1, 1);
 
-    private volatile AppMode _appMode = AppMode.Player;
-
-    // Index of the track that will become current after the next crossfade.
-    private int _nextCrossfadeIndex = -1;
+    // Track that will become current after the next crossfade or provider-based advancement.
+    private volatile ITrack? _pendingNextTrack;
     private volatile ITrack? _playingTrack;
 
     private volatile int _playingTrackIndex;
@@ -56,8 +53,13 @@ internal class AudioPlayService : IAudioPlayService
         _messageBus.SubscribeAsync<CrossfadeStartedEvent>(OnCrossfadeStarted).BindToApplicationLifetime();
         _messageBus.Subscribe<CrossfadeTrackAdvancedEvent>(OnCrossfadeTrackAdvanced).BindToApplicationLifetime();
         _messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged).BindToApplicationLifetime();
-        _messageBus.Subscribe<AppModeChangedEvent>(e => _appMode = e.Mode).BindToApplicationLifetime();
     }
+
+    public void UpdateNextTrack() => PreloadNextForCrossfade();
+
+    public Func<ITrack?>? NextTrackProvider { get; set; }
+
+    public Action? TrackAdvancedByProvider { get; set; }
 
     public TrackPlayMode TrackPlayMode { get; set; }
 
@@ -139,33 +141,21 @@ internal class AudioPlayService : IAudioPlayService
 
     public void SkipPreviousTrack()
     {
-        if (PlayingTrackCollection is null)
-        {
-            return;
-        }
-
-        Position = 0;
+        if (PlayingTrackCollection is null) return;
         var currentIndex = PlayingTrackIndex; // single read — avoids a double-read race
         var newIndex = currentIndex == 0
             ? PlayingTrackCollection.OrderedTracks.Count - 1
             : currentIndex - 1;
-
         _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, newIndex));
     }
 
     public void SkipNextTrack()
     {
-        if (PlayingTrackCollection is null)
-        {
-            return;
-        }
-
-        Position = 0;
+        if (PlayingTrackCollection is null) return;
         var currentIndex = PlayingTrackIndex; // single read — avoids a double-read race
         var newIndex = currentIndex == PlayingTrackCollection.OrderedTracks.Count - 1
             ? 0
             : currentIndex + 1;
-
         _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, newIndex));
     }
 
@@ -175,12 +165,7 @@ internal class AudioPlayService : IAudioPlayService
 
     private void ShuffleNextTrack()
     {
-        if (PlayingTrackCollection is null)
-        {
-            return;
-        }
-
-        Position = 0;
+        if (PlayingTrackCollection is null) return;
 
         int newIndex;
         lock (_shuffleLock)
@@ -263,22 +248,28 @@ internal class AudioPlayService : IAudioPlayService
         _shuffleQueue = new Queue<int>(indices);
     }
 
-    /// <summary>
-    ///     Asks the engine to pre-load the next track if crossfade is enabled.
-    ///     Stores <see cref="_nextCrossfadeIndex" /> so we can advance state when
-    ///     <see cref="CrossfadeTrackAdvancedEvent" /> fires.
-    /// </summary>
+    private void LoadTrack(ITrack track)
+    {
+        Position = 0;
+        _playerEngine.Load(track);
+    }
+
+    private ITrack? BuiltInNextTrack()
+    {
+        if (PlayingTrackCollection is null) return null;
+        return GetTrackFromIndex(ComputeNextTrackIndex());
+    }
+
     private void PreloadNextForCrossfade()
     {
-        if (!_crossfadeSettings.Enabled || PlayingTrackCollection is null)
+        if (!_crossfadeSettings.Enabled)
         {
             _playerEngine.PreloadNextTrack(null);
             return;
         }
 
-        _nextCrossfadeIndex = ComputeNextTrackIndex();
-        var nextTrack = GetTrackFromIndex(_nextCrossfadeIndex);
-        _playerEngine.PreloadNextTrack(nextTrack);
+        _pendingNextTrack = NextTrackProvider is not null ? NextTrackProvider() : BuiltInNextTrack();
+        _playerEngine.PreloadNextTrack(_pendingNextTrack);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -312,7 +303,7 @@ internal class AudioPlayService : IAudioPlayService
             _logger.LogDebug("Loading track [{Index}] '{Name}' from collection '{Collection}'",
                 _playingTrackIndex, track.Name, PlayingTrackCollection.Name);
 
-            _playerEngine.Load(track);
+            LoadTrack(track);
 
             _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
 
@@ -327,9 +318,23 @@ internal class AudioPlayService : IAudioPlayService
 
     private void TrackFinished(MediaEngineTrackPlaybackFinishedEvent args)
     {
-        // Jukebox owns track advancement when active — let it handle this event.
-        if (_appMode == AppMode.Jukebox)
+        if (NextTrackProvider is not null)
         {
+            var nextTrack = NextTrackProvider();
+            if (nextTrack is null)
+            {
+                TrackAdvancedByProvider?.Invoke();
+                Stop();
+                return;
+            }
+
+            _playingTrack = nextTrack;
+            var idx = PlayingTrackCollection?.OrderedTracks.FindIndex(t => t.Id == nextTrack.Id) ?? -1;
+            if (idx >= 0) _playingTrackIndex = idx;
+            LoadTrack(nextTrack);
+            _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
+            TrackAdvancedByProvider?.Invoke();
+            PreloadNextForCrossfade();
             return;
         }
 
@@ -352,34 +357,30 @@ internal class AudioPlayService : IAudioPlayService
 
     private async Task OnCrossfadeStarted(CrossfadeStartedEvent e)
     {
-        if (PlayingTrackCollection is null || _nextCrossfadeIndex < 0)
-        {
-            return;
-        }
+        if (_pendingNextTrack is null) return;
 
         // Consume the shuffle queue entry that was peeked when pre-loading.
-        if (TrackPlayMode == TrackPlayMode.Shuffle)
+        if (NextTrackProvider is null && TrackPlayMode == TrackPlayMode.Shuffle)
         {
             lock (_shuffleLock)
             {
-                if (_shuffleQueue.Count > 0)
-                {
-                    _shuffleQueue.Dequeue();
-                }
+                if (_shuffleQueue.Count > 0) _shuffleQueue.Dequeue();
             }
         }
 
-        // Serialise the write to _playingTrackIndex against MediaTrackChanged, which also
+        // Serialise the write to _playingTrack against MediaTrackChanged, which also
         // writes it under _trackChangeLock. Without this guard the two handlers race.
         await _trackChangeLock.WaitAsync();
         try
         {
-            // Advance the logical track index immediately so the UI transitions to
-            // the new track at 0:00 right as the crossfade begins, not after it ends.
-            _playingTrackIndex = _nextCrossfadeIndex;
-            _playingTrack = GetTrackFromIndex(_playingTrackIndex);
-            _logger.LogDebug("Crossfade started, advancing to track index {Index}", _playingTrackIndex);
-            _messageBus.Publish(new TrackChangedEvent(_playingTrackIndex));
+            // Advance the logical track immediately so the UI transitions to the new
+            // track at 0:00 right as the crossfade begins, not after it ends.
+            _playingTrack = _pendingNextTrack;
+            var idx = PlayingTrackCollection?.OrderedTracks.FindIndex(t => t.Id == _playingTrack.Id) ?? -1;
+            if (idx >= 0) _playingTrackIndex = idx;
+            _logger.LogDebug("Crossfade started, advancing to '{Name}'", _playingTrack.Name);
+            _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
+            TrackAdvancedByProvider?.Invoke();
         }
         finally
         {
@@ -392,6 +393,7 @@ internal class AudioPlayService : IAudioPlayService
         // The UI and state were already advanced when the crossfade started.
         // Now that the old pipeline is torn down, the next-track slot is free
         // so we can pre-load the track that follows the one now playing.
+        _pendingNextTrack = null;
         PreloadNextForCrossfade();
     }
 
