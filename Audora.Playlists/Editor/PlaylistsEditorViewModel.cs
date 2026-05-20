@@ -29,13 +29,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private readonly ILogger<PlaylistsEditorViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly Dictionary<string, ITrackSource> _trackSources;
-    private string? _aiError;
-    private string _aiPrompt = string.Empty;
     private CancellationTokenSource? _generateCts;
     private bool _isAiPanelOpen;
-    private bool _isGenerating;
-    private int _maxSongs = 25;
-    private bool _maxSongsEnabled;
 
     private PlaylistViewModel? _selectedPlaylist;
 
@@ -139,32 +134,32 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     public string? AiError
     {
-        get => _aiError;
-        private set => this.RaiseAndSetIfChanged(ref _aiError, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string AiPrompt
     {
-        get => _aiPrompt;
-        set => this.RaiseAndSetIfChanged(ref _aiPrompt, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public int MaxSongs
     {
-        get => _maxSongs;
-        set => this.RaiseAndSetIfChanged(ref _maxSongs, Math.Clamp(value, 1, 500));
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, Math.Clamp(value, 1, 500));
+    } = 25;
 
     public bool MaxSongsEnabled
     {
-        get => _maxSongsEnabled;
-        set => this.RaiseAndSetIfChanged(ref _maxSongsEnabled, value);
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool IsGenerating
     {
-        get => _isGenerating;
-        private set => this.RaiseAndSetIfChanged(ref _isGenerating, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public ICommand NewPlaylistCommand { get; }
