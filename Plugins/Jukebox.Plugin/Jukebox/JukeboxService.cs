@@ -9,6 +9,7 @@ using Audora.Core.Jukebox;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Jukebox.Plugin.Data.Repository;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Jukebox.Plugin.Jukebox;
@@ -247,7 +248,7 @@ public sealed class JukeboxService : IJukeboxService
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<JukeboxContext>();
-        await context.Database.EnsureCreatedAsync();
+        await context.Database.MigrateAsync();
     }
 
     private int FindInsertionIndex(string userId)

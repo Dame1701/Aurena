@@ -67,7 +67,7 @@ public sealed class JukeboxPluginViewModel : MediaPluginViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public ObservableCollection<JukeboxEntry> PendingQueue { get; } = [];
+    public ObservableCollection<JukeboxQueueItemViewModel> PendingQueue { get; } = [];
 
     public bool IsQueueEmpty
     {
@@ -105,6 +105,11 @@ public sealed class JukeboxPluginViewModel : MediaPluginViewModel
             Artist = null;
             CurrentTrackName = null;
             ArtworkBitmap = null;
+            foreach (var item in PendingQueue)
+            {
+                item.Artwork?.Dispose();
+            }
+
             PendingQueue.Clear();
             HasPendingQueue = false;
             return;
@@ -121,10 +126,16 @@ public sealed class JukeboxPluginViewModel : MediaPluginViewModel
         CurrentTrackName = state.NowPlaying.TrackTitle;
         ArtworkBitmap = LoadBitmap(collection.ArtworkPath);
 
+        foreach (var item in PendingQueue)
+        {
+            item.Artwork?.Dispose();
+        }
+
         PendingQueue.Clear();
         foreach (var entry in state.Queue)
         {
-            PendingQueue.Add(entry);
+            var entryCollection = ResolveCollection(entry.CollectionId);
+            PendingQueue.Add(new JukeboxQueueItemViewModel(entry, LoadBitmap(entryCollection?.ArtworkPath)));
         }
 
         HasPendingQueue = PendingQueue.Count > 0;

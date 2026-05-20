@@ -7,7 +7,6 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:jukebox="using:Audora.Core.Jukebox"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:vm="using:Jukebox.Plugin.Jukebox"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -109,34 +108,62 @@
                     Text="UP NEXT" />
                 <ItemsControl ItemsSource="{CompiledBinding PendingQueue}">
                     <ItemsControl.ItemTemplate>
-                        <DataTemplate x:DataType="jukebox:JukeboxEntry">
+                        <DataTemplate x:DataType="vm:JukeboxQueueItemViewModel">
                             <Border
                                 BorderBrush="{DynamicResource SemiColorBorder1}"
                                 BorderThickness="0,0,0,1"
                                 Padding="10,7">
-                                <Grid ColumnDefinitions="*,Auto">
-                                    <StackPanel
+                                <Grid ColumnDefinitions="Auto,*,Auto">
+
+                                    <!--  Album artwork  -->
+                                    <Border
+                                        ClipToBounds="True"
+                                        CornerRadius="3"
                                         Grid.Column="0"
+                                        Height="36"
+                                        Margin="0,0,10,0"
+                                        Width="36">
+                                        <Panel>
+                                            <common:AppIcon
+                                                Height="18"
+                                                HorizontalAlignment="Center"
+                                                Kind="MusicNote"
+                                                Opacity="0.2"
+                                                VerticalAlignment="Center"
+                                                Width="18" />
+                                            <Image
+                                                IsVisible="{CompiledBinding Artwork,
+                                                                            Converter={x:Static ObjectConverters.IsNotNull}}"
+                                                Source="{CompiledBinding Artwork}"
+                                                Stretch="UniformToFill" />
+                                        </Panel>
+                                    </Border>
+
+                                    <!--  Track info  -->
+                                    <StackPanel
+                                        Grid.Column="1"
                                         Spacing="1"
                                         VerticalAlignment="Center">
                                         <TextBlock
                                             FontSize="13"
-                                            Text="{CompiledBinding TrackTitle}"
+                                            Text="{CompiledBinding Entry.TrackTitle}"
                                             TextTrimming="CharacterEllipsis" />
                                         <TextBlock
                                             FontSize="11"
-                                            IsVisible="{CompiledBinding Artist,
+                                            IsVisible="{CompiledBinding Entry.Artist,
                                                                         Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                             Opacity="0.55"
-                                            Text="{CompiledBinding Artist}"
+                                            Text="{CompiledBinding Entry.Artist}"
                                             TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
+
+                                    <!--  Added by  -->
                                     <TextBlock
                                         FontSize="11"
-                                        Grid.Column="1"
+                                        Grid.Column="2"
                                         Margin="8,0,0,0"
                                         Opacity="0.55"
-                                        Text="{CompiledBinding Username}"
+                                        Text="{CompiledBinding Entry.Username}"
                                         VerticalAlignment="Center" />
                                 </Grid>
                             </Border>
