@@ -1,13 +1,16 @@
-<UserControl
+<rxui:ReactiveUserControl
+    Margin="10"
     d:DesignHeight="600"
     d:DesignWidth="500"
     mc:Ignorable="d"
     x:Class="Jukebox.Plugin.Jukebox.JukeboxNowPlayingView"
     x:DataType="vm:JukeboxPluginViewModel"
+    x:TypeArguments="vm:JukeboxPluginViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:rxui="http://reactiveui.net"
     xmlns:vm="using:Jukebox.Plugin.Jukebox"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -35,10 +38,10 @@
                         Opacity="0.2"
                         VerticalAlignment="Center"
                         Width="48" />
+                    <Image x:Name="ArtworkBack" Stretch="UniformToFill" />
                     <Image
-                        IsVisible="{CompiledBinding ArtworkBitmap,
-                                                    Converter={x:Static ObjectConverters.IsNotNull}}"
-                        Source="{CompiledBinding ArtworkBitmap}"
+                        x:Name="ArtworkFront"
+                        Opacity="0"
                         Stretch="UniformToFill" />
                 </Panel>
             </Border>
@@ -174,4 +177,4 @@
         </ScrollViewer>
 
     </Grid>
-</UserControl>
+</rxui:ReactiveUserControl>

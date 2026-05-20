@@ -156,6 +156,7 @@
         <entry key="Plugins/Album.Plugin/UI/Dialogs/FixDurationsDialog.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/UI/MediaScanView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/Views/AlbumsPluginView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Plugins/Jukebox.Plugin/Jukebox/JukeboxNowPlayingView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Playlist.Plugin/Editor/PlaylistTracksView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Playlist.Plugin/Editor/PlaylistsEditorView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Playlist.Plugin/Editor/PlaylistsView.axaml" value="Audora/Audora.csproj" />
