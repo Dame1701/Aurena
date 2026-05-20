@@ -93,7 +93,8 @@ public class MediaScanViewModel : MediaPluginViewModel
 
             if (pools.Count == 0)
             {
-                Dispatcher.UIThread.Post(() => ErrorMessage = "No media pools configured. Add one in Settings → Media Pools.");
+                Dispatcher.UIThread.Post(() =>
+                    ErrorMessage = "No media pools configured. Add one in Settings → Media Pools.");
                 return;
             }
 
@@ -101,7 +102,9 @@ public class MediaScanViewModel : MediaPluginViewModel
 
             if (validPools.Count == 0)
             {
-                Dispatcher.UIThread.Post(() => ErrorMessage = "No media pool directories are accessible. Check the paths in Settings → Media Pools.");
+                Dispatcher.UIThread.Post(() =>
+                    ErrorMessage =
+                        "No media pool directories are accessible. Check the paths in Settings → Media Pools.");
                 return;
             }
 

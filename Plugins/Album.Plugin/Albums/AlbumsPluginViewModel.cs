@@ -30,19 +30,19 @@ namespace Album.Plugin.Albums;
 public class AlbumsPluginViewModel : MediaPluginViewModel
 {
     private readonly Func<Models.Album, AlbumGridItemViewModel> _albumGridItemFactory;
+    private readonly HashSet<AlbumId> _albumIds = new();
     private readonly string[] _articles = ["The ", "A ", "An "];
     private readonly IArtworkService _artworkService;
     private readonly IDispatcher _dispatcher;
     private readonly ILogger<AlbumsPluginViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly SortOption[] _sortOptions;
+    private readonly Subject<Unit> _sortTrigger = new();
     private readonly TrackListViewModel _trackListViewModel;
     private CancellationTokenSource? _artworkCts;
     private Action _currentSort = () => { };
-    private AlbumId? _selectedAlbumId;
     private bool _initialized;
-    private readonly HashSet<AlbumId> _albumIds = new();
-    private readonly Subject<Unit> _sortTrigger = new();
+    private AlbumId? _selectedAlbumId;
 
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
@@ -198,7 +198,11 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     protected override Task InitialiseAsync()
     {
-        if (_initialized) return Task.CompletedTask;
+        if (_initialized)
+        {
+            return Task.CompletedTask;
+        }
+
         _initialized = true;
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
         return Task.CompletedTask;

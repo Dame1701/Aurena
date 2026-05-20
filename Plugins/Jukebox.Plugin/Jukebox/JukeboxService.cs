@@ -152,18 +152,25 @@ public sealed class JukeboxService : IJukeboxService
             refreshNextTrack = pos == 0 && _nowPlaying is not null;
         }
 
-        if (refreshNextTrack) _audioService.UpdateNextTrack();
+        if (refreshNextTrack)
+        {
+            _audioService.UpdateNextTrack();
+        }
+
         PublishState();
         return Task.FromResult(new AddTrackResult(true, null, addedEntry, cooldownSeconds));
     }
 
     public bool RemoveEntry(Guid entryId, string userId)
     {
-        bool refreshNextTrack = false;
+        var refreshNextTrack = false;
         lock (_lock)
         {
             var entry = _queue.FirstOrDefault(e => e.EntryId == entryId && e.UserId == userId);
-            if (entry is null) return false;
+            if (entry is null)
+            {
+                return false;
+            }
 
             refreshNextTrack = _queue.IndexOf(entry) == 0 && _nowPlaying is not null;
             _queue.Remove(entry);
@@ -171,7 +178,11 @@ public sealed class JukeboxService : IJukeboxService
             _cooldowns.Remove(userId);
         }
 
-        if (refreshNextTrack) _audioService.UpdateNextTrack();
+        if (refreshNextTrack)
+        {
+            _audioService.UpdateNextTrack();
+        }
+
         PublishState();
         return true;
     }
@@ -393,7 +404,11 @@ public sealed class JukeboxService : IJukeboxService
     {
         lock (_lock)
         {
-            if (_queue.Count == 0) return null;
+            if (_queue.Count == 0)
+            {
+                return null;
+            }
+
             var entry = _queue[0];
             foreach (var store in _trackStores)
             {

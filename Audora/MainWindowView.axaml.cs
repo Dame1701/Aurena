@@ -69,7 +69,7 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
                     _expandedColumnWidth = EditorsGrid.ColumnDefinitions[0].ActualWidth;
                 }
 
-MediaPluginsPanelView.Margin = collapsed ? new Thickness(0) : new Thickness(10, 0, 0, 0);
+                MediaPluginsPanelView.Margin = collapsed ? new Thickness(0) : new Thickness(10, 0, 0, 0);
 
                 return collapsed
                     ? CollapsedColumnWidth

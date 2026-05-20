@@ -55,7 +55,10 @@ internal class AudioPlayService : IAudioPlayService
         _messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged).BindToApplicationLifetime();
     }
 
-    public void UpdateNextTrack() => PreloadNextForCrossfade();
+    public void UpdateNextTrack()
+    {
+        PreloadNextForCrossfade();
+    }
 
     public Func<ITrack?>? NextTrackProvider { get; set; }
 
@@ -141,7 +144,11 @@ internal class AudioPlayService : IAudioPlayService
 
     public void SkipPreviousTrack()
     {
-        if (PlayingTrackCollection is null) return;
+        if (PlayingTrackCollection is null)
+        {
+            return;
+        }
+
         var currentIndex = PlayingTrackIndex; // single read — avoids a double-read race
         var newIndex = currentIndex == 0
             ? PlayingTrackCollection.OrderedTracks.Count - 1
@@ -151,7 +158,11 @@ internal class AudioPlayService : IAudioPlayService
 
     public void SkipNextTrack()
     {
-        if (PlayingTrackCollection is null) return;
+        if (PlayingTrackCollection is null)
+        {
+            return;
+        }
+
         var currentIndex = PlayingTrackIndex; // single read — avoids a double-read race
         var newIndex = currentIndex == PlayingTrackCollection.OrderedTracks.Count - 1
             ? 0
@@ -165,7 +176,10 @@ internal class AudioPlayService : IAudioPlayService
 
     private void ShuffleNextTrack()
     {
-        if (PlayingTrackCollection is null) return;
+        if (PlayingTrackCollection is null)
+        {
+            return;
+        }
 
         int newIndex;
         lock (_shuffleLock)
@@ -256,7 +270,11 @@ internal class AudioPlayService : IAudioPlayService
 
     private ITrack? BuiltInNextTrack()
     {
-        if (PlayingTrackCollection is null) return null;
+        if (PlayingTrackCollection is null)
+        {
+            return null;
+        }
+
         return GetTrackFromIndex(ComputeNextTrackIndex());
     }
 
@@ -330,7 +348,11 @@ internal class AudioPlayService : IAudioPlayService
 
             _playingTrack = nextTrack;
             var idx = PlayingTrackCollection?.OrderedTracks.FindIndex(t => t.Id == nextTrack.Id) ?? -1;
-            if (idx >= 0) _playingTrackIndex = idx;
+            if (idx >= 0)
+            {
+                _playingTrackIndex = idx;
+            }
+
             LoadTrack(nextTrack);
             _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
             TrackAdvancedByProvider?.Invoke();
@@ -357,14 +379,20 @@ internal class AudioPlayService : IAudioPlayService
 
     private async Task OnCrossfadeStarted(CrossfadeStartedEvent e)
     {
-        if (_pendingNextTrack is null) return;
+        if (_pendingNextTrack is null)
+        {
+            return;
+        }
 
         // Consume the shuffle queue entry that was peeked when pre-loading.
         if (NextTrackProvider is null && TrackPlayMode == TrackPlayMode.Shuffle)
         {
             lock (_shuffleLock)
             {
-                if (_shuffleQueue.Count > 0) _shuffleQueue.Dequeue();
+                if (_shuffleQueue.Count > 0)
+                {
+                    _shuffleQueue.Dequeue();
+                }
             }
         }
 
@@ -377,7 +405,11 @@ internal class AudioPlayService : IAudioPlayService
             // track at 0:00 right as the crossfade begins, not after it ends.
             _playingTrack = _pendingNextTrack;
             var idx = PlayingTrackCollection?.OrderedTracks.FindIndex(t => t.Id == _playingTrack.Id) ?? -1;
-            if (idx >= 0) _playingTrackIndex = idx;
+            if (idx >= 0)
+            {
+                _playingTrackIndex = idx;
+            }
+
             _logger.LogDebug("Crossfade started, advancing to '{Name}'", _playingTrack.Name);
             _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
             TrackAdvancedByProvider?.Invoke();

@@ -6,9 +6,7 @@ using Album.Plugin.Data.Repository;
 using Album.Plugin.Metadata;
 using Album.Plugin.Search;
 using Album.Plugin.Tracks;
-using Audora.Core;
 using Audora.Core.MessageBus;
-using Audora.Core.Models;
 using Audora.UI;
 using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
@@ -28,7 +26,10 @@ public sealed class MergeAlbumAction(
     public string Label => "Merge album…";
     public MaterialIconKind? IconKind => MaterialIconKind.Merge;
 
-    public bool CanExecute(Models.AlbumContextInfo album) => true;
+    public bool CanExecute(Models.AlbumContextInfo album)
+    {
+        return true;
+    }
 
     public void Execute(Models.AlbumContextInfo album)
     {
@@ -59,13 +60,19 @@ public sealed class MergeAlbumAction(
         var allPools = await mediaPoolService.GetAllAsync();
         var poolRoots = allPools.ToDictionary(p => p.Id, p => p.RootPath);
 
-        string? sourcePoolRoot = source.MediaPoolId.HasValue && poolRoots.TryGetValue(source.MediaPoolId.Value, out var sr) ? sr : null;
-        string? targetPoolRoot = target.MediaPoolId.HasValue && poolRoots.TryGetValue(target.MediaPoolId.Value, out var tr) ? tr : null;
+        var sourcePoolRoot = source.MediaPoolId.HasValue && poolRoots.TryGetValue(source.MediaPoolId.Value, out var sr)
+            ? sr
+            : null;
+        var targetPoolRoot = target.MediaPoolId.HasValue && poolRoots.TryGetValue(target.MediaPoolId.Value, out var tr)
+            ? tr
+            : null;
 
-        string AbsPath(string filePath, string? poolRoot) =>
-            !Path.IsPathRooted(filePath) && poolRoot is not null
+        string AbsPath(string filePath, string? poolRoot)
+        {
+            return !Path.IsPathRooted(filePath) && poolRoot is not null
                 ? Path.Combine(poolRoot, filePath)
                 : filePath;
+        }
 
         var firstSourcePath = source.Tracks.FirstOrDefault()?.FilePath;
         var firstTargetPath = target.Tracks.FirstOrDefault()?.FilePath;
@@ -92,11 +99,11 @@ public sealed class MergeAlbumAction(
         {
             var abs = AbsPath(t.FilePath, sourcePoolRoot);
             var sc = await sidecarService.ReadAsync(abs);
-            sourceTracks.Add(new MergeTrackViewModel(abs, isFromSource: true)
+            sourceTracks.Add(new MergeTrackViewModel(abs, true)
             {
                 TrackNumber = sc?.TrackNumber > 0 ? sc.TrackNumber : (uint)Math.Max(1, t.Index),
                 DiscNumber = sc?.DiscNumber > 0 ? sc.DiscNumber : (uint)Math.Max(1, t.DiscNumber),
-                TrackName = !string.IsNullOrEmpty(sc?.Title) ? sc!.Title : t.Name,
+                TrackName = !string.IsNullOrEmpty(sc?.Title) ? sc!.Title : t.Name
             });
         }
 
@@ -105,11 +112,11 @@ public sealed class MergeAlbumAction(
         {
             var abs = AbsPath(t.FilePath, targetPoolRoot);
             var sc = await sidecarService.ReadAsync(abs);
-            targetTracks.Add(new MergeTrackViewModel(abs, isFromSource: false)
+            targetTracks.Add(new MergeTrackViewModel(abs, false)
             {
                 TrackNumber = sc?.TrackNumber > 0 ? sc.TrackNumber : (uint)Math.Max(1, t.Index),
                 DiscNumber = sc?.DiscNumber > 0 ? sc.DiscNumber : (uint)Math.Max(1, t.DiscNumber),
-                TrackName = !string.IsNullOrEmpty(sc?.Title) ? sc!.Title : t.Name,
+                TrackName = !string.IsNullOrEmpty(sc?.Title) ? sc!.Title : t.Name
             });
         }
 
@@ -120,13 +127,15 @@ public sealed class MergeAlbumAction(
         trackItems.AddRange(targetTracks);
 
         var mergeVm = new MergeAlbumViewModel(
-            albumName: !string.IsNullOrEmpty(albumSidecar?.ReleaseName) ? albumSidecar!.ReleaseName : source.Name,
-            artist: !string.IsNullOrEmpty(albumSidecar?.ArtistName) ? albumSidecar!.ArtistName : source.Artist,
-            year: !string.IsNullOrEmpty(albumSidecar?.ReleaseDate)
+            !string.IsNullOrEmpty(albumSidecar?.ReleaseName) ? albumSidecar!.ReleaseName : source.Name,
+            !string.IsNullOrEmpty(albumSidecar?.ArtistName) ? albumSidecar!.ArtistName : source.Artist,
+            !string.IsNullOrEmpty(albumSidecar?.ReleaseDate)
                 ? albumSidecar!.ReleaseDate
-                : source.Year > 0 ? source.Year.ToString() : string.Empty,
-            tracks: trackItems,
-            sourceExistingFileNames: sourceExistingFiles);
+                : source.Year > 0
+                    ? source.Year.ToString()
+                    : string.Empty,
+            trackItems,
+            sourceExistingFiles);
 
         var newDir = await MergeAlbumDialog.ShowAsync(mergeVm, async (vm, progress) =>
             await mergeService.MergeAsync(

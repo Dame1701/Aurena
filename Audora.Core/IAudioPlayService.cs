@@ -23,6 +23,16 @@ public interface IAudioPlayService
 
     public bool IsMuted { get; set; }
 
+    public Func<ITrack?>? NextTrackProvider { get; set; }
+
+    /// <summary>
+    ///     Called after the service has advanced to the track returned by
+    ///     <see cref="NextTrackProvider" />. The provider should dequeue or update its
+    ///     state here. Also called with an empty queue (provider returned null) so the
+    ///     provider can perform any necessary cleanup before playback stops.
+    /// </summary>
+    public Action? TrackAdvancedByProvider { get; set; }
+
     public ITrack? GetTrackFromIndex(int index);
 
     public void Play();
@@ -54,14 +64,4 @@ public interface IAudioPlayService
     ///     added to a previously empty queue.
     /// </summary>
     public void UpdateNextTrack();
-
-    public Func<ITrack?>? NextTrackProvider { get; set; }
-
-    /// <summary>
-    ///     Called after the service has advanced to the track returned by
-    ///     <see cref="NextTrackProvider" />. The provider should dequeue or update its
-    ///     state here. Also called with an empty queue (provider returned null) so the
-    ///     provider can perform any necessary cleanup before playback stops.
-    /// </summary>
-    public Action? TrackAdvancedByProvider { get; set; }
 }

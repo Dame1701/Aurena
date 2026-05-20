@@ -46,7 +46,8 @@ public class SettingsPersistenceService
         messageBus.SubscribeAsync<MediaScanSettingsChangedEvent>(OnMediaScanSettingsChangedAsync)
             .BindToApplicationLifetime();
         messageBus.SubscribeAsync<SelectedPluginChangedEvent>(OnSelectedPluginChangedAsync).BindToApplicationLifetime();
-        messageBus.SubscribeAsync<EditorPanelExpandedChangedEvent>(OnEditorPanelExpandedChangedAsync).BindToApplicationLifetime();
+        messageBus.SubscribeAsync<EditorPanelExpandedChangedEvent>(OnEditorPanelExpandedChangedAsync)
+            .BindToApplicationLifetime();
     }
 
     private Task OnThemeSettingsChangedAsync(ThemeSettingsChangedEvent e)

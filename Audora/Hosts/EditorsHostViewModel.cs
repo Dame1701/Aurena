@@ -19,8 +19,8 @@ namespace Audora;
 
 public class EditorsHostViewModel : ReactiveObject
 {
-    private readonly IMemoryMessageBus _messageBus;
     private readonly ObservableAsPropertyHelper<IconDescriptor> _collapseIcon;
+    private readonly IMemoryMessageBus _messageBus;
     private readonly ObservableAsPropertyHelper<double> _selectedEditorMinWidth;
     private readonly ObservableAsPropertyHelper<bool> _selectedEditorResizable;
 

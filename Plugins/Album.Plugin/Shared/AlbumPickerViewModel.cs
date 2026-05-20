@@ -19,9 +19,9 @@ namespace Album.Plugin.Shared;
 public sealed class AlbumPickerViewModel : ReactiveObject
 {
     private readonly IAlbumArtworkCacheService _artworkCache;
-    private readonly ISearchService? _searchService;
-    private readonly IServiceScopeFactory? _scopeFactory;
     private readonly AlbumId? _excludeId;
+    private readonly IServiceScopeFactory? _scopeFactory;
+    private readonly ISearchService? _searchService;
     private AlbumPickerItem? _selectedResult;
 
     public AlbumPickerViewModel(
@@ -81,7 +81,10 @@ public sealed class AlbumPickerViewModel : ReactiveObject
     public ReactiveCommand<Unit, Unit> SelectCommand { get; }
     public ReactiveCommand<Unit, Unit> CancelCommand { get; }
 
-    internal void Select(AlbumPickerItemViewModel itemVm) => SelectedResult = itemVm.Item;
+    internal void Select(AlbumPickerItemViewModel itemVm)
+    {
+        SelectedResult = itemVm.Item;
+    }
 
     public void SetResults(IEnumerable<Models.Album> albums)
     {
@@ -121,10 +124,12 @@ public sealed class AlbumPickerViewModel : ReactiveObject
         SelectedResult = null;
     }
 
-    private AlbumPickerItemViewModel ToItemViewModel(Models.Album album) =>
-        new(new AlbumPickerItem(
+    private AlbumPickerItemViewModel ToItemViewModel(Models.Album album)
+    {
+        return new AlbumPickerItemViewModel(new AlbumPickerItem(
             album.Id, album.Name, album.Artist, (int)album.Year,
             new AlbumIdAndService(_artworkCache, album.Id)), this);
+    }
 
     private async Task<List<AlbumPickerItemViewModel>> SearchAsync(string? text)
     {

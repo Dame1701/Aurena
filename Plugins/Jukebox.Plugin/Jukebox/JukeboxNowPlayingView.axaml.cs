@@ -2,15 +2,14 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Avalonia;
+using System.Reactive.Disposables;
+using System.Reactive.Disposables.Fluent;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Media.Imaging;
 using Avalonia.Styling;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
-using System.Reactive.Disposables;
-using System.Reactive.Disposables.Fluent;
 
 namespace Jukebox.Plugin.Jukebox;
 
@@ -70,12 +69,12 @@ public partial class JukeboxNowPlayingView : ReactiveUserControl<JukeboxPluginVi
                     new KeyFrame
                     {
                         Cue = new Cue(0d),
-                        Setters = { new Setter(Visual.OpacityProperty, 0d) }
+                        Setters = { new Setter(OpacityProperty, 0d) }
                     },
                     new KeyFrame
                     {
                         Cue = new Cue(1d),
-                        Setters = { new Setter(Visual.OpacityProperty, 1d) }
+                        Setters = { new Setter(OpacityProperty, 1d) }
                     }
                 }
             };
@@ -88,6 +87,8 @@ public partial class JukeboxNowPlayingView : ReactiveUserControl<JukeboxPluginVi
                 ArtworkFront.Opacity = 0;
             }
         }
-        catch (OperationCanceledException) { }
+        catch (OperationCanceledException)
+        {
+        }
     }
 }

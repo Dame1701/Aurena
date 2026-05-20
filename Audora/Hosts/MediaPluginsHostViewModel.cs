@@ -12,7 +12,6 @@ using Audora.Core.Enums;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI;
-using Avalonia.Threading;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
@@ -21,7 +20,6 @@ namespace Audora;
 
 public class MediaPluginsHostViewModel : ReactiveObject
 {
-
     private readonly IMemoryMessageBus _messageBus;
     private readonly ObservableAsPropertyHelper<string> _selectedPluginFriendlyName;
 
@@ -53,7 +51,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
         _showSearchResults = this.WhenAnyValue(x => x.SelectedMediaBrowserView)
             .Select(v => v == MediaBrowserViewType.SearchResults)
             .ToProperty(this, x => x.ShowSearchResults);
-        
+
         _showSearch = this.WhenAnyValue(x => x.SelectedMediaPlugin)
             .Select(p => p?.SupportsSearch == true)
             .ToProperty(this, x => x.ShowSearch);
@@ -111,7 +109,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
-    
+
     public IPluginDetailsViewModel? PluginDetailsViewModel => SelectedMediaPlugin?.DetailsViewModel;
 
     public bool ShowMediaPanels => _showMediaPanels.Value;

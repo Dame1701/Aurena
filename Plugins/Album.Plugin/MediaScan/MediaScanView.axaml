@@ -36,9 +36,7 @@
             Value="{CompiledBinding Processed}" />
 
         <!--  ── Stats + actions row ─────────────────────────────────────────  -->
-        <Grid
-            ColumnDefinitions="*,Auto"
-            Grid.Row="2">
+        <Grid ColumnDefinitions="*,Auto" Grid.Row="2">
             <StackPanel
                 Grid.Column="0"
                 Orientation="Horizontal"

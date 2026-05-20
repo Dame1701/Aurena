@@ -50,7 +50,7 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
             var sidecarSrc = SidecarPathFor(track.OriginalFilePath);
             if (File.Exists(sidecarSrc))
             {
-                File.Copy(sidecarSrc, Path.Combine(newMetaDir, $"{fileName}.json"), overwrite: true);
+                File.Copy(sidecarSrc, Path.Combine(newMetaDir, $"{fileName}.json"), true);
             }
 
             progress?.Report(new MergeProgressReport(++copied, totalFiles, fileName));
@@ -63,7 +63,7 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
             var sidecarSrc = SidecarPathFor(track.OriginalFilePath);
             if (File.Exists(sidecarSrc))
             {
-                File.Copy(sidecarSrc, Path.Combine(newMetaDir, $"{track.FileName}.json"), overwrite: true);
+                File.Copy(sidecarSrc, Path.Combine(newMetaDir, $"{track.FileName}.json"), true);
             }
 
             progress?.Report(new MergeProgressReport(++copied, totalFiles, track.FileName));
@@ -101,7 +101,7 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
             return candidate;
         }
 
-        for (var i = 1; ; i++)
+        for (var i = 1;; i++)
         {
             candidate = Path.Combine(parentDir, $"{sourceDirName}_merged_{i}");
             if (!Directory.Exists(candidate))

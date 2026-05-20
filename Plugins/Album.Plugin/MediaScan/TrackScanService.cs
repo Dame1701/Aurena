@@ -362,9 +362,21 @@ internal sealed class TrackScanService(
                     var tagAlbum = metadata.Tag.Album;
                     var tagArtist = metadata.Tag.GetLikelyArtist();
 
-                    if (!string.IsNullOrWhiteSpace(tagAlbum)) albumNames.Add(tagAlbum);
-                    if (!string.IsNullOrWhiteSpace(tagArtist)) artistNames.Add(tagArtist);
-                    if (metadata.Tag.Year > 0) years.Add(metadata.Tag.Year);
+                    if (!string.IsNullOrWhiteSpace(tagAlbum))
+                    {
+                        albumNames.Add(tagAlbum);
+                    }
+
+                    if (!string.IsNullOrWhiteSpace(tagArtist))
+                    {
+                        artistNames.Add(tagArtist);
+                    }
+
+                    if (metadata.Tag.Year > 0)
+                    {
+                        years.Add(metadata.Tag.Year);
+                    }
+
                     genres.AddRange(metadata.Tag.Genres?.ToList() ?? []);
                 }, taglibCts.Token);
             }
@@ -401,17 +413,23 @@ internal sealed class TrackScanService(
         });
     }
 
-    private static string? Majority(List<string> values) =>
-        values.Count == 0 ? null :
-        values.GroupBy(v => v, StringComparer.OrdinalIgnoreCase)
-              .OrderByDescending(g => g.Count())
-              .First().Key;
+    private static string? Majority(List<string> values)
+    {
+        return values.Count == 0
+            ? null
+            : values.GroupBy(v => v, StringComparer.OrdinalIgnoreCase)
+                .OrderByDescending(g => g.Count())
+                .First().Key;
+    }
 
-    private static uint MajorityValue(List<uint> values) =>
-        values.Count == 0 ? 0u :
-        values.GroupBy(v => v)
-              .OrderByDescending(g => g.Count())
-              .First().Key;
+    private static uint MajorityValue(List<uint> values)
+    {
+        return values.Count == 0
+            ? 0u
+            : values.GroupBy(v => v)
+                .OrderByDescending(g => g.Count())
+                .First().Key;
+    }
 
     private sealed class ReadOnlyFileAbstraction(string path) : File.IFileAbstraction
     {

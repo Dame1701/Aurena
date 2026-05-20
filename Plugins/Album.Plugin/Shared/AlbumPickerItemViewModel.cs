@@ -22,5 +22,8 @@ public sealed class AlbumPickerItemViewModel : ReactiveObject
     public ReactiveCommand<Unit, Unit> SelectCommand { get; }
     public bool IsSelected => _owner.SelectedResult?.Id == Item.Id;
 
-    internal void NotifySelectionChanged() => this.RaisePropertyChanged(nameof(IsSelected));
+    internal void NotifySelectionChanged()
+    {
+        this.RaisePropertyChanged(nameof(IsSelected));
+    }
 }

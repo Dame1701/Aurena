@@ -211,9 +211,7 @@
         </StackPanel>
 
         <!--  Action buttons  -->
-        <Grid
-            ColumnDefinitions="Auto,*,Auto"
-            Grid.Row="6">
+        <Grid ColumnDefinitions="Auto,*,Auto" Grid.Row="6">
             <Button
                 Command="{CompiledBinding ConfirmCommand}"
                 Content="Confirm Merge"

@@ -35,7 +35,9 @@ public partial class MergeAlbumDialog : Window
                 {
                     result = await runMerge(vm, progress);
                 }
-                catch { }
+                catch
+                {
+                }
 
                 Dispatcher.UIThread.Post(() => dialog.Close());
             });

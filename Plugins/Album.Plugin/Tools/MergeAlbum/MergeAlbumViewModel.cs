@@ -34,8 +34,8 @@ public sealed class MergeAlbumViewModel : ReactiveObject
 
         if (targetTracks.Count > 0)
         {
-            Observable
-                .Merge(targetTracks.Select(t => t.WhenAnyValue(x => x.FileName).Skip(1).Select(_ => Unit.Default)))
+            targetTracks.Select(t => t.WhenAnyValue(x => x.FileName).Skip(1).Select(_ => Unit.Default))
+                .Merge()
                 .Subscribe(_ =>
                 {
                     RevalidateConflicts();

@@ -30,9 +30,7 @@
                         CornerRadius="4"
                         Grid.Row="0"
                         Height="{Binding CalculatedHeight, RelativeSource={RelativeSource AncestorType=shared:AlbumPickerItemView}}">
-                        <common:ArtworkImage
-                            AlbumIdAndService="{CompiledBinding Item.AlbumIdAndService}"
-                            Stretch="UniformToFill" />
+                        <common:ArtworkImage AlbumIdAndService="{CompiledBinding Item.AlbumIdAndService}" Stretch="UniformToFill" />
                     </Border>
                     <TextBlock
                         FontWeight="SemiBold"
