@@ -106,6 +106,15 @@ public sealed class AlbumPickerViewModel : ReactiveObject
         }
     }
 
+    public void RemoveResult(AlbumId albumId)
+    {
+        var item = Results.FirstOrDefault(r => r.Item.Id == albumId);
+        if (item is not null)
+        {
+            Results.Remove(item);
+        }
+    }
+
     public void ClearResults()
     {
         Results.Clear();

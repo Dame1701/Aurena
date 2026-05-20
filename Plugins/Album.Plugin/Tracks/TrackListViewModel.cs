@@ -77,6 +77,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             .BindToApplicationLifetime();
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated).BindToApplicationLifetime();
+        _messageBus.Subscribe<DeleteAlbumRequestEvent>(OnDeleteAlbumRequested).BindToApplicationLifetime();
 
         _audioPlayService = audioPlayService;
 
@@ -553,6 +554,14 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private void BackToAlbums()
     {
         _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
+    }
+
+    private void OnDeleteAlbumRequested(DeleteAlbumRequestEvent e)
+    {
+        if (e.Id == _currentAlbumViewModel?.Album.Id)
+        {
+            BackToAlbums();
+        }
     }
 
     private void OpenTrackSidecarEditor(TrackViewModel vm)

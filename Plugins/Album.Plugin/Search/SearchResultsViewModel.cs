@@ -62,6 +62,7 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
         messageBus.Subscribe<AlbumSearchResultsEvent>(OnAlbumSearchResults).BindToApplicationLifetime();
         messageBus.Subscribe<TrackSearchResultsEvent>(OnTrackSearchResults).BindToApplicationLifetime();
         messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated).BindToApplicationLifetime();
+        messageBus.Subscribe<DeleteAlbumRequestEvent>(OnAlbumDeleted).BindToApplicationLifetime();
     }
 
     public AlbumPickerViewModel AlbumPicker { get; }
@@ -110,6 +111,21 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
             catch (Exception ex)
             {
                 _logger.LogError(ex, "Failed to populate track search results");
+            }
+        });
+    }
+
+    private void OnAlbumDeleted(DeleteAlbumRequestEvent e)
+    {
+        Dispatcher.UIThread.InvokeAsync(() =>
+        {
+            _albumMap.Remove(e.Id);
+            AlbumPicker.RemoveResult(e.Id);
+
+            var removed = TrackResults.Where(r => r.Album.Id == e.Id).ToList();
+            foreach (var r in removed)
+            {
+                TrackResults.Remove(r);
             }
         });
     }
