@@ -7,41 +7,41 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="Lucene.Net" Version="4.8.0-beta00016">
+        <PackageReference Include="Lucene.Net">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="Lucene.Net.Analysis.Common" Version="4.8.0-beta00016">
+        <PackageReference Include="Lucene.Net.Analysis.Common">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="Lucene.Net.QueryParser" Version="4.8.0-beta00016">
+        <PackageReference Include="Lucene.Net.QueryParser">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="Avalonia" Version="12.0.1">
+        <PackageReference Include="Avalonia">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="ReactiveUI.Avalonia" Version="12.0.1">
+        <PackageReference Include="ReactiveUI.Avalonia">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="JetBrains.Annotations" Version="2025.2.4">
+        <PackageReference Include="JetBrains.Annotations">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.6">
+        <PackageReference Include="Microsoft.Extensions.Hosting">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="gstreamer-sharp-netcore" Version="0.0.8">
+        <PackageReference Include="gstreamer-sharp-netcore">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="TagLibSharp" Version="2.3.0">
+        <PackageReference Include="TagLibSharp">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.5">
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.6">
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.6">
+        <PackageReference Include="Microsoft.Extensions.Http">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
     </ItemGroup>

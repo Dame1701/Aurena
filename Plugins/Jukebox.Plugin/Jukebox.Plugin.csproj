@@ -11,29 +11,29 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Avalonia" Version="12.0.1">
+        <PackageReference Include="Avalonia">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="ReactiveUI.Avalonia" Version="12.0.1">
+        <PackageReference Include="ReactiveUI.Avalonia">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="Material.Icons" Version="3.0.2">
+        <PackageReference Include="Material.Icons">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="Material.Icons.Avalonia" Version="3.0.2">
+        <PackageReference Include="Material.Icons.Avalonia">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="JetBrains.Annotations" Version="2025.2.4">
+        <PackageReference Include="JetBrains.Annotations">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.5">
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.6">
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.Extensions.Hosting" Version="10.0.6">
+        <PackageReference Include="Microsoft.Extensions.Hosting">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
     </ItemGroup>

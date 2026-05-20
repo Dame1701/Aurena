@@ -12,22 +12,22 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Avalonia" Version="12.0.1"/>
-        <PackageReference Include="gstreamer-sharp-netcore" Version="0.0.8"/>
-        <PackageReference Include="JetBrains.Annotations" Version="2025.2.4"/>
-        <PackageReference Include="Lucene.Net" Version="4.8.0-beta00016"/>
-        <PackageReference Include="Lucene.Net.Analysis.Common" Version="4.8.0-beta00016"/>
-        <PackageReference Include="Lucene.Net.QueryParser" Version="4.8.0-beta00016"/>
-        <PackageReference Include="MessagePack" Version="3.1.4"/>
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.5">
+        <PackageReference Include="Avalonia"/>
+        <PackageReference Include="gstreamer-sharp-netcore"/>
+        <PackageReference Include="JetBrains.Annotations"/>
+        <PackageReference Include="Lucene.Net"/>
+        <PackageReference Include="Lucene.Net.Analysis.Common"/>
+        <PackageReference Include="Lucene.Net.QueryParser"/>
+        <PackageReference Include="MessagePack"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite" Version="10.0.6"/>
-        <PackageReference Include="MailKit" Version="4.16.0"/>
-        <PackageReference Include="Microsoft.Extensions.Http" Version="10.0.6"/>
-        <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions" Version="10.0.6"/>
-        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.6"/>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite"/>
+        <PackageReference Include="MailKit"/>
+        <PackageReference Include="Microsoft.Extensions.Http"/>
+        <PackageReference Include="Microsoft.Extensions.Hosting.Abstractions"/>
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions"/>
     </ItemGroup>
 
     <ItemGroup>

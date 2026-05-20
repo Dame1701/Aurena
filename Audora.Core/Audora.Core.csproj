@@ -7,14 +7,14 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <PackageReference Include="MessagePack" Version="3.1.4"/>
-        <PackageReference Include="MessagePack.Annotations" Version="3.1.4"/>
-        <PackageReference Include="MessagePackAnalyzer" Version="3.1.4">
+        <PackageReference Include="MessagePack"/>
+        <PackageReference Include="MessagePack.Annotations"/>
+        <PackageReference Include="MessagePackAnalyzer">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
-        <PackageReference Include="Microsoft.Extensions.DependencyInjection" Version="10.0.6"/>
-        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions" Version="10.0.6"/>
+        <PackageReference Include="Microsoft.Extensions.DependencyInjection"/>
+        <PackageReference Include="Microsoft.Extensions.Logging.Abstractions"/>
     </ItemGroup>
 
     <ItemGroup>
