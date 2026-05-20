@@ -26,6 +26,7 @@
         <Grid Grid.Row="1" x:Name="EditorsGrid">
             <Grid.ColumnDefinitions>
                 <ColumnDefinition MinWidth="55" Width="1*" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition MinWidth="250" Width="3*" />
             </Grid.ColumnDefinitions>
             <audora:EditorsHostView
@@ -33,11 +34,9 @@
                 CornerRadius="5"
                 DataContext="{CompiledBinding EditorsHostViewModel}"
                 Grid.Column="0"
-                Margin="0,0,10,0"
-                />
+                Margin="0,0,10,0" />
             <GridSplitter
-                Grid.Column="0"
-                HorizontalAlignment="Right"
+                Grid.Column="1"
                 IsEnabled="{CompiledBinding EditorsHostViewModel.SelectedEditorResizable}"
                 Width="7"
                 x:Name="EditorSplitter" />
@@ -45,7 +44,7 @@
                 Background="{DynamicResource AudoraPanelBackgroundBrush}"
                 CornerRadius="5"
                 DataContext="{CompiledBinding MediaPluginsHostViewModel}"
-                Grid.Column="1"
+                Grid.Column="2"
                 Margin="10,0,0,0"
                 x:Name="MediaPluginsPanelView" />
         </Grid>
