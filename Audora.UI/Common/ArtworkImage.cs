@@ -85,6 +85,16 @@ public class ArtworkImage : Control, IDisposable
         PropertyChanged -= OnPropertyChanged;
     }
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+        var current = AlbumIdAndService;
+        if (Source is null && current is { } target && target.AlbumId != AlbumId.Empty)
+        {
+            StartLoadAsync(target);
+        }
+    }
+
     protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
         Release();
@@ -221,7 +231,7 @@ public class ArtworkImage : Control, IDisposable
                         Transitions = _fadeInTransitions;
                         Opacity = 1;
                     }
-                }, DispatcherPriority.Background);
+                }, DispatcherPriority.Normal);
             }, TaskScheduler.Default);
     }
 

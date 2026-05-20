@@ -4,6 +4,8 @@
 
 using System.Collections.ObjectModel;
 using System.Reactive;
+using System.Reactive.Linq;
+using System.Reactive.Subjects;
 using Album.Plugin.Artwork;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Tracks;
@@ -20,6 +22,7 @@ using DynamicData;
 using Material.Icons;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
+using ReactiveUI.Avalonia;
 using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Albums;
@@ -37,6 +40,9 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private CancellationTokenSource? _artworkCts;
     private Action _currentSort = () => { };
     private AlbumId? _selectedAlbumId;
+    private bool _initialized;
+    private readonly HashSet<AlbumId> _albumIds = new();
+    private readonly Subject<Unit> _sortTrigger = new();
 
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
@@ -115,6 +121,12 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             this.RaisePropertyChanged(nameof(AlbumCount));
             this.RaisePropertyChanged(nameof(ShowAlbumCount));
         };
+
+        _sortTrigger
+            .Throttle(TimeSpan.FromMilliseconds(150))
+            .ObserveOn(AvaloniaScheduler.Instance)
+            .Subscribe(_ => _currentSort())
+            .BindToApplicationLifetime();
     }
 
     public MediaScanViewModel ScanViewModel { get; }
@@ -186,6 +198,8 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     protected override Task InitialiseAsync()
     {
+        if (_initialized) return Task.CompletedTask;
+        _initialized = true;
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
         return Task.CompletedTask;
     }
@@ -193,6 +207,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     public override void PerformSearch(string searchterms)
     {
         Albums.Clear();
+        _albumIds.Clear();
         _messageBus.Publish(new MediaLibrarySearchItemsEvent(MediaLibraryIds.AlbumMediaLibraryId, searchterms));
     }
 
@@ -203,7 +218,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             try
             {
                 Albums.AddRange(e.Albums
-                    .Where(album => Albums.All(p => p.Album.Id != album.Id))
+                    .Where(album => _albumIds.Add(album.Id))
                     .Select(album => _albumGridItemFactory(album)));
             }
             catch (Exception exception)
@@ -211,7 +226,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
                 _logger.LogUiOperationFailed("add albums batch", exception);
             }
 
-            _currentSort();
+            _sortTrigger.OnNext(Unit.Default);
         });
     }
 
@@ -221,14 +236,17 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         {
             try
             {
-                Albums.Add(_albumGridItemFactory(e.Album));
+                if (_albumIds.Add(e.Album.Id))
+                {
+                    Albums.Add(_albumGridItemFactory(e.Album));
+                }
             }
             catch (Exception exception)
             {
                 _logger.LogUiOperationFailed("add album", exception);
             }
 
-            _currentSort();
+            _sortTrigger.OnNext(Unit.Default);
         });
     }
 
@@ -241,8 +259,12 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
                 var existingAlbum = Albums.SingleOrDefault(x => x.Album.Id == e.Album.Id);
                 if (existingAlbum is null)
                 {
-                    Albums.Add(_albumGridItemFactory(e.Album));
-                    _currentSort();
+                    if (_albumIds.Add(e.Album.Id))
+                    {
+                        Albums.Add(_albumGridItemFactory(e.Album));
+                        _sortTrigger.OnNext(Unit.Default);
+                    }
+
                     return;
                 }
 
@@ -274,6 +296,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
                 var existingAlbum = Albums.SingleOrDefault(x => x.Album.Id == e.Id);
                 if (existingAlbum is not null)
                 {
+                    _albumIds.Remove(e.Id);
                     Albums.Remove(existingAlbum);
                 }
             }
