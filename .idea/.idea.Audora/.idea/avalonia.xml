@@ -30,6 +30,7 @@
         <entry key="Audora.Controls/TrackList/TrackListView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Controls/Views/AlbumView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.FileManager/FileManager/FileManagerHostView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Audora.Playlists/Editor/PlaylistTracksView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Playlists/Editor/PlaylistsEditorView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.Playlists/Editor/PlaylistsView.axaml" value="Audora/Audora.csproj" />
         <entry key="Audora.UI/Common/Album/AlbumView.axaml" value="Audora/Audora.csproj" />
