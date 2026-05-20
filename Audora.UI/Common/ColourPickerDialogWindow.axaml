@@ -1,5 +1,4 @@
 <Window
-    Background="#1E1E1E"
     CanResize="False"
     Height="400"
     Title="Choose Accent Colour"
@@ -14,7 +13,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Grid Margin="10" RowDefinitions="*,Auto">
+    <Grid RowDefinitions="*,Auto">
         <ColorView
             Grid.Row="0"
             IsAlphaVisible="False"

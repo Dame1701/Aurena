@@ -1,5 +1,4 @@
 <Window
-    Background="#1E1E1E"
     CanResize="False"
     Height="160"
     Width="360"
@@ -13,7 +12,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Border>
-        <Grid Margin="10" RowDefinitions="*,Auto">
+        <Grid RowDefinitions="*,Auto">
             <StackPanel
                 Grid.Row="0"
                 HorizontalAlignment="Center"

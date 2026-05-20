@@ -9,7 +9,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:shared="using:Album.Plugin.Shared"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid Margin="20" RowDefinitions="Auto,Auto,*,Auto">
+    <Grid RowDefinitions="Auto,Auto,*,Auto">
         <TextBlock
             FontWeight="SemiBold"
             Grid.Row="0"
@@ -19,7 +19,7 @@
             Grid.Row="1"
             Margin="0,12,0,0"
             Text="{CompiledBinding SearchText}"
-            Watermark="Type to search albums…" />
+            PlaceholderText="Type to search albums…" />
         <ScrollViewer Grid.Row="2" Margin="0,12,0,0">
             <shared:AlbumPickerView />
         </ScrollViewer>

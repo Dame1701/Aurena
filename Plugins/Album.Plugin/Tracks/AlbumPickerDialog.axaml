@@ -23,7 +23,7 @@
             <Setter Property="Foreground" Value="White" />
         </Style>
     </Window.Styles>
-    <StackPanel Margin="20" Spacing="12">
+    <StackPanel Spacing="12">
         <TextBlock
             FontWeight="SemiBold"
             Text="Select the correct album, or keep the current values:"

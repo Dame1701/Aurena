@@ -168,6 +168,13 @@
         </ResourceDictionary>
     </Styles.Resources>
 
+    <!--  ── Universal window defaults ───────────────────────────────────────────  -->
+    <Style Selector="Window">
+        <Setter Property="Padding" Value="10" />
+        <Setter Property="Background" Value="{DynamicResource AudoraWindowBackgroundBrush}" />
+        <Setter Property="CornerRadius" Value="5" />
+    </Style>
+
     <!--  ── GridSplitter rounded handle ─────────────────────────────────────────  -->
     <Style Selector="GridSplitter">
         <Setter Property="Template">

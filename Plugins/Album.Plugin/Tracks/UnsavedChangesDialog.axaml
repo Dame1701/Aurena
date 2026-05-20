@@ -7,7 +7,7 @@
     x:Class="Album.Plugin.Tracks.UnsavedChangesDialog"
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <StackPanel Margin="20" Spacing="16">
+    <StackPanel Spacing="16">
         <TextBlock Text="You have unsaved changes. Are you sure you want to leave without saving?" TextWrapping="Wrap" />
         <StackPanel
             HorizontalAlignment="Right"
