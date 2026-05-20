@@ -95,6 +95,16 @@ public class TrackSidecarEditorViewModel : ReactiveObject
         _track.ProposedSidecar = saved;
         _track.OriginalSidecar = saved.Clone();
 
+        if (!string.IsNullOrEmpty(saved.Title))
+        {
+            _track.EditName = saved.Title;
+        }
+
+        if (saved.TrackNumber > 0)
+        {
+            _track.EditIndex = saved.TrackNumber.ToString();
+        }
+
         _navigateBack();
         return Task.CompletedTask;
     }
