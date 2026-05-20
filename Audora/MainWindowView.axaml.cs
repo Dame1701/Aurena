@@ -20,7 +20,7 @@ namespace Audora;
 
 public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
 {
-    private const double CollapsedColumnWidth = 65.0;
+    private const double CollapsedColumnWidth = 55.0;
 
     public static readonly StyledProperty<double> EditorColumnWidthProperty =
         AvaloniaProperty.Register<MainWindowView, double>(nameof(EditorColumnWidth));
@@ -68,6 +68,11 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
                 {
                     _expandedColumnWidth = EditorsGrid.ColumnDefinitions[0].ActualWidth;
                 }
+
+                if (collapsed)
+                    EditorsGrid.Children.Remove(EditorSplitter);
+                else if (!EditorsGrid.Children.Contains(EditorSplitter))
+                    EditorsGrid.Children.Insert(1, EditorSplitter);
 
                 return collapsed
                     ? CollapsedColumnWidth

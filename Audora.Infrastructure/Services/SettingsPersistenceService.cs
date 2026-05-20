@@ -46,6 +46,7 @@ public class SettingsPersistenceService
         messageBus.SubscribeAsync<MediaScanSettingsChangedEvent>(OnMediaScanSettingsChangedAsync)
             .BindToApplicationLifetime();
         messageBus.SubscribeAsync<SelectedPluginChangedEvent>(OnSelectedPluginChangedAsync).BindToApplicationLifetime();
+        messageBus.SubscribeAsync<EditorPanelExpandedChangedEvent>(OnEditorPanelExpandedChangedAsync).BindToApplicationLifetime();
     }
 
     private Task OnThemeSettingsChangedAsync(ThemeSettingsChangedEvent e)
@@ -141,7 +142,12 @@ public class SettingsPersistenceService
 
     private Task OnSelectedPluginChangedAsync(SelectedPluginChangedEvent e)
     {
-        return UpdateSettingAsync("UI", ui => { ui["LastSelectedPlugin"] = e.PluginName; });
+        return UpdateSettingAsync("UI", ui => { ui["LastSelectedPluginTab"] = e.PluginName; });
+    }
+
+    private Task OnEditorPanelExpandedChangedAsync(EditorPanelExpandedChangedEvent e)
+    {
+        return UpdateSettingAsync("UI", ui => { ui["EditorPanelExpanded"] = e.IsExpanded; });
     }
 
     private Task OnCrossfadeSettingsChangedAsync(CrossfadeSettingsChangedEvent e)

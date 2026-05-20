@@ -7,6 +7,8 @@ using System.Collections.ObjectModel;
 using System.Linq;
 using System.Reactive.Linq;
 using System.Windows.Input;
+using Audora.Core.Events;
+using Audora.Core.MessageBus;
 using Audora.UI.Editors;
 using Audora.UI.Icons;
 using Material.Icons;
@@ -17,14 +19,18 @@ namespace Audora;
 
 public class EditorsHostViewModel : ReactiveObject
 {
+    private readonly IMemoryMessageBus _messageBus;
     private readonly ObservableAsPropertyHelper<IconDescriptor> _collapseIcon;
     private readonly ObservableAsPropertyHelper<double> _selectedEditorMinWidth;
     private readonly ObservableAsPropertyHelper<bool> _selectedEditorResizable;
 
     public EditorsHostViewModel(
         IConfiguration configuration,
+        IMemoryMessageBus messageBus,
         IEnumerable<EditorViewModel> editors)
     {
+        _messageBus = messageBus;
+
         CollapseCommand = ReactiveCommand.Create(ToggleCollapsed);
 
         _collapseIcon = this.WhenAnyValue(x => x.IsCollapsed)
@@ -39,6 +45,9 @@ public class EditorsHostViewModel : ReactiveObject
         _selectedEditorResizable = this.WhenAnyValue(x => x.SelectedEditor)
             .Select(e => e?.Resizable ?? false)
             .ToProperty(this, x => x.SelectedEditorResizable);
+
+        var expandedRaw = configuration["UI:EditorPanelExpanded"];
+        IsCollapsed = expandedRaw is not null && bool.TryParse(expandedRaw, out var expanded) && !expanded;
 
         AvailableEditors = SetupEditors(editors.ToList(), configuration["EditorTabOrder"]);
         SelectEditor(AvailableEditors.FirstOrDefault());
@@ -69,6 +78,7 @@ public class EditorsHostViewModel : ReactiveObject
     private void ToggleCollapsed()
     {
         IsCollapsed = !IsCollapsed;
+        _messageBus.Publish(new EditorPanelExpandedChangedEvent(!IsCollapsed));
     }
 
     private void ChangeSelectedEditor(EditorViewModel editor)
