@@ -38,8 +38,8 @@
             <GridSplitter
                 Grid.Column="1"
                 IsEnabled="{CompiledBinding EditorsHostViewModel.SelectedEditorResizable}"
-                Width="7"
-                x:Name="EditorSplitter" />
+                IsVisible="{CompiledBinding EditorsHostViewModel.IsCollapsed, Converter={x:Static BoolConverters.Not}}"
+                Width="7" />
             <audora:MediaPluginsHostView
                 Background="{DynamicResource AudoraPanelBackgroundBrush}"
                 CornerRadius="5"
