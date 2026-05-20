@@ -75,8 +75,8 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
             var newTrackPath = Path.Combine(newDir, newFileName);
 
             var existing = await sidecarService.ReadAsync(newTrackPath) ?? new TrackSidecar();
-            existing.TrackNumber = uint.TryParse(track.TrackNumber, out var tn) ? tn : 0;
-            existing.DiscNumber = uint.TryParse(track.DiscNumber, out var dn) ? dn : 1;
+            existing.TrackNumber = (uint)(track.TrackNumber ?? 0);
+            existing.DiscNumber = (uint)(track.DiscNumber ?? 1);
             existing.Title = track.TrackName;
             await sidecarService.WriteAsync(newTrackPath, existing);
         }

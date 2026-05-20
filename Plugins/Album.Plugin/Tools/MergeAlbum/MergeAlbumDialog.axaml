@@ -75,14 +75,36 @@
             </ListBox.Styles>
             <ListBox.DataTemplates>
 
-                <!--  Section header (Source / Target)  -->
+                <!--  Section header (First / Second)  -->
                 <DataTemplate x:DataType="local:MergeSectionHeaderViewModel">
                     <Border Padding="8,14,8,4">
-                        <TextBlock
-                            FontSize="13"
-                            FontWeight="SemiBold"
-                            Opacity="0.6"
-                            Text="{CompiledBinding Label}" />
+                        <StackPanel Spacing="4">
+                            <TextBlock
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                Opacity="0.6"
+                                Text="{CompiledBinding Label}" />
+                            <Grid ColumnDefinitions="52,8,52,8,*,8,*,8,56">
+                                <TextBlock
+                                    FontSize="12"
+                                    Grid.Column="0"
+                                    Grid.ColumnSpan="2"
+                                    HorizontalAlignment="Right"
+                                    Margin="0,0,4,0"
+                                    Opacity="0.6"
+                                    Text="Edit All"
+                                    VerticalAlignment="Center" />
+                                <NumericUpDown
+                                    FontSize="13"
+                                    FormatString="0"
+                                    Grid.Column="2"
+                                    Minimum="0"
+                                    Padding="6,5"
+                                    ShowButtonSpinner="False"
+                                    Value="{CompiledBinding BulkDiscNumber}"
+                                    Watermark="—" />
+                            </Grid>
+                        </StackPanel>
                     </Border>
                 </DataTemplate>
 
@@ -92,20 +114,24 @@
                         <Grid ColumnDefinitions="52,8,52,8,*,8,*,8,56" VerticalAlignment="Center">
 
                             <!--  Track number  -->
-                            <TextBox
+                            <NumericUpDown
                                 FontSize="13"
+                                FormatString="0"
                                 Grid.Column="0"
-                                MinHeight="0"
+                                Minimum="0"
                                 Padding="6,5"
-                                Text="{CompiledBinding TrackNumber}" />
+                                ShowButtonSpinner="False"
+                                Value="{CompiledBinding TrackNumber}" />
 
                             <!--  Disc number  -->
-                            <TextBox
+                            <NumericUpDown
                                 FontSize="13"
+                                FormatString="0"
                                 Grid.Column="2"
-                                MinHeight="0"
+                                Minimum="0"
                                 Padding="6,5"
-                                Text="{CompiledBinding DiscNumber}" />
+                                ShowButtonSpinner="False"
+                                Value="{CompiledBinding DiscNumber}" />
 
                             <!--  Track name  -->
                             <TextBox

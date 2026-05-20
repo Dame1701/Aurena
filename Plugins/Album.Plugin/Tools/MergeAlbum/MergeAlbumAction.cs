@@ -87,33 +87,37 @@ public sealed class MergeAlbumAction(
             .Where(f => !string.IsNullOrEmpty(f))
             .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-        var trackItems = new List<object>();
-
-        trackItems.Add(new MergeSectionHeaderViewModel("Source Album"));
+        var sourceTracks = new List<MergeTrackViewModel>();
         foreach (var t in source.Tracks.OrderBy(t => t.DiscNumber).ThenBy(t => t.Index))
         {
             var abs = AbsPath(t.FilePath, sourcePoolRoot);
             var sc = await sidecarService.ReadAsync(abs);
-            trackItems.Add(new MergeTrackViewModel(abs, isFromSource: true)
+            sourceTracks.Add(new MergeTrackViewModel(abs, isFromSource: true)
             {
-                TrackNumber = (sc?.TrackNumber > 0 ? sc.TrackNumber : (uint)Math.Max(1, t.Index)).ToString(),
-                DiscNumber = (sc?.DiscNumber > 0 ? sc.DiscNumber : (uint)Math.Max(1, t.DiscNumber)).ToString(),
+                TrackNumber = sc?.TrackNumber > 0 ? sc.TrackNumber : (uint)Math.Max(1, t.Index),
+                DiscNumber = sc?.DiscNumber > 0 ? sc.DiscNumber : (uint)Math.Max(1, t.DiscNumber),
                 TrackName = !string.IsNullOrEmpty(sc?.Title) ? sc!.Title : t.Name,
             });
         }
 
-        trackItems.Add(new MergeSectionHeaderViewModel("Target Album"));
+        var targetTracks = new List<MergeTrackViewModel>();
         foreach (var t in target.Tracks.OrderBy(t => t.DiscNumber).ThenBy(t => t.Index))
         {
             var abs = AbsPath(t.FilePath, targetPoolRoot);
             var sc = await sidecarService.ReadAsync(abs);
-            trackItems.Add(new MergeTrackViewModel(abs, isFromSource: false)
+            targetTracks.Add(new MergeTrackViewModel(abs, isFromSource: false)
             {
-                TrackNumber = (sc?.TrackNumber > 0 ? sc.TrackNumber : (uint)Math.Max(1, t.Index)).ToString(),
-                DiscNumber = (sc?.DiscNumber > 0 ? sc.DiscNumber : (uint)Math.Max(1, t.DiscNumber)).ToString(),
+                TrackNumber = sc?.TrackNumber > 0 ? sc.TrackNumber : (uint)Math.Max(1, t.Index),
+                DiscNumber = sc?.DiscNumber > 0 ? sc.DiscNumber : (uint)Math.Max(1, t.DiscNumber),
                 TrackName = !string.IsNullOrEmpty(sc?.Title) ? sc!.Title : t.Name,
             });
         }
+
+        var trackItems = new List<object>();
+        trackItems.Add(new MergeSectionHeaderViewModel("First Album", sourceTracks));
+        trackItems.AddRange(sourceTracks);
+        trackItems.Add(new MergeSectionHeaderViewModel("Second Album", targetTracks));
+        trackItems.AddRange(targetTracks);
 
         var mergeVm = new MergeAlbumViewModel(
             albumName: !string.IsNullOrEmpty(albumSidecar?.ReleaseName) ? albumSidecar!.ReleaseName : source.Name,

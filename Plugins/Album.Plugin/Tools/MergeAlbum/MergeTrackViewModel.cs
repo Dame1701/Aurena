@@ -18,17 +18,17 @@ public sealed class MergeTrackViewModel : ReactiveObject
     public string OriginalFilePath { get; }
     public bool IsFromSource { get; }
 
-    public string TrackNumber
+    public decimal? TrackNumber
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
+    }
 
-    public string DiscNumber
+    public decimal? DiscNumber
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
+    }
 
     public string TrackName
     {
