@@ -145,7 +145,7 @@ internal class AlbumRepository : IAlbumRepository
         var album = await _dbSet
             .Include(a => a.Tracks)
             .Include(a => a.ArtistRef)
-            .SingleOrDefaultAsync(a => a.Name == albumName && a.ArtistId == artistId);
+            .FirstOrDefaultAsync(a => a.Name == albumName && a.ArtistId == artistId);
 
         if (album is not null)
         {

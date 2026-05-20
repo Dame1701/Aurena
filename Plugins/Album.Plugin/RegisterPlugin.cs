@@ -10,6 +10,7 @@ using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
 using Album.Plugin.Search;
 using Album.Plugin.Tools.DurationFix;
+using Album.Plugin.Tools.MergeAlbum;
 using Album.Plugin.Tracks;
 using Audora.UI;
 using Audora.UI.Extensions;
@@ -32,6 +33,7 @@ public class RegisterPlugin : IPluginRegistration
         services.AddMediaScanServices();
         services.AddSearchServices();
         services.AddDurationFixServices();
+        services.AddMergeAlbumServices();
         services.AddSubsonicIntegration();
     }
 

@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Album.Plugin.Data.Migrations
 {
     [DbContext(typeof(AlbumContext))]
-    [Migration("20260516082614_AddGenres")]
-    partial class AddGenres
+    [Migration("20260519205053_Initial")]
+    partial class Initial
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -53,8 +53,7 @@ namespace Album.Plugin.Data.Migrations
 
                     b.HasIndex("MbReleaseGroupId");
 
-                    b.HasIndex("Name", "ArtistId")
-                        .IsUnique();
+                    b.HasIndex("Name", "ArtistId");
 
                     b.ToTable("Alb_Album", (string)null);
                 });

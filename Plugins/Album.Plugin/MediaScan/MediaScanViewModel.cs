@@ -2,9 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Collections.ObjectModel;
 using System.Reactive;
-using Album.Plugin.Metadata;
+using Album.Plugin.Albums;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
@@ -12,59 +11,37 @@ using Audora.UI;
 using Audora.UI.Icons;
 using Avalonia.Threading;
 using Material.Icons;
-using Microsoft.Extensions.Logging;
 using ReactiveUI;
 
 namespace Album.Plugin.MediaScan;
 
 public class MediaScanViewModel : MediaPluginViewModel
 {
-    private const int MaxParallelScans = 4;
-
-    private readonly IAlbumAssemblyService _assemblyService;
-    private readonly ITrackIdentificationService _identificationService;
-    private readonly ObservableAsPropertyHelper<bool> _isBusy;
-    private readonly ILogger<MediaScanViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly AcoustIdSettings _settings;
-    private CancellationTokenSource? _scanCts;
 
     public MediaScanViewModel(
-        ITrackIdentificationService identificationService,
-        IAlbumAssemblyService assemblyService,
         IMediaPoolService mediaPoolService,
-        IMemoryMessageBus messageBus,
-        AcoustIdSettings settings,
-        ILogger<MediaScanViewModel> logger)
+        IMemoryMessageBus messageBus)
     {
-        _identificationService = identificationService;
-        _assemblyService = assemblyService;
         _mediaPoolService = mediaPoolService;
         _messageBus = messageBus;
-        _settings = settings;
-        _logger = logger;
 
-        _isBusy = this.WhenAnyValue(x => x.IsScanning, x => x.IsSweeping, (s, sw) => s || sw)
-            .ToProperty(this, x => x.IsBusy);
-
-        var notScanning = this.WhenAnyValue(x => x.IsScanning, s => !s);
-        ApplyAllPendingCommand = ReactiveCommand.CreateFromTask(ApplyAllPendingAsync, notScanning);
         CancelScanCommand = ReactiveCommand.Create(CancelScan,
-            this.WhenAnyValue(x => x.IsBusy));
+            this.WhenAnyValue(x => x.IsScanning));
         StartLibraryScanCommand = ReactiveCommand.Create(StartLibraryScan,
-            this.WhenAnyValue(x => x.IsBusy, busy => !busy));
+            this.WhenAnyValue(x => x.IsScanning, scanning => !scanning));
+
+        _messageBus.Subscribe<MediaEngineFileScannedEvent>(OnFileScanned).BindToApplicationLifetime();
+        _messageBus.Subscribe<AlbumAddedEvent>(_ => Dispatcher.UIThread.Post(() => AlbumsFound++))
+            .BindToApplicationLifetime();
     }
 
     public override IconDescriptor Icon => MaterialIconKind.FolderMusic;
     public override string FriendlyName => "Media Management";
     public override string PluginName => "Albums";
 
-    public bool IsBusy => _isBusy.Value;
-
-    public bool HasApiKey => !string.IsNullOrWhiteSpace(_settings.ApiKey);
-
-    public ObservableCollection<MediaScanResultItemViewModel> Results { get; } = [];
+    public bool IsBusy => IsScanning;
 
     public bool IsScanning
     {
@@ -84,50 +61,19 @@ public class MediaScanViewModel : MediaPluginViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public int Matched
+    public int AlbumsFound
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public int LowConfidenceCount
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public int FailedCount
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public int PendingCount
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public int SweepPendingCount
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public bool IsSweeping
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public string SweepStatusMessage
+    public string ErrorMessage
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
 
     public ReactiveCommand<Unit, Unit> StartLibraryScanCommand { get; }
-    public ReactiveCommand<Unit, Unit> ApplyAllPendingCommand { get; }
     public ReactiveCommand<Unit, Unit> CancelScanCommand { get; }
 
     public override void PerformSearch(string searchTerms)
@@ -136,164 +82,59 @@ public class MediaScanViewModel : MediaPluginViewModel
 
     protected override void ScanForMedia()
     {
+        StartLibraryScan();
     }
 
     private void StartLibraryScan()
     {
-        _ = Task.Run(RunLibraryScanAsync);
-    }
-
-    private async Task RunLibraryScanAsync()
-    {
-        var pools = await _mediaPoolService.GetAllAsync();
-        var validPools = pools.Where(p => Directory.Exists(p.RootPath)).ToList();
-
-        var files = validPools
-            .SelectMany(p => CollectAudioFiles(p.RootPath).Select(f => (Pool: p, Path: f)))
-            .ToList();
-
-        var ct = BeginScan();
-
-        try
+        _ = Task.Run(async () =>
         {
-            await RunScanAsync(files, ct);
-        }
-        catch (OperationCanceledException)
-        {
-            return;
-        }
+            var pools = await _mediaPoolService.GetAllAsync();
 
-        await Dispatcher.UIThread.InvokeAsync(() =>
-        {
-            IsSweeping = true;
-            SweepStatusMessage = "Starting album assembly...";
-        });
-
-        var progress = new Progress<string>(msg =>
-            Dispatcher.UIThread.Post(() => SweepStatusMessage = msg));
-
-        var partials = await _assemblyService.RunSweepAsync(progress, ct);
-
-        await Dispatcher.UIThread.InvokeAsync(() =>
-        {
-            IsSweeping = false;
-            SweepPendingCount = partials.Count;
-            SweepStatusMessage = partials.Count == 0
-                ? "Album assembly complete."
-                : $"Album assembly complete — {partials.Count} group(s) need review.";
-        });
-
-        _messageBus.Publish(new MediaLibraryRequestItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
-    }
-
-    // Cancels any running scan and returns a fresh token for the next one.
-    private CancellationToken BeginScan()
-    {
-        CancelScan();
-        _identificationService.ClearCache();
-        _scanCts = new CancellationTokenSource();
-        return _scanCts.Token;
-    }
-
-    private async Task RunScanAsync(IReadOnlyList<(MediaPoolItem Pool, string Path)> files,
-        CancellationToken ct)
-    {
-        await Dispatcher.UIThread.InvokeAsync(() =>
-        {
-            Results.Clear();
-            Total = files.Count;
-            Processed = 0;
-            Matched = 0;
-            LowConfidenceCount = 0;
-            FailedCount = 0;
-            PendingCount = 0;
-            SweepPendingCount = 0;
-            IsScanning = true;
-        });
-
-        try
-        {
-            await Parallel.ForEachAsync(files,
-                new ParallelOptions { MaxDegreeOfParallelism = MaxParallelScans, CancellationToken = ct },
-                async (entry, token) =>
-                    await ProcessEntryAsync(entry.Path, entry.Pool, token));
-        }
-        catch (OperationCanceledException)
-        {
-            _logger.LogInformation("Media scan cancelled");
-            throw;
-        }
-        finally
-        {
-            await Dispatcher.UIThread.InvokeAsync(() => IsScanning = false);
-        }
-    }
-
-    private async Task ProcessEntryAsync(string filePath, MediaPoolItem pool, CancellationToken ct)
-    {
-        var status = await _identificationService.IndexFileAsync(filePath, pool, ct);
-
-        ct.ThrowIfCancellationRequested();
-
-        Dispatcher.UIThread.Post(() =>
-        {
-            Processed++;
-            switch (status)
+            if (pools.Count == 0)
             {
-                case FileIndexStatus.FromSidecar:
-                    Matched++;
-                    break;
-                case FileIndexStatus.Failed:
-                    FailedCount++;
-                    break;
+                Dispatcher.UIThread.Post(() => ErrorMessage = "No media pools configured. Add one in Settings → Media Pools.");
+                return;
             }
+
+            var validPools = pools.Where(p => Directory.Exists(p.RootPath)).ToList();
+
+            if (validPools.Count == 0)
+            {
+                Dispatcher.UIThread.Post(() => ErrorMessage = "No media pool directories are accessible. Check the paths in Settings → Media Pools.");
+                return;
+            }
+
+            var total = validPools.Sum(p => CollectAudioFiles(p.RootPath).Count());
+
+            Dispatcher.UIThread.Post(() =>
+            {
+                ErrorMessage = string.Empty;
+                Total = total;
+                Processed = 0;
+                AlbumsFound = 0;
+                IsScanning = true;
+            });
+
+            _messageBus.Publish(new MediaLibraryScanItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
         });
     }
 
-    private Task ApplyItemAsync(MediaScanResultItemViewModel item)
+    private void OnFileScanned(MediaEngineFileScannedEvent e)
     {
-        if (item.Match is null)
+        if (e.FilePath is null)
         {
-            return Task.CompletedTask;
+            Dispatcher.UIThread.Post(() => IsScanning = false);
         }
-
-        _messageBus.Publish(new TrackFingerprintedEvent(item.FilePath, item.Match.MbRecordingId));
-        item.Status = MediaScanItemStatus.Applied;
-        Matched++;
-        PendingCount = Math.Max(0, PendingCount - 1);
-        return Task.CompletedTask;
-    }
-
-    private void RejectItem(MediaScanResultItemViewModel item)
-    {
-        item.Status = MediaScanItemStatus.Rejected;
-        PendingCount = Math.Max(0, PendingCount - 1);
-    }
-
-    private async Task ApplyAllPendingAsync()
-    {
-        var pending = Results.Where(r => r.Status == MediaScanItemStatus.LowConfidence).ToList();
-        foreach (var item in pending)
+        else
         {
-            await ApplyItemAsync(item);
+            Dispatcher.UIThread.Post(() => Processed++);
         }
     }
 
     private void CancelScan()
     {
         _messageBus.Publish(new CancelLibraryScanEvent(MediaLibraryIds.AlbumMediaLibraryId));
-        var cts = _scanCts;
-        _scanCts = null;
-        if (cts != null)
-        {
-            // Cancel on a thread pool thread — Cancel() synchronously invokes all registered CT
-            // callbacks, which with thousands of queued semaphore waiters would block the UI thread.
-            _ = Task.Run(() =>
-            {
-                cts.Cancel();
-                cts.Dispose();
-            });
-        }
     }
 
     private static IEnumerable<string> CollectAudioFiles(string root)

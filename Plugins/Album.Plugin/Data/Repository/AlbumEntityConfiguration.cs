@@ -33,7 +33,7 @@ internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Models.Album>
         builder.HasMany(x => x.Tracks).WithOne().IsRequired(false);
         builder.HasOne(x => x.ArtistRef).WithMany().HasForeignKey(x => x.ArtistId).IsRequired();
 
-        builder.HasIndex(x => new { x.Name, x.ArtistId }).IsUnique();
+        builder.HasIndex(x => new { x.Name, x.ArtistId });
         builder.HasIndex(x => x.MbReleaseGroupId);
     }
 }

@@ -1,0 +1,229 @@
+<Window
+    Height="700"
+    Title="Merge Albums"
+    Width="900"
+    WindowStartupLocation="CenterOwner"
+    x:Class="Album.Plugin.Tools.MergeAlbum.MergeAlbumDialog"
+    x:DataType="local:MergeAlbumViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:local="using:Album.Plugin.Tools.MergeAlbum"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid RowDefinitions="Auto,12,Auto,*,12,Auto,Auto">
+
+        <!--  Album header fields  -->
+        <Grid
+            ColumnDefinitions="*,*,100"
+            ColumnSpacing="8"
+            Grid.Row="0"
+            IsEnabled="{CompiledBinding !IsMerging}">
+            <StackPanel Grid.Column="0" Spacing="4">
+                <TextBlock FontWeight="SemiBold" Text="Album Name" />
+                <TextBox Text="{CompiledBinding AlbumName}" />
+            </StackPanel>
+            <StackPanel Grid.Column="1" Spacing="4">
+                <TextBlock FontWeight="SemiBold" Text="Artist" />
+                <TextBox Text="{CompiledBinding Artist}" />
+            </StackPanel>
+            <StackPanel Grid.Column="2" Spacing="4">
+                <TextBlock FontWeight="SemiBold" Text="Year" />
+                <TextBox Text="{CompiledBinding Year}" />
+            </StackPanel>
+        </Grid>
+
+        <!--  Separator  -->
+        <Separator Grid.Row="1" />
+
+        <!--  Column headers — right margin accounts for scrollbar width  -->
+        <Grid
+            ColumnDefinitions="52,8,52,8,*,8,*,8,56"
+            Grid.Row="2"
+            Margin="8,0,17,4">
+            <TextBlock
+                FontWeight="SemiBold"
+                Grid.Column="0"
+                Text="#" />
+            <TextBlock
+                FontWeight="SemiBold"
+                Grid.Column="2"
+                Text="Disc" />
+            <TextBlock
+                FontWeight="SemiBold"
+                Grid.Column="4"
+                Text="Track Name" />
+            <TextBlock
+                FontWeight="SemiBold"
+                Grid.Column="6"
+                Text="Filename" />
+        </Grid>
+
+        <!--  Track list  -->
+        <ListBox
+            Classes="track-list"
+            Grid.Row="3"
+            IsEnabled="{CompiledBinding !IsMerging}"
+            ItemsSource="{CompiledBinding Tracks}"
+            SelectionMode="Single">
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                    <Setter Property="Padding" Value="0" />
+                </Style>
+                <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+                    <Setter Property="Background" Value="Transparent" />
+                </Style>
+                <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter">
+                    <Setter Property="Background" Value="Transparent" />
+                </Style>
+            </ListBox.Styles>
+            <ListBox.DataTemplates>
+
+                <!--  Section header (First / Second)  -->
+                <DataTemplate x:DataType="local:MergeSectionHeaderViewModel">
+                    <Border Padding="8,14,8,4">
+                        <StackPanel Spacing="4">
+                            <TextBlock
+                                FontSize="13"
+                                FontWeight="SemiBold"
+                                Opacity="0.6"
+                                Text="{CompiledBinding Label}" />
+                            <Grid ColumnDefinitions="52,8,52,8,*,8,*,8,56">
+                                <TextBlock
+                                    FontSize="12"
+                                    Grid.Column="0"
+                                    Grid.ColumnSpan="2"
+                                    HorizontalAlignment="Right"
+                                    Margin="0,0,4,0"
+                                    Opacity="0.6"
+                                    Text="Edit All"
+                                    VerticalAlignment="Center" />
+                                <NumericUpDown
+                                    FontSize="13"
+                                    FormatString="0"
+                                    Grid.Column="2"
+                                    Minimum="0"
+                                    Padding="6,5"
+                                    ShowButtonSpinner="False"
+                                    Value="{CompiledBinding BulkDiscNumber}"
+                                    Watermark="—" />
+                            </Grid>
+                        </StackPanel>
+                    </Border>
+                </DataTemplate>
+
+                <!--  Track row  -->
+                <DataTemplate x:DataType="local:MergeTrackViewModel">
+                    <Border Padding="8,4,20,4">
+                        <Grid ColumnDefinitions="52,8,52,8,*,8,*,8,56" VerticalAlignment="Center">
+
+                            <!--  Track number  -->
+                            <NumericUpDown
+                                FontSize="13"
+                                FormatString="0"
+                                Grid.Column="0"
+                                Minimum="0"
+                                Padding="6,5"
+                                ShowButtonSpinner="False"
+                                Value="{CompiledBinding TrackNumber}" />
+
+                            <!--  Disc number  -->
+                            <NumericUpDown
+                                FontSize="13"
+                                FormatString="0"
+                                Grid.Column="2"
+                                Minimum="0"
+                                Padding="6,5"
+                                ShowButtonSpinner="False"
+                                Value="{CompiledBinding DiscNumber}" />
+
+                            <!--  Track name  -->
+                            <TextBox
+                                FontSize="13"
+                                Grid.Column="4"
+                                MinHeight="0"
+                                Padding="6,5"
+                                Text="{CompiledBinding TrackName}" />
+
+                            <!--  Filename: read-only label for source tracks, editable for target  -->
+                            <Panel Grid.Column="6">
+                                <TextBlock
+                                    FontSize="13"
+                                    IsVisible="{CompiledBinding IsFromSource}"
+                                    Text="{CompiledBinding FileName}"
+                                    VerticalAlignment="Center" />
+                                <TextBox
+                                    FontSize="13"
+                                    IsVisible="{CompiledBinding !IsFromSource}"
+                                    MinHeight="0"
+                                    Padding="6,5"
+                                    Text="{CompiledBinding FileName}" />
+                            </Panel>
+
+                            <!--  Warning icons (target tracks only)  -->
+                            <StackPanel
+                                Grid.Column="8"
+                                HorizontalAlignment="Center"
+                                IsVisible="{CompiledBinding !IsFromSource}"
+                                Orientation="Horizontal"
+                                Spacing="4"
+                                VerticalAlignment="Center">
+                                <Border IsVisible="{CompiledBinding HasConflict}">
+                                    <ToolTip.Tip>
+                                        <TextBlock Text="{CompiledBinding ConflictMessage}" />
+                                    </ToolTip.Tip>
+                                    <common:AppIcon
+                                        Foreground="{DynamicResource AudoraWarningForegroundBrush}"
+                                        Height="18"
+                                        Kind="Alert"
+                                        Width="18" />
+                                </Border>
+                                <Border IsVisible="{CompiledBinding HasInvalidFileName}">
+                                    <ToolTip.Tip>
+                                        <TextBlock Text="Filename is empty or contains invalid characters" />
+                                    </ToolTip.Tip>
+                                    <common:AppIcon
+                                        Foreground="{DynamicResource AudoraErrorForegroundBrush}"
+                                        Height="18"
+                                        Kind="AlertCircle"
+                                        Width="18" />
+                                </Border>
+                            </StackPanel>
+                        </Grid>
+                    </Border>
+                </DataTemplate>
+
+            </ListBox.DataTemplates>
+        </ListBox>
+
+        <!--  Merge progress  -->
+        <StackPanel
+            Grid.Row="5"
+            IsVisible="{CompiledBinding IsMerging}"
+            Margin="0,0,0,8"
+            Spacing="6">
+            <TextBlock
+                Foreground="{DynamicResource AudoraInfoForegroundBrush}"
+                Text="{CompiledBinding MergeStatusText}"
+                TextTrimming="CharacterEllipsis" />
+            <ProgressBar
+                Maximum="100"
+                Minimum="0"
+                Value="{CompiledBinding MergeProgress}" />
+        </StackPanel>
+
+        <!--  Action buttons  -->
+        <Grid
+            ColumnDefinitions="Auto,*,Auto"
+            Grid.Row="6">
+            <Button
+                Command="{CompiledBinding ConfirmCommand}"
+                Content="Confirm Merge"
+                Grid.Column="0"
+                IsDefault="True" />
+            <Button
+                Command="{CompiledBinding CancelCommand}"
+                Content="Cancel"
+                Grid.Column="2"
+                IsCancel="True" />
+        </Grid>
+    </Grid>
+</Window>

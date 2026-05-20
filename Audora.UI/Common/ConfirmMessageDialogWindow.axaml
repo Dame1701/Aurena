@@ -1,12 +1,11 @@
 <Window
-    Background="Transparent"
     CanResize="False"
-    CornerRadius="25"
-    Height="170"
-    Width="360"
+    MinWidth="360"
+    SizeToContent="Height"
+    Width="420"
     WindowStartupLocation="CenterOwner"
-    d:DesignHeight="170"
-    d:DesignWidth="360"
+    d:DesignHeight="120"
+    d:DesignWidth="420"
     mc:Ignorable="d"
     x:Class="Audora.UI.Common.ConfirmMessageDialogWindow"
     xmlns="https://github.com/avaloniaui"
@@ -14,45 +13,45 @@
     xmlns:materialIcons="using:Material.Icons.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Border>
-        <Grid Margin="10" RowDefinitions="*,Auto">
-            <StackPanel
-                Grid.Row="0"
-                HorizontalAlignment="Center"
-                Orientation="Horizontal"
-                Spacing="14"
-                VerticalAlignment="Center">
-                <materialIcons:MaterialIcon
-                    Foreground="#FFCC00"
-                    Height="38"
-                    Kind="Alert"
-                    VerticalAlignment="Center"
-                    Width="38" />
-                <TextBlock
-                    FontSize="12"
-                    Foreground="#CCCCCC"
-                    TextWrapping="Wrap"
-                    VerticalAlignment="Center"
-                    x:Name="MessageText" />
-            </StackPanel>
-            <StackPanel
-                Grid.Row="1"
-                HorizontalAlignment="Right"
-                Orientation="Horizontal"
-                Spacing="8">
-                <Button
-                    Click="YesButton_Click"
-                    Content="Yes"
-                    MinWidth="80"
-                    Padding="24,6"
-                    Theme="{DynamicResource DialogWarningButtonTheme}" />
-                <Button
-                    Click="NoButton_Click"
-                    Content="No"
-                    MinWidth="80"
-                    Padding="24,6"
-                    Theme="{DynamicResource DialogDefaultButtonTheme}" />
-            </StackPanel>
+    <Grid RowDefinitions="Auto,Auto">
+        <Grid
+            ColumnDefinitions="Auto,*"
+            ColumnSpacing="14"
+            Grid.Row="0"
+            Margin="40,40,40,40">
+            <materialIcons:MaterialIcon
+                Foreground="#FFCC00"
+                Grid.Column="0"
+                Height="38"
+                Kind="Alert"
+                VerticalAlignment="Top"
+                Width="38" />
+            <TextBlock
+                FontSize="12"
+                Foreground="#CCCCCC"
+                Grid.Column="1"
+                LineHeight="18"
+                TextWrapping="Wrap"
+                VerticalAlignment="Center"
+                x:Name="MessageText" />
         </Grid>
-    </Border>
+        <StackPanel
+            Grid.Row="1"
+            HorizontalAlignment="Right"
+            Orientation="Horizontal"
+            Spacing="8">
+            <Button
+                Click="YesButton_Click"
+                Content="Yes"
+                MinWidth="80"
+                Padding="24,6"
+                Theme="{DynamicResource DialogWarningButtonTheme}" />
+            <Button
+                Click="NoButton_Click"
+                Content="No"
+                MinWidth="80"
+                Padding="24,6"
+                Theme="{DynamicResource DialogDefaultButtonTheme}" />
+        </StackPanel>
+    </Grid>
 </Window>

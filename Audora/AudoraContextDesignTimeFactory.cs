@@ -1,13 +1,13 @@
 // --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
 using Audora.Infrastructure;
 using Microsoft.EntityFrameworkCore.Design;
 
-namespace Audora.Migrations;
+namespace Audora;
 
-public class AudoraContextFactory : IDesignTimeDbContextFactory<AudoraContext>
+public class AudoraContextDesignTimeFactory : IDesignTimeDbContextFactory<AudoraContext>
 {
     public AudoraContext CreateDbContext(string[] args)
     {

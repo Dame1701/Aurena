@@ -1,5 +1,4 @@
 <Window
-    Background="{DynamicResource AudoraWindowBackgroundBrush}"
     Height="768"
     Icon="/Assets/audora.ico"
     Title="Audora"
@@ -22,7 +21,7 @@
             CornerRadius="5"
             DataContext="{Binding PlayerTransportViewModel}"
             Grid.Row="0"
-            Margin="10,10,10,10"
+            Margin="0,0,0,10"
             Padding="5" />
         <Grid Grid.Row="1" x:Name="EditorsGrid">
             <Grid.ColumnDefinitions>
@@ -35,17 +34,16 @@
                 CornerRadius="5"
                 DataContext="{CompiledBinding EditorsHostViewModel}"
                 Grid.Column="0"
-                Margin="10,0,10,10" />
+                Margin="0,0,10,0" />
             <GridSplitter
                 Grid.Column="1"
-                IsEnabled="{CompiledBinding EditorsHostViewModel.SelectedEditorResizable}"
-                Margin="0,0,0,10" />
+                IsEnabled="{CompiledBinding EditorsHostViewModel.SelectedEditorResizable}" />
             <audora:MediaPluginsHostView
                 Background="{DynamicResource AudoraPanelBackgroundBrush}"
                 CornerRadius="5"
                 DataContext="{CompiledBinding MediaPluginsHostViewModel}"
                 Grid.Column="2"
-                Margin="10,0,10,10" />
+                Margin="10,0,0,0" />
         </Grid>
     </Grid>
 </Window>
