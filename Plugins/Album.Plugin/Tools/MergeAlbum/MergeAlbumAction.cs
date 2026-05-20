@@ -128,19 +128,20 @@ public sealed class MergeAlbumAction(
             tracks: trackItems,
             sourceExistingFileNames: sourceExistingFiles);
 
-        var confirmed = await MergeAlbumDialog.ShowAsync(mergeVm);
-        if (!confirmed)
+        var newDir = await MergeAlbumDialog.ShowAsync(mergeVm, async (vm, progress) =>
+            await mergeService.MergeAsync(
+                sourceAbsDir,
+                targetAbsDir,
+                vm.Tracks.OfType<MergeTrackViewModel>().ToList(),
+                vm.AlbumName,
+                vm.Artist,
+                vm.Year,
+                progress));
+
+        if (newDir is null)
         {
             return;
         }
-
-        var newDir = await mergeService.MergeAsync(
-            sourceAbsDir,
-            targetAbsDir,
-            mergeVm.Tracks.OfType<MergeTrackViewModel>().ToList(),
-            mergeVm.AlbumName,
-            mergeVm.Artist,
-            mergeVm.Year);
 
         if (source.MediaPoolId.HasValue)
         {

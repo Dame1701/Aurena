@@ -5,6 +5,7 @@
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
+using Avalonia.Threading;
 
 namespace Album.Plugin.Tools.MergeAlbum;
 
@@ -15,11 +16,31 @@ public partial class MergeAlbumDialog : Window
         InitializeComponent();
     }
 
-    public static async Task<bool> ShowAsync(MergeAlbumViewModel vm)
+    public static async Task<string?> ShowAsync(
+        MergeAlbumViewModel vm,
+        Func<MergeAlbumViewModel, IProgress<MergeProgressReport>, Task<string>> runMerge)
     {
         var dialog = new MergeAlbumDialog { DataContext = vm };
+        string? result = null;
 
-        vm.ConfirmCommand.Subscribe(_ => dialog.Close());
+        vm.ConfirmCommand.Subscribe(unit =>
+        {
+            vm.StartMerge();
+            _ = Task.Run(async () =>
+            {
+                var progress = new Progress<MergeProgressReport>(p =>
+                    Dispatcher.UIThread.Post(() => vm.UpdateProgress(p.Current, p.Total, p.TrackName)));
+
+                try
+                {
+                    result = await runMerge(vm, progress);
+                }
+                catch { }
+
+                Dispatcher.UIThread.Post(() => dialog.Close());
+            });
+        });
+
         vm.CancelCommand.Subscribe(_ => dialog.Close());
 
         var owner = (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)
@@ -37,6 +58,6 @@ public partial class MergeAlbumDialog : Window
             await tcs.Task;
         }
 
-        return vm.Confirmed;
+        return result;
     }
 }

@@ -16,7 +16,8 @@ public interface IMergeAlbumService
         IReadOnlyList<MergeTrackViewModel> tracks,
         string albumName,
         string artist,
-        string year);
+        string year,
+        IProgress<MergeProgressReport>? progress = null);
 }
 
 internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMergeAlbumService
@@ -27,7 +28,8 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
         IReadOnlyList<MergeTrackViewModel> tracks,
         string albumName,
         string artist,
-        string year)
+        string year,
+        IProgress<MergeProgressReport>? progress = null)
     {
         var parentDir = Path.GetDirectoryName(sourceAbsoluteDir) ?? sourceAbsoluteDir;
         var sourceDirName = Path.GetFileName(sourceAbsoluteDir);
@@ -36,6 +38,9 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
 
         var newMetaDir = Path.Combine(newDir, FileTypes.MetadataStoreName);
         Directory.CreateDirectory(newMetaDir);
+
+        var totalFiles = tracks.Count;
+        var copied = 0;
 
         foreach (var track in tracks.Where(t => t.IsFromSource))
         {
@@ -47,6 +52,8 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
             {
                 File.Copy(sidecarSrc, Path.Combine(newMetaDir, $"{fileName}.json"), overwrite: true);
             }
+
+            progress?.Report(new MergeProgressReport(++copied, totalFiles, fileName));
         }
 
         foreach (var track in tracks.Where(t => !t.IsFromSource))
@@ -58,6 +65,8 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
             {
                 File.Copy(sidecarSrc, Path.Combine(newMetaDir, $"{track.FileName}.json"), overwrite: true);
             }
+
+            progress?.Report(new MergeProgressReport(++copied, totalFiles, track.FileName));
         }
 
         CopyArtwork(sourceAbsoluteDir, targetAbsoluteDir, newDir);

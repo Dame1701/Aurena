@@ -51,10 +51,12 @@ public sealed class MergeAlbumViewModel : ReactiveObject
         UpdateCanConfirm();
 
         ConfirmCommand = ReactiveCommand.Create(
-            () => { Confirmed = true; },
-            this.WhenAnyValue(x => x.CanConfirm));
+            () => { },
+            this.WhenAnyValue(x => x.CanConfirm, x => x.IsMerging, (can, merging) => can && !merging));
 
-        CancelCommand = ReactiveCommand.Create(() => { });
+        CancelCommand = ReactiveCommand.Create(
+            () => { },
+            this.WhenAnyValue(x => x.IsMerging, m => !m));
     }
 
     public string AlbumName
@@ -81,12 +83,40 @@ public sealed class MergeAlbumViewModel : ReactiveObject
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public bool Confirmed { get; private set; }
+    public bool IsMerging
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public double MergeProgress
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public string MergeStatusText
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public ObservableCollection<object> Tracks { get; } = [];
 
     public ReactiveCommand<Unit, Unit> ConfirmCommand { get; }
     public ReactiveCommand<Unit, Unit> CancelCommand { get; }
+
+    public void StartMerge()
+    {
+        IsMerging = true;
+        MergeStatusText = "Merging…";
+    }
+
+    public void UpdateProgress(int current, int total, string trackName)
+    {
+        MergeProgress = total > 0 ? (double)current / total * 100 : 0;
+        MergeStatusText = $"Copying {current} of {total}: {trackName}";
+    }
 
     private void RevalidateConflicts()
     {

@@ -9,13 +9,14 @@
     xmlns:common="using:Audora.UI.Common"
     xmlns:local="using:Album.Plugin.Tools.MergeAlbum"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid RowDefinitions="Auto,12,Auto,*,12,Auto">
+    <Grid RowDefinitions="Auto,12,Auto,*,12,Auto,Auto">
 
         <!--  Album header fields  -->
         <Grid
             ColumnDefinitions="*,*,100"
             ColumnSpacing="8"
-            Grid.Row="0">
+            Grid.Row="0"
+            IsEnabled="{CompiledBinding !IsMerging}">
             <StackPanel Grid.Column="0" Spacing="4">
                 <TextBlock FontWeight="SemiBold" Text="Album Name" />
                 <TextBox Text="{CompiledBinding AlbumName}" />
@@ -60,6 +61,7 @@
         <ListBox
             Classes="track-list"
             Grid.Row="3"
+            IsEnabled="{CompiledBinding !IsMerging}"
             ItemsSource="{CompiledBinding Tracks}"
             SelectionMode="Single">
             <ListBox.Styles>
@@ -192,10 +194,26 @@
             </ListBox.DataTemplates>
         </ListBox>
 
+        <!--  Merge progress  -->
+        <StackPanel
+            Grid.Row="5"
+            IsVisible="{CompiledBinding IsMerging}"
+            Margin="0,0,0,8"
+            Spacing="6">
+            <TextBlock
+                Foreground="{DynamicResource AudoraInfoForegroundBrush}"
+                Text="{CompiledBinding MergeStatusText}"
+                TextTrimming="CharacterEllipsis" />
+            <ProgressBar
+                Maximum="100"
+                Minimum="0"
+                Value="{CompiledBinding MergeProgress}" />
+        </StackPanel>
+
         <!--  Action buttons  -->
         <Grid
             ColumnDefinitions="Auto,*,Auto"
-            Grid.Row="5">
+            Grid.Row="6">
             <Button
                 Command="{CompiledBinding ConfirmCommand}"
                 Content="Confirm Merge"
