@@ -351,6 +351,25 @@
                             Kind="ArrowULeftTop"
                             Width="25" />
                     </Button>
+                    <!--  Write tags from sidecars button (edit mode)  -->
+                    <Button
+                        Command="{CompiledBinding WriteTagsFromSidecarsCommand}"
+                        Height="40"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        ToolTip.ShowOnDisabled="True"
+                        Width="40">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Write Tags from Sidecars" />
+                                <TextBlock IsVisible="{CompiledBinding !HasPendingSidecarChanges}" Text="Overwrite file tags with the current sidecar metadata" />
+                                <TextBlock IsVisible="{CompiledBinding HasPendingSidecarChanges}" Text="Review and save pending sidecar changes before writing tags" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Height="25"
+                            Kind="TagMultiple"
+                            Width="25" />
+                    </Button>
                     <!--  Save button (edit mode)  -->
                     <Button
                         Command="{CompiledBinding SaveSidecarsCommand}"
@@ -368,16 +387,17 @@
                             Kind="ContentSave"
                             Width="25" />
                     </Button>
-                    <!--  Cancel button (edit mode)  -->
+                    <!--  Exit edit mode button  -->
                     <Button
-                        Command="{CompiledBinding CancelEditCommand}"
+                        Command="{CompiledBinding ExitEditCommand}"
                         Height="40"
                         IsVisible="{CompiledBinding IsEditMode}"
+                        Margin="12,0,0,0"
                         Width="40">
                         <ToolTip.Tip>
                             <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Cancel" />
-                                <TextBlock Text="Discard changes and exit edit mode" />
+                                <TextBlock FontWeight="Bold" Text="Exit Edit Mode" />
+                                <TextBlock Text="Exit edit mode, discarding any unsaved changes" />
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon

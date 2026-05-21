@@ -262,7 +262,11 @@ internal sealed class TrackScanService(
         var added = false;
         if (album is null)
         {
-            album = new Models.Album(albumName, artistName, disc, year) { ArtistId = artist.Id };
+            album = new Models.Album(albumName, artistName, disc, year)
+            {
+                ArtistId = artist.Id,
+                DateAdded = Directory.GetCreationTime(albumDirectory)
+            };
             added = true;
         }
 

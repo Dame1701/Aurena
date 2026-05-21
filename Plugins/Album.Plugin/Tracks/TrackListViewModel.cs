@@ -26,6 +26,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 {
     private readonly Func<Models.Album, AlbumGridItemViewModel> _albumViewModelFactory;
     private readonly IAudioPlayService _audioPlayService;
+    private readonly ISidecarTagWriter _albumTagWriter;
     private readonly IReadOnlyList<ITrackContextAction> _contextActions;
     private readonly IDispatcher _dispatcher;
     private readonly IMediaPoolService _mediaPoolService;
@@ -62,6 +63,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         ITrackIdentificationService trackIdentificationService,
         IMediaPoolService mediaPoolService,
         ISidecarService sidecarService,
+        ISidecarTagWriter albumTagWriter,
         AcoustIdSettings settings)
     {
         _contextActions = contextActions.ToList();
@@ -72,6 +74,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _mediaPoolService = mediaPoolService;
         _settings = settings;
         _sidecarService = sidecarService;
+        _albumTagWriter = albumTagWriter;
 
         _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged)
             .BindToApplicationLifetime();
@@ -84,7 +87,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         BackToMainViewCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
         EditCommand = ReactiveCommand.CreateFromTask(EnterEditModeAsync);
-        CancelEditCommand = ReactiveCommand.CreateFromTask(CancelEditAsync);
+        ExitEditCommand = ReactiveCommand.CreateFromTask(ExitEditAsync);
         var canSave = this.WhenAnyValue(x => x.HasUnsavedChanges);
         SaveSidecarsCommand = ReactiveCommand.CreateFromTask(SaveSidecarsAsync, canSave);
         RenumberCommand = ReactiveCommand.Create(RenumberAndUpdateMoveability);
@@ -97,6 +100,12 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         OpenAlbumSidecarEditorCommand = ReactiveCommand.Create(
             OpenAlbumSidecarEditor,
             this.WhenAnyValue(x => x.IsEditMode));
+        WriteTagsFromSidecarsCommand = ReactiveCommand.CreateFromTask(
+            WriteTagsFromSidecarsAsync,
+            this.WhenAnyValue(
+                x => x.IsEditMode,
+                x => x.HasPendingSidecarChanges,
+                (editMode, pending) => editMode && !pending));
     }
 
     private Models.AlbumSidecar? _proposedAlbumSidecar
@@ -106,6 +115,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         {
             _proposedAlbumSidecarBacking = value;
             this.RaisePropertyChanged(nameof(HasAlbumSidecarChanges));
+            this.RaisePropertyChanged(nameof(HasPendingSidecarChanges));
         }
     }
 
@@ -115,7 +125,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     public ICommand EditCommand { get; }
 
-    public ICommand CancelEditCommand { get; }
+    public ICommand ExitEditCommand { get; }
 
     public ICommand SaveSidecarsCommand { get; }
 
@@ -128,6 +138,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     public ICommand CancelFingerprintCommand { get; }
 
     public ICommand OpenAlbumSidecarEditorCommand { get; }
+
+    public ICommand WriteTagsFromSidecarsCommand { get; }
 
     public TrackSidecarEditorViewModel? ActiveTrackSidecarEditor
     {
@@ -176,6 +188,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                    || !_proposedAlbumSidecar.Genres.SequenceEqual(orig.Genres, StringComparer.OrdinalIgnoreCase);
         }
     }
+
+    public bool HasPendingSidecarChanges => HasAlbumSidecarChanges || Tracks.Any(vm => vm.HasSidecarChanges);
 
     public bool IsFingerprintRunning
     {
@@ -590,6 +604,67 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             () => ActiveAlbumSidecarEditor = null);
     }
 
+    private async Task WriteTagsFromSidecarsAsync()
+    {
+        var pools = await _mediaPoolService.GetAllAsync();
+        var poolLookup = pools.ToDictionary(p => p.Id, p => p.RootPath);
+
+        var workItems = Tracks
+            .Where(vm => vm.Track.MediaPoolId is not null && poolLookup.ContainsKey(vm.Track.MediaPoolId.Value))
+            .Select(vm => (
+                AbsPath: Path.Combine(poolLookup[vm.Track.MediaPoolId!.Value], vm.Track.FilePath),
+                TrackName: vm.Track.Name,
+                Sidecar: vm.ProposedSidecar ?? vm.OriginalSidecar
+            ))
+            .ToList();
+
+        var withSidecarCount = workItems.Count(w => w.Sidecar is not null);
+
+        var confirmed = await ConfirmDialog.ShowAsync(
+            "Write Tags from Sidecars",
+            $"This will overwrite file tags for {withSidecarCount} of {workItems.Count} track{(workItems.Count == 1 ? "" : "s")} with the current sidecar data. This cannot be undone.",
+            "Write Tags");
+        if (!confirmed)
+        {
+            return;
+        }
+
+        var albumSidecar = _proposedAlbumSidecar ?? _originalAlbumSidecar;
+
+        var dbSnapshots = Tracks
+            .Where(vm => vm.Track.MediaPoolId is not null && poolLookup.ContainsKey(vm.Track.MediaPoolId.Value))
+            .Select(vm => (
+                vm.Track.Id,
+                Sidecar: vm.ProposedSidecar ?? vm.OriginalSidecar
+            ))
+            .ToList();
+
+        await WriteTagsProgressDialog.ShowAsync(
+            workItems.Count,
+            (progress, ct) => _albumTagWriter.WriteTagsFromSidecarsAsync(workItems, albumSidecar, progress, ct));
+
+        if (SelectedTrackCollection is Models.Album album && albumSidecar is not null)
+        {
+            var parsedYear = albumSidecar.ReleaseDate.Length >= 4
+                && uint.TryParse(albumSidecar.ReleaseDate[..4], out var yr) ? yr : 0u;
+
+            await _trackIdentificationService.UpdateAlbumDetailsAsync(
+                album.Id,
+                string.IsNullOrEmpty(albumSidecar.ReleaseName) ? album.Name : albumSidecar.ReleaseName,
+                string.IsNullOrEmpty(albumSidecar.ArtistName) ? album.Artist : albumSidecar.ArtistName,
+                parsedYear > 0 ? parsedYear : album.Year,
+                workItems.Select(w => w.AbsPath).ToList());
+        }
+
+        await Task.WhenAll(dbSnapshots
+            .Where(s => s.Sidecar is not null)
+            .Select(s => _trackIdentificationService.UpdateTrackDetailsAsync(
+                s.Id,
+                s.Sidecar!.Title,
+                (int)s.Sidecar.TrackNumber,
+                (int)s.Sidecar.DiscNumber)));
+    }
+
     private void ItemDoubleClicked(int selectedTrackIndex)
     {
         if (SelectedTrackCollection is null)
@@ -633,39 +708,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _trackEditSubscriptions = new CompositeDisposable();
         foreach (var vm in Tracks)
         {
-            vm.WhenAnyValue(t => t.EditName)
-                .Subscribe(name =>
-                {
-                    this.RaisePropertyChanged(nameof(HasUnsavedChanges));
-                    var src = vm.ProposedSidecar ?? vm.OriginalSidecar;
-                    if (src is null)
-                    {
-                        return;
-                    }
-
-                    var updated = src.Clone();
-                    updated.Title = name;
-                    vm.ProposedSidecar = updated;
-                })
-                .DisposeWith(_trackEditSubscriptions);
-            vm.WhenAnyValue(t => t.EditIndex)
-                .Subscribe(idx =>
-                {
-                    this.RaisePropertyChanged(nameof(HasUnsavedChanges));
-                    var src = vm.ProposedSidecar ?? vm.OriginalSidecar;
-                    if (src is null || !uint.TryParse(idx, out var tn))
-                    {
-                        return;
-                    }
-
-                    var updated = src.Clone();
-                    updated.TrackNumber = tn;
-                    vm.ProposedSidecar = updated;
-                })
-                .DisposeWith(_trackEditSubscriptions);
-            vm.WhenAnyValue(t => t.ProposedSidecar)
-                .Subscribe(_ => this.RaisePropertyChanged(nameof(HasUnsavedChanges)))
-                .DisposeWith(_trackEditSubscriptions);
+            SubscribeToTrackEdits(vm);
         }
 
         UpdateMoveability();
@@ -699,7 +742,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         }
     }
 
-    private async Task CancelEditAsync()
+    private async Task ExitEditAsync()
     {
         if (HasUnsavedChanges)
         {
@@ -728,6 +771,50 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private void CancelFingerprint()
     {
         _fingerprintCts?.Cancel();
+    }
+
+    private void SubscribeToTrackEdits(TrackViewModel vm)
+    {
+        vm.WhenAnyValue(t => t.EditName)
+            .Subscribe(name =>
+            {
+                this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+                var src = vm.ProposedSidecar ?? vm.OriginalSidecar;
+                if (src is null)
+                {
+                    return;
+                }
+
+                var updated = src.Clone();
+                updated.Title = name;
+                vm.ProposedSidecar = updated;
+            })
+            .DisposeWith(_trackEditSubscriptions);
+        vm.WhenAnyValue(t => t.EditIndex)
+            .Subscribe(idx =>
+            {
+                this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+                var src = vm.ProposedSidecar ?? vm.OriginalSidecar;
+                if (src is null || !uint.TryParse(idx, out var tn))
+                {
+                    return;
+                }
+
+                var updated = src.Clone();
+                updated.TrackNumber = tn;
+                vm.ProposedSidecar = updated;
+            })
+            .DisposeWith(_trackEditSubscriptions);
+        vm.WhenAnyValue(t => t.ProposedSidecar)
+            .Subscribe(_ =>
+            {
+                this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+                this.RaisePropertyChanged(nameof(HasPendingSidecarChanges));
+            })
+            .DisposeWith(_trackEditSubscriptions);
+        vm.WhenAnyValue(t => t.OriginalSidecar)
+            .Subscribe(_ => this.RaisePropertyChanged(nameof(HasPendingSidecarChanges)))
+            .DisposeWith(_trackEditSubscriptions);
     }
 
     private void SyncCollectionFieldsToSidecars()
@@ -815,7 +902,29 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
         _trackEditSubscriptions.Dispose();
         _trackEditSubscriptions = new CompositeDisposable();
-        IsEditMode = false;
+
+        foreach (var vm in Tracks)
+        {
+            vm.ResetEditFields();
+            vm.IsEditMode = true;
+        }
+
+        UpdateMoveability();
+
+        // Reset the baseline so HasUnsavedChanges is false after the save.
+        _originalName = collectionName;
+        _originalArtist = collectionArtist;
+        _originalYear = parsedYear > 0 ? parsedYear.ToString() : string.Empty;
+        _originalTrackState = Tracks
+            .Select(vm => (vm.Track.FilePath, vm.Track.Name, vm.Track.Index.ToString()))
+            .ToList();
+
+        // Wire up subscriptions while OriginalSidecar is still null so the initial
+        // WhenAnyValue emission is a no-op (same pattern as EnterEditModeAsync).
+        foreach (var vm in Tracks)
+        {
+            SubscribeToTrackEdits(vm);
+        }
 
         // Write sidecars for tracks that have a proposed sidecar.
         var pools = await _mediaPoolService.GetAllAsync();
@@ -887,6 +996,19 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                     s.Id, s.EditName, index, s.DiscNumber);
             }));
         }
+
+        // Reload sidecars from disk — they now reflect the just-written data.
+        await Task.WhenAll(Tracks.Select(async vm =>
+        {
+            if (vm.Track.MediaPoolId is null ||
+                !poolLookup.TryGetValue(vm.Track.MediaPoolId.Value, out var root))
+            {
+                return;
+            }
+
+            vm.OriginalSidecar = await _sidecarService.ReadAsync(Path.Combine(root, vm.Track.FilePath));
+            vm.ProposedSidecar = null;
+        }));
     }
 
     private async Task RunFingerprintAsync()
