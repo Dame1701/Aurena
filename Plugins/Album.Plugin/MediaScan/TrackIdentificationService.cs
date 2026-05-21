@@ -22,6 +22,8 @@ public interface ITrackIdentificationService
     Task<string> GetFirstReleaseDateAsync(string releaseGroupId, string releaseId, CancellationToken ct = default);
     IReadOnlyList<string> GetCachedReleaseGroupGenres(string releaseGroupId);
 
+    Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber, CancellationToken ct = default);
+
     Task UpdateAlbumDetailsAsync(AlbumId albumId, string name, string artist, uint year,
         IReadOnlyList<string> absoluteTrackPaths, CancellationToken ct = default);
 
@@ -82,6 +84,13 @@ internal sealed class TrackIdentificationService(
     public IReadOnlyList<string> GetCachedReleaseGroupGenres(string releaseGroupId)
     {
         return metadataManagementService.GetCachedReleaseGroupGenres(releaseGroupId);
+    }
+
+    public async Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber, CancellationToken ct = default)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        await repo.UpdateTrackDetailsAsync(trackId, name, index, discNumber);
     }
 
     /// <summary>

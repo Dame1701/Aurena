@@ -781,8 +781,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
         // Snapshot VM state before the rebuild clears the track list.
         var snapshots = Tracks.Select(vm => (
+            vm.Track.Id,
             vm.Track.MediaPoolId,
             vm.Track.FilePath,
+            vm.Track.DiscNumber,
             vm.EditName,
             vm.EditIndex,
             Sidecar: vm.ProposedSidecar ?? vm.OriginalSidecar
@@ -877,6 +879,13 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
             await _trackIdentificationService.UpdateAlbumDetailsAsync(
                 album.Id, collectionName, collectionArtist, parsedYear, allPaths);
+
+            await Task.WhenAll(snapshots.Select(s =>
+            {
+                var index = int.TryParse(s.EditIndex, out var i) ? i : 0;
+                return _trackIdentificationService.UpdateTrackDetailsAsync(
+                    s.Id, s.EditName, index, s.DiscNumber);
+            }));
         }
     }
 

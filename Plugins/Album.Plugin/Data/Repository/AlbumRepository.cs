@@ -19,6 +19,7 @@ internal interface IAlbumRepository
     Task<Models.Album?> FindAlbumByNameInDirectoryAsync(string albumName, string trackDirectory);
     void Detach(Models.Album album);
     Task<IReadOnlyList<TrackId>> RemoveStaleTracksAsync(AlbumId albumId, HashSet<string> currentRelativePaths);
+    Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber);
     Task UpdateTrackDurationAsync(TrackId trackId, TimeSpan duration);
     Task UpdateTrackMbRecordingIdAsync(TrackId trackId, string mbRecordingId);
     Task<IReadOnlyList<TrackId>> DeleteAlbumAsync(AlbumId id);
@@ -203,6 +204,20 @@ internal class AlbumRepository : IAlbumRepository
         }
 
         return stale.ConvertAll(t => t.Id);
+    }
+
+    public async Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber)
+    {
+        var track = await _context.Set<AlbumTrack>().FirstOrDefaultAsync(t => t.Id == trackId);
+        if (track is null)
+        {
+            return;
+        }
+
+        track.Name = name;
+        track.Index = index;
+        track.DiscNumber = discNumber;
+        await _context.SaveChangesAsync();
     }
 
     public async Task UpdateTrackDurationAsync(TrackId trackId, TimeSpan duration)
