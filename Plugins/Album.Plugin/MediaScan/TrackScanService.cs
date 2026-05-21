@@ -208,7 +208,8 @@ internal sealed class TrackScanService(
                 Title = tagTitle,
                 TrackNumber = (uint)track.Index,
                 DiscNumber = (uint)track.DiscNumber > 0 ? (uint)track.DiscNumber : 1,
-                MbRecordingId = track.MbRecordingId ?? string.Empty
+                MbRecordingId = track.MbRecordingId ?? string.Empty,
+                Genres = tagGenres
             };
             await sidecarService.WriteAsync(filePath, sidecar);
         }
