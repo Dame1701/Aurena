@@ -16,7 +16,6 @@
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
         <StackPanel>
-            <editors:VuMeterSettingsView DataContext="{CompiledBinding VuMeter}" />
             <editors:SubsonicServerSettingsView DataContext="{CompiledBinding Subsonic}" />
             <editors:AudioMuseSettingsView DataContext="{CompiledBinding AudioMuse}" />
             <settings:RemoteApiSettingsView DataContext="{CompiledBinding RemoteApi}" />

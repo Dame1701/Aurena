@@ -1,12 +1,12 @@
 // --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
 using ReactiveUI.Avalonia;
 
 namespace Audora.UI.Editors;
 
-public partial class VuMeterSettingsView : ReactiveUserControl<VuMeterSettingsViewModel>
+public partial class VuMeterSettingsView : ReactiveUserControl<AudioProcessingEditorViewModel>
 {
     public VuMeterSettingsView()
     {

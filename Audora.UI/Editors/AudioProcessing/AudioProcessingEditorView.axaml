@@ -14,6 +14,7 @@
     </Design.DataContext>
     <StackPanel>
         <editors:EqualiserSettingsView />
+        <editors:VuMeterSettingsView />
         <editors:CrossfadeSettingsView />
     </StackPanel>
 </UserControl>

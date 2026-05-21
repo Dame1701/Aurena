@@ -38,6 +38,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     private readonly VuMeterSettings _vuMeterSettings;
     private int _crossfadeDurationSeconds;
     private bool _crossfadeEnabled;
+    private bool _pinkNoiseCorrection;
     private bool _showVuMeter;
 
     // Parameterless constructor for the Avalonia designer
@@ -56,6 +57,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         _vuMeterSettings = vuMeterSettings;
         _crossfadeEnabled = crossfadeSettings.Enabled;
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
+        _pinkNoiseCorrection = vuMeterSettings.PinkNoiseCorrection;
         _showVuMeter = vuMeterSettings.ShowEqVuMeter;
 
         VuMeter = vuMeterViewModel ?? new VuMeterViewModel(messageBus, Dispatcher.UIThread, new VuMeterSettings());
@@ -81,6 +83,17 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     public ICommand ResetCommand { get; }
     public ICommand DecrementDurationCommand { get; }
     public ICommand IncrementDurationCommand { get; }
+
+    public bool PinkNoiseCorrection
+    {
+        get => _pinkNoiseCorrection;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _pinkNoiseCorrection, value);
+            _vuMeterSettings.PinkNoiseCorrection = value;
+            _messageBus.Publish(new VuMeterSettingsChangedEvent(value, _showVuMeter));
+        }
+    }
 
     public bool ShowVuMeter
     {

@@ -11,7 +11,6 @@ public class SettingsEditorViewModel : EditorViewModel
 {
     // Designer constructor
     public SettingsEditorViewModel() : this(
-        new VuMeterSettingsViewModel(),
         new SubsonicSettingsViewModel(),
         new AudioMuseSettingsViewModel(),
         new RemoteApiSettingsViewModel(),
@@ -20,13 +19,11 @@ public class SettingsEditorViewModel : EditorViewModel
     }
 
     public SettingsEditorViewModel(
-        VuMeterSettingsViewModel vuMeter,
         SubsonicSettingsViewModel subsonic,
         AudioMuseSettingsViewModel audioMuse,
         RemoteApiSettingsViewModel remoteApi,
         SmtpSettingsViewModel smtp)
     {
-        VuMeter = vuMeter;
         Subsonic = subsonic;
         AudioMuse = audioMuse;
         RemoteApi = remoteApi;
@@ -38,7 +35,6 @@ public class SettingsEditorViewModel : EditorViewModel
     public override string EditorName => "Settings";
     public override double MinWidth => 660;
 
-    public VuMeterSettingsViewModel VuMeter { get; }
     public SubsonicSettingsViewModel Subsonic { get; }
     public AudioMuseSettingsViewModel AudioMuse { get; }
     public RemoteApiSettingsViewModel RemoteApi { get; }

@@ -27,10 +27,6 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<IMediaPoolService>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<MediaPoolsEditorViewModel>());
 
-        services.AddSingleton<VuMeterSettingsViewModel>(sp =>
-            new VuMeterSettingsViewModel(
-                sp.GetRequiredService<IMemoryMessageBus>(),
-                sp.GetRequiredService<VuMeterSettings>()));
         services.AddSingleton<SubsonicSettingsViewModel>(sp =>
             new SubsonicSettingsViewModel(
                 sp.GetRequiredService<IMemoryMessageBus>(),
@@ -51,7 +47,6 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<IEmailService>()));
         services.AddSingleton<SettingsEditorViewModel>(sp =>
             new SettingsEditorViewModel(
-                sp.GetRequiredService<VuMeterSettingsViewModel>(),
                 sp.GetRequiredService<SubsonicSettingsViewModel>(),
                 sp.GetRequiredService<AudioMuseSettingsViewModel>(),
                 sp.GetRequiredService<RemoteApiSettingsViewModel>(),
