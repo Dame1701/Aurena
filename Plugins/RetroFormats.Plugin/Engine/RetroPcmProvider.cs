@@ -45,6 +45,13 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     private readonly int _subsongIndex;
     private volatile bool _isDisposed;
 
+    private const int MaxBufferedChunks = 20;
+    private readonly Queue<byte[]> _preBuffer = new();
+    private readonly Lock _bufferLock = new();
+    private Thread? _renderThread;
+    private volatile bool _renderRunning;
+    private volatile bool _streamEnded;
+
     public RetroPcmProvider(IModulePlayerAgent agent, string filePath, int subsongIndex, int sampleRate = 44100,
         int channelCount = 2)
     {
@@ -143,13 +150,11 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     {
         lock (_lock)
         {
-            if (_isDisposed)
-            {
-                return;
-            }
-
+            if (_isDisposed) return;
             _isDisposed = true;
         }
+
+        StopRendering();
 
         _mixer?.Cleanup();
         try
@@ -163,94 +168,154 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         }
     }
 
+    public void StartRendering()
+    {
+        lock (_lock)
+        {
+            if (_renderRunning || _isDisposed) return;
+            _renderRunning = true;
+        }
+
+        _renderThread = new Thread(RenderLoop)
+        {
+            IsBackground = true,
+            Priority = ThreadPriority.AboveNormal,
+            Name = "RetroAudioRender"
+        };
+        _renderThread.Start();
+    }
+
+    public void StopRendering()
+    {
+        _renderRunning = false;
+        _renderThread?.Join(TimeSpan.FromMilliseconds(500));
+        _renderThread = null;
+    }
+
     public event EventHandler? EndReached;
 
     public (byte[] Data, bool HasEnded) FillBuffer()
     {
+        if (_isDisposed) return ([], true);
+
+        byte[]? data;
         bool hasEnded;
-        byte[] data;
-        lock (_lock)
+        lock (_bufferLock)
         {
-            if (_isDisposed)
-            {
-                return ([], true);
-            }
-
-            _agent.Play();
-            hasEnded = _agent.HasEndReached;
-            if (hasEnded)
-            {
-                _agent.HasEndReached = false;
-            }
-
-            data = _isBufferDirect ? FillFromDirectChannels() : FillFromNpMixer();
+            _preBuffer.TryDequeue(out data);
+            hasEnded = _streamEnded && _preBuffer.Count == 0;
         }
 
-        if (hasEnded)
-        {
-            EndReached?.Invoke(this, EventArgs.Empty);
-        }
-
-        return (data, hasEnded);
+        if (hasEnded) EndReached?.Invoke(this, EventArgs.Empty);
+        return (data ?? [], hasEnded);
     }
 
     public void RestartSound(int subsongIndex)
     {
+        StopRendering();
+
         lock (_lock)
         {
             if (_agent is IModuleDuration moduleDuration)
-            {
                 moduleDuration.SetSubSong(subsongIndex, out _);
-            }
-
             _agent.InitSound(subsongIndex, out _);
             _agent.HasEndReached = false;
             _mixer?.ClearVoices();
         }
+
+        lock (_bufferLock)
+        {
+            _preBuffer.Clear();
+            _streamEnded = false;
+        }
+
+        StartRendering();
     }
 
     public TimeSpan Seek(TimeSpan targetTime)
     {
+        StopRendering();
+
+        TimeSpan actualTime;
         lock (_lock)
         {
             if (_durationInfo == null || _subsongIndex >= _durationInfo.Length)
             {
-                return TimeSpan.Zero;
+                actualTime = TimeSpan.Zero;
             }
-
-            var snapshots = _durationInfo[_subsongIndex].PositionInfo;
-            if (snapshots == null || snapshots.Length == 0)
+            else
             {
-                return TimeSpan.Zero;
-            }
-
-            var nearest = snapshots[0];
-            foreach (var snapshot in snapshots)
-            {
-                if (snapshot.Time <= targetTime)
+                var snapshots = _durationInfo[_subsongIndex].PositionInfo;
+                if (snapshots == null || snapshots.Length == 0)
                 {
-                    nearest = snapshot;
+                    actualTime = TimeSpan.Zero;
                 }
                 else
                 {
-                    break;
+                    var nearest = snapshots[0];
+                    foreach (var snapshot in snapshots)
+                    {
+                        if (snapshot.Time <= targetTime) nearest = snapshot;
+                        else break;
+                    }
+
+                    if (_agent is IDuration durationAgent)
+                        durationAgent.SetSongPosition(nearest);
+
+                    if (WorkingPositionField?.GetValue(_agent) is int[] posArr)
+                        Array.Fill(posArr, -1);
+
+                    _agent.HasEndReached = false;
+                    _mixer?.ClearVoices();
+                    actualTime = nearest.Time;
                 }
             }
+        }
 
-            if (_agent is IDuration durationAgent)
+        lock (_bufferLock)
+        {
+            _preBuffer.Clear();
+            _streamEnded = false;
+        }
+
+        StartRendering();
+        return actualTime;
+    }
+
+    private void RenderLoop()
+    {
+        while (_renderRunning && !_isDisposed)
+        {
+            bool shouldRender;
+            lock (_bufferLock)
             {
-                durationAgent.SetSongPosition(nearest);
+                shouldRender = _preBuffer.Count < MaxBufferedChunks && !_streamEnded;
             }
 
-            if (WorkingPositionField?.GetValue(_agent) is int[] posArr)
+            if (!shouldRender)
             {
-                Array.Fill(posArr, -1);
+                Thread.Sleep(5);
+                continue;
             }
 
-            _agent.HasEndReached = false;
-            _mixer?.ClearVoices();
+            byte[] data;
+            bool ended;
+            lock (_lock)
+            {
+                if (_isDisposed || !_renderRunning) break;
+                _agent.Play();
+                ended = _agent.HasEndReached;
+                if (ended) _agent.HasEndReached = false;
+                data = _isBufferDirect ? FillFromDirectChannels() : FillFromNpMixer();
+            }
 
-            return nearest.Time;
+            lock (_bufferLock)
+            {
+                _preBuffer.Enqueue(data);
+                if (ended) _streamEnded = true;
+            }
+
+            if (ended) break;
         }
     }
 

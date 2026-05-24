@@ -113,6 +113,7 @@ internal sealed class RetroMediaPlayerEngine : IPcmProviderEngine, IDisposable
 
     public void Load(ITrack track)
     {
+        RetroPcmProvider? newHost = null;
         lock (_lock)
         {
             TearDown();
@@ -132,6 +133,7 @@ internal sealed class RetroMediaPlayerEngine : IPcmProviderEngine, IDisposable
                 _totalDuration = _host.Duration;
                 _state = PlayerState.Paused;
                 _elapsedMs = 0;
+                newHost = _host;
             }
             catch (Exception ex)
             {
@@ -139,40 +141,40 @@ internal sealed class RetroMediaPlayerEngine : IPcmProviderEngine, IDisposable
                 TearDown();
             }
         }
+
+        newHost?.StartRendering();
     }
 
     public void Play()
     {
+        RetroPcmProvider? host;
         lock (_lock)
         {
-            if (_host is null)
-            {
-                return;
-            }
-
+            if (_host is null) return;
             _state = PlayerState.Playing;
             _positionTimer?.Dispose();
             _positionTimer = new Timer(_ => TickPosition(), null, TimeSpan.FromMilliseconds(250),
                 TimeSpan.FromMilliseconds(250));
+            host = _host;
         }
 
+        host.StartRendering();
         StateChanged?.Invoke(this, PlayerState.Playing);
     }
 
     public void Pause()
     {
+        RetroPcmProvider? host;
         lock (_lock)
         {
-            if (_host is null)
-            {
-                return;
-            }
-
+            if (_host is null) return;
             _state = PlayerState.Paused;
             _positionTimer?.Dispose();
             _positionTimer = null;
+            host = _host;
         }
 
+        host.StopRendering();
         StateChanged?.Invoke(this, PlayerState.Paused);
     }
 
