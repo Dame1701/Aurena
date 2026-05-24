@@ -6,24 +6,54 @@
     xmlns:library="using:RetroFormats.Plugin.Library"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid Margin="8,6" RowDefinitions="Auto,Auto">
+
+        <!--  ── Progress bar ──────────────────────────────────────────────────  -->
         <ProgressBar
             Grid.Row="0"
-            IsIndeterminate="True"
-            IsVisible="{CompiledBinding IsScanning}"
-            Margin="0,0,0,6" />
+            Margin="0,0,0,6"
+            Maximum="{CompiledBinding Total}"
+            Minimum="0"
+            Value="{CompiledBinding Processed}" />
+
+        <!--  ── Stats + actions row ─────────────────────────────────────────  -->
         <Grid ColumnDefinitions="*,Auto" Grid.Row="1">
-            <TextBlock
+            <StackPanel
                 Grid.Column="0"
-                IsVisible="{CompiledBinding !IsScanning}"
-                Opacity="0.6"
-                Text="Click Scan to search your media pools for retro modules."
-                VerticalAlignment="Center" />
-            <TextBlock
-                Grid.Column="0"
-                IsVisible="{CompiledBinding IsScanning}"
-                Opacity="0.6"
-                Text="Scanning media pools..."
-                VerticalAlignment="Center" />
+                Orientation="Horizontal"
+                Spacing="16"
+                VerticalAlignment="Center">
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock
+                        FontSize="11"
+                        Foreground="{DynamicResource SemiColorSecondary}"
+                        Text="Scanned"
+                        VerticalAlignment="Center" />
+                    <TextBlock
+                        FontSize="11"
+                        FontWeight="SemiBold"
+                        VerticalAlignment="Center">
+                        <TextBlock.Text>
+                            <MultiBinding StringFormat="{}{0} / {1}">
+                                <Binding Path="Processed" />
+                                <Binding Path="Total" />
+                            </MultiBinding>
+                        </TextBlock.Text>
+                    </TextBlock>
+                </StackPanel>
+                <StackPanel Orientation="Horizontal" Spacing="4">
+                    <TextBlock
+                        FontSize="11"
+                        Foreground="{DynamicResource SemiColorSecondary}"
+                        Text="Collections"
+                        VerticalAlignment="Center" />
+                    <TextBlock
+                        FontSize="11"
+                        FontWeight="SemiBold"
+                        Text="{CompiledBinding CollectionsFound}"
+                        VerticalAlignment="Center" />
+                </StackPanel>
+            </StackPanel>
+
             <StackPanel
                 Grid.Column="1"
                 Orientation="Horizontal"
@@ -59,5 +89,6 @@
                 </Button>
             </StackPanel>
         </Grid>
+
     </Grid>
 </UserControl>

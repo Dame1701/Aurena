@@ -15,3 +15,12 @@ public sealed record RetroLibraryScanCompletedEvent(bool IsScanning) : AppEvent;
 
 [MessagePackObject(true)]
 public sealed record RetroCollectionSelectedEvent(Guid CollectionId) : AppEvent;
+
+[MessagePackObject(true)]
+public sealed record RetroScanStartedEvent(int Total) : AppEvent;
+
+[MessagePackObject(true)]
+public sealed record RetroFileScannedEvent : AppEvent;
+
+[MessagePackObject(true)]
+public sealed record RetroCollectionFoundEvent : AppEvent;

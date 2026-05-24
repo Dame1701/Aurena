@@ -136,6 +136,8 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             throw new InvalidOperationException(
                 $"Failed to init sound for '{filePath}' subsong {subsongIndex}: {soundError}");
         }
+
+        _agent.HasEndReached = false;
     }
 
     public int SampleRate { get; }

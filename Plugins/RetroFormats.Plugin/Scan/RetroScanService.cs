@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Core;
+using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -13,6 +14,7 @@ using Polycode.NostalgicPlayer.Kit.Streams;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
 using RetroFormats.Plugin.Engine;
+using RetroFormats.Plugin.Library;
 using RetroFormats.Plugin.Registry;
 
 namespace RetroFormats.Plugin.Scan;
@@ -20,6 +22,7 @@ namespace RetroFormats.Plugin.Scan;
 internal sealed class RetroScanService(
     RetroAgentRegistry registry,
     IServiceScopeFactory serviceScopeFactory,
+    IMemoryMessageBus messageBus,
     ILogger<RetroScanService> logger)
 {
     public async Task ScanAllPoolsAsync(IProgress<int>? progress, CancellationToken ct)
@@ -29,6 +32,12 @@ internal sealed class RetroScanService(
         var context = scope.ServiceProvider.GetRequiredService<RetroContext>();
 
         var pools = await mediaPoolRepository.GetAllAsync();
+
+        var total = pools
+            .Where(p => Directory.Exists(p.RootPath))
+            .Sum(p => Directory.EnumerateFiles(p.RootPath, "*", SearchOption.AllDirectories)
+                .Count(f => registry.Extensions.Contains(Path.GetExtension(f).TrimStart('.'))));
+        messageBus.Publish(new RetroScanStartedEvent(total));
 
         var existing = await context.Collections.ToListAsync(ct);
         var collectionCache = existing
@@ -112,6 +121,7 @@ internal sealed class RetroScanService(
             {
                 await ScanFileAsync(context, pool, filePath, ct, state);
                 progress?.Report(1);
+                messageBus.Publish(new RetroFileScannedEvent());
             }
             catch (Exception ex)
             {
@@ -255,6 +265,7 @@ internal sealed class RetroScanService(
             };
             context.Collections.Add(collection);
             state.CollectionCache[key] = collection;
+            messageBus.Publish(new RetroCollectionFoundEvent());
         }
 
         state.TouchedCollectionIds.Add(collection.Id);
