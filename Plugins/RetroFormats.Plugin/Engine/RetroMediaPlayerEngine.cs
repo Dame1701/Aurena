@@ -101,8 +101,8 @@ internal sealed class RetroMediaPlayerEngine : IPcmProviderEngine, IDisposable
                 }
 
                 var targetTime = TimeSpan.FromSeconds(value / 100.0 * _totalDuration.TotalSeconds);
-                var actualTime = _host.Seek(targetTime);
-                _elapsedMs = (long)actualTime.TotalMilliseconds;
+                _host.Seek(targetTime);
+                _elapsedMs = (long)targetTime.TotalMilliseconds;
             }
         }
     }

@@ -41,6 +41,8 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     // (real position events carry the old track's ID during this window) and to
     // suppress engine seeks that would land on the wrong pipeline.
     private bool _crossfadeInProgress;
+    private DateTime _lastSeekTime = DateTime.MinValue;
+    private float _lastSeekUiPosition;
     private TimeSpan _currentTrackDuration; // UI duration (= real − crossfade window)
     private TrackId _currentTrackId;
     private TimeSpan _currentTrackRealDuration; // actual track duration from the engine
@@ -151,6 +153,8 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
             }
 
             _audioPlayService.Position = ToEnginePosition(value);
+            _lastSeekUiPosition = value;
+            _lastSeekTime = DateTime.UtcNow;
             _anchorPosition = value;
             _anchorTime = DateTime.UtcNow;
             _smoothPosition = value;
@@ -360,6 +364,16 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
             var uiPosition = uiDuration.TotalSeconds > 0
                 ? (float)(uiTime / uiDuration.TotalSeconds * 100.0)
                 : 0f;
+
+            // Prevent the slider snapping backwards when the engine reports its first
+            // post-seek position, which may be slightly behind the user's target due to
+            // keyframe or snapshot snapping (e.g. MP3 keyframes, MOD pattern positions).
+            var postSeek = (DateTime.UtcNow - _lastSeekTime).TotalMilliseconds < 600;
+            if (postSeek && uiPosition < _lastSeekUiPosition)
+            {
+                UpdateTrackPlayedDuration(_smoothPosition, uiDuration);
+                return;
+            }
 
             _anchorPosition = uiPosition;
             _anchorTime = DateTime.UtcNow;
