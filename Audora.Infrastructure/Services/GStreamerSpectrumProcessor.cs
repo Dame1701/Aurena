@@ -1,5 +1,5 @@
 // --------------------------------------------------------------
-//  Copyright (c) 2025 Damien C Green. All rights reserved.
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
 using System.Globalization;
@@ -13,15 +13,14 @@ internal sealed partial class GStreamerSpectrumProcessor
 {
     private readonly Lock _lock = new();
     private readonly IMemoryMessageBus _messageBus;
-    private float[] _currentLevels = new float[10];
-    private float[] _nextLevels = new float[10];
+    private float[] _levels = new float[10];
 
     public GStreamerSpectrumProcessor(IMemoryMessageBus messageBus)
     {
         _messageBus = messageBus;
     }
 
-    public void Process(string structStr, bool isNext = false)
+    public void Process(string structStr)
     {
         try
         {
@@ -43,47 +42,16 @@ internal sealed partial class GStreamerSpectrumProcessor
                 }
             }
 
-            float[] merged;
             lock (_lock)
             {
-                if (isNext)
-                {
-                    _nextLevels = levels;
-                }
-                else
-                {
-                    _currentLevels = levels;
-                }
-
-                merged = new float[10];
-                for (var i = 0; i < 10; i++)
-                {
-                    merged[i] = Math.Max(_currentLevels[i], _nextLevels[i]);
-                }
+                _levels = levels;
             }
 
-            _messageBus.PublishSync(new SpectrumLevelChangedEvent(merged));
+            _messageBus.PublishSync(new SpectrumLevelChangedEvent(levels));
         }
         catch
         {
             /* ignore malformed messages */
-        }
-    }
-
-    public void PromoteNext()
-    {
-        lock (_lock)
-        {
-            _currentLevels = _nextLevels;
-            _nextLevels = new float[10];
-        }
-    }
-
-    public void ClearNext()
-    {
-        lock (_lock)
-        {
-            _nextLevels = new float[10];
         }
     }
 

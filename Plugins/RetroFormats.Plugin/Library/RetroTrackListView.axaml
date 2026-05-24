@@ -1,0 +1,225 @@
+<UserControl
+    x:Class="RetroFormats.Plugin.Library.RetroTrackListView"
+    x:DataType="library:RetroTrackListViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:behaviors="using:Audora.UI.Behaviors"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:library="using:RetroFormats.Plugin.Library"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid RowDefinitions="Auto,*,Auto">
+
+        <!--  Collection header  -->
+        <Grid ColumnDefinitions="Auto,*" Grid.Row="0">
+            <Panel
+                Grid.Column="0"
+                Height="200"
+                HorizontalAlignment="Left"
+                Width="200">
+                <Border
+                    Background="{DynamicResource ArtworkBackgroundBrush}"
+                    ClipToBounds="True"
+                    CornerRadius="5"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch">
+                    <common:AppIcon
+                        Height="80"
+                        HorizontalAlignment="Center"
+                        Kind="Chip"
+                        Opacity="0.2"
+                        VerticalAlignment="Center"
+                        Width="80" />
+                </Border>
+            </Panel>
+            <Grid
+                Grid.Column="1"
+                Margin="12,0,0,0"
+                RowDefinitions="Auto,Auto"
+                VerticalAlignment="Bottom">
+
+                <!--  View mode: collection name  -->
+                <TextBlock
+                    FontSize="24"
+                    FontWeight="Bold"
+                    Grid.Row="0"
+                    IsVisible="{CompiledBinding IsNotEditMode}"
+                    Text="{CompiledBinding CollectionName}" />
+
+                <!--  Edit mode: collection name  -->
+                <TextBox
+                    FontSize="24"
+                    FontWeight="Bold"
+                    Grid.Row="0"
+                    IsVisible="{CompiledBinding IsEditMode}"
+                    Margin="0,0,0,4"
+                    MinHeight="0"
+                    Padding="8,5"
+                    Text="{CompiledBinding EditCollectionName}" />
+
+                <!--  View mode: artist + year  -->
+                <Grid ColumnDefinitions="*,Auto" Grid.Row="1">
+                    <TextBlock
+                        FontSize="20"
+                        Grid.Column="0"
+                        IsVisible="{CompiledBinding IsNotEditMode}"
+                        Text="{CompiledBinding CollectionArtist}" />
+                    <TextBox
+                        FontSize="20"
+                        Grid.Column="0"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        Margin="0"
+                        MinHeight="0"
+                        Padding="8,5"
+                        Text="{CompiledBinding EditCollectionArtist}" />
+                    <TextBlock
+                        FontSize="20"
+                        Grid.Column="1"
+                        IsVisible="{CompiledBinding IsNotEditMode}"
+                        Text="{CompiledBinding CollectionYear}" />
+                    <TextBox
+                        FontSize="20"
+                        Grid.Column="1"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        Margin="4,0,0,0"
+                        MinHeight="0"
+                        Padding="8,5"
+                        Text="{CompiledBinding EditCollectionYear}" />
+                </Grid>
+            </Grid>
+        </Grid>
+
+        <!--  Track list  -->
+        <ListBox
+            Classes="track-list"
+            Classes.editMode="{CompiledBinding IsEditMode}"
+            CornerRadius="5"
+            Grid.IsSharedSizeScope="True"
+            Grid.Row="1"
+            ItemsSource="{CompiledBinding Items}"
+            Margin="0,20,0,0"
+            SelectedIndex="{CompiledBinding SelectedItemIndex,
+                                            Mode=TwoWay}"
+            behaviors:DoubleClickedBehavior.Command="{CompiledBinding ItemDoubleClickedCommand}"
+            behaviors:DoubleClickedBehavior.CommandParameter="{CompiledBinding SelectedItemIndex}">
+            <ListBox.Styles>
+                <Style Selector="ListBoxItem">
+                    <Setter Property="Padding" Value="0" />
+                </Style>
+                <Style Selector="ListBox.editMode ListBoxItem:selected">
+                    <Setter Property="Background" Value="Transparent" />
+                    <Setter Property="BorderBrush" Value="Transparent" />
+                </Style>
+                <Style Selector="ListBox.editMode ListBoxItem:selected /template/ ContentPresenter">
+                    <Setter Property="Background" Value="Transparent" />
+                </Style>
+                <Style Selector="ListBox.editMode ListBoxItem:pointerover /template/ ContentPresenter">
+                    <Setter Property="Background" Value="Transparent" />
+                </Style>
+                <Style Selector="ListBox.editMode ListBoxItem:selected:pointerover /template/ ContentPresenter">
+                    <Setter Property="Background" Value="Transparent" />
+                </Style>
+            </ListBox.Styles>
+            <ListBox.DataTemplates>
+                <DataTemplate DataType="library:RetroTrackItemViewModel">
+                    <library:RetroTrackItemView />
+                </DataTemplate>
+            </ListBox.DataTemplates>
+        </ListBox>
+
+        <!--  Bottom toolbar  -->
+        <Grid
+            ColumnDefinitions="Auto,*,Auto"
+            Grid.Row="2"
+            Margin="0,8,0,0">
+
+            <!--  Left: edit button (view mode only)  -->
+            <StackPanel
+                Grid.Column="0"
+                Orientation="Horizontal"
+                Spacing="4"
+                VerticalAlignment="Top">
+                <Button
+                    Command="{CompiledBinding EditCommand}"
+                    Height="40"
+                    IsVisible="{CompiledBinding IsNotEditMode}"
+                    Width="40">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Edit" />
+                            <TextBlock Text="Edit collection and track names" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Height="25"
+                        Kind="Pencil"
+                        Width="25" />
+                </Button>
+            </StackPanel>
+
+            <!--  Centre: track count  -->
+            <TextBlock
+                Grid.Column="1"
+                HorizontalAlignment="Center"
+                Opacity="0.55"
+                Text="{CompiledBinding TrackCount,
+                                       StringFormat='{}{0} tracks'}"
+                VerticalAlignment="Center" />
+
+            <!--  Right: back (view mode) / save + exit (edit mode)  -->
+            <StackPanel
+                Grid.Column="2"
+                Orientation="Horizontal"
+                Spacing="4"
+                VerticalAlignment="Top">
+                <Button
+                    Command="{CompiledBinding BackCommand}"
+                    Height="40"
+                    IsVisible="{CompiledBinding IsNotEditMode}"
+                    Width="40">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Back" />
+                            <TextBlock Text="Return to the collection grid" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Height="25"
+                        Kind="ArrowULeftTop"
+                        Width="25" />
+                </Button>
+                <Button
+                    Command="{CompiledBinding SaveCommand}"
+                    Height="40"
+                    IsVisible="{CompiledBinding IsEditMode}"
+                    Width="40">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Save Changes" />
+                            <TextBlock Text="Save edits to the database" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Height="25"
+                        Kind="ContentSave"
+                        Width="25" />
+                </Button>
+                <Button
+                    Command="{CompiledBinding ExitEditCommand}"
+                    Height="40"
+                    IsVisible="{CompiledBinding IsEditMode}"
+                    Margin="12,0,0,0"
+                    Width="40">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Exit Edit Mode" />
+                            <TextBlock Text="Discard any unsaved changes" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Height="25"
+                        Kind="ArrowULeftTop"
+                        Width="25" />
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

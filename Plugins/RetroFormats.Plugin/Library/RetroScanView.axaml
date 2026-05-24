@@ -1,0 +1,63 @@
+<UserControl
+    x:Class="RetroFormats.Plugin.Library.RetroScanView"
+    x:DataType="library:RetroScanViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:library="using:RetroFormats.Plugin.Library"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid Margin="8,6" RowDefinitions="Auto,Auto">
+        <ProgressBar
+            Grid.Row="0"
+            IsIndeterminate="True"
+            IsVisible="{CompiledBinding IsScanning}"
+            Margin="0,0,0,6" />
+        <Grid ColumnDefinitions="*,Auto" Grid.Row="1">
+            <TextBlock
+                Grid.Column="0"
+                IsVisible="{CompiledBinding !IsScanning}"
+                Opacity="0.6"
+                Text="Click Scan to search your media pools for retro modules."
+                VerticalAlignment="Center" />
+            <TextBlock
+                Grid.Column="0"
+                IsVisible="{CompiledBinding IsScanning}"
+                Opacity="0.6"
+                Text="Scanning media pools..."
+                VerticalAlignment="Center" />
+            <StackPanel
+                Grid.Column="1"
+                Orientation="Horizontal"
+                Spacing="4">
+                <Button
+                    Background="Transparent"
+                    Command="{CompiledBinding StartScanCommand}"
+                    Height="35"
+                    IsVisible="{CompiledBinding !IsScanning}"
+                    Width="35">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Scan Media Library" />
+                            <TextBlock Text="Scan all media pools for retro modules" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <common:AppIcon
+                        Height="25"
+                        Kind="FolderSearch"
+                        Width="25" />
+                </Button>
+                <Button
+                    Background="Transparent"
+                    Command="{CompiledBinding CancelScanCommand}"
+                    Height="35"
+                    IsVisible="{CompiledBinding IsScanning}"
+                    Width="35">
+                    <ToolTip.Tip>Stop the current scan</ToolTip.Tip>
+                    <common:AppIcon
+                        Height="25"
+                        Kind="StopCircleOutline"
+                        Width="25" />
+                </Button>
+            </StackPanel>
+        </Grid>
+    </Grid>
+</UserControl>

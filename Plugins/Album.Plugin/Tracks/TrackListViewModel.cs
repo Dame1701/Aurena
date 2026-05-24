@@ -24,9 +24,9 @@ namespace Album.Plugin.Tracks;
 
 public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 {
+    private readonly ISidecarTagWriter _albumTagWriter;
     private readonly Func<Models.Album, AlbumGridItemViewModel> _albumViewModelFactory;
     private readonly IAudioPlayService _audioPlayService;
-    private readonly ISidecarTagWriter _albumTagWriter;
     private readonly IReadOnlyList<ITrackContextAction> _contextActions;
     private readonly IDispatcher _dispatcher;
     private readonly IMediaPoolService _mediaPoolService;
@@ -646,7 +646,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         if (SelectedTrackCollection is Models.Album album && albumSidecar is not null)
         {
             var parsedYear = albumSidecar.ReleaseDate.Length >= 4
-                && uint.TryParse(albumSidecar.ReleaseDate[..4], out var yr) ? yr : 0u;
+                             && uint.TryParse(albumSidecar.ReleaseDate[..4], out var yr)
+                ? yr
+                : 0u;
 
             await _trackIdentificationService.UpdateAlbumDetailsAsync(
                 album.Id,

@@ -1,0 +1,336 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.Collections.ObjectModel;
+using System.Reflection;
+using System.Runtime.InteropServices;
+using Audora.Core;
+using Polycode.NostalgicPlayer.Kit.Bases;
+using Polycode.NostalgicPlayer.Kit.Containers;
+using Polycode.NostalgicPlayer.Kit.Containers.Flags;
+using Polycode.NostalgicPlayer.Kit.Interfaces;
+using Polycode.NostalgicPlayer.Kit.Streams;
+using RetroFormats.Plugin.Engine.Mixer;
+using RetroFormats.Plugin.Engine.Mixer.Containers;
+
+namespace RetroFormats.Plugin.Engine;
+
+internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
+{
+    private const int MaxChannels = IChannel.MaxNumberOfChannels;
+
+    private static readonly FieldInfo? WorkingPositionField = typeof(ModulePlayerWithPositionDurationAgentBase)
+        .GetField("workingPositionSubSong", BindingFlags.NonPublic | BindingFlags.Instance);
+
+    private static readonly ReadOnlyDictionary<SpeakerFlag, int> SpeakerMap =
+        new(new Dictionary<SpeakerFlag, int>
+        {
+            { SpeakerFlag.FrontLeft, 0 },
+            { SpeakerFlag.FrontRight, 1 }
+        });
+
+    private readonly IModulePlayerAgent _agent;
+    private readonly int[][][]? _channelMap;
+    private readonly DirectPcmChannel[]? _directChannels;
+    private readonly DurationInfo[]? _durationInfo;
+    private readonly bool _isBufferDirect;
+
+    private readonly Lock _lock = new();
+    private readonly MixerNormal? _mixer;
+    private readonly MixerInfo _mixerInfo;
+    private readonly int[]? _mixLeft;
+    private readonly int[]? _mixRight;
+    private readonly ChannelParser[]? _npChannels;
+    private readonly int _subsongIndex;
+    private volatile bool _isDisposed;
+
+    public RetroPcmProvider(IModulePlayerAgent agent, string filePath, int subsongIndex, int sampleRate = 44100,
+        int channelCount = 2)
+    {
+        _agent = agent;
+        _subsongIndex = subsongIndex;
+        SampleRate = sampleRate;
+        ChannelCount = channelCount;
+
+        using var loader = new SimpleLoader(filePath);
+        using var fileStream = loader.OpenFile();
+        var moduleStream = new ModuleStream(fileStream, false);
+        var fileInfo = new PlayerFileInfo(filePath, moduleStream, loader);
+
+        if (_agent.Load(fileInfo, out var loadError) != AgentResult.Ok)
+        {
+            throw new InvalidOperationException($"Failed to load '{filePath}': {loadError}");
+        }
+
+        if (!_agent.InitPlayer(out var initError))
+        {
+            throw new InvalidOperationException($"Failed to init player for '{filePath}': {initError}");
+        }
+
+        _isBufferDirect = (_agent.SupportFlags & ModulePlayerSupportFlag.BufferDirect) != 0;
+        _mixerInfo = new MixerInfo { InterpolationMode = InterpolationMode.None };
+
+        if (_isBufferDirect)
+        {
+            _directChannels = new DirectPcmChannel[MaxChannels];
+            for (var i = 0; i < MaxChannels; i++)
+            {
+                _directChannels[i] = new DirectPcmChannel();
+            }
+
+            var directVirtual = new IChannel[MaxChannels];
+            for (var i = 0; i < MaxChannels; i++)
+                directVirtual[i] = _directChannels[i];
+            _agent.VirtualChannels = directVirtual;
+        }
+        else
+        {
+            _mixer = new MixerNormal();
+            _mixer.Initialize(MaxChannels, 2);
+            _mixer.SetOutputFormat(new OutputInfo(2, sampleRate, 4096, SpeakerFlag.FrontLeft | SpeakerFlag.FrontRight));
+
+            _npChannels = new ChannelParser[MaxChannels];
+            for (var i = 0; i < MaxChannels; i++)
+            {
+                _npChannels[i] = new ChannelParser();
+            }
+
+            var npVirtual = new IChannel[MaxChannels];
+            for (var i = 0; i < MaxChannels; i++)
+                npVirtual[i] = _npChannels[i];
+            _agent.VirtualChannels = npVirtual;
+
+            var maxTickSamples = sampleRate / 10 + 64;
+            _mixLeft = new int[maxTickSamples];
+            _mixRight = new int[maxTickSamples];
+
+            _channelMap = new int[MaxChannels][][];
+            for (var i = 0; i < MaxChannels; i++)
+            {
+                _channelMap[i] = [_mixLeft, _mixRight];
+            }
+        }
+
+        _agent.SetOutputFormat((uint)sampleRate, channelCount);
+
+        if (_agent is IDuration durationAgent)
+        {
+            _durationInfo = durationAgent.CalculateDuration();
+
+            if (_agent is IModuleDuration moduleDurationAgent)
+            {
+                moduleDurationAgent.SetSubSong(subsongIndex, out _);
+            }
+        }
+
+        if (!_agent.InitSound(subsongIndex, out var soundError))
+        {
+            throw new InvalidOperationException(
+                $"Failed to init sound for '{filePath}' subsong {subsongIndex}: {soundError}");
+        }
+    }
+
+    public int SampleRate { get; }
+    public int ChannelCount { get; }
+
+    public TimeSpan Duration =>
+        _durationInfo != null && _subsongIndex < _durationInfo.Length
+            ? _durationInfo[_subsongIndex].TotalTime
+            : TimeSpan.Zero;
+
+    public void Dispose()
+    {
+        lock (_lock)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            _isDisposed = true;
+        }
+
+        _mixer?.Cleanup();
+        try
+        {
+            _agent.CleanupSound();
+            _agent.CleanupPlayer();
+        }
+        catch
+        {
+            // Best-effort cleanup
+        }
+    }
+
+    public event EventHandler? EndReached;
+
+    public (byte[] Data, bool HasEnded) FillBuffer()
+    {
+        bool hasEnded;
+        byte[] data;
+        lock (_lock)
+        {
+            if (_isDisposed)
+            {
+                return ([], true);
+            }
+
+            _agent.Play();
+            hasEnded = _agent.HasEndReached;
+            if (hasEnded)
+            {
+                _agent.HasEndReached = false;
+            }
+
+            data = _isBufferDirect ? FillFromDirectChannels() : FillFromNpMixer();
+        }
+
+        if (hasEnded)
+        {
+            EndReached?.Invoke(this, EventArgs.Empty);
+        }
+
+        return (data, hasEnded);
+    }
+
+    public void RestartSound(int subsongIndex)
+    {
+        lock (_lock)
+        {
+            if (_agent is IModuleDuration moduleDuration)
+            {
+                moduleDuration.SetSubSong(subsongIndex, out _);
+            }
+
+            _agent.InitSound(subsongIndex, out _);
+            _agent.HasEndReached = false;
+            _mixer?.ClearVoices();
+        }
+    }
+
+    public TimeSpan Seek(TimeSpan targetTime)
+    {
+        lock (_lock)
+        {
+            if (_durationInfo == null || _subsongIndex >= _durationInfo.Length)
+            {
+                return TimeSpan.Zero;
+            }
+
+            var snapshots = _durationInfo[_subsongIndex].PositionInfo;
+            if (snapshots == null || snapshots.Length == 0)
+            {
+                return TimeSpan.Zero;
+            }
+
+            var nearest = snapshots[0];
+            foreach (var snapshot in snapshots)
+            {
+                if (snapshot.Time <= targetTime)
+                {
+                    nearest = snapshot;
+                }
+                else
+                {
+                    break;
+                }
+            }
+
+            if (_agent is IDuration durationAgent)
+            {
+                durationAgent.SetSongPosition(nearest);
+            }
+
+            if (WorkingPositionField?.GetValue(_agent) is int[] posArr)
+            {
+                Array.Fill(posArr, -1);
+            }
+
+            _agent.HasEndReached = false;
+            _mixer?.ClearVoices();
+
+            return nearest.Time;
+        }
+    }
+
+    private byte[] FillFromDirectChannels()
+    {
+        if (ChannelCount == 1)
+        {
+            var mono = _directChannels![0].GetLatestBuffer();
+            var bytes = new byte[mono.Length * sizeof(short)];
+            MemoryMarshal.Cast<short, byte>(mono).CopyTo(bytes);
+            return bytes;
+        }
+
+        var left = _directChannels![0].GetLatestBuffer();
+        var right = _directChannels![1].GetLatestBuffer();
+        var samples = Math.Min(left.Length, right.Length);
+
+        if (samples == 0)
+        {
+            return [];
+        }
+
+        var output = new byte[samples * 2 * sizeof(short)];
+        for (var i = 0; i < samples; i++)
+        {
+            var offset = i * 4;
+            output[offset] = (byte)(left[i] & 0xFF);
+            output[offset + 1] = (byte)((left[i] >> 8) & 0xFF);
+            output[offset + 2] = (byte)(right[i] & 0xFF);
+            output[offset + 3] = (byte)((right[i] >> 8) & 0xFF);
+        }
+
+        return output;
+    }
+
+    private byte[] FillFromNpMixer()
+    {
+        var tickSamples = (int)(SampleRate / Math.Max(_agent.PlayingFrequency, 1f));
+        if (tickSamples <= 0 || tickSamples > _mixLeft!.Length)
+        {
+            tickSamples = tickSamples <= 0 ? 0 : _mixLeft!.Length;
+        }
+
+        if (tickSamples == 0)
+        {
+            return [];
+        }
+
+        var voiceInfo = _mixer!.GetMixerChannels();
+        var click = _mixer.GetClickConstant();
+        for (var i = 0; i < MaxChannels; i++)
+        {
+            _npChannels![i].ParseInfo(voiceInfo[i], click, true, false);
+        }
+
+        Array.Clear(_mixLeft!, 0, tickSamples);
+        Array.Clear(_mixRight!, 0, tickSamples);
+
+        _mixer.Mixing(_mixerInfo, _channelMap!, 0, tickSamples, SpeakerMap);
+
+        for (var i = 0; i < MaxChannels; i++)
+        {
+            _npChannels![i].Active(_mixer.IsActive(i));
+        }
+
+        _mixer.ConvertMixedData(_mixLeft!, tickSamples);
+        _mixer.ConvertMixedData(_mixRight!, tickSamples);
+
+        var output = new byte[tickSamples * 2 * sizeof(short)];
+        for (var i = 0; i < tickSamples; i++)
+        {
+            var l = (short)Math.Clamp(_mixLeft![i] >> 16, short.MinValue, short.MaxValue);
+            var r = (short)Math.Clamp(_mixRight![i] >> 16, short.MinValue, short.MaxValue);
+            var offset = i * 4;
+            output[offset] = (byte)(l & 0xFF);
+            output[offset + 1] = (byte)((l >> 8) & 0xFF);
+            output[offset + 2] = (byte)(r & 0xFF);
+            output[offset + 3] = (byte)((r >> 8) & 0xFF);
+        }
+
+        return output;
+    }
+}

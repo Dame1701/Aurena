@@ -1,0 +1,37 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Audora.Core.Abstractions;
+using Audora.Core.TypedIds;
+
+namespace RetroFormats.Plugin.Data.Models;
+
+public sealed class RetroTrack : ITrack
+{
+    public RetroTrack(string filePath)
+    {
+        Id = TrackId.Generate();
+        FilePath = filePath;
+    }
+
+#pragma warning disable CS8618
+    private RetroTrack()
+    {
+    }
+#pragma warning restore CS8618
+
+    public Guid? MediaPoolId { get; set; }
+    public Guid? CollectionId { get; set; }
+    public DateTime DateAdded { get; set; }
+    public string? CustomName { get; set; }
+
+    public TrackId Id { get; init; }
+    public string SourceId => "retro";
+    public string Name { get; set; } = "Unknown";
+    public int Index { get; set; }
+    public int DiscNumber => 0;
+    public TimeSpan Duration { get; set; }
+    public string FilePath { get; set; } = string.Empty;
+    public int SubsongIndex { get; set; }
+}

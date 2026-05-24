@@ -21,4 +21,5 @@ public sealed class UnresolvedTrack : ITrack
     public int DiscNumber => 0;
     public TimeSpan Duration => TimeSpan.Zero;
     public string FilePath => string.Empty;
+    public int SubsongIndex => 0;
 }

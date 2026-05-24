@@ -80,10 +80,19 @@ public static class ServiceCollectionExtensions
             services.AddSingleton(audioMuseSettings);
             services.AddSingleton(smtpSettings);
 
+            services.AddSingleton<GStreamerRuntime>();
             services.AddSingleton<GStreamerPipelineFactory>();
             services.AddSingleton<GStreamerSpectrumProcessor>();
             services.AddSingleton<GStreamerEqualizerController>();
-            services.AddSingleton<IMediaPlayerEngine, GStreamerMediaPlayerEngine>();
+            services.AddSingleton(sp => new GStreamerPcmBridgeFactory(
+                sp.GetRequiredService<GStreamerRuntime>(),
+                sp.GetRequiredService<GStreamerEqualizerController>(),
+                sp.GetRequiredService<GStreamerSpectrumProcessor>()));
+            services.AddSingleton(sp =>
+                sp.GetRequiredService<GStreamerPcmBridgeFactory>().Create(44100, 2));
+            services.AddSingleton<CrossfadeOrchestrator>();
+
+            services.AddSingleton<IMediaPlayerEngine, RoutingMediaPlayerEngine>();
 
             services.AddSingleton<IAudioPlayService, AudioPlayService>();
         }

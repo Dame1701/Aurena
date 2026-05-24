@@ -67,6 +67,7 @@ internal sealed class TrackScanService(
             }
         }
 
+
         foreach (var directoryPath in Directory.GetDirectories(absolutePath))
         {
             if (ct.IsCancellationRequested)
@@ -273,7 +274,24 @@ internal sealed class TrackScanService(
         album.Disc = disc;
         album.Year = year;
 
-        // Deduplicate by relative file path.
+        if (albumSidecar is not null)
+        {
+            if (!string.IsNullOrEmpty(albumSidecar.MbReleaseGroupId))
+            {
+                album.MbReleaseGroupId = albumSidecar.MbReleaseGroupId;
+            }
+
+            if (albumSidecar.Genres.Count > 0)
+            {
+                album.Genres = albumSidecar.Genres;
+            }
+        }
+
+        if (album.DateAdded == default)
+        {
+            album.DateAdded = Directory.GetCreationTime(albumDirectory);
+        }
+
         var existingTrack = album.Tracks.FirstOrDefault(t => t.FilePath == track.FilePath);
         if (existingTrack is null)
         {

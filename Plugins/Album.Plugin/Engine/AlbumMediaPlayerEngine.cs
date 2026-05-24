@@ -1,0 +1,392 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Audora.Core;
+using Audora.Core.Abstractions;
+using Audora.Core.TypedIds;
+using Audora.Infrastructure.Services;
+using Microsoft.Extensions.Logging;
+using GstState = Gst.State;
+
+namespace Album.Plugin.Engine;
+
+internal sealed class AlbumMediaPlayerEngine : IPcmProviderEngine, IDisposable
+{
+    private const int PositionUpdateThrottleMs = 250;
+    private const int SeekSettleMs = 500;
+
+    private readonly Lock _lock = new();
+    private readonly ILogger<AlbumMediaPlayerEngine> _logger;
+    private readonly Timer _positionTimer;
+    private ITrack? _currentTrack;
+    private bool _isDisposed;
+    private bool _isMuted;
+    private DateTime _lastPositionUpdate = DateTime.MinValue;
+    private DateTime _lastSeekTime = DateTime.MinValue;
+
+    private AlbumPcmProvider? _provider;
+    private PlayerState _state = PlayerState.NoMedia;
+    private float _userVolume = 1f;
+
+    public AlbumMediaPlayerEngine(
+        GStreamerRuntime runtime,
+        ILogger<AlbumMediaPlayerEngine> logger)
+    {
+        _ = runtime;
+        _logger = logger;
+
+        _positionTimer = new Timer(
+            _ => CheckPosition(),
+            null,
+            TimeSpan.FromMilliseconds(100),
+            TimeSpan.FromMilliseconds(100));
+    }
+
+    public void Dispose()
+    {
+        lock (_lock)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            _isDisposed = true;
+        }
+
+        _positionTimer.Dispose();
+
+        AlbumPcmProvider? provider;
+        lock (_lock)
+        {
+            provider = _provider;
+            _provider = null;
+        }
+
+        if (provider != null)
+        {
+            provider.StateChanged -= OnProviderStateChanged;
+            provider.Error -= OnProviderError;
+            provider.EndReached -= OnProviderEndReached;
+            provider.Dispose();
+        }
+    }
+
+    public event EventHandler<TrackId>? PlaybackFinished;
+    public event EventHandler<PlayerState>? StateChanged;
+    public event EventHandler<(float Position, TimeSpan Duration)>? PositionChanged;
+
+    public IPcmSampleProvider? Provider
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _provider;
+            }
+        }
+    }
+
+    public PlayerState State
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _state;
+            }
+        }
+    }
+
+    public float Position
+    {
+        get
+        {
+            AlbumPcmProvider? provider;
+            ITrack? track;
+            lock (_lock)
+            {
+                if (_isDisposed || _state == PlayerState.NoMedia)
+                {
+                    return 0;
+                }
+
+                provider = _provider;
+                track = _currentTrack;
+            }
+
+            if (provider == null || track == null || track.Duration.TotalSeconds <= 0)
+            {
+                return 0;
+            }
+
+            if (provider.QueryPosition(out var pos))
+            {
+                return (float)(pos.TotalSeconds / track.Duration.TotalSeconds * 100);
+            }
+
+            return 0;
+        }
+        set
+        {
+            AlbumPcmProvider? provider;
+            ITrack? track;
+            lock (_lock)
+            {
+                if (_isDisposed)
+                {
+                    return;
+                }
+
+                provider = _provider;
+                track = _currentTrack;
+                _lastSeekTime = DateTime.UtcNow;
+            }
+
+            provider?.Seek(value, track?.Duration ?? TimeSpan.Zero);
+        }
+    }
+
+    public float Volume
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _userVolume;
+            }
+        }
+        set
+        {
+            lock (_lock)
+            {
+                _userVolume = Math.Clamp(value, 0f, 1f);
+            }
+        }
+    }
+
+    public bool IsMuted
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _isMuted;
+            }
+        }
+        set
+        {
+            lock (_lock)
+            {
+                _isMuted = value;
+            }
+        }
+    }
+
+    public void Load(ITrack track)
+    {
+        AlbumPcmProvider? oldProvider;
+        lock (_lock)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            oldProvider = _provider;
+            _provider = null;
+            _currentTrack = null;
+        }
+
+        if (oldProvider != null)
+        {
+            oldProvider.StateChanged -= OnProviderStateChanged;
+            oldProvider.Error -= OnProviderError;
+            oldProvider.EndReached -= OnProviderEndReached;
+            oldProvider.Dispose();
+        }
+
+        if (!File.Exists(track.FilePath))
+        {
+            _logger.LogWarning("Album engine: track file not found: '{FilePath}'", track.FilePath);
+            lock (_lock)
+            {
+                _currentTrack = track;
+            }
+
+            UpdateState(PlayerState.NoMedia);
+            return;
+        }
+
+        var newProvider = new AlbumPcmProvider(track.FilePath);
+        newProvider.StateChanged += OnProviderStateChanged;
+        newProvider.Error += OnProviderError;
+        newProvider.EndReached += OnProviderEndReached;
+
+        lock (_lock)
+        {
+            _currentTrack = track;
+            _provider = newProvider;
+            _lastSeekTime = DateTime.MinValue;
+        }
+
+        UpdateState(PlayerState.Paused);
+    }
+
+    public void Play()
+    {
+        AlbumPcmProvider? provider;
+        lock (_lock)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            provider = _provider;
+        }
+
+        provider?.Play();
+        UpdateState(PlayerState.Playing);
+    }
+
+    public void Pause()
+    {
+        AlbumPcmProvider? provider;
+        lock (_lock)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            provider = _provider;
+        }
+
+        provider?.Pause();
+        UpdateState(PlayerState.Paused);
+    }
+
+    public void Stop()
+    {
+        AlbumPcmProvider? oldProvider;
+        lock (_lock)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            oldProvider = _provider;
+            _provider = null;
+            _currentTrack = null;
+        }
+
+        if (oldProvider != null)
+        {
+            oldProvider.StateChanged -= OnProviderStateChanged;
+            oldProvider.Error -= OnProviderError;
+            oldProvider.EndReached -= OnProviderEndReached;
+            oldProvider.Dispose();
+        }
+
+        UpdateState(PlayerState.NoMedia);
+    }
+
+    public void PreloadNextTrack(ITrack? track)
+    {
+    }
+
+    public void CommitCrossfade()
+    {
+    }
+
+    private void OnProviderStateChanged(GstState newState)
+    {
+        var mapped = newState switch
+        {
+            GstState.Playing => PlayerState.Playing,
+            GstState.Paused => PlayerState.Paused,
+            _ => PlayerState.NoMedia
+        };
+
+        UpdateState(mapped);
+    }
+
+    private void OnProviderError(string message, string debug)
+    {
+        _logger.LogError("Album engine: pipeline error: {Error} | Debug: {Debug}", message, debug);
+        UpdateState(PlayerState.NoMedia);
+    }
+
+    private void OnProviderEndReached(object? sender, EventArgs e)
+    {
+        ITrack? track;
+        lock (_lock)
+        {
+            track = _currentTrack;
+        }
+
+        if (track != null)
+        {
+            PlaybackFinished?.Invoke(this, track.Id);
+        }
+    }
+
+    private void UpdateState(PlayerState newState)
+    {
+        PlayerState prev;
+        lock (_lock)
+        {
+            prev = _state;
+            _state = newState;
+        }
+
+        if (prev != newState)
+        {
+            StateChanged?.Invoke(this, newState);
+        }
+    }
+
+    private void CheckPosition()
+    {
+        AlbumPcmProvider? provider;
+        ITrack? track;
+
+        lock (_lock)
+        {
+            if (_isDisposed || _currentTrack == null || _state != PlayerState.Playing)
+            {
+                return;
+            }
+
+            if ((DateTime.UtcNow - _lastSeekTime).TotalMilliseconds < SeekSettleMs)
+            {
+                return;
+            }
+
+            provider = _provider;
+            track = _currentTrack;
+        }
+
+        if (provider == null || track == null || track.Duration.TotalSeconds <= 0)
+        {
+            return;
+        }
+
+        if (!provider.QueryPosition(out var pos))
+        {
+            return;
+        }
+
+        var posPercent = (float)(pos.TotalSeconds / track.Duration.TotalSeconds * 100);
+
+        var now = DateTime.UtcNow;
+        if ((now - _lastPositionUpdate).TotalMilliseconds >= PositionUpdateThrottleMs)
+        {
+            _lastPositionUpdate = now;
+            PositionChanged?.Invoke(this, (posPercent, track.Duration));
+        }
+    }
+}

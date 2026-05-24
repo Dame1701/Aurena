@@ -95,6 +95,8 @@
                           ReferenceOutputAssembly="false" Private="false"/>
         <ProjectReference Include="..\Plugins\Jukebox.Plugin\Jukebox.Plugin.csproj"
                           ReferenceOutputAssembly="false" Private="false"/>
+        <ProjectReference Include="..\Plugins\RetroFormats.Plugin\RetroFormats.Plugin.csproj"
+                          ReferenceOutputAssembly="false" Private="false"/>
     </ItemGroup>
 
     <ItemGroup>

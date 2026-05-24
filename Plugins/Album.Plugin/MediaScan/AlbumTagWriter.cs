@@ -26,7 +26,8 @@ public interface ISidecarTagWriter
         CancellationToken ct);
 }
 
-internal sealed class AlbumTagWriter(IMemoryMessageBus messageBus, ILogger<AlbumTagWriter> logger) : IAlbumTagWriter, ISidecarTagWriter
+internal sealed class AlbumTagWriter(IMemoryMessageBus messageBus, ILogger<AlbumTagWriter> logger)
+    : IAlbumTagWriter, ISidecarTagWriter
 {
     public async Task SaveTagsAsync(SaveTrackTagsRequestedEvent e, IAlbumRepository albumRepository)
     {

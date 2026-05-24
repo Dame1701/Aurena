@@ -15,4 +15,5 @@ public interface ITrack
     int DiscNumber { get; }
     TimeSpan Duration { get; }
     string FilePath { get; }
+    int SubsongIndex { get; }
 }

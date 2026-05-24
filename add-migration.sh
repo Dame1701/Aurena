@@ -87,6 +87,12 @@ run_migration "EncodingProfileContext" "Plugins/AudioTransformation.Plugin/Data/
     --context EncodingProfileContext \
     --output-dir Data/Migrations
 
+run_migration "RetroContext" "Plugins/RetroFormats.Plugin/Data/Migrations" \
+    --project Plugins/RetroFormats.Plugin \
+    --startup-project "$STARTUP" \
+    --context RetroContext \
+    --output-dir Data/Migrations
+
 if [ $FAILED -ne 0 ]; then
     echo ""
     echo "One or more migrations failed."

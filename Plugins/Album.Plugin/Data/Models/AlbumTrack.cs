@@ -43,4 +43,6 @@ public sealed class AlbumTrack : ITrack
     public TimeSpan Duration { get; set; }
 
     public string FilePath { get; set; }
+
+    public int SubsongIndex => 0;
 }

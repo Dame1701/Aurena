@@ -10,27 +10,27 @@
     <StackPanel Margin="20" Spacing="12">
         <TextBlock Text="Writing tag metadata to audio files..." />
         <ProgressBar
-            x:Name="ProgressBar"
             Height="8"
             Minimum="0"
-            Value="0" />
+            Value="0"
+            x:Name="ProgressBar" />
         <Grid ColumnDefinitions="*,Auto">
             <TextBlock
-                x:Name="CurrentTrackText"
                 FontSize="12"
                 Grid.Column="0"
                 Opacity="0.6"
-                TextTrimming="CharacterEllipsis" />
+                TextTrimming="CharacterEllipsis"
+                x:Name="CurrentTrackText" />
             <TextBlock
-                x:Name="CounterText"
                 FontSize="12"
                 Grid.Column="1"
                 Margin="12,0,0,0"
-                Opacity="0.6" />
+                Opacity="0.6"
+                x:Name="CounterText" />
         </Grid>
         <Button
-            x:Name="CancelButton"
             Content="Cancel"
-            HorizontalAlignment="Right" />
+            HorizontalAlignment="Right"
+            x:Name="CancelButton" />
     </StackPanel>
 </Window>

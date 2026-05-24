@@ -1,5 +1,5 @@
 // --------------------------------------------------------------
-//  Copyright (c) 2025 Damien C Green. All rights reserved.
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
 using Audora.Core.Events;
@@ -14,8 +14,7 @@ internal sealed class GStreamerEqualizerController
     private readonly double[] _gains = new double[10];
     private readonly Lock _lock = new();
     private readonly ILogger<GStreamerEqualizerController> _logger;
-    private Element? _current;
-    private Element? _next;
+    private readonly HashSet<Element> _registered = [];
 
     public GStreamerEqualizerController(IMemoryMessageBus messageBus, ILogger<GStreamerEqualizerController> logger)
     {
@@ -23,19 +22,29 @@ internal sealed class GStreamerEqualizerController
         messageBus.Subscribe<EqualizerBandChangedEvent>(OnBandChanged).BindToApplicationLifetime();
     }
 
-    public void SetCurrent(Element? eq)
+    public void Register(Element? eq)
     {
+        if (eq == null)
+        {
+            return;
+        }
+
         lock (_lock)
         {
-            _current = eq;
+            _registered.Add(eq);
         }
     }
 
-    public void SetNext(Element? eq)
+    public void Unregister(Element? eq)
     {
+        if (eq == null)
+        {
+            return;
+        }
+
         lock (_lock)
         {
-            _next = eq;
+            _registered.Remove(eq);
         }
     }
 
@@ -55,23 +64,6 @@ internal sealed class GStreamerEqualizerController
         }
     }
 
-    public void PromoteNext()
-    {
-        lock (_lock)
-        {
-            _current = _next;
-            _next = null;
-        }
-    }
-
-    public void ClearNext()
-    {
-        lock (_lock)
-        {
-            _next = null;
-        }
-    }
-
     private void OnBandChanged(EqualizerBandChangedEvent e)
     {
         if (e.BandIndex < 0 || e.BandIndex >= _gains.Length)
@@ -79,16 +71,17 @@ internal sealed class GStreamerEqualizerController
             return;
         }
 
-        Element? current, next;
+        List<Element> targets;
         lock (_lock)
         {
             _gains[e.BandIndex] = e.Gain;
-            current = _current;
-            next = _next;
+            targets = [.. _registered];
         }
 
-        SetBand(current, e.BandIndex, e.Gain);
-        SetBand(next, e.BandIndex, e.Gain);
+        foreach (var eq in targets)
+        {
+            SetBand(eq, e.BandIndex, e.Gain);
+        }
     }
 
     private void SetBand(Element? eq, int bandIndex, double gain)

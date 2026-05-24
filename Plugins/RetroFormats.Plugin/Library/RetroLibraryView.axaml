@@ -1,0 +1,123 @@
+<rxui:ReactiveUserControl
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="RetroFormats.Plugin.Library.RetroLibraryView"
+    x:DataType="library:RetroLibraryPluginViewModel"
+    x:TypeArguments="library:RetroLibraryPluginViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:library="using:RetroFormats.Plugin.Library"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:rxui="http://reactiveui.net"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid RowDefinitions="*,Auto">
+
+        <!--  Content panel  -->
+        <Panel Grid.Row="0">
+
+            <!--  Scanner  -->
+            <ContentControl Content="{CompiledBinding ScanViewModel}" IsVisible="{CompiledBinding ShowScanner}" />
+
+            <!--  Track list for selected collection (self-contained with its own toolbar)  -->
+            <ContentControl Content="{CompiledBinding SelectedTrackList}" IsVisible="{CompiledBinding IsShowingTrackList}" />
+
+            <!--  Collection grid  -->
+            <Panel IsVisible="{CompiledBinding IsShowingGrid}">
+                <ScrollViewer
+                    HorizontalScrollBarVisibility="Disabled"
+                    IsVisible="{CompiledBinding HasCollections}"
+                    VerticalScrollBarVisibility="Auto">
+                    <ItemsRepeater
+                        HorizontalAlignment="Stretch"
+                        ItemsSource="{CompiledBinding Collections}"
+                        Margin="5">
+                        <ItemsRepeater.Layout>
+                            <UniformGridLayout
+                                ItemsStretch="Fill"
+                                MinItemWidth="180"
+                                Orientation="Horizontal" />
+                        </ItemsRepeater.Layout>
+                        <ItemsRepeater.ItemTemplate>
+                            <DataTemplate>
+                                <library:RetroCollectionGridItemView />
+                            </DataTemplate>
+                        </ItemsRepeater.ItemTemplate>
+                    </ItemsRepeater>
+                </ScrollViewer>
+                <StackPanel
+                    HorizontalAlignment="Center"
+                    IsVisible="{CompiledBinding !HasCollections}"
+                    Spacing="16"
+                    VerticalAlignment="Center">
+                    <TextBlock
+                        FontSize="16"
+                        HorizontalAlignment="Center"
+                        Opacity="0.5"
+                        Text="No retro modules found" />
+                    <Button
+                        Classes="Primary"
+                        Command="{CompiledBinding ShowScannerCommand}"
+                        Content="Scan Media Pools"
+                        HorizontalAlignment="Center" />
+                </StackPanel>
+            </Panel>
+
+        </Panel>
+
+        <!--  Bottom toolbar — shown only for grid and scanner views  -->
+        <Grid
+            ColumnDefinitions="Auto,*"
+            Grid.Row="1"
+            IsVisible="{CompiledBinding !IsShowingTrackList}"
+            Margin="0,8,0,0">
+
+            <!--  Back button (scanner only)  -->
+            <Button
+                Command="{CompiledBinding BackCommand}"
+                Grid.Column="0"
+                Height="40"
+                IsVisible="{CompiledBinding IsShowingBack}"
+                VerticalAlignment="Top"
+                Width="40">
+                <ToolTip.Tip>Back</ToolTip.Tip>
+                <common:AppIcon
+                    Height="25"
+                    Kind="ArrowULeftTop"
+                    Width="25" />
+            </Button>
+
+            <!--  Scan button (grid only)  -->
+            <Button
+                Background="Transparent"
+                Command="{CompiledBinding ShowScannerCommand}"
+                Grid.Column="0"
+                Height="35"
+                IsVisible="{CompiledBinding IsShowingGrid}"
+                Width="35">
+                <ToolTip.Tip>
+                    <StackPanel>
+                        <TextBlock FontWeight="Bold" Text="Library Scanner" />
+                        <TextBlock Text="Scan media pools for retro modules" />
+                    </StackPanel>
+                </ToolTip.Tip>
+                <common:AppIcon
+                    Height="25"
+                    Kind="FolderSearch"
+                    Width="25" />
+            </Button>
+
+            <!--  Collection count  -->
+            <TextBlock
+                Grid.Column="1"
+                HorizontalAlignment="Center"
+                IsVisible="{CompiledBinding IsShowingGrid}"
+                Opacity="0.55"
+                Text="{CompiledBinding CollectionCount,
+                                       StringFormat='{}{0} collections'}"
+                VerticalAlignment="Center" />
+
+        </Grid>
+    </Grid>
+</rxui:ReactiveUserControl>

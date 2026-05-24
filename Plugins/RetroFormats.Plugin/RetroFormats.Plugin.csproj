@@ -1,0 +1,75 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="SimpleInjector"/>
+        <PackageReference Include="System.Drawing.Common"/>
+        <PackageReference Include="Avalonia">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="gstreamer-sharp-netcore">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="JetBrains.Annotations">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.Extensions.Hosting">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <!-- Audora references -->
+    <ItemGroup>
+        <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj" Private="false"/>
+        <ProjectReference Include="..\..\Audora.Infrastructure\Audora.Infrastructure.csproj" Private="false"/>
+        <ProjectReference Include="..\..\Audora.UI\Audora.UI.csproj" Private="false"/>
+        <ProjectReference Include="..\..\Avalonia\Avalonia.Controls.ItemsRepeater\Avalonia.Controls.ItemsRepeater.csproj" Private="false"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Update="Library\RetroLibraryView.axaml.cs">
+            <DependentUpon>RetroLibraryView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Library\RetroCollectionGridItemView.axaml.cs">
+            <DependentUpon>RetroCollectionGridItemView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Library\RetroScanView.axaml.cs">
+            <DependentUpon>RetroScanView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+    </ItemGroup>
+
+    <!-- NostalgicPlayer references (from source — stays in sync with upstream) -->
+    <!-- Private is intentionally omitted (defaults to true) so the NP DLLs are -->
+    <!-- copied into the plugin output dir. The host has no NP assemblies so    -->
+    <!-- the Default ALC cannot resolve them from there.                         -->
+    <ItemGroup>
+        <ProjectReference Include="/home/damien/Development/NostalgicPlayer/Source/NostalgicPlayer.Kit/NostalgicPlayer.Kit.csproj"/>
+        <ProjectReference Include="/home/damien/Development/NostalgicPlayer/Source/NostalgicPlayer.Kit.Utility/NostalgicPlayer.Kit.Utility.csproj"/>
+        <ProjectReference Include="/home/damien/Development/NostalgicPlayer/Source/Agents/Players/Xmp/Xmp.csproj"/>
+        <ProjectReference Include="/home/damien/Development/NostalgicPlayer/Source/Agents/Players/SidPlay/SidPlay.csproj"/>
+        <ProjectReference Include="/home/damien/Development/NostalgicPlayer/Source/Agents/Players/HivelyTracker/HivelyTracker.csproj"/>
+        <ProjectReference Include="/home/damien/Development/NostalgicPlayer/Source/Agents/Players/ModTracker/ModTracker.csproj"/>
+        <ProjectReference Include="/home/damien/Development/NostalgicPlayer/Source/Ports/LibXmp/LibXmp.csproj"/>
+        <ProjectReference Include="/home/damien/Development/NostalgicPlayer/Source/Ports/LibSidPlayFp/LibSidPlayFp.csproj"/>
+        <ProjectReference Include="/home/damien/Development/NostalgicPlayer/Source/Ports/LibReSidFp/LibReSidFp.csproj"/>
+    </ItemGroup>
+    <ItemGroup>
+        <Folder Include="Data\Migrations\"/>
+    </ItemGroup>
+
+</Project>

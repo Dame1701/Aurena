@@ -22,4 +22,5 @@ public sealed class PodcastEpisode : ITrack
     public int DiscNumber { get; set; }
     public TimeSpan Duration { get; set; }
     public string FilePath { get; set; }
+    public int SubsongIndex => 0;
 }

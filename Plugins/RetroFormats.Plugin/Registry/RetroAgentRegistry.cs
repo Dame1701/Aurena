@@ -1,0 +1,140 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Polycode.NostalgicPlayer.Agent.Player.HivelyTracker;
+using Polycode.NostalgicPlayer.Agent.Player.ModTracker;
+using Polycode.NostalgicPlayer.Agent.Player.SidPlay;
+using Polycode.NostalgicPlayer.Agent.Player.Xmp;
+using Polycode.NostalgicPlayer.Kit.Containers;
+using Polycode.NostalgicPlayer.Kit.Interfaces;
+using Polycode.NostalgicPlayer.Kit.Streams;
+using Polycode.NostalgicPlayer.Ports.LibXmp;
+using RetroFormats.Plugin.Engine;
+
+namespace RetroFormats.Plugin.Registry;
+
+internal sealed class RetroAgentRegistry
+{
+    private static readonly HashSet<string> XmpExtensions =
+        new(new Xmp().FileExtensions, StringComparer.OrdinalIgnoreCase);
+
+    private static readonly HashSet<string> ModTrackerExtensions =
+        new(new ModTracker().FileExtensions, StringComparer.OrdinalIgnoreCase);
+
+    private static readonly HashSet<string> ModTrackerOnlyExtensions =
+        new(ModTrackerExtensions.Except(XmpExtensions, StringComparer.OrdinalIgnoreCase),
+            StringComparer.OrdinalIgnoreCase);
+
+    private static readonly HashSet<string> SidExtensions =
+        new(["sid", "c64", "mus", "str", "prg"], StringComparer.OrdinalIgnoreCase);
+
+    private static readonly HashSet<string> HivelyExtensions =
+        new(["ahx", "thx", "hvl"], StringComparer.OrdinalIgnoreCase);
+
+    public IReadOnlySet<string> Extensions { get; } = new HashSet<string>(
+        XmpExtensions
+            .Concat(ModTrackerExtensions)
+            .Concat(SidExtensions)
+            .Concat(HivelyExtensions),
+        StringComparer.OrdinalIgnoreCase);
+
+    public IModulePlayerAgent? CreateAgent(string filePath)
+    {
+        var ext = Path.GetExtension(filePath).TrimStart('.').ToLowerInvariant();
+
+        if (ModTrackerOnlyExtensions.Contains(ext))
+        {
+            return CreateModTrackerAgent(filePath);
+        }
+
+        if (XmpExtensions.Contains(ext))
+        {
+            var agent = CreateXmpAgent(filePath);
+            if (agent != null)
+            {
+                return agent;
+            }
+
+            if (ModTrackerExtensions.Contains(ext))
+            {
+                return CreateModTrackerAgent(filePath);
+            }
+
+            return null;
+        }
+
+        if (SidExtensions.Contains(ext))
+        {
+            return CreateSidAgent(filePath);
+        }
+
+        if (HivelyExtensions.Contains(ext))
+        {
+            return CreateHivelyAgent(filePath);
+        }
+
+        return null;
+    }
+
+    private static IModulePlayerAgent? CreateXmpAgent(string filePath)
+    {
+        using var loader = new SimpleLoader(filePath);
+        using var stream = loader.OpenFile();
+        var moduleStream = new ModuleStream(stream, false);
+        var fileInfo = new PlayerFileInfo(filePath, moduleStream, loader);
+
+        var libXmp = LibXmp.Xmp_Create_Context();
+        var retVal = libXmp.Xmp_Test_Module_From_File(fileInfo.ModuleStream, out var testInfo);
+        libXmp.Xmp_Free_Context();
+
+        if (retVal != 0 || testInfo is null)
+        {
+            return null;
+        }
+
+        return new Xmp().CreateInstance(testInfo.Id) as IModulePlayerAgent;
+    }
+
+    private static IModulePlayerAgent? CreateModTrackerAgent(string filePath)
+    {
+        using var loader = new SimpleLoader(filePath);
+        using var stream = loader.OpenFile();
+        var moduleStream = new ModuleStream(stream, false);
+        var fileInfo = new PlayerFileInfo(filePath, moduleStream, loader);
+
+        var identifyInfo = ((IPlayerAgentMultipleFormatIdentify)new ModTracker()).IdentifyFormat(fileInfo);
+        return identifyInfo?.Worker as IModulePlayerAgent;
+    }
+
+    private static IModulePlayerAgent? CreateSidAgent(string filePath)
+    {
+        using var loader = new SimpleLoader(filePath);
+        using var stream = loader.OpenFile();
+        var moduleStream = new ModuleStream(stream, false);
+        var fileInfo = new PlayerFileInfo(filePath, moduleStream, loader);
+
+        var agent = (IModulePlayerAgent)new SidPlay().CreateInstance(Guid.Empty);
+        return agent.Identify(fileInfo) == AgentResult.Ok ? agent : null;
+    }
+
+    private static IModulePlayerAgent? CreateHivelyAgent(string filePath)
+    {
+        using var loader = new SimpleLoader(filePath);
+        using var stream = loader.OpenFile();
+        var moduleStream = new ModuleStream(stream, false);
+        var fileInfo = new PlayerFileInfo(filePath, moduleStream, loader);
+
+        var hively = new HivelyTracker();
+        foreach (var info in hively.AgentInformation)
+        {
+            var worker = (IModulePlayerAgent)hively.CreateInstance(info.TypeId);
+            if (worker.Identify(fileInfo) == AgentResult.Ok)
+            {
+                return worker;
+            }
+        }
+
+        return null;
+    }
+}

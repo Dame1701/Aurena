@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace Album.Plugin.Data.Migrations
+namespace Album.Plugin.Migrations
 {
     [DbContext(typeof(AlbumContext))]
     partial class AlbumContextModelSnapshot : ModelSnapshot

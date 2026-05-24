@@ -9,4 +9,7 @@ public static class MediaLibraryIds
 
     public static readonly MediaLibraryId AlbumMediaLibraryId =
         MediaLibraryId.Parse("ml-89927a9a-301c-44d5-851f-a9f0871b0385");
+
+    public static readonly MediaLibraryId RetroMediaLibraryId =
+        MediaLibraryId.Parse("ml-c4f2a8d1-5e3b-47f9-b621-9d8e0a3c7f14");
 }

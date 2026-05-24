@@ -5,6 +5,7 @@
 using Album.Plugin.Albums;
 using Album.Plugin.Artwork;
 using Album.Plugin.Data;
+using Album.Plugin.Engine;
 using Album.Plugin.Integrations.Subsonic;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
@@ -25,6 +26,7 @@ public class RegisterPlugin : IPluginRegistration
 {
     public void RegisterServices(ServiceCollection services)
     {
+        services.AddEngineServices();
         services.AddMetadataServices();
         services.AddDataServices();
         services.AddArtworkServices();
