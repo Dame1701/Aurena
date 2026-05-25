@@ -110,15 +110,16 @@ Remote playback
   3. Run migration 3 after I flip the model to non-nullable                                                                                                                                                                                                                                                                                 
                                                                                                                                                                                                                                                                                                                                             
   The full step-by-step is in Plugins/Album.Plugin/.artist-migration-in-progress.md and in memory.       
-  
-  Bugs
-  - When renaming an album it doesn't update straight away in the UI. It should. Maybe a reread from the database
+ 
+ Album Tracklist
+ - Add ratings to tracks
+ - Add album info and track info when not in edit mode. Track info will show the metadata but also some specifics about the file format. 
+   Use Gstreamer for this. We could initialise an inspector at startup and just throw files at it.
+ 
+ Bugs
   - When deleting an album it should give an option to delete the media too or just the database entry. Like the old CA dialog.
   - If we can't get album artwork we should also try folder.jpg
       
 Finger Printing albums
- - The choose tracks dialog needs some work. Individual track choosing probably makes no sense or at least have a drop down with all of them in it and allow the user to globally apply it
-  to all the tracks.
-  If you don't confirm the dialog and cancel out of it, none of the sidecars are updated. Maybe all but the ones you haven't confirmed should be
-  Need to show unsaved unmatching sidecars with an icon in orange maybe so you can see what's not been reviewed
+  - If you don't confirm the dialog and cancel out of it, none of the sidecars are updated. Maybe all but the ones you haven't confirmed should be
                                                                                             
