@@ -51,6 +51,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     private Thread? _renderThread;
     private volatile bool _renderRunning;
     private volatile bool _streamEnded;
+    private TimeSpan _pendingFastForward = TimeSpan.MinValue;
 
     public RetroPcmProvider(IModulePlayerAgent agent, string filePath, int subsongIndex, int sampleRate = 44100,
         int channelCount = 2)
@@ -243,7 +244,16 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         TimeSpan actualTime;
         lock (_lock)
         {
-            if (_durationInfo == null || _subsongIndex >= _durationInfo.Length)
+            if (_isBufferDirect)
+            {
+                _agent.CleanupSound();
+                _agent.InitSound(_subsongIndex, out _);
+                _agent.SetOutputFormat((uint)SampleRate, ChannelCount);
+                _agent.HasEndReached = false;
+                _pendingFastForward = targetTime;
+                actualTime = targetTime;
+            }
+            else if (_durationInfo == null || _subsongIndex >= _durationInfo.Length)
             {
                 actualTime = TimeSpan.Zero;
             }
@@ -266,7 +276,8 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
                     if (_agent is IDuration durationAgent)
                         durationAgent.SetSongPosition(nearest);
 
-                    if (WorkingPositionField?.GetValue(_agent) is int[] posArr)
+                    if (_agent is ModulePlayerWithPositionDurationAgentBase &&
+                        WorkingPositionField?.GetValue(_agent) is int[] posArr)
                         Array.Fill(posArr, -1);
 
                     _agent.HasEndReached = false;
@@ -288,6 +299,27 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
 
     private void RenderLoop()
     {
+        if (_isBufferDirect && _pendingFastForward != TimeSpan.MinValue)
+        {
+            var target = _pendingFastForward;
+            _pendingFastForward = TimeSpan.MinValue;
+            var targetSamples = (long)(target.TotalSeconds * SampleRate);
+            long rendered = 0;
+            while (rendered < targetSamples && _renderRunning && !_isDisposed)
+            {
+                lock (_lock)
+                {
+                    if (!_renderRunning || _isDisposed) break;
+                    _agent.Play();
+                }
+                var tick = _directChannels![0].GetLatestBuffer().Length;
+                if (tick == 0) break;
+                rendered += tick;
+                if (_agent.HasEndReached) break;
+            }
+            if (_agent.HasEndReached) _agent.HasEndReached = false;
+        }
+
         while (_renderRunning && !_isDisposed)
         {
             bool shouldRender;
