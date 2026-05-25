@@ -69,7 +69,9 @@
         <ProjectReference Include="/home/damien/Development/NostalgicPlayer/Source/Agents/Players/SidPlay/SidPlay.csproj"/>
         <ProjectReference Include="/home/damien/Development/NostalgicPlayer/Source/Agents/Players/HivelyTracker/HivelyTracker.csproj"/>
         <ProjectReference Include="/home/damien/Development/NostalgicPlayer/Source/Agents/Players/ModTracker/ModTracker.csproj"/>
+        <ProjectReference Include="/home/damien/Development/NostalgicPlayer/Source/Agents/Players/Tfmx/Tfmx.csproj"/>
         <ProjectReference Include="/home/damien/Development/NostalgicPlayer/Source/Ports/LibXmp/LibXmp.csproj"/>
+        <ProjectReference Include="/home/damien/Development/NostalgicPlayer/Source/Ports/LibTfmxAudioDecoder/LibTfmxAudioDecoder.csproj"/>
         <ProjectReference Include="/home/damien/Development/NostalgicPlayer/Source/Ports/LibSidPlayFp/LibSidPlayFp.csproj"/>
         <ProjectReference Include="/home/damien/Development/NostalgicPlayer/Source/Ports/LibReSidFp/LibReSidFp.csproj"/>
     </ItemGroup>

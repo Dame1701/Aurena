@@ -23,6 +23,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private RetroCollection? _collection;
+    private List<RetroTrack>? _orderedTracks;
     private bool _isEditMode;
     private string _collectionName = string.Empty;
     private string _collectionArtist = string.Empty;
@@ -40,7 +41,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged)
             .BindToApplicationLifetime();
         messageBus.Subscribe<TrackChangedEvent>(e =>
-                Dispatcher.UIThread.Post(() => SelectedItemIndex = e.TrackIndex))
+                Dispatcher.UIThread.Post(() => SelectedItemIndex = TrackIndexToListIndex(e.TrackIndex)))
             .BindToApplicationLifetime();
 
         BackCommand = ReactiveCommand.Create(Back);
@@ -50,7 +51,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(OnItemDoubleClicked);
     }
 
-    public ObservableCollection<RetroTrackItemViewModel> Items { get; } = [];
+    public ObservableCollection<object> Items { get; } = [];
 
     public string CollectionName
     {
@@ -70,7 +71,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         private set => this.RaiseAndSetIfChanged(ref _collectionYear, value);
     }
 
-    public int TrackCount => Items.Count;
+    public int TrackCount => Items.OfType<RetroTrackItemViewModel>().Count();
 
     public bool IsEditMode
     {
@@ -79,7 +80,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         {
             this.RaiseAndSetIfChanged(ref _isEditMode, value);
             this.RaisePropertyChanged(nameof(IsNotEditMode));
-            foreach (var item in Items)
+            foreach (var item in Items.OfType<RetroTrackItemViewModel>())
             {
                 item.IsEditMode = value;
             }
@@ -130,7 +131,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
 
     private void ExitEditMode()
     {
-        foreach (var item in Items)
+        foreach (var item in Items.OfType<RetroTrackItemViewModel>())
         {
             item.ResetEditFields();
         }
@@ -148,7 +149,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
             return;
         }
 
-        foreach (var item in Items)
+        foreach (var item in Items.OfType<RetroTrackItemViewModel>())
         {
             item.ApplyEdits();
         }
@@ -178,7 +179,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         await context.SaveChangesAsync();
 
         SyncCollectionHeader();
-        foreach (var item in Items)
+        foreach (var item in Items.OfType<RetroTrackItemViewModel>())
         {
             item.RaiseDisplayNameChanged();
         }
@@ -205,23 +206,23 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
             : EditCollectionYear.Trim();
     }
 
-    private void OnItemDoubleClicked(int index)
+    private void OnItemDoubleClicked(int listIndex)
     {
-        if (index >= 0)
+        var trackIndex = ListIndexToTrackIndex(listIndex);
+        if (trackIndex >= 0)
         {
-            PlayAtIndex(index);
+            PlayAtIndex(trackIndex);
         }
     }
 
-    private void PlayAtIndex(int index)
+    private void PlayAtIndex(int trackIndex)
     {
-        if (_collection == null)
+        if (_collection == null || _orderedTracks == null)
         {
             return;
         }
 
-        var tracks = _collection.Tracks;
-        if (index < 0 || index >= tracks.Count)
+        if (trackIndex < 0 || trackIndex >= _orderedTracks.Count)
         {
             return;
         }
@@ -230,10 +231,39 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         {
             CollectionId = _collection.Id,
             Name = _collection.CustomName ?? _collection.Name,
-            OrderedTracks = tracks.Cast<ITrack>().ToList(),
+            OrderedTracks = _orderedTracks.Cast<ITrack>().ToList(),
             SourceCollection = _collection
         };
-        _messageBus.Publish(new MediaEngineTrackChangedEvent(trackCollection, index));
+        _messageBus.Publish(new MediaEngineTrackChangedEvent(trackCollection, trackIndex));
+    }
+
+    private int TrackIndexToListIndex(int trackIndex)
+    {
+        var count = 0;
+        for (var i = 0; i < Items.Count; i++)
+        {
+            if (Items[i] is not RetroFileGroupHeaderViewModel)
+            {
+                if (count == trackIndex) return i;
+                count++;
+            }
+        }
+
+        return -1;
+    }
+
+    private int ListIndexToTrackIndex(int listIndex)
+    {
+        if (listIndex < 0 || listIndex >= Items.Count) return -1;
+        if (Items[listIndex] is RetroFileGroupHeaderViewModel) return -1;
+
+        var count = 0;
+        for (var i = 0; i < listIndex; i++)
+        {
+            if (Items[i] is not RetroFileGroupHeaderViewModel) count++;
+        }
+
+        return count;
     }
 
     private void OnTrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
@@ -255,11 +285,26 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
             _collection = retroTrackCollection.SourceCollection;
 
             Items.Clear();
+            _orderedTracks = null;
+
             if (_collection != null)
             {
-                foreach (var track in _collection.Tracks)
+                var groups = _collection.Tracks
+                    .GroupBy(t => Path.GetFileNameWithoutExtension(t.FilePath))
+                    .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+                    .ToList();
+
+                _orderedTracks = groups
+                    .SelectMany(g => g.OrderBy(t => t.SubsongIndex))
+                    .ToList();
+
+                foreach (var group in groups)
                 {
-                    Items.Add(new RetroTrackItemViewModel(track));
+                    Items.Add(new RetroFileGroupHeaderViewModel(group.Key));
+                    foreach (var track in group.OrderBy(t => t.SubsongIndex))
+                    {
+                        Items.Add(new RetroTrackItemViewModel(track));
+                    }
                 }
             }
 

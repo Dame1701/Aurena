@@ -5,6 +5,7 @@
 using Polycode.NostalgicPlayer.Agent.Player.HivelyTracker;
 using Polycode.NostalgicPlayer.Agent.Player.ModTracker;
 using Polycode.NostalgicPlayer.Agent.Player.SidPlay;
+using Polycode.NostalgicPlayer.Agent.Player.Tfmx;
 using Polycode.NostalgicPlayer.Agent.Player.Xmp;
 using Polycode.NostalgicPlayer.Kit.Containers;
 using Polycode.NostalgicPlayer.Kit.Interfaces;
@@ -32,11 +33,15 @@ internal sealed class RetroAgentRegistry
     private static readonly HashSet<string> HivelyExtensions =
         new(["ahx", "thx", "hvl"], StringComparer.OrdinalIgnoreCase);
 
+    private static readonly HashSet<string> TfmxExtensions =
+        new(new Tfmx().FileExtensions, StringComparer.OrdinalIgnoreCase);
+
     public IReadOnlySet<string> Extensions { get; } = new HashSet<string>(
         XmpExtensions
             .Concat(ModTrackerExtensions)
             .Concat(SidExtensions)
-            .Concat(HivelyExtensions),
+            .Concat(HivelyExtensions)
+            .Concat(TfmxExtensions),
         StringComparer.OrdinalIgnoreCase);
 
     public IModulePlayerAgent? CreateAgent(string filePath)
@@ -72,6 +77,11 @@ internal sealed class RetroAgentRegistry
         if (HivelyExtensions.Contains(ext))
         {
             return CreateHivelyAgent(filePath);
+        }
+
+        if (TfmxExtensions.Contains(ext))
+        {
+            return CreateTfmxAgent(filePath);
         }
 
         return null;
@@ -136,5 +146,16 @@ internal sealed class RetroAgentRegistry
         }
 
         return null;
+    }
+
+    private static IModulePlayerAgent? CreateTfmxAgent(string filePath)
+    {
+        using var loader = new SimpleLoader(filePath);
+        using var stream = loader.OpenFile();
+        var moduleStream = new ModuleStream(stream, false);
+        var fileInfo = new PlayerFileInfo(filePath, moduleStream, loader);
+
+        var identifyInfo = ((IPlayerAgentMultipleFormatIdentify)new Tfmx()).IdentifyFormat(fileInfo);
+        return identifyInfo?.Worker as IModulePlayerAgent;
     }
 }

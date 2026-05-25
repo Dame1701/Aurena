@@ -4,6 +4,7 @@
 
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
+using Avalonia.Controls;
 using Avalonia.Media;
 using Avalonia.Threading;
 using ReactiveUI;
@@ -16,6 +17,7 @@ public partial class TrackListView : ReactiveUserControl<TrackListViewModel>
     public TrackListView()
     {
         InitializeComponent();
+        TrackListBox.ContainerPrepared += OnContainerPrepared;
 
         this.WhenActivated(d =>
         {
@@ -47,5 +49,11 @@ public partial class TrackListView : ReactiveUserControl<TrackListViewModel>
                 .Subscribe(_ => spinTransform.Angle = (spinTransform.Angle + 6.0) % 360.0)
                 .DisposeWith(d);
         });
+    }
+
+    private static void OnContainerPrepared(object? sender, ContainerPreparedEventArgs e)
+    {
+        if (e.Container is ListBoxItem item)
+            item.Classes.Set("group-header", item.DataContext is DiscGroupHeaderViewModel);
     }
 }

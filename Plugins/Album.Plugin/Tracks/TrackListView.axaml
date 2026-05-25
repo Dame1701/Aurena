@@ -175,6 +175,12 @@
                     <Style Selector="ListBoxItem">
                         <Setter Property="Padding" Value="0" />
                     </Style>
+                    <Style Selector="ListBoxItem.group-header">
+                        <Setter Property="IsEnabled" Value="False" />
+                    </Style>
+                    <Style Selector="ListBoxItem.group-header:disabled">
+                        <Setter Property="Opacity" Value="1" />
+                    </Style>
                     <Style Selector="ListBox.editMode ListBoxItem:selected">
                         <Setter Property="Background" Value="Transparent" />
                         <Setter Property="BorderBrush" Value="Transparent" />

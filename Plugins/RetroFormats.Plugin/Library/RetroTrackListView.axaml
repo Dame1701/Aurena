@@ -91,6 +91,7 @@
         <ListBox
             Classes="track-list"
             Classes.editMode="{CompiledBinding IsEditMode}"
+            ContainerPrepared="OnContainerPrepared"
             CornerRadius="5"
             Grid.IsSharedSizeScope="True"
             Grid.Row="1"
@@ -103,6 +104,12 @@
             <ListBox.Styles>
                 <Style Selector="ListBoxItem">
                     <Setter Property="Padding" Value="0" />
+                </Style>
+                <Style Selector="ListBoxItem.group-header">
+                    <Setter Property="IsEnabled" Value="False" />
+                </Style>
+                <Style Selector="ListBoxItem.group-header:disabled">
+                    <Setter Property="Opacity" Value="1" />
                 </Style>
                 <Style Selector="ListBox.editMode ListBoxItem:selected">
                     <Setter Property="Background" Value="Transparent" />
@@ -119,6 +126,15 @@
                 </Style>
             </ListBox.Styles>
             <ListBox.DataTemplates>
+                <DataTemplate DataType="library:RetroFileGroupHeaderViewModel">
+                    <Border Padding="10,18,10,4">
+                        <TextBlock
+                            FontSize="15"
+                            FontWeight="SemiBold"
+                            Opacity="0.7"
+                            Text="{Binding Label}" />
+                    </Border>
+                </DataTemplate>
                 <DataTemplate DataType="library:RetroTrackItemViewModel">
                     <library:RetroTrackItemView />
                 </DataTemplate>

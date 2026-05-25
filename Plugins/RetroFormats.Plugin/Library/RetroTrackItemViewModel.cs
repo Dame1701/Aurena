@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Text.RegularExpressions;
 using Avalonia;
 using ReactiveUI;
 using RetroFormats.Plugin.Data.Models;
@@ -10,6 +11,8 @@ namespace RetroFormats.Plugin.Library;
 
 internal sealed class RetroTrackItemViewModel(RetroTrack track) : ReactiveObject
 {
+    private static readonly Regex SubsongSuffix = new(@" \(\d+\)$", RegexOptions.Compiled);
+
     private bool _isEditMode;
 
     public RetroTrack Track { get; } = track;
@@ -28,7 +31,9 @@ internal sealed class RetroTrackItemViewModel(RetroTrack track) : ReactiveObject
     public bool IsNotEditMode => !_isEditMode;
     public Thickness RowPadding => _isEditMode ? new Thickness(0, 3, 0, 3) : new Thickness(0, 10, 0, 10);
 
-    public string DisplayName => Track.CustomName ?? Track.Name;
+    public int DisplayTrackNumber => Track.SubsongIndex + 1;
+
+    public string DisplayName => Track.CustomName ?? SubsongSuffix.Replace(Track.Name, "");
 
     public string EditName
     {

@@ -21,7 +21,7 @@
                 Grid.Column="0"
                 IsVisible="{CompiledBinding IsNotEditMode}"
                 Margin="0,0,10,0"
-                Text="{CompiledBinding Track.Index}"
+                Text="{CompiledBinding DisplayTrackNumber}"
                 TextAlignment="Right"
                 VerticalAlignment="Center"
                 Width="24" />
