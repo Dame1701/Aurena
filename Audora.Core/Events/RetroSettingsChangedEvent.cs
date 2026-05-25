@@ -1,0 +1,22 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using MessagePack;
+
+namespace Audora.Core.Events;
+
+[MessagePackObject(true)]
+public sealed record RetroSettingsChangedEvent(
+    string CiaModel,
+    string ClockSpeed,
+    string ClockSpeedOption,
+    string SidModel,
+    string SidModelOption,
+    bool FilterEnabled,
+    bool DigiBoostEnabled,
+    string Mixer,
+    string HvscPath,
+    bool StilEnabled,
+    bool BugListEnabled,
+    bool SongLengthEnabled) : AppEvent;

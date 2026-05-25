@@ -119,8 +119,6 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             }
         }
 
-        _agent.SetOutputFormat((uint)sampleRate, channelCount);
-
         if (_agent is IDuration durationAgent)
         {
             _durationInfo = durationAgent.CalculateDuration();
@@ -136,6 +134,10 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             throw new InvalidOperationException(
                 $"Failed to init sound for '{filePath}' subsong {subsongIndex}: {soundError}");
         }
+
+        // SetOutputFormat must come after InitSound for SID: CreateSidEmulation (called
+        // inside InitSound) registers the SID chips, so InstalledSids() is 0 before it runs.
+        _agent.SetOutputFormat((uint)sampleRate, channelCount);
 
         _agent.HasEndReached = false;
     }

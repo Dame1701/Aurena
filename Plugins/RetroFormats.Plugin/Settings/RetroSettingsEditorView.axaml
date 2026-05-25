@@ -1,0 +1,270 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="RetroFormats.Plugin.Settings.RetroSettingsEditorView"
+    x:DataType="settings:RetroSettingsEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:settings="using:RetroFormats.Plugin.Settings"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Spacing="12">
+
+            <!--  SID Emulator  -->
+            <common:SectionPanel Title="SID Emulator">
+                <StackPanel Spacing="10">
+
+                    <!--  SID chip model  -->
+                    <Grid ColumnDefinitions="*,200">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock FontSize="12" Text="SID chip model" />
+                            <TextBlock
+                                FontSize="10"
+                                Foreground="{DynamicResource SemiColorSecondary}"
+                                Margin="0,2,0,0"
+                                Text="Affects filter sound character" />
+                        </StackPanel>
+                        <ComboBox
+                            Grid.Column="1"
+                            ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.SidModelNames}"
+                            SelectedIndex="{CompiledBinding SidModelIndex, Mode=TwoWay}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!--  SID model option  -->
+                    <Grid ColumnDefinitions="*,200">
+                        <TextBlock
+                            FontSize="12"
+                            Grid.Column="0"
+                            Text="SID model override"
+                            VerticalAlignment="Center" />
+                        <ComboBox
+                            Grid.Column="1"
+                            ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.SidOptionNames}"
+                            SelectedIndex="{CompiledBinding SidModelOptionIndex, Mode=TwoWay}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!--  CIA model  -->
+                    <Grid ColumnDefinitions="*,200">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock FontSize="12" Text="CIA timer model" />
+                            <TextBlock
+                                FontSize="10"
+                                Foreground="{DynamicResource SemiColorSecondary}"
+                                Margin="0,2,0,0"
+                                Text="Affects timing accuracy for some tunes" />
+                        </StackPanel>
+                        <ComboBox
+                            Grid.Column="1"
+                            ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.CiaModelNames}"
+                            SelectedIndex="{CompiledBinding CiaModelIndex, Mode=TwoWay}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!--  Clock speed  -->
+                    <Grid ColumnDefinitions="*,200">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock FontSize="12" Text="Clock speed" />
+                            <TextBlock
+                                FontSize="10"
+                                Foreground="{DynamicResource SemiColorSecondary}"
+                                Margin="0,2,0,0"
+                                Text="PAL is correct for most European tunes" />
+                        </StackPanel>
+                        <ComboBox
+                            Grid.Column="1"
+                            ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.ClockSpeedNames}"
+                            SelectedIndex="{CompiledBinding ClockSpeedIndex, Mode=TwoWay}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!--  Clock speed option  -->
+                    <Grid ColumnDefinitions="*,200">
+                        <TextBlock
+                            FontSize="12"
+                            Grid.Column="0"
+                            Text="Clock speed override"
+                            VerticalAlignment="Center" />
+                        <ComboBox
+                            Grid.Column="1"
+                            ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.ClockOptionNames}"
+                            SelectedIndex="{CompiledBinding ClockSpeedOptionIndex, Mode=TwoWay}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+
+                </StackPanel>
+            </common:SectionPanel>
+
+            <!--  Audio Options  -->
+            <common:SectionPanel Title="Audio">
+                <StackPanel Spacing="10">
+
+                    <!--  Filter  -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock FontSize="12" Text="Enable filter emulation" />
+                            <TextBlock
+                                FontSize="10"
+                                Foreground="{DynamicResource SemiColorSecondary}"
+                                Margin="0,2,0,0"
+                                Text="Emulates the SID analogue filter circuit" />
+                        </StackPanel>
+                        <ToggleSwitch
+                            Grid.Column="1"
+                            IsChecked="{CompiledBinding FilterEnabled, Mode=TwoWay}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!--  DigiBoost  -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock FontSize="12" Text="DigiBoost (8580 only)" />
+                            <TextBlock
+                                FontSize="10"
+                                Foreground="{DynamicResource SemiColorSecondary}"
+                                Margin="0,2,0,0"
+                                Text="Boosts digi-sample volume on the 8580 chip" />
+                        </StackPanel>
+                        <ToggleSwitch
+                            Grid.Column="1"
+                            IsChecked="{CompiledBinding DigiBoostEnabled, Mode=TwoWay}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!--  Mixer  -->
+                    <Grid ColumnDefinitions="*,200">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock FontSize="12" Text="Sampling method" />
+                            <TextBlock
+                                FontSize="10"
+                                Foreground="{DynamicResource SemiColorSecondary}"
+                                Margin="0,2,0,0"
+                                Text="Resample + Interpolate is higher quality" />
+                        </StackPanel>
+                        <ComboBox
+                            Grid.Column="1"
+                            ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.MixerNames}"
+                            SelectedIndex="{CompiledBinding MixerIndex, Mode=TwoWay}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+
+                </StackPanel>
+            </common:SectionPanel>
+
+            <!--  HVSC Catalog  -->
+            <common:SectionPanel Title="HVSC Catalog">
+                <StackPanel Spacing="10">
+
+                    <!--  HVSC path  -->
+                    <StackPanel Spacing="4">
+                        <StackPanel>
+                            <TextBlock FontSize="12" Text="HVSC directory" />
+                            <TextBlock
+                                FontSize="10"
+                                Foreground="{DynamicResource SemiColorSecondary}"
+                                Margin="0,2,0,0"
+                                Text="Path to your High Voltage SID Collection" />
+                        </StackPanel>
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                            <TextBox
+                                FontSize="12"
+                                Grid.Column="0"
+                                Text="{CompiledBinding HvscPath, Mode=TwoWay}"
+                                Watermark="e.g. /home/user/HVSC" />
+                            <Button
+                                Command="{CompiledBinding BrowseHvscCommand}"
+                                Grid.Column="1"
+                                Height="35"
+                                VerticalAlignment="Stretch"
+                                Width="35">
+                                <ToolTip.Tip>
+                                    <StackPanel>
+                                        <TextBlock FontWeight="Bold" Text="Browse" />
+                                        <TextBlock Text="Select the HVSC root directory" />
+                                    </StackPanel>
+                                </ToolTip.Tip>
+                                <common:AppIcon
+                                    Height="25"
+                                    Kind="FolderOpen"
+                                    Width="25" />
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+
+                    <!--  STIL  -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock FontSize="12" Text="STIL lookup" />
+                            <TextBlock
+                                FontSize="10"
+                                Foreground="{DynamicResource SemiColorSecondary}"
+                                Margin="0,2,0,0"
+                                Text="Look up tune comments from the HVSC STIL" />
+                        </StackPanel>
+                        <ToggleSwitch
+                            Grid.Column="1"
+                            IsChecked="{CompiledBinding StilEnabled, Mode=TwoWay}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!--  Bug list  -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock FontSize="12" Text="Bug list lookup" />
+                            <TextBlock
+                                FontSize="10"
+                                Foreground="{DynamicResource SemiColorSecondary}"
+                                Margin="0,2,0,0"
+                                Text="Check HVSC bug list for known playback issues" />
+                        </StackPanel>
+                        <ToggleSwitch
+                            Grid.Column="1"
+                            IsChecked="{CompiledBinding BugListEnabled, Mode=TwoWay}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!--  Song length  -->
+                    <Grid ColumnDefinitions="*,Auto">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock FontSize="12" Text="Song length lookup" />
+                            <TextBlock
+                                FontSize="10"
+                                Foreground="{DynamicResource SemiColorSecondary}"
+                                Margin="0,2,0,0"
+                                Text="Use HVSC song lengths database for track duration" />
+                        </StackPanel>
+                        <ToggleSwitch
+                            Grid.Column="1"
+                            IsChecked="{CompiledBinding SongLengthEnabled, Mode=TwoWay}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+
+                </StackPanel>
+            </common:SectionPanel>
+
+            <!--  Save  -->
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+                <TextBlock
+                    FontSize="11"
+                    Foreground="{DynamicResource SemiColorSecondary}"
+                    Grid.Column="0"
+                    Text="Changes take effect on next SID file load"
+                    VerticalAlignment="Center" />
+                <Button
+                    Command="{CompiledBinding ApplyCommand}"
+                    Grid.Column="1"
+                    Height="35"
+                    Width="35">
+                    <ToolTip.Tip>Save Retro Formats settings</ToolTip.Tip>
+                    <common:AppIcon
+                        Height="20"
+                        Kind="ContentSave"
+                        Width="20" />
+                </Button>
+            </Grid>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

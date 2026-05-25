@@ -4,15 +4,18 @@
 
 using Audora.Core.Services;
 using Audora.UI;
+using Audora.UI.Editors;
 using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RetroFormats.Plugin.Data.Repository;
 using RetroFormats.Plugin.Engine;
 using RetroFormats.Plugin.Library;
 using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Scan;
+using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin;
 
@@ -21,6 +24,12 @@ public class RegisterPlugin : IPluginRegistration
 {
     public void RegisterServices(ServiceCollection services)
     {
+        services.AddSingleton<SidSettings>(sp =>
+        {
+            var config = sp.GetRequiredService<IConfiguration>();
+            return config.GetSection(SidSettings.SectionName).Get<SidSettings>() ?? new SidSettings();
+        });
+
         services.AddDbContext<RetroContext>();
 
         services.AddSingleton<RetroAgentRegistry>();
@@ -35,6 +44,12 @@ public class RegisterPlugin : IPluginRegistration
 
         services.AddSingleton<RetroMediaLibrary>();
         services.AddHostedService<RetroMediaLibrary>(sp => sp.GetRequiredService<RetroMediaLibrary>());
+
+        services.AddSingleton<RetroSettingsEditorViewModel>(sp =>
+            new RetroSettingsEditorViewModel(
+                sp.GetRequiredService<Audora.Core.MessageBus.IMemoryMessageBus>(),
+                sp.GetRequiredService<SidSettings>()));
+        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<RetroSettingsEditorViewModel>());
     }
 
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
@@ -42,5 +57,6 @@ public class RegisterPlugin : IPluginRegistration
         globalDataTemplates.RegisterTemplate(typeof(RetroLibraryPluginViewModel), typeof(RetroLibraryView));
         globalDataTemplates.RegisterTemplate(typeof(RetroScanViewModel), typeof(RetroScanView));
         globalDataTemplates.RegisterTemplate(typeof(RetroTrackListViewModel), typeof(RetroTrackListView));
+        globalDataTemplates.RegisterTemplate(typeof(RetroSettingsEditorViewModel), typeof(RetroSettingsEditorView));
     }
 }

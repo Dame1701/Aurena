@@ -15,7 +15,6 @@ using Avalonia.Threading;
 using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
-using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Scan;
 
 namespace RetroFormats.Plugin.Library;
@@ -50,7 +49,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
     public RetroScanViewModel ScanViewModel { get; }
     public ObservableCollection<RetroCollectionViewModel> Collections { get; } = [];
 
-    public override IPluginDetailsViewModel? DetailsViewModel => _trackListViewModel;
+    public override IPluginDetailsViewModel DetailsViewModel => _trackListViewModel;
 
     public bool ShowScanner
     {

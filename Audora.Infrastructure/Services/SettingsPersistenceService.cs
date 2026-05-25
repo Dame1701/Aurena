@@ -45,6 +45,8 @@ public class SettingsPersistenceService
             .BindToApplicationLifetime();
         messageBus.SubscribeAsync<MediaScanSettingsChangedEvent>(OnMediaScanSettingsChangedAsync)
             .BindToApplicationLifetime();
+        messageBus.SubscribeAsync<RetroSettingsChangedEvent>(OnRetroSettingsChangedAsync)
+            .BindToApplicationLifetime();
         messageBus.SubscribeAsync<SelectedPluginChangedEvent>(OnSelectedPluginChangedAsync).BindToApplicationLifetime();
         messageBus.SubscribeAsync<EditorPanelExpandedChangedEvent>(OnEditorPanelExpandedChangedAsync)
             .BindToApplicationLifetime();
@@ -175,6 +177,25 @@ public class SettingsPersistenceService
         {
             acoustId["ApiKey"] = e.ApiKey;
             acoustId["MinimumConfidence"] = e.MinimumConfidence;
+        });
+    }
+
+    private Task OnRetroSettingsChangedAsync(RetroSettingsChangedEvent e)
+    {
+        return UpdateSettingAsync("Sid", sid =>
+        {
+            sid["CiaModel"] = e.CiaModel;
+            sid["ClockSpeed"] = e.ClockSpeed;
+            sid["ClockSpeedOption"] = e.ClockSpeedOption;
+            sid["SidModel"] = e.SidModel;
+            sid["SidModelOption"] = e.SidModelOption;
+            sid["FilterEnabled"] = e.FilterEnabled;
+            sid["DigiBoostEnabled"] = e.DigiBoostEnabled;
+            sid["Mixer"] = e.Mixer;
+            sid["HvscPath"] = e.HvscPath;
+            sid["StilEnabled"] = e.StilEnabled;
+            sid["BugListEnabled"] = e.BugListEnabled;
+            sid["SongLengthEnabled"] = e.SongLengthEnabled;
         });
     }
 

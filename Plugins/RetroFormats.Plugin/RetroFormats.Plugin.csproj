@@ -4,6 +4,7 @@
         <TargetFramework>net10.0</TargetFramework>
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
+        <CopyLocalLockFileAssemblies>true</CopyLocalLockFileAssemblies>
     </PropertyGroup>
 
     <ItemGroup>
@@ -51,6 +52,10 @@
             <DependentUpon>RetroScanView.axaml</DependentUpon>
             <SubType>Code</SubType>
         </Compile>
+        <Compile Update="Settings\RetroSettingsEditorView.axaml.cs">
+            <DependentUpon>RetroSettingsEditorView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
     </ItemGroup>
 
     <!-- NostalgicPlayer references (from source — stays in sync with upstream) -->
@@ -70,6 +75,11 @@
     </ItemGroup>
     <ItemGroup>
         <Folder Include="Data\Migrations\"/>
+    </ItemGroup>
+    <ItemGroup>
+      <Reference Include="ModTracker">
+        <HintPath>..\..\Audora\bin\Debug\net10.0\Plugins\RetroFormats.Plugin\ModTracker.dll</HintPath>
+      </Reference>
     </ItemGroup>
 
 </Project>

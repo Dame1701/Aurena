@@ -1,0 +1,187 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.Reactive;
+using System.Windows.Input;
+using Audora.Core.Events;
+using Audora.Core.MessageBus;
+using Audora.UI.Editors;
+using Audora.UI.Icons;
+using Material.Icons;
+using ReactiveUI;
+
+namespace RetroFormats.Plugin.Settings;
+
+public class RetroSettingsEditorViewModel : EditorViewModel
+{
+    private static readonly string[] CiaModelValues = ["Mos6526", "Mos8521", "Mos6526_W4485"];
+    private static readonly string[] ClockSpeedValues = ["Pal", "Ntsc", "NtscOld", "Drean", "PalM"];
+    private static readonly string[] ClockOptionValues = ["NotKnown", "Always"];
+    private static readonly string[] SidModelValues = ["Mos6581", "Mos8580"];
+    private static readonly string[] SidOptionValues = ["NotKnown", "Always"];
+    private static readonly string[] MixerValues = ["Interpolate", "ResampleInterpolate"];
+
+    public static IReadOnlyList<string> CiaModelNames { get; } =
+        ["MOS 6526", "MOS 8521", "MOS 6526 W4485"];
+
+    public static IReadOnlyList<string> ClockSpeedNames { get; } =
+        ["PAL", "NTSC", "NTSC Old", "Drean", "PAL-M"];
+
+    public static IReadOnlyList<string> ClockOptionNames { get; } =
+        ["Use song setting", "Always use selected"];
+
+    public static IReadOnlyList<string> SidModelNames { get; } =
+        ["MOS 6581 (original)", "MOS 8580 (revision 2)"];
+
+    public static IReadOnlyList<string> SidOptionNames { get; } =
+        ["Use song setting", "Always use selected"];
+
+    public static IReadOnlyList<string> MixerNames { get; } =
+        ["Interpolate", "Resample + Interpolate"];
+
+    private readonly IMemoryMessageBus _messageBus;
+    private readonly SidSettings _settings;
+
+    public RetroSettingsEditorViewModel(IMemoryMessageBus messageBus, SidSettings settings)
+    {
+        _messageBus = messageBus;
+        _settings = settings;
+
+        CiaModelIndex = IndexOf(CiaModelValues, settings.CiaModel);
+        ClockSpeedIndex = IndexOf(ClockSpeedValues, settings.ClockSpeed);
+        ClockSpeedOptionIndex = IndexOf(ClockOptionValues, settings.ClockSpeedOption);
+        SidModelIndex = IndexOf(SidModelValues, settings.SidModel);
+        SidModelOptionIndex = IndexOf(SidOptionValues, settings.SidModelOption);
+        FilterEnabled = settings.FilterEnabled;
+        DigiBoostEnabled = settings.DigiBoostEnabled;
+        MixerIndex = IndexOf(MixerValues, settings.Mixer);
+        HvscPath = settings.HvscPath;
+        StilEnabled = settings.StilEnabled;
+        BugListEnabled = settings.BugListEnabled;
+        SongLengthEnabled = settings.SongLengthEnabled;
+
+        ApplyCommand = ReactiveCommand.Create(Apply);
+        BrowseHvscCommand = ReactiveCommand.CreateFromTask(
+            () => BrowseHvscRequestedAsync?.Invoke() ?? Task.CompletedTask);
+    }
+
+    public event Func<Task>? BrowseHvscRequestedAsync;
+
+    public override IconDescriptor Icon => MaterialIconKind.Chip;
+    public override string FriendlyName => "Retro Formats";
+    public override string EditorName => "RetroFormats";
+
+    public int CiaModelIndex
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public int ClockSpeedIndex
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public int ClockSpeedOptionIndex
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public int SidModelIndex
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public int SidModelOptionIndex
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public bool FilterEnabled
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public bool DigiBoostEnabled
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public int MixerIndex
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public string HvscPath
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    public bool StilEnabled
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public bool BugListEnabled
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public bool SongLengthEnabled
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
+    public ICommand BrowseHvscCommand { get; }
+
+    public void ApplyBrowsedHvscPath(string path) => HvscPath = path;
+
+    private void Apply()
+    {
+        _settings.CiaModel = CiaModelValues[CiaModelIndex];
+        _settings.ClockSpeed = ClockSpeedValues[ClockSpeedIndex];
+        _settings.ClockSpeedOption = ClockOptionValues[ClockSpeedOptionIndex];
+        _settings.SidModel = SidModelValues[SidModelIndex];
+        _settings.SidModelOption = SidOptionValues[SidModelOptionIndex];
+        _settings.FilterEnabled = FilterEnabled;
+        _settings.DigiBoostEnabled = DigiBoostEnabled;
+        _settings.Mixer = MixerValues[MixerIndex];
+        _settings.HvscPath = HvscPath;
+        _settings.StilEnabled = StilEnabled;
+        _settings.BugListEnabled = BugListEnabled;
+        _settings.SongLengthEnabled = SongLengthEnabled;
+
+        _messageBus.Publish(new RetroSettingsChangedEvent(
+            _settings.CiaModel,
+            _settings.ClockSpeed,
+            _settings.ClockSpeedOption,
+            _settings.SidModel,
+            _settings.SidModelOption,
+            _settings.FilterEnabled,
+            _settings.DigiBoostEnabled,
+            _settings.Mixer,
+            _settings.HvscPath,
+            _settings.StilEnabled,
+            _settings.BugListEnabled,
+            _settings.SongLengthEnabled));
+    }
+
+    private static int IndexOf(string[] values, string value)
+    {
+        var i = Array.IndexOf(values, value);
+        return i < 0 ? 0 : i;
+    }
+}

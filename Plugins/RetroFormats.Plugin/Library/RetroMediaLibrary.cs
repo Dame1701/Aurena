@@ -11,6 +11,7 @@ using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using RetroFormats.Plugin.Data.Repository;
 using RetroFormats.Plugin.Scan;
+using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin.Library;
 
@@ -20,17 +21,20 @@ internal sealed class RetroMediaLibrary : IHostedService
     private readonly IMemoryMessageBus _messageBus;
     private readonly Lock _scanLock = new();
     private readonly RetroScanService _scanService;
+    private readonly SidSettings _sidSettings;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private bool _isScanning;
     private CancellationTokenSource _scanCts = new();
 
     public RetroMediaLibrary(
         RetroScanService scanService,
+        SidSettings sidSettings,
         IServiceScopeFactory serviceScopeFactory,
         IMemoryMessageBus messageBus,
         ILogger<RetroMediaLibrary> logger)
     {
         _scanService = scanService;
+        _sidSettings = sidSettings;
         _serviceScopeFactory = serviceScopeFactory;
         _messageBus = messageBus;
         _logger = logger;
@@ -41,6 +45,8 @@ internal sealed class RetroMediaLibrary : IHostedService
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
+        NostalgicPlayerBootstrap.Initialize(_sidSettings);
+
         using var scope = _serviceScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<RetroContext>();
         await context.Database.MigrateAsync(cancellationToken);
