@@ -159,11 +159,16 @@ public class MediaPluginsHostViewModel : ReactiveObject
         }
 
         SelectPlugin(plugin);
-        SelectedMediaBrowserView = MediaBrowserViewType.Tracks;
 
-        // Tell the plugin's detail VM which collection to display. This is a separate
-        // async dispatch but the view state (Tracks) is already committed above, so
-        // nothing in this handler's publish chain can reset it back to MediaPanels.
+        // Only enter Tracks view when the plugin provides a DetailsViewModel.
+        // Plugins that manage their own navigation (e.g. Retro) stay in MediaPanels
+        // and handle the collection event themselves to avoid visual-parent conflicts
+        // that arise when both ContentControls resolve to the same VM instance.
+        if (plugin.DetailsViewModel != null)
+        {
+            SelectedMediaBrowserView = MediaBrowserViewType.Tracks;
+        }
+
         _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(e.Collection));
     }
 

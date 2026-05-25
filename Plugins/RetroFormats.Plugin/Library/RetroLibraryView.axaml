@@ -20,11 +20,8 @@
             <!--  Scanner  -->
             <ContentControl Content="{CompiledBinding ScanViewModel}" IsVisible="{CompiledBinding ShowScanner}" />
 
-            <!--  Track list for selected collection (self-contained with its own toolbar)  -->
-            <ContentControl Content="{CompiledBinding SelectedTrackList}" IsVisible="{CompiledBinding IsShowingTrackList}" />
-
             <!--  Collection grid  -->
-            <Panel IsVisible="{CompiledBinding IsShowingGrid}">
+            <Panel IsVisible="{CompiledBinding !ShowScanner}">
                 <ScrollViewer
                     HorizontalScrollBarVisibility="Disabled"
                     IsVisible="{CompiledBinding HasCollections}"
@@ -66,11 +63,10 @@
 
         </Panel>
 
-        <!--  Bottom toolbar — shown only for grid and scanner views  -->
+        <!--  Bottom toolbar  -->
         <Grid
             ColumnDefinitions="Auto,*"
             Grid.Row="1"
-            IsVisible="{CompiledBinding !IsShowingTrackList}"
             Margin="0,8,0,0">
 
             <!--  Back button (scanner only)  -->
@@ -78,7 +74,7 @@
                 Command="{CompiledBinding BackCommand}"
                 Grid.Column="0"
                 Height="40"
-                IsVisible="{CompiledBinding IsShowingBack}"
+                IsVisible="{CompiledBinding ShowScanner}"
                 VerticalAlignment="Top"
                 Width="40">
                 <ToolTip.Tip>Back</ToolTip.Tip>
@@ -94,7 +90,7 @@
                 Command="{CompiledBinding ShowScannerCommand}"
                 Grid.Column="0"
                 Height="35"
-                IsVisible="{CompiledBinding IsShowingGrid}"
+                IsVisible="{CompiledBinding !ShowScanner}"
                 Width="35">
                 <ToolTip.Tip>
                     <StackPanel>
@@ -112,7 +108,7 @@
             <TextBlock
                 Grid.Column="1"
                 HorizontalAlignment="Center"
-                IsVisible="{CompiledBinding IsShowingGrid}"
+                IsVisible="{CompiledBinding !ShowScanner}"
                 Opacity="0.55"
                 Text="{CompiledBinding CollectionCount,
                                        StringFormat='{}{0} collections'}"

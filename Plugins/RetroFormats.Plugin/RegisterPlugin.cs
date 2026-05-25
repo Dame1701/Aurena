@@ -29,6 +29,7 @@ public class RegisterPlugin : IPluginRegistration
         services.AddSingleton<IEngineContributor>(sp => sp.GetRequiredService<RetroMediaPlayerEngineContributor>());
 
         services.AddSingleton<RetroScanViewModel>();
+        services.AddSingleton<RetroTrackListViewModel>();
         services.AddSingleton<RetroLibraryPluginViewModel>();
         services.AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<RetroLibraryPluginViewModel>());
 

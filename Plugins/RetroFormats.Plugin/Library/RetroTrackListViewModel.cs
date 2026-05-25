@@ -4,6 +4,12 @@
 
 using System.Collections.ObjectModel;
 using System.Reactive;
+using Audora.Core;
+using Audora.Core.Abstractions;
+using Audora.Core.Events;
+using Audora.Core.MessageBus;
+using Audora.UI;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
 using RetroFormats.Plugin.Data.Models;
@@ -11,44 +17,60 @@ using RetroFormats.Plugin.Data.Repository;
 
 namespace RetroFormats.Plugin.Library;
 
-internal sealed class RetroTrackListViewModel : ReactiveObject
+internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 {
-    private readonly RetroCollection _collection;
-    private readonly Action<int> _playAtIndex;
+    private readonly IAudioPlayService _audioPlayService;
+    private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _serviceScopeFactory;
+    private RetroCollection? _collection;
     private bool _isEditMode;
+    private string _collectionName = string.Empty;
+    private string _collectionArtist = string.Empty;
+    private string _collectionYear = string.Empty;
 
     public RetroTrackListViewModel(
-        RetroCollection collection,
-        IServiceScopeFactory serviceScopeFactory,
-        Action<int> playAtIndex,
-        Action back)
+        IMemoryMessageBus messageBus,
+        IAudioPlayService audioPlayService,
+        IServiceScopeFactory serviceScopeFactory)
     {
-        _collection = collection;
+        _messageBus = messageBus;
+        _audioPlayService = audioPlayService;
         _serviceScopeFactory = serviceScopeFactory;
-        _playAtIndex = playAtIndex;
 
-        EditCollectionName = collection.CustomName ?? collection.Name;
-        EditCollectionArtist = collection.CustomArtist ?? string.Empty;
-        EditCollectionYear = collection.CustomYear ?? string.Empty;
+        messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged)
+            .BindToApplicationLifetime();
+        messageBus.Subscribe<TrackChangedEvent>(e =>
+                Dispatcher.UIThread.Post(() => SelectedItemIndex = e.TrackIndex))
+            .BindToApplicationLifetime();
 
-        Items = new ObservableCollection<RetroTrackItemViewModel>(
-            collection.Tracks.Select(t => new RetroTrackItemViewModel(t)));
-
-        BackCommand = ReactiveCommand.Create(back);
+        BackCommand = ReactiveCommand.Create(Back);
         EditCommand = ReactiveCommand.Create(EnterEditMode);
         ExitEditCommand = ReactiveCommand.Create(ExitEditMode);
         SaveCommand = ReactiveCommand.CreateFromTask(SaveAsync);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(OnItemDoubleClicked);
     }
 
-    public Guid CollectionId => _collection.Id;
-    public ObservableCollection<RetroTrackItemViewModel> Items { get; }
+    public ObservableCollection<RetroTrackItemViewModel> Items { get; } = [];
 
-    public string CollectionName => _collection.CustomName ?? _collection.Name;
-    public string CollectionArtist => _collection.CustomArtist ?? string.Empty;
-    public string CollectionYear => _collection.CustomYear ?? string.Empty;
-    public int TrackCount => _collection.Tracks.Count;
+    public string CollectionName
+    {
+        get => _collectionName;
+        private set => this.RaiseAndSetIfChanged(ref _collectionName, value);
+    }
+
+    public string CollectionArtist
+    {
+        get => _collectionArtist;
+        private set => this.RaiseAndSetIfChanged(ref _collectionArtist, value);
+    }
+
+    public string CollectionYear
+    {
+        get => _collectionYear;
+        private set => this.RaiseAndSetIfChanged(ref _collectionYear, value);
+    }
+
+    public int TrackCount => Items.Count;
 
     public bool IsEditMode
     {
@@ -96,6 +118,11 @@ internal sealed class RetroTrackListViewModel : ReactiveObject
     public ReactiveCommand<Unit, Unit> SaveCommand { get; }
     public ReactiveCommand<int, Unit> ItemDoubleClickedCommand { get; }
 
+    private void Back()
+    {
+        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
+    }
+
     private void EnterEditMode()
     {
         IsEditMode = true;
@@ -108,14 +135,19 @@ internal sealed class RetroTrackListViewModel : ReactiveObject
             item.ResetEditFields();
         }
 
-        EditCollectionName = _collection.CustomName ?? _collection.Name;
-        EditCollectionArtist = _collection.CustomArtist ?? string.Empty;
-        EditCollectionYear = _collection.CustomYear ?? string.Empty;
+        EditCollectionName = _collection?.CustomName ?? _collection?.Name ?? string.Empty;
+        EditCollectionArtist = _collection?.CustomArtist ?? string.Empty;
+        EditCollectionYear = _collection?.CustomYear ?? string.Empty;
         IsEditMode = false;
     }
 
     private async Task SaveAsync()
     {
+        if (_collection == null)
+        {
+            return;
+        }
+
         foreach (var item in Items)
         {
             item.ApplyEdits();
@@ -145,9 +177,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject
 
         await context.SaveChangesAsync();
 
-        this.RaisePropertyChanged(nameof(CollectionName));
-        this.RaisePropertyChanged(nameof(CollectionArtist));
-        this.RaisePropertyChanged(nameof(CollectionYear));
+        SyncCollectionHeader();
         foreach (var item in Items)
         {
             item.RaiseDisplayNameChanged();
@@ -158,6 +188,11 @@ internal sealed class RetroTrackListViewModel : ReactiveObject
 
     private void ApplyCollectionEdits()
     {
+        if (_collection == null)
+        {
+            return;
+        }
+
         var trimmedName = EditCollectionName.Trim();
         _collection.CustomName = string.IsNullOrEmpty(trimmedName) || trimmedName == _collection.Name
             ? null
@@ -174,7 +209,74 @@ internal sealed class RetroTrackListViewModel : ReactiveObject
     {
         if (index >= 0)
         {
-            _playAtIndex(index);
+            PlayAtIndex(index);
         }
+    }
+
+    private void PlayAtIndex(int index)
+    {
+        if (_collection == null)
+        {
+            return;
+        }
+
+        var tracks = _collection.Tracks;
+        if (index < 0 || index >= tracks.Count)
+        {
+            return;
+        }
+
+        var trackCollection = new RetroTrackCollection
+        {
+            CollectionId = _collection.Id,
+            Name = _collection.CustomName ?? _collection.Name,
+            OrderedTracks = tracks.Cast<ITrack>().ToList(),
+            SourceCollection = _collection
+        };
+        _messageBus.Publish(new MediaEngineTrackChangedEvent(trackCollection, index));
+    }
+
+    private void OnTrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
+    {
+        if (e.TrackCollection is not RetroTrackCollection retroTrackCollection)
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            if (retroTrackCollection.CollectionId == _collection?.Id)
+            {
+                this.RaisePropertyChanged(nameof(SelectedItemIndex));
+                return;
+            }
+
+            IsEditMode = false;
+            _collection = retroTrackCollection.SourceCollection;
+
+            Items.Clear();
+            if (_collection != null)
+            {
+                foreach (var track in _collection.Tracks)
+                {
+                    Items.Add(new RetroTrackItemViewModel(track));
+                }
+            }
+
+            EditCollectionName = _collection?.CustomName ?? _collection?.Name ?? string.Empty;
+            EditCollectionArtist = _collection?.CustomArtist ?? string.Empty;
+            EditCollectionYear = _collection?.CustomYear ?? string.Empty;
+
+            SyncCollectionHeader();
+            SelectedItemIndex = _audioPlayService.PlayingTrackIndex;
+        });
+    }
+
+    private void SyncCollectionHeader()
+    {
+        CollectionName = _collection?.CustomName ?? _collection?.Name ?? string.Empty;
+        CollectionArtist = _collection?.CustomArtist ?? string.Empty;
+        CollectionYear = _collection?.CustomYear ?? string.Empty;
+        this.RaisePropertyChanged(nameof(TrackCount));
     }
 }
