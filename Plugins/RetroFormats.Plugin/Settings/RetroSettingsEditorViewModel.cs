@@ -22,24 +22,6 @@ public class RetroSettingsEditorViewModel : EditorViewModel
     private static readonly string[] SidOptionValues = ["NotKnown", "Always"];
     private static readonly string[] MixerValues = ["Interpolate", "ResampleInterpolate"];
 
-    public static IReadOnlyList<string> CiaModelNames { get; } =
-        ["MOS 6526", "MOS 8521", "MOS 6526 W4485"];
-
-    public static IReadOnlyList<string> ClockSpeedNames { get; } =
-        ["PAL", "NTSC", "NTSC Old", "Drean", "PAL-M"];
-
-    public static IReadOnlyList<string> ClockOptionNames { get; } =
-        ["Use song setting", "Always use selected"];
-
-    public static IReadOnlyList<string> SidModelNames { get; } =
-        ["MOS 6581 (original)", "MOS 8580 (revision 2)"];
-
-    public static IReadOnlyList<string> SidOptionNames { get; } =
-        ["Use song setting", "Always use selected"];
-
-    public static IReadOnlyList<string> MixerNames { get; } =
-        ["Interpolate", "Resample + Interpolate"];
-
     private readonly IMemoryMessageBus _messageBus;
     private readonly SidSettings _settings;
 
@@ -62,11 +44,27 @@ public class RetroSettingsEditorViewModel : EditorViewModel
         SongLengthEnabled = settings.SongLengthEnabled;
 
         ApplyCommand = ReactiveCommand.Create(Apply);
-        BrowseHvscCommand = ReactiveCommand.CreateFromTask(
-            () => BrowseHvscRequestedAsync?.Invoke() ?? Task.CompletedTask);
+        BrowseHvscCommand =
+            ReactiveCommand.CreateFromTask(() => BrowseHvscRequestedAsync?.Invoke() ?? Task.CompletedTask);
     }
 
-    public event Func<Task>? BrowseHvscRequestedAsync;
+    public static IReadOnlyList<string> CiaModelNames { get; } =
+        ["MOS 6526", "MOS 8521", "MOS 6526 W4485"];
+
+    public static IReadOnlyList<string> ClockSpeedNames { get; } =
+        ["PAL", "NTSC", "NTSC Old", "Drean", "PAL-M"];
+
+    public static IReadOnlyList<string> ClockOptionNames { get; } =
+        ["Use song setting", "Always use selected"];
+
+    public static IReadOnlyList<string> SidModelNames { get; } =
+        ["MOS 6581 (original)", "MOS 8580 (revision 2)"];
+
+    public static IReadOnlyList<string> SidOptionNames { get; } =
+        ["Use song setting", "Always use selected"];
+
+    public static IReadOnlyList<string> MixerNames { get; } =
+        ["Interpolate", "Resample + Interpolate"];
 
     public override IconDescriptor Icon => MaterialIconKind.Chip;
     public override string FriendlyName => "Retro Formats";
@@ -147,7 +145,12 @@ public class RetroSettingsEditorViewModel : EditorViewModel
     public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
     public ICommand BrowseHvscCommand { get; }
 
-    public void ApplyBrowsedHvscPath(string path) => HvscPath = path;
+    public event Func<Task>? BrowseHvscRequestedAsync;
+
+    public void ApplyBrowsedHvscPath(string path)
+    {
+        HvscPath = path;
+    }
 
     private void Apply()
     {

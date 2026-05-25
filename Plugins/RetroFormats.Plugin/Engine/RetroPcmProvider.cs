@@ -21,6 +21,8 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     private const int MaxChannels = IChannel.MaxNumberOfChannels;
     private const int TicksPerChunk = 8;
 
+    private const int MaxBufferedChunks = 20;
+
     private static readonly FieldInfo? WorkingPositionField = typeof(ModulePlayerWithPositionDurationAgentBase)
         .GetField("workingPositionSubSong", BindingFlags.NonPublic | BindingFlags.Instance);
 
@@ -32,10 +34,11 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         });
 
     private readonly IModulePlayerAgent _agent;
+    private readonly Lock _bufferLock = new();
     private readonly int[][][]? _channelMap;
-    private readonly DirectPcmChannel[]? _directChannels;
     private readonly short[]? _directBatchLeft;
     private readonly short[]? _directBatchRight;
+    private readonly DirectPcmChannel[]? _directChannels;
     private readonly DurationInfo[]? _durationInfo;
     private readonly bool _isBufferDirect;
 
@@ -46,16 +49,13 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     private readonly int[]? _mixRight;
     private readonly byte[]? _npBatchOutput;
     private readonly ChannelParser[]? _npChannels;
+    private readonly Queue<byte[]> _preBuffer = new();
     private readonly int _subsongIndex;
     private volatile bool _isDisposed;
-
-    private const int MaxBufferedChunks = 20;
-    private readonly Queue<byte[]> _preBuffer = new();
-    private readonly Lock _bufferLock = new();
-    private Thread? _renderThread;
-    private volatile bool _renderRunning;
-    private volatile bool _streamEnded;
     private TimeSpan _pendingFastForward = TimeSpan.MinValue;
+    private volatile bool _renderRunning;
+    private Thread? _renderThread;
+    private volatile bool _streamEnded;
 
     public RetroPcmProvider(IModulePlayerAgent agent, string filePath, int subsongIndex, int sampleRate = 44100,
         int channelCount = 2)
@@ -95,7 +95,10 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
 
             var directVirtual = new IChannel[MaxChannels];
             for (var i = 0; i < MaxChannels; i++)
+            {
                 directVirtual[i] = _directChannels[i];
+            }
+
             _agent.VirtualChannels = directVirtual;
 
             _directBatchLeft = new short[TicksPerChunk * maxSamplesPerTick];
@@ -115,7 +118,10 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
 
             var npVirtual = new IChannel[MaxChannels];
             for (var i = 0; i < MaxChannels; i++)
+            {
                 npVirtual[i] = _npChannels[i];
+            }
+
             _agent.VirtualChannels = npVirtual;
 
             _mixLeft = new int[maxSamplesPerTick];
@@ -165,7 +171,11 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     {
         lock (_lock)
         {
-            if (_isDisposed) return;
+            if (_isDisposed)
+            {
+                return;
+            }
+
             _isDisposed = true;
         }
 
@@ -183,11 +193,40 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         }
     }
 
+    public event EventHandler? EndReached;
+
+    public (byte[] Data, bool HasEnded) FillBuffer()
+    {
+        if (_isDisposed)
+        {
+            return ([], true);
+        }
+
+        byte[]? data;
+        bool hasEnded;
+        lock (_bufferLock)
+        {
+            _preBuffer.TryDequeue(out data);
+            hasEnded = _streamEnded && _preBuffer.Count == 0;
+        }
+
+        if (hasEnded)
+        {
+            EndReached?.Invoke(this, EventArgs.Empty);
+        }
+
+        return (data ?? [], hasEnded);
+    }
+
     public void StartRendering()
     {
         lock (_lock)
         {
-            if (_renderRunning || _isDisposed) return;
+            if (_renderRunning || _isDisposed)
+            {
+                return;
+            }
+
             _renderRunning = true;
         }
 
@@ -207,24 +246,6 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         _renderThread = null;
     }
 
-    public event EventHandler? EndReached;
-
-    public (byte[] Data, bool HasEnded) FillBuffer()
-    {
-        if (_isDisposed) return ([], true);
-
-        byte[]? data;
-        bool hasEnded;
-        lock (_bufferLock)
-        {
-            _preBuffer.TryDequeue(out data);
-            hasEnded = _streamEnded && _preBuffer.Count == 0;
-        }
-
-        if (hasEnded) EndReached?.Invoke(this, EventArgs.Empty);
-        return (data ?? [], hasEnded);
-    }
-
     public void RestartSound(int subsongIndex)
     {
         StopRendering();
@@ -232,7 +253,10 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         lock (_lock)
         {
             if (_agent is IModuleDuration moduleDuration)
+            {
                 moduleDuration.SetSubSong(subsongIndex, out _);
+            }
+
             _agent.InitSound(subsongIndex, out _);
             _agent.HasEndReached = false;
             _mixer?.ClearVoices();
@@ -279,16 +303,26 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
                     var nearest = snapshots[0];
                     foreach (var snapshot in snapshots)
                     {
-                        if (snapshot.Time <= targetTime) nearest = snapshot;
-                        else break;
+                        if (snapshot.Time <= targetTime)
+                        {
+                            nearest = snapshot;
+                        }
+                        else
+                        {
+                            break;
+                        }
                     }
 
                     if (_agent is IDuration durationAgent)
+                    {
                         durationAgent.SetSongPosition(nearest);
+                    }
 
                     if (_agent is ModulePlayerWithPositionDurationAgentBase &&
                         WorkingPositionField?.GetValue(_agent) is int[] posArr)
+                    {
                         Array.Fill(posArr, -1);
+                    }
 
                     _agent.HasEndReached = false;
                     _mixer?.ClearVoices();
@@ -319,15 +353,31 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             {
                 lock (_lock)
                 {
-                    if (!_renderRunning || _isDisposed) break;
+                    if (!_renderRunning || _isDisposed)
+                    {
+                        break;
+                    }
+
                     _agent.Play();
                 }
+
                 var tick = _directChannels![0].GetLatestBuffer().Length;
-                if (tick == 0) break;
+                if (tick == 0)
+                {
+                    break;
+                }
+
                 rendered += tick;
-                if (_agent.HasEndReached) break;
+                if (_agent.HasEndReached)
+                {
+                    break;
+                }
             }
-            if (_agent.HasEndReached) _agent.HasEndReached = false;
+
+            if (_agent.HasEndReached)
+            {
+                _agent.HasEndReached = false;
+            }
         }
 
         while (_renderRunning && !_isDisposed)
@@ -348,17 +398,27 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             bool ended;
             lock (_lock)
             {
-                if (_isDisposed || !_renderRunning) break;
+                if (_isDisposed || !_renderRunning)
+                {
+                    break;
+                }
+
                 (data, ended) = _isBufferDirect ? FillDirectBatched() : FillNpMixerBatched();
             }
 
             lock (_bufferLock)
             {
                 _preBuffer.Enqueue(data);
-                if (ended) _streamEnded = true;
+                if (ended)
+                {
+                    _streamEnded = true;
+                }
             }
 
-            if (ended) break;
+            if (ended)
+            {
+                break;
+            }
         }
     }
 
@@ -375,7 +435,11 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
 
             if (ChannelCount == 1)
             {
-                if (left.Length == 0) break;
+                if (left.Length == 0)
+                {
+                    break;
+                }
+
                 left.CopyTo(_directBatchLeft.AsSpan(totalSamples));
                 totalSamples += left.Length;
             }
@@ -383,7 +447,11 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             {
                 var right = _directChannels![1].GetLatestBuffer();
                 var samples = Math.Min(left.Length, right.Length);
-                if (samples == 0) break;
+                if (samples == 0)
+                {
+                    break;
+                }
+
                 left.CopyTo(_directBatchLeft.AsSpan(totalSamples));
                 right.CopyTo(_directBatchRight!.AsSpan(totalSamples));
                 totalSamples += samples;
@@ -398,7 +466,9 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         }
 
         if (totalSamples == 0)
+        {
             return ([], false);
+        }
 
         if (ChannelCount == 1)
         {
@@ -431,15 +501,21 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
 
             var tickSamples = (int)(SampleRate / Math.Max(_agent.PlayingFrequency, 1f));
             if (tickSamples <= 0 || tickSamples > _mixLeft!.Length)
+            {
                 tickSamples = tickSamples <= 0 ? 0 : _mixLeft!.Length;
+            }
 
             if (tickSamples == 0)
+            {
                 break;
+            }
 
             var voiceInfo = _mixer!.GetMixerChannels();
             var click = _mixer.GetClickConstant();
             for (var i = 0; i < MaxChannels; i++)
+            {
                 _npChannels![i].ParseInfo(voiceInfo[i], click, true, false);
+            }
 
             Array.Clear(_mixLeft!, 0, tickSamples);
             Array.Clear(_mixRight!, 0, tickSamples);
@@ -447,7 +523,9 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             _mixer.Mixing(_mixerInfo, _channelMap!, 0, tickSamples, SpeakerMap);
 
             for (var i = 0; i < MaxChannels; i++)
+            {
                 _npChannels![i].Active(_mixer.IsActive(i));
+            }
 
             _mixer.ConvertMixedData(_mixLeft!, tickSamples);
             _mixer.ConvertMixedData(_mixRight!, tickSamples);
@@ -462,6 +540,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
                 _npBatchOutput![offset + 2] = (byte)(r & 0xFF);
                 _npBatchOutput![offset + 3] = (byte)((r >> 8) & 0xFF);
             }
+
             outputOffset += tickSamples * 4;
 
             if (_agent.HasEndReached)
@@ -473,7 +552,9 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         }
 
         if (outputOffset == 0)
+        {
             return ([], false);
+        }
 
         var result = new byte[outputOffset];
         _npBatchOutput.AsSpan(0, outputOffset).CopyTo(result);

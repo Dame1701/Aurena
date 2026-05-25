@@ -28,7 +28,8 @@
                         <ComboBox
                             Grid.Column="1"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.SidModelNames}"
-                            SelectedIndex="{CompiledBinding SidModelIndex, Mode=TwoWay}"
+                            SelectedIndex="{CompiledBinding SidModelIndex,
+                                                            Mode=TwoWay}"
                             VerticalAlignment="Center" />
                     </Grid>
 
@@ -42,7 +43,8 @@
                         <ComboBox
                             Grid.Column="1"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.SidOptionNames}"
-                            SelectedIndex="{CompiledBinding SidModelOptionIndex, Mode=TwoWay}"
+                            SelectedIndex="{CompiledBinding SidModelOptionIndex,
+                                                            Mode=TwoWay}"
                             VerticalAlignment="Center" />
                     </Grid>
 
@@ -59,7 +61,8 @@
                         <ComboBox
                             Grid.Column="1"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.CiaModelNames}"
-                            SelectedIndex="{CompiledBinding CiaModelIndex, Mode=TwoWay}"
+                            SelectedIndex="{CompiledBinding CiaModelIndex,
+                                                            Mode=TwoWay}"
                             VerticalAlignment="Center" />
                     </Grid>
 
@@ -76,7 +79,8 @@
                         <ComboBox
                             Grid.Column="1"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.ClockSpeedNames}"
-                            SelectedIndex="{CompiledBinding ClockSpeedIndex, Mode=TwoWay}"
+                            SelectedIndex="{CompiledBinding ClockSpeedIndex,
+                                                            Mode=TwoWay}"
                             VerticalAlignment="Center" />
                     </Grid>
 
@@ -90,7 +94,8 @@
                         <ComboBox
                             Grid.Column="1"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.ClockOptionNames}"
-                            SelectedIndex="{CompiledBinding ClockSpeedOptionIndex, Mode=TwoWay}"
+                            SelectedIndex="{CompiledBinding ClockSpeedOptionIndex,
+                                                            Mode=TwoWay}"
                             VerticalAlignment="Center" />
                     </Grid>
 
@@ -113,7 +118,8 @@
                         </StackPanel>
                         <ToggleSwitch
                             Grid.Column="1"
-                            IsChecked="{CompiledBinding FilterEnabled, Mode=TwoWay}"
+                            IsChecked="{CompiledBinding FilterEnabled,
+                                                        Mode=TwoWay}"
                             VerticalAlignment="Center" />
                     </Grid>
 
@@ -129,7 +135,8 @@
                         </StackPanel>
                         <ToggleSwitch
                             Grid.Column="1"
-                            IsChecked="{CompiledBinding DigiBoostEnabled, Mode=TwoWay}"
+                            IsChecked="{CompiledBinding DigiBoostEnabled,
+                                                        Mode=TwoWay}"
                             VerticalAlignment="Center" />
                     </Grid>
 
@@ -146,7 +153,8 @@
                         <ComboBox
                             Grid.Column="1"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.MixerNames}"
-                            SelectedIndex="{CompiledBinding MixerIndex, Mode=TwoWay}"
+                            SelectedIndex="{CompiledBinding MixerIndex,
+                                                            Mode=TwoWay}"
                             VerticalAlignment="Center" />
                     </Grid>
 
@@ -171,7 +179,8 @@
                             <TextBox
                                 FontSize="12"
                                 Grid.Column="0"
-                                Text="{CompiledBinding HvscPath, Mode=TwoWay}"
+                                Text="{CompiledBinding HvscPath,
+                                                       Mode=TwoWay}"
                                 Watermark="e.g. /home/user/HVSC" />
                             <Button
                                 Command="{CompiledBinding BrowseHvscCommand}"
@@ -205,7 +214,8 @@
                         </StackPanel>
                         <ToggleSwitch
                             Grid.Column="1"
-                            IsChecked="{CompiledBinding StilEnabled, Mode=TwoWay}"
+                            IsChecked="{CompiledBinding StilEnabled,
+                                                        Mode=TwoWay}"
                             VerticalAlignment="Center" />
                     </Grid>
 
@@ -221,7 +231,8 @@
                         </StackPanel>
                         <ToggleSwitch
                             Grid.Column="1"
-                            IsChecked="{CompiledBinding BugListEnabled, Mode=TwoWay}"
+                            IsChecked="{CompiledBinding BugListEnabled,
+                                                        Mode=TwoWay}"
                             VerticalAlignment="Center" />
                     </Grid>
 
@@ -237,7 +248,8 @@
                         </StackPanel>
                         <ToggleSwitch
                             Grid.Column="1"
-                            IsChecked="{CompiledBinding SongLengthEnabled, Mode=TwoWay}"
+                            IsChecked="{CompiledBinding SongLengthEnabled,
+                                                        Mode=TwoWay}"
                             VerticalAlignment="Center" />
                     </Grid>
 

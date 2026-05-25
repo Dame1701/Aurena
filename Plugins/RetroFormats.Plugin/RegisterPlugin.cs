@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.MessageBus;
 using Audora.Core.Services;
 using Audora.UI;
 using Audora.UI.Editors;
@@ -47,7 +48,7 @@ public class RegisterPlugin : IPluginRegistration
 
         services.AddSingleton<RetroSettingsEditorViewModel>(sp =>
             new RetroSettingsEditorViewModel(
-                sp.GetRequiredService<Audora.Core.MessageBus.IMemoryMessageBus>(),
+                sp.GetRequiredService<IMemoryMessageBus>(),
                 sp.GetRequiredService<SidSettings>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<RetroSettingsEditorViewModel>());
     }

@@ -150,7 +150,11 @@ internal sealed class RetroMediaPlayerEngine : IPcmProviderEngine, IDisposable
         RetroPcmProvider? host;
         lock (_lock)
         {
-            if (_host is null) return;
+            if (_host is null)
+            {
+                return;
+            }
+
             _state = PlayerState.Playing;
             _positionTimer?.Dispose();
             _positionTimer = new Timer(_ => TickPosition(), null, TimeSpan.FromMilliseconds(250),
@@ -167,7 +171,11 @@ internal sealed class RetroMediaPlayerEngine : IPcmProviderEngine, IDisposable
         RetroPcmProvider? host;
         lock (_lock)
         {
-            if (_host is null) return;
+            if (_host is null)
+            {
+                return;
+            }
+
             _state = PlayerState.Paused;
             _positionTimer?.Dispose();
             _positionTimer = null;

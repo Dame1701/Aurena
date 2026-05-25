@@ -41,12 +41,12 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     // (real position events carry the old track's ID during this window) and to
     // suppress engine seeks that would land on the wrong pipeline.
     private bool _crossfadeInProgress;
-    private DateTime _lastSeekTime = DateTime.MinValue;
-    private float _lastSeekUiPosition;
     private TimeSpan _currentTrackDuration; // UI duration (= real − crossfade window)
     private TrackId _currentTrackId;
     private TimeSpan _currentTrackRealDuration; // actual track duration from the engine
     private IDisposable? _interpolationSubscription;
+    private DateTime _lastSeekTime = DateTime.MinValue;
+    private float _lastSeekUiPosition;
     private bool _pauseSmoothUpdates;
     private float _smoothPosition; // current displayed position (UI space)
 

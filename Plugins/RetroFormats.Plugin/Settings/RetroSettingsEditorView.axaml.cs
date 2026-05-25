@@ -20,14 +20,14 @@ public partial class RetroSettingsEditorView : ReactiveUserControl<RetroSettings
         this.WhenActivated(disposables =>
         {
             if (ViewModel is null)
+            {
                 return;
+            }
 
             ViewModel.BrowseHvscRequestedAsync += OnBrowseHvscRequestedAsync;
 
-            Disposable.Create(() =>
-            {
-                ViewModel.BrowseHvscRequestedAsync -= OnBrowseHvscRequestedAsync;
-            }).DisposeWith(disposables);
+            Disposable.Create(() => { ViewModel.BrowseHvscRequestedAsync -= OnBrowseHvscRequestedAsync; })
+                .DisposeWith(disposables);
         });
     }
 
@@ -35,7 +35,9 @@ public partial class RetroSettingsEditorView : ReactiveUserControl<RetroSettings
     {
         var topLevel = TopLevel.GetTopLevel(this);
         if (topLevel is null)
+        {
             return;
+        }
 
         var folders = await topLevel.StorageProvider.OpenFolderPickerAsync(new FolderPickerOpenOptions
         {

@@ -8,21 +8,39 @@ namespace RetroFormats.Plugin.Settings;
 
 internal sealed class AudoraSidSettings(SidSettings settings) : ISettings
 {
-    public void LoadSettings(string component) { }
-    public void SaveSettings() { }
-    public void DeleteSettings() { }
-    public void RemoveSection(string section) { }
-    public bool RemoveEntry(string section, string entry) => false;
+    public void LoadSettings(string component)
+    {
+    }
 
-    public bool ContainsEntry(string section, string entry) =>
-        (section, entry) switch
+    public void SaveSettings()
+    {
+    }
+
+    public void DeleteSettings()
+    {
+    }
+
+    public void RemoveSection(string section)
+    {
+    }
+
+    public bool RemoveEntry(string section, string entry)
+    {
+        return false;
+    }
+
+    public bool ContainsEntry(string section, string entry)
+    {
+        return (section, entry) switch
         {
             ("Filter", "Enabled") => false,
             _ => GetStringEntry(section, entry) != string.Empty
         };
+    }
 
-    public string GetStringEntry(string section, string entry, string defaultValue = "") =>
-        (section, entry) switch
+    public string GetStringEntry(string section, string entry, string defaultValue = "")
+    {
+        return (section, entry) switch
         {
             ("Emulator", "CiaModel") => settings.CiaModel,
             ("Emulator", "ClockSpeed") => settings.ClockSpeed,
@@ -33,6 +51,7 @@ internal sealed class AudoraSidSettings(SidSettings settings) : ISettings
             ("HVSC", "Path") => settings.HvscPath,
             _ => defaultValue
         };
+    }
 
     public string GetStringEntry(string section, int entryNum, out string entryName, string defaultValue = "")
     {
@@ -40,8 +59,9 @@ internal sealed class AudoraSidSettings(SidSettings settings) : ISettings
         return defaultValue;
     }
 
-    public bool GetBoolEntry(string section, string entry, bool defaultValue = false) =>
-        (section, entry) switch
+    public bool GetBoolEntry(string section, string entry, bool defaultValue = false)
+    {
+        return (section, entry) switch
         {
             ("Options", "Filter") => settings.FilterEnabled,
             ("Options", "DigiBoost") => settings.DigiBoostEnabled,
@@ -50,11 +70,27 @@ internal sealed class AudoraSidSettings(SidSettings settings) : ISettings
             ("HVSC", "SongLength") => settings.SongLengthEnabled,
             _ => defaultValue
         };
+    }
 
-    public int GetIntEntry(string section, string entry, int defaultValue = 0) => defaultValue;
-    public long GetLongEntry(string section, string entry, long defaultValue = 0) => defaultValue;
-    public float GetFloatEntry(string section, string entry, float defaultValue = 0f) => defaultValue;
-    public T GetEnumEntry<T>(string section, string entry, T defaultValue) where T : struct, Enum => defaultValue;
+    public int GetIntEntry(string section, string entry, int defaultValue = 0)
+    {
+        return defaultValue;
+    }
+
+    public long GetLongEntry(string section, string entry, long defaultValue = 0)
+    {
+        return defaultValue;
+    }
+
+    public float GetFloatEntry(string section, string entry, float defaultValue = 0f)
+    {
+        return defaultValue;
+    }
+
+    public T GetEnumEntry<T>(string section, string entry, T defaultValue) where T : struct, Enum
+    {
+        return defaultValue;
+    }
 
     public void SetStringEntry(string section, string entry, string value)
     {
@@ -82,8 +118,19 @@ internal sealed class AudoraSidSettings(SidSettings settings) : ISettings
         }
     }
 
-    public void SetIntEntry(string section, string entry, int value) { }
-    public void SetLongEntry(string section, string entry, long value) { }
-    public void SetFloatEntry(string section, string entry, float value) { }
-    public void SetEnumEntry<T>(string section, string entry, T value) where T : struct, Enum { }
+    public void SetIntEntry(string section, string entry, int value)
+    {
+    }
+
+    public void SetLongEntry(string section, string entry, long value)
+    {
+    }
+
+    public void SetFloatEntry(string section, string entry, float value)
+    {
+    }
+
+    public void SetEnumEntry<T>(string section, string entry, T value) where T : struct, Enum
+    {
+    }
 }

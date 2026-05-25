@@ -17,12 +17,16 @@ internal static class NostalgicPlayerBootstrap
     internal static void Initialize(SidSettings settings)
     {
         if (_initialized)
+        {
             return;
+        }
 
         lock (Lock)
         {
             if (_initialized)
+            {
                 return;
+            }
 
             var container = new Container();
             container.RegisterInstance<ISettings>(new AudoraSidSettings(settings));

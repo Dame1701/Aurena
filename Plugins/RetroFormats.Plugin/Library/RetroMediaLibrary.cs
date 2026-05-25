@@ -21,8 +21,8 @@ internal sealed class RetroMediaLibrary : IHostedService
     private readonly IMemoryMessageBus _messageBus;
     private readonly Lock _scanLock = new();
     private readonly RetroScanService _scanService;
-    private readonly SidSettings _sidSettings;
     private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly SidSettings _sidSettings;
     private bool _isScanning;
     private CancellationTokenSource _scanCts = new();
 

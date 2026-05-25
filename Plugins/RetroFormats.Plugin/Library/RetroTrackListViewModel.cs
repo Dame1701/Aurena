@@ -23,11 +23,11 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private RetroCollection? _collection;
-    private List<RetroTrack>? _orderedTracks;
-    private bool _isEditMode;
-    private string _collectionName = string.Empty;
     private string _collectionArtist = string.Empty;
+    private string _collectionName = string.Empty;
     private string _collectionYear = string.Empty;
+    private bool _isEditMode;
+    private List<RetroTrack>? _orderedTracks;
 
     public RetroTrackListViewModel(
         IMemoryMessageBus messageBus,
@@ -244,7 +244,11 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         {
             if (Items[i] is not RetroFileGroupHeaderViewModel)
             {
-                if (count == trackIndex) return i;
+                if (count == trackIndex)
+                {
+                    return i;
+                }
+
                 count++;
             }
         }
@@ -254,13 +258,23 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
 
     private int ListIndexToTrackIndex(int listIndex)
     {
-        if (listIndex < 0 || listIndex >= Items.Count) return -1;
-        if (Items[listIndex] is RetroFileGroupHeaderViewModel) return -1;
+        if (listIndex < 0 || listIndex >= Items.Count)
+        {
+            return -1;
+        }
+
+        if (Items[listIndex] is RetroFileGroupHeaderViewModel)
+        {
+            return -1;
+        }
 
         var count = 0;
         for (var i = 0; i < listIndex; i++)
         {
-            if (Items[i] is not RetroFileGroupHeaderViewModel) count++;
+            if (Items[i] is not RetroFileGroupHeaderViewModel)
+            {
+                count++;
+            }
         }
 
         return count;

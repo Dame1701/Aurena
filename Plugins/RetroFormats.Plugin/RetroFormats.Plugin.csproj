@@ -79,9 +79,9 @@
         <Folder Include="Data\Migrations\"/>
     </ItemGroup>
     <ItemGroup>
-      <Reference Include="ModTracker">
-        <HintPath>..\..\Audora\bin\Debug\net10.0\Plugins\RetroFormats.Plugin\ModTracker.dll</HintPath>
-      </Reference>
+        <Reference Include="ModTracker">
+            <HintPath>..\..\Audora\bin\Debug\net10.0\Plugins\RetroFormats.Plugin\ModTracker.dll</HintPath>
+        </Reference>
     </ItemGroup>
 
 </Project>

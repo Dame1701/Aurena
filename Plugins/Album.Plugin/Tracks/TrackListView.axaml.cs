@@ -54,6 +54,8 @@ public partial class TrackListView : ReactiveUserControl<TrackListViewModel>
     private static void OnContainerPrepared(object? sender, ContainerPreparedEventArgs e)
     {
         if (e.Container is ListBoxItem item)
+        {
             item.Classes.Set("group-header", item.DataContext is DiscGroupHeaderViewModel);
+        }
     }
 }

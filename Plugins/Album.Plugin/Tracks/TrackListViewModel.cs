@@ -1301,7 +1301,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private void TrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
     {
         if (e.TrackCollection is not null and not Models.Album)
+        {
             return;
+        }
 
         if (e.TrackCollection is not null && e.TrackCollection.CollectionId == SelectedTrackCollection?.CollectionId)
         {
