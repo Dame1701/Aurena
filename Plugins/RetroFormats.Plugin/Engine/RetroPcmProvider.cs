@@ -19,6 +19,7 @@ namespace RetroFormats.Plugin.Engine;
 internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
 {
     private const int MaxChannels = IChannel.MaxNumberOfChannels;
+    private const int TicksPerChunk = 8;
 
     private static readonly FieldInfo? WorkingPositionField = typeof(ModulePlayerWithPositionDurationAgentBase)
         .GetField("workingPositionSubSong", BindingFlags.NonPublic | BindingFlags.Instance);
@@ -33,6 +34,8 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     private readonly IModulePlayerAgent _agent;
     private readonly int[][][]? _channelMap;
     private readonly DirectPcmChannel[]? _directChannels;
+    private readonly short[]? _directBatchLeft;
+    private readonly short[]? _directBatchRight;
     private readonly DurationInfo[]? _durationInfo;
     private readonly bool _isBufferDirect;
 
@@ -41,6 +44,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     private readonly MixerInfo _mixerInfo;
     private readonly int[]? _mixLeft;
     private readonly int[]? _mixRight;
+    private readonly byte[]? _npBatchOutput;
     private readonly ChannelParser[]? _npChannels;
     private readonly int _subsongIndex;
     private volatile bool _isDisposed;
@@ -79,6 +83,8 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         _isBufferDirect = (_agent.SupportFlags & ModulePlayerSupportFlag.BufferDirect) != 0;
         _mixerInfo = new MixerInfo { InterpolationMode = InterpolationMode.None };
 
+        var maxSamplesPerTick = sampleRate / 10 + 64;
+
         if (_isBufferDirect)
         {
             _directChannels = new DirectPcmChannel[MaxChannels];
@@ -91,6 +97,9 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             for (var i = 0; i < MaxChannels; i++)
                 directVirtual[i] = _directChannels[i];
             _agent.VirtualChannels = directVirtual;
+
+            _directBatchLeft = new short[TicksPerChunk * maxSamplesPerTick];
+            _directBatchRight = new short[TicksPerChunk * maxSamplesPerTick];
         }
         else
         {
@@ -109,15 +118,16 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
                 npVirtual[i] = _npChannels[i];
             _agent.VirtualChannels = npVirtual;
 
-            var maxTickSamples = sampleRate / 10 + 64;
-            _mixLeft = new int[maxTickSamples];
-            _mixRight = new int[maxTickSamples];
+            _mixLeft = new int[maxSamplesPerTick];
+            _mixRight = new int[maxSamplesPerTick];
 
             _channelMap = new int[MaxChannels][][];
             for (var i = 0; i < MaxChannels; i++)
             {
                 _channelMap[i] = [_mixLeft, _mixRight];
             }
+
+            _npBatchOutput = new byte[TicksPerChunk * maxSamplesPerTick * 2 * sizeof(short)];
         }
 
         if (_agent is IDuration durationAgent)
@@ -339,10 +349,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             lock (_lock)
             {
                 if (_isDisposed || !_renderRunning) break;
-                _agent.Play();
-                ended = _agent.HasEndReached;
-                if (ended) _agent.HasEndReached = false;
-                data = _isBufferDirect ? FillFromDirectChannels() : FillFromNpMixer();
+                (data, ended) = _isBufferDirect ? FillDirectBatched() : FillNpMixerBatched();
             }
 
             lock (_bufferLock)
@@ -355,83 +362,121 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         }
     }
 
-    private byte[] FillFromDirectChannels()
+    private (byte[] data, bool ended) FillDirectBatched()
     {
+        var totalSamples = 0;
+        var ended = false;
+
+        for (var t = 0; t < TicksPerChunk; t++)
+        {
+            _agent.Play();
+
+            var left = _directChannels![0].GetLatestBuffer();
+
+            if (ChannelCount == 1)
+            {
+                if (left.Length == 0) break;
+                left.CopyTo(_directBatchLeft.AsSpan(totalSamples));
+                totalSamples += left.Length;
+            }
+            else
+            {
+                var right = _directChannels![1].GetLatestBuffer();
+                var samples = Math.Min(left.Length, right.Length);
+                if (samples == 0) break;
+                left.CopyTo(_directBatchLeft.AsSpan(totalSamples));
+                right.CopyTo(_directBatchRight!.AsSpan(totalSamples));
+                totalSamples += samples;
+            }
+
+            if (_agent.HasEndReached)
+            {
+                _agent.HasEndReached = false;
+                ended = true;
+                break;
+            }
+        }
+
+        if (totalSamples == 0)
+            return ([], false);
+
         if (ChannelCount == 1)
         {
-            var mono = _directChannels![0].GetLatestBuffer();
-            var bytes = new byte[mono.Length * sizeof(short)];
-            MemoryMarshal.Cast<short, byte>(mono).CopyTo(bytes);
-            return bytes;
+            var bytes = new byte[totalSamples * sizeof(short)];
+            MemoryMarshal.Cast<short, byte>(_directBatchLeft.AsSpan(0, totalSamples)).CopyTo(bytes);
+            return (bytes, ended);
         }
 
-        var left = _directChannels![0].GetLatestBuffer();
-        var right = _directChannels![1].GetLatestBuffer();
-        var samples = Math.Min(left.Length, right.Length);
-
-        if (samples == 0)
-        {
-            return [];
-        }
-
-        var output = new byte[samples * 2 * sizeof(short)];
-        for (var i = 0; i < samples; i++)
+        var output = new byte[totalSamples * 2 * sizeof(short)];
+        for (var i = 0; i < totalSamples; i++)
         {
             var offset = i * 4;
-            output[offset] = (byte)(left[i] & 0xFF);
-            output[offset + 1] = (byte)((left[i] >> 8) & 0xFF);
-            output[offset + 2] = (byte)(right[i] & 0xFF);
-            output[offset + 3] = (byte)((right[i] >> 8) & 0xFF);
+            output[offset] = (byte)(_directBatchLeft![i] & 0xFF);
+            output[offset + 1] = (byte)((_directBatchLeft![i] >> 8) & 0xFF);
+            output[offset + 2] = (byte)(_directBatchRight![i] & 0xFF);
+            output[offset + 3] = (byte)((_directBatchRight![i] >> 8) & 0xFF);
         }
 
-        return output;
+        return (output, ended);
     }
 
-    private byte[] FillFromNpMixer()
+    private (byte[] data, bool ended) FillNpMixerBatched()
     {
-        var tickSamples = (int)(SampleRate / Math.Max(_agent.PlayingFrequency, 1f));
-        if (tickSamples <= 0 || tickSamples > _mixLeft!.Length)
+        var outputOffset = 0;
+        var ended = false;
+
+        for (var t = 0; t < TicksPerChunk; t++)
         {
-            tickSamples = tickSamples <= 0 ? 0 : _mixLeft!.Length;
+            _agent.Play();
+
+            var tickSamples = (int)(SampleRate / Math.Max(_agent.PlayingFrequency, 1f));
+            if (tickSamples <= 0 || tickSamples > _mixLeft!.Length)
+                tickSamples = tickSamples <= 0 ? 0 : _mixLeft!.Length;
+
+            if (tickSamples == 0)
+                break;
+
+            var voiceInfo = _mixer!.GetMixerChannels();
+            var click = _mixer.GetClickConstant();
+            for (var i = 0; i < MaxChannels; i++)
+                _npChannels![i].ParseInfo(voiceInfo[i], click, true, false);
+
+            Array.Clear(_mixLeft!, 0, tickSamples);
+            Array.Clear(_mixRight!, 0, tickSamples);
+
+            _mixer.Mixing(_mixerInfo, _channelMap!, 0, tickSamples, SpeakerMap);
+
+            for (var i = 0; i < MaxChannels; i++)
+                _npChannels![i].Active(_mixer.IsActive(i));
+
+            _mixer.ConvertMixedData(_mixLeft!, tickSamples);
+            _mixer.ConvertMixedData(_mixRight!, tickSamples);
+
+            for (var i = 0; i < tickSamples; i++)
+            {
+                var l = (short)Math.Clamp(_mixLeft![i] >> 16, short.MinValue, short.MaxValue);
+                var r = (short)Math.Clamp(_mixRight![i] >> 16, short.MinValue, short.MaxValue);
+                var offset = outputOffset + i * 4;
+                _npBatchOutput![offset] = (byte)(l & 0xFF);
+                _npBatchOutput![offset + 1] = (byte)((l >> 8) & 0xFF);
+                _npBatchOutput![offset + 2] = (byte)(r & 0xFF);
+                _npBatchOutput![offset + 3] = (byte)((r >> 8) & 0xFF);
+            }
+            outputOffset += tickSamples * 4;
+
+            if (_agent.HasEndReached)
+            {
+                _agent.HasEndReached = false;
+                ended = true;
+                break;
+            }
         }
 
-        if (tickSamples == 0)
-        {
-            return [];
-        }
+        if (outputOffset == 0)
+            return ([], false);
 
-        var voiceInfo = _mixer!.GetMixerChannels();
-        var click = _mixer.GetClickConstant();
-        for (var i = 0; i < MaxChannels; i++)
-        {
-            _npChannels![i].ParseInfo(voiceInfo[i], click, true, false);
-        }
-
-        Array.Clear(_mixLeft!, 0, tickSamples);
-        Array.Clear(_mixRight!, 0, tickSamples);
-
-        _mixer.Mixing(_mixerInfo, _channelMap!, 0, tickSamples, SpeakerMap);
-
-        for (var i = 0; i < MaxChannels; i++)
-        {
-            _npChannels![i].Active(_mixer.IsActive(i));
-        }
-
-        _mixer.ConvertMixedData(_mixLeft!, tickSamples);
-        _mixer.ConvertMixedData(_mixRight!, tickSamples);
-
-        var output = new byte[tickSamples * 2 * sizeof(short)];
-        for (var i = 0; i < tickSamples; i++)
-        {
-            var l = (short)Math.Clamp(_mixLeft![i] >> 16, short.MinValue, short.MaxValue);
-            var r = (short)Math.Clamp(_mixRight![i] >> 16, short.MinValue, short.MaxValue);
-            var offset = i * 4;
-            output[offset] = (byte)(l & 0xFF);
-            output[offset + 1] = (byte)((l >> 8) & 0xFF);
-            output[offset + 2] = (byte)(r & 0xFF);
-            output[offset + 3] = (byte)((r >> 8) & 0xFF);
-        }
-
-        return output;
+        var result = new byte[outputOffset];
+        _npBatchOutput.AsSpan(0, outputOffset).CopyTo(result);
+        return (result, ended);
     }
 }
