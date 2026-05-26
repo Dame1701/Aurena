@@ -56,7 +56,7 @@
         <ItemsControl Classes="track-list" ItemsSource="{CompiledBinding Tracks}">
             <ItemsControl.ItemTemplate>
                 <DataTemplate x:DataType="local:DiscTrackViewModel">
-                    <Border Padding="1.5">
+                    <Border Padding="5,1.5">
                         <Grid ColumnDefinitions="28,28,2*,*,52,28,24" VerticalAlignment="Center">
 
                             <!--  Checkbox  -->

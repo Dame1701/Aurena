@@ -62,7 +62,7 @@
                                             Mode=TwoWay}"
                 IsEnabled="{CompiledBinding IsNotRipping}"
                 IsThreeState="False"
-                Margin="2,0,0,0"
+                Margin="5,0,0,0"
                 VerticalAlignment="Center" />
             <StackPanel
                 HorizontalAlignment="Right"
