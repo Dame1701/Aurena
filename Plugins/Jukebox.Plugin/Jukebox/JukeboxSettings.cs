@@ -6,7 +6,7 @@ namespace Jukebox.Plugin.Jukebox;
 
 public class JukeboxSettings
 {
-    public const string SectionName = "Jukebox";
+    public const string SectionName = "Jukebox.Plugin";
 
     public bool CooldownEnabled { get; set; } = true;
     public int CooldownDurationSeconds { get; set; } = 30;

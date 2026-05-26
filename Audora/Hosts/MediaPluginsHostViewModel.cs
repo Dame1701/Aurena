@@ -59,9 +59,9 @@ public class MediaPluginsHostViewModel : ReactiveObject
         this.WhenAnyValue(x => x.SelectedMediaPlugin)
             .Subscribe(_ => this.RaisePropertyChanged(nameof(PluginDetailsViewModel)));
 
-        AvailablePlugins = SetupPlugins(mediaPlugins.ToList(), configuration["PluginTabOrder"]);
+        AvailablePlugins = SetupPlugins(mediaPlugins.ToList(), configuration["Shell:PluginTabOrder"]);
 
-        var lastPluginName = configuration["UI:LastSelectedPluginTab"];
+        var lastPluginName = configuration["Shell:LastSelectedPluginTab"];
         var restoredPlugin = !string.IsNullOrEmpty(lastPluginName)
             ? AvailablePlugins.FirstOrDefault(p => p.PluginName == lastPluginName)
             : null;

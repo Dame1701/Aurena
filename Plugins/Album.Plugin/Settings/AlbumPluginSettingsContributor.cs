@@ -17,7 +17,7 @@ public class AlbumPluginSettingsContributor : ISettingsPersistenceContributor
             s["SortDescending"] = e.SortDescending;
         });
 
-        persistence.Register<MediaScanSettingsChangedEvent>("AcoustId", (e, s) =>
+        persistence.Register<MediaScanSettingsChangedEvent>("Album.Plugin:AcoustId", (e, s) =>
         {
             s["ApiKey"] = e.ApiKey;
             s["MinimumConfidence"] = e.MinimumConfidence;

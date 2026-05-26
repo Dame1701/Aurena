@@ -112,8 +112,8 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             s["FromAddress"] = e.FromAddress;
         });
 
-        Register<SelectedPluginChangedEvent>("UI", (e, s) => s["LastSelectedPluginTab"] = e.PluginName);
-        Register<EditorPanelExpandedChangedEvent>("UI", (e, s) => s["EditorPanelExpanded"] = e.IsExpanded);
+        Register<SelectedPluginChangedEvent>("Shell", (e, s) => s["LastSelectedPluginTab"] = e.PluginName);
+        Register<EditorPanelExpandedChangedEvent>("Shell", (e, s) => s["EditorPanelExpanded"] = e.IsExpanded);
 
         foreach (var contributor in contributors)
         {
@@ -135,9 +135,19 @@ public class SettingsPersistenceService : ISettingsPersistenceService
         {
             var json = await File.ReadAllTextAsync(_settingsPath);
             var root = JsonNode.Parse(json)!.AsObject();
-            var sectionObj = root[section]?.AsObject() ?? new JsonObject();
+
+            var parts = section.Split(':');
+            var parent = root;
+            for (var i = 0; i < parts.Length - 1; i++)
+            {
+                var existing = parent[parts[i]]?.AsObject() ?? new JsonObject();
+                parent[parts[i]] = existing;
+                parent = existing;
+            }
+
+            var sectionObj = parent[parts[^1]]?.AsObject() ?? new JsonObject();
             mutate(sectionObj);
-            root[section] = sectionObj;
+            parent[parts[^1]] = sectionObj;
             var tempPath = _settingsPath + ".tmp";
             await File.WriteAllTextAsync(tempPath,
                 root.ToJsonString(new JsonSerializerOptions { WriteIndented = true }));

@@ -46,10 +46,10 @@ public class EditorsHostViewModel : ReactiveObject
             .Select(e => e?.Resizable ?? false)
             .ToProperty(this, x => x.SelectedEditorResizable);
 
-        var expandedRaw = configuration["UI:EditorPanelExpanded"];
+        var expandedRaw = configuration["Shell:EditorPanelExpanded"];
         IsCollapsed = expandedRaw is not null && bool.TryParse(expandedRaw, out var expanded) && !expanded;
 
-        AvailableEditors = SetupEditors(editors.ToList(), configuration["EditorTabOrder"]);
+        AvailableEditors = SetupEditors(editors.ToList(), configuration["Shell:EditorTabOrder"]);
         SelectEditor(AvailableEditors.FirstOrDefault());
     }
 

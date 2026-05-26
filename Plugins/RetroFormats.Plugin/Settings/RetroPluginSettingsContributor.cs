@@ -11,7 +11,7 @@ public class RetroPluginSettingsContributor : ISettingsPersistenceContributor
 {
     public void Configure(ISettingsPersistenceService persistence)
     {
-        persistence.Register<RetroSettingsChangedEvent>("Sid", (e, s) =>
+        persistence.Register<RetroSettingsChangedEvent>("RetroFormats.Plugin", (e, s) =>
         {
             s["CiaModel"] = e.CiaModel;
             s["ClockSpeed"] = e.ClockSpeed;

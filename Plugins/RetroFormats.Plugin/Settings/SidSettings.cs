@@ -6,7 +6,7 @@ namespace RetroFormats.Plugin.Settings;
 
 public class SidSettings
 {
-    public const string SectionName = "Sid";
+    public const string SectionName = "RetroFormats.Plugin";
 
     public string CiaModel { get; set; } = "Mos6526";
     public string ClockSpeed { get; set; } = "Pal";

@@ -11,7 +11,7 @@ public class JukeboxPluginSettingsContributor : ISettingsPersistenceContributor
 {
     public void Configure(ISettingsPersistenceService persistence)
     {
-        persistence.Register<JukeboxSettingsChangedEvent>("Jukebox", (e, s) =>
+        persistence.Register<JukeboxSettingsChangedEvent>("Jukebox.Plugin", (e, s) =>
         {
             s["CooldownEnabled"] = e.CooldownEnabled;
             s["CooldownDurationSeconds"] = e.CooldownDurationSeconds;
