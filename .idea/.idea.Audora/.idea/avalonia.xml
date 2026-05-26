@@ -175,6 +175,7 @@
         <entry key="Plugins/Podcast.Plugin/MainView/PodcastsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Podcast.Plugin/Views/PodcastsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/RetroFormats.Plugin/Library/RetroCollectionGridItemView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Plugins/RetroFormats.Plugin/Library/RetroLibraryView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/RetroFormats.Plugin/Library/RetroTrackListView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Ripper.Plugin/CDRipper/DiscTrackListView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Ripper.Plugin/CDRipper/DiscView.axaml" value="Audora/Audora.csproj" />

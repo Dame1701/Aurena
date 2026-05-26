@@ -28,8 +28,7 @@
                     VerticalScrollBarVisibility="Auto">
                     <ItemsRepeater
                         HorizontalAlignment="Stretch"
-                        ItemsSource="{CompiledBinding Collections}"
-                        Margin="5">
+                        ItemsSource="{CompiledBinding Collections}">
                         <ItemsRepeater.Layout>
                             <UniformGridLayout
                                 ItemsStretch="Fill"

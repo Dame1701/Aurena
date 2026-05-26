@@ -67,7 +67,8 @@ public class RipperPluginViewModel : MediaPluginViewModel
         AvailablePools = [];
 
         LoadDiscCommand = ReactiveCommand.CreateFromTask(LoadDiscAsync);
-        RipSelectedCommand = ReactiveCommand.CreateFromTask(RipSelectedTracksAsync);
+        RipSelectedCommand = ReactiveCommand.CreateFromTask(RipSelectedTracksAsync,
+            this.WhenAnyValue(x => x.HasSelectedTracks));
         SelectAllCommand = ReactiveCommand.Create(() => SetAllIncluded(true));
         SelectNoneCommand = ReactiveCommand.Create(() => SetAllIncluded(false));
         CancelRipCommand = ReactiveCommand.Create(CancelRip);
@@ -114,6 +115,12 @@ public class RipperPluginViewModel : MediaPluginViewModel
     public bool IsDiscReady => _isDiscReady.Value;
     public bool IsRipping => _isRipping.Value;
     public bool IsNotRipping => _isNotRipping.Value;
+
+    public bool HasSelectedTracks
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
 
     // ─── Disc metadata ────────────────────────────────────────────────────────
 
@@ -210,8 +217,11 @@ public class RipperPluginViewModel : MediaPluginViewModel
     {
         if (Tracks.Count == 0)
         {
+            HasSelectedTracks = false;
             return;
         }
+
+        HasSelectedTracks = Tracks.Any(t => t.IsIncluded);
 
         var allOn = Tracks.All(t => t.IsIncluded);
         var allOff = Tracks.All(t => !t.IsIncluded);
@@ -394,6 +404,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
                 {
                     trackVm.IsRipping = false;
                     trackVm.IsComplete = true;
+                    trackVm.IsIncluded = false;
                     trackVm.Progress = 100;
                 });
 

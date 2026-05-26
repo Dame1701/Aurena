@@ -12,7 +12,6 @@ Album Plugin
 - Allow AI to build playlists based on prompts
 - When I return to the albums list there seems to be a bit of a momentary Ui glitch, the context menu icon flickers of the currently hovered over album and clicking on it is not responsive at first i.e. it takes a while to open the track list.
 - No confirm delete for removing an album and deletes all tracks by default. Must do a CA style what do you want to delete
-- Remember sort mode and direction
 
 Web Remote
 - If the app is restarted, and the web ui reconnects the player retains the previous state but is now unresponsive until I search and open a new track
@@ -39,9 +38,7 @@ Disc Ripper Plugin
 - Need a setting to specify CD drive and speed and rip quality settings
 - When it can't rip a track (broken CD) it seems to hang and you cannot cancel the process it sits on Cancelling forever. The cd drive was also unresponsive. It only
   came back when I quit Audora, so maybe cancel should destroy the ripping process somehow when it doesn't respond for 30 seconds. 
- - When cancel happens you should be asked if you want to keep the ripped files or delete the folder.
- - When track has been ripped successfully untick it
- - When no tracks are ticked disable rip selected tracks
+- When cancel happens you should be asked if you want to keep the ripped files or delete the folder.
 
 Export
 - Export any files from anything e.g. album, playlist to an output folder in the selected encoding format

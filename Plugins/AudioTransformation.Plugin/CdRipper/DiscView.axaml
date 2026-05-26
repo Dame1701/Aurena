@@ -163,25 +163,33 @@
                 </ComboBox>
                 <Button
                     Command="{CompiledBinding CancelRipCommand}"
-                    Content="Cancel"
-                    IsVisible="{CompiledBinding IsRipping}">
+                    IsVisible="{CompiledBinding IsRipping}"
+                    Padding="6">
                     <ToolTip.Tip>
                         <StackPanel>
                             <TextBlock FontWeight="Bold" Text="Cancel" />
                             <TextBlock Text="Stop the rip in progress" />
                         </StackPanel>
                     </ToolTip.Tip>
+                    <common:AppIcon
+                        Height="16"
+                        Kind="CloseCircle"
+                        Width="16" />
                 </Button>
                 <Button
                     Command="{CompiledBinding RipSelectedCommand}"
-                    Content="Rip Selected Tracks"
-                    IsVisible="{CompiledBinding IsNotRipping}">
+                    IsVisible="{CompiledBinding IsNotRipping}"
+                    Padding="6">
                     <ToolTip.Tip>
                         <StackPanel>
                             <TextBlock FontWeight="Bold" Text="Rip Selected Tracks" />
                             <TextBlock Text="Encode the checked tracks to the selected pool and format" />
                         </StackPanel>
                     </ToolTip.Tip>
+                    <common:AppIcon
+                        Height="20"
+                        Kind="{CompiledBinding Icon}"
+                        Width="20" />
                 </Button>
             </StackPanel>
         </Grid>
