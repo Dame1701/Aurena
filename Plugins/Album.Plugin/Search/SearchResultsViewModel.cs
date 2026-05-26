@@ -5,6 +5,7 @@
 using System.Collections.ObjectModel;
 using System.Reactive.Linq;
 using Album.Plugin.Albums;
+using Album.Plugin.Events;
 using Album.Plugin.Shared;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;

@@ -9,6 +9,7 @@ using System.Reactive.Disposables.Fluent;
 using System.Windows.Input;
 using Album.Plugin.Albums;
 using Album.Plugin.MediaScan;
+using Album.Plugin.Events;
 using Album.Plugin.Metadata;
 using Audora.Core;
 using Audora.Core.Events;

@@ -5,6 +5,7 @@
 using System.Collections.Concurrent;
 using Audora.Core.Abstractions;
 using Audora.Core.Events;
+using Audora.Playlists.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;

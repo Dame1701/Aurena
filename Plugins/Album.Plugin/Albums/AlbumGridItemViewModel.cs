@@ -6,6 +6,7 @@ using System.Reactive;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using Album.Plugin.Tracks;
+using Album.Plugin.Events;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;

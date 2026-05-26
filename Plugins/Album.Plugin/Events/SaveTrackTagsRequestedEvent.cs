@@ -1,11 +1,12 @@
 // --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Events;
 using Audora.Core.Models;
 using MessagePack;
 
-namespace Audora.Core.Events;
+namespace Album.Plugin.Events;
 
 [MessagePackObject(true)]
 public sealed record SaveTrackTagsRequestedEvent(

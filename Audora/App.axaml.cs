@@ -196,7 +196,7 @@ public class App : Application
                         {
                             Log.Logger.Debug("Resolving optional services");
                             _ = services.GetService<IAlbumArtworkCacheService>();
-                            _ = services.GetRequiredService<SettingsPersistenceService>();
+                            _ = services.GetRequiredService<ISettingsPersistenceService>();
 
                             if (dataContext is not null)
                             {

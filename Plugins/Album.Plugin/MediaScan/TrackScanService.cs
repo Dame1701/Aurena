@@ -4,6 +4,7 @@
 
 using Album.Plugin.Albums;
 using Album.Plugin.Data.Repository;
+using Album.Plugin.Events;
 using Album.Plugin.Metadata;
 using Audora.Core;
 using Audora.Core.Events;

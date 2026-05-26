@@ -8,6 +8,7 @@ using Album.Plugin.Data.Repository;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Search;
 using Album.Plugin.Tools.MergeAlbum;
+using Album.Plugin.Events;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;

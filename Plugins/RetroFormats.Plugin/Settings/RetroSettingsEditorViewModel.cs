@@ -4,7 +4,7 @@
 
 using System.Reactive;
 using System.Windows.Input;
-using Audora.Core.Events;
+using RetroFormats.Plugin.Events;
 using Audora.Core.MessageBus;
 using Audora.UI.Editors;
 using Audora.UI.Icons;

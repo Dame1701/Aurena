@@ -41,6 +41,7 @@ public static class ServiceCollectionExtensions
                 .AddSingleton<IMemoryMessageBus, WeakMemoryMessageBus>()
                 .AddSingleton<IMessageSerializer<byte[]>, MessagePackSerializer>()
                 .AddSingleton<SettingsPersistenceService>()
+                .AddSingleton<ISettingsPersistenceService>(sp => sp.GetRequiredService<SettingsPersistenceService>())
                 .AddSingleton<IEmailService, SmtpEmailService>();
 
             // Register media engine based on configuration

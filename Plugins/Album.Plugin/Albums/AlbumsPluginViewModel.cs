@@ -7,6 +7,7 @@ using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using Album.Plugin.Artwork;
+using Album.Plugin.Events;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Tracks;
 using Audora.Core.Events;
@@ -20,6 +21,7 @@ using Audora.UI.Icons;
 using Avalonia.Threading;
 using DynamicData;
 using Material.Icons;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
@@ -41,6 +43,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private readonly TrackListViewModel _trackListViewModel;
     private CancellationTokenSource? _artworkCts;
     private Action _currentSort = () => { };
+    private string _currentSortMode = "Album";
     private bool _initialized;
     private AlbumId? _selectedAlbumId;
 
@@ -52,6 +55,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         MediaScanViewModel mediaScanViewModel,
         IDispatcher dispatcher,
         ILogger<AlbumsPluginViewModel> logger,
+        IConfiguration configuration,
         IEnumerable<ILibraryScanAction> libraryScanActions)
     {
         _logger = logger;
@@ -73,7 +77,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         var album = new SortOption
         {
             Label = "Album", Tooltip = "Order albums alphabetically by album title", IconKind = MaterialIconKind.Album,
-            IsActive = true, SelectCommand = null!
+            SelectCommand = null!
         };
         var year = new SortOption
         {
@@ -86,9 +90,27 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             IconKind = MaterialIconKind.NewBox, SelectCommand = null!
         };
         _sortOptions = [artist, album, year, dateAdded];
-        _currentSort = SortByAlbum;
 
-        void Select(SortOption selected, Action sort)
+        var savedSortMode = configuration["Album.Plugin:SortMode"] ?? "Album";
+        var savedSortDescending = bool.TryParse(configuration["Album.Plugin:SortDescending"], out var desc) && desc;
+        SortDescending = savedSortDescending;
+
+        (SortOption initial, Action initialSort) = savedSortMode switch
+        {
+            "Artist" => (artist, (Action)SortByArtist),
+            "Year" => (year, SortByYear),
+            "DateAdded" => (dateAdded, SortByDateAdded),
+            _ => (album, SortByAlbum)
+        };
+        initial.IsActive = true;
+        _currentSort = initialSort;
+        _currentSortMode = savedSortMode switch
+        {
+            "Artist" or "Year" or "DateAdded" => savedSortMode,
+            _ => "Album"
+        };
+
+        void Select(SortOption selected, Action sort, string mode)
         {
             foreach (var o in _sortOptions)
             {
@@ -97,13 +119,15 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
             selected.IsActive = true;
             _currentSort = sort;
+            _currentSortMode = mode;
             sort();
+            _messageBus.Publish(new AlbumSortChangedEvent(_currentSortMode, SortDescending));
         }
 
-        artist.SelectCommand = ReactiveCommand.Create(() => Select(artist, SortByArtist));
-        album.SelectCommand = ReactiveCommand.Create(() => Select(album, SortByAlbum));
-        year.SelectCommand = ReactiveCommand.Create(() => Select(year, SortByYear));
-        dateAdded.SelectCommand = ReactiveCommand.Create(() => Select(dateAdded, SortByDateAdded));
+        artist.SelectCommand = ReactiveCommand.Create(() => Select(artist, SortByArtist, "Artist"));
+        album.SelectCommand = ReactiveCommand.Create(() => Select(album, SortByAlbum, "Album"));
+        year.SelectCommand = ReactiveCommand.Create(() => Select(year, SortByYear, "Year"));
+        dateAdded.SelectCommand = ReactiveCommand.Create(() => Select(dateAdded, SortByDateAdded, "DateAdded"));
         _messageBus.Subscribe<AlbumsAddedEvent>(AlbumsAdded).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated).BindToApplicationLifetime();
@@ -327,6 +351,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     protected override void OnSortDirectionChanged()
     {
         _currentSort();
+        _messageBus.Publish(new AlbumSortChangedEvent(_currentSortMode, SortDescending));
     }
 
     private void SortByAlbum()

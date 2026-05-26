@@ -8,4 +8,4 @@ using MessagePack;
 namespace Audora.Core.Events;
 
 [MessagePackObject(true)]
-public sealed record DeleteAlbumRequestEvent(AlbumId Id) : AppEvent;
+public sealed record MediaLibraryScanItemsEvent(MediaLibraryId Id) : AppEvent;

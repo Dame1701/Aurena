@@ -10,9 +10,11 @@ using Album.Plugin.Integrations.Subsonic;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
 using Album.Plugin.Search;
+using Album.Plugin.Settings;
 using Album.Plugin.Tools.DurationFix;
 using Album.Plugin.Tools.MergeAlbum;
 using Album.Plugin.Tracks;
+using Audora.Infrastructure.Services;
 using Audora.UI;
 using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
@@ -26,6 +28,7 @@ public class RegisterPlugin : IPluginRegistration
 {
     public void RegisterServices(ServiceCollection services)
     {
+        services.AddSingleton<ISettingsPersistenceContributor, AlbumPluginSettingsContributor>();
         services.AddEngineServices();
         services.AddMetadataServices();
         services.AddDataServices();

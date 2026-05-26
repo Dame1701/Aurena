@@ -16,6 +16,7 @@ using RetroFormats.Plugin.Engine;
 using RetroFormats.Plugin.Library;
 using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Scan;
+using Audora.Infrastructure.Services;
 using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin;
@@ -25,6 +26,7 @@ public class RegisterPlugin : IPluginRegistration
 {
     public void RegisterServices(ServiceCollection services)
     {
+        services.AddSingleton<ISettingsPersistenceContributor, RetroPluginSettingsContributor>();
         services.AddSingleton<SidSettings>(sp =>
         {
             var config = sp.GetRequiredService<IConfiguration>();

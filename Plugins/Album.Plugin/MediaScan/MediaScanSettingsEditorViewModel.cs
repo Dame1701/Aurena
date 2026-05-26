@@ -4,7 +4,7 @@
 
 using System.Reactive;
 using Album.Plugin.Metadata;
-using Audora.Core.Events;
+using Album.Plugin.Events;
 using Audora.Core.MessageBus;
 using Audora.UI.Editors;
 using Audora.UI.Icons;

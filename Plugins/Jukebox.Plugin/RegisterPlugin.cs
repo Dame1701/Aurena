@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Infrastructure.Services;
 using Audora.Remote;
 using Audora.UI;
 using Audora.UI.Editors;
@@ -11,6 +12,7 @@ using JetBrains.Annotations;
 using Jukebox.Plugin.Data.Repository;
 using Jukebox.Plugin.Jukebox;
 using Jukebox.Plugin.Remote;
+using Jukebox.Plugin.Settings;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -22,6 +24,7 @@ public class RegisterPlugin : IPluginRegistration
     public void RegisterServices(ServiceCollection services)
     {
         services
+            .AddSingleton<ISettingsPersistenceContributor, JukeboxPluginSettingsContributor>()
             .AddSingleton(sp => sp.GetRequiredService<IConfiguration>()
                 .GetSection(JukeboxSettings.SectionName).Get<JukeboxSettings>() ?? new JukeboxSettings())
             .AddDbContext<JukeboxContext>()

@@ -1,5 +1,5 @@
 // --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
 using System.Text.Json;
@@ -11,192 +11,119 @@ using Microsoft.Extensions.Logging;
 
 namespace Audora.Infrastructure.Services;
 
-public class SettingsPersistenceService
+public class SettingsPersistenceService : ISettingsPersistenceService
 {
+    private readonly IMemoryMessageBus _messageBus;
     private readonly ILogger<SettingsPersistenceService> _logger;
     private readonly string _settingsPath;
     private readonly SemaphoreSlim _writeLock = new(1, 1);
 
-    public SettingsPersistenceService(IMemoryMessageBus messageBus, ILogger<SettingsPersistenceService> logger)
+    public SettingsPersistenceService(
+        IMemoryMessageBus messageBus,
+        ILogger<SettingsPersistenceService> logger,
+        IEnumerable<ISettingsPersistenceContributor> contributors)
     {
+        _messageBus = messageBus;
         _logger = logger;
         _settingsPath = Path.Combine(AudoraPaths.DataDirectory, "appsettings.json");
 
-        // Clean up any stale temp file left by a previous crash mid-write.
         var tempPath = _settingsPath + ".tmp";
         if (File.Exists(tempPath))
         {
             File.Delete(tempPath);
         }
 
-        messageBus.SubscribeAsync<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChangedAsync)
-            .BindToApplicationLifetime();
-        messageBus.SubscribeAsync<ThemeSettingsChangedEvent>(OnThemeSettingsChangedAsync).BindToApplicationLifetime();
-        messageBus.SubscribeAsync<VuMeterSettingsChangedEvent>(OnVuMeterSettingsChangedAsync)
-            .BindToApplicationLifetime();
-        messageBus.SubscribeAsync<SubsonicServerSettingsChangedEvent>(OnSubsonicSettingsChangedAsync)
-            .BindToApplicationLifetime();
-        messageBus.SubscribeAsync<AudioMuseSettingsChangedEvent>(OnAudioMuseSettingsChangedAsync)
-            .BindToApplicationLifetime();
-        messageBus.SubscribeAsync<RemoteApiSettingsChangedEvent>(OnRemoteApiSettingsChangedAsync)
-            .BindToApplicationLifetime();
-        messageBus.SubscribeAsync<SmtpSettingsChangedEvent>(OnSmtpSettingsChangedAsync).BindToApplicationLifetime();
-        messageBus.SubscribeAsync<JukeboxSettingsChangedEvent>(OnJukeboxSettingsChangedAsync)
-            .BindToApplicationLifetime();
-        messageBus.SubscribeAsync<MediaScanSettingsChangedEvent>(OnMediaScanSettingsChangedAsync)
-            .BindToApplicationLifetime();
-        messageBus.SubscribeAsync<RetroSettingsChangedEvent>(OnRetroSettingsChangedAsync)
-            .BindToApplicationLifetime();
-        messageBus.SubscribeAsync<SelectedPluginChangedEvent>(OnSelectedPluginChangedAsync).BindToApplicationLifetime();
-        messageBus.SubscribeAsync<EditorPanelExpandedChangedEvent>(OnEditorPanelExpandedChangedAsync)
-            .BindToApplicationLifetime();
-    }
-
-    private Task OnThemeSettingsChangedAsync(ThemeSettingsChangedEvent e)
-    {
-        return UpdateSettingAsync("Theme", theme =>
+        Register<CrossfadeSettingsChangedEvent>("Crossfade", (e, s) =>
         {
-            theme["Mode"] = e.Mode;
-            theme["AccentSource"] = e.AccentSource;
+            s["Enabled"] = e.Enabled;
+            s["DurationSeconds"] = e.DurationSeconds;
+        });
 
+        Register<ThemeSettingsChangedEvent>("Theme", (e, s) =>
+        {
+            s["Mode"] = e.Mode;
+            s["AccentSource"] = e.AccentSource;
             if (e.CustomAccentColour is not null)
             {
-                theme["CustomAccentColour"] = e.CustomAccentColour;
+                s["CustomAccentColour"] = e.CustomAccentColour;
             }
             else
             {
-                theme.Remove("CustomAccentColour");
+                s.Remove("CustomAccentColour");
             }
         });
-    }
 
-    private Task OnVuMeterSettingsChangedAsync(VuMeterSettingsChangedEvent e)
-    {
-        return UpdateSettingAsync("VuMeter", vuMeter =>
+        Register<VuMeterSettingsChangedEvent>("VuMeter", (e, s) =>
         {
-            vuMeter["PinkNoiseCorrection"] = e.PinkNoiseCorrection;
-            vuMeter["ShowEqVuMeter"] = e.ShowEqVuMeter;
+            s["PinkNoiseCorrection"] = e.PinkNoiseCorrection;
+            s["ShowEqVuMeter"] = e.ShowEqVuMeter;
         });
-    }
 
-    private Task OnSubsonicSettingsChangedAsync(SubsonicServerSettingsChangedEvent e)
-    {
-        return UpdateSettingAsync("SubsonicServer", subSonic =>
+        Register<SubsonicServerSettingsChangedEvent>("SubsonicServer", (e, s) =>
         {
-            subSonic["Enabled"] = e.Enabled;
-            subSonic["Port"] = e.Port;
-            subSonic["Username"] = e.Username;
-            subSonic["Password"] = e.Password;
+            s["Enabled"] = e.Enabled;
+            s["Port"] = e.Port;
+            s["Username"] = e.Username;
+            s["Password"] = e.Password;
         });
-    }
 
-    private Task OnAudioMuseSettingsChangedAsync(AudioMuseSettingsChangedEvent e)
-    {
-        return UpdateSettingAsync("AudioMuse", audioMuse =>
+        Register<AudioMuseSettingsChangedEvent>("AudioMuse", (e, s) =>
         {
-            audioMuse["Url"] = e.Url;
-            audioMuse["ApiToken"] = e.ApiToken;
-            audioMuse["AiProvider"] = e.AiProvider;
-            audioMuse["AiModel"] = e.AiModel;
-            audioMuse["OllamaServerUrl"] = e.OllamaServerUrl;
+            s["Url"] = e.Url;
+            s["ApiToken"] = e.ApiToken;
+            s["AiProvider"] = e.AiProvider;
+            s["AiModel"] = e.AiModel;
+            s["OllamaServerUrl"] = e.OllamaServerUrl;
         });
-    }
 
-    private Task OnRemoteApiSettingsChangedAsync(RemoteApiSettingsChangedEvent e)
-    {
-        return UpdateSettingAsync("RemoteApi", remoteApi =>
+        Register<RemoteApiSettingsChangedEvent>("RemoteApi", (e, s) =>
         {
-            remoteApi["Enabled"] = e.Enabled;
-            remoteApi["Port"] = e.Port;
-            remoteApi["HttpsEnabled"] = e.HttpsEnabled;
+            s["Enabled"] = e.Enabled;
+            s["Port"] = e.Port;
+            s["HttpsEnabled"] = e.HttpsEnabled;
             if (e.CertificatePath is not null)
             {
-                remoteApi["CertificatePath"] = e.CertificatePath;
+                s["CertificatePath"] = e.CertificatePath;
             }
             else
             {
-                remoteApi.Remove("CertificatePath");
+                s.Remove("CertificatePath");
             }
 
             if (e.CertificatePassword is not null)
             {
-                remoteApi["CertificatePassword"] = e.CertificatePassword;
+                s["CertificatePassword"] = e.CertificatePassword;
             }
             else
             {
-                remoteApi.Remove("CertificatePassword");
+                s.Remove("CertificatePassword");
             }
         });
-    }
 
-    private Task OnSmtpSettingsChangedAsync(SmtpSettingsChangedEvent e)
-    {
-        return UpdateSettingAsync("Smtp", smtp =>
+        Register<SmtpSettingsChangedEvent>("Smtp", (e, s) =>
         {
-            smtp["Enabled"] = e.Enabled;
-            smtp["Host"] = e.Host;
-            smtp["Port"] = e.Port;
-            smtp["Username"] = e.Username;
-            smtp["Password"] = e.Password;
-            smtp["FromName"] = e.FromName;
-            smtp["FromAddress"] = e.FromAddress;
+            s["Enabled"] = e.Enabled;
+            s["Host"] = e.Host;
+            s["Port"] = e.Port;
+            s["Username"] = e.Username;
+            s["Password"] = e.Password;
+            s["FromName"] = e.FromName;
+            s["FromAddress"] = e.FromAddress;
         });
-    }
 
-    private Task OnSelectedPluginChangedAsync(SelectedPluginChangedEvent e)
-    {
-        return UpdateSettingAsync("UI", ui => { ui["LastSelectedPluginTab"] = e.PluginName; });
-    }
+        Register<SelectedPluginChangedEvent>("UI", (e, s) => s["LastSelectedPluginTab"] = e.PluginName);
+        Register<EditorPanelExpandedChangedEvent>("UI", (e, s) => s["EditorPanelExpanded"] = e.IsExpanded);
 
-    private Task OnEditorPanelExpandedChangedAsync(EditorPanelExpandedChangedEvent e)
-    {
-        return UpdateSettingAsync("UI", ui => { ui["EditorPanelExpanded"] = e.IsExpanded; });
-    }
-
-    private Task OnCrossfadeSettingsChangedAsync(CrossfadeSettingsChangedEvent e)
-    {
-        return UpdateSettingAsync("Crossfade", crossfade =>
+        foreach (var contributor in contributors)
         {
-            crossfade["Enabled"] = e.Enabled;
-            crossfade["DurationSeconds"] = e.DurationSeconds;
-        });
+            contributor.Configure(this);
+        }
     }
 
-    private Task OnJukeboxSettingsChangedAsync(JukeboxSettingsChangedEvent e)
+    public void Register<TEvent>(string section, Action<TEvent, JsonObject> mutate) where TEvent : AppEvent
     {
-        return UpdateSettingAsync("Jukebox", jukebox =>
-        {
-            jukebox["CooldownEnabled"] = e.CooldownEnabled;
-            jukebox["CooldownDurationSeconds"] = e.CooldownDurationSeconds;
-        });
-    }
-
-    private Task OnMediaScanSettingsChangedAsync(MediaScanSettingsChangedEvent e)
-    {
-        return UpdateSettingAsync("AcoustId", acoustId =>
-        {
-            acoustId["ApiKey"] = e.ApiKey;
-            acoustId["MinimumConfidence"] = e.MinimumConfidence;
-        });
-    }
-
-    private Task OnRetroSettingsChangedAsync(RetroSettingsChangedEvent e)
-    {
-        return UpdateSettingAsync("Sid", sid =>
-        {
-            sid["CiaModel"] = e.CiaModel;
-            sid["ClockSpeed"] = e.ClockSpeed;
-            sid["ClockSpeedOption"] = e.ClockSpeedOption;
-            sid["SidModel"] = e.SidModel;
-            sid["SidModelOption"] = e.SidModelOption;
-            sid["FilterEnabled"] = e.FilterEnabled;
-            sid["DigiBoostEnabled"] = e.DigiBoostEnabled;
-            sid["Mixer"] = e.Mixer;
-            sid["HvscPath"] = e.HvscPath;
-            sid["StilEnabled"] = e.StilEnabled;
-            sid["BugListEnabled"] = e.BugListEnabled;
-            sid["SongLengthEnabled"] = e.SongLengthEnabled;
-        });
+        _messageBus.SubscribeAsync<TEvent>(e => UpdateSettingAsync(section, obj => mutate(e, obj)))
+                   .BindToApplicationLifetime();
     }
 
     private async Task UpdateSettingAsync(string section, Action<JsonObject> mutate)

@@ -4,6 +4,7 @@
 
 using System.Reactive;
 using Album.Plugin.Albums;
+using Album.Plugin.Events;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;

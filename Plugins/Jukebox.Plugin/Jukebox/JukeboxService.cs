@@ -6,6 +6,7 @@ using Audora.Core;
 using Audora.Core.Abstractions;
 using Audora.Core.Enums;
 using Audora.Core.Events;
+using Jukebox.Plugin.Events;
 using Audora.Core.Jukebox;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;

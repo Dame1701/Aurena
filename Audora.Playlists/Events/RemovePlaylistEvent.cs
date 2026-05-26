@@ -1,11 +1,12 @@
 // --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Events;
 using Audora.Core.TypedIds;
 using MessagePack;
 
-namespace Audora.Core.Events;
+namespace Audora.Playlists.Events;
 
 [MessagePackObject(true)]
-public sealed record MediaLibraryScanItemsEvent(MediaLibraryId Id) : AppEvent;
+public sealed record RemovePlaylistEvent(PlaylistId Id) : AppEvent;

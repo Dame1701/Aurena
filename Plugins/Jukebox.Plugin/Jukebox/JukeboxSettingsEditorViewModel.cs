@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Reactive;
-using Audora.Core.Events;
+using Jukebox.Plugin.Events;
 using Audora.Core.MessageBus;
 using Audora.UI.Editors;
 using Audora.UI.Icons;
