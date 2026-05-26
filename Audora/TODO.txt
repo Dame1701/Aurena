@@ -19,9 +19,6 @@ Web Remote
 Amazon Music etc.
 - Can we have a feature that connects up to services like Amazon music and allows me to download my albums that I have purchased? Not right now it appears
 
-Search
-- Search box should only show in Albums and Podcasts windows. Hidden in all others
-
 General
 - Ability to save different equaliser settings and ability to assign them to a particular album if we want
 - Have some equaliser presets for particular genres of music, could auto apply these based on the detected genre
@@ -35,7 +32,6 @@ Media Pools
 
 Disc Ripper Plugin
 - Eject not ejecting disc
-- Need a setting to specify CD drive and speed and rip quality settings
 - When it can't rip a track (broken CD) it seems to hang and you cannot cancel the process it sits on Cancelling forever. The cd drive was also unresponsive. It only
   came back when I quit Audora, so maybe cancel should destroy the ripping process somehow when it doesn't respond for 30 seconds. 
 - When cancel happens you should be asked if you want to keep the ripped files or delete the folder.
@@ -55,7 +51,6 @@ Track Extractor Plugin
 Jukebox
 - Main UI add Jukebox to the display top middle like all the tabs
 - If I skip to the end of a track, rather than playing the next track for the jukebox it plays the next track in the album. It only corrects this if I go in and out of jukebox mode
-- Would be nice to make album artworks transition when the next track plays
 - Have a coloured square next to the playing track that says who added it.
 - When I change the cooldown, have to refresh the website to get the changes. They should be applied immediately
 - Persist the jukebox playlist to the database
@@ -123,6 +118,7 @@ Remote playback
   - In the metadata editor when you change the album name, the directory should be renamed and the media paths updated
   - In the metadata editor when you change the track names the file name should be renamed and the media paths updated
   - Date Added broken. It maybe needs modified date
+  - When you rename an album or track the lucene search is not updated until you restart the app
       
 Finger Printing albums
   - If you don't confirm the dialog and cancel out of it, none of the sidecars are updated. Maybe all but the ones you haven't confirmed should be
