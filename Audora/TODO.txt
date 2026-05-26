@@ -67,8 +67,6 @@ Playlists
 - When reorganising tracks the selected track gets incorrectly set sometimes
 
 Extra features
-- Amiga module playback
-- SID music playback
 - Online radio stations e.g. LastFM
 - Phone remote control of the player so we can select different tracks etc.
 - Might be able to make a version that runs on a PI
@@ -93,7 +91,7 @@ Settings
 
 Remote playback
 - We will want to be able to log in so some sort of authorisation is required.      
-- I think we want all of the DTOs in a separate assembly so it can be referenced by everything that needs it
+- I think we want all the DTOs in a separate assembly so it can be referenced by everything that needs it
 - Put the css into a separate file for every ts component
 - Artwork is trimmed off. Might want to scale it down so it fits into the whole space but shows all.
 - Volume control and mater computer volume control on UI would be great

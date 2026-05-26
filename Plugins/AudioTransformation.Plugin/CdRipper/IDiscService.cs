@@ -29,4 +29,7 @@ public interface IDiscService
 
     /// <summary>Eject the disc from the given device.</summary>
     Task EjectAsync(string device);
+
+    /// <summary>Return all optical drives visible to the OS.</summary>
+    Task<IReadOnlyList<CdDriveInfo>> GetAvailableDrivesAsync();
 }

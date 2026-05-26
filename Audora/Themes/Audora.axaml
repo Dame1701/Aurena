@@ -228,4 +228,12 @@
         <Setter Property="Background" Value="{DynamicResource AudoraListBoxSelectedPointerOverBrush}" />
     </Style>
 
+    <!--  ── Global ComboBox item selection highlight ────────────────────────────  -->
+    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AudoraListBoxSelectedBrush}" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AudoraListBoxSelectedPointerOverBrush}" />
+    </Style>
+
 </Styles>

@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Reactive.Disposables;
+using AudioTransformation.Plugin.CdRipper.Settings;
 using AudioTransformation.Plugin.Data.Models;
 using Audora.Core.MessageBus;
 using Audora.UI;
@@ -14,7 +15,7 @@ public class RipperPluginViewModelDesign : RipperPluginViewModel
 {
     public RipperPluginViewModelDesign()
         : base(new NullDiscService(), new NullEncodingProfileService(), new NullMediaPoolService(),
-            new NullMessageBus(), [])
+            new NullMessageBus(), new CdRipperSettings(), [])
     {
         DiscTitle = "Nevermind";
         DiscArtist = "Nirvana";
@@ -75,6 +76,11 @@ public class RipperPluginViewModelDesign : RipperPluginViewModel
         public Task EjectAsync(string device)
         {
             return Task.CompletedTask;
+        }
+
+        public Task<IReadOnlyList<CdDriveInfo>> GetAvailableDrivesAsync()
+        {
+            return Task.FromResult<IReadOnlyList<CdDriveInfo>>([]);
         }
     }
 

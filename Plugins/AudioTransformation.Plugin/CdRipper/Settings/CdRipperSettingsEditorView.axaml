@@ -1,0 +1,106 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="AudioTransformation.Plugin.CdRipper.Settings.CdRipperSettingsEditorView"
+    x:DataType="settings:CdRipperSettingsEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:cdRipper="using:AudioTransformation.Plugin.CdRipper"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:settings="using:AudioTransformation.Plugin.CdRipper.Settings"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel Spacing="12">
+
+            <!--  Drive  -->
+            <common:SectionPanel Title="CD Drive">
+                <StackPanel Spacing="10">
+
+                    <Grid ColumnDefinitions="*,200">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock FontSize="12" Text="Drive" />
+                            <TextBlock
+                                FontSize="10"
+                                Foreground="{DynamicResource SemiColorSecondary}"
+                                Margin="0,2,0,0"
+                                Text="Device to use for ripping and playback" />
+                        </StackPanel>
+                        <ComboBox
+                            Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            IsEnabled="{CompiledBinding AvailableDrives.Count}"
+                            ItemsSource="{CompiledBinding AvailableDrives}"
+                            SelectedItem="{CompiledBinding SelectedDrive,
+                                                           Mode=TwoWay}"
+                            VerticalAlignment="Center">
+                            <ComboBox.ItemTemplate>
+                                <DataTemplate x:DataType="cdRipper:CdDriveInfo">
+                                    <TextBlock Text="{CompiledBinding DisplayName}" />
+                                </DataTemplate>
+                            </ComboBox.ItemTemplate>
+                        </ComboBox>
+                    </Grid>
+
+                    <TextBlock
+                        FontSize="10"
+                        Foreground="{DynamicResource SemiColorSecondary}"
+                        IsVisible="{CompiledBinding !AvailableDrives.Count}"
+                        Text="No CD drives detected." />
+
+                </StackPanel>
+            </common:SectionPanel>
+
+            <!--  Error Recovery  -->
+            <common:SectionPanel Title="Error Recovery">
+                <StackPanel Spacing="10">
+
+                    <Grid ColumnDefinitions="*,250">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock FontSize="12" Text="Paranoia mode" />
+                            <TextBlock
+                                FontSize="10"
+                                Foreground="{DynamicResource SemiColorSecondary}"
+                                Margin="0,2,0,0"
+                                Text="Error correction mode" />
+                        </StackPanel>
+                        <ComboBox
+                            Grid.Column="1"
+                            HorizontalAlignment="Right"
+                            ItemsSource="{x:Static settings:CdRipperSettingsEditorViewModel.ParanoiaModeNames}"
+                            SelectedIndex="{CompiledBinding ParanoiaModeIndex,
+                                                            Mode=TwoWay}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+
+                    <TextBlock
+                        FontSize="10"
+                        Foreground="{DynamicResource SemiColorSecondary}"
+                        Text="Use Disabled only for scratched discs that stall the ripper." />
+
+                </StackPanel>
+            </common:SectionPanel>
+
+            <!--  Save  -->
+            <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
+                <TextBlock
+                    FontSize="11"
+                    Foreground="{DynamicResource SemiColorSecondary}"
+                    Grid.Column="0"
+                    Text="Changes take effect on the next rip"
+                    VerticalAlignment="Center" />
+                <Button
+                    Command="{CompiledBinding ApplyCommand}"
+                    Grid.Column="1"
+                    Height="35"
+                    Width="35">
+                    <ToolTip.Tip>Save CD Ripper settings</ToolTip.Tip>
+                    <common:AppIcon
+                        Height="20"
+                        Kind="ContentSave"
+                        Width="20" />
+                </Button>
+            </Grid>
+
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

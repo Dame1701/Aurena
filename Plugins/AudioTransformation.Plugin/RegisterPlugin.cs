@@ -4,17 +4,20 @@
 
 using System.Reflection;
 using AudioTransformation.Plugin.CdRipper;
+using AudioTransformation.Plugin.CdRipper.Settings;
 using AudioTransformation.Plugin.Data.Repository;
 using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.TrackSplitter;
 using AudioTransformation.Plugin.TrackSplitter.Actions;
 using AudioTransformation.Plugin.TrackSplitter.Services;
 using Audora.Core.MessageBus;
+using Audora.Infrastructure.Services;
 using Audora.UI;
 using Audora.UI.Editors;
 using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AudioTransformation.Plugin;
@@ -24,6 +27,14 @@ public class RegisterPlugin : IPluginRegistration
 {
     public void RegisterServices(ServiceCollection services)
     {
+        services.AddSingleton<ISettingsPersistenceContributor, CdRipperSettingsContributor>();
+        services.AddSingleton<CdRipperSettings>(sp =>
+        {
+            var config = sp.GetRequiredService<IConfiguration>();
+            return config.GetSection(CdRipperSettings.SectionName).Get<CdRipperSettings>()
+                   ?? new CdRipperSettings();
+        });
+
         services.AddHttpClient<IDiscService, LinuxDiscService>(client =>
         {
             // MusicBrainz requires an informative User-Agent
@@ -37,6 +48,7 @@ public class RegisterPlugin : IPluginRegistration
                 sp.GetRequiredService<IEncodingProfileService>(),
                 sp.GetRequiredService<IMediaPoolService>(),
                 sp.GetRequiredService<IMemoryMessageBus>(),
+                sp.GetRequiredService<CdRipperSettings>(),
                 sp.GetRequiredService<IEnumerable<IEncodingFormatDescriptor>>()))
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<RipperPluginViewModel>());
 
@@ -61,6 +73,13 @@ public class RegisterPlugin : IPluginRegistration
             .AddSingleton<EncodingProfilesEditorViewModel>()
             .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<EncodingProfilesEditorViewModel>());
 
+        services.AddSingleton<CdRipperSettingsEditorViewModel>(sp =>
+            new CdRipperSettingsEditorViewModel(
+                sp.GetRequiredService<IDiscService>(),
+                sp.GetRequiredService<CdRipperSettings>(),
+                sp.GetRequiredService<IMemoryMessageBus>()));
+        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<CdRipperSettingsEditorViewModel>());
+
         // Discover and register every IEncodingFormatDescriptor in this assembly.
         // To add a new format: implement IEncodingFormatDescriptor — no other changes needed.
         foreach (var type in DiscoverDescriptorTypes())
@@ -74,7 +93,8 @@ public class RegisterPlugin : IPluginRegistration
         globalDataTemplates
             .RegisterTemplate(typeof(RipperPluginViewModel), typeof(RipperPluginView))
             .RegisterTemplate(typeof(TrackSplitterPluginViewModel), typeof(TrackSplitterPluginView))
-            .RegisterTemplate(typeof(EncodingProfilesEditorViewModel), typeof(EncodingProfilesEditorView));
+            .RegisterTemplate(typeof(EncodingProfilesEditorViewModel), typeof(EncodingProfilesEditorView))
+            .RegisterTemplate(typeof(CdRipperSettingsEditorViewModel), typeof(CdRipperSettingsEditorView));
 
         // Register each format's settings View for its settings ViewModel type so that
         // ContentControl in the editor resolves the right view automatically.

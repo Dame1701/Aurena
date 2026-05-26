@@ -7,6 +7,7 @@ using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
+using AudioTransformation.Plugin.CdRipper.Settings;
 using AudioTransformation.Plugin.Encoding;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -29,7 +30,6 @@ public enum RipperState
 
 public class RipperPluginViewModel : MediaPluginViewModel
 {
-    private const string DefaultDevice = "/dev/cdrom";
     private readonly IDiscService _discService;
     private readonly IEncodingProfileService _encodingProfileService;
     private readonly IReadOnlyList<IEncodingFormatDescriptor> _formatDescriptors;
@@ -41,6 +41,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
     private readonly ObservableAsPropertyHelper<bool> _isRipping;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly CdRipperSettings _settings;
     private readonly SerialDisposable _trackSubscriptions = new();
 
     private bool? _allTracksSelected;
@@ -55,12 +56,14 @@ public class RipperPluginViewModel : MediaPluginViewModel
         IEncodingProfileService encodingProfileService,
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
+        CdRipperSettings settings,
         IEnumerable<IEncodingFormatDescriptor> formatDescriptors)
     {
         _discService = discService;
         _messageBus = messageBus;
         _encodingProfileService = encodingProfileService;
         _mediaPoolService = mediaPoolService;
+        _settings = settings;
         _formatDescriptors = formatDescriptors.ToList();
 
         AvailableProfiles = [];
@@ -294,7 +297,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
 
         try
         {
-            var disc = await _discService.LoadDiscAsync(DefaultDevice);
+            var disc = await _discService.LoadDiscAsync(_settings.Device);
 
             if (disc is null)
             {
@@ -398,7 +401,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
             try
             {
                 await _discService.RipTrackAsync(
-                    trackVm.Track, DefaultDevice, outputPath, SelectedProfile, reporter, _ripCts.Token);
+                    trackVm.Track, _settings.Device, outputPath, SelectedProfile, reporter, _ripCts.Token);
 
                 await Dispatcher.UIThread.InvokeAsync(() =>
                 {
@@ -471,7 +474,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
 
             // Playback runs in background; reset state when it ends naturally
             Observable
-                .StartAsync(() => _discService.PlayTrackAsync(trackVm.Track, DefaultDevice))
+                .StartAsync(() => _discService.PlayTrackAsync(trackVm.Track, _settings.Device))
                 .ObserveOn(AvaloniaScheduler.Instance)
                 .Subscribe(
                     _ =>
@@ -502,7 +505,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
         StatusMessage = string.Empty;
         State = RipperState.NoDisc;
 
-        await _discService.EjectAsync(DefaultDevice);
+        await _discService.EjectAsync(_settings.Device);
     }
 
     private void CancelRip()
