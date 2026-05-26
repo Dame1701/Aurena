@@ -17,6 +17,7 @@ public class SettingsPersistenceService : ISettingsPersistenceService
     private readonly ILogger<SettingsPersistenceService> _logger;
     private readonly string _settingsPath;
     private readonly SemaphoreSlim _writeLock = new(1, 1);
+    private readonly List<object> _handlerRoots = [];
 
     public SettingsPersistenceService(
         IMemoryMessageBus messageBus,
@@ -122,8 +123,9 @@ public class SettingsPersistenceService : ISettingsPersistenceService
 
     public void Register<TEvent>(string section, Action<TEvent, JsonObject> mutate) where TEvent : AppEvent
     {
-        _messageBus.SubscribeAsync<TEvent>(e => UpdateSettingAsync(section, obj => mutate(e, obj)))
-                   .BindToApplicationLifetime();
+        Func<TEvent, Task> handler = e => UpdateSettingAsync(section, obj => mutate(e, obj));
+        _handlerRoots.Add(handler);
+        _messageBus.SubscribeAsync<TEvent>(handler).BindToApplicationLifetime();
     }
 
     private async Task UpdateSettingAsync(string section, Action<JsonObject> mutate)
