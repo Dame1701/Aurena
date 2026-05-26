@@ -61,12 +61,10 @@ Jukebox
 - Persist the jukebox playlist to the database
 - When we switch modes to jukebox the currently playing track should be removed or switched to whatever is in the jukebox. Right now it doesn't change from the player
 
-
 Playlists
 - Export playlists including tracks in the selected format with track renumber and writing of metadata
 - I think the album view does not suit, maybe a list instead...? Or if we keep the album picture ability?
 - When reorganising tracks the selected track gets incorrectly set sometimes
-
 
 Extra features
 - Amiga module playback

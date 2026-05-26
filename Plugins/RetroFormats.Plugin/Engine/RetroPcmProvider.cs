@@ -19,9 +19,9 @@ namespace RetroFormats.Plugin.Engine;
 internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
 {
     private const int MaxChannels = IChannel.MaxNumberOfChannels;
-    private const int TicksPerChunk = 8;
+    private const int TicksPerChunk = 1;
 
-    private const int MaxBufferedChunks = 20;
+    private const int MaxBufferedChunks = 80;
 
     private static readonly FieldInfo? WorkingPositionField = typeof(ModulePlayerWithPositionDurationAgentBase)
         .GetField("workingPositionSubSong", BindingFlags.NonPublic | BindingFlags.Instance);
