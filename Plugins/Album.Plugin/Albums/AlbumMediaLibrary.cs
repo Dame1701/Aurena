@@ -65,6 +65,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _messageBus.SubscribeAsync<AlbumMergeCompletedEvent>(OnAlbumMergeCompletedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<TrackFingerprintedEvent>(OnTrackFingerprintedAsync).BindToApplicationLifetime();
+        _messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated).BindToApplicationLifetime();
         _messageBus.Subscribe<CancelLibraryScanEvent>(e =>
         {
             if (e.Id == Id)
@@ -383,6 +384,12 @@ internal sealed class AlbumMediaLibrary : IHostedService
         using var scope = _serviceScopeFactory.CreateScope();
         var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
         await albumRepository.UpdateTrackMbRecordingIdAsync(track.Id, e.MbRecordingId);
+    }
+
+    private void OnAlbumUpdated(AlbumUpdatedEvent e)
+    {
+        _searchService.AddAlbumsToSearchIndex([e.Album]);
+        _searchService.AddTracksToSearchIndex(e.Album.Tracks.Select(t => (t, e.Album)));
     }
 
     private async Task SaveTagsAsync(SaveTrackTagsRequestedEvent e)
