@@ -111,6 +111,17 @@ internal sealed class RetroMediaPlayerEngine : IPcmProviderEngine, IDisposable
 
     public bool IsMuted { get; set; }
 
+    public bool IsSeeking
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _host?.IsFastForwarding == true;
+            }
+        }
+    }
+
     public void Load(ITrack track)
     {
         RetroPcmProvider? newHost = null;
@@ -257,7 +268,7 @@ internal sealed class RetroMediaPlayerEngine : IPcmProviderEngine, IDisposable
         TimeSpan duration;
         lock (_lock)
         {
-            if (_state != PlayerState.Playing)
+            if (_state != PlayerState.Playing || _host?.IsFastForwarding == true)
             {
                 return;
             }

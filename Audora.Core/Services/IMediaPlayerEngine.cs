@@ -19,6 +19,7 @@ public interface IMediaPlayerEngine
     void Stop();
     void PreloadNextTrack(ITrack? track);
     void CommitCrossfade();
+    bool IsSeeking => false;
 
     event EventHandler<TrackId>? PlaybackFinished;
     event EventHandler<PlayerState>? StateChanged;

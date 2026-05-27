@@ -52,6 +52,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     private readonly Queue<byte[]> _preBuffer = new();
     private readonly int _subsongIndex;
     private volatile bool _isDisposed;
+    private volatile bool _isFastForwarding;
     private TimeSpan _pendingFastForward = TimeSpan.MinValue;
     private volatile bool _renderRunning;
     private Thread? _renderThread;
@@ -161,6 +162,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
 
     public int SampleRate { get; }
     public int ChannelCount { get; }
+    public bool IsFastForwarding => _isFastForwarding;
 
     public TimeSpan Duration =>
         _durationInfo != null && _subsongIndex < _durationInfo.Length
@@ -282,6 +284,14 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             {
                 _agent.CleanupSound();
                 _agent.InitSound(_subsongIndex, out _);
+
+                var directVirtual = new IChannel[MaxChannels];
+                for (var i = 0; i < MaxChannels; i++)
+                {
+                    directVirtual[i] = _directChannels![i];
+                }
+                _agent.VirtualChannels = directVirtual;
+
                 _agent.SetOutputFormat((uint)SampleRate, ChannelCount);
                 _agent.HasEndReached = false;
                 _pendingFastForward = targetTime;
@@ -347,6 +357,8 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         {
             var target = _pendingFastForward;
             _pendingFastForward = TimeSpan.MinValue;
+            _isFastForwarding = true;
+
             var targetSamples = (long)(target.TotalSeconds * SampleRate);
             long rendered = 0;
             while (rendered < targetSamples && _renderRunning && !_isDisposed)
@@ -378,6 +390,8 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             {
                 _agent.HasEndReached = false;
             }
+
+            _isFastForwarding = false;
         }
 
         while (_renderRunning && !_isDisposed)
@@ -408,7 +422,10 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
 
             lock (_bufferLock)
             {
-                _preBuffer.Enqueue(data);
+                if (data.Length > 0)
+                {
+                    _preBuffer.Enqueue(data);
+                }
                 if (ended)
                 {
                     _streamEnded = true;

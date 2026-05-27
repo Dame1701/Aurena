@@ -359,7 +359,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
             userVol = _userVolume;
         }
 
-        if (engine == null || track == null || engine.State != PlayerState.Playing)
+        if (engine == null || track == null || engine.State != PlayerState.Playing || engine.IsSeeking)
         {
             return;
         }

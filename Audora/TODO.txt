@@ -119,6 +119,7 @@ Remote playback
   - In the metadata editor when you change the track names the file name should be renamed and the media paths updated
   - Date Added broken. It maybe needs modified date
   - When you rename an album or track the lucene search is not updated until you restart the app
+  - Sometimes when albums are ripped, the saved album only has one or two tracks in it. You have to do a rescan to see them all
       
 Finger Printing albums
   - If you don't confirm the dialog and cancel out of it, none of the sidecars are updated. Maybe all but the ones you haven't confirmed should be
