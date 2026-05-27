@@ -52,8 +52,8 @@
 
                     <SolidColorBrush Color="#F5F5F5" x:Key="AudoraWindowBackgroundBrush" />
                     <SolidColorBrush Color="#FFFFFF" x:Key="AudoraPanelBackgroundBrush" />
-                    <SolidColorBrush Color="#FFFFFF" x:Key="AudoraSplashBackgroundBrush" />
-                    <SolidColorBrush Color="#CCCCCC" x:Key="AudoraSplashBorderBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="AudoraWindowDialogBackgroundBrush" />
+                    <SolidColorBrush Color="#CCCCCC" x:Key="AudoraWindowDialogBorderBrush" />
 
                     <!--  ── Status foregrounds ───────────────────────────────────────────  -->
                     <SolidColorBrush Color="#C0392B" x:Key="AudoraErrorForegroundBrush" />
@@ -115,8 +115,8 @@
 
                     <SolidColorBrush Color="#000000" x:Key="AudoraWindowBackgroundBrush" />
                     <SolidColorBrush Color="#0e0e0f" x:Key="AudoraPanelBackgroundBrush" />
-                    <SolidColorBrush Color="#222222" x:Key="AudoraSplashBackgroundBrush" />
-                    <SolidColorBrush Color="#595c62" x:Key="AudoraSplashBorderBrush" />
+                    <SolidColorBrush Color="#222222" x:Key="AudoraWindowDialogBackgroundBrush" />
+                    <SolidColorBrush Color="#595c62" x:Key="AudoraWindowDialogBorderBrush" />
 
                     <!--  ── Status foregrounds ───────────────────────────────────────────  -->
                     <SolidColorBrush Color="#CC4444" x:Key="AudoraErrorForegroundBrush" />

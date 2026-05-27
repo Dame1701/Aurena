@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.UI.Common;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
@@ -26,7 +27,7 @@ public interface ISaveAlbumProgressReporter
     void ReportMoveProgress(int current, int total, string fileName);
 }
 
-public partial class SaveAlbumProgressDialog : Window, ISaveAlbumProgressReporter
+public partial class SaveAlbumProgressDialog : WindowDialog, ISaveAlbumProgressReporter
 {
     private volatile bool _stageFailed;
 

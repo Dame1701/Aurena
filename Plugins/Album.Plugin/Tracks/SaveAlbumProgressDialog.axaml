@@ -1,11 +1,9 @@
-<Window
-    CanResize="False"
-    SizeToContent="Height"
+<common:WindowDialog
     Title="Saving Changes"
     Width="400"
-    WindowStartupLocation="CenterOwner"
     x:Class="Album.Plugin.Tracks.SaveAlbumProgressDialog"
     xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel Spacing="12">
 
@@ -101,4 +99,4 @@
         </Grid>
 
     </StackPanel>
-</Window>
+</common:WindowDialog>

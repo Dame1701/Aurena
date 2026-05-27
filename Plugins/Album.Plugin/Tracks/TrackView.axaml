@@ -28,8 +28,8 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="Auto" SharedSizeGroup="TrackSidecar" />
-                <ColumnDefinition Width="Auto" SharedSizeGroup="TrackFingerprintResult" />
+                <ColumnDefinition Width="32" />
+                <ColumnDefinition Width="30" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <!--  View mode: track index  -->
