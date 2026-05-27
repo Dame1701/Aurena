@@ -85,17 +85,14 @@
                                 Width="18" />
                         </Panel>
                     </Button>
-                    <Border
+                    <common:SpinningIcon
+                        Height="18"
+                        IsSpinning="{CompiledBinding IsFingerprintRunning}"
                         IsVisible="{CompiledBinding IsFingerprintRunning}"
-                        RenderTransformOrigin="50%,50%"
+                        Kind="Sync"
+                        Opacity="0.5"
                         VerticalAlignment="Center"
-                        x:Name="AlbumScanningSpinner">
-                        <common:AppIcon
-                            Height="18"
-                            Kind="Sync"
-                            Opacity="0.5"
-                            Width="18" />
-                    </Border>
+                        Width="18" />
                 </StackPanel>
                 <Grid
                     Grid.Column="1"

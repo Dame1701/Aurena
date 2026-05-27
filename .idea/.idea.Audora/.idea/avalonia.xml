@@ -149,6 +149,7 @@
         <entry key="Plugins/Album.Plugin/MainView/AlbumGridItemView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/MainView/AlbumsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/MediaScan/MediaScanSettingsEditorView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Plugins/Album.Plugin/MediaScan/MediaScanView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/Metadata/TrackSidecarEditorView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/Metadata/TrackSidecarFieldRow.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/Search/SearchResultsView.axaml" value="Audora/Audora.csproj" />

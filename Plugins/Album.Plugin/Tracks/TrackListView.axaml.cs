@@ -3,9 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Reactive.Disposables.Fluent;
-using System.Reactive.Linq;
 using Avalonia.Controls;
-using Avalonia.Media;
 using Avalonia.Threading;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
@@ -38,16 +36,6 @@ public partial class TrackListView : ReactiveUserControl<TrackListViewModel>
                 })
                 .DisposeWith(d);
 
-            var spinTransform = new RotateTransform(0);
-            AlbumScanningSpinner.RenderTransform = spinTransform;
-
-            ViewModel.WhenAnyValue(x => x.IsFingerprintRunning)
-                .Select(running => running
-                    ? Observable.Interval(TimeSpan.FromMilliseconds(16)).ObserveOn(AvaloniaScheduler.Instance)
-                    : Observable.Never<long>())
-                .Switch()
-                .Subscribe(_ => spinTransform.Angle = (spinTransform.Angle + 6.0) % 360.0)
-                .DisposeWith(d);
         });
     }
 

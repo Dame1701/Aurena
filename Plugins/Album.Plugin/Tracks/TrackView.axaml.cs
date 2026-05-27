@@ -8,7 +8,6 @@ using System.Reactive.Linq;
 using Audora.UI.Input;
 using Avalonia.Controls;
 using Avalonia.Input;
-using Avalonia.Media;
 using Avalonia.VisualTree;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
@@ -30,17 +29,6 @@ public partial class TrackView : ReactiveUserControl<TrackViewModel>
                     h => PointerPressed -= h)
                 .SelectMany(e => Observable.FromAsync(() => HandlePointerPressedAsync(e.Sender, e.EventArgs)))
                 .Subscribe(_ => { }, ex => Log.Logger.Warning(ex, "Drag-and-drop failed in TrackView"))
-                .DisposeWith(disposables);
-
-            var spinTransform = new RotateTransform(0);
-            ScanningSpinner.RenderTransform = spinTransform;
-
-            this.WhenAnyValue(x => x.ViewModel!.IsFingerprintScanning)
-                .Select(scanning => scanning
-                    ? Observable.Interval(TimeSpan.FromMilliseconds(16)).ObserveOn(AvaloniaScheduler.Instance)
-                    : Observable.Never<long>())
-                .Switch()
-                .Subscribe(_ => spinTransform.Angle = (spinTransform.Angle + 6.0) % 360.0)
                 .DisposeWith(disposables);
         });
     }

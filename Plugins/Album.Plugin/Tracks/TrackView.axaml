@@ -155,18 +155,15 @@
                 Margin="4,0,4,0"
                 VerticalAlignment="Center"
                 Width="22">
-                <Border
+                <common:SpinningIcon
+                    Height="18"
                     HorizontalAlignment="Center"
+                    IsSpinning="{CompiledBinding IsFingerprintScanning}"
                     IsVisible="{CompiledBinding IsFingerprintScanning}"
-                    RenderTransformOrigin="50%,50%"
+                    Kind="Sync"
+                    Opacity="0.5"
                     VerticalAlignment="Center"
-                    x:Name="ScanningSpinner">
-                    <common:AppIcon
-                        Height="18"
-                        Kind="Sync"
-                        Opacity="0.5"
-                        Width="18" />
-                </Border>
+                    Width="18" />
                 <Border
                     HorizontalAlignment="Center"
                     IsVisible="{CompiledBinding ShowFingerprintMatched}"

@@ -9,7 +9,7 @@
     xmlns:ui="using:Album.Plugin.MediaScan"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <Grid Margin="8,6" RowDefinitions="Auto,Auto,Auto">
+    <Grid Margin="8,6" RowDefinitions="Auto,Auto,Auto,*">
 
         <!--  ── Error banner ─────────────────────────────────────────────────  -->
         <Border
@@ -29,6 +29,7 @@
 
         <!--  ── Progress bar ──────────────────────────────────────────────────  -->
         <ProgressBar
+            Foreground="{DynamicResource SemiColorPrimary}"
             Grid.Row="1"
             Margin="0,0,0,6"
             Maximum="{CompiledBinding Total}"
@@ -40,20 +41,20 @@
             <StackPanel
                 Grid.Column="0"
                 Orientation="Horizontal"
-                Spacing="16"
+                Spacing="8"
                 VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                     <TextBlock
                         FontSize="11"
-                        Foreground="{DynamicResource SemiColorSecondary}"
-                        Text="Scanned"
+                        Foreground="{DynamicResource SemiColorPrimary}"
+                        Text="Scanned:"
                         VerticalAlignment="Center" />
                     <TextBlock
+                        FontFamily="{StaticResource SpaceMono-Bold}"
                         FontSize="11"
-                        FontWeight="SemiBold"
                         VerticalAlignment="Center">
                         <TextBlock.Text>
-                            <MultiBinding StringFormat="{}{0} / {1}">
+                            <MultiBinding StringFormat="{}{0} / {1}.">
                                 <Binding Path="Processed" />
                                 <Binding Path="Total" />
                             </MultiBinding>
@@ -63,12 +64,12 @@
                 <StackPanel Orientation="Horizontal" Spacing="4">
                     <TextBlock
                         FontSize="11"
-                        Foreground="{DynamicResource SemiColorSecondary}"
-                        Text="Albums"
+                        Foreground="{DynamicResource SemiColorPrimary}"
+                        Text="New albums found:"
                         VerticalAlignment="Center" />
                     <TextBlock
+                        FontFamily="{StaticResource SpaceMono-Bold}"
                         FontSize="11"
-                        FontWeight="SemiBold"
                         Text="{CompiledBinding AlbumsFound}"
                         VerticalAlignment="Center" />
                 </StackPanel>
@@ -104,12 +105,125 @@
                     Margin="0,0,2,0"
                     Width="35">
                     <ToolTip.Tip>Stop the current scan</ToolTip.Tip>
-                    <common:AppIcon
-                        Height="25"
-                        Kind="StopCircleOutline"
-                        Width="25" />
+                    <Panel>
+                        <common:AppIcon
+                            Height="25"
+                            IsVisible="{CompiledBinding !IsCancelling}"
+                            Kind="StopCircleOutline"
+                            Width="25" />
+                        <common:SpinningIcon
+                            Height="25"
+                            IsSpinning="{CompiledBinding IsCancelling}"
+                            IsVisible="{CompiledBinding IsCancelling}"
+                            Kind="Sync"
+                            Width="25" />
+                    </Panel>
                 </Button>
             </StackPanel>
+        </Grid>
+
+        <!--  ── Scanned albums list ──────────────────────────────────────────  -->
+        <Grid
+            Grid.Row="3"
+            IsVisible="{CompiledBinding HasScannedAlbums}"
+            Margin="0,10,0,0"
+            RowDefinitions="Auto,*">
+
+            <!--  Header  -->
+            <Grid
+                ColumnDefinitions="2*,1.5*,50,1*,2*"
+                Grid.Row="0"
+                Margin="0,0,0,8">
+                <TextBlock
+                    FontSize="10"
+                    FontWeight="Bold"
+                    Foreground="White"
+                    Grid.Column="0"
+                    Margin="0,0,8,0"
+                    Text="Name" />
+                <TextBlock
+                    FontSize="10"
+                    FontWeight="Bold"
+                    Foreground="White"
+                    Grid.Column="1"
+                    Margin="0,0,8,0"
+                    Text="Artist" />
+                <TextBlock
+                    FontSize="10"
+                    FontWeight="Bold"
+                    Foreground="White"
+                    Grid.Column="2"
+                    Margin="0,0,8,0"
+                    Text="Trk" />
+                <TextBlock
+                    FontSize="10"
+                    FontWeight="Bold"
+                    Foreground="White"
+                    Grid.Column="3"
+                    Margin="0,0,8,0"
+                    Text="Pool" />
+                <TextBlock
+                    FontSize="10"
+                    FontWeight="Bold"
+                    Foreground="White"
+                    Grid.Column="4"
+                    Text="Path" />
+            </Grid>
+
+            <!--  Rows (virtualised)  -->
+            <ScrollViewer Grid.Row="1">
+                <ItemsRepeater ItemsSource="{CompiledBinding ScannedAlbums}">
+                    <ItemsRepeater.Layout>
+                        <StackLayout Spacing="0" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="ui:ScannedAlbumEntry">
+                            <Panel>
+                                <Rectangle Fill="{DynamicResource AudoraTrackRowAlternateBrush}" IsVisible="{CompiledBinding IsAlternate}" />
+                                <Grid
+                                    ColumnDefinitions="2*,1.5*,50,1*,2*"
+                                    Margin="4,7"
+                                    VerticalAlignment="Center">
+                                    <TextBlock
+                                        FontSize="11"
+                                        Foreground="{DynamicResource SemiColorPrimary}"
+                                        Grid.Column="0"
+                                        Margin="0,0,8,0"
+                                        Text="{CompiledBinding Name}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        FontSize="11"
+                                        Foreground="{DynamicResource SemiColorPrimary}"
+                                        Grid.Column="1"
+                                        Margin="0,0,8,0"
+                                        Text="{CompiledBinding Artist}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        FontFamily="{StaticResource SpaceMono-Bold}"
+                                        FontSize="11"
+                                        Foreground="{DynamicResource SemiColorPrimary}"
+                                        Grid.Column="2"
+                                        Margin="0,0,8,0"
+                                        Text="{CompiledBinding TrackCount}" />
+                                    <TextBlock
+                                        FontSize="11"
+                                        Foreground="{DynamicResource SemiColorPrimary}"
+                                        Grid.Column="3"
+                                        Margin="0,0,8,0"
+                                        Text="{CompiledBinding PoolName}"
+                                        TextTrimming="CharacterEllipsis" />
+                                    <TextBlock
+                                        FontSize="11"
+                                        Foreground="{DynamicResource SemiColorPrimary}"
+                                        Grid.Column="4"
+                                        Text="{CompiledBinding RelativePath}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </Grid>
+                            </Panel>
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+            </ScrollViewer>
         </Grid>
 
     </Grid>

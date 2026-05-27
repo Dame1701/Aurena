@@ -2,9 +2,11 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.ObjectModel;
 using System.Reactive;
 using Album.Plugin.Albums;
 using Album.Plugin.Events;
+using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
@@ -15,6 +17,8 @@ using Material.Icons;
 using ReactiveUI;
 
 namespace Album.Plugin.MediaScan;
+
+public record ScannedAlbumEntry(string Name, string Artist, int TrackCount, string PoolName, string RelativePath, bool IsAlternate);
 
 public class MediaScanViewModel : MediaPluginViewModel
 {
@@ -29,13 +33,13 @@ public class MediaScanViewModel : MediaPluginViewModel
         _messageBus = messageBus;
 
         CancelScanCommand = ReactiveCommand.Create(CancelScan,
-            this.WhenAnyValue(x => x.IsScanning));
+            this.WhenAnyValue(x => x.IsScanning, x => x.IsCancelling,
+                (scanning, cancelling) => scanning && !cancelling));
         StartLibraryScanCommand = ReactiveCommand.Create(StartLibraryScan,
             this.WhenAnyValue(x => x.IsScanning, scanning => !scanning));
 
         _messageBus.Subscribe<MediaEngineFileScannedEvent>(OnFileScanned).BindToApplicationLifetime();
-        _messageBus.Subscribe<AlbumAddedEvent>(_ => Dispatcher.UIThread.Post(() => AlbumsFound++))
-            .BindToApplicationLifetime();
+        _messageBus.Subscribe<AlbumAddedEvent>(OnAlbumAdded).BindToApplicationLifetime();
     }
 
     public override IconDescriptor Icon => MaterialIconKind.FolderMusic;
@@ -45,6 +49,12 @@ public class MediaScanViewModel : MediaPluginViewModel
     public bool IsBusy => IsScanning;
 
     public bool IsScanning
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public bool IsCancelling
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
@@ -65,8 +75,16 @@ public class MediaScanViewModel : MediaPluginViewModel
     public int AlbumsFound
     {
         get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(HasScannedAlbums));
+        }
     }
+
+    public bool HasScannedAlbums => AlbumsFound > 0;
+
+    public ObservableCollection<ScannedAlbumEntry> ScannedAlbums { get; } = new();
 
     public string ErrorMessage
     {
@@ -118,9 +136,34 @@ public class MediaScanViewModel : MediaPluginViewModel
                 Processed = 0;
                 AlbumsFound = 0;
                 IsScanning = true;
+                ScannedAlbums.Clear();
             });
 
             _messageBus.Publish(new MediaLibraryScanItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
+        });
+    }
+
+    private void OnAlbumAdded(AlbumAddedEvent e)
+    {
+        var poolRoot = e.Album.MediaPool?.RootPath ?? string.Empty;
+        var dirPath = e.Album.DirectoryPath;
+        var relativePath = !string.IsNullOrEmpty(poolRoot)
+            ? Path.GetRelativePath(poolRoot, dirPath)
+            : dirPath;
+
+        var entry = new ScannedAlbumEntry(
+            e.Album.Name,
+            e.Album.Artist,
+            e.Album.Tracks.Count,
+            e.Album.MediaPool?.Name ?? string.Empty,
+            relativePath,
+            IsAlternate: false);
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            var isAlternate = ScannedAlbums.Count % 2 != 0;
+            AlbumsFound++;
+            ScannedAlbums.Insert(0, entry with { IsAlternate = isAlternate });
         });
     }
 
@@ -128,7 +171,11 @@ public class MediaScanViewModel : MediaPluginViewModel
     {
         if (e.FilePath is null)
         {
-            Dispatcher.UIThread.Post(() => IsScanning = false);
+            Dispatcher.UIThread.Post(() =>
+            {
+                IsScanning = false;
+                IsCancelling = false;
+            });
         }
         else
         {
@@ -138,16 +185,13 @@ public class MediaScanViewModel : MediaPluginViewModel
 
     private void CancelScan()
     {
+        IsCancelling = true;
         _messageBus.Publish(new CancelLibraryScanEvent(MediaLibraryIds.AlbumMediaLibraryId));
     }
 
     private static IEnumerable<string> CollectAudioFiles(string root)
     {
         return Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
-            .Where(f =>
-            {
-                var ext = Path.GetExtension(f).ToLowerInvariant();
-                return ext is ".mp3" or ".flac" or ".ogg" or ".m4a" or ".aac" or ".wav" or ".wma" or ".opus";
-            });
+            .Where(FileTypes.IsMusicFile);
     }
 }

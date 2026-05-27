@@ -26,7 +26,9 @@ public static class FileTypes
                fi.Extension.Equals(".mp4", StringComparison.CurrentCultureIgnoreCase) ||
                fi.Extension.Equals(".m4a", StringComparison.CurrentCultureIgnoreCase) ||
                fi.Extension.Equals(".aac", StringComparison.CurrentCultureIgnoreCase) ||
-               fi.Extension.Equals(".flac", StringComparison.CurrentCultureIgnoreCase);
+               fi.Extension.Equals(".flac", StringComparison.CurrentCultureIgnoreCase) ||
+               fi.Extension.Equals(".wma", StringComparison.CurrentCultureIgnoreCase) ||
+               fi.Extension.Equals(".opus", StringComparison.CurrentCultureIgnoreCase);
     }
 
     public static bool IsArtworkFile(string filePath)
