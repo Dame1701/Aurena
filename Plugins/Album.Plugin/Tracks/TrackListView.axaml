@@ -85,6 +85,21 @@
                                 Width="18" />
                         </Panel>
                     </Button>
+                    <Button
+                        Command="{CompiledBinding SyncFolderNameCommand}"
+                        IsVisible="{CompiledBinding FolderSyncRequired}"
+                        Padding="4">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Sync Folder Name" />
+                                <TextBlock Text="Rename disk album and artist folder to match the current album and artist name. Applied on next save." />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Height="18"
+                            Kind="FolderArrowRight"
+                            Width="18" />
+                    </Button>
                     <common:SpinningIcon
                         Height="18"
                         IsSpinning="{CompiledBinding IsFingerprintRunning}"

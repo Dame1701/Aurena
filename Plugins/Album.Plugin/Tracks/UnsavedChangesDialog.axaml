@@ -8,13 +8,13 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel Spacing="16">
-        <TextBlock Text="You have unsaved changes. Are you sure you want to leave without saving?" TextWrapping="Wrap" />
+        <TextBlock Text="You have unsaved changes. Are you sure you want to exit the editor without saving?" TextWrapping="Wrap" />
         <StackPanel
             HorizontalAlignment="Right"
             Orientation="Horizontal"
             Spacing="8">
-            <Button Content="Stay" x:Name="StayButton" />
-            <Button Content="Leave without saving" x:Name="LeaveButton" />
+            <Button Content="Exit" x:Name="LeaveButton" />
+            <Button Content="Cancel" x:Name="StayButton" />
         </StackPanel>
     </StackPanel>
 </Window>

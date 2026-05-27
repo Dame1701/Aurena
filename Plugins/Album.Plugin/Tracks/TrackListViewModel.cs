@@ -44,6 +44,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private AlbumGridItemViewModel? _currentAlbumViewModel;
     private CancellationTokenSource? _fingerprintCts;
 
+    private bool _folderSyncPending;
     private bool _isEditMode;
 
     // Items list for UI binding — may include DiscGroupHeaderViewModel entries when multi-disc.
@@ -114,6 +115,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         SyncFilenamesCommand = ReactiveCommand.CreateFromTask(
             SyncFilenamesAsync,
             this.WhenAnyValue(x => x.IsEditMode));
+        SyncFolderNameCommand = ReactiveCommand.Create(SyncFolderName);
     }
 
     private Models.AlbumSidecar? _proposedAlbumSidecar
@@ -150,6 +152,14 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     public ICommand WriteTagsFromSidecarsCommand { get; }
 
     public ICommand SyncFilenamesCommand { get; }
+
+    public ICommand SyncFolderNameCommand { get; }
+
+    public bool FolderSyncRequired
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
 
     public TrackSidecarEditorViewModel? ActiveTrackSidecarEditor
     {
@@ -373,6 +383,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             }
 
             if (_proposedAlbumSidecar is not null)
+            {
+                return true;
+            }
+
+            if (_folderSyncPending)
             {
                 return true;
             }
@@ -694,6 +709,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             return;
         }
 
+        _folderSyncPending = false;
+        FolderSyncRequired = false;
+
         EditCollectionName = SelectedTrackCollection.Name;
         EditCollectionArtist = SelectedTrackCollection.Artist;
         EditCollectionYear = SelectedTrackCollection.Year > 0 ? SelectedTrackCollection.Year.ToString() : string.Empty;
@@ -752,6 +770,17 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 _originalAlbumSidecar = await _sidecarService.ReadAlbumAsync(albumDir);
             }
         }
+
+        if (SelectedTrackCollection is Models.Album syncCheckAlbum && syncCheckAlbum.MediaPool is not null)
+        {
+            var poolRoot = syncCheckAlbum.MediaPool.RootPath;
+            var artistFolder = FileUtilities.SanitizeFileName(syncCheckAlbum.Artist, "Unknown Artist");
+            var albumFolder = FileUtilities.SanitizeFileName(syncCheckAlbum.Name, "Unknown Album");
+            var expectedDir = Path.Combine(poolRoot, artistFolder, albumFolder);
+            var actualDir = syncCheckAlbum.DirectoryPath;
+            FolderSyncRequired = !string.IsNullOrEmpty(actualDir)
+                && !string.Equals(actualDir, expectedDir, StringComparison.OrdinalIgnoreCase);
+        }
     }
 
     private async Task ExitEditAsync()
@@ -766,6 +795,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         }
 
         CancelFingerprint();
+        _folderSyncPending = false;
+        FolderSyncRequired = false;
         ActiveAlbumSidecarEditor = null;
         _originalAlbumSidecar = null;
         _proposedAlbumSidecar = null;
@@ -955,7 +986,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         var albumForSync = SelectedTrackCollection as Models.Album;
         var nameOrArtistChanged = collectionName != preSaveOriginalName || collectionArtist != preSaveOriginalArtist;
         var fileCount = 0;
-        if (albumForSync is not null && nameOrArtistChanged)
+        if (albumForSync is not null && (nameOrArtistChanged || _folderSyncPending))
         {
             var dir = albumForSync.DirectoryPath;
             if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
@@ -964,7 +995,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             }
         }
 
-        var hasFolderMove = albumForSync is not null && nameOrArtistChanged && fileCount > 0;
+        var hasFolderMove = albumForSync is not null && (nameOrArtistChanged || _folderSyncPending) && fileCount > 0;
         if (hasFolderMove && _audioPlayService.PlayingTrackCollection?.CollectionId == albumForSync!.CollectionId)
         {
             _audioPlayService.Stop();
@@ -1101,6 +1132,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             }
         });
 
+        _folderSyncPending = false;
+        FolderSyncRequired = false;
+
         // Re-snapshot the baseline now that paths may have changed due to a folder move.
         _originalTrackState = Tracks
             .Select(vm => (vm.Track.FilePath, vm.Track.Name, vm.Track.Index.ToString()))
@@ -1118,6 +1152,13 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             vm.OriginalSidecar = await _sidecarService.ReadAsync(Path.Combine(root, vm.Track.FilePath));
             vm.ProposedSidecar = null;
         }));
+    }
+
+    private void SyncFolderName()
+    {
+        _folderSyncPending = true;
+        FolderSyncRequired = false;
+        this.RaisePropertyChanged(nameof(HasUnsavedChanges));
     }
 
     private async Task SyncFilenamesAsync()
