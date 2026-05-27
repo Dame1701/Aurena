@@ -43,17 +43,33 @@
                 TextAlignment="Right"
                 VerticalAlignment="Center"
                 Width="24" />
-            <!--  Edit mode: track index  -->
-            <TextBox
-                FontSize="13"
+            <!--  Edit mode: disc + track index  -->
+            <StackPanel
                 Grid.Column="0"
                 IsVisible="{CompiledBinding IsEditMode}"
                 Margin="0,0,6,0"
-                MinHeight="0"
-                Padding="8,7"
-                Text="{CompiledBinding EditIndex}"
-                VerticalAlignment="Center"
-                Width="40" />
+                Orientation="Horizontal"
+                Spacing="4"
+                VerticalAlignment="Center">
+                <TextBox
+                    FontSize="13"
+                    MinHeight="0"
+                    Padding="8,7"
+                    Text="{CompiledBinding EditDiscNumber}"
+                    VerticalAlignment="Center"
+                    Width="40">
+                    <ToolTip.Tip>Disc number</ToolTip.Tip>
+                </TextBox>
+                <TextBox
+                    FontSize="13"
+                    MinHeight="0"
+                    Padding="8,7"
+                    Text="{CompiledBinding EditIndex}"
+                    VerticalAlignment="Center"
+                    Width="40">
+                    <ToolTip.Tip>Track number</ToolTip.Tip>
+                </TextBox>
+            </StackPanel>
 
             <Panel Grid.Column="1">
                 <!--  View mode: track name  -->

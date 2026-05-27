@@ -80,9 +80,6 @@ MediaServer
 Features
 - Need to get Claude to crawl the codebase and make a sectioned list of features for this app
 
-Settings
-- Have the enabled tickbox next to the section title and then hide the settings if not ticked.  
-
 Remote playback
 - We will want to be able to log in so some sort of authorisation is required.      
 - I think we want all the DTOs in a separate assembly so it can be referenced by everything that needs it
@@ -112,11 +109,6 @@ Remote playback
  
  Bugs
   - If we can't get album artwork we should also try folder.jpg
-  - In the metadata editor when you change album info or track names etc. Lucene search is not updated
-  - In the metadata editor when you change the album name, the directory should be renamed and the media paths updated
-  - In the metadata editor when you change the track names the file name should be renamed and the media paths updated
-  - Date Added broken. It maybe needs modified date
-  - When you rename an album or track the lucene search is not updated until you restart the app
   - Sometimes when albums are ripped, the saved album only has one or two tracks in it. You have to do a rescan to see them all
       
 Finger Printing albums

@@ -96,6 +96,7 @@
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
+                            Foreground="{DynamicResource AudoraWarningForegroundBrush}"
                             Height="18"
                             Kind="FolderArrowRight"
                             Width="18" />
@@ -310,21 +311,21 @@
                             Kind="FormatListNumbered"
                             Width="25" />
                     </Button>
-                    <!--  Sort by filename button (edit mode)  -->
+                    <!--  Resort button (edit mode)  -->
                     <Button
-                        Command="{CompiledBinding SortByFilenameCommand}"
+                        Command="{CompiledBinding ResortTracksCommand}"
                         Height="40"
                         IsVisible="{CompiledBinding IsEditMode}"
                         Width="40">
                         <ToolTip.Tip>
                             <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Sort by Filename" />
-                                <TextBlock Text="Reorder tracks alphabetically by their filename" />
+                                <TextBlock FontWeight="Bold" Text="Re-sort Tracks" />
+                                <TextBlock Text="Sort tracks by disc and track number" />
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
                             Height="25"
-                            Kind="SortAlphabeticalAscending"
+                            Kind="SortNumericAscending"
                             Width="25" />
                     </Button>
                     <!--  Fingerprint button (edit mode)  -->

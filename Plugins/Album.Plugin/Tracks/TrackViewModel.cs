@@ -53,8 +53,30 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
     public string EditIndex
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    } = track.Index.ToString();
+        set
+        {
+            if (int.TryParse(value, out var n))
+            {
+                value = Math.Clamp(n, 1, 99).ToString();
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+        }
+    } = Math.Clamp(track.Index, 1, 99).ToString();
+
+    public string EditDiscNumber
+    {
+        get;
+        set
+        {
+            if (int.TryParse(value, out var n))
+            {
+                value = Math.Clamp(n, 1, 99).ToString();
+            }
+
+            this.RaiseAndSetIfChanged(ref field, value);
+        }
+    } = Math.Clamp(track.DiscNumber, 1, 99).ToString();
 
     public bool CanMoveUp
     {
@@ -202,6 +224,7 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
     public void ResetEditFields()
     {
         EditName = Track.Name ?? string.Empty;
-        EditIndex = Track.Index.ToString();
+        EditIndex = Math.Clamp(Track.Index, 1, 99).ToString();
+        EditDiscNumber = Math.Clamp(Track.DiscNumber, 1, 99).ToString();
     }
 }

@@ -52,7 +52,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private Models.AlbumSidecar? _originalAlbumSidecar;
     private string _originalArtist = string.Empty;
     private string _originalName = string.Empty;
-    private List<(string FilePath, string Name, string Index)> _originalTrackState = [];
+    private List<(string FilePath, string Name, string Index, string DiscNumber)> _originalTrackState = [];
     private string _originalYear = string.Empty;
     private Models.AlbumSidecar? _proposedAlbumSidecarBacking;
     private int _selectedTrackIndex;
@@ -97,8 +97,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         var canSave = this.WhenAnyValue(x => x.HasUnsavedChanges);
         SaveSidecarsCommand = ReactiveCommand.CreateFromTask(SaveSidecarsAsync, canSave);
         RenumberCommand = ReactiveCommand.Create(RenumberAndUpdateMoveability);
-        SortByFilenameCommand = ReactiveCommand.Create(SortByFilename);
-        var notRunning = this.WhenAnyValue(x => x.IsFingerprintRunning, r => !r);
+        ResortTracksCommand = ReactiveCommand.Create(ResortTracks, this.WhenAnyValue(x => x.IsEditMode));
+var notRunning = this.WhenAnyValue(x => x.IsFingerprintRunning, r => !r);
         FingerprintCommand = ReactiveCommand.CreateFromTask(RunFingerprintAsync, notRunning);
         CancelFingerprintCommand = ReactiveCommand.Create(
             CancelFingerprint,
@@ -141,7 +141,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     public ICommand RenumberCommand { get; }
 
-    public ICommand SortByFilenameCommand { get; }
+    public ICommand ResortTracksCommand { get; }
 
     public ICommand FingerprintCommand { get; }
 
@@ -375,6 +375,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 {
                     return true;
                 }
+
+                if (Tracks[i].EditDiscNumber != orig.DiscNumber)
+                {
+                    return true;
+                }
             }
 
             if (Tracks.Any(vm => vm.ProposedSidecar is not null))
@@ -429,8 +434,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         }
     } = string.Empty;
 
+    private int GetEffectiveDiscNumber(TrackViewModel vm) =>
+        _isEditMode && int.TryParse(vm.EditDiscNumber, out var d) && d >= 1 ? d : vm.Track.DiscNumber;
+
     private bool IsMultiDisc =>
-        Tracks.Select(vm => vm.Track.DiscNumber).Distinct().Count(d => d > 0) > 1;
+        Tracks.Select(GetEffectiveDiscNumber).Distinct().Count(d => d > 0) > 1;
 
     private void RebuildItems()
     {
@@ -441,9 +449,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             var currentDisc = -1;
             foreach (var vm in Tracks)
             {
-                if (vm.Track.DiscNumber != currentDisc)
+                var disc = GetEffectiveDiscNumber(vm);
+                if (disc != currentDisc)
                 {
-                    currentDisc = vm.Track.DiscNumber;
+                    currentDisc = disc;
                     newItems.Add(new DiscGroupHeaderViewModel(currentDisc));
                 }
 
@@ -552,6 +561,26 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         }
     }
 
+    private void ResortTracks()
+    {
+        var sorted = Tracks
+            .OrderBy(GetEffectiveDiscNumber)
+            .ThenBy(vm => int.TryParse(vm.EditIndex, out var n) ? n : int.MaxValue)
+            .ToList();
+
+        for (var i = 0; i < sorted.Count; i++)
+        {
+            var currentIndex = Tracks.IndexOf(sorted[i]);
+            if (currentIndex != i)
+            {
+                Tracks.Move(currentIndex, i);
+            }
+        }
+
+        UpdateMoveability();
+        RebuildItems();
+    }
+
     private void RenumberAndUpdateMoveability()
     {
         var multiDisc = IsMultiDisc;
@@ -577,18 +606,6 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         this.RaisePropertyChanged(nameof(HasUnsavedChanges));
     }
 
-    private void SortByFilename()
-    {
-        var sorted = Tracks
-            .OrderBy(vm => Path.GetFileName(vm.Track.FilePath), StringComparer.OrdinalIgnoreCase)
-            .ToList();
-
-        Tracks.Clear();
-        Tracks.AddRange(sorted);
-        UpdateMoveability();
-        RebuildItems();
-        this.RaisePropertyChanged(nameof(HasUnsavedChanges));
-    }
 
     private void BackToAlbums()
     {
@@ -731,7 +748,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _originalArtist = EditCollectionArtist;
         _originalYear = EditCollectionYear;
         _originalTrackState = Tracks
-            .Select(vm => (vm.Track.FilePath, vm.Track.Name, vm.Track.Index.ToString()))
+            .Select(vm => (vm.Track.FilePath, vm.Track.Name, vm.Track.Index.ToString(), vm.Track.DiscNumber.ToString()))
             .ToList();
 
         _trackEditSubscriptions.Dispose();
@@ -838,16 +855,28 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             {
                 this.RaisePropertyChanged(nameof(HasUnsavedChanges));
                 var src = vm.ProposedSidecar ?? vm.OriginalSidecar;
-                if (src is null || !uint.TryParse(idx, out var tn))
+                if (src is not null && uint.TryParse(idx, out var tn))
                 {
-                    return;
+                    var updated = src.Clone();
+                    updated.TrackNumber = tn;
+                    vm.ProposedSidecar = updated;
                 }
-
-                var updated = src.Clone();
-                updated.TrackNumber = tn;
-                vm.ProposedSidecar = updated;
             })
             .DisposeWith(_trackEditSubscriptions);
+        vm.WhenAnyValue(t => t.EditDiscNumber)
+            .Subscribe(disc =>
+            {
+                this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+                var src = vm.ProposedSidecar ?? vm.OriginalSidecar;
+                if (src is not null && uint.TryParse(disc, out var dn))
+                {
+                    var updated = src.Clone();
+                    updated.DiscNumber = dn;
+                    vm.ProposedSidecar = updated;
+                }
+            })
+            .DisposeWith(_trackEditSubscriptions);
+
         vm.WhenAnyValue(t => t.ProposedSidecar)
             .Subscribe(_ =>
             {
@@ -905,19 +934,20 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             }
         }
 
+        ResortTracks();
+
         var parsedYear = uint.TryParse(EditCollectionYear, out var yr) ? yr : SelectedTrackCollection.Year;
         var collectionName = EditCollectionName;
         var collectionArtist = EditCollectionArtist;
 
-        // Snapshot VM state before the rebuild clears the track list.
-        var snapshots = Tracks.Select(vm => (
+        var snapshots = Tracks.Select(vm => new TrackSaveSnapshot(
             vm.Track.Id,
             vm.Track.MediaPoolId,
             vm.Track.FilePath,
-            vm.Track.DiscNumber,
+            int.TryParse(vm.EditDiscNumber, out var snapDisc) && snapDisc >= 1 ? snapDisc : vm.Track.DiscNumber,
             vm.EditName,
             vm.EditIndex,
-            Sidecar: vm.ProposedSidecar ?? vm.OriginalSidecar
+            vm.ProposedSidecar ?? vm.OriginalSidecar
         )).ToList();
 
         // Update in-memory model so the view reflects changes immediately.
@@ -930,6 +960,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             if (int.TryParse(vm.EditIndex, out var idx))
             {
                 vm.Track.Index = idx;
+            }
+
+            if (int.TryParse(vm.EditDiscNumber, out var disc) && disc >= 1)
+            {
+                vm.Track.DiscNumber = disc;
             }
         }
 
@@ -954,35 +989,21 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
         UpdateMoveability();
 
-        // Capture originals before resetting the baseline — needed for the folder sync check below.
         var preSaveOriginalName = _originalName;
         var preSaveOriginalArtist = _originalArtist;
 
-        // Reset the baseline so HasUnsavedChanges is false after the save.
         _originalName = collectionName;
         _originalArtist = collectionArtist;
         _originalYear = parsedYear > 0 ? parsedYear.ToString() : string.Empty;
         _originalTrackState = Tracks
-            .Select(vm => (vm.Track.FilePath, vm.Track.Name, vm.Track.Index.ToString()))
+            .Select(vm => (vm.Track.FilePath, vm.Track.Name, vm.Track.Index.ToString(), vm.Track.DiscNumber.ToString()))
             .ToList();
 
-        // Wire up subscriptions while OriginalSidecar is still null so the initial
-        // WhenAnyValue emission is a no-op (same pattern as EnterEditModeAsync).
         foreach (var vm in Tracks)
         {
             SubscribeToTrackEdits(vm);
         }
 
-        var pools = await _mediaPoolService.GetAllAsync();
-        var poolLookup = pools.ToDictionary(p => p.Id, p => p.RootPath);
-
-        var writtenSnapshots = snapshots
-            .Where(s => s.Sidecar is not null
-                        && s.MediaPoolId is not null
-                        && poolLookup.ContainsKey(s.MediaPoolId.Value))
-            .ToList();
-
-        // Pre-compute folder move eligibility before opening the dialog.
         var albumForSync = SelectedTrackCollection as Models.Album;
         var nameOrArtistChanged = collectionName != preSaveOriginalName || collectionArtist != preSaveOriginalArtist;
         var fileCount = 0;
@@ -1001,150 +1022,22 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             _audioPlayService.Stop();
         }
 
-        IReadOnlyDictionary<TrackId, string>? newRelativePaths = null;
-
-        await SaveAlbumProgressDialog.ShowAsync(hasFolderMove, async reporter =>
-        {
-            // Stage 1: Write metadata sidecars.
-            reporter.BeginStage(SaveAlbumStage.WritingMetadata);
-
-            await Task.WhenAll(writtenSnapshots.Select(s =>
-            {
-                var absPath = Path.Combine(poolLookup[s.MediaPoolId!.Value], s.FilePath);
-                var toWrite = new Models.TrackSidecar
-                {
-                    MbRecordingId = s.Sidecar!.MbRecordingId,
-                    Title = s.EditName,
-                    TrackNumber = uint.TryParse(s.EditIndex, out var tn) ? tn : s.Sidecar.TrackNumber,
-                    DiscNumber = s.Sidecar.DiscNumber,
-                    Confidence = s.Sidecar.Confidence,
-                    FingerprintedAt = s.Sidecar.FingerprintedAt,
-                    Genres = s.Sidecar.Genres
-                };
-                return _sidecarService.WriteAsync(absPath, toWrite);
-            }));
-
-            var firstPooled = snapshots.FirstOrDefault(s =>
-                s.MediaPoolId is not null && poolLookup.ContainsKey(s.MediaPoolId.Value));
-            if (firstPooled != default)
-            {
-                var absFirst = Path.Combine(poolLookup[firstPooled.MediaPoolId!.Value], firstPooled.FilePath);
-                var albumDir = Path.GetDirectoryName(absFirst);
-                if (albumDir is not null)
-                {
-                    var albumSidecarToWrite = _proposedAlbumSidecar?.Clone()
-                                              ?? _originalAlbumSidecar?.Clone()
-                                              ?? new Models.AlbumSidecar();
-
-                    albumSidecarToWrite.ReleaseName = collectionName;
-                    albumSidecarToWrite.ArtistName = collectionArtist;
-                    if (parsedYear > 0)
-                    {
-                        albumSidecarToWrite.ReleaseDate = parsedYear.ToString();
-                    }
-
-                    await _sidecarService.WriteAlbumAsync(albumDir, albumSidecarToWrite);
-                    _originalAlbumSidecar = albumSidecarToWrite;
-                    _proposedAlbumSidecar = null;
-                }
-            }
-
-            reporter.CompleteStage(SaveAlbumStage.WritingMetadata);
-
-            // Stage 2: Move files to new folder (only when name or artist changed).
-            AlbumFolderSyncResult? syncResult = null;
-            if (hasFolderMove)
-            {
-                reporter.BeginStage(SaveAlbumStage.MovingFiles);
-
-                var moveProgress = new Progress<(int Current, string FileName)>(p =>
-                    reporter.ReportMoveProgress(p.Current, fileCount, p.FileName));
-
-                syncResult = await _folderSyncService.SyncFolderAsync(
-                    albumForSync!, collectionArtist, collectionName, moveProgress, CancellationToken.None);
-
-                if (syncResult.Error is not null)
-                {
-                    reporter.FailStage(SaveAlbumStage.MovingFiles, syncResult.Error);
-                    return;
-                }
-
-                if (syncResult.Moved && syncResult.NewDirectory is not null)
-                {
-                    newRelativePaths = syncResult.NewRelativePaths;
-                    foreach (var track in albumForSync!.Tracks)
-                    {
-                        if (newRelativePaths is not null && newRelativePaths.TryGetValue(track.Id, out var rel))
-                        {
-                            track.FilePath = Path.Combine(albumForSync.MediaPool!.RootPath, rel);
-                        }
-                    }
-
-                    poolLookup = (await _mediaPoolService.GetAllAsync())
-                        .ToDictionary(p => p.Id, p => p.RootPath);
-                }
-
-                reporter.CompleteStage(SaveAlbumStage.MovingFiles);
-            }
-
-            // Stage 3: Persist changes to the database.
-            reporter.BeginStage(SaveAlbumStage.UpdatingDatabase);
-
-            if (SelectedTrackCollection is Models.Album albumDb)
-            {
-                var allPaths = writtenSnapshots
-                    .Select(s =>
-                    {
-                        var root = poolLookup[s.MediaPoolId!.Value];
-                        if (newRelativePaths is not null && newRelativePaths.TryGetValue(s.Id, out var rel))
-                        {
-                            return Path.Combine(root, rel);
-                        }
-
-                        return Path.Combine(root, s.FilePath);
-                    })
-                    .ToList();
-
-                await _trackIdentificationService.UpdateAlbumDetailsAsync(
-                    albumDb.Id, collectionName, collectionArtist, parsedYear, allPaths);
-
-                await Task.WhenAll(snapshots.Select(s =>
-                {
-                    var index = int.TryParse(s.EditIndex, out var i) ? i : 0;
-                    return _trackIdentificationService.UpdateTrackDetailsAsync(
-                        s.Id, s.EditName, index, s.DiscNumber);
-                }));
-
-                if (newRelativePaths is not null)
-                {
-                    await _trackIdentificationService.UpdateTrackFilePathsAsync(newRelativePaths);
-                }
-            }
-
-            reporter.CompleteStage(SaveAlbumStage.UpdatingDatabase);
-
-            // Stage 4: Queue old folder for deletion (ignored if delete fails — relaunch sweep cleans up).
-            if (hasFolderMove && syncResult?.OldDirectory is not null)
-            {
-                reporter.BeginStage(SaveAlbumStage.RemovingOldFolder);
-                await _folderSyncService.QueueFolderDeletionAsync(syncResult.OldDirectory);
-                reporter.CompleteStage(SaveAlbumStage.RemovingOldFolder);
-            }
-        });
+        await SaveAlbumProgressDialog.ShowAsync(hasFolderMove, reporter =>
+            ExecuteSaveStagesAsync(reporter, snapshots, collectionName, collectionArtist, parsedYear, hasFolderMove, fileCount, albumForSync));
 
         _folderSyncPending = false;
         FolderSyncRequired = false;
 
-        // Re-snapshot the baseline now that paths may have changed due to a folder move.
         _originalTrackState = Tracks
-            .Select(vm => (vm.Track.FilePath, vm.Track.Name, vm.Track.Index.ToString()))
+            .Select(vm => (vm.Track.FilePath, vm.Track.Name, vm.Track.Index.ToString(), vm.Track.DiscNumber.ToString()))
             .ToList();
 
-        // Reload sidecars from disk — they now reflect the just-written data.
+        var reloadPools = await _mediaPoolService.GetAllAsync();
+        var reloadLookup = reloadPools.ToDictionary(p => p.Id, p => p.RootPath);
         await Task.WhenAll(Tracks.Select(async vm =>
         {
             if (vm.Track.MediaPoolId is null ||
-                !poolLookup.TryGetValue(vm.Track.MediaPoolId.Value, out var root))
+                !reloadLookup.TryGetValue(vm.Track.MediaPoolId.Value, out var root))
             {
                 return;
             }
@@ -1159,6 +1052,147 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _folderSyncPending = true;
         FolderSyncRequired = false;
         this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+    }
+
+    private async Task ExecuteSaveStagesAsync(
+        ISaveAlbumProgressReporter reporter,
+        IReadOnlyList<TrackSaveSnapshot> snapshots,
+        string collectionName,
+        string collectionArtist,
+        uint parsedYear,
+        bool hasFolderMove,
+        int fileCount,
+        Models.Album? albumForSync)
+    {
+        var pools = await _mediaPoolService.GetAllAsync();
+        var poolLookup = pools.ToDictionary(p => p.Id, p => p.RootPath);
+
+        var writtenSnapshots = snapshots
+            .Where(s => s.Sidecar is not null
+                        && s.MediaPoolId is not null
+                        && poolLookup.ContainsKey(s.MediaPoolId.Value))
+            .ToList();
+
+        reporter.BeginStage(SaveAlbumStage.WritingMetadata);
+
+        await Task.WhenAll(writtenSnapshots.Select(s =>
+        {
+            var absPath = Path.Combine(poolLookup[s.MediaPoolId!.Value], s.FilePath);
+            var toWrite = new Models.TrackSidecar
+            {
+                MbRecordingId = s.Sidecar!.MbRecordingId,
+                Title = s.EditName,
+                TrackNumber = uint.TryParse(s.EditIndex, out var tn) ? tn : s.Sidecar.TrackNumber,
+                DiscNumber = s.Sidecar.DiscNumber,
+                Confidence = s.Sidecar.Confidence,
+                FingerprintedAt = s.Sidecar.FingerprintedAt,
+                Genres = s.Sidecar.Genres
+            };
+            return _sidecarService.WriteAsync(absPath, toWrite);
+        }));
+
+        var firstPooled = snapshots.FirstOrDefault(s =>
+            s.MediaPoolId is not null && poolLookup.ContainsKey(s.MediaPoolId.Value));
+        if (firstPooled is not null)
+        {
+            var absFirst = Path.Combine(poolLookup[firstPooled.MediaPoolId!.Value], firstPooled.FilePath);
+            var albumDir = Path.GetDirectoryName(absFirst);
+            if (albumDir is not null)
+            {
+                var albumSidecarToWrite = _proposedAlbumSidecar?.Clone()
+                                          ?? _originalAlbumSidecar?.Clone()
+                                          ?? new Models.AlbumSidecar();
+
+                albumSidecarToWrite.ReleaseName = collectionName;
+                albumSidecarToWrite.ArtistName = collectionArtist;
+                if (parsedYear > 0)
+                {
+                    albumSidecarToWrite.ReleaseDate = parsedYear.ToString();
+                }
+
+                await _sidecarService.WriteAlbumAsync(albumDir, albumSidecarToWrite);
+                _originalAlbumSidecar = albumSidecarToWrite;
+                _proposedAlbumSidecar = null;
+            }
+        }
+
+        reporter.CompleteStage(SaveAlbumStage.WritingMetadata);
+
+        AlbumFolderSyncResult? syncResult = null;
+        IReadOnlyDictionary<TrackId, string>? newRelativePaths = null;
+
+        if (hasFolderMove)
+        {
+            reporter.BeginStage(SaveAlbumStage.MovingFiles);
+
+            var moveProgress = new Progress<(int Current, string FileName)>(p =>
+                reporter.ReportMoveProgress(p.Current, fileCount, p.FileName));
+
+            syncResult = await _folderSyncService.SyncFolderAsync(
+                albumForSync!, collectionArtist, collectionName, moveProgress, CancellationToken.None);
+
+            if (syncResult.Error is not null)
+            {
+                reporter.FailStage(SaveAlbumStage.MovingFiles, syncResult.Error);
+                return;
+            }
+
+            if (syncResult.Moved && syncResult.NewDirectory is not null)
+            {
+                newRelativePaths = syncResult.NewRelativePaths;
+                foreach (var track in albumForSync!.Tracks)
+                {
+                    if (newRelativePaths?.TryGetValue(track.Id, out var rel) == true)
+                    {
+                        track.FilePath = rel;
+                    }
+                }
+
+                poolLookup = (await _mediaPoolService.GetAllAsync())
+                    .ToDictionary(p => p.Id, p => p.RootPath);
+            }
+
+            reporter.CompleteStage(SaveAlbumStage.MovingFiles);
+        }
+
+        reporter.BeginStage(SaveAlbumStage.UpdatingDatabase);
+
+        if (SelectedTrackCollection is Models.Album albumDb)
+        {
+            var allPaths = writtenSnapshots
+                .Select(s =>
+                {
+                    var root = poolLookup[s.MediaPoolId!.Value];
+                    return newRelativePaths is not null && newRelativePaths.TryGetValue(s.Id, out var rel)
+                        ? Path.Combine(root, rel)
+                        : Path.Combine(root, s.FilePath);
+                })
+                .ToList();
+
+            await _trackIdentificationService.UpdateAlbumDetailsAsync(
+                albumDb.Id, collectionName, collectionArtist, parsedYear, allPaths);
+
+            await Task.WhenAll(snapshots.Select(s =>
+            {
+                var index = int.TryParse(s.EditIndex, out var i) ? i : 0;
+                return _trackIdentificationService.UpdateTrackDetailsAsync(
+                    s.Id, s.EditName, index, s.DiscNumber);
+            }));
+
+            if (newRelativePaths is not null)
+            {
+                await _trackIdentificationService.UpdateTrackFilePathsAsync(newRelativePaths);
+            }
+        }
+
+        reporter.CompleteStage(SaveAlbumStage.UpdatingDatabase);
+
+        if (hasFolderMove && syncResult?.OldDirectory is not null)
+        {
+            reporter.BeginStage(SaveAlbumStage.RemovingOldFolder);
+            await _folderSyncService.QueueFolderDeletionAsync(syncResult.OldDirectory);
+            reporter.CompleteStage(SaveAlbumStage.RemovingOldFolder);
+        }
     }
 
     private async Task SyncFilenamesAsync()
@@ -1272,7 +1306,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         {
             await _trackIdentificationService.UpdateTrackFilePathsAsync(newRelativePaths);
             _originalTrackState = Tracks
-                .Select(vm => (vm.Track.FilePath, vm.Track.Name, vm.Track.Index.ToString()))
+                .Select(vm => (vm.Track.FilePath, vm.Track.Name, vm.Track.Index.ToString(), vm.Track.DiscNumber.ToString()))
                 .ToList();
             _messageBus.Publish(new AlbumUpdatedEvent(album));
         }
@@ -1681,4 +1715,14 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     {
         SelectedTrackIndex = e.TrackIndex;
     }
+
+    private record TrackSaveSnapshot(
+        TrackId Id,
+        Guid? MediaPoolId,
+        string FilePath,
+        int DiscNumber,
+        string EditName,
+        string EditIndex,
+        Models.TrackSidecar? Sidecar);
 }
+
