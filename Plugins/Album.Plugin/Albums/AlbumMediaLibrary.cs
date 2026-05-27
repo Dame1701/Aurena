@@ -28,6 +28,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 {
     private const int BatchRetrieveCount = 10;
     private readonly IArtworkService _artworkService;
+    private readonly IPendingDeletesService _pendingDeletes;
     private readonly ILogger<AlbumMediaLibrary> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly Lock _scanLock = new();
@@ -45,6 +46,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         ISearchService searchService,
         ITrackScanService scanner,
         IAlbumTagWriter tagWriter,
+        IPendingDeletesService pendingDeletes,
         ILogger<AlbumMediaLibrary> logger)
     {
         _logger = logger;
@@ -53,6 +55,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _searchService = searchService;
         _scanner = scanner;
         _tagWriter = tagWriter;
+        _pendingDeletes = pendingDeletes;
 
         _messageBus = messageBus;
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync).BindToApplicationLifetime();
@@ -92,6 +95,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         using var scope = _serviceScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
         await context.Database.MigrateAsync(cancellationToken);
+        await _pendingDeletes.ProcessAsync();
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(Id));
     }
 

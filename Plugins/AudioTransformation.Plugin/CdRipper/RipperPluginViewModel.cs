@@ -9,6 +9,7 @@ using System.Reactive.Linq;
 using System.Windows.Input;
 using AudioTransformation.Plugin.CdRipper.Settings;
 using AudioTransformation.Plugin.Encoding;
+using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI;
@@ -353,8 +354,8 @@ public class RipperPluginViewModel : MediaPluginViewModel
             return;
         }
 
-        var safeArtist = MakeSafeFilename(string.IsNullOrWhiteSpace(DiscArtist) ? "Unknown Artist" : DiscArtist);
-        var safeTitle = MakeSafeFilename(string.IsNullOrWhiteSpace(DiscTitle) ? "Unknown Album" : DiscTitle);
+        var safeArtist = FileUtilities.SanitizeFileName(string.IsNullOrWhiteSpace(DiscArtist) ? "Unknown Artist" : DiscArtist);
+        var safeTitle = FileUtilities.SanitizeFileName(string.IsNullOrWhiteSpace(DiscTitle) ? "Unknown Album" : DiscTitle);
         var outputDir = Path.Combine(SelectedPool.RootPath, safeArtist, safeTitle);
         Directory.CreateDirectory(outputDir);
 
@@ -390,7 +391,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
             trackVm.Progress = 0;
             trackVm.Track.AlbumArtist = DiscArtist;
 
-            var filename = $"{trackVm.Number:D2} {MakeSafeFilename(trackVm.Title)}.{ext}";
+            var filename = FileUtilities.FormatTrackFileName(trackVm.Number, trackVm.Title, ext);
             var outputPath = Path.Combine(outputDir, filename);
 
             StatusMessage = $"Ripping track {trackVm.Number}: {trackVm.Title}…";
@@ -530,9 +531,4 @@ public class RipperPluginViewModel : MediaPluginViewModel
         }
     }
 
-    private static string MakeSafeFilename(string name)
-    {
-        var invalid = Path.GetInvalidFileNameChars();
-        return string.Concat(name.Select(c => invalid.Contains(c) ? '_' : c)).Trim();
-    }
 }

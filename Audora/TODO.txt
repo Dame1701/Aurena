@@ -10,8 +10,7 @@ Album Plugin
 - Show genre in tracklikst and any other useful info. 
 - Allow track ratings
 - Allow AI to build playlists based on prompts
-- When I return to the albums list there seems to be a bit of a momentary Ui glitch, the context menu icon flickers of the currently hovered over album and clicking on it is not responsive at first i.e. it takes a while to open the track list.
-- No confirm delete for removing an album and deletes all tracks by default. Must do a CA style what do you want to delete
+- When I return to the albums list there seems to be a bit of a momentary UI glitch, the context menu icon flickers of the currently hovered over album and clicking on it is not responsive at first i.e. it takes a while to open the track list.
 
 Web Remote
 - If the app is restarted, and the web ui reconnects the player retains the previous state but is now unresponsive until I search and open a new track
@@ -112,7 +111,6 @@ Remote playback
  - Metadata editor for a track make it possible to search music brainz manually
  
  Bugs
-  - When deleting an album it should give an option to delete the media too or just the database entry. Like the old CA dialog.
   - If we can't get album artwork we should also try folder.jpg
   - In the metadata editor when you change album info or track names etc. Lucene search is not updated
   - In the metadata editor when you change the album name, the directory should be renamed and the media paths updated

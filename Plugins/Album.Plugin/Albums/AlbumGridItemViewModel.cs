@@ -11,7 +11,7 @@ using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI;
-using Audora.UI.Utilities;
+
 using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
 using Models = Album.Plugin.Data.Models;

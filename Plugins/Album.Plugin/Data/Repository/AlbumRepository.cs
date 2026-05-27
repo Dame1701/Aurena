@@ -22,6 +22,7 @@ internal interface IAlbumRepository
     Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber);
     Task UpdateTrackDurationAsync(TrackId trackId, TimeSpan duration);
     Task UpdateTrackMbRecordingIdAsync(TrackId trackId, string mbRecordingId);
+    Task UpdateTrackFilePathsAsync(IReadOnlyDictionary<TrackId, string> newRelativePaths);
     Task<IReadOnlyList<TrackId>> DeleteAlbumAsync(AlbumId id);
     Task<Models.Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId);
     Task UpsertUnassignedTrackAsync(AlbumTrack track);
@@ -241,6 +242,23 @@ internal class AlbumRepository : IAlbumRepository
         }
 
         track.MbRecordingId = mbRecordingId;
+        await _context.SaveChangesAsync();
+    }
+
+    public async Task UpdateTrackFilePathsAsync(IReadOnlyDictionary<TrackId, string> newRelativePaths)
+    {
+        var trackSet = _context.Set<AlbumTrack>();
+        var ids = newRelativePaths.Keys.ToList();
+        var tracks = await trackSet.Where(t => ids.Contains(t.Id)).ToListAsync();
+
+        foreach (var track in tracks)
+        {
+            if (newRelativePaths.TryGetValue(track.Id, out var newPath))
+            {
+                track.FilePath = newPath;
+            }
+        }
+
         await _context.SaveChangesAsync();
     }
 

@@ -2,11 +2,12 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core;
 using System.Windows.Input;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI;
-using Audora.UI.Utilities;
+
 using ReactiveUI;
 
 namespace Podcast.Plugin;

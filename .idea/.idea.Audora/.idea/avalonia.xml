@@ -157,6 +157,7 @@
         <entry key="Plugins/Album.Plugin/TrackList/TrackListView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/TrackList/TrackView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/Tracks/AlbumPickerDialog.axaml" value="Audora/Audora.csproj" />
+        <entry key="Plugins/Album.Plugin/Tracks/SaveAlbumProgressDialog.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/Tracks/TrackListView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/Tracks/TrackView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/UI/Albums/AlbumContextMenuButton.axaml" value="Audora/Audora.csproj" />

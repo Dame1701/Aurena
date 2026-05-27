@@ -330,6 +330,23 @@
                             Kind="Fingerprint"
                             Width="25" />
                     </Button>
+                    <!--  Sync filenames button (edit mode)  -->
+                    <Button
+                        Command="{CompiledBinding SyncFilenamesCommand}"
+                        Height="40"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        Width="40">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Sync Filenames" />
+                                <TextBlock Text="Rename track files to match their index and name (e.g. 01 - Track Name.flac)" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Height="25"
+                            Kind="FolderSync"
+                            Width="25" />
+                    </Button>
                 </StackPanel>
                 <!--  Right-side buttons  -->
                 <StackPanel

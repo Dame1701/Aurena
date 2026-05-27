@@ -15,6 +15,8 @@ public static class ServiceCollectionExtensions
     public static void AddAlbumServices(this IServiceCollection services)
     {
         services
+            .AddSingleton<IPendingDeletesService, PendingDeletesService>()
+            .AddSingleton<IAlbumFolderSyncService, AlbumFolderSyncService>()
             .AddTransient<Func<Models.Album, AlbumGridItemViewModel>>(sp =>
             {
                 var artworkCache = sp.GetRequiredService<IAlbumArtworkCacheService>();

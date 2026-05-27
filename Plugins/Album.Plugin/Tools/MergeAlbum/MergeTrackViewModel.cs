@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core;
 using ReactiveUI;
 
 namespace Album.Plugin.Tools.MergeAlbum;
@@ -61,5 +62,5 @@ public sealed class MergeTrackViewModel : ReactiveObject
     public bool HasInvalidFileName =>
         !IsFromSource &&
         (string.IsNullOrWhiteSpace(FileName) ||
-         FileName.IndexOfAny(Path.GetInvalidFileNameChars()) >= 0);
+         FileName != FileUtilities.SanitizeFileName(FileName));
 }

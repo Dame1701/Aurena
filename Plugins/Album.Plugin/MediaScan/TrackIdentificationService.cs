@@ -26,6 +26,9 @@ public interface ITrackIdentificationService
     Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber,
         CancellationToken ct = default);
 
+    Task UpdateTrackFilePathsAsync(IReadOnlyDictionary<TrackId, string> newRelativePaths,
+        CancellationToken ct = default);
+
     Task UpdateAlbumDetailsAsync(AlbumId albumId, string name, string artist, uint year,
         IReadOnlyList<string> absoluteTrackPaths, CancellationToken ct = default);
 
@@ -94,6 +97,14 @@ internal sealed class TrackIdentificationService(
         using var scope = scopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
         await repo.UpdateTrackDetailsAsync(trackId, name, index, discNumber);
+    }
+
+    public async Task UpdateTrackFilePathsAsync(IReadOnlyDictionary<TrackId, string> newRelativePaths,
+        CancellationToken ct = default)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        await repo.UpdateTrackFilePathsAsync(newRelativePaths);
     }
 
     /// <summary>
