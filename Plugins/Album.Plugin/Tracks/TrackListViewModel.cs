@@ -8,8 +8,8 @@ using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Windows.Input;
 using Album.Plugin.Albums;
-using Album.Plugin.MediaScan;
 using Album.Plugin.Events;
+using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
 using Audora.Core;
 using Audora.Core.Events;
@@ -37,10 +37,6 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private readonly AcoustIdSettings _settings;
     private readonly ISidecarService _sidecarService;
     private readonly ITrackIdentificationService _trackIdentificationService;
-    private string _collectionArtist = string.Empty;
-    private string? _collectionArtworkPath;
-    private string _collectionName = string.Empty;
-    private uint _collectionYear;
     private AlbumGridItemViewModel? _currentAlbumViewModel;
     private CancellationTokenSource? _fingerprintCts;
 
@@ -54,7 +50,6 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private string _originalName = string.Empty;
     private List<(string FilePath, string Name, string Index, string DiscNumber)> _originalTrackState = [];
     private string _originalYear = string.Empty;
-    private Models.AlbumSidecar? _proposedAlbumSidecarBacking;
     private int _selectedTrackIndex;
     private CompositeDisposable _trackEditSubscriptions = new();
 
@@ -98,7 +93,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         SaveSidecarsCommand = ReactiveCommand.CreateFromTask(SaveSidecarsAsync, canSave);
         RenumberCommand = ReactiveCommand.Create(RenumberAndUpdateMoveability);
         ResortTracksCommand = ReactiveCommand.Create(ResortTracks, this.WhenAnyValue(x => x.IsEditMode));
-var notRunning = this.WhenAnyValue(x => x.IsFingerprintRunning, r => !r);
+        var notRunning = this.WhenAnyValue(x => x.IsFingerprintRunning, r => !r);
         FingerprintCommand = ReactiveCommand.CreateFromTask(RunFingerprintAsync, notRunning);
         CancelFingerprintCommand = ReactiveCommand.Create(
             CancelFingerprint,
@@ -120,10 +115,10 @@ var notRunning = this.WhenAnyValue(x => x.IsFingerprintRunning, r => !r);
 
     private Models.AlbumSidecar? _proposedAlbumSidecar
     {
-        get => _proposedAlbumSidecarBacking;
+        get;
         set
         {
-            _proposedAlbumSidecarBacking = value;
+            field = value;
             this.RaisePropertyChanged(nameof(HasAlbumSidecarChanges));
             this.RaisePropertyChanged(nameof(HasPendingSidecarChanges));
         }
@@ -286,26 +281,26 @@ var notRunning = this.WhenAnyValue(x => x.IsFingerprintRunning, r => !r);
 
     public string CollectionName
     {
-        get => _collectionName;
-        private set => this.RaiseAndSetIfChanged(ref _collectionName, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public string CollectionArtist
     {
-        get => _collectionArtist;
-        private set => this.RaiseAndSetIfChanged(ref _collectionArtist, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public uint CollectionYear
     {
-        get => _collectionYear;
-        private set => this.RaiseAndSetIfChanged(ref _collectionYear, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string? CollectionArtworkPath
     {
-        get => _collectionArtworkPath;
-        private set => this.RaiseAndSetIfChanged(ref _collectionArtworkPath, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     // Flat list of TrackViewModels — used for all editing / save logic.
@@ -796,7 +791,7 @@ var notRunning = this.WhenAnyValue(x => x.IsFingerprintRunning, r => !r);
             var expectedDir = Path.Combine(poolRoot, artistFolder, albumFolder);
             var actualDir = syncCheckAlbum.DirectoryPath;
             FolderSyncRequired = !string.IsNullOrEmpty(actualDir)
-                && !string.Equals(actualDir, expectedDir, StringComparison.OrdinalIgnoreCase);
+                                 && !string.Equals(actualDir, expectedDir, StringComparison.OrdinalIgnoreCase);
         }
     }
 
@@ -1023,7 +1018,8 @@ var notRunning = this.WhenAnyValue(x => x.IsFingerprintRunning, r => !r);
         }
 
         await SaveAlbumProgressDialog.ShowAsync(hasFolderMove, reporter =>
-            ExecuteSaveStagesAsync(reporter, snapshots, collectionName, collectionArtist, parsedYear, hasFolderMove, fileCount, albumForSync));
+            ExecuteSaveStagesAsync(reporter, snapshots, collectionName, collectionArtist, parsedYear, hasFolderMove,
+                fileCount, albumForSync));
 
         _folderSyncPending = false;
         FolderSyncRequired = false;
@@ -1075,9 +1071,10 @@ var notRunning = this.WhenAnyValue(x => x.IsFingerprintRunning, r => !r);
 
         reporter.BeginStage(SaveAlbumStage.WritingMetadata);
 
+        var lookup = poolLookup;
         await Task.WhenAll(writtenSnapshots.Select(s =>
         {
-            var absPath = Path.Combine(poolLookup[s.MediaPoolId!.Value], s.FilePath);
+            var absPath = Path.Combine(lookup[s.MediaPoolId!.Value], s.FilePath);
             var toWrite = new Models.TrackSidecar
             {
                 MbRecordingId = s.Sidecar!.MbRecordingId,
@@ -1246,7 +1243,8 @@ var notRunning = this.WhenAnyValue(x => x.IsFingerprintRunning, r => !r);
 
         if (locked.Count > 0)
         {
-            var message = $"The following files are in use and cannot be renamed:\n{string.Join("\n", locked)}\n\nRename the remaining files?";
+            var message =
+                $"The following files are in use and cannot be renamed:\n{string.Join("\n", locked)}\n\nRename the remaining files?";
             var proceed = await ConfirmDialog.ShowAsync("Files In Use", message, "Rename Others");
             if (!proceed)
             {
@@ -1306,7 +1304,8 @@ var notRunning = this.WhenAnyValue(x => x.IsFingerprintRunning, r => !r);
         {
             await _trackIdentificationService.UpdateTrackFilePathsAsync(newRelativePaths);
             _originalTrackState = Tracks
-                .Select(vm => (vm.Track.FilePath, vm.Track.Name, vm.Track.Index.ToString(), vm.Track.DiscNumber.ToString()))
+                .Select(vm => (vm.Track.FilePath, vm.Track.Name, vm.Track.Index.ToString(),
+                    vm.Track.DiscNumber.ToString()))
                 .ToList();
             _messageBus.Publish(new AlbumUpdatedEvent(album));
         }
@@ -1534,7 +1533,7 @@ var notRunning = this.WhenAnyValue(x => x.IsFingerprintRunning, r => !r);
             // Build ProposedSidecar for each identified track now that names and year are resolved.
             // Use the results dictionary (populated synchronously) rather than vm.FingerprintRecording
             // which is set via dispatcher.Post and may not have run yet.
-            var resolvedYear = uint.TryParse(EditCollectionYear, out var ey) ? ey : 0u;
+            _ = uint.TryParse(EditCollectionYear, out var ey) ? ey : 0u;
             foreach (var (vm, absPath) in trackPaths)
             {
                 if (!results.TryGetValue(absPath, out var scanResult) || scanResult.Recording is null)
@@ -1725,4 +1724,3 @@ var notRunning = this.WhenAnyValue(x => x.IsFingerprintRunning, r => !r);
         string EditIndex,
         Models.TrackSidecar? Sidecar);
 }
-

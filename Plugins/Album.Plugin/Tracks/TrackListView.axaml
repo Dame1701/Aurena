@@ -177,7 +177,9 @@
                 CornerRadius="5"
                 Grid.IsSharedSizeScope="True"
                 Grid.Row="1"
+                IsTabStop="False"
                 ItemsSource="{CompiledBinding Items}"
+                KeyboardNavigation.TabNavigation="Continue"
                 Margin="0,20,0,0"
                 SelectedIndex="{CompiledBinding SelectedItemIndex,
                                                 Mode=TwoWay}"
@@ -186,6 +188,8 @@
                 x:Name="TrackListBox">
                 <ListBox.Styles>
                     <Style Selector="ListBoxItem">
+                        <Setter Property="IsTabStop" Value="False" />
+                        <Setter Property="KeyboardNavigation.TabNavigation" Value="Continue" />
                         <Setter Property="Padding" Value="0" />
                     </Style>
                     <Style Selector="ListBoxItem.group-header">

@@ -135,6 +135,7 @@
             <Button
                 Command="{CompiledBinding OpenTrackSidecarEditorCommand}"
                 Grid.Column="3"
+                IsTabStop="False"
                 Height="28"
                 IsEnabled="{CompiledBinding !IsScanRunning}"
                 IsVisible="{CompiledBinding ShowTrackSidecarEditor}"
@@ -232,6 +233,7 @@
                     Command="{CompiledBinding MoveUpCommand}"
                     Height="28"
                     IsEnabled="{CompiledBinding CanMoveUp}"
+                    IsTabStop="False"
                     Padding="0"
                     Width="28">
                     <ToolTip.Tip>
@@ -249,6 +251,7 @@
                     Command="{CompiledBinding MoveDownCommand}"
                     Height="28"
                     IsEnabled="{CompiledBinding CanMoveDown}"
+                    IsTabStop="False"
                     Margin="4,0,0,0"
                     Padding="0"
                     Width="28">
