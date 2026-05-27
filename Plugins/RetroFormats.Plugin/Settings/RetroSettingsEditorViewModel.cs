@@ -42,6 +42,7 @@ public class RetroSettingsEditorViewModel : EditorViewModel
         StilEnabled = settings.StilEnabled;
         BugListEnabled = settings.BugListEnabled;
         SongLengthEnabled = settings.SongLengthEnabled;
+        MinSubsongDurationSeconds = settings.MinSubsongDurationSeconds;
 
         ApplyCommand = ReactiveCommand.Create(Apply);
         BrowseHvscCommand =
@@ -142,6 +143,12 @@ public class RetroSettingsEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    public decimal? MinSubsongDurationSeconds
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
     public ICommand BrowseHvscCommand { get; }
 
@@ -166,6 +173,7 @@ public class RetroSettingsEditorViewModel : EditorViewModel
         _settings.StilEnabled = StilEnabled;
         _settings.BugListEnabled = BugListEnabled;
         _settings.SongLengthEnabled = SongLengthEnabled;
+        _settings.MinSubsongDurationSeconds = (int)(MinSubsongDurationSeconds ?? 0);
 
         _messageBus.Publish(new RetroSettingsChangedEvent(
             _settings.CiaModel,
@@ -179,7 +187,8 @@ public class RetroSettingsEditorViewModel : EditorViewModel
             _settings.HvscPath,
             _settings.StilEnabled,
             _settings.BugListEnabled,
-            _settings.SongLengthEnabled));
+            _settings.SongLengthEnabled,
+            (int)(MinSubsongDurationSeconds ?? 0)));
     }
 
     private static int IndexOf(string[] values, string value)

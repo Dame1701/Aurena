@@ -20,4 +20,5 @@ public class SidSettings
     public bool StilEnabled { get; set; } = true;
     public bool BugListEnabled { get; set; } = true;
     public bool SongLengthEnabled { get; set; } = true;
+    public int MinSubsongDurationSeconds { get; set; } = 30;
 }

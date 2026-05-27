@@ -20,4 +20,5 @@ public sealed record RetroSettingsChangedEvent(
     string HvscPath,
     bool StilEnabled,
     bool BugListEnabled,
-    bool SongLengthEnabled) : AppEvent;
+    bool SongLengthEnabled,
+    int MinSubsongDurationSeconds) : AppEvent;

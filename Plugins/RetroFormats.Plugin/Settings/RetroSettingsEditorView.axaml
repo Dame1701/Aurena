@@ -256,6 +256,28 @@
                 </StackPanel>
             </common:SectionPanel>
 
+            <!--  Subsongs  -->
+            <common:SectionPanel Title="UI">
+                <Grid ColumnDefinitions="*,120">
+                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                        <TextBlock FontSize="12" Text="Minimum subsong duration" />
+                        <TextBlock
+                            FontSize="10"
+                            Foreground="{DynamicResource SemiColorSecondary}"
+                            Margin="0,2,0,0"
+                            Text="Hide subsongs shorter than this (0 = show all)" />
+                    </StackPanel>
+                    <NumericUpDown
+                        FormatString="0"
+                        Grid.Column="1"
+                        Increment="1"
+                        Minimum="0"
+                        Value="{CompiledBinding MinSubsongDurationSeconds,
+                                               Mode=TwoWay}"
+                        VerticalAlignment="Center" />
+                </Grid>
+            </common:SectionPanel>
+
             <!--  Save  -->
             <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
                 <TextBlock

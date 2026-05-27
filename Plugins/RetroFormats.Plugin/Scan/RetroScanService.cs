@@ -200,6 +200,14 @@ internal sealed class RetroScanService(
             ? Path.GetFileNameWithoutExtension(absolutePath)
             : agent.Title;
 
+        var subsongNames = new string[subsongCount];
+        for (var i = 0; i < subsongCount; i++)
+        {
+            var title = subsongCount > 1 ? agent.SubSongs?.GetSongTitle(i) : null;
+            subsongNames[i] = !string.IsNullOrWhiteSpace(title) ? title
+                : subsongCount > 1 ? $"Sub song {i + 1}" : baseName;
+        }
+
         agent.CleanupPlayer();
 
         var relativePath = Path.GetRelativePath(pool.RootPath, absolutePath);
@@ -216,7 +224,7 @@ internal sealed class RetroScanService(
             var duration = durationInfo != null && i < durationInfo.Length
                 ? durationInfo[i].TotalTime
                 : TimeSpan.Zero;
-            var name = subsongCount > 1 ? $"{baseName} ({i + 1})" : baseName;
+            var name = subsongNames[i];
 
             var existing = await context.Tracks
                 .FirstOrDefaultAsync(t => t.MediaPoolId == pool.Id && t.FilePath == relativePath && t.SubsongIndex == i,
@@ -272,7 +280,8 @@ internal sealed class RetroScanService(
         return collection;
     }
 
-    public async Task<List<RetroCollection>> LoadAllCollectionsAsync(IReadOnlyDictionary<Guid, MediaPool> pools)
+    public async Task<List<RetroCollection>> LoadAllCollectionsAsync(IReadOnlyDictionary<Guid, MediaPool> pools,
+        int minSubsongDurationSeconds = 0)
     {
         using var scope = serviceScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<RetroContext>();
@@ -282,6 +291,10 @@ internal sealed class RetroScanService(
             .OrderBy(c => c.Name)
             .AsNoTracking()
             .ToListAsync();
+
+        var minDuration = minSubsongDurationSeconds > 0
+            ? TimeSpan.FromSeconds(minSubsongDurationSeconds)
+            : TimeSpan.Zero;
 
         foreach (var collection in collections)
         {
@@ -293,7 +306,10 @@ internal sealed class RetroScanService(
                 }
             }
 
-            collection.Tracks = [.. collection.Tracks.OrderBy(t => t.Index).ThenBy(t => t.SubsongIndex)];
+            var ordered = collection.Tracks.OrderBy(t => t.Index).ThenBy(t => t.SubsongIndex);
+            collection.Tracks = minDuration > TimeSpan.Zero
+                ? [.. ordered.Where(t => t.Duration == TimeSpan.Zero || t.Duration >= minDuration)]
+                : [.. ordered];
         }
 
         return collections;

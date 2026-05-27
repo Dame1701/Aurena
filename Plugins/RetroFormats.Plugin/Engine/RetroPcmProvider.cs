@@ -53,6 +53,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     private readonly int _subsongIndex;
     private volatile bool _isDisposed;
     private volatile bool _isFastForwarding;
+    private bool _endReachedFired;
     private TimeSpan _pendingFastForward = TimeSpan.MinValue;
     private volatile bool _renderRunning;
     private Thread? _renderThread;
@@ -206,13 +207,19 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
 
         byte[]? data;
         bool hasEnded;
+        bool shouldFireEnd;
         lock (_bufferLock)
         {
             _preBuffer.TryDequeue(out data);
             hasEnded = _streamEnded && _preBuffer.Count == 0;
+            shouldFireEnd = hasEnded && !_endReachedFired;
+            if (shouldFireEnd)
+            {
+                _endReachedFired = true;
+            }
         }
 
-        if (hasEnded)
+        if (shouldFireEnd)
         {
             EndReached?.Invoke(this, EventArgs.Empty);
         }
@@ -268,6 +275,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         {
             _preBuffer.Clear();
             _streamEnded = false;
+            _endReachedFired = false;
         }
 
         StartRendering();
@@ -345,6 +353,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         {
             _preBuffer.Clear();
             _streamEnded = false;
+            _endReachedFired = false;
         }
 
         StartRendering();

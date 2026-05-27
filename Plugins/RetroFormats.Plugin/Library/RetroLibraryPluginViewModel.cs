@@ -15,7 +15,9 @@ using Avalonia.Threading;
 using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
+using RetroFormats.Plugin.Events;
 using RetroFormats.Plugin.Scan;
+using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin.Library;
 
@@ -24,6 +26,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
     private readonly IMemoryMessageBus _messageBus;
     private readonly RetroScanService _scanService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly SidSettings _sidSettings;
     private readonly RetroTrackListViewModel _trackListViewModel;
 
     public RetroLibraryPluginViewModel(
@@ -31,15 +34,20 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         RetroScanService scanService,
         RetroScanViewModel scanViewModel,
         RetroTrackListViewModel trackListViewModel,
-        IServiceScopeFactory serviceScopeFactory)
+        IServiceScopeFactory serviceScopeFactory,
+        SidSettings sidSettings)
     {
         _messageBus = messageBus;
         _scanService = scanService;
         _serviceScopeFactory = serviceScopeFactory;
+        _sidSettings = sidSettings;
         _trackListViewModel = trackListViewModel;
         ScanViewModel = scanViewModel;
 
         _messageBus.Subscribe<RetroLibraryLoadedEvent>(_ => ReloadCollectionsAsync().ConfigureAwait(false))
+            .BindToApplicationLifetime();
+
+        _messageBus.Subscribe<RetroSettingsChangedEvent>(OnSettingsChanged)
             .BindToApplicationLifetime();
 
         ShowScannerCommand = ReactiveCommand.Create(() => { ShowScanner = true; });
@@ -95,6 +103,12 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
     }
 
+    private void OnSettingsChanged(RetroSettingsChangedEvent e)
+    {
+        _sidSettings.MinSubsongDurationSeconds = e.MinSubsongDurationSeconds;
+        _ = ReloadCollectionsAsync();
+    }
+
     private async Task ReloadCollectionsAsync()
     {
         try
@@ -102,7 +116,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
             using var scope = _serviceScopeFactory.CreateScope();
             var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
             var pools = (await mediaPoolRepository.GetAllAsync()).ToDictionary(p => p.Id);
-            var collections = await _scanService.LoadAllCollectionsAsync(pools);
+            var collections = await _scanService.LoadAllCollectionsAsync(pools, _sidSettings.MinSubsongDurationSeconds);
 
             Dispatcher.UIThread.Post(() =>
             {
