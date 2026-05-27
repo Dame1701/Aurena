@@ -364,17 +364,19 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
             return;
         }
 
+        var threshold = Math.Max(_crossfadeSettings.DurationSeconds, 1.0);
+
         if (!_crossfadeSettings.Enabled
             || _orchestrator.IsActive
             || !_orchestrator.HasNext
-            || track.Duration.TotalSeconds <= 0)
+            || track.Duration.TotalSeconds <= 0
+            || track.Duration.TotalSeconds < threshold * 2)
         {
             return;
         }
 
         var pos = engine.Position;
         var remainingSeconds = track.Duration.TotalSeconds * (1.0 - pos / 100.0);
-        var threshold = Math.Max(_crossfadeSettings.DurationSeconds, 1.0);
 
         if (remainingSeconds <= threshold)
         {
