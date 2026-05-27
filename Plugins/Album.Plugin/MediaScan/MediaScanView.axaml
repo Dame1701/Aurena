@@ -171,7 +171,7 @@
             </Grid>
 
             <!--  Rows (virtualised)  -->
-            <ScrollViewer Grid.Row="1">
+            <ScrollViewer Grid.Row="1" x:Name="ResultsScrollViewer">
                 <ItemsRepeater ItemsSource="{CompiledBinding ScannedAlbums}">
                     <ItemsRepeater.Layout>
                         <StackLayout Spacing="0" />

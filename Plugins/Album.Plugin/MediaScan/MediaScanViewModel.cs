@@ -163,7 +163,7 @@ public class MediaScanViewModel : MediaPluginViewModel
         {
             var isAlternate = ScannedAlbums.Count % 2 != 0;
             AlbumsFound++;
-            ScannedAlbums.Insert(0, entry with { IsAlternate = isAlternate });
+            ScannedAlbums.Add(entry with { IsAlternate = isAlternate });
         });
     }
 

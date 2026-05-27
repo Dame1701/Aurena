@@ -2,14 +2,26 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Avalonia.Controls;
+using System.Reactive.Disposables.Fluent;
+using Avalonia.Threading;
+using ReactiveUI;
+using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.MediaScan;
 
-public partial class MediaScanView : UserControl
+public partial class MediaScanView : ReactiveUserControl<MediaScanViewModel>
 {
     public MediaScanView()
     {
         InitializeComponent();
+
+        this.WhenActivated(disposables =>
+        {
+            this.WhenAnyValue(x => x.ViewModel!.AlbumsFound)
+                .Subscribe(_ => Dispatcher.UIThread.Post(
+                    () => ResultsScrollViewer.ScrollToEnd(),
+                    DispatcherPriority.Background))
+                .DisposeWith(disposables);
+        });
     }
 }
