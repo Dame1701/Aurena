@@ -9,4 +9,4 @@ using MessagePack;
 namespace Album.Plugin.Events;
 
 [MessagePackObject(true)]
-public sealed record DeleteAlbumRequestEvent(AlbumId Id) : AppEvent;
+public sealed record DeleteAlbumRequestEvent(AlbumId Id, bool DeleteFiles) : AppEvent;

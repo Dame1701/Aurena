@@ -20,12 +20,11 @@
             Grid.Row="0"
             Margin="40,40,40,40">
             <materialIcons:MaterialIcon
-                Foreground="#FFCC00"
                 Grid.Column="0"
                 Height="38"
-                Kind="Alert"
                 VerticalAlignment="Top"
-                Width="38" />
+                Width="38"
+                x:Name="SeverityIcon" />
             <TextBlock
                 FontSize="12"
                 Foreground="#CCCCCC"

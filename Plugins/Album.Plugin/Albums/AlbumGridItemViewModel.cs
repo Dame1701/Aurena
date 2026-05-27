@@ -92,7 +92,7 @@ public class AlbumGridItemViewModel : ReactiveObject
 
     public Func<Task<bool>>? ConfirmReplaceArtwork { get; set; }
 
-    public Func<Task<bool>>? ConfirmDeleteAlbum { get; set; }
+    public Func<Task<DeleteAlbumOptions?>>? ConfirmDeleteAlbum { get; set; }
 
     public void ArtworkUpdated()
     {
@@ -195,12 +195,23 @@ public class AlbumGridItemViewModel : ReactiveObject
 
     private async Task DeleteAlbum()
     {
-        if (ConfirmDeleteAlbum is not null && !await ConfirmDeleteAlbum())
+        DeleteAlbumOptions options;
+        if (ConfirmDeleteAlbum is not null)
         {
-            return;
+            var result = await ConfirmDeleteAlbum();
+            if (result is null)
+            {
+                return;
+            }
+
+            options = result;
+        }
+        else
+        {
+            options = new DeleteAlbumOptions(DeleteFiles: true);
         }
 
-        _messageBus.Publish(new DeleteAlbumRequestEvent(Album.Id));
+        _messageBus.Publish(new DeleteAlbumRequestEvent(Album.Id, options.DeleteFiles));
     }
 
     private Models.AlbumContextInfo ToContextInfo()

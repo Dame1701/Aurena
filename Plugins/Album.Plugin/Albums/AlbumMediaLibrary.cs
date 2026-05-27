@@ -468,17 +468,24 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         Task.Run(async () =>
         {
-            using var scope = _serviceScopeFactory.CreateScope();
-            var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-
-            await albumRepository.DeleteAlbumAsync(albumToDelete.Id);
-            Albums.TryRemove(e.Id, out _);
-
-            if (Directory.Exists(albumToDelete.DirectoryPath))
+            if (e.DeleteFiles && Directory.Exists(albumToDelete.DirectoryPath))
             {
-                Directory.Delete(albumToDelete.DirectoryPath, true);
+                try
+                {
+                    Directory.Delete(albumToDelete.DirectoryPath, true);
+                }
+                catch (Exception ex)
+                {
+                    _logger.LogError(ex, "DeleteAlbum: failed to delete directory '{Path}'", albumToDelete.DirectoryPath);
+                    _messageBus.Publish(new AlbumDeleteFailedEvent(albumToDelete.Id, ex.Message));
+                    return;
+                }
             }
 
+            using var scope = _serviceScopeFactory.CreateScope();
+            var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+            await albumRepository.DeleteAlbumAsync(albumToDelete.Id);
+            Albums.TryRemove(e.Id, out _);
             _messageBus.Publish(new AlbumRemovedEvent(albumToDelete.Id));
         });
     }

@@ -132,6 +132,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Subscribe<AlbumAddedEvent>(AlbumAdded).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumUpdatedEvent>(AlbumUpdated).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumRemovedEvent>(AlbumRemoved).BindToApplicationLifetime();
+        _messageBus.Subscribe<AlbumDeleteFailedEvent>(OnAlbumDeleteFailed).BindToApplicationLifetime();
 
         _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned).BindToApplicationLifetime();
         _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged)
@@ -152,6 +153,8 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             .Subscribe(_ => _currentSort())
             .BindToApplicationLifetime();
     }
+
+    public Interaction<string, Unit> ShowErrorInteraction { get; } = new();
 
     public MediaScanViewModel ScanViewModel { get; }
 
@@ -333,6 +336,11 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
                 _logger.LogUiOperationFailed("remove album", exception);
             }
         });
+    }
+
+    private void OnAlbumDeleteFailed(AlbumDeleteFailedEvent e)
+    {
+        Dispatcher.UIThread.Post(() => ShowErrorInteraction.Handle(e.Message).Subscribe());
     }
 
     private void OnTrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)

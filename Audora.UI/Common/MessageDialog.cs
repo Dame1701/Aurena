@@ -9,24 +9,26 @@ namespace Audora.UI.Common;
 
 public static class MessageDialog
 {
-    public static async Task ShowAsync(Control owner, string title, string message)
+    public static async Task ShowAsync(Control owner, string title, string message,
+        DialogSeverity severity = DialogSeverity.Info)
     {
         if (TopLevel.GetTopLevel(owner) is not Window parentWindow)
         {
             return;
         }
 
-        await new MessageDialogWindow(title, message).ShowDialog(parentWindow);
+        await new MessageDialogWindow(title, message, severity).ShowDialog(parentWindow);
     }
 
-    public static async Task<bool> ShowConfirmAsync(Control owner, string title, string message)
+    public static async Task<bool> ShowConfirmAsync(Control owner, string title, string message,
+        DialogSeverity severity = DialogSeverity.Warning)
     {
         if (TopLevel.GetTopLevel(owner) is not Window parentWindow)
         {
             return false;
         }
 
-        return await new ConfirmMessageDialogWindow(title, message).ShowDialog<bool>(parentWindow);
+        return await new ConfirmMessageDialogWindow(title, message, severity).ShowDialog<bool>(parentWindow);
     }
 
     /// <summary>

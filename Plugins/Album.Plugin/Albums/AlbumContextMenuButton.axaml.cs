@@ -51,9 +51,7 @@ public partial class AlbumContextMenuButton : ReactiveUserControl<AlbumGridItemV
             MessageDialog.ShowConfirmAsync(this, "Replace Artwork",
                 "This album already has artwork. Do you want to replace it?");
 
-        vm.ConfirmDeleteAlbum = () =>
-            MessageDialog.ShowConfirmAsync(this, "Delete Album",
-                $"Are you sure you want to delete \"{vm.Name}\"? This will permanently remove the album and its files from disk.");
+        vm.ConfirmDeleteAlbum = () => DeleteAlbumDialog.ShowAsync(this, vm.Name);
 
         _interactions = vm.ImportArtworkInteraction.RegisterHandler(HandleImportArtwork);
     }
