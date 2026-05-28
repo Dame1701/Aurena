@@ -8,7 +8,7 @@ using Avalonia.Media;
 
 namespace Audora.UI.Common;
 
-public sealed partial class ColourPickerDialogWindow : Window
+public sealed partial class ColourPickerDialogWindow : WindowDialog
 {
     public ColourPickerDialogWindow() : this(Colors.CornflowerBlue)
     {

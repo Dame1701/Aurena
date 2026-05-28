@@ -1,15 +1,15 @@
-<Window
-    CanResize="False"
+<local:WindowDialog
     Height="400"
+    SizeToContent="Manual"
     Title="Choose Accent Colour"
     Width="360"
-    WindowStartupLocation="CenterOwner"
     d:DesignHeight="400"
     d:DesignWidth="360"
     mc:Ignorable="d"
     x:Class="Audora.UI.Common.ColourPickerDialogWindow"
     xmlns="https://github.com/avaloniaui"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:local="using:Audora.UI.Common"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -37,4 +37,4 @@
                 Theme="{DynamicResource DialogDefaultButtonTheme}" />
         </StackPanel>
     </Grid>
-</Window>
+</local:WindowDialog>

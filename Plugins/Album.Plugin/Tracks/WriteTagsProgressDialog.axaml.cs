@@ -2,14 +2,14 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.UI.Common;
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Threading;
 
 namespace Album.Plugin.Tracks;
 
-public partial class WriteTagsProgressDialog : Window
+public partial class WriteTagsProgressDialog : WindowDialog
 {
     public WriteTagsProgressDialog()
     {

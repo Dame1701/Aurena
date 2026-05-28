@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.UI.Common;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -9,7 +10,7 @@ using Material.Icons;
 
 namespace Album.Plugin.Albums;
 
-public partial class DeleteAlbumDialog : Window
+public partial class DeleteAlbumDialog : WindowDialog
 {
     public DeleteAlbumDialog() : this("Unknown Album")
     {

@@ -1,6 +1,4 @@
-<Styles
-    xmlns="https://github.com/avaloniaui"
-    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--  ── Audora.UI control styles ──────────────────────────────────────────  -->
     <StyleInclude Source="avares://Audora.UI/Themes/Generic.axaml" />
@@ -54,6 +52,8 @@
                     <SolidColorBrush Color="#FFFFFF" x:Key="AudoraPanelBackgroundBrush" />
                     <SolidColorBrush Color="#FFFFFF" x:Key="AudoraWindowDialogBackgroundBrush" />
                     <SolidColorBrush Color="#CCCCCC" x:Key="AudoraWindowDialogBorderBrush" />
+
+                    <SolidColorBrush Color="#D5D5D6" x:Key="AudoraWindowDialogTitleBackgroundBrush" />
 
                     <!--  ── Status foregrounds ───────────────────────────────────────────  -->
                     <SolidColorBrush Color="#C0392B" x:Key="AudoraErrorForegroundBrush" />
@@ -117,6 +117,8 @@
                     <SolidColorBrush Color="#0e0e0f" x:Key="AudoraPanelBackgroundBrush" />
                     <SolidColorBrush Color="#222222" x:Key="AudoraWindowDialogBackgroundBrush" />
                     <SolidColorBrush Color="#595c62" x:Key="AudoraWindowDialogBorderBrush" />
+
+                    <SolidColorBrush Color="#363638" x:Key="AudoraWindowDialogTitleBackgroundBrush" />
 
                     <!--  ── Status foregrounds ───────────────────────────────────────────  -->
                     <SolidColorBrush Color="#CC4444" x:Key="AudoraErrorForegroundBrush" />

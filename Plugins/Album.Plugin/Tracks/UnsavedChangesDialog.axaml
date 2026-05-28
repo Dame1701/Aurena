@@ -1,11 +1,9 @@
-<Window
-    CanResize="False"
-    SizeToContent="Height"
+<common:WindowDialog
     Title="Unsaved Changes"
     Width="380"
-    WindowStartupLocation="CenterOwner"
     x:Class="Album.Plugin.Tracks.UnsavedChangesDialog"
     xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel Spacing="16">
         <TextBlock Text="You have unsaved changes. Are you sure you want to exit the editor without saving?" TextWrapping="Wrap" />
@@ -17,4 +15,4 @@
             <Button Content="Cancel" x:Name="StayButton" />
         </StackPanel>
     </StackPanel>
-</Window>
+</common:WindowDialog>

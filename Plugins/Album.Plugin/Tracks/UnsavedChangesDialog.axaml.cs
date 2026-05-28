@@ -2,13 +2,13 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.UI.Common;
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 
 namespace Album.Plugin.Tracks;
 
-public partial class UnsavedChangesDialog : Window
+public partial class UnsavedChangesDialog : WindowDialog
 {
     private bool _confirmed;
 

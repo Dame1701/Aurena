@@ -6,14 +6,14 @@ using Album.Plugin.Search;
 using Album.Plugin.Shared;
 using Audora.Core.TypedIds;
 using Audora.UI;
+using Audora.UI.Common;
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin.Tools.MergeAlbum;
 
-public partial class AlbumSearchDialog : Window
+public partial class AlbumSearchDialog : WindowDialog
 {
     public AlbumSearchDialog()
     {

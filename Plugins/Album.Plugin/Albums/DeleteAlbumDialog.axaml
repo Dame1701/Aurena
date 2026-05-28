@@ -1,15 +1,13 @@
-<Window
-    CanResize="False"
+<common:WindowDialog
     MinWidth="360"
-    SizeToContent="Height"
     Title="Delete Album"
     Width="460"
-    WindowStartupLocation="CenterOwner"
     d:DesignHeight="160"
     d:DesignWidth="460"
     mc:Ignorable="d"
     x:Class="Album.Plugin.Albums.DeleteAlbumDialog"
     xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:materialIcons="using:Material.Icons.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -59,4 +57,4 @@
                 Theme="{DynamicResource DialogDefaultButtonTheme}" />
         </StackPanel>
     </Grid>
-</Window>
+</common:WindowDialog>

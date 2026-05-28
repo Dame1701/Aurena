@@ -1,12 +1,11 @@
-<Window
+<common:WindowDialog
     MinWidth="480"
-    SizeToContent="Height"
     Title="Select Album"
     Width="560"
-    WindowStartupLocation="CenterOwner"
     x:Class="Album.Plugin.Tracks.AlbumPickerDialog"
     x:DataType="local:AlbumPickerDialogViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
     xmlns:local="using:Album.Plugin.Tracks"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Window.Styles>
@@ -50,4 +49,4 @@
                 IsDefault="True" />
         </StackPanel>
     </StackPanel>
-</Window>
+</common:WindowDialog>

@@ -7,7 +7,7 @@ using Avalonia.Interactivity;
 
 namespace Audora.UI.Common;
 
-public sealed partial class ConfirmationDialog : Window
+public sealed partial class ConfirmationDialog : WindowDialog
 {
     public ConfirmationDialog() : this("Message text goes here")
     {

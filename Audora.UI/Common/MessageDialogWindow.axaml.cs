@@ -9,7 +9,7 @@ using Material.Icons;
 
 namespace Audora.UI.Common;
 
-public sealed partial class MessageDialogWindow : Window
+public sealed partial class MessageDialogWindow : WindowDialog
 {
     public MessageDialogWindow() : this("Title", "Message text goes here")
     {

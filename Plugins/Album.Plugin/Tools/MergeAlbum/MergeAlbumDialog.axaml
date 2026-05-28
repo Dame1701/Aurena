@@ -1,8 +1,9 @@
-<Window
+<common:WindowDialog
+    CanResize="True"
     Height="700"
+    SizeToContent="Manual"
     Title="Merge Albums"
     Width="900"
-    WindowStartupLocation="CenterOwner"
     x:Class="Album.Plugin.Tools.MergeAlbum.MergeAlbumDialog"
     x:DataType="local:MergeAlbumViewModel"
     xmlns="https://github.com/avaloniaui"
@@ -224,4 +225,4 @@
                 IsCancel="True" />
         </Grid>
     </Grid>
-</Window>
+</common:WindowDialog>

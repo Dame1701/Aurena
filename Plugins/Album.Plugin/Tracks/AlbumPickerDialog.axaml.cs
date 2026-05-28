@@ -3,13 +3,13 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Data.Models;
+using Audora.UI.Common;
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 
 namespace Album.Plugin.Tracks;
 
-public partial class AlbumPickerDialog : Window
+public partial class AlbumPickerDialog : WindowDialog
 {
     public AlbumPickerDialog()
     {

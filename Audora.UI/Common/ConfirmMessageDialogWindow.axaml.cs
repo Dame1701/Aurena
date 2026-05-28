@@ -9,7 +9,7 @@ using Material.Icons;
 
 namespace Audora.UI.Common;
 
-public sealed partial class ConfirmMessageDialogWindow : Window
+public sealed partial class ConfirmMessageDialogWindow : WindowDialog
 {
     public ConfirmMessageDialogWindow() : this("Title", "Message text goes here")
     {

@@ -1,12 +1,14 @@
-<Window
+<common:WindowDialog
+    CanResize="True"
     Height="600"
     MinHeight="360"
+    SizeToContent="Manual"
     Title="Select Target Album"
     Width="620"
-    WindowStartupLocation="CenterOwner"
     x:Class="Album.Plugin.Tools.MergeAlbum.AlbumSearchDialog"
     x:DataType="shared:AlbumPickerViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
     xmlns:shared="using:Album.Plugin.Shared"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid RowDefinitions="Auto,Auto,*,Auto">
@@ -36,4 +38,4 @@
                 IsDefault="True" />
         </StackPanel>
     </Grid>
-</Window>
+</common:WindowDialog>
