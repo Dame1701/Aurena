@@ -1,160 +1,453 @@
-# Audora — Feature Reference
+# Audora — Feature List
 
-A cross-platform desktop music player built on .NET and Avalonia UI with a plugin-based architecture.
-This document describes current features to help compare Audora against other music management applications.
-
----
-
-## Playback
-
-- **Play / Pause / Skip** — standard transport controls with previous/next track navigation
-- **Play modes** — Normal (sequential, wraps), Shuffle (randomised queue), Repeat (loop current track)
-- **Seekable progress bar** — smooth 60fps position interpolation using time-anchored extrapolation (no visual lag)
-- **Crossfade** — configurable duration (seconds); dual GStreamer pipeline with volume ramping; hot-reload without
-  restart
-- **Volume control** — pipeline-level volume independent of system volume; mute toggle
-- **Smart seeking** — jumps greater than 5% snap immediately; smaller adjustments interpolate smoothly
+Designed for serious listeners and music collectors.
 
 ---
 
-## Audio Engine
+# Core Playback
 
-- **GStreamer engine** (default) — `playbin` pipeline with automatic format detection; position tracking at 100ms, UI
-  throttled to 250ms; seek post-settle suppression
-- **Equalizer** — 10-band ISO-octave EQ (31Hz–16kHz), ±12 dB per band; real-time adjustment while playing; integrated
-  with GStreamer `equalizer-10bands` element
+* GStreamer audio engine with automatic format detection
+* VLC engine available as an alternative backend
+* 60 FPS seek bar with time-anchored interpolation — no visual lag during playback
+* Smart seek:
 
----
+  * Large jumps snap immediately
+  * Fine adjustments interpolate smoothly
+* Pipeline-level volume control independent of system mixer
+* Play modes:
 
-## Library & Album Management
+  * Sequential
+  * Shuffle
+  * Repeat
+* Crossfade between tracks
 
-- **Album browser** — grid/list view of albums with artwork; sortable
-- **Media scan** — background scan of configured media pools; incremental rescan of individual albums
-- **Tag reading** — via TagLibSharp; supports common formats (FLAC, MP3, AAC, WAV, OGG, etc.)
-- **Tag editing** — inline edit of track metadata from the track list; track renumbering
-- **Album artwork** — local artwork discovery + iTunes artwork download cache; served to web UI as normalised PNG
-- **Multi-disc support** — disc group headers in track list for multi-disc albums
-- **Lucene search** — full-text search across albums and tracks with 300ms debounce
-- **Media Pools** — named root directories (e.g. "Main Library", "NAS"); albums store paths relative to pool root so
-  moving a pool only requires updating `RootPath`; multiple pools supported; default pool designation
+  * Configurable from 0.1–60+ seconds
+  * Adjustable without restart
+* 10-band graphic equalizer
 
----
+  * ISO-octave bands: 31 Hz – 16 kHz
+  * ±12 dB per band
+  * Real-time processing
+* VU meter / spectrum display
 
-## Playlists
+  * Optional pink-noise frequency correction
+* Session persistence
 
-- **Create / rename / delete playlists**
-- **Drag tracks from album view** into a playlist
-- **Reorder and remove tracks** within a playlist
-- **Play a playlist** — loads it as the active track collection
-
----
-
-## AI-Assisted Playlist Generation (AudioMuse)
-
-- **Natural language playlist creation** — type a prompt (e.g. "upbeat 90s rock") and AudioMuse generates a playlist
-  from your library
-- **CLAP semantic search** — AudioMuse analyses your music library with audio embeddings for accurate similarity
-  matching
-- **Multiple AI backends** — Ollama (local, e.g. llama3.2) or Google Gemini; switchable per-request
-- **Configurable** — endpoint URL, API token, AI provider and Ollama model all editable in settings; token visibility
-  toggle
-- **Subsonic integration** — AudioMuse connects to Audora via the built-in Subsonic-compatible API
+  * Restores last playback position
+  * Restores selected album and playlist
 
 ---
 
-## CD Ripper
+# Supported Audio Formats
 
-- **Disc detection** — reads disc table of contents via Linux `ioctl`; probes `/dev/sr0`, `/dev/sr1`, `/dev/cdrom`
-- **MusicBrainz metadata lookup** — computes MusicBrainz disc ID from TOC (SHA1 / URL-safe base64); HTTP lookup with 8s
-  timeout
-- **GStreamer ripping pipeline** — `cdparanoiasrc → audioconvert → wavenc → filesink` per track
-- **Tag writing** — post-rip metadata written via TagLibSharp
-- **Output** — WAV files to `<TempPath>/AudoraRip/<DiscTitle>/NN - Title.wav`
-- **Encoding profiles** — configurable output formats (WAV, FLAC, AAC, etc.); AAC VBR mode where `fdkaacenc` is
-  available
+## Mainstream Formats
 
----
+* MP3
+* FLAC
+* OGG Vorbis
+* AAC
+* WAV
+* Additional formats via GStreamer / TagLibSharp
 
-## Track Splitter
+## Retro / Tracker / Chiptune (`Retro.Plugin`)
 
-- **Split a single audio file into individual tracks** — useful for whole-album rips or recordings with no chapter marks
-- **Silence detection** — GStreamer `level` element scans the file; configurable threshold (default −60 dB) and minimum
-  silence duration (default 1000ms)
-- **Optional pre-convert to WAV** — improves seek accuracy for lossy sources (MP3, AAC)
-- **Visual timeline** — custom Avalonia control displays the file duration and draggable split markers
-- **Manual marker adjustment** — drag, add, or remove split points after analysis
-- **Segment extraction** — one GStreamer pipeline per segment using `filesrc → decodebin → [encoder] → filesink`; uses
-  the same encoding profiles as the CD Ripper
-- **Two entry points** — right-click context menu on any track in the album view, or standalone tab in the plugin bar
-- **State machine UI** — Idle → Analysing → Review → Extracting → Done
+### Commodore 64 SID
 
----
+Supported formats:
 
-## Remote Web UI
+* `.sid`
+* `.c64`
+* `.mus`
+* `.str`
+* `.prg`
 
-- **Embedded web server** — Kestrel HTTP server runs inside the Audora process; no separate service needed
-- **Playback control** — play, pause, next, previous, seek
-- **Volume & mute** — volume slider and mute button mirrored from the main app in real time
-- **Track list** — currently playing album or playlist with active track highlighted
-- **Album art** — server-side normalised to 200×200 PNG via ImageSharp
-- **Search** — search albums, tracks, and playlists; results link through to playback
-- **Browse & play** — browse to an album or playlist and start playback from the web UI
-- **Real-time sync** — SignalR pushes state, track, position, and volume events to all connected clients
-- **Bi-directional sync** — changes in the main app reflect instantly in the web UI and vice versa
-- **Connection resilience** — reconnecting/disconnected banner with retry button
-- **Configurable port** — default 8989; changeable at runtime via settings editor (no restart needed)
-- **mDNS / Avahi compatible** — access by hostname (e.g. `mymachine.local`) without static IP configuration
-- **Angular 19 frontend** — built automatically as part of the Audora build; no separate web server or Node install
-  needed at runtime
+Features:
+
+* Full SID emulation
+
+### Tracker Formats
+
+Supported via XMP library:
+
+* `.mod`
+* `.xm`
+* `.it`
+* `.s3m`
+* 100+ additional module variants
+
+### Additional Retro Formats
+
+* Hively Tracker (`.ahx`, `.thx`, `.hvl`)
+* TFMX (Amiga)
 
 ---
 
-## Podcasts
+# Library Management (`Album.Plugin`)
 
-- Podcast plugin registered and tab available (details in development)
+* Media Pool system
+
+  * Multiple named root directories
+  * Supports local drives and NAS mounts
+* Background incremental library scanning
+
+  * Progress reporting
+  * Cancellation support
+* Album grid and list views with artwork
+* Sorting options:
+
+  * Title
+  * Artist
+  * Release year
+  * Date added
+* Ascending / descending sort persistence
+* Multi-disc album support
+
+  * Disc-group headers in track lists
+* Inline per-track metadata editing
+* Track renumbering utility
+* Full-text search via Lucene.NET
+
+  * Searches albums, artists, and tracks
+  * Fuzzy matching
+  * 300 ms debounce
+  * Ranked top-20 results
+
+---
+
+# Metadata & Fingerprinting (`Album.Plugin`)
+
+* Tag reading and writing via TagLibSharp
+* Acoustic fingerprinting via Chromaprint / fpcalc
+* AcoustID → MusicBrainz lookup
+
+  * Confidence scoring included
+* Sidecar metadata system
+
+  * Per-track JSON metadata
+  * Stores:
+
+    * MusicBrainz Recording IDs
+    * Genres
+    * Confidence values
+    * Fingerprint timestamps
+  * Survives tag rewrites
+* Album artwork sources:
+
+  * Embedded tags
+  * Local directory artwork
+  * iTunes fallback cache
+* Artwork normalized to 200×200 PNG for web serving
 
 ---
 
-## Settings & Configuration
+# Album Tools (`Album.Plugin`)
 
-- **Equalizer** — per-band gain, reset to flat
-- **Crossfade** — enable/disable, duration in seconds; persisted to `appsettings.json`
-- **AudioMuse** — server URL, API token (with show/hide), AI provider, Ollama server URL
-- **Remote API** — enable/disable, port; hot-reload (no restart)
-- **Media Pools** — add, edit, delete, set default; folder picker
-- **Media engine** — GStreamer or VLC (requires restart)
-- **Plugin and editor tab order** — configured in `appsettings.json`
+## Merge Album
 
----
+* Combine duplicate or split album entries
+* Manual track mapping
+* Progress reporting
 
-## Plugin System
+## Fix Track Durations
 
-- **Fully plugin-based architecture** — Albums, Playlists, Podcasts, CD Ripper, and Track Splitter are all plugins
-- **Runtime discovery** — plugins loaded from a `Plugins/` directory at startup; errors per-plugin are isolated
-- **Plugin tab bar** — each plugin (or multiple tabs from one plugin) appears as an icon in the left navigation bar
-- **Configurable tab order** — `PluginTabOrder` and `EditorTabOrder` in `appsettings.json`
-- **Plugin-contributed context menu actions** — plugins register `ITrackContextAction` implementations; items appear in
-  the track right-click menu
-- **Plugin-contributed search** — plugins implement `IRemoteSearchProvider`; the remote API aggregates results across
-  all plugins
-- **No compile-time coupling** — main app references plugin projects with `ReferenceOutputAssembly="false"`; plugins
-  communicate entirely through shared interfaces and the message bus
+* Batch recalculation from file analysis
+* Corrects inaccurate metadata durations
 
 ---
 
-## Architecture & Platform
+# Playlists (`Audora.Playlists`)
 
-- **Cross-platform** — .NET 9 / Avalonia UI; targets Linux, Windows, macOS
-- **Reactive UI** — ReactiveUI + CommunityToolkit.Mvvm; 60fps UI updates
-- **Message bus** — `WeakMemoryMessageBus` for decoupled event publishing; async (`Task.Run` per publish) to avoid
-  UI-thread blocking
-- **SQLite storage** — EF Core + SQLite per plugin (album library, playlists, encoding profiles)
-- **Splash screen** — shown immediately on launch while the DI container and plugins load in the background
-- **Source-generated typed IDs** — compile-time `TypedId` generation (track, album, playlist, pool prefixes)
+* Create playlists
+* Rename playlists
+* Delete playlists
+* Drag tracks from album browser into playlists
+* Reorder playlist tracks
+* Remove playlist tracks
+* Play playlists as active collections
+* Persistent SQLite storage
 
 ---
+
+# AI-Assisted Playlist Generation
+
+(AudioMuse Integration)
+
+* Natural language playlist prompts
+
+  * Mood
+  * Genre
+  * Era
+  * Style descriptions
+* CLAP semantic audio embeddings
+
+  * Similarity-based matching
+* AI backends:
+
+  * Ollama (local/private)
+  * Google Gemini (cloud)
+* Provider and model selectable per request
+
+---
+
+# CD Ripper (`AudioTransformation.Plugin`)
+
+* Automatic Linux disc detection:
+
+  * `/dev/sr0`
+  * `/dev/sr1`
+  * `/dev/cdrom`
+* MusicBrainz disc ID lookup from TOC
+
+  * SHA-1
+  * URL-safe Base64
+* GStreamer ripping pipeline:
+
+  * CD Paranoia source
+  * AudioConvert
+  * Encoder
+  * File output
+* Tag writing via TagLibSharp
+* Structured output format:
+
+```text
+<OutputDir>/AudoraRip/<Album>/<NN - Title>.<ext>
+```
+
+---
+
+# Track Splitter (`AudioTransformation.Plugin`)
+
+* Split large audio files into individual tracks
+
+  * Album rips
+  * DJ sets
+  * Tape transfers
+* Silence detection via GStreamer level element
+
+  * Default threshold: −60 dB
+  * Default silence duration: 1 second
+* Optional WAV pre-conversion
+
+  * Improves seek accuracy on lossy formats
+* Visual timeline editor
+
+  * Drag split markers
+  * Add/remove markers after analysis
+* State machine workflow:
+
+  1. Idle
+  2. Analysing
+  3. Review
+  4. Extracting
+  5. Done
+* Accessible via:
+
+  * Track context menu
+  * Standalone plugin tab
+
+---
+
+# Encoding Profiles (`AudioTransformation.Plugin`)
+
+| Format     | Notes                                                                                   |
+| ---------- | --------------------------------------------------------------------------------------- |
+| FLAC       | Lossless; compression levels 0–8; mid-side stereo; adaptive mid-side; streamable subset |
+| MP3        | CBR and VBR modes; multiple quality presets                                             |
+| AAC        | VBR via `fdkaacenc`; quality-based bitrate                                              |
+| OGG Vorbis | Quality-based encoding                                                                  |
+| WAV        | Uncompressed; default rip output                                                        |
+
+---
+
+# Jukebox (`Jukebox.Plugin`)
+
+* Public request queue
+* Guests can request tracks without full library access
+* Configurable per-user request cooldown
+
+  * Default: 30 seconds
+  * Can be disabled
+* Live queue display in desktop UI
+* Requests accepted via:
+
+  * Web UI
+  * API
+* No desktop access required
+
+---
+
+# Retro Format Details (`Retro.Plugin`)
+
+## SID Emulation Options
+
+* SID model:
+
+  * MOS6581
+  * MOS8580
+  * AUTO
+* CIA model:
+
+  * MOS6526
+  * MOS6526R5
+* Filter enable/disable
+* Digi Boost toggle
+* Clock modes:
+
+  * PAL
+  * NTSC
+* HVSC integration
+* STIL database support
+* Bug List support
+* Song Length database support
+* Resampling:
+
+  * `ResampleInterpolate`
+
+## Tracker Playback
+
+* XMP supports 100+ tracker formats
+* Compatibility fallback chain:
+
+  * XMP
+  * ModTracker
+
+---
+
+# Remote Web UI & API
+
+* Embedded Kestrel web server
+* No separate installation required
+* Angular 19 frontend served directly from Audora
+* Configurable port
+
+  * Default: `8989`
+* HTTPS support with certificate management
+* Hot reload:
+
+  * Port changes without restart
+  * HTTPS changes without restart
+
+## Web UI Features
+
+* Full transport controls
+
+  * Play
+  * Pause
+  * Next
+  * Previous
+  * Seek
+  * Volume
+* Real-time track list
+* Active-track highlighting
+* Album browsing
+* Playlist browsing
+* Playback initiation
+* Search:
+
+  * Albums
+  * Tracks
+  * Playlists
+* Album artwork display
+* Jukebox request submission
+
+## Real-Time Sync (SignalR)
+
+* Bidirectional desktop/web synchronization
+* Automatic reconnection handling
+* Retry banner
+* No manual refresh required
 
 ## Subsonic-Compatible API
 
-- Audora exposes a Subsonic-compatible server endpoint, allowing third-party clients (and AudioMuse) to browse and
-  stream the library using the Subsonic protocol
+* Subsonic REST endpoint
+
+  * Default port: `4533`
+  * Configurable
+* Compatible clients include:
+
+  * DSub
+  * Symfonium
+  * Ultrasonic
+* Supports browsing and streaming
+* Powers AudioMuse integration
+
+## Network Discovery
+
+* mDNS / Avahi support
+* Hostname-based access:
+
+  * Example: `mymachine.local`
+
+---
+
+# Settings & Customisation
+
+* Dark mode
+* Light mode
+* System auto theme
+* Accent colour support:
+
+  * Native KDE/GNOME/Windows detection
+  * Custom picker
+* Material Design icon set
+* Configurable plugin tab order
+* Per-plugin settings panels:
+
+  * EQ
+  * Crossfade
+  * Audio engine
+  * Media pools
+  * Encoding profiles
+  * SID emulation
+  * AudioMuse credentials
+  * Jukebox cooldown
+  * Remote API
+
+---
+
+# Architecture Highlights
+
+For technically minded evaluators.
+
+* .NET 9 + Avalonia UI
+
+  * Linux primary target
+  * Windows/macOS capable
+* Plugin-based architecture
+
+  * Independently loadable plugins
+  * No compile-time coupling
+* SQLite database per plugin
+* EF Core migrations
+* Reactive event-driven UI
+
+  * ReactiveUI
+  * CommunityToolkit.MVVM
+  * No polling
+* Typed IDs throughout:
+
+  * `AlbumId`
+  * `TrackId`
+  * `PlaylistId`
+
+---
+
+# Quick Comparison Reference
+
+| Category                 | Audora                                                   |
+| ------------------------ | -------------------------------------------------------- |
+| Audio engine             | GStreamer (primary), VLC (alternative)                   |
+| Equalizer                | 10-band graphic, real-time                               |
+| Crossfade                | Yes, configurable                                        |
+| Formats                  | MP3, FLAC, OGG, AAC, WAV + 100+ tracker/chiptune formats |
+| Fingerprinting           | Chromaprint + AcoustID/MusicBrainz                       |
+| CD ripping               | Yes (Linux)                                              |
+| Track splitting          | Yes; silence detection + manual editing                  |
+| Encoding output          | FLAC, MP3, AAC, OGG, WAV                                 |
+| AI playlists             | Yes (Ollama or Gemini)                                   |
+| Remote / streaming       | Subsonic API + Angular web UI                            |
+| Real-time sync           | Yes (SignalR)                                            |
+| Jukebox / request queue  | Yes                                                      |
+| Retro formats            | SID/MOD with full emulation options                      |
+| Platform                 | Linux primary; cross-platform capable                    |
+| Open plugin architecture | Yes                                                      |
