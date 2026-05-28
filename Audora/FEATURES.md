@@ -409,7 +409,7 @@ Supported via XMP library:
 
 For technically minded evaluators.
 
-* .NET 9 + Avalonia UI
+* .NET 10 + Avalonia UI
 
   * Linux primary target
   * Windows/macOS capable
