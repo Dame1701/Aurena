@@ -204,6 +204,12 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = ReactiveCommand.Create(() => { });
 
+    public ICommand ShowInfoCommand
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = ReactiveCommand.Create(() => { });
+
     public bool ShowFingerprintMatched => FingerprintStatus == TrackFingerprintStatus.Matched;
     public bool ShowFingerprintLowConfidence => FingerprintStatus == TrackFingerprintStatus.LowConfidence;
 

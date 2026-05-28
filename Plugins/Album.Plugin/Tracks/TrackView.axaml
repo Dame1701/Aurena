@@ -112,6 +112,23 @@
                 Orientation="Horizontal"
                 Spacing="6"
                 VerticalAlignment="Center">
+                <!--  Track info button  -->
+                <Button
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Command="{CompiledBinding ShowInfoCommand}"
+                    Height="20"
+                    IsTabStop="False"
+                    Opacity="0.4"
+                    Padding="0"
+                    VerticalAlignment="Center"
+                    Width="20">
+                    <ToolTip.Tip>Track Info</ToolTip.Tip>
+                    <common:AppIcon
+                        Height="14"
+                        Kind="InformationOutline"
+                        Width="14" />
+                </Button>
                 <Border
                     Background="Transparent"
                     IsVisible="{CompiledBinding IsFingerprinted}"

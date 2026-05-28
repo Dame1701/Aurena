@@ -1,0 +1,14 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+namespace Album.Plugin.Tracks;
+
+public sealed record TrackFileInfo(
+    string Container,
+    string Codec,
+    int BitrateKbps,
+    int Channels,
+    int SampleRateHz,
+    int BitDepth,
+    TimeSpan Duration);

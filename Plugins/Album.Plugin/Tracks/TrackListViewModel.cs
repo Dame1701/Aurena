@@ -516,6 +516,19 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         vm.MoveUpCommand = ReactiveCommand.Create(() => MoveTrackUp(vm));
         vm.MoveDownCommand = ReactiveCommand.Create(() => MoveTrackDown(vm));
         vm.OpenTrackSidecarEditorCommand = ReactiveCommand.Create(() => OpenTrackSidecarEditor(vm));
+        vm.ShowInfoCommand = ReactiveCommand.CreateFromTask(async () =>
+        {
+            var pools = await _mediaPoolService.GetAllAsync();
+            var poolLookup = pools.ToDictionary(p => p.Id, p => p.RootPath);
+            if (vm.Track.MediaPoolId is null || !poolLookup.TryGetValue(vm.Track.MediaPoolId.Value, out var root))
+            {
+                return;
+            }
+
+            var absolutePath = Path.Combine(root, vm.Track.FilePath);
+            var sidecar = vm.ProposedSidecar ?? vm.OriginalSidecar ?? await _sidecarService.ReadAsync(absolutePath);
+            await TrackInfoDialog.ShowAsync(vm, absolutePath, sidecar, CollectionName, CollectionArtist);
+        });
         return vm;
     }
 
