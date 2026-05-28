@@ -25,6 +25,7 @@ public partial class ConfirmDialog : WindowDialog
     public ConfirmDialog()
     {
         InitializeComponent();
+        DataContext = this;
         ConfirmButton.Click += (_, _) =>
         {
             _confirmed = true;
