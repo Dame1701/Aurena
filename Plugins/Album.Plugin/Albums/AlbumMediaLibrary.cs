@@ -35,6 +35,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
     private readonly ITrackScanService _scanner;
     private readonly ISearchService _searchService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly IMediaPoolService _mediaPoolService;
     private readonly IAlbumTagWriter _tagWriter;
     private CancellationTokenSource _scanCts = new();
     private volatile ScannerState _state = ScannerState.Idle;
@@ -47,6 +48,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         ITrackScanService scanner,
         IAlbumTagWriter tagWriter,
         IPendingDeletesService pendingDeletes,
+        IMediaPoolService mediaPoolService,
         ILogger<AlbumMediaLibrary> logger)
     {
         _logger = logger;
@@ -56,6 +58,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _scanner = scanner;
         _tagWriter = tagWriter;
         _pendingDeletes = pendingDeletes;
+        _mediaPoolService = mediaPoolService;
 
         _messageBus = messageBus;
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync).BindToApplicationLifetime();
@@ -96,6 +99,10 @@ internal sealed class AlbumMediaLibrary : IHostedService
         var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
         await context.Database.MigrateAsync(cancellationToken);
         await _pendingDeletes.ProcessAsync();
+
+        // Prime the media-pool cache so later synchronous path resolution never blocks.
+        await _mediaPoolService.GetAllAsync();
+
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(Id));
     }
 
@@ -149,9 +156,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
             {
                 using var scope = _serviceScopeFactory.CreateScope();
                 var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-                var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
 
-                var pools = await mediaPoolRepository.GetAllAsync();
+                var pools = await _mediaPoolService.GetAllAsync();
 
                 if (pools.Count == 0)
                 {
@@ -233,9 +239,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-            var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
 
-            var pools = (await mediaPoolRepository.GetAllAsync())
+            var pools = (await _mediaPoolService.GetAllAsync())
                 .ToDictionary(p => p.Id);
 
             await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable())
@@ -321,9 +326,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
     {
         using var scope = _serviceScopeFactory.CreateScope();
         var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-        var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
 
-        var pool = await mediaPoolRepository.GetByIdAsync(e.PoolId);
+        var pool = _mediaPoolService.GetById(e.PoolId);
         if (pool is null)
         {
             return;
@@ -345,9 +349,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
     {
         using var scope = _serviceScopeFactory.CreateScope();
         var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-        var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
 
-        var pool = await mediaPoolRepository.GetByIdAsync(e.PoolId);
+        var pool = _mediaPoolService.GetById(e.PoolId);
         if (pool is null)
         {
             return;
@@ -417,14 +420,13 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-            var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
 
             if (albumToRescan.MediaPoolId is null)
             {
                 return;
             }
 
-            var pool = await mediaPoolRepository.GetByIdAsync(albumToRescan.MediaPoolId.Value);
+            var pool = _mediaPoolService.GetById(albumToRescan.MediaPoolId.Value);
             if (pool is null)
             {
                 return;
@@ -448,7 +450,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
                 {
                     if (FileTypes.IsSupportedFile(f) && !FileTypes.IsArtworkFile(f))
                     {
-                        currentRelativePaths.Add(Path.GetRelativePath(pool.RootPath, f));
+                        currentRelativePaths.Add(pool.ToRelative(f));
                     }
                 }
             }
@@ -512,13 +514,13 @@ internal sealed class AlbumMediaLibrary : IHostedService
     {
         foreach (var track in album.Tracks)
         {
-            if (track.MediaPoolId.HasValue && pools.TryGetValue(track.MediaPoolId.Value, out var pool))
+            if (pools.TryGetValue(track.MediaPoolId, out var pool))
             {
-                track.FilePath = Path.Combine(pool.RootPath, track.FilePath);
+                track.FilePath = pool.ToAbsolute(track.FilePath);
             }
         }
 
-        var firstPoolId = album.Tracks.FirstOrDefault(t => t.MediaPoolId.HasValue)?.MediaPoolId;
+        var firstPoolId = album.Tracks.FirstOrDefault()?.MediaPoolId;
         if (firstPoolId.HasValue && pools.TryGetValue(firstPoolId.Value, out var albumPool))
         {
             album.MediaPool = albumPool;

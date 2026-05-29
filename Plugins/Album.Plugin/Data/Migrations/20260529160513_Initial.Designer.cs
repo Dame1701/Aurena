@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Album.Plugin.Data.Migrations
 {
     [DbContext(typeof(AlbumContext))]
-    [Migration("20260519205053_Initial")]
+    [Migration("20260529160513_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -82,7 +82,7 @@ namespace Album.Plugin.Data.Migrations
                     b.Property<string>("MbRecordingId")
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("MediaPoolId")
+                    b.Property<Guid>("MediaPoolId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")

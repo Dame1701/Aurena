@@ -148,7 +148,7 @@ public class MediaScanViewModel : MediaPluginViewModel
         var poolRoot = e.Album.MediaPool?.RootPath ?? string.Empty;
         var dirPath = e.Album.DirectoryPath;
         var relativePath = !string.IsNullOrEmpty(poolRoot)
-            ? Path.GetRelativePath(poolRoot, dirPath)
+            ? FileUtilities.ToRelativePath(poolRoot, dirPath)
             : dirPath;
 
         var entry = new ScannedAlbumEntry(

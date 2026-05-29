@@ -9,6 +9,7 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:AudioTransformation.Plugin.CdRipper"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:models="using:Audora.Core.Models"
     xmlns:ui="using:Audora.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
@@ -143,7 +144,7 @@
                                                    Mode=TwoWay}"
                     Width="140">
                     <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="ui:MediaPoolItem">
+                        <DataTemplate x:DataType="models:MediaPool">
                             <TextBlock Text="{CompiledBinding Name}" />
                         </DataTemplate>
                     </ComboBox.ItemTemplate>

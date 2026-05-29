@@ -1,0 +1,152 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Audora.Core;
+using Audora.Core.Abstractions;
+using Audora.Core.Models;
+using Audora.Infrastructure.Repository;
+using Microsoft.Extensions.DependencyInjection;
+
+namespace Audora.Infrastructure.Services;
+
+// Singleton cache + write-through over the (internal) IMediaPoolRepository. Reads are
+// lock-free against an immutable snapshot; the snapshot is swapped wholesale on mutation.
+// First read primes the cache once (call GetAllAsync at startup to avoid the blocking path).
+internal sealed class MediaPoolService(IServiceScopeFactory scopeFactory) : IMediaPoolService
+{
+    private readonly SemaphoreSlim _gate = new(1, 1);
+    private volatile Dictionary<Guid, MediaPool>? _cache;
+
+    public async Task<IReadOnlyList<MediaPool>> GetAllAsync()
+    {
+        await EnsureLoadedAsync().ConfigureAwait(false);
+        return _cache!.Values.ToList();
+    }
+
+    public MediaPool? GetById(Guid id)
+    {
+        return EnsureLoaded().GetValueOrDefault(id);
+    }
+
+    public string ResolvePath(ITrack track)
+    {
+        return track is IFileTrack fileTrack ? Resolve(fileTrack.MediaPoolId, track.FilePath) : track.FilePath;
+    }
+
+    public string Resolve(Guid mediaPoolId, string relativePath)
+    {
+        return GetById(mediaPoolId) is { } pool ? pool.ToAbsolute(relativePath) : relativePath;
+    }
+
+    public string ToRelative(Guid mediaPoolId, string absolutePath)
+    {
+        return GetById(mediaPoolId) is { } pool ? pool.ToRelative(absolutePath) : absolutePath;
+    }
+
+    public async Task<MediaPool> AddAsync(string name, string rootPath, bool isDefault)
+    {
+        var pool = new MediaPool { Id = Guid.NewGuid(), Name = name, RootPath = rootPath, IsDefault = isDefault };
+        await WithRepositoryAsync(async repo =>
+        {
+            if (isDefault)
+            {
+                await repo.SetDefaultAsync(Guid.Empty).ConfigureAwait(false);
+            }
+
+            await repo.AddAsync(pool).ConfigureAwait(false);
+        }).ConfigureAwait(false);
+        await ReloadAsync().ConfigureAwait(false);
+        return pool;
+    }
+
+    public async Task UpdateAsync(MediaPool pool)
+    {
+        await WithRepositoryAsync(async repo =>
+        {
+            if (pool.IsDefault)
+            {
+                await repo.SetDefaultAsync(pool.Id).ConfigureAwait(false);
+            }
+
+            await repo.UpdateAsync(pool).ConfigureAwait(false);
+        }).ConfigureAwait(false);
+        await ReloadAsync().ConfigureAwait(false);
+    }
+
+    public async Task DeleteAsync(Guid id)
+    {
+        await WithRepositoryAsync(repo => repo.DeleteAsync(id)).ConfigureAwait(false);
+        await ReloadAsync().ConfigureAwait(false);
+    }
+
+    public async Task SetDefaultAsync(Guid id)
+    {
+        await WithRepositoryAsync(repo => repo.SetDefaultAsync(id)).ConfigureAwait(false);
+        await ReloadAsync().ConfigureAwait(false);
+    }
+
+    private Dictionary<Guid, MediaPool> EnsureLoaded()
+    {
+        if (_cache is not null)
+        {
+            return _cache;
+        }
+
+        _gate.Wait();
+        try
+        {
+            return _cache ??= LoadAsync().GetAwaiter().GetResult();
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task EnsureLoadedAsync()
+    {
+        if (_cache is not null)
+        {
+            return;
+        }
+
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            _cache ??= await LoadAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task ReloadAsync()
+    {
+        await _gate.WaitAsync().ConfigureAwait(false);
+        try
+        {
+            _cache = await LoadAsync().ConfigureAwait(false);
+        }
+        finally
+        {
+            _gate.Release();
+        }
+    }
+
+    private async Task<Dictionary<Guid, MediaPool>> LoadAsync()
+    {
+        using var scope = scopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
+        var pools = await repo.GetAllAsync().ConfigureAwait(false);
+        return pools.ToDictionary(p => p.Id);
+    }
+
+    private async Task WithRepositoryAsync(Func<IMediaPoolRepository, Task> action)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
+        await action(repo).ConfigureAwait(false);
+    }
+}

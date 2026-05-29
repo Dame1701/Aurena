@@ -30,6 +30,7 @@ public static class ServiceCollectionExtensions
                 .AddHttpClient()
                 .AddDbContext<AudoraContext>()
                 .AddScoped<IMediaPoolRepository, MediaPoolRepository>()
+                .AddSingleton<IMediaPoolService, Services.MediaPoolService>()
                 .AddSingleton<AudoraDbInitializer>()
                 .AddHostedService<AudoraDbInitializer>(sp => sp.GetRequiredService<AudoraDbInitializer>());
         }

@@ -22,16 +22,16 @@ namespace RetroFormats.Plugin.Scan;
 internal sealed class RetroScanService(
     RetroAgentRegistry registry,
     IServiceScopeFactory serviceScopeFactory,
+    IMediaPoolService mediaPoolService,
     IMemoryMessageBus messageBus,
     ILogger<RetroScanService> logger)
 {
     public async Task ScanAllPoolsAsync(IProgress<int>? progress, CancellationToken ct)
     {
         using var scope = serviceScopeFactory.CreateScope();
-        var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
         var context = scope.ServiceProvider.GetRequiredService<RetroContext>();
 
-        var pools = await mediaPoolRepository.GetAllAsync();
+        var pools = (await mediaPoolService.GetAllAsync()).ToList();
 
         var total = pools
             .Where(p => Directory.Exists(p.RootPath))
@@ -82,7 +82,7 @@ internal sealed class RetroScanService(
                 continue;
             }
 
-            var absolutePath = Path.GetFullPath(Path.Combine(pool.RootPath, track.FilePath));
+            var absolutePath = Path.GetFullPath(pool.ToAbsolute(track.FilePath));
             if (!File.Exists(absolutePath))
             {
                 context.Tracks.Remove(track);
@@ -210,7 +210,7 @@ internal sealed class RetroScanService(
 
         agent.CleanupPlayer();
 
-        var relativePath = Path.GetRelativePath(pool.RootPath, absolutePath);
+        var relativePath = pool.ToRelative(absolutePath);
         var dateAdded = File.GetCreationTime(absolutePath);
         var collection = GetOrCreateCollection(context, pool, relativePath, state);
 
@@ -302,7 +302,7 @@ internal sealed class RetroScanService(
             {
                 foreach (var track in collection.Tracks)
                 {
-                    track.FilePath = Path.Combine(pool.RootPath, track.FilePath);
+                    track.FilePath = pool.ToAbsolute(track.FilePath);
                 }
             }
 

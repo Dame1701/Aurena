@@ -25,7 +25,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly RetroScanService _scanService;
-    private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly IMediaPoolService _mediaPoolService;
     private readonly SidSettings _sidSettings;
     private readonly RetroTrackListViewModel _trackListViewModel;
 
@@ -34,12 +34,12 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         RetroScanService scanService,
         RetroScanViewModel scanViewModel,
         RetroTrackListViewModel trackListViewModel,
-        IServiceScopeFactory serviceScopeFactory,
+        IMediaPoolService mediaPoolService,
         SidSettings sidSettings)
     {
         _messageBus = messageBus;
         _scanService = scanService;
-        _serviceScopeFactory = serviceScopeFactory;
+        _mediaPoolService = mediaPoolService;
         _sidSettings = sidSettings;
         _trackListViewModel = trackListViewModel;
         ScanViewModel = scanViewModel;
@@ -113,9 +113,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
     {
         try
         {
-            using var scope = _serviceScopeFactory.CreateScope();
-            var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
-            var pools = (await mediaPoolRepository.GetAllAsync()).ToDictionary(p => p.Id);
+            var pools = (await _mediaPoolService.GetAllAsync()).ToDictionary(p => p.Id);
             var collections = await _scanService.LoadAllCollectionsAsync(pools, _sidSettings.MinSubsongDurationSeconds);
 
             Dispatcher.UIThread.Post(() =>

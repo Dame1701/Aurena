@@ -9,7 +9,7 @@ using MessagePack;
 namespace Album.Plugin.Data.Models;
 
 [MessagePackObject(true)]
-public sealed class AlbumTrack : ITrack
+public sealed class AlbumTrack : IFileTrack
 {
     public AlbumTrack(string filePath)
     {
@@ -24,7 +24,7 @@ public sealed class AlbumTrack : ITrack
     }
 #pragma warning restore CS8618
 
-    public Guid? MediaPoolId { get; set; }
+    public Guid MediaPoolId { get; set; }
 
     public string? MbRecordingId { get; set; }
 

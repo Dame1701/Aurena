@@ -3,8 +3,8 @@
 // --------------------------------------------------------------
 
 using Audora.Core;
+using Audora.Core.Models;
 using System.Reactive;
-using Audora.UI;
 using Audora.UI.Icons;
 
 using Material.Icons;
@@ -14,7 +14,7 @@ namespace Audora.FileManager.FileExplorer;
 
 public class FolderItemViewModel : ReactiveObject
 {
-    public FolderItemViewModel(string name, string fullPath, MediaPoolItem? pool, bool isMediaPool,
+    public FolderItemViewModel(string name, string fullPath, MediaPool? pool, bool isMediaPool,
         Action<FolderItemViewModel> onNavigate)
     {
         Name = name;
@@ -27,7 +27,7 @@ public class FolderItemViewModel : ReactiveObject
 
     public string Name { get; }
     public string FullPath { get; }
-    public MediaPoolItem? Pool { get; }
+    public MediaPool? Pool { get; }
     public bool IsMediaPool { get; }
 
     public IconDescriptor FolderIcon => IsMediaPool ? MaterialIconKind.Harddisk : MaterialIconKind.Folder;

@@ -105,7 +105,7 @@ internal sealed class AlbumFolderSyncService(
             t =>
             {
                 var fileName = Path.GetFileName(t.FilePath);
-                return Path.GetRelativePath(poolRoot, Path.Combine(newDir, fileName));
+                return FileUtilities.ToRelativePath(poolRoot, Path.Combine(newDir, fileName));
             });
 
         return new AlbumFolderSyncResult(true, newDir, newRelativePaths, OldDirectory: oldDir);

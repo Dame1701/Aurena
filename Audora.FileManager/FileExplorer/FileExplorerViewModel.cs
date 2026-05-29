@@ -4,7 +4,8 @@
 
 using System.Collections.ObjectModel;
 using System.Reactive;
-using Audora.UI;
+using Audora.Core;
+using Audora.Core.Models;
 using Avalonia.Threading;
 using ReactiveUI;
 
@@ -121,7 +122,7 @@ public class FileExplorerViewModel : ReactiveObject
         _ = Task.Run(() => LoadDirectoryAsync(parent.FullPath, parent.Pool));
     }
 
-    private async Task LoadDirectoryAsync(string path, MediaPoolItem? pool)
+    private async Task LoadDirectoryAsync(string path, MediaPool? pool)
     {
         List<FolderItemViewModel> folders;
         List<FileItemViewModel> files;

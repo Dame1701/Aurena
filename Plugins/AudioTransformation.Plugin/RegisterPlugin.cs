@@ -10,6 +10,7 @@ using AudioTransformation.Plugin.Encoding;
 using AudioTransformation.Plugin.TrackSplitter;
 using AudioTransformation.Plugin.TrackSplitter.Actions;
 using AudioTransformation.Plugin.TrackSplitter.Services;
+using Audora.Core;
 using Audora.Core.MessageBus;
 using Audora.Infrastructure.Services;
 using Audora.UI;

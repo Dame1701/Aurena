@@ -117,7 +117,7 @@ internal sealed class TrackScanService(
         var tagYear = 0u;
         List<string> tagGenres = [];
 
-        var relativeFilePath = Path.GetRelativePath(pool.RootPath, filePath);
+        var relativeFilePath = pool.ToRelative(filePath);
         var trackDirectory = Path.GetDirectoryName(relativeFilePath) ?? string.Empty;
         var track = new Models.AlbumTrack(relativeFilePath);
 
@@ -170,9 +170,11 @@ internal sealed class TrackScanService(
                 track.Duration = metadata.Properties.Duration;
                 track.MbRecordingId = metadata.Tag.MusicBrainzTrackId;
 
-                hasAnyTag = !string.IsNullOrEmpty(tagTitle) || !string.IsNullOrEmpty(tagArtist)
-                                                            || !string.IsNullOrEmpty(tagAlbum) || track.Index > 0 ||
-                                                            tagYear > 0;
+                hasAnyTag = !string.IsNullOrEmpty(tagTitle)
+                            || !string.IsNullOrEmpty(tagArtist)
+                            || !string.IsNullOrEmpty(tagAlbum)
+                            || track.Index > 0 ||
+                            tagYear > 0;
 
                 // Only apply album-level tag data when no album sidecar exists.
                 if (albumSidecar is null)
@@ -321,10 +323,7 @@ internal sealed class TrackScanService(
         album.MediaPool = pool;
         foreach (var t in album.Tracks)
         {
-            if (!Path.IsPathRooted(t.FilePath))
-            {
-                t.FilePath = Path.Combine(pool.RootPath, t.FilePath);
-            }
+            t.FilePath = pool.ToAbsolute(t.FilePath);
         }
 
         cacheAlbum(album);

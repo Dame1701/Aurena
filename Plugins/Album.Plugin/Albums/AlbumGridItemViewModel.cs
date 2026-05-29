@@ -23,18 +23,18 @@ public class AlbumGridItemViewModel : ReactiveObject
     private readonly IAlbumArtworkCacheService _albumArtworkCache;
     private readonly IReadOnlyList<IAlbumContextAction> _contextActions;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IMediaPoolService _mediaPoolService;
 
     private Models.Album _album;
 
     public AlbumGridItemViewModel(
         IAlbumArtworkCacheService albumArtworkCache,
-        IServiceScopeFactory scopeFactory,
+        IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
         IEnumerable<IAlbumContextAction> contextActions,
         Models.Album album)
     {
-        _scopeFactory = scopeFactory;
+        _mediaPoolService = mediaPoolService;
         _albumArtworkCache = albumArtworkCache;
         _contextActions = contextActions.ToList();
         AlbumIdAndService = new AlbumIdAndService(_albumArtworkCache, album.Id);
@@ -43,7 +43,7 @@ public class AlbumGridItemViewModel : ReactiveObject
         AlbumSelectedCommand = ReactiveCommand.Create(AlbumSelected);
         GetArtworkCommand = ReactiveCommand.CreateFromTask(GetArtwork);
         RescanAlbumCommand = ReactiveCommand.Create(RescanAlbum);
-        RevealLocationCommand = ReactiveCommand.CreateFromTask(RevealLocation);
+        RevealLocationCommand = ReactiveCommand.Create(RevealLocation);
         DeleteAlbumCommand = ReactiveCommand.CreateFromTask(DeleteAlbum);
         ImportArtworkCommand = ReactiveCommand.CreateFromTask(ImportArtworkAsync);
 
@@ -130,17 +130,9 @@ public class AlbumGridItemViewModel : ReactiveObject
         _messageBus.Publish(new AlbumArtworkRequestEvent(Album.Id, forceReplace));
     }
 
-    public async Task<string?> GetMediaPoolRootAsync()
+    public string? GetMediaPoolRoot()
     {
-        if (Album.MediaPoolId is null)
-        {
-            return null;
-        }
-
-        using var scope = _scopeFactory.CreateScope();
-        var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
-        var pool = await mediaPoolRepository.GetByIdAsync(Album.MediaPoolId.Value);
-        return pool?.RootPath;
+        return Album.MediaPoolId is { } id ? _mediaPoolService.GetById(id)?.RootPath : null;
     }
 
     public async Task ApplyImportedArtworkAsync(string sourcePath)
@@ -150,9 +142,7 @@ public class AlbumGridItemViewModel : ReactiveObject
             return;
         }
 
-        using var scope = _scopeFactory.CreateScope();
-        var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
-        var pool = await mediaPoolRepository.GetByIdAsync(Album.MediaPoolId.Value);
+        var pool = _mediaPoolService.GetById(Album.MediaPoolId.Value);
         if (pool is null)
         {
             return;
@@ -172,12 +162,10 @@ public class AlbumGridItemViewModel : ReactiveObject
         _messageBus.Publish(new RescanAlbumRequestEvent(Album.Id));
     }
 
-    private async Task RevealLocation()
+    private void RevealLocation()
     {
-        using var scope = _scopeFactory.CreateScope();
-        var mediaPoolRepository = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
         var path = Album.MediaPoolId.HasValue
-            ? await mediaPoolRepository.ResolvePathAsync(Album.MediaPoolId.Value, Album.DirectoryPath)
+            ? _mediaPoolService.Resolve(Album.MediaPoolId.Value, Album.DirectoryPath)
             : Album.DirectoryPath;
         FileUtilities.OpenFolder(path);
     }

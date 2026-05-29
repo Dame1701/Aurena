@@ -135,7 +135,7 @@ public partial class AlbumContextMenuButton : ReactiveUserControl<AlbumGridItemV
             return;
         }
 
-        var poolRoot = await vm.GetMediaPoolRootAsync();
+        var poolRoot = vm.GetMediaPoolRoot();
         var startFolder = !string.IsNullOrEmpty(poolRoot) && Directory.Exists(poolRoot)
             ? await topLevel.StorageProvider.TryGetFolderFromPathAsync(poolRoot)
             : null;

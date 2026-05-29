@@ -247,9 +247,9 @@ internal sealed class ArtworkService : IArtworkService
     private static void PrepareForEvent(Models.Album album, string poolRootPath)
     {
         album.MediaPool = new MediaPool { RootPath = poolRootPath };
-        foreach (var track in album.Tracks.Where(t => !Path.IsPathRooted(t.FilePath)))
+        foreach (var track in album.Tracks)
         {
-            track.FilePath = Path.Combine(poolRootPath, track.FilePath);
+            track.FilePath = FileUtilities.ToAbsolutePath(poolRootPath, track.FilePath);
         }
     }
 
@@ -265,12 +265,7 @@ internal sealed class ArtworkService : IArtworkService
             return poolRootPath;
         }
 
-        if (Path.IsPathRooted(album.DirectoryPath))
-        {
-            return album.DirectoryPath;
-        }
-
-        return Path.Combine(poolRootPath, album.DirectoryPath);
+        return FileUtilities.ToAbsolutePath(poolRootPath, album.DirectoryPath);
     }
 
     private async Task<bool> TryAllServicesAsync(string albumName, string artist, string outputFilename,

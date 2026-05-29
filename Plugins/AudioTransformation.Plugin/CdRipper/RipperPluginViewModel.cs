@@ -12,6 +12,7 @@ using AudioTransformation.Plugin.Encoding;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Audora.Core.Models;
 using Audora.UI;
 using Audora.UI.Icons;
 using Avalonia.Threading;
@@ -155,9 +156,9 @@ public class RipperPluginViewModel : MediaPluginViewModel
 
     // ─── Pool + profile selectors ─────────────────────────────────────────────
 
-    public ObservableCollection<MediaPoolItem> AvailablePools { get; }
+    public ObservableCollection<MediaPool> AvailablePools { get; }
 
-    public MediaPoolItem? SelectedPool
+    public MediaPool? SelectedPool
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);

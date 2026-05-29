@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace Album.Plugin.Migrations
+namespace Album.Plugin.Data.Migrations
 {
     [DbContext(typeof(AlbumContext))]
     partial class AlbumContextModelSnapshot : ModelSnapshot
@@ -79,7 +79,7 @@ namespace Album.Plugin.Migrations
                     b.Property<string>("MbRecordingId")
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("MediaPoolId")
+                    b.Property<Guid>("MediaPoolId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")

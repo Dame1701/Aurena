@@ -71,7 +71,7 @@ namespace Album.Plugin.Data.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    MediaPoolId = table.Column<Guid>(type: "TEXT", nullable: true),
+                    MediaPoolId = table.Column<Guid>(type: "TEXT", nullable: false),
                     MbRecordingId = table.Column<string>(type: "TEXT", nullable: true),
                     Name = table.Column<string>(type: "TEXT", nullable: false),
                     Index = table.Column<int>(type: "INTEGER", nullable: false),

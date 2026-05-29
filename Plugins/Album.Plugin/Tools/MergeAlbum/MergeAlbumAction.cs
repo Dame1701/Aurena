@@ -6,6 +6,7 @@ using Album.Plugin.Data.Repository;
 using Album.Plugin.Metadata;
 using Album.Plugin.Search;
 using Album.Plugin.Tracks;
+using Audora.Core;
 using Audora.Core.MessageBus;
 using Audora.UI;
 using Material.Icons;
@@ -69,9 +70,7 @@ public sealed class MergeAlbumAction(
         var poolRoots = allPools.ToDictionary(p => p.Id, p => p.RootPath);
 
         string AbsPath(string filePath, string? poolRoot) =>
-            !Path.IsPathRooted(filePath) && poolRoot is not null
-                ? Path.Combine(poolRoot, filePath)
-                : filePath;
+            poolRoot is not null ? FileUtilities.ToAbsolutePath(poolRoot, filePath) : filePath;
 
         string? PoolRoot(Models.Album a) =>
             a.MediaPoolId.HasValue && poolRoots.TryGetValue(a.MediaPoolId.Value, out var r) ? r : null;

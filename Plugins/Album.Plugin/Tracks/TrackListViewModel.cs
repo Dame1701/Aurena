@@ -520,12 +520,12 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         {
             var pools = await _mediaPoolService.GetAllAsync();
             var poolLookup = pools.ToDictionary(p => p.Id, p => p.RootPath);
-            if (vm.Track.MediaPoolId is null || !poolLookup.TryGetValue(vm.Track.MediaPoolId.Value, out var root))
+            if (!poolLookup.TryGetValue(vm.Track.MediaPoolId, out var root))
             {
                 return;
             }
 
-            var absolutePath = Path.Combine(root, vm.Track.FilePath);
+            var absolutePath = FileUtilities.ToAbsolutePath(root, vm.Track.FilePath);
             var sidecar = vm.ProposedSidecar ?? vm.OriginalSidecar ?? await _sidecarService.ReadAsync(absolutePath);
             await TrackInfoDialog.ShowAsync(vm, absolutePath, sidecar, CollectionName, CollectionArtist);
         });
@@ -660,9 +660,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         var poolLookup = pools.ToDictionary(p => p.Id, p => p.RootPath);
 
         var workItems = Tracks
-            .Where(vm => vm.Track.MediaPoolId is not null && poolLookup.ContainsKey(vm.Track.MediaPoolId.Value))
+            .Where(vm => poolLookup.ContainsKey(vm.Track.MediaPoolId))
             .Select(vm => (
-                AbsPath: Path.Combine(poolLookup[vm.Track.MediaPoolId!.Value], vm.Track.FilePath),
+                AbsPath: FileUtilities.ToAbsolutePath(poolLookup[vm.Track.MediaPoolId], vm.Track.FilePath),
                 TrackName: vm.Track.Name,
                 Sidecar: vm.ProposedSidecar ?? vm.OriginalSidecar
             ))
@@ -682,7 +682,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         var albumSidecar = _proposedAlbumSidecar ?? _originalAlbumSidecar;
 
         var dbSnapshots = Tracks
-            .Where(vm => vm.Track.MediaPoolId is not null && poolLookup.ContainsKey(vm.Track.MediaPoolId.Value))
+            .Where(vm => poolLookup.ContainsKey(vm.Track.MediaPoolId))
             .Select(vm => (
                 vm.Track.Id,
                 Sidecar: vm.ProposedSidecar ?? vm.OriginalSidecar
@@ -775,20 +775,18 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
         await Task.WhenAll(Tracks.Select(async vm =>
         {
-            if (vm.Track.MediaPoolId is null ||
-                !poolLookup.TryGetValue(vm.Track.MediaPoolId.Value, out var root))
+            if (!poolLookup.TryGetValue(vm.Track.MediaPoolId, out var root))
             {
                 return;
             }
 
-            vm.OriginalSidecar = await _sidecarService.ReadAsync(Path.Combine(root, vm.Track.FilePath));
+            vm.OriginalSidecar = await _sidecarService.ReadAsync(FileUtilities.ToAbsolutePath(root, vm.Track.FilePath));
         }));
 
-        var firstPooled = Tracks.FirstOrDefault(vm =>
-            vm.Track.MediaPoolId is not null && poolLookup.ContainsKey(vm.Track.MediaPoolId.Value));
+        var firstPooled = Tracks.FirstOrDefault(vm => poolLookup.ContainsKey(vm.Track.MediaPoolId));
         if (firstPooled is not null)
         {
-            var absPath = Path.Combine(poolLookup[firstPooled.Track.MediaPoolId!.Value], firstPooled.Track.FilePath);
+            var absPath = FileUtilities.ToAbsolutePath(poolLookup[firstPooled.Track.MediaPoolId], firstPooled.Track.FilePath);
             var albumDir = Path.GetDirectoryName(absPath);
             if (albumDir is not null)
             {
@@ -1045,13 +1043,12 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         var reloadLookup = reloadPools.ToDictionary(p => p.Id, p => p.RootPath);
         await Task.WhenAll(Tracks.Select(async vm =>
         {
-            if (vm.Track.MediaPoolId is null ||
-                !reloadLookup.TryGetValue(vm.Track.MediaPoolId.Value, out var root))
+            if (!reloadLookup.TryGetValue(vm.Track.MediaPoolId, out var root))
             {
                 return;
             }
 
-            vm.OriginalSidecar = await _sidecarService.ReadAsync(Path.Combine(root, vm.Track.FilePath));
+            vm.OriginalSidecar = await _sidecarService.ReadAsync(FileUtilities.ToAbsolutePath(root, vm.Track.FilePath));
             vm.ProposedSidecar = null;
         }));
     }
@@ -1077,9 +1074,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         var poolLookup = pools.ToDictionary(p => p.Id, p => p.RootPath);
 
         var writtenSnapshots = snapshots
-            .Where(s => s.Sidecar is not null
-                        && s.MediaPoolId is not null
-                        && poolLookup.ContainsKey(s.MediaPoolId.Value))
+            .Where(s => s.Sidecar is not null && poolLookup.ContainsKey(s.MediaPoolId))
             .ToList();
 
         reporter.BeginStage(SaveAlbumStage.WritingMetadata);
@@ -1087,7 +1082,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         var lookup = poolLookup;
         await Task.WhenAll(writtenSnapshots.Select(s =>
         {
-            var absPath = Path.Combine(lookup[s.MediaPoolId!.Value], s.FilePath);
+            var absPath = FileUtilities.ToAbsolutePath(lookup[s.MediaPoolId], s.FilePath);
             var toWrite = new Models.TrackSidecar
             {
                 MbRecordingId = s.Sidecar!.MbRecordingId,
@@ -1101,11 +1096,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             return _sidecarService.WriteAsync(absPath, toWrite);
         }));
 
-        var firstPooled = snapshots.FirstOrDefault(s =>
-            s.MediaPoolId is not null && poolLookup.ContainsKey(s.MediaPoolId.Value));
+        var firstPooled = snapshots.FirstOrDefault(s => poolLookup.ContainsKey(s.MediaPoolId));
         if (firstPooled is not null)
         {
-            var absFirst = Path.Combine(poolLookup[firstPooled.MediaPoolId!.Value], firstPooled.FilePath);
+            var absFirst = FileUtilities.ToAbsolutePath(poolLookup[firstPooled.MediaPoolId], firstPooled.FilePath);
             var albumDir = Path.GetDirectoryName(absFirst);
             if (albumDir is not null)
             {
@@ -1172,10 +1166,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             var allPaths = writtenSnapshots
                 .Select(s =>
                 {
-                    var root = poolLookup[s.MediaPoolId!.Value];
+                    var root = poolLookup[s.MediaPoolId];
                     return newRelativePaths is not null && newRelativePaths.TryGetValue(s.Id, out var rel)
-                        ? Path.Combine(root, rel)
-                        : Path.Combine(root, s.FilePath);
+                        ? FileUtilities.ToAbsolutePath(root, rel)
+                        : FileUtilities.ToAbsolutePath(root, s.FilePath);
                 })
                 .ToList();
 
@@ -1216,13 +1210,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         var poolLookup = pools.ToDictionary(p => p.Id, p => p.RootPath);
 
         var toRename = Tracks
-            .Where(vm =>
-                vm.Track.MediaPoolId is not null &&
-                poolLookup.ContainsKey(vm.Track.MediaPoolId.Value))
+            .Where(vm => poolLookup.ContainsKey(vm.Track.MediaPoolId))
             .Select(vm =>
             {
-                var root = poolLookup[vm.Track.MediaPoolId!.Value];
-                var absPath = Path.Combine(root, vm.Track.FilePath);
+                var root = poolLookup[vm.Track.MediaPoolId];
+                var absPath = FileUtilities.ToAbsolutePath(root, vm.Track.FilePath);
                 var ext = Path.GetExtension(vm.Track.FilePath);
                 var expectedName = FileUtilities.FormatTrackFileName(vm.Track.Index, vm.Track.Name, ext);
                 var expectedPath = Path.Combine(Path.GetDirectoryName(absPath)!, expectedName);
@@ -1285,8 +1277,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 continue;
             }
 
-            var poolRoot = poolLookup[vm.Track.MediaPoolId!.Value];
-            var newRelative = Path.GetRelativePath(poolRoot, expectedPath);
+            var poolRoot = poolLookup[vm.Track.MediaPoolId];
+            var newRelative = FileUtilities.ToRelativePath(poolRoot, expectedPath);
             newRelativePaths[vm.Track.Id] = newRelative;
             vm.Track.FilePath = expectedPath;
 
@@ -1354,17 +1346,16 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 vm.ChosenRelease = null;
                 vm.IsFingerprintScanning = false;
 
-                if (vm.Track.MediaPoolId is null ||
-                    !poolLookup.TryGetValue(vm.Track.MediaPoolId.Value, out var root))
+                if (!poolLookup.TryGetValue(vm.Track.MediaPoolId, out var root))
                 {
                     vm.FingerprintStatus = TrackFingerprintStatus.Failed;
-                    vm.FingerprintTooltip = "Track has no associated media pool";
+                    vm.FingerprintTooltip = "Track's media pool was not found";
                     continue;
                 }
 
                 vm.IsFingerprintScanning = true;
                 vm.IsScanRunning = true;
-                trackPaths.Add((vm, Path.Combine(root, vm.Track.FilePath)));
+                trackPaths.Add((vm, FileUtilities.ToAbsolutePath(root, vm.Track.FilePath)));
             }
 
             FingerprintTotal = Math.Max(1, trackPaths.Count);
@@ -1730,7 +1721,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     private record TrackSaveSnapshot(
         TrackId Id,
-        Guid? MediaPoolId,
+        Guid MediaPoolId,
         string FilePath,
         int DiscNumber,
         string EditName,

@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Tracks;
+using Audora.Core;
 using Audora.Core.MessageBus;
 using Audora.UI;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,10 +21,10 @@ public static class ServiceCollectionExtensions
             .AddTransient<Func<Models.Album, AlbumGridItemViewModel>>(sp =>
             {
                 var artworkCache = sp.GetRequiredService<IAlbumArtworkCacheService>();
-                var scopeFactory = sp.GetRequiredService<IServiceScopeFactory>();
+                var mediaPoolService = sp.GetRequiredService<IMediaPoolService>();
                 var bus = sp.GetRequiredService<IMemoryMessageBus>();
                 var contextActions = sp.GetRequiredService<IEnumerable<IAlbumContextAction>>();
-                return album => new AlbumGridItemViewModel(artworkCache, scopeFactory, bus, contextActions, album);
+                return album => new AlbumGridItemViewModel(artworkCache, mediaPoolService, bus, contextActions, album);
             })
             .AddSingleton<AlbumsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<AlbumsPluginViewModel>())

@@ -8,6 +8,17 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Audora.Infrastructure.Repository;
 
+// Internal to Infrastructure — all access to media pools goes through IMediaPoolService.
+internal interface IMediaPoolRepository
+{
+    Task<List<MediaPool>> GetAllAsync();
+    Task<MediaPool?> GetByIdAsync(Guid id);
+    Task AddAsync(MediaPool pool);
+    Task UpdateAsync(MediaPool pool);
+    Task DeleteAsync(Guid id);
+    Task SetDefaultAsync(Guid id);
+}
+
 internal class MediaPoolRepository(AudoraContext context) : IMediaPoolRepository
 {
     private readonly DbSet<MediaPool> _dbSet = context.Set<MediaPool>();
@@ -61,16 +72,5 @@ internal class MediaPoolRepository(AudoraContext context) : IMediaPoolRepository
         }
 
         await context.SaveChangesAsync();
-    }
-
-    public async Task<string> ResolvePathAsync(Guid mediaPoolId, string path)
-    {
-        if (Path.IsPathRooted(path))
-        {
-            return path;
-        }
-
-        var pool = await _dbSet.FindAsync(mediaPoolId);
-        return pool is not null ? Path.Combine(pool.RootPath, path) : path;
     }
 }

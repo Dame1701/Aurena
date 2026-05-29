@@ -5,7 +5,10 @@
 using System.Reactive.Disposables;
 using AudioTransformation.Plugin.CdRipper.Settings;
 using AudioTransformation.Plugin.Data.Models;
+using Audora.Core;
+using Audora.Core.Abstractions;
 using Audora.Core.MessageBus;
+using Audora.Core.Models;
 using Audora.UI;
 
 namespace AudioTransformation.Plugin.CdRipper;
@@ -109,17 +112,37 @@ public class RipperPluginViewModelDesign : RipperPluginViewModel
 
     private sealed class NullMediaPoolService : IMediaPoolService
     {
-        public Task<List<MediaPoolItem>> GetAllAsync()
+        public Task<IReadOnlyList<MediaPool>> GetAllAsync()
         {
-            return Task.FromResult(new List<MediaPoolItem>());
+            return Task.FromResult<IReadOnlyList<MediaPool>>([]);
         }
 
-        public Task<MediaPoolItem> AddAsync(string name, string rootPath, bool isDefault)
+        public MediaPool? GetById(Guid id)
+        {
+            return null;
+        }
+
+        public string ResolvePath(ITrack track)
+        {
+            return track.FilePath;
+        }
+
+        public string Resolve(Guid mediaPoolId, string relativePath)
+        {
+            return relativePath;
+        }
+
+        public string ToRelative(Guid mediaPoolId, string absolutePath)
+        {
+            return absolutePath;
+        }
+
+        public Task<MediaPool> AddAsync(string name, string rootPath, bool isDefault)
         {
             throw new NotSupportedException();
         }
 
-        public Task UpdateAsync(MediaPoolItem item)
+        public Task UpdateAsync(MediaPool pool)
         {
             return Task.CompletedTask;
         }

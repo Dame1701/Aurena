@@ -6,6 +6,8 @@ using System.Collections.ObjectModel;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
+using Audora.Core;
+using Audora.Core.Models;
 using Audora.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
@@ -115,13 +117,35 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     public event Func<Task>? BrowseRequestedAsync;
     public event Func<string, Task>? ValidationFailedAsync;
 
+    private static MediaPoolItem ToItem(MediaPool pool)
+    {
+        return new MediaPoolItem
+        {
+            Id = pool.Id,
+            Name = pool.Name,
+            RootPath = pool.RootPath,
+            IsDefault = pool.IsDefault
+        };
+    }
+
+    private static MediaPool ToModel(MediaPoolItem item)
+    {
+        return new MediaPool
+        {
+            Id = item.Id,
+            Name = item.Name,
+            RootPath = item.RootPath,
+            IsDefault = item.IsDefault
+        };
+    }
+
     private async Task LoadPoolsAsync()
     {
         var pools = await _mediaPoolService.GetAllAsync();
         Pools.Clear();
         foreach (var pool in pools)
         {
-            Pools.Add(pool);
+            Pools.Add(ToItem(pool));
         }
 
         await EnforceDefaultAsync();
@@ -131,7 +155,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 
     private async Task AddPoolAsync()
     {
-        var added = await _mediaPoolService.AddAsync("New Pool", string.Empty, Pools.Count == 0);
+        var added = ToItem(await _mediaPoolService.AddAsync("New Pool", string.Empty, Pools.Count == 0));
         Pools.Add(added);
         SelectedPool = added;
     }
@@ -170,13 +194,13 @@ public class MediaPoolsEditorViewModel : EditorViewModel
 
         var savedId = SelectedPool.Id;
 
-        await _mediaPoolService.UpdateAsync(SelectedPool);
+        await _mediaPoolService.UpdateAsync(ToModel(SelectedPool));
 
         var pools = await _mediaPoolService.GetAllAsync();
         Pools.Clear();
         foreach (var pool in pools)
         {
-            Pools.Add(pool);
+            Pools.Add(ToItem(pool));
         }
 
         SelectedPool = Pools.FirstOrDefault(p => p.Id == savedId);

@@ -5,6 +5,7 @@
 using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.Tracks;
+using Audora.Core;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.UI;
@@ -59,8 +60,8 @@ public sealed class FixDurationsAction(
         var tracks = album.Tracks
             .Select(t =>
             {
-                var absPath = !Path.IsPathRooted(t.FilePath) && poolRoot is not null
-                    ? Path.Combine(poolRoot, t.FilePath)
+                var absPath = poolRoot is not null
+                    ? FileUtilities.ToAbsolutePath(poolRoot, t.FilePath)
                     : t.FilePath;
                 return (t.Id, AbsolutePath: absPath, t.Duration, t.Name);
             })
@@ -83,13 +84,13 @@ public sealed class FixDurationsAction(
             {
                 foreach (var track in updated.Tracks)
                 {
-                    if (track.MediaPoolId.HasValue && poolsById.TryGetValue(track.MediaPoolId.Value, out var pool))
+                    if (poolsById.TryGetValue(track.MediaPoolId, out var pool))
                     {
-                        track.FilePath = Path.Combine(pool.RootPath, track.FilePath);
+                        track.FilePath = pool.ToAbsolute(track.FilePath);
                     }
                 }
 
-                var albumPoolId = updated.Tracks.FirstOrDefault(t => t.MediaPoolId.HasValue)?.MediaPoolId;
+                var albumPoolId = updated.Tracks.FirstOrDefault()?.MediaPoolId;
                 if (albumPoolId.HasValue && poolsById.TryGetValue(albumPoolId.Value, out var albumPool))
                 {
                     updated.MediaPool = albumPool;

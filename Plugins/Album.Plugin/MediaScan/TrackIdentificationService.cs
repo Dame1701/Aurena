@@ -6,6 +6,7 @@ using Album.Plugin.Albums;
 using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.Metadata;
+using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
@@ -206,7 +207,7 @@ internal sealed class TrackIdentificationService(
             // best-effort
         }
 
-        var relativePath = Path.GetRelativePath(pool.RootPath, absolutePath);
+        var relativePath = FileUtilities.ToRelativePath(pool.RootPath, absolutePath);
         var track = new Models.AlbumTrack(relativePath)
         {
             Name = name,
@@ -315,7 +316,7 @@ internal sealed class TrackIdentificationService(
     {
         try
         {
-            var relativePath = Path.GetRelativePath(pool.RootPath, absolutePath);
+            var relativePath = FileUtilities.ToRelativePath(pool.RootPath, absolutePath);
 
             var duration = TimeSpan.Zero;
             try

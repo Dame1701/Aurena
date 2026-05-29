@@ -20,8 +20,7 @@ public static class ServiceCollectionExtensions
             .AddSingleton<MediaScanViewModel>()
             .AddSingleton<AlbumTagWriter>()
             .AddSingleton<IAlbumTagWriter>(sp => sp.GetRequiredService<AlbumTagWriter>())
-            .AddSingleton<ISidecarTagWriter>(sp => sp.GetRequiredService<AlbumTagWriter>())
-            .AddSingleton<IMediaPoolService, MediaPoolService>();
+            .AddSingleton<ISidecarTagWriter>(sp => sp.GetRequiredService<AlbumTagWriter>());
 
         services.AddSingleton<MediaScanSettingsEditorViewModel>(sp =>
             new MediaScanSettingsEditorViewModel(
