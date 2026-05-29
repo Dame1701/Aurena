@@ -12,7 +12,7 @@ public interface IMergeAlbumService
 {
     Task<string> MergeAsync(
         string sourceAbsoluteDir,
-        string targetAbsoluteDir,
+        IReadOnlyList<string> additionalDirs,
         IReadOnlyList<MergeTrackViewModel> tracks,
         string albumName,
         string artist,
@@ -24,7 +24,7 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
 {
     public async Task<string> MergeAsync(
         string sourceAbsoluteDir,
-        string targetAbsoluteDir,
+        IReadOnlyList<string> additionalDirs,
         IReadOnlyList<MergeTrackViewModel> tracks,
         string albumName,
         string artist,
@@ -69,7 +69,7 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
             progress?.Report(new MergeProgressReport(++copied, totalFiles, track.FileName));
         }
 
-        CopyArtwork(sourceAbsoluteDir, targetAbsoluteDir, newDir);
+        CopyArtwork(sourceAbsoluteDir, additionalDirs, newDir);
 
         var albumSidecar = await sidecarService.ReadAlbumAsync(sourceAbsoluteDir) ?? new AlbumSidecar();
         albumSidecar.ReleaseName = albumName;
@@ -118,7 +118,7 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
         return Path.Combine(dir, FileTypes.MetadataStoreName, $"{filename}.json");
     }
 
-    private static void CopyArtwork(string sourceDir, string targetDir, string newDir)
+    private static void CopyArtwork(string sourceDir, IReadOnlyList<string> additionalDirs, string newDir)
     {
         var destArtwork = FileTypes.CreateArtworkFilename(newDir);
 
@@ -129,10 +129,14 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
             return;
         }
 
-        var targetArtwork = FileTypes.CreateArtworkFilename(targetDir);
-        if (File.Exists(targetArtwork))
+        foreach (var dir in additionalDirs)
         {
-            File.Copy(targetArtwork, destArtwork);
+            var artwork = FileTypes.CreateArtworkFilename(dir);
+            if (File.Exists(artwork))
+            {
+                File.Copy(artwork, destArtwork);
+                return;
+            }
         }
     }
 }

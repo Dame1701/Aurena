@@ -3,7 +3,7 @@
     Height="600"
     MinHeight="360"
     SizeToContent="Manual"
-    Title="Select Target Album"
+    Title="Select Albums to Merge"
     Width="620"
     x:Class="Album.Plugin.Tools.MergeAlbum.AlbumSearchDialog"
     x:DataType="shared:AlbumPickerViewModel"
@@ -15,7 +15,7 @@
         <TextBlock
             FontWeight="SemiBold"
             Grid.Row="0"
-            Text="Search for the album to merge into this one:"
+            Text="Select one or more albums to merge into this one:"
             TextWrapping="Wrap" />
         <TextBox
             Grid.Row="1"
@@ -25,17 +25,25 @@
         <ScrollViewer Grid.Row="2" Margin="0,12,0,0">
             <shared:AlbumPickerView />
         </ScrollViewer>
-        <StackPanel
+        <Grid
+            ColumnDefinitions="Auto,*,Auto"
             Grid.Row="3"
-            HorizontalAlignment="Right"
-            Margin="0,12,0,0"
-            Orientation="Horizontal"
-            Spacing="8">
-            <Button Command="{CompiledBinding CancelCommand}" Content="Cancel" />
-            <Button
-                Command="{CompiledBinding SelectCommand}"
-                Content="Select"
-                IsDefault="True" />
-        </StackPanel>
+            Margin="0,12,0,0">
+            <TextBlock
+                Grid.Column="0"
+                Opacity="0.7"
+                Text="{CompiledBinding SelectedCountLabel}"
+                VerticalAlignment="Center" />
+            <StackPanel
+                Grid.Column="2"
+                Orientation="Horizontal"
+                Spacing="8">
+                <Button Command="{CompiledBinding CancelCommand}" Content="Cancel" />
+                <Button
+                    Command="{CompiledBinding SelectCommand}"
+                    Content="Select"
+                    IsDefault="True" />
+            </StackPanel>
+        </Grid>
     </Grid>
 </common:WindowDialog>

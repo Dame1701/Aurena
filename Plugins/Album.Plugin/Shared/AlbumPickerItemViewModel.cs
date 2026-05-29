@@ -20,10 +20,16 @@ public sealed class AlbumPickerItemViewModel : ReactiveObject
 
     public AlbumPickerItem Item { get; }
     public ReactiveCommand<Unit, Unit> SelectCommand { get; }
-    public bool IsSelected => _owner.SelectedResult?.Id == Item.Id;
+    public bool IsSelected => _owner.IsSelectedId(Item.Id);
+    public bool IsDisabled => !IsSelected && _owner.IsAtLimit;
+    public double ItemOpacity => IsDisabled ? 0.4 : 1.0;
+    public string? DisabledTooltip => IsDisabled ? "Maximum of 6 albums reached" : null;
 
     internal void NotifySelectionChanged()
     {
         this.RaisePropertyChanged(nameof(IsSelected));
+        this.RaisePropertyChanged(nameof(IsDisabled));
+        this.RaisePropertyChanged(nameof(ItemOpacity));
+        this.RaisePropertyChanged(nameof(DisabledTooltip));
     }
 }

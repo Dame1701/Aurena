@@ -18,8 +18,11 @@ namespace Album.Plugin.Shared;
 
 public sealed class AlbumPickerViewModel : ReactiveObject
 {
+    private readonly bool _allowMultiSelect;
     private readonly IAlbumArtworkCacheService _artworkCache;
     private readonly AlbumId? _excludeId;
+    private readonly int _maxSelections;
+    private readonly HashSet<AlbumId> _selectedIds = [];
     private readonly IServiceScopeFactory? _scopeFactory;
     private readonly ISearchService? _searchService;
     private AlbumPickerItem? _selectedResult;
@@ -28,17 +31,22 @@ public sealed class AlbumPickerViewModel : ReactiveObject
         IAlbumArtworkCacheService artworkCache,
         ISearchService? searchService = null,
         IServiceScopeFactory? scopeFactory = null,
-        AlbumId? excludeId = null)
+        AlbumId? excludeId = null,
+        bool allowMultiSelect = false,
+        int maxSelections = 0)
     {
         _artworkCache = artworkCache;
         _searchService = searchService;
         _scopeFactory = scopeFactory;
         _excludeId = excludeId;
+        _allowMultiSelect = allowMultiSelect;
+        _maxSelections = maxSelections;
 
-        SelectCommand = ReactiveCommand.Create(
-            () => { },
-            this.WhenAnyValue(x => x.SelectedResult).Select(r => r is not null));
+        var canSelect = allowMultiSelect
+            ? this.WhenAnyValue(x => x.SelectedCount).Select(c => c > 0)
+            : this.WhenAnyValue(x => x.SelectedResult).Select(r => r is not null);
 
+        SelectCommand = ReactiveCommand.Create(() => { }, canSelect);
         CancelCommand = ReactiveCommand.Create(() => { });
 
         if (searchService is not null && scopeFactory is not null)
@@ -78,12 +86,63 @@ public sealed class AlbumPickerViewModel : ReactiveObject
         }
     }
 
+    public int SelectedCount
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public string SelectedCountLabel => SelectedCount switch
+    {
+        0 => "No albums selected",
+        1 => "1 album selected",
+        _ => $"{SelectedCount} albums selected"
+    };
+
+    public IReadOnlyList<AlbumId> SelectedIds => [.. _selectedIds];
+
+    public bool IsAtLimit => _maxSelections > 0 && SelectedCount >= _maxSelections;
+
     public ReactiveCommand<Unit, Unit> SelectCommand { get; }
     public ReactiveCommand<Unit, Unit> CancelCommand { get; }
 
     internal void Select(AlbumPickerItemViewModel itemVm)
     {
+        if (_allowMultiSelect)
+        {
+            var wasAtLimit = IsAtLimit;
+            if (!_selectedIds.Remove(itemVm.Item.Id))
+            {
+                if (IsAtLimit)
+                {
+                    return;
+                }
+                _selectedIds.Add(itemVm.Item.Id);
+            }
+            SelectedCount = _selectedIds.Count;
+            this.RaisePropertyChanged(nameof(SelectedCountLabel));
+            this.RaisePropertyChanged(nameof(IsAtLimit));
+
+            if (wasAtLimit != IsAtLimit)
+            {
+                foreach (var result in Results)
+                {
+                    result.NotifySelectionChanged();
+                }
+            }
+            else
+            {
+                itemVm.NotifySelectionChanged();
+            }
+            return;
+        }
+
         SelectedResult = itemVm.Item;
+    }
+
+    public bool IsSelectedId(AlbumId id)
+    {
+        return _allowMultiSelect ? _selectedIds.Contains(id) : _selectedResult?.Id == id;
     }
 
     public void SetResults(IEnumerable<Models.Album> albums)

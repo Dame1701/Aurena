@@ -20,20 +20,20 @@ public partial class AlbumSearchDialog : WindowDialog
         InitializeComponent();
     }
 
-    public static async Task<AlbumId?> ShowAsync(
+    public static async Task<IReadOnlyList<AlbumId>> ShowAsync(
         AlbumId excludeId,
         ISearchService searchService,
         IServiceScopeFactory scopeFactory,
         IAlbumArtworkCacheService artworkCache)
     {
-        var vm = new AlbumPickerViewModel(artworkCache, searchService, scopeFactory, excludeId);
+        var vm = new AlbumPickerViewModel(artworkCache, searchService, scopeFactory, excludeId, allowMultiSelect: true, maxSelections: 5);
         var dialog = new AlbumSearchDialog { DataContext = vm };
 
-        AlbumId? result = null;
+        IReadOnlyList<AlbumId> result = [];
 
         vm.SelectCommand.Subscribe(_ =>
         {
-            result = vm.SelectedResult?.Id;
+            result = vm.SelectedIds;
             dialog.Close();
         });
 

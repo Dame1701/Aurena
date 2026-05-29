@@ -86,7 +86,8 @@
                                 FontSize="13"
                                 FontWeight="SemiBold"
                                 Opacity="0.6"
-                                Text="{CompiledBinding Label}" />
+                                Text="{CompiledBinding Label}"
+                                TextWrapping="Wrap" />
                             <Grid ColumnDefinitions="52,8,52,8,*,8,*,8,56">
                                 <TextBlock
                                     FontSize="12"

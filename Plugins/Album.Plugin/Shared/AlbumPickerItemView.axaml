@@ -8,12 +8,17 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:shared="using:Album.Plugin.Shared"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Panel>
+        <ToolTip.Tip>
+            <TextBlock Text="{CompiledBinding DisabledTooltip}" IsVisible="{CompiledBinding IsDisabled}" />
+        </ToolTip.Tip>
     <Button
         Background="Transparent"
         BorderThickness="0"
         Command="{CompiledBinding SelectCommand}"
         HorizontalAlignment="Stretch"
         HorizontalContentAlignment="Stretch"
+        Opacity="{CompiledBinding ItemOpacity}"
         Padding="0">
         <Panel>
             <Border Margin="8,8,8,4">
@@ -54,4 +59,5 @@
                 Margin="2" />
         </Panel>
     </Button>
+    </Panel>
 </UserControl>
