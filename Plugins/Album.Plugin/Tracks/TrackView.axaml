@@ -51,24 +51,22 @@
                 Orientation="Horizontal"
                 Spacing="4"
                 VerticalAlignment="Center">
-                <TextBox
+                <common:EditableTextCell
                     FontSize="13"
-                    MinHeight="0"
-                    Padding="8,7"
+                    NumericOnly="True"
                     Text="{CompiledBinding EditDiscNumber}"
                     VerticalAlignment="Center"
                     Width="40">
                     <ToolTip.Tip>Disc number</ToolTip.Tip>
-                </TextBox>
-                <TextBox
+                </common:EditableTextCell>
+                <common:EditableTextCell
                     FontSize="13"
-                    MinHeight="0"
-                    Padding="8,7"
+                    NumericOnly="True"
                     Text="{CompiledBinding EditIndex}"
                     VerticalAlignment="Center"
                     Width="40">
                     <ToolTip.Tip>Track number</ToolTip.Tip>
-                </TextBox>
+                </common:EditableTextCell>
             </StackPanel>
 
             <Panel Grid.Column="1">
@@ -79,29 +77,23 @@
                     Text="{CompiledBinding Track.Name}"
                     VerticalAlignment="Center" />
                 <!--  Edit mode: track name  -->
-                <TextBox
+                <common:EditableTextCell
                     FontSize="13"
                     IsVisible="{CompiledBinding IsEditMode}"
                     Margin="0,0,2,0"
-                    MinHeight="0"
-                    Padding="8,7"
                     Text="{CompiledBinding EditName}"
                     VerticalAlignment="Center" />
                 <!--  Fingerprint badge overlay (edit mode, already identified)  -->
-                <Border
-                    Background="Transparent"
+                <common:LazyIcon
+                    Foreground="{DynamicResource SemiColorPrimary}"
                     HorizontalAlignment="Right"
-                    IsVisible="{CompiledBinding ShowFingerprintBadge}"
+                    IconSize="13"
+                    IsActive="{CompiledBinding ShowFingerprintBadge}"
+                    Kind="Fingerprint"
                     Margin="0,0,10,0"
+                    Tip="Track has been identified via MusicBrainz fingerprinting"
                     VerticalAlignment="Center"
-                    ZIndex="1">
-                    <ToolTip.Tip>Track has been identified via MusicBrainz fingerprinting</ToolTip.Tip>
-                    <common:AppIcon
-                        Foreground="{DynamicResource SemiColorPrimary}"
-                        Height="13"
-                        Kind="Fingerprint"
-                        Width="13" />
-                </Border>
+                    ZIndex="1" />
             </Panel>
 
             <!--  Duration + fingerprint indicator (view mode only)  -->
@@ -198,45 +190,27 @@
                     Opacity="0.5"
                     VerticalAlignment="Center"
                     Width="18" />
-                <Border
+                <common:LazyIcon
+                    Foreground="{DynamicResource AudoraSuccessForegroundBrush}"
                     HorizontalAlignment="Center"
-                    IsVisible="{CompiledBinding ShowFingerprintMatched}"
-                    VerticalAlignment="Center">
-                    <ToolTip.Tip>
-                        <TextBlock Text="{CompiledBinding FingerprintTooltip}" />
-                    </ToolTip.Tip>
-                    <common:AppIcon
-                        Foreground="{DynamicResource AudoraSuccessForegroundBrush}"
-                        Height="18"
-                        Kind="CheckCircle"
-                        Width="18" />
-                </Border>
-                <Border
+                    IsActive="{CompiledBinding ShowFingerprintMatched}"
+                    Kind="CheckCircle"
+                    Tip="{CompiledBinding FingerprintTooltip}"
+                    VerticalAlignment="Center" />
+                <common:LazyIcon
+                    Foreground="{DynamicResource AudoraWarningForegroundBrush}"
                     HorizontalAlignment="Center"
-                    IsVisible="{CompiledBinding ShowFingerprintLowConfidence}"
-                    VerticalAlignment="Center">
-                    <ToolTip.Tip>
-                        <TextBlock Text="{CompiledBinding FingerprintTooltip}" />
-                    </ToolTip.Tip>
-                    <common:AppIcon
-                        Foreground="{DynamicResource AudoraWarningForegroundBrush}"
-                        Height="18"
-                        Kind="Alert"
-                        Width="18" />
-                </Border>
-                <Border
+                    IsActive="{CompiledBinding ShowFingerprintLowConfidence}"
+                    Kind="Alert"
+                    Tip="{CompiledBinding FingerprintTooltip}"
+                    VerticalAlignment="Center" />
+                <common:LazyIcon
+                    Foreground="{DynamicResource AudoraErrorForegroundBrush}"
                     HorizontalAlignment="Center"
-                    IsVisible="{CompiledBinding ShowFingerprintFailed}"
-                    VerticalAlignment="Center">
-                    <ToolTip.Tip>
-                        <TextBlock Text="{CompiledBinding FingerprintTooltip}" />
-                    </ToolTip.Tip>
-                    <common:AppIcon
-                        Foreground="{DynamicResource AudoraErrorForegroundBrush}"
-                        Height="18"
-                        Kind="CloseCircle"
-                        Width="18" />
-                </Border>
+                    IsActive="{CompiledBinding ShowFingerprintFailed}"
+                    Kind="CloseCircle"
+                    Tip="{CompiledBinding FingerprintTooltip}"
+                    VerticalAlignment="Center" />
             </Panel>
 
             <!--  Reorder buttons (edit mode only)  -->
