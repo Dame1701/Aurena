@@ -16,6 +16,7 @@ public static class ServiceCollectionExtensions
             .AddSingleton<ITrackStore, AlbumTrackStore>()
             .AddSingleton<ITrackSource, AlbumTrackSource>()
             .AddSingleton<IAlbumReleaseMatcher, AlbumReleaseMatcher>()
+            .AddSingleton<IAlbumSaveCoordinator, AlbumSaveCoordinator>()
             .AddSingleton<TrackListViewModel>();
     }
 }

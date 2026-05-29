@@ -1,0 +1,179 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Album.Plugin.Albums;
+using Album.Plugin.MediaScan;
+using Album.Plugin.Metadata;
+using Audora.Core;
+using Audora.Core.TypedIds;
+using Models = Album.Plugin.Data.Models;
+
+namespace Album.Plugin.Tracks;
+
+public sealed record TrackSaveSnapshot(
+    TrackId Id,
+    Guid MediaPoolId,
+    string FilePath,
+    int DiscNumber,
+    string EditName,
+    string EditIndex,
+    Models.TrackSidecar? Sidecar);
+
+public sealed record AlbumSaveRequest(
+    IReadOnlyList<TrackSaveSnapshot> Snapshots,
+    string CollectionName,
+    string CollectionArtist,
+    uint ParsedYear,
+    bool HasFolderMove,
+    int FileCount,
+    Models.Album? Album,
+    Models.AlbumSidecar? ProposedAlbumSidecar,
+    Models.AlbumSidecar? OriginalAlbumSidecar);
+
+public sealed record AlbumSaveResult(Models.AlbumSidecar? WrittenAlbumSidecar);
+
+public interface IAlbumSaveCoordinator
+{
+    Task<AlbumSaveResult> ExecuteAsync(ISaveAlbumProgressReporter reporter, AlbumSaveRequest request);
+}
+
+public sealed class AlbumSaveCoordinator(
+    IMediaPoolService mediaPoolService,
+    ISidecarService sidecarService,
+    IAlbumFolderSyncService folderSyncService,
+    ITrackIdentificationService trackIdentificationService) : IAlbumSaveCoordinator
+{
+    public async Task<AlbumSaveResult> ExecuteAsync(ISaveAlbumProgressReporter reporter, AlbumSaveRequest request)
+    {
+        var snapshots = request.Snapshots;
+        var poolLookup = (await mediaPoolService.GetAllAsync()).ToDictionary(p => p.Id, p => p.RootPath);
+
+        var writtenSnapshots = snapshots
+            .Where(s => s.Sidecar is not null && poolLookup.ContainsKey(s.MediaPoolId))
+            .ToList();
+
+        reporter.BeginStage(SaveAlbumStage.WritingMetadata);
+
+        var lookup = poolLookup;
+        await Task.WhenAll(writtenSnapshots.Select(s =>
+        {
+            var absPath = FileUtilities.ToAbsolutePath(lookup[s.MediaPoolId], s.FilePath);
+            var toWrite = new Models.TrackSidecar
+            {
+                MbRecordingId = s.Sidecar!.MbRecordingId,
+                Title = s.EditName,
+                TrackNumber = uint.TryParse(s.EditIndex, out var tn) ? tn : s.Sidecar.TrackNumber,
+                DiscNumber = s.Sidecar.DiscNumber,
+                Confidence = s.Sidecar.Confidence,
+                FingerprintedAt = s.Sidecar.FingerprintedAt,
+                Genres = s.Sidecar.Genres
+            };
+            return sidecarService.WriteAsync(absPath, toWrite);
+        }));
+
+        Models.AlbumSidecar? writtenAlbumSidecar = null;
+        var firstPooled = snapshots.FirstOrDefault(s => poolLookup.ContainsKey(s.MediaPoolId));
+        if (firstPooled is not null)
+        {
+            var absFirst = FileUtilities.ToAbsolutePath(poolLookup[firstPooled.MediaPoolId], firstPooled.FilePath);
+            var albumDir = Path.GetDirectoryName(absFirst);
+            if (albumDir is not null)
+            {
+                var albumSidecarToWrite = request.ProposedAlbumSidecar?.Clone()
+                                          ?? request.OriginalAlbumSidecar?.Clone()
+                                          ?? new Models.AlbumSidecar();
+
+                albumSidecarToWrite.ReleaseName = request.CollectionName;
+                albumSidecarToWrite.ArtistName = request.CollectionArtist;
+                if (request.ParsedYear > 0)
+                {
+                    albumSidecarToWrite.ReleaseDate = request.ParsedYear.ToString();
+                }
+
+                await sidecarService.WriteAlbumAsync(albumDir, albumSidecarToWrite);
+                writtenAlbumSidecar = albumSidecarToWrite;
+            }
+        }
+
+        reporter.CompleteStage(SaveAlbumStage.WritingMetadata);
+
+        AlbumFolderSyncResult? syncResult = null;
+        IReadOnlyDictionary<TrackId, string>? newRelativePaths = null;
+
+        if (request.HasFolderMove)
+        {
+            reporter.BeginStage(SaveAlbumStage.MovingFiles);
+
+            var moveProgress = new Progress<(int Current, string FileName)>(p =>
+                reporter.ReportMoveProgress(p.Current, request.FileCount, p.FileName));
+
+            syncResult = await folderSyncService.SyncFolderAsync(
+                request.Album!, request.CollectionArtist, request.CollectionName, moveProgress, CancellationToken.None);
+
+            if (syncResult.Error is not null)
+            {
+                reporter.FailStage(SaveAlbumStage.MovingFiles, syncResult.Error);
+                return new AlbumSaveResult(writtenAlbumSidecar);
+            }
+
+            if (syncResult.Moved && syncResult.NewDirectory is not null)
+            {
+                newRelativePaths = syncResult.NewRelativePaths;
+                foreach (var track in request.Album!.Tracks)
+                {
+                    if (newRelativePaths?.TryGetValue(track.Id, out var rel) == true)
+                    {
+                        track.FilePath = rel;
+                    }
+                }
+
+                poolLookup = (await mediaPoolService.GetAllAsync())
+                    .ToDictionary(p => p.Id, p => p.RootPath);
+            }
+
+            reporter.CompleteStage(SaveAlbumStage.MovingFiles);
+        }
+
+        reporter.BeginStage(SaveAlbumStage.UpdatingDatabase);
+
+        if (request.Album is { } albumDb)
+        {
+            var allPaths = writtenSnapshots
+                .Select(s =>
+                {
+                    var root = poolLookup[s.MediaPoolId];
+                    return newRelativePaths is not null && newRelativePaths.TryGetValue(s.Id, out var rel)
+                        ? FileUtilities.ToAbsolutePath(root, rel)
+                        : FileUtilities.ToAbsolutePath(root, s.FilePath);
+                })
+                .ToList();
+
+            await trackIdentificationService.UpdateAlbumDetailsAsync(
+                albumDb.Id, request.CollectionName, request.CollectionArtist, request.ParsedYear, allPaths);
+
+            await Task.WhenAll(snapshots.Select(s =>
+            {
+                var index = int.TryParse(s.EditIndex, out var i) ? i : 0;
+                return trackIdentificationService.UpdateTrackDetailsAsync(
+                    s.Id, s.EditName, index, s.DiscNumber);
+            }));
+
+            if (newRelativePaths is not null)
+            {
+                await trackIdentificationService.UpdateTrackFilePathsAsync(newRelativePaths);
+            }
+        }
+
+        reporter.CompleteStage(SaveAlbumStage.UpdatingDatabase);
+
+        if (request.HasFolderMove && syncResult?.OldDirectory is not null)
+        {
+            reporter.BeginStage(SaveAlbumStage.RemovingOldFolder);
+            await folderSyncService.QueueFolderDeletionAsync(syncResult.OldDirectory);
+            reporter.CompleteStage(SaveAlbumStage.RemovingOldFolder);
+        }
+
+        return new AlbumSaveResult(writtenAlbumSidecar);
+    }
+}
