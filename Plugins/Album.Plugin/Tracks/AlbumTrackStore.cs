@@ -14,9 +14,11 @@ namespace Album.Plugin.Tracks;
 public class AlbumTrackStore : ITrackStore
 {
     private readonly Dictionary<Guid, Models.Album> _albums = new();
+    private readonly IMediaPoolService _mediaPoolService;
 
-    public AlbumTrackStore(IMemoryMessageBus messageBus)
+    public AlbumTrackStore(IMemoryMessageBus messageBus, IMediaPoolService mediaPoolService)
     {
+        _mediaPoolService = mediaPoolService;
         messageBus.Subscribe<AlbumsAddedEvent>(e =>
         {
             foreach (var album in e.Albums)
@@ -42,7 +44,7 @@ public class AlbumTrackStore : ITrackStore
             var track = album.Tracks.FirstOrDefault(t => t.Id == trackId);
             if (track is not null)
             {
-                return track.FilePath;
+                return _mediaPoolService.ResolvePath(track);
             }
         }
 

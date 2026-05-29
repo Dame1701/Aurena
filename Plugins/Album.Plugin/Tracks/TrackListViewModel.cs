@@ -800,8 +800,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             var artistFolder = FileUtilities.SanitizeFileName(syncCheckAlbum.Artist, "Unknown Artist");
             var albumFolder = FileUtilities.SanitizeFileName(syncCheckAlbum.Name, "Unknown Album");
             var expectedDir = Path.Combine(poolRoot, artistFolder, albumFolder);
-            var actualDir = syncCheckAlbum.DirectoryPath;
-            FolderSyncRequired = !string.IsNullOrEmpty(actualDir)
+            var actualDir = FileUtilities.ToAbsolutePath(poolRoot, syncCheckAlbum.DirectoryPath);
+            FolderSyncRequired = !string.IsNullOrEmpty(syncCheckAlbum.DirectoryPath)
                                  && !string.Equals(actualDir, expectedDir, StringComparison.OrdinalIgnoreCase);
         }
     }
@@ -1013,9 +1013,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         var albumForSync = SelectedTrackCollection as Models.Album;
         var nameOrArtistChanged = collectionName != preSaveOriginalName || collectionArtist != preSaveOriginalArtist;
         var fileCount = 0;
-        if (albumForSync is not null && (nameOrArtistChanged || _folderSyncPending))
+        if (albumForSync is { MediaPoolId: { } syncPoolId } && (nameOrArtistChanged || _folderSyncPending))
         {
-            var dir = albumForSync.DirectoryPath;
+            var dir = _mediaPoolService.Resolve(syncPoolId, albumForSync.DirectoryPath);
             if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
             {
                 fileCount = Directory.EnumerateFiles(dir, "*", SearchOption.AllDirectories).Count();

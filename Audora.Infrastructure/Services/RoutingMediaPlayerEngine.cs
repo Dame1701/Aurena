@@ -20,6 +20,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
     private readonly Dictionary<string, Func<IMediaPlayerEngine>> _engineFactories;
     private readonly Lock _lock = new();
     private readonly ILogger<RoutingMediaPlayerEngine> _logger;
+    private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly CrossfadeOrchestrator _orchestrator;
     private readonly Timer _positionTimer;
@@ -37,12 +38,14 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         CrossfadeSettings crossfadeSettings,
         IMemoryMessageBus messageBus,
         GStreamerPcmBridge bridge,
+        IMediaPoolService mediaPoolService,
         ILogger<RoutingMediaPlayerEngine> logger)
     {
         _orchestrator = orchestrator;
         _crossfadeSettings = crossfadeSettings;
         _messageBus = messageBus;
         _bridge = bridge;
+        _mediaPoolService = mediaPoolService;
         _logger = logger;
 
         _engineFactories = contributors
@@ -195,7 +198,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         }
 
         _orchestrator.SetCurrent(newEngine);
-        newEngine.Load(track);
+        newEngine.Load(Resolve(track));
 
         if (newEngine is IPcmProviderEngine pce)
         {
@@ -300,7 +303,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         var engine = CreateEngineFor(track.FilePath);
         engine.IsMuted = _isMuted;
         Subscribe(engine);
-        engine.Load(track);
+        engine.Load(Resolve(track));
 
         if (engine is IPcmProviderEngine pce)
         {
@@ -313,6 +316,26 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
     public void CommitCrossfade()
     {
         _orchestrator.ForceComplete();
+    }
+
+    // Tracks carry a pool-relative FilePath. Resolve to an absolute path only here, at the
+    // moment of playback, wrapping the track so the per-format engine opens the real file.
+    private ITrack Resolve(ITrack track)
+    {
+        var absolutePath = _mediaPoolService.ResolvePath(track);
+        return absolutePath == track.FilePath ? track : new ResolvedTrack(track, absolutePath);
+    }
+
+    private sealed class ResolvedTrack(ITrack inner, string filePath) : ITrack
+    {
+        public TrackId Id => inner.Id;
+        public string SourceId => inner.SourceId;
+        public string Name => inner.Name;
+        public int Index => inner.Index;
+        public int DiscNumber => inner.DiscNumber;
+        public TimeSpan Duration => inner.Duration;
+        public string FilePath => filePath;
+        public int SubsongIndex => inner.SubsongIndex;
     }
 
     private IMediaPlayerEngine CreateEngineFor(string filePath)

@@ -45,7 +45,7 @@ internal sealed class AlbumFolderSyncService(
         }
 
         var poolRoot = album.MediaPool.RootPath;
-        var oldDir = album.DirectoryPath;
+        var oldDir = FileUtilities.ToAbsolutePath(poolRoot, album.DirectoryPath);
 
         if (!Directory.Exists(oldDir))
         {

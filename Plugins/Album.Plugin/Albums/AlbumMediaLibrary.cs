@@ -245,7 +245,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
             await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable())
             {
-                ResolvePaths(album, pools);
+                AttachPool(album, pools);
 
                 if (counter > 0 && counter % BatchRetrieveCount == 0)
                 {
@@ -494,15 +494,21 @@ internal sealed class AlbumMediaLibrary : IHostedService
             Albums.TryRemove(e.Id, out _);
             _messageBus.Publish(new AlbumRemovedEvent(albumToDelete.Id));
 
-            if (e.DeleteFiles && Directory.Exists(albumToDelete.DirectoryPath))
+            var albumDir = albumToDelete.MediaPoolId is { } poolId
+                ? _mediaPoolService.Resolve(poolId, albumToDelete.DirectoryPath)
+                : albumToDelete.DirectoryPath;
+
+            // Safety: only ever delete a fully-resolved absolute path. A relative path here
+            // would mean resolution failed, and deleting it would target the process CWD.
+            if (e.DeleteFiles && Path.IsPathRooted(albumDir) && Directory.Exists(albumDir))
             {
                 try
                 {
-                    Directory.Delete(albumToDelete.DirectoryPath, true);
+                    Directory.Delete(albumDir, true);
                 }
                 catch (Exception ex)
                 {
-                    _logger.LogError(ex, "DeleteAlbum: failed to delete directory '{Path}'", albumToDelete.DirectoryPath);
+                    _logger.LogError(ex, "DeleteAlbum: failed to delete directory '{Path}'", albumDir);
                     _messageBus.Publish(new AlbumDeleteFailedEvent(albumToDelete.Id,
                         $"The album was removed from your library, but its files could not be deleted: {ex.Message}"));
                 }
@@ -510,16 +516,10 @@ internal sealed class AlbumMediaLibrary : IHostedService
         });
     }
 
-    private static void ResolvePaths(Models.Album album, Dictionary<Guid, MediaPool> pools)
+    // Track FilePaths stay pool-relative; only attach the pool reference so consumers can
+    // resolve to absolute on demand via IMediaPoolService.
+    private static void AttachPool(Models.Album album, Dictionary<Guid, MediaPool> pools)
     {
-        foreach (var track in album.Tracks)
-        {
-            if (pools.TryGetValue(track.MediaPoolId, out var pool))
-            {
-                track.FilePath = pool.ToAbsolute(track.FilePath);
-            }
-        }
-
         var firstPoolId = album.Tracks.FirstOrDefault()?.MediaPoolId;
         if (firstPoolId.HasValue && pools.TryGetValue(firstPoolId.Value, out var albumPool))
         {

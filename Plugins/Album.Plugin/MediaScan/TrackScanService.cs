@@ -315,16 +315,12 @@ internal sealed class TrackScanService(
             messageBus.Publish(new TracksRemovedEvent(removedTrackIds.ToArray()));
         }
 
-        // Detach before mutating paths. Without this, EF's identity map returns this same
-        // object on the next FindAlbumByTagsAsync call (for the next track in the same album),
-        // and the subsequent SaveChanges would write the absolute paths back to the DB.
+        // Detach so EF's identity map doesn't return this same tracked instance on the next
+        // FindAlbumByTagsAsync call (for the next track in the same album). FilePaths stay
+        // pool-relative on the model and are resolved to absolute only at the point of use.
         albumRepository.Detach(album);
 
         album.MediaPool = pool;
-        foreach (var t in album.Tracks)
-        {
-            t.FilePath = pool.ToAbsolute(t.FilePath);
-        }
 
         cacheAlbum(album);
 
