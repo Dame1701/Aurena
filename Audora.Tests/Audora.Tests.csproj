@@ -26,6 +26,7 @@
     <ItemGroup>
         <ProjectReference Include="..\Audora.Core\Audora.Core.csproj"/>
         <ProjectReference Include="..\Audora\Audora.csproj"/>
+        <ProjectReference Include="..\Plugins\Album.Plugin\Album.Plugin.csproj"/>
     </ItemGroup>
 
 </Project>

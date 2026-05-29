@@ -34,6 +34,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private readonly IDispatcher _dispatcher;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IAlbumReleaseMatcher _releaseMatcher;
     private readonly AcoustIdSettings _settings;
     private readonly ISidecarService _sidecarService;
     private readonly ITrackIdentificationService _trackIdentificationService;
@@ -64,6 +65,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         ISidecarService sidecarService,
         ISidecarTagWriter albumTagWriter,
         IAlbumFolderSyncService folderSyncService,
+        IAlbumReleaseMatcher releaseMatcher,
         AcoustIdSettings settings)
     {
         _contextActions = contextActions.ToList();
@@ -76,6 +78,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _sidecarService = sidecarService;
         _albumTagWriter = albumTagWriter;
         _folderSyncService = folderSyncService;
+        _releaseMatcher = releaseMatcher;
 
         _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged)
             .BindToApplicationLifetime();
@@ -1398,50 +1401,13 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
             var totalTracks = trackPaths.Count;
 
-            // Build coverage: how many tracks each release ID appears in.
-            static Dictionary<string, (int TrackCount, Models.ReleaseCandidate Candidate)> BuildCoverage(
-                IReadOnlyList<(TrackViewModel Vm, string AbsPath)> tracks,
-                ConcurrentDictionary<string, FileScanResult> scanResults)
-            {
-                var coverage = new Dictionary<string, (int TrackCount, Models.ReleaseCandidate Candidate)>();
-                foreach (var (_, absPath) in tracks)
-                {
-                    if (!scanResults.TryGetValue(absPath, out var r) || r.Recording is null)
-                    {
-                        continue;
-                    }
-
-                    var seen = new HashSet<string>();
-                    foreach (var c in r.Recording.ReleaseCandidates)
-                    {
-                        if (!seen.Add(c.MbReleaseId))
-                        {
-                            continue;
-                        }
-
-                        coverage[c.MbReleaseId] = coverage.TryGetValue(c.MbReleaseId, out var e)
-                            ? (e.TrackCount + 1, e.Candidate)
-                            : (1, c);
-                    }
-                }
-
-                return coverage;
-            }
-
-            // Phase 1: find all releases covering at least 80% of tracks.
-            var coverage = BuildCoverage(trackPaths, results);
-            var threshold = (int)Math.Ceiling(totalTracks * 0.8);
-            var topReleases = coverage.Values
-                .Where(v => v.TrackCount >= threshold)
-                .OrderByDescending(v => v.TrackCount)
-                .ThenByDescending(v => v.Candidate.TotalTracks == totalTracks ? 1 : 0)
-                .Select(v => v.Candidate)
-                .DistinctBy(c =>
-                {
-                    var year = c.ReleaseDate.Length >= 4 ? c.ReleaseDate[..4] : c.ReleaseDate;
-                    return (c.ReleaseName, c.ArtistName, year);
-                })
+            var recordings = trackPaths
+                .Select(tp => results.TryGetValue(tp.AbsPath, out var r) ? r.Recording : null)
+                .Where(r => r is not null)
+                .Select(r => r!)
                 .ToList();
+
+            var topReleases = _releaseMatcher.FindCandidateReleases(recordings, totalTracks);
 
             Models.ReleaseCandidate? winner;
             if (topReleases.Count == 0)
@@ -1467,8 +1433,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                         continue;
                     }
 
-                    var match = r.Recording.ReleaseCandidates
-                        .FirstOrDefault(c => c.MbReleaseId == winner.MbReleaseId);
+                    var match = _releaseMatcher.FindAssignedRelease(r.Recording, winner);
                     if (match is not null)
                     {
                         vm.ChosenRelease = match;
@@ -1503,18 +1468,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 releaseGroupGenres = _trackIdentificationService
                     .GetCachedReleaseGroupGenres(winner.MbReleaseGroupId);
 
-                if (yearStr.Length < 4)
-                {
-                    yearStr = results.Values
-                                  .SelectMany(r => r.Recording?.ReleaseCandidates ?? [])
-                                  .Where(rc => string.IsNullOrEmpty(winner.MbReleaseGroupId)
-                                               || rc.MbReleaseGroupId == winner.MbReleaseGroupId)
-                                  .Select(rc => rc.ReleaseDate)
-                                  .Where(d => d.Length >= 4)
-                                  .OrderBy(d => d)
-                                  .FirstOrDefault()
-                              ?? winner.ReleaseDate;
-                }
+                yearStr = _releaseMatcher.ResolveYear(yearStr, winner, recordings);
 
                 if (yearStr.Length >= 4 && uint.TryParse(yearStr[..4], out var year))
                 {
@@ -1546,12 +1500,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 }
 
                 var rec = scanResult.Recording;
-
-                // Prefer recording-level genres from MB; fall back to release-group genres
-                // (which are much better populated) when the recording has none.
-                var resolvedGenres = rec.Genres.Count > 0 ? [..rec.Genres]
-                    : releaseGroupGenres.Count > 0 ? [..releaseGroupGenres]
-                    : (List<string>)[];
+                var resolvedGenres = _releaseMatcher.ResolveGenres(rec, releaseGroupGenres);
 
                 vm.ProposedSidecar = new Models.TrackSidecar
                 {
@@ -1561,7 +1510,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                     DiscNumber = vm.Track.DiscNumber > 0 ? (uint)vm.Track.DiscNumber : 1u,
                     Confidence = rec.Confidence,
                     FingerprintedAt = DateTimeOffset.UtcNow,
-                    Genres = resolvedGenres
+                    Genres = [..resolvedGenres]
                 };
             }
         }
