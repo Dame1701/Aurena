@@ -453,12 +453,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
                 }
             }
 
-            var removedIds = await albumRepository.RemoveStaleTracksAsync(albumToRescan.Id, currentRelativePaths);
-            if (removedIds.Count > 0)
-            {
-                _messageBus.Publish(new TracksRemovedEvent(removedIds.ToArray()));
-            }
-
+            // Scan/add before pruning stale tracks so live tracks are never transiently missing
+            // if the scan fails partway; the two sets are disjoint (gone vs present on disk).
             var newAlbums = new List<Models.Album>();
             foreach (var dir in trackDirs.Where(d => Directory.Exists(d!)))
             {
@@ -468,6 +464,12 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
             _searchService.AddAlbumsToSearchIndex(newAlbums);
             _searchService.AddTracksToSearchIndex(newAlbums.SelectMany(a => a.Tracks.Select(t => (t, a))));
+
+            var removedIds = await albumRepository.RemoveStaleTracksAsync(albumToRescan.Id, currentRelativePaths);
+            if (removedIds.Count > 0)
+            {
+                _messageBus.Publish(new TracksRemovedEvent(removedIds.ToArray()));
+            }
         });
     }
 
@@ -481,6 +483,15 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         Task.Run(async () =>
         {
+            // DB-first: removing the library entry is the atomic step. If the optional file
+            // delete then fails we are left with orphaned files (harmless, recoverable) rather
+            // than a ghost album row pointing at missing files.
+            using var scope = _serviceScopeFactory.CreateScope();
+            var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+            await albumRepository.DeleteAlbumAsync(albumToDelete.Id);
+            Albums.TryRemove(e.Id, out _);
+            _messageBus.Publish(new AlbumRemovedEvent(albumToDelete.Id));
+
             if (e.DeleteFiles && Directory.Exists(albumToDelete.DirectoryPath))
             {
                 try
@@ -490,16 +501,10 @@ internal sealed class AlbumMediaLibrary : IHostedService
                 catch (Exception ex)
                 {
                     _logger.LogError(ex, "DeleteAlbum: failed to delete directory '{Path}'", albumToDelete.DirectoryPath);
-                    _messageBus.Publish(new AlbumDeleteFailedEvent(albumToDelete.Id, ex.Message));
-                    return;
+                    _messageBus.Publish(new AlbumDeleteFailedEvent(albumToDelete.Id,
+                        $"The album was removed from your library, but its files could not be deleted: {ex.Message}"));
                 }
             }
-
-            using var scope = _serviceScopeFactory.CreateScope();
-            var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-            await albumRepository.DeleteAlbumAsync(albumToDelete.Id);
-            Albums.TryRemove(e.Id, out _);
-            _messageBus.Publish(new AlbumRemovedEvent(albumToDelete.Id));
         });
     }
 

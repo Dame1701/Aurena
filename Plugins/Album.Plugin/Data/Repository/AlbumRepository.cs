@@ -45,6 +45,13 @@ internal class AlbumRepository : IAlbumRepository
     public async Task<Artist> FindOrCreateArtistAsync(string name)
     {
         var artistSet = _context.Set<Artist>();
+
+        var tracked = artistSet.Local.FirstOrDefault(a => a.Name == name);
+        if (tracked is not null)
+        {
+            return tracked;
+        }
+
         var artist = await artistSet.FirstOrDefaultAsync(a => a.Name == name);
         if (artist is not null)
         {
@@ -53,7 +60,6 @@ internal class AlbumRepository : IAlbumRepository
 
         artist = new Artist(name);
         await artistSet.AddAsync(artist);
-        await _context.SaveChangesAsync();
         return artist;
     }
 
@@ -61,6 +67,7 @@ internal class AlbumRepository : IAlbumRepository
     {
         var artist = await FindOrCreateArtistAsync(album.Artist);
         album.ArtistId = artist.Id;
+        album.ArtistRef = artist;
 
         var existingAlbum = await _dbSet
             .Include(a => a.Tracks)

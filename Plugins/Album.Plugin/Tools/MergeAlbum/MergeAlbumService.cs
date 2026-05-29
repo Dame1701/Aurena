@@ -33,11 +33,42 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
     {
         var parentDir = Path.GetDirectoryName(sourceAbsoluteDir) ?? sourceAbsoluteDir;
         var sourceDirName = Path.GetFileName(sourceAbsoluteDir);
-        var newDir = ResolveNewDirectoryPath(parentDir, sourceDirName);
-        Directory.CreateDirectory(newDir);
 
-        var newMetaDir = Path.Combine(newDir, FileTypes.MetadataStoreName);
-        Directory.CreateDirectory(newMetaDir);
+        // Build everything into a hidden staging dir in the same parent (same volume, so the
+        // final publish is an atomic rename). On any failure the staging dir is removed, leaving
+        // no partial _merged album behind; the originals are only ever read from.
+        var stagingDir = Path.Combine(parentDir, $".{sourceDirName}_merge_tmp_{Guid.NewGuid():N}");
+
+        try
+        {
+            await BuildMergedDirectoryAsync(
+                stagingDir, sourceAbsoluteDir, additionalDirs, tracks, albumName, artist, year, progress);
+
+            var finalDir = ResolveNewDirectoryPath(parentDir, sourceDirName);
+            Directory.Move(stagingDir, finalDir);
+            return finalDir;
+        }
+        catch
+        {
+            TryDeleteDirectory(stagingDir);
+            throw;
+        }
+    }
+
+    private async Task BuildMergedDirectoryAsync(
+        string targetDir,
+        string sourceAbsoluteDir,
+        IReadOnlyList<string> additionalDirs,
+        IReadOnlyList<MergeTrackViewModel> tracks,
+        string albumName,
+        string artist,
+        string year,
+        IProgress<MergeProgressReport>? progress)
+    {
+        Directory.CreateDirectory(targetDir);
+
+        var metaDir = Path.Combine(targetDir, FileTypes.MetadataStoreName);
+        Directory.CreateDirectory(metaDir);
 
         var totalFiles = tracks.Count;
         var copied = 0;
@@ -45,12 +76,12 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
         foreach (var track in tracks.Where(t => t.IsFromSource))
         {
             var fileName = Path.GetFileName(track.OriginalFilePath);
-            File.Copy(track.OriginalFilePath, Path.Combine(newDir, fileName));
+            File.Copy(track.OriginalFilePath, Path.Combine(targetDir, fileName));
 
             var sidecarSrc = SidecarPathFor(track.OriginalFilePath);
             if (File.Exists(sidecarSrc))
             {
-                File.Copy(sidecarSrc, Path.Combine(newMetaDir, $"{fileName}.json"), true);
+                File.Copy(sidecarSrc, Path.Combine(metaDir, $"{fileName}.json"), true);
             }
 
             progress?.Report(new MergeProgressReport(++copied, totalFiles, fileName));
@@ -58,30 +89,30 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
 
         foreach (var track in tracks.Where(t => !t.IsFromSource))
         {
-            File.Copy(track.OriginalFilePath, Path.Combine(newDir, track.FileName));
+            File.Copy(track.OriginalFilePath, Path.Combine(targetDir, track.FileName));
 
             var sidecarSrc = SidecarPathFor(track.OriginalFilePath);
             if (File.Exists(sidecarSrc))
             {
-                File.Copy(sidecarSrc, Path.Combine(newMetaDir, $"{track.FileName}.json"), true);
+                File.Copy(sidecarSrc, Path.Combine(metaDir, $"{track.FileName}.json"), true);
             }
 
             progress?.Report(new MergeProgressReport(++copied, totalFiles, track.FileName));
         }
 
-        CopyArtwork(sourceAbsoluteDir, additionalDirs, newDir);
+        CopyArtwork(sourceAbsoluteDir, additionalDirs, targetDir);
 
         var albumSidecar = await sidecarService.ReadAlbumAsync(sourceAbsoluteDir) ?? new AlbumSidecar();
         albumSidecar.ReleaseName = albumName;
         albumSidecar.ArtistName = artist;
         albumSidecar.ReleaseDate = year;
         albumSidecar.TotalTracks = tracks.Count;
-        await sidecarService.WriteAlbumAsync(newDir, albumSidecar);
+        await sidecarService.WriteAlbumAsync(targetDir, albumSidecar);
 
         foreach (var track in tracks)
         {
             var newFileName = track.IsFromSource ? Path.GetFileName(track.OriginalFilePath) : track.FileName;
-            var newTrackPath = Path.Combine(newDir, newFileName);
+            var newTrackPath = Path.Combine(targetDir, newFileName);
 
             var existing = await sidecarService.ReadAsync(newTrackPath) ?? new TrackSidecar();
             existing.TrackNumber = (uint)(track.TrackNumber ?? 0);
@@ -89,8 +120,21 @@ internal sealed class MergeAlbumService(ISidecarService sidecarService) : IMerge
             existing.Title = track.TrackName;
             await sidecarService.WriteAsync(newTrackPath, existing);
         }
+    }
 
-        return newDir;
+    private static void TryDeleteDirectory(string path)
+    {
+        try
+        {
+            if (Directory.Exists(path))
+            {
+                Directory.Delete(path, true);
+            }
+        }
+        catch
+        {
+            // Best-effort cleanup; a leftover hidden temp dir is harmless.
+        }
     }
 
     private static string ResolveNewDirectoryPath(string parentDir, string sourceDirName)
