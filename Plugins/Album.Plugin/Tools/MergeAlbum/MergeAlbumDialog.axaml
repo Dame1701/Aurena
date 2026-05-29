@@ -7,9 +7,14 @@
     x:Class="Album.Plugin.Tools.MergeAlbum.MergeAlbumDialog"
     x:DataType="local:MergeAlbumViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:behaviors="using:Audora.UI.Behaviors"
     xmlns:common="using:Audora.UI.Common"
     xmlns:local="using:Album.Plugin.Tools.MergeAlbum"
+    xmlns:valueConverters="using:Audora.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <common:WindowDialog.Resources>
+        <valueConverters:NullableNumberToStringConverter x:Key="NumberConverter" />
+    </common:WindowDialog.Resources>
     <Grid RowDefinitions="Auto,12,Auto,*,12,Auto,Auto">
 
         <!--  Album header fields  -->
@@ -98,15 +103,14 @@
                                     Opacity="0.6"
                                     Text="Edit All"
                                     VerticalAlignment="Center" />
-                                <NumericUpDown
+                                <TextBox
                                     FontSize="13"
-                                    FormatString="0"
                                     Grid.Column="2"
-                                    Minimum="0"
+                                    MinHeight="0"
                                     Padding="6,5"
-                                    ShowButtonSpinner="False"
-                                    Value="{CompiledBinding BulkDiscNumber}"
-                                    Watermark="—" />
+                                    PlaceholderText="—"
+                                    Text="{CompiledBinding BulkDiscNumber, Converter={StaticResource NumberConverter}}"
+                                    behaviors:NumericInputBehavior.IsEnabled="True" />
                             </Grid>
                         </StackPanel>
                     </Border>
@@ -118,47 +122,31 @@
                         <Grid ColumnDefinitions="52,8,52,8,*,8,*,8,56" VerticalAlignment="Center">
 
                             <!--  Track number  -->
-                            <NumericUpDown
+                            <common:EditableTextCell
                                 FontSize="13"
-                                FormatString="0"
                                 Grid.Column="0"
-                                Minimum="0"
-                                Padding="6,5"
-                                ShowButtonSpinner="False"
-                                Value="{CompiledBinding TrackNumber}" />
+                                NumericOnly="True"
+                                Text="{CompiledBinding TrackNumber, Converter={StaticResource NumberConverter}}" />
 
                             <!--  Disc number  -->
-                            <NumericUpDown
+                            <common:EditableTextCell
                                 FontSize="13"
-                                FormatString="0"
                                 Grid.Column="2"
-                                Minimum="0"
-                                Padding="6,5"
-                                ShowButtonSpinner="False"
-                                Value="{CompiledBinding DiscNumber}" />
+                                NumericOnly="True"
+                                Text="{CompiledBinding DiscNumber, Converter={StaticResource NumberConverter}}" />
 
                             <!--  Track name  -->
-                            <TextBox
+                            <common:EditableTextCell
                                 FontSize="13"
                                 Grid.Column="4"
-                                MinHeight="0"
-                                Padding="6,5"
                                 Text="{CompiledBinding TrackName}" />
 
-                            <!--  Filename: read-only label for source tracks, editable for target  -->
-                            <Panel Grid.Column="6">
-                                <TextBlock
-                                    FontSize="13"
-                                    IsVisible="{CompiledBinding IsFromSource}"
-                                    Text="{CompiledBinding FileName}"
-                                    VerticalAlignment="Center" />
-                                <TextBox
-                                    FontSize="13"
-                                    IsVisible="{CompiledBinding !IsFromSource}"
-                                    MinHeight="0"
-                                    Padding="6,5"
-                                    Text="{CompiledBinding FileName}" />
-                            </Panel>
+                            <!--  Filename: editable for target tracks, read-only for source  -->
+                            <common:EditableTextCell
+                                CanEdit="{CompiledBinding !IsFromSource}"
+                                FontSize="13"
+                                Grid.Column="6"
+                                Text="{CompiledBinding FileName}" />
 
                             <!--  Warning icons (target tracks only)  -->
                             <StackPanel
@@ -168,26 +156,16 @@
                                 Orientation="Horizontal"
                                 Spacing="4"
                                 VerticalAlignment="Center">
-                                <Border IsVisible="{CompiledBinding HasConflict}">
-                                    <ToolTip.Tip>
-                                        <TextBlock Text="{CompiledBinding ConflictMessage}" />
-                                    </ToolTip.Tip>
-                                    <common:AppIcon
-                                        Foreground="{DynamicResource AudoraWarningForegroundBrush}"
-                                        Height="18"
-                                        Kind="Alert"
-                                        Width="18" />
-                                </Border>
-                                <Border IsVisible="{CompiledBinding HasInvalidFileName}">
-                                    <ToolTip.Tip>
-                                        <TextBlock Text="Filename is empty or contains invalid characters" />
-                                    </ToolTip.Tip>
-                                    <common:AppIcon
-                                        Foreground="{DynamicResource AudoraErrorForegroundBrush}"
-                                        Height="18"
-                                        Kind="AlertCircle"
-                                        Width="18" />
-                                </Border>
+                                <common:LazyIcon
+                                    Foreground="{DynamicResource AudoraWarningForegroundBrush}"
+                                    IsActive="{CompiledBinding HasConflict}"
+                                    Kind="Alert"
+                                    Tip="{CompiledBinding ConflictMessage}" />
+                                <common:LazyIcon
+                                    Foreground="{DynamicResource AudoraErrorForegroundBrush}"
+                                    IsActive="{CompiledBinding HasInvalidFileName}"
+                                    Kind="AlertCircle"
+                                    Tip="Filename is empty or contains invalid characters" />
                             </StackPanel>
                         </Grid>
                     </Border>
