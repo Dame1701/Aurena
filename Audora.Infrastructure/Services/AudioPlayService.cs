@@ -26,10 +26,6 @@ internal class AudioPlayService : IAudioPlayService
     // handlers both run on thread-pool threads and can access the queue concurrently.
     private readonly Lock _shuffleLock = new();
 
-    // Serialises concurrent MediaTrackChanged calls. The message bus creates one
-    // Task.Run per Publish, so rapid track selections can overlap without this.
-    private readonly SemaphoreSlim _trackChangeLock = new(1, 1);
-
     // Track that will become current after the next crossfade or provider-based advancement.
     private volatile ITrack? _pendingNextTrack;
     private volatile ITrack? _playingTrack;
@@ -294,44 +290,37 @@ internal class AudioPlayService : IAudioPlayService
     //  Event handlers
     // ─────────────────────────────────────────────────────────────────────────
 
-    private async Task MediaTrackChanged(MediaEngineTrackChangedEvent e)
+    private Task MediaTrackChanged(MediaEngineTrackChangedEvent e)
     {
         if (e.TrackIndex < 0)
         {
-            return;
+            return Task.CompletedTask;
         }
 
-        // Block until any concurrent track-change has finished. Rapid selections
-        // each trigger their own Task.Run in the message bus, so without this they
-        // race on shared state and on GStreamer pipeline creation/destruction.
-        await _trackChangeLock.WaitAsync();
-        try
+        // MediaTrackChanged and OnCrossfadeStarted both mutate _playingTrack/_playingTrackIndex,
+        // and rapid selections republish this event. The message bus now serialises every
+        // handler on this instance through one queue, so these can no longer overlap.
+        if (e.TrackCollection.CollectionId != PlayingTrackCollection?.CollectionId)
         {
-            if (e.TrackCollection.CollectionId != PlayingTrackCollection?.CollectionId)
-            {
-                PlayingTrackCollection = e.TrackCollection;
-            }
-
-            // Set _playingTrack before _playingTrackIndex so that PlayingTrackIndex (which
-            // prefers the ID-based lookup) is never in a state where _playingTrackIndex has
-            // advanced but _playingTrack still refers to the previous track.
-            var track = e.TrackCollection.OrderedTracks[e.TrackIndex];
-            _playingTrack = track;
-            _playingTrackIndex = e.TrackIndex;
-            _logger.LogDebug("Loading track [{Index}] '{Name}' from collection '{Collection}'",
-                _playingTrackIndex, track.Name, PlayingTrackCollection.Name);
-
-            LoadTrack(track);
-
-            _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
-
-            // Pre-load the following track so the engine is ready to crossfade.
-            PreloadNextForCrossfade();
+            PlayingTrackCollection = e.TrackCollection;
         }
-        finally
-        {
-            _trackChangeLock.Release();
-        }
+
+        // Set _playingTrack before _playingTrackIndex so that PlayingTrackIndex (which
+        // prefers the ID-based lookup) is never in a state where _playingTrackIndex has
+        // advanced but _playingTrack still refers to the previous track.
+        var track = e.TrackCollection.OrderedTracks[e.TrackIndex];
+        _playingTrack = track;
+        _playingTrackIndex = e.TrackIndex;
+        _logger.LogDebug("Loading track [{Index}] '{Name}' from collection '{Collection}'",
+            _playingTrackIndex, track.Name, PlayingTrackCollection.Name);
+
+        LoadTrack(track);
+
+        _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
+
+        // Pre-load the following track so the engine is ready to crossfade.
+        PreloadNextForCrossfade();
+        return Task.CompletedTask;
     }
 
     private void TrackFinished(MediaEngineTrackPlaybackFinishedEvent args)
@@ -377,11 +366,11 @@ internal class AudioPlayService : IAudioPlayService
         }
     }
 
-    private async Task OnCrossfadeStarted(CrossfadeStartedEvent e)
+    private Task OnCrossfadeStarted(CrossfadeStartedEvent e)
     {
         if (_pendingNextTrack is null)
         {
-            return;
+            return Task.CompletedTask;
         }
 
         // Consume the shuffle queue entry that was peeked when pre-loading.
@@ -396,28 +385,21 @@ internal class AudioPlayService : IAudioPlayService
             }
         }
 
-        // Serialise the write to _playingTrack against MediaTrackChanged, which also
-        // writes it under _trackChangeLock. Without this guard the two handlers race.
-        await _trackChangeLock.WaitAsync();
-        try
+        // The write to _playingTrack races MediaTrackChanged, which mutates the same fields.
+        // The message bus serialises every handler on this instance, so they can't overlap.
+        // Advance the logical track immediately so the UI transitions to the new track at
+        // 0:00 right as the crossfade begins, not after it ends.
+        _playingTrack = _pendingNextTrack;
+        var idx = PlayingTrackCollection?.OrderedTracks.FindIndex(t => t.Id == _playingTrack.Id) ?? -1;
+        if (idx >= 0)
         {
-            // Advance the logical track immediately so the UI transitions to the new
-            // track at 0:00 right as the crossfade begins, not after it ends.
-            _playingTrack = _pendingNextTrack;
-            var idx = PlayingTrackCollection?.OrderedTracks.FindIndex(t => t.Id == _playingTrack.Id) ?? -1;
-            if (idx >= 0)
-            {
-                _playingTrackIndex = idx;
-            }
+            _playingTrackIndex = idx;
+        }
 
-            _logger.LogDebug("Crossfade started, advancing to '{Name}'", _playingTrack.Name);
-            _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
-            TrackAdvancedByProvider?.Invoke();
-        }
-        finally
-        {
-            _trackChangeLock.Release();
-        }
+        _logger.LogDebug("Crossfade started, advancing to '{Name}'", _playingTrack.Name);
+        _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
+        TrackAdvancedByProvider?.Invoke();
+        return Task.CompletedTask;
     }
 
     private void OnCrossfadeTrackAdvanced(CrossfadeTrackAdvancedEvent e)

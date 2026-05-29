@@ -1,6 +1,7 @@
 using System.Collections.Concurrent;
 using System.Linq.Expressions;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 using Audora.Core.MessageBus;
 using Microsoft.Extensions.Logging;
 
@@ -12,6 +13,14 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
 
     // Per-event-type list of handlers. List mutations are guarded by locking the list itself.
     private readonly ConcurrentDictionary<Type, List<WeakAction>> _handlers = new();
+
+    // Per-target serial executors. Each subscriber instance gets its own FIFO queue so it
+    // observes events in publish order and never re-enters its own handlers, while independent
+    // subscribers run concurrently. Keyed weakly so a dispatcher is collected with its subscriber.
+    private readonly ConditionalWeakTable<object, SerialDispatcher> _dispatchers = new();
+
+    // Stand-in key for static handlers, which have no target instance to weakly key on.
+    private readonly object _staticHandlerKey = new();
 
     public void Dispose()
     {
@@ -67,32 +76,34 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
             snapshot = [.. handlerList];
         }
 
-        // One Task.Run for the whole publish — handlers run sequentially inside it.
-        // The token prevents the task from starting after Dispose(); the per-handler
-        // cancellation check stops mid-run iteration if shutdown occurs while executing.
-        _ = Task.Run(async () =>
+        // Route each handler onto its subscriber's serial queue. Every subscriber observes
+        // events in publish order and never re-enters its own handlers; a slow handler only
+        // delays its own subscriber's queue, never the rest of the bus.
+        foreach (var handler in snapshot)
         {
-            foreach (var handler in snapshot)
-            {
-                if (_cts.IsCancellationRequested)
-                {
-                    break;
-                }
+            DispatcherFor(handler)?.Enqueue(() => handler.InvokeAsync(domainEvent));
+        }
+    }
 
-                try
-                {
-                    await handler.InvokeAsync(domainEvent);
-                }
-                catch (Exception ex)
-                {
-                    logger.LogError(ex, "Handler execution failed for event type {EventType}", typeof(T).Name);
-                }
-            }
-        }, _cts.Token);
+    // Returns the serial queue for a handler's subscriber, or null if the target was
+    // collected between snapshot and dispatch (the handler is dead and is skipped).
+    private SerialDispatcher? DispatcherFor(WeakAction handler)
+    {
+        if (handler.IsStatic)
+        {
+            return _dispatchers.GetValue(_staticHandlerKey, _ => new SerialDispatcher(_cts.Token, logger));
+        }
+
+        var target = handler.TargetInstance;
+        return target is null
+            ? null
+            : _dispatchers.GetValue(target, _ => new SerialDispatcher(_cts.Token, logger));
     }
 
     // Invokes handlers synchronously on the calling thread. Only use for fast, non-blocking
     // handlers (e.g. high-frequency audio callbacks) where Task.Run scheduling latency matters.
+    // This deliberately bypasses the per-subscriber serial queues, so it offers no ordering
+    // guarantee relative to Publish — keep it to subscribers that share no state with Publish.
     public void PublishSync<T>(T domainEvent) where T : class
     {
         if (_cts.IsCancellationRequested)
@@ -135,6 +146,59 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
         }
     }
 
+    // A single-consumer FIFO queue for one subscriber. The pump is started on demand: the
+    // first enqueue while idle spins up one Task.Run that drains to empty and then exits, so
+    // there are no parked tasks and bursts cost one Task.Run rather than one per publish.
+    private sealed class SerialDispatcher(CancellationToken shutdown, ILogger logger)
+    {
+        private readonly object _gate = new();
+        private readonly Queue<Func<Task>> _queue = new();
+        private bool _draining;
+
+        public void Enqueue(Func<Task> work)
+        {
+            lock (_gate)
+            {
+                _queue.Enqueue(work);
+                if (_draining)
+                {
+                    return;
+                }
+
+                _draining = true;
+            }
+
+            _ = Task.Run(DrainAsync, shutdown);
+        }
+
+        private async Task DrainAsync()
+        {
+            while (true)
+            {
+                Func<Task> work;
+                lock (_gate)
+                {
+                    if (shutdown.IsCancellationRequested || _queue.Count == 0)
+                    {
+                        _draining = false;
+                        return;
+                    }
+
+                    work = _queue.Dequeue();
+                }
+
+                try
+                {
+                    await work();
+                }
+                catch (Exception ex)
+                {
+                    logger.LogError(ex, "Message bus handler execution failed");
+                }
+            }
+        }
+    }
+
     private sealed class WeakAction
     {
         // Compiled delegate: (instance, arg) => handler(arg) [or handler.Method(instance, arg)]
@@ -155,6 +219,12 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
         }
 
         public bool IsAlive => _target == null || _target.IsAlive;
+
+        // True for static handlers, which have no instance to serialise against.
+        public bool IsStatic => _target == null;
+
+        // The live subscriber instance, or null if it has been collected.
+        public object? TargetInstance => _target?.Target;
 
         // Called by Subscription.Dispose so that any snapshot already in-flight skips this handler.
         public void Cancel()
