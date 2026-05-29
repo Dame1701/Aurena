@@ -263,10 +263,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     // UI index in the Items list (includes disc-header rows).
     public int SelectedItemIndex
     {
-        get => TrackIndexToItemIndex(_selectedTrackIndex);
+        get => TrackItemsBuilder.TrackIndexToItemIndex(Items, _selectedTrackIndex);
         set
         {
-            var trackIndex = ItemIndexToTrackIndex(value);
+            var trackIndex = TrackItemsBuilder.ItemIndexToTrackIndex(Items, value);
             if (trackIndex >= 0)
             {
                 SelectedTrackIndex = trackIndex;
@@ -435,78 +435,12 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private int GetEffectiveDiscNumber(TrackViewModel vm) =>
         _isEditMode && int.TryParse(vm.EditDiscNumber, out var d) && d >= 1 ? d : vm.Track.DiscNumber;
 
-    private bool IsMultiDisc =>
-        Tracks.Select(GetEffectiveDiscNumber).Distinct().Count(d => d > 0) > 1;
+    private bool IsMultiDisc => TrackItemsBuilder.IsMultiDisc(Tracks, GetEffectiveDiscNumber);
 
     private void RebuildItems()
     {
-        var newItems = new List<object>(Tracks.Count + 4);
-
-        if (IsMultiDisc)
-        {
-            var currentDisc = -1;
-            foreach (var vm in Tracks)
-            {
-                var disc = GetEffectiveDiscNumber(vm);
-                if (disc != currentDisc)
-                {
-                    currentDisc = disc;
-                    newItems.Add(new DiscGroupHeaderViewModel(currentDisc));
-                }
-
-                newItems.Add(vm);
-            }
-        }
-        else
-        {
-            newItems.AddRange(Tracks);
-        }
-
-        _items = newItems;
+        _items = TrackItemsBuilder.Build(Tracks, GetEffectiveDiscNumber);
         this.RaisePropertyChanged(nameof(Items));
-    }
-
-    private int TrackIndexToItemIndex(int trackIndex)
-    {
-        var trackCount = 0;
-        for (var i = 0; i < Items.Count; i++)
-        {
-            if (Items[i] is TrackViewModel)
-            {
-                if (trackCount == trackIndex)
-                {
-                    return i;
-                }
-
-                trackCount++;
-            }
-        }
-
-        return -1;
-    }
-
-    private int ItemIndexToTrackIndex(int itemIndex)
-    {
-        if (itemIndex < 0 || itemIndex >= Items.Count)
-        {
-            return -1;
-        }
-
-        if (Items[itemIndex] is not TrackViewModel)
-        {
-            return -1;
-        }
-
-        var trackCount = 0;
-        for (var i = 0; i < itemIndex; i++)
-        {
-            if (Items[i] is TrackViewModel)
-            {
-                trackCount++;
-            }
-        }
-
-        return trackCount;
     }
 
     private TrackViewModel CreateTrackViewModel(Models.AlbumTrack track)
