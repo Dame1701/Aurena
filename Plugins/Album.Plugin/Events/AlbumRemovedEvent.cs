@@ -2,12 +2,11 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-
 using Audora.Core.Events;
+using Audora.Core.TypedIds;
 using MessagePack;
-using Models = Album.Plugin.Data.Models;
 
-namespace Album.Plugin.Albums;
+namespace Album.Plugin.Events;
 
 [MessagePackObject(true)]
-public sealed record AlbumUpdatedEvent(Models.Album Album) : AppEvent;
+public sealed record AlbumRemovedEvent(AlbumId Id) : AppEvent;

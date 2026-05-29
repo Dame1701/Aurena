@@ -90,9 +90,9 @@ public sealed class FixDurationsViewModel : ReactiveObject
     public ReactiveCommand<Unit, Unit> CancelCommand { get; }
     public ReactiveCommand<Unit, Unit> CloseCommand { get; }
 
-    public void Complete(int fixed_, int unchanged, int failed)
+    public void Complete(int @fixed, int unchanged, int failed)
     {
-        FixedCount = fixed_;
+        FixedCount = @fixed;
         UnchangedCount = unchanged;
         FailedCount = failed;
         IsComplete = true;

@@ -7,7 +7,7 @@ using Audora.Core.Events;
 using MessagePack;
 using Models = Album.Plugin.Data.Models;
 
-namespace Album.Plugin.Albums;
+namespace Album.Plugin.Events;
 
 [MessagePackObject(true)]
-public sealed record MediaBrowserAlbumUpdatedEvent(Models.Album Album) : AppEvent;
+public sealed record AlbumsAddedEvent(List<Models.Album> Albums) : AppEvent;

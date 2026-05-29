@@ -120,8 +120,7 @@ public sealed class MergeAlbumAction(
             });
         }
 
-        var trackItems = new List<object>();
-        trackItems.Add(new MergeSectionHeaderViewModel("First Album", sourceTracks));
+        var trackItems = new List<object> { new MergeSectionHeaderViewModel("First Album", sourceTracks) };
         trackItems.AddRange(sourceTracks);
         trackItems.Add(new MergeSectionHeaderViewModel("Second Album", targetTracks));
         trackItems.AddRange(targetTracks);
@@ -130,7 +129,7 @@ public sealed class MergeAlbumAction(
             !string.IsNullOrEmpty(albumSidecar?.ReleaseName) ? albumSidecar!.ReleaseName : source.Name,
             !string.IsNullOrEmpty(albumSidecar?.ArtistName) ? albumSidecar!.ArtistName : source.Artist,
             !string.IsNullOrEmpty(albumSidecar?.ReleaseDate)
-                ? albumSidecar!.ReleaseDate
+                ? albumSidecar.ReleaseDate
                 : source.Year > 0
                     ? source.Year.ToString()
                     : string.Empty,

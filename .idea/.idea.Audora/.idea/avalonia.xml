@@ -155,6 +155,7 @@
         <entry key="Plugins/Album.Plugin/Metadata/TrackSidecarFieldRow.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/Search/SearchResultsView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/Search/SearchTrackResultView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Plugins/Album.Plugin/Tools/MergeAlbum/MergeAlbumDialog.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/TrackList/TrackListView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/TrackList/TrackView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/Tracks/AlbumPickerDialog.axaml" value="Audora/Audora.csproj" />

@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.Albums;
 using Album.Plugin.Data.Repository;
+using Album.Plugin.Events;
 using Album.Plugin.Tracks;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;

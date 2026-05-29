@@ -7,7 +7,7 @@ using Audora.Core.Events;
 using MessagePack;
 using Models = Album.Plugin.Data.Models;
 
-namespace Album.Plugin.Albums;
+namespace Album.Plugin.Events;
 
 [MessagePackObject(true)]
-public sealed record AlbumAddedEvent(Models.Album Album) : AppEvent;
+public sealed record AlbumUpdatedEvent(Models.Album Album) : AppEvent;

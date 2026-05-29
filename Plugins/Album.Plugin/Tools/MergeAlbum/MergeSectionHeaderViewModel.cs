@@ -9,12 +9,10 @@ namespace Album.Plugin.Tools.MergeAlbum;
 
 public sealed class MergeSectionHeaderViewModel : ReactiveObject
 {
-    private readonly IReadOnlyList<MergeTrackViewModel> _tracks;
-
     public MergeSectionHeaderViewModel(string label, IReadOnlyList<MergeTrackViewModel> tracks)
     {
         Label = label;
-        _tracks = tracks;
+        var tracks1 = tracks;
 
         var first = tracks.FirstOrDefault()?.DiscNumber;
         BulkDiscNumber = tracks.Count > 0 && tracks.All(t => t.DiscNumber == first)
@@ -26,7 +24,7 @@ public sealed class MergeSectionHeaderViewModel : ReactiveObject
             .Where(v => v is not null)
             .Subscribe(value =>
             {
-                foreach (var track in _tracks)
+                foreach (var track in tracks1)
                 {
                     track.DiscNumber = value;
                 }

@@ -63,19 +63,19 @@ public sealed class MergeAlbumViewModel : ReactiveObject
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
+    }
 
     public string Artist
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
+    }
 
     public string Year
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
+    }
 
     public bool CanConfirm
     {
@@ -129,7 +129,7 @@ public sealed class MergeAlbumViewModel : ReactiveObject
                 .Select(t => t.FileName)
                 .ToHashSet(StringComparer.OrdinalIgnoreCase);
 
-            if (_sourceExistingFileNames.Contains(track.FileName, StringComparer.OrdinalIgnoreCase))
+            if (_sourceExistingFileNames.Contains(track.FileName))
             {
                 track.HasConflict = true;
                 track.ConflictMessage = "Filename already exists in source album folder";
@@ -149,9 +149,9 @@ public sealed class MergeAlbumViewModel : ReactiveObject
 
     private void UpdateCanConfirm()
     {
-        CanConfirm =
-            !string.IsNullOrWhiteSpace(AlbumName) &&
-            !string.IsNullOrWhiteSpace(Artist) &&
-            Tracks.OfType<MergeTrackViewModel>().All(t => !t.HasConflict && !t.HasInvalidFileName);
+        CanConfirm = !string.IsNullOrWhiteSpace(AlbumName) &&
+                     !string.IsNullOrWhiteSpace(Artist) &&
+                     Tracks.OfType<MergeTrackViewModel>()
+                         .All(t => t is { HasConflict: false, HasInvalidFileName: false });
     }
 }

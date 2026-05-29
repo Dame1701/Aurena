@@ -48,7 +48,7 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
-    } = track.Name ?? string.Empty;
+    } = track.Name;
 
     public string EditIndex
     {

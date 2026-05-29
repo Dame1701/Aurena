@@ -45,7 +45,7 @@ public sealed class MergeTrackViewModel : ReactiveObject
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(HasInvalidFileName));
         }
-    } = string.Empty;
+    }
 
     public bool HasConflict
     {

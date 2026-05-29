@@ -14,7 +14,7 @@ internal partial class RetroTrackListView : ReactiveUserControl<RetroTrackListVi
         InitializeComponent();
     }
 
-    private static void OnContainerPrepared(object? sender, ContainerPreparedEventArgs e)
+    private void OnContainerPrepared(object? sender, ContainerPreparedEventArgs e)
     {
         if (e.Container is ListBoxItem item)
         {

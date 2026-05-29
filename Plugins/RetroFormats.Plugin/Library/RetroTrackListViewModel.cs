@@ -23,9 +23,6 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private RetroCollection? _collection;
-    private string _collectionArtist = string.Empty;
-    private string _collectionName = string.Empty;
-    private string _collectionYear = string.Empty;
     private bool _isEditMode;
     private List<RetroTrack>? _orderedTracks;
 
@@ -40,6 +37,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
 
         messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged)
             .BindToApplicationLifetime();
+        
         messageBus.Subscribe<TrackChangedEvent>(e =>
                 Dispatcher.UIThread.Post(() => SelectedItemIndex = TrackIndexToListIndex(e.TrackIndex)))
             .BindToApplicationLifetime();
@@ -55,21 +53,21 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
 
     public string CollectionName
     {
-        get => _collectionName;
-        private set => this.RaiseAndSetIfChanged(ref _collectionName, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public string CollectionArtist
     {
-        get => _collectionArtist;
-        private set => this.RaiseAndSetIfChanged(ref _collectionArtist, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public string CollectionYear
     {
-        get => _collectionYear;
-        private set => this.RaiseAndSetIfChanged(ref _collectionYear, value);
-    }
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public int TrackCount => Items.OfType<RetroTrackItemViewModel>().Count();
 
@@ -170,10 +168,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         foreach (var track in _collection.Tracks)
         {
             var dbTrack = await context.Tracks.FindAsync(track.Id);
-            if (dbTrack != null)
-            {
-                dbTrack.CustomName = track.CustomName;
-            }
+            dbTrack?.CustomName = track.CustomName;
         }
 
         await context.SaveChangesAsync();
