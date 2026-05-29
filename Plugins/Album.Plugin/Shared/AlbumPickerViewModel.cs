@@ -62,9 +62,20 @@ public sealed class AlbumPickerViewModel : ReactiveObject
                     {
                         Results.Add(item);
                     }
+                    IsLoading = false;
                 });
         }
+        else
+        {
+            IsLoading = false;
+        }
     }
+
+    public bool IsLoading
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = true;
 
     public string SearchText
     {
@@ -152,6 +163,7 @@ public sealed class AlbumPickerViewModel : ReactiveObject
         {
             Results.Add(ToItemViewModel(album));
         }
+        IsLoading = false;
     }
 
     public void UpdateResult(Models.Album album)

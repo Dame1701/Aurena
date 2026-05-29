@@ -10,7 +10,11 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Audora.UI.Common"
     xmlns:shared="using:Album.Plugin.Shared"
+    xmlns:valueConverters="using:Audora.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <common:WindowDialog.Resources>
+        <valueConverters:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
+    </common:WindowDialog.Resources>
     <Grid RowDefinitions="Auto,Auto,*,Auto">
         <TextBlock
             FontWeight="SemiBold"
@@ -22,9 +26,41 @@
             Margin="0,12,0,0"
             PlaceholderText="Type to search albums…"
             Text="{CompiledBinding SearchText}" />
-        <ScrollViewer Grid.Row="2" Margin="0,12,0,0">
-            <shared:AlbumPickerView />
-        </ScrollViewer>
+        <Panel Grid.Row="2" Margin="0,12,0,0">
+            <ScrollViewer Opacity="{CompiledBinding !IsLoading, Converter={StaticResource BooleanToOpacityConverter}}">
+                <ScrollViewer.Transitions>
+                    <Transitions>
+                        <DoubleTransition Duration="0:0:0.3" Property="Opacity" />
+                    </Transitions>
+                </ScrollViewer.Transitions>
+                <shared:AlbumPickerView />
+            </ScrollViewer>
+            <StackPanel
+                HorizontalAlignment="Center"
+                IsHitTestVisible="False"
+                Opacity="0"
+                Spacing="14"
+                VerticalAlignment="Center"
+                x:Name="LoadingOverlay">
+                <StackPanel.Transitions>
+                    <Transitions>
+                        <DoubleTransition Duration="0:0:0.3" Property="Opacity" />
+                    </Transitions>
+                </StackPanel.Transitions>
+                <common:SpinningIcon
+                    Height="56"
+                    HorizontalAlignment="Center"
+                    IsSpinning="True"
+                    Kind="Sync"
+                    Opacity="0.5"
+                    Width="56" />
+                <TextBlock
+                    FontSize="13"
+                    HorizontalAlignment="Center"
+                    Opacity="0.5"
+                    Text="Loading albums…" />
+            </StackPanel>
+        </Panel>
         <Grid
             ColumnDefinitions="Auto,*,Auto"
             Grid.Row="3"
