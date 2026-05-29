@@ -212,9 +212,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
                 continue;
             }
 
-            Unsubscribe(e);
-            e.Stop();
-            (e as IDisposable)?.Dispose();
+            Teardown(e);
         }
     }
 
@@ -267,9 +265,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
                 continue;
             }
 
-            Unsubscribe(e);
-            e.Stop();
-            (e as IDisposable)?.Dispose();
+            Teardown(e);
         }
     }
 
@@ -287,9 +283,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
             if (staleNext != null)
             {
-                Unsubscribe(staleNext);
-                staleNext.Stop();
-                (staleNext as IDisposable)?.Dispose();
+                Teardown(staleNext);
             }
 
             return;
@@ -364,6 +358,18 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         engine.PositionChanged -= OnEnginePositionChanged;
     }
 
+    private void Teardown(IMediaPlayerEngine? engine)
+    {
+        if (engine is null)
+        {
+            return;
+        }
+
+        Unsubscribe(engine);
+        engine.Stop();
+        (engine as IDisposable)?.Dispose();
+    }
+
     private void CheckCrossfadeThreshold()
     {
         ITrack? track;
@@ -418,9 +424,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
     private void OnFadeCompleted(IMediaPlayerEngine outgoingEngine)
     {
-        Unsubscribe(outgoingEngine);
-        outgoingEngine.Stop();
-        (outgoingEngine as IDisposable)?.Dispose();
+        Teardown(outgoingEngine);
 
         float userVol;
         lock (_lock)
@@ -488,9 +492,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
             if (staleNext != null)
             {
-                Unsubscribe(staleNext);
-                staleNext.Stop();
-                (staleNext as IDisposable)?.Dispose();
+                Teardown(staleNext);
             }
         }
     }

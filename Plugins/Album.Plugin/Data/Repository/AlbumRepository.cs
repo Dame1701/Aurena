@@ -214,7 +214,21 @@ internal class AlbumRepository : IAlbumRepository
         return stale.ConvertAll(t => t.Id);
     }
 
-    public async Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber)
+    public Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber) =>
+        UpdateTrackAsync(trackId, track =>
+        {
+            track.Name = name;
+            track.Index = index;
+            track.DiscNumber = discNumber;
+        });
+
+    public Task UpdateTrackDurationAsync(TrackId trackId, TimeSpan duration) =>
+        UpdateTrackAsync(trackId, track => track.Duration = duration);
+
+    public Task UpdateTrackMbRecordingIdAsync(TrackId trackId, string mbRecordingId) =>
+        UpdateTrackAsync(trackId, track => track.MbRecordingId = mbRecordingId);
+
+    private async Task UpdateTrackAsync(TrackId trackId, Action<AlbumTrack> mutate)
     {
         var track = await _context.Set<AlbumTrack>().FirstOrDefaultAsync(t => t.Id == trackId);
         if (track is null)
@@ -222,33 +236,7 @@ internal class AlbumRepository : IAlbumRepository
             return;
         }
 
-        track.Name = name;
-        track.Index = index;
-        track.DiscNumber = discNumber;
-        await _context.SaveChangesAsync();
-    }
-
-    public async Task UpdateTrackDurationAsync(TrackId trackId, TimeSpan duration)
-    {
-        var track = await _context.Set<AlbumTrack>().FirstOrDefaultAsync(t => t.Id == trackId);
-        if (track is null)
-        {
-            return;
-        }
-
-        track.Duration = duration;
-        await _context.SaveChangesAsync();
-    }
-
-    public async Task UpdateTrackMbRecordingIdAsync(TrackId trackId, string mbRecordingId)
-    {
-        var track = await _context.Set<AlbumTrack>().FirstOrDefaultAsync(t => t.Id == trackId);
-        if (track is null)
-        {
-            return;
-        }
-
-        track.MbRecordingId = mbRecordingId;
+        mutate(track);
         await _context.SaveChangesAsync();
     }
 

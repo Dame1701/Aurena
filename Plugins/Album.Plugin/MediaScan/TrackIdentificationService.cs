@@ -92,20 +92,19 @@ internal sealed class TrackIdentificationService(
         return metadataManagementService.GetCachedReleaseGroupGenres(releaseGroupId);
     }
 
-    public async Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber,
-        CancellationToken ct = default)
-    {
-        using var scope = scopeFactory.CreateScope();
-        var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-        await repo.UpdateTrackDetailsAsync(trackId, name, index, discNumber);
-    }
+    public Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber,
+        CancellationToken ct = default) =>
+        WithRepositoryAsync(repo => repo.UpdateTrackDetailsAsync(trackId, name, index, discNumber));
 
-    public async Task UpdateTrackFilePathsAsync(IReadOnlyDictionary<TrackId, string> newRelativePaths,
-        CancellationToken ct = default)
+    public Task UpdateTrackFilePathsAsync(IReadOnlyDictionary<TrackId, string> newRelativePaths,
+        CancellationToken ct = default) =>
+        WithRepositoryAsync(repo => repo.UpdateTrackFilePathsAsync(newRelativePaths));
+
+    private async Task WithRepositoryAsync(Func<IAlbumRepository, Task> work)
     {
         using var scope = scopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-        await repo.UpdateTrackFilePathsAsync(newRelativePaths);
+        await work(repo);
     }
 
     /// <summary>

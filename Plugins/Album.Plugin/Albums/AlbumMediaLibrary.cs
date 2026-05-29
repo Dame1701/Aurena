@@ -199,8 +199,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
                     _logger.LogInformation("Scan completed — {AlbumCount} new album(s) added", newAlbums.Count);
                 }
 
-                _searchService.AddAlbumsToSearchIndex(newAlbums);
-                _searchService.AddTracksToSearchIndex(newAlbums.SelectMany(a => a.Tracks.Select(t => (t, a))));
+                IndexAlbums(newAlbums);
 
                 State = ScannerState.RetrievingArtwork;
                 try
@@ -250,8 +249,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
                 if (counter > 0 && counter % BatchRetrieveCount == 0)
                 {
                     AddAlbums(retrievedBatch);
-                    _searchService.AddAlbumsToSearchIndex(retrievedBatch);
-                    _searchService.AddTracksToSearchIndex(retrievedBatch.SelectMany(a => a.Tracks.Select(t => (t, a))));
+                    IndexAlbums(retrievedBatch);
                     _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch));
 
                     counter = 0;
@@ -265,8 +263,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             if (retrievedBatch.Count > 0)
             {
                 AddAlbums(retrievedBatch);
-                _searchService.AddAlbumsToSearchIndex(retrievedBatch);
-                _searchService.AddTracksToSearchIndex(retrievedBatch.SelectMany(a => a.Tracks.Select(t => (t, a))));
+                IndexAlbums(retrievedBatch);
                 _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch));
             }
         }
@@ -336,8 +333,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         var newAlbums = new List<Models.Album>();
         await _scanner.ScanDirectoryAsync(albumRepository, pool, e.OutputDirectory, newAlbums, Errors,
             album => Albums[album.Id] = album);
-        _searchService.AddAlbumsToSearchIndex(newAlbums);
-        _searchService.AddTracksToSearchIndex(newAlbums.SelectMany(a => a.Tracks.Select(t => (t, a))));
+        IndexAlbums(newAlbums);
 
         foreach (var newAlbum in newAlbums)
         {
@@ -368,8 +364,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         // newAlbums[0] is a stale snapshot from the first file scan (1 track). Resolve the
         // full album from the cache so artwork and search index use all tracks.
         var finalAlbum = Albums.TryGetValue(newAlbums[0].Id, out var cached) ? cached : newAlbums[0];
-        _searchService.AddAlbumsToSearchIndex([finalAlbum]);
-        _searchService.AddTracksToSearchIndex(finalAlbum.Tracks.Select(t => (t, finalAlbum)));
+        IndexAlbums(finalAlbum);
 
         await _artworkService.GetArtwork(finalAlbum);
 
@@ -397,8 +392,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
     private void OnAlbumUpdated(AlbumUpdatedEvent e)
     {
-        _searchService.AddAlbumsToSearchIndex([e.Album]);
-        _searchService.AddTracksToSearchIndex(e.Album.Tracks.Select(t => (t, e.Album)));
+        IndexAlbums(e.Album);
     }
 
     private async Task SaveTagsAsync(SaveTrackTagsRequestedEvent e)
@@ -464,8 +458,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
                     album => Albums[album.Id] = album);
             }
 
-            _searchService.AddAlbumsToSearchIndex(newAlbums);
-            _searchService.AddTracksToSearchIndex(newAlbums.SelectMany(a => a.Tracks.Select(t => (t, a))));
+            IndexAlbums(newAlbums);
 
             var removedIds = await albumRepository.RemoveStaleTracksAsync(albumToRescan.Id, currentRelativePaths);
             if (removedIds.Count > 0)
@@ -533,5 +526,12 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             Albums.TryAdd(album.Id, album);
         }
+    }
+
+    private void IndexAlbums(params IEnumerable<Models.Album> albums)
+    {
+        var list = albums.ToList();
+        _searchService.AddAlbumsToSearchIndex(list);
+        _searchService.AddTracksToSearchIndex(list.SelectMany(a => a.Tracks.Select(t => (t, a))));
     }
 }
