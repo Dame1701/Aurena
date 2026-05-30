@@ -91,7 +91,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         set => _state = value;
     }
 
-    public List<string> Errors { get; } = [];
+    public IReadOnlyList<string> Errors { get; private set; } = [];
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
@@ -148,7 +148,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             token = _scanCts.Token;
         }
 
-        Errors.Clear();
+        var errors = new List<string>();
 
         Task.Run(async () =>
         {
@@ -161,8 +161,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
                 if (pools.Count == 0)
                 {
-                    Errors.Add("No media pools configured. Add a media pool in the Media Pools editor.");
-                    State = ScannerState.Idle;
+                    errors.Add("No media pools configured. Add a media pool in the Media Pools editor.");
                     return;
                 }
 
@@ -180,19 +179,19 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
                     if (!Directory.Exists(pool.RootPath))
                     {
-                        Errors.Add($"Media pool '{pool.Name}': directory not found at '{pool.RootPath}'");
+                        errors.Add($"Media pool '{pool.Name}': directory not found at '{pool.RootPath}'");
                         continue;
                     }
 
-                    await _scanner.ScanDirectoryAsync(albumRepository, pool, pool.RootPath, newAlbums, Errors,
+                    await _scanner.ScanDirectoryAsync(albumRepository, pool, pool.RootPath, newAlbums, errors,
                         album => Albums[album.Id] = album, token);
                 }
 
                 _messageBus.Publish(new MediaEngineFileScannedEvent(null));
 
-                if (Errors.Count > 0)
+                if (errors.Count > 0)
                 {
-                    _logger.LogWarning("Scan completed with {ErrorCount} error(s)", Errors.Count);
+                    _logger.LogWarning("Scan completed with {ErrorCount} error(s)", errors.Count);
                 }
                 else
                 {
@@ -217,6 +216,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             }
             finally
             {
+                Errors = errors;
                 State = ScannerState.Idle;
             }
         }, token);
@@ -331,8 +331,10 @@ internal sealed class AlbumMediaLibrary : IHostedService
         }
 
         var newAlbums = new List<Models.Album>();
-        await _scanner.ScanDirectoryAsync(albumRepository, pool, e.OutputDirectory, newAlbums, Errors,
+        var errors = new List<string>();
+        await _scanner.ScanDirectoryAsync(albumRepository, pool, e.OutputDirectory, newAlbums, errors,
             album => Albums[album.Id] = album);
+        LogScanErrors(errors, e.OutputDirectory);
         IndexAlbums(newAlbums);
 
         foreach (var newAlbum in newAlbums)
@@ -353,8 +355,10 @@ internal sealed class AlbumMediaLibrary : IHostedService
         }
 
         var newAlbums = new List<Models.Album>();
-        await _scanner.ScanDirectoryAsync(albumRepository, pool, e.OutputDirectory, newAlbums, Errors,
+        var errors = new List<string>();
+        await _scanner.ScanDirectoryAsync(albumRepository, pool, e.OutputDirectory, newAlbums, errors,
             album => Albums[album.Id] = album);
+        LogScanErrors(errors, e.OutputDirectory);
 
         if (newAlbums.Count == 0)
         {
@@ -452,12 +456,14 @@ internal sealed class AlbumMediaLibrary : IHostedService
             // Scan/add before pruning stale tracks so live tracks are never transiently missing
             // if the scan fails partway; the two sets are disjoint (gone vs present on disk).
             var newAlbums = new List<Models.Album>();
+            var errors = new List<string>();
             foreach (var dir in trackDirs.Where(d => Directory.Exists(d!)))
             {
-                await _scanner.ScanDirectoryAsync(albumRepository, pool, dir!, newAlbums, Errors,
+                await _scanner.ScanDirectoryAsync(albumRepository, pool, dir!, newAlbums, errors,
                     album => Albums[album.Id] = album);
             }
 
+            LogScanErrors(errors, albumToRescan.DirectoryPath);
             IndexAlbums(newAlbums);
 
             var removedIds = await albumRepository.RemoveStaleTracksAsync(albumToRescan.Id, currentRelativePaths);
@@ -517,6 +523,14 @@ internal sealed class AlbumMediaLibrary : IHostedService
         if (firstPoolId.HasValue && pools.TryGetValue(firstPoolId.Value, out var albumPool))
         {
             album.MediaPool = albumPool;
+        }
+    }
+
+    private void LogScanErrors(IReadOnlyCollection<string> errors, string context)
+    {
+        if (errors.Count > 0)
+        {
+            _logger.LogWarning("Scan of '{Context}' completed with {ErrorCount} error(s)", context, errors.Count);
         }
     }
 
