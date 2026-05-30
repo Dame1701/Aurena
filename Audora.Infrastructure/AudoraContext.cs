@@ -27,4 +27,9 @@ public class AudoraContext : DbContext
     {
         modelBuilder.ApplyConfiguration(new MediaPoolEntityConfiguration());
     }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.ApplyUtcDateTimeConventions();
+    }
 }

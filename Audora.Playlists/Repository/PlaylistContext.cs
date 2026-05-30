@@ -37,5 +37,6 @@ public class PlaylistContext : DbContext
         configurationBuilder
             .Properties<PlaylistTrackId>()
             .HaveConversion<PlaylistTrackIdValueConverter>();
+        configurationBuilder.ApplyUtcDateTimeConventions();
     }
 }

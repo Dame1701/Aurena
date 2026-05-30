@@ -35,5 +35,6 @@ public class RetroContext : DbContext
         configurationBuilder
             .Properties<TrackId>()
             .HaveConversion<TrackIdValueConverter>();
+        configurationBuilder.ApplyUtcDateTimeConventions();
     }
 }

@@ -33,4 +33,9 @@ public class EncodingProfileContext : DbContext
             e.Property(p => p.Data).IsRequired();
         });
     }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.ApplyUtcDateTimeConventions();
+    }
 }
