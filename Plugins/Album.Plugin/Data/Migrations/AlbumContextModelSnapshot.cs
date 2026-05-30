@@ -60,7 +60,7 @@ namespace Album.Plugin.Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
-                    b.Property<Guid?>("AlbumId")
+                    b.Property<Guid>("AlbumId")
                         .HasColumnType("TEXT");
 
                     b.Property<int>("DiscNumber")
@@ -147,31 +147,6 @@ namespace Album.Plugin.Data.Migrations
                     b.ToTable("Tgr_TrackFingerprint", (string)null);
                 });
 
-            modelBuilder.Entity("Audora.Core.Models.MediaPool", b =>
-                {
-                    b.Property<Guid>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("TEXT");
-
-                    b.Property<bool>("IsDefault")
-                        .HasColumnType("INTEGER");
-
-                    b.Property<string>("Name")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("RootPath")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.ToTable("Aud_MediaPool", null, t =>
-                        {
-                            t.ExcludeFromMigrations();
-                        });
-                });
-
             modelBuilder.Entity("Album.Plugin.Data.Models.Album", b =>
                 {
                     b.HasOne("Album.Plugin.Data.Models.Artist", "ArtistRef")
@@ -187,7 +162,9 @@ namespace Album.Plugin.Data.Migrations
                 {
                     b.HasOne("Album.Plugin.Data.Models.Album", null)
                         .WithMany("Tracks")
-                        .HasForeignKey("AlbumId");
+                        .HasForeignKey("AlbumId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Album.Plugin.Data.Models.Album", b =>

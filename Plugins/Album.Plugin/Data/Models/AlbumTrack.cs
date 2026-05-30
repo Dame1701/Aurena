@@ -32,6 +32,8 @@ public sealed class AlbumTrack : IFileTrack
 
     public TrackId Id { get; init; }
 
+    public AlbumId AlbumId { get; set; }
+
     public string SourceId => "album";
 
     public string Name { get; set; } = "Unknown";
