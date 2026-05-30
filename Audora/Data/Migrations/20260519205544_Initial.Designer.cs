@@ -8,7 +8,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace Audora.Migrations
+namespace Audora.Data.Migrations
 {
     [DbContext(typeof(AudoraContext))]
     [Migration("20260519205544_Initial")]

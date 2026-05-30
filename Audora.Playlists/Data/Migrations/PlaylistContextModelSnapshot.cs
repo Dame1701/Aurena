@@ -7,7 +7,7 @@ using Audora.Playlists.Repository;
 
 #nullable disable
 
-namespace Audora.Playlists.Migrations
+namespace Audora.Playlists.Data.Migrations
 {
     [DbContext(typeof(PlaylistContext))]
     partial class PlaylistContextModelSnapshot : ModelSnapshot

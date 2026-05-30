@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore.Migrations;
 
 #nullable disable
 
-namespace Audora.Playlists.Migrations
+namespace Audora.Playlists.Data.Migrations
 {
     /// <inheritdoc />
     public partial class Initial : Migration
