@@ -14,7 +14,6 @@ using Audora.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using File = TagLib.File;
-using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.MediaScan;
 
@@ -36,8 +35,6 @@ public interface ITrackIdentificationService
     Task IdentifyTracksAsync(IReadOnlyList<string> absolutePaths, MediaPoolItem? pool, bool forceRescan,
         Action<FileScanResult>? onResult, CancellationToken ct = default);
 
-    Task<FileIndexStatus> IndexFileAsync(string absolutePath, MediaPoolItem pool, CancellationToken ct = default);
-
     Task<FileScanResult> IdentifyFileAsync(string absolutePath, MediaPoolItem? pool, bool forceRescan,
         CancellationToken ct = default);
 }
@@ -47,13 +44,6 @@ public enum FileScanStatus
     Matched,
     LowConfidence,
     NoMatch,
-    Failed
-}
-
-public enum FileIndexStatus
-{
-    FromSidecar,
-    FromTags,
     Failed
 }
 
@@ -169,68 +159,6 @@ internal sealed class TrackIdentificationService(
             });
     }
 
-    public async Task<FileIndexStatus> IndexFileAsync(
-        string absolutePath,
-        MediaPoolItem pool,
-        CancellationToken ct = default)
-    {
-        var tags = ReadCurrentTags(absolutePath, settings.MinimumConfidence);
-        ct.ThrowIfCancellationRequested();
-
-        var sidecar = await sidecarService.ReadAsync(absolutePath);
-        if (sidecar is null)
-        {
-            await sidecarService.WriteBaselineAsync(absolutePath, tags);
-        }
-
-        var name = sidecar?.Title is { Length: > 0 } st ? st
-            : tags.Title is { Length: > 0 } tt ? tt
-            : Path.GetFileNameWithoutExtension(absolutePath);
-
-        var trackIndex = sidecar is { TrackNumber: > 0 }
-            ? (int)sidecar.TrackNumber
-            : tags.TrackNumber > 0
-                ? (int)tags.TrackNumber
-                : 0;
-
-        var discNumber = tags.DiscNumber > 0 ? (int)tags.DiscNumber : 1;
-        var mbRecordingId = sidecar?.MbRecordingId is { Length: > 0 } id ? id : tags.MbRecordingId;
-
-        var duration = TimeSpan.Zero;
-        try
-        {
-            duration = File.Create(absolutePath)?.Properties.Duration ?? TimeSpan.Zero;
-        }
-        catch
-        {
-            // best-effort
-        }
-
-        var relativePath = FileUtilities.ToRelativePath(pool.RootPath, absolutePath);
-        var track = new Models.AlbumTrack(relativePath)
-        {
-            Name = name,
-            Index = trackIndex,
-            DiscNumber = discNumber,
-            Duration = duration,
-            MediaPoolId = pool.Id,
-            MbRecordingId = mbRecordingId
-        };
-
-        try
-        {
-            using var scope = scopeFactory.CreateScope();
-            var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-            await repo.UpsertUnassignedTrackAsync(track);
-            return sidecar is not null ? FileIndexStatus.FromSidecar : FileIndexStatus.FromTags;
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Failed to index '{File}'", absolutePath);
-            return FileIndexStatus.Failed;
-        }
-    }
-
     public async Task<FileScanResult> IdentifyFileAsync(
         string absolutePath,
         MediaPoolItem? pool,
@@ -293,11 +221,6 @@ internal sealed class TrackIdentificationService(
             recording = result.Recording;
         }
 
-        if (pool is not null)
-        {
-            await UpsertUnassignedTrackAsync(absolutePath, pool, recording, tags);
-        }
-
         if (!string.IsNullOrEmpty(recording.MbRecordingId))
         {
             messageBus.Publish(new TrackFingerprintedEvent(absolutePath, recording.MbRecordingId));
@@ -308,43 +231,6 @@ internal sealed class TrackIdentificationService(
             : FileScanStatus.LowConfidence;
 
         return new FileScanResult(absolutePath, tags.Title, tags.Artist, recording, scanStatus);
-    }
-
-    private async Task UpsertUnassignedTrackAsync(
-        string absolutePath, MediaPoolItem pool, MusicBrainzRecording recording, TrackTags tags)
-    {
-        try
-        {
-            var relativePath = FileUtilities.ToRelativePath(pool.RootPath, absolutePath);
-
-            var duration = TimeSpan.Zero;
-            try
-            {
-                duration = File.Create(absolutePath)?.Properties.Duration ?? TimeSpan.Zero;
-            }
-            catch
-            {
-                // best-effort
-            }
-
-            var track = new Models.AlbumTrack(relativePath)
-            {
-                Name = recording.Title,
-                Index = tags.TrackNumber > 0 ? (int)tags.TrackNumber : recording.TrackNumber,
-                DiscNumber = (int)(tags.DiscNumber > 0 ? tags.DiscNumber : 1),
-                Duration = duration,
-                MediaPoolId = pool.Id,
-                MbRecordingId = recording.MbRecordingId
-            };
-
-            using var scope = scopeFactory.CreateScope();
-            var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-            await repo.UpsertUnassignedTrackAsync(track);
-        }
-        catch (Exception ex)
-        {
-            logger.LogWarning(ex, "Failed to upsert track for '{File}'", absolutePath);
-        }
     }
 
     private static TrackTags ReadCurrentTags(string filePath, double minimumConfidence)
