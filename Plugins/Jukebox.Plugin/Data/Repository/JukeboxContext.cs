@@ -32,4 +32,9 @@ public class JukeboxContext : DbContext
             e.HasIndex(u => u.Token).IsUnique();
         });
     }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder.ApplyUtcDateTimeConventions();
+    }
 }
