@@ -35,7 +35,11 @@ internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Models.Album>
             .HasForeignKey(t => t.AlbumId)
             .IsRequired()
             .OnDelete(DeleteBehavior.Cascade);
-        builder.HasOne(x => x.ArtistRef).WithMany().HasForeignKey(x => x.ArtistId).IsRequired();
+        builder.HasOne(x => x.ArtistRef)
+            .WithMany()
+            .HasForeignKey(x => x.ArtistId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(x => new { x.Name, x.ArtistId });
         builder.HasIndex(x => x.MbReleaseGroupId);

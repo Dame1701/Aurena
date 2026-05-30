@@ -11,7 +11,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Album.Plugin.Data.Migrations
 {
     [DbContext(typeof(AlbumContext))]
-    [Migration("20260530223916_Initial")]
+    [Migration("20260530225216_Initial")]
     partial class Initial
     {
         /// <inheritdoc />
@@ -155,7 +155,7 @@ namespace Album.Plugin.Data.Migrations
                     b.HasOne("Album.Plugin.Data.Models.Artist", "ArtistRef")
                         .WithMany()
                         .HasForeignKey("ArtistId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("ArtistRef");

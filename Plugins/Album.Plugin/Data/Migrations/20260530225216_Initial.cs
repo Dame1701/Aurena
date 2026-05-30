@@ -63,7 +63,7 @@ namespace Album.Plugin.Data.Migrations
                         column: x => x.ArtistId,
                         principalTable: "Alb_Artist",
                         principalColumn: "Id",
-                        onDelete: ReferentialAction.Cascade);
+                        onDelete: ReferentialAction.Restrict);
                 });
 
             migrationBuilder.CreateTable(
