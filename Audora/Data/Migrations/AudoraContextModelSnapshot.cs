@@ -7,7 +7,7 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 #nullable disable
 
-namespace Audora.Migrations
+namespace Audora.Data.Migrations
 {
     [DbContext(typeof(AudoraContext))]
     partial class AudoraContextModelSnapshot : ModelSnapshot

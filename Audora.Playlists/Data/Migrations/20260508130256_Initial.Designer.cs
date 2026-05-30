@@ -8,7 +8,7 @@ using Audora.Playlists.Repository;
 
 #nullable disable
 
-namespace Audora.Playlists.Migrations
+namespace Audora.Playlists.Data.Migrations
 {
     [DbContext(typeof(PlaylistContext))]
     [Migration("20260508130256_Initial")]
