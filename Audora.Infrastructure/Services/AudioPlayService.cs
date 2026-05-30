@@ -288,6 +288,21 @@ internal class AudioPlayService : IAudioPlayService
         _playerEngine.PreloadNextTrack(_pendingNextTrack);
     }
 
+    // Shared logical-advance commit. Caller owns engine load / pre-loading — they differ
+    // between a fresh load and a crossfade swap.
+    private void CommitAdvanceTo(ITrack track)
+    {
+        _playingTrack = track;
+        var idx = PlayingTrackCollection?.OrderedTracks.FindIndex(t => t.Id == track.Id) ?? -1;
+        if (idx >= 0)
+        {
+            _playingTrackIndex = idx;
+        }
+
+        _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
+        TrackAdvancedByProvider?.Invoke();
+    }
+
     // ─────────────────────────────────────────────────────────────────────────
     //  Event handlers
     // ─────────────────────────────────────────────────────────────────────────
@@ -337,16 +352,8 @@ internal class AudioPlayService : IAudioPlayService
                 return;
             }
 
-            _playingTrack = nextTrack;
-            var idx = PlayingTrackCollection?.OrderedTracks.FindIndex(t => t.Id == nextTrack.Id) ?? -1;
-            if (idx >= 0)
-            {
-                _playingTrackIndex = idx;
-            }
-
             LoadTrack(nextTrack);
-            _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
-            TrackAdvancedByProvider?.Invoke();
+            CommitAdvanceTo(nextTrack);
             PreloadNextForCrossfade();
             return;
         }
@@ -387,20 +394,11 @@ internal class AudioPlayService : IAudioPlayService
             }
         }
 
-        // The write to _playingTrack races MediaTrackChanged, which mutates the same fields.
-        // The message bus serialises every handler on this instance, so they can't overlap.
         // Advance the logical track immediately so the UI transitions to the new track at
-        // 0:00 right as the crossfade begins, not after it ends.
-        _playingTrack = _pendingNextTrack;
-        var idx = PlayingTrackCollection?.OrderedTracks.FindIndex(t => t.Id == _playingTrack.Id) ?? -1;
-        if (idx >= 0)
-        {
-            _playingTrackIndex = idx;
-        }
-
-        _logger.LogDebug("Crossfade started, advancing to '{Name}'", _playingTrack.Name);
-        _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
-        TrackAdvancedByProvider?.Invoke();
+        // 0:00 right as the crossfade begins, not after it ends. The message bus serialises
+        // every handler on this instance, so this can't overlap MediaTrackChanged.
+        _logger.LogDebug("Crossfade started, advancing to '{Name}'", _pendingNextTrack.Name);
+        CommitAdvanceTo(_pendingNextTrack);
         return Task.CompletedTask;
     }
 
