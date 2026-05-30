@@ -145,19 +145,10 @@ internal sealed class TrackScanService(
             }
         }
 
-        // TagLib can hang on corrupt or network-backed files; enforce a hard timeout.
-        using var taglibCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-        taglibCts.CancelAfter(TimeSpan.FromSeconds(10));
         try
         {
-            await Task.Run(() =>
+            await ReadTagsWithTimeoutAsync(filePath, ct, metadata =>
             {
-                using var metadata = File.Create(new ReadOnlyFileAbstraction(filePath));
-                if (metadata is null)
-                {
-                    return;
-                }
-
                 tagAlbum = metadata.Tag.Album ?? string.Empty;
                 tagArtist = metadata.Tag.GetLikelyArtist() ?? string.Empty;
                 tagTitle = metadata.Tag.Title ?? string.Empty;
@@ -194,7 +185,7 @@ internal sealed class TrackScanService(
                         year = tagYear;
                     }
                 }
-            }, taglibCts.Token);
+            });
         }
         catch (OperationCanceledException)
         {
@@ -366,18 +357,10 @@ internal sealed class TrackScanService(
                 return;
             }
 
-            using var taglibCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
-            taglibCts.CancelAfter(TimeSpan.FromSeconds(10));
             try
             {
-                await Task.Run(() =>
+                await ReadTagsWithTimeoutAsync(filePath, ct, metadata =>
                 {
-                    using var metadata = File.Create(new ReadOnlyFileAbstraction(filePath));
-                    if (metadata is null)
-                    {
-                        return;
-                    }
-
                     var tagAlbum = metadata.Tag.Album;
                     var tagArtist = metadata.Tag.GetLikelyArtist();
 
@@ -397,7 +380,7 @@ internal sealed class TrackScanService(
                     }
 
                     genres.AddRange(metadata.Tag.Genres?.ToList() ?? []);
-                }, taglibCts.Token);
+                });
             }
             catch (OperationCanceledException)
             {
@@ -448,6 +431,22 @@ internal sealed class TrackScanService(
             : values.GroupBy(v => v)
                 .OrderByDescending(g => g.Count())
                 .First().Key;
+    }
+
+    private static async Task ReadTagsWithTimeoutAsync(string filePath, CancellationToken ct, Action<File> read)
+    {
+        using var taglibCts = CancellationTokenSource.CreateLinkedTokenSource(ct);
+        taglibCts.CancelAfter(TimeSpan.FromSeconds(10));
+        await Task.Run(() =>
+        {
+            using var metadata = File.Create(new ReadOnlyFileAbstraction(filePath));
+            if (metadata is null)
+            {
+                return;
+            }
+
+            read(metadata);
+        }, taglibCts.Token);
     }
 
     private sealed class ReadOnlyFileAbstraction(string path) : File.IFileAbstraction

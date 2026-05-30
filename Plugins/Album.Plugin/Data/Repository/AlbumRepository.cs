@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Linq.Expressions;
 using Album.Plugin.Data.Models;
 using Audora.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
@@ -63,15 +64,27 @@ internal class AlbumRepository : IAlbumRepository
         return artist;
     }
 
+    private IQueryable<Models.Album> AlbumsWithIncludes() =>
+        _dbSet.Include(a => a.Tracks).Include(a => a.ArtistRef);
+
+    private async Task<Models.Album?> FindAlbumAsync(Expression<Func<Models.Album, bool>> predicate)
+    {
+        var album = await AlbumsWithIncludes().FirstOrDefaultAsync(predicate);
+        if (album is not null)
+        {
+            SyncArtistName(album);
+        }
+
+        return album;
+    }
+
     public async Task<IReadOnlyList<TrackId>> AddOrUpdateAsync(Models.Album album)
     {
         var artist = await FindOrCreateArtistAsync(album.Artist);
         album.ArtistId = artist.Id;
         album.ArtistRef = artist;
 
-        var existingAlbum = await _dbSet
-            .Include(a => a.Tracks)
-            .Include(a => a.ArtistRef)
+        var existingAlbum = await AlbumsWithIncludes()
             .FirstOrDefaultAsync(a => a.Id == album.Id);
 
         if (existingAlbum == null)
@@ -109,37 +122,19 @@ internal class AlbumRepository : IAlbumRepository
         return tracksToRemove.ConvertAll(t => t.Id);
     }
 
-    public async Task<Models.Album?> GetAlbumByIdAsync(AlbumId id)
-    {
-        var album = await _dbSet
-            .Include(a => a.Tracks)
-            .Include(a => a.ArtistRef)
-            .FirstOrDefaultAsync(a => a.Id == id);
-
-        if (album is not null)
-        {
-            SyncArtistName(album);
-        }
-
-        return album;
-    }
+    public Task<Models.Album?> GetAlbumByIdAsync(AlbumId id) =>
+        FindAlbumAsync(a => a.Id == id);
 
     public async Task<List<Models.Album>> GetAllAlbumsAsync()
     {
-        var albums = await _dbSet
-            .Include(a => a.Tracks)
-            .Include(a => a.ArtistRef)
-            .ToListAsync();
-
+        var albums = await AlbumsWithIncludes().ToListAsync();
         albums.ForEach(SyncArtistName);
         return albums;
     }
 
     public async IAsyncEnumerable<Models.Album> GetAllAlbumsAsyncEnumerable()
     {
-        await foreach (var album in _dbSet
-                           .Include(a => a.Tracks)
-                           .Include(a => a.ArtistRef)
+        await foreach (var album in AlbumsWithIncludes()
                            .OrderBy(e => e.Name)
                            .AsNoTracking()
                            .AsAsyncEnumerable())
@@ -149,36 +144,13 @@ internal class AlbumRepository : IAlbumRepository
         }
     }
 
-    public async Task<Models.Album?> FindAlbumByTagsAsync(string albumName, ArtistId artistId)
-    {
-        var album = await _dbSet
-            .Include(a => a.Tracks)
-            .Include(a => a.ArtistRef)
-            .FirstOrDefaultAsync(a => a.Name == albumName && a.ArtistId == artistId);
+    public Task<Models.Album?> FindAlbumByTagsAsync(string albumName, ArtistId artistId) =>
+        FindAlbumAsync(a => a.Name == albumName && a.ArtistId == artistId);
 
-        if (album is not null)
-        {
-            SyncArtistName(album);
-        }
-
-        return album;
-    }
-
-    public async Task<Models.Album?> FindAlbumByNameInDirectoryAsync(string albumName, string trackDirectory)
+    public Task<Models.Album?> FindAlbumByNameInDirectoryAsync(string albumName, string trackDirectory)
     {
         var prefix = trackDirectory + "/";
-        var album = await _dbSet
-            .Include(a => a.Tracks)
-            .Include(a => a.ArtistRef)
-            .Where(a => a.Name == albumName && a.Tracks.Any(t => t.FilePath.StartsWith(prefix)))
-            .FirstOrDefaultAsync();
-
-        if (album is not null)
-        {
-            SyncArtistName(album);
-        }
-
-        return album;
+        return FindAlbumAsync(a => a.Name == albumName && a.Tracks.Any(t => t.FilePath.StartsWith(prefix)));
     }
 
     public void Detach(Models.Album album)
@@ -271,20 +243,8 @@ internal class AlbumRepository : IAlbumRepository
         return removedTrackIds;
     }
 
-    public async Task<Models.Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId)
-    {
-        var album = await _dbSet
-            .Include(a => a.Tracks)
-            .Include(a => a.ArtistRef)
-            .FirstOrDefaultAsync(a => a.MbReleaseGroupId == mbReleaseGroupId);
-
-        if (album is not null)
-        {
-            SyncArtistName(album);
-        }
-
-        return album;
-    }
+    public Task<Models.Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId) =>
+        FindAlbumAsync(a => a.MbReleaseGroupId == mbReleaseGroupId);
 
     public async Task UpsertUnassignedTrackAsync(AlbumTrack track)
     {

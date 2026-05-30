@@ -16,4 +16,10 @@ public class CrossfadeSettings
     ///     The incoming track fades in over the same window.
     /// </summary>
     public int DurationSeconds { get; set; } = 3;
+
+    public void Apply(bool enabled, int durationSeconds)
+    {
+        Enabled = enabled;
+        DurationSeconds = durationSeconds;
+    }
 }

@@ -13,6 +13,12 @@ public static partial class StringExtensions
         return str.FilterOutTextInParenthesis().FilterOutTextInSquareParenthesis().Trim();
     }
 
+    public static string StripLeadingArticle(this string value, IReadOnlyList<string> articles)
+    {
+        var article = articles.FirstOrDefault(x => value.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
+        return article is not null ? value[article.Length..] : value;
+    }
+
     public static string FilterOutTextInSquareParenthesis(this string str)
     {
         return FilterSquareParenthesis().Replace(str, string.Empty);

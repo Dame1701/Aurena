@@ -10,6 +10,7 @@ using Album.Plugin.Artwork;
 using Album.Plugin.Events;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Tracks;
+using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.Extensions;
 using Audora.Core.MediaLibrary;
@@ -242,101 +243,77 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Publish(new MediaLibrarySearchItemsEvent(MediaLibraryIds.AlbumMediaLibraryId, searchterms));
     }
 
-    private void AlbumsAdded(AlbumsAddedEvent e)
-    {
+    private void PostSafe(string operation, Action body) =>
         _dispatcher.Post(() =>
         {
             try
             {
-                Albums.AddRange(e.Albums
-                    .Where(album => _albumIds.Add(album.Id))
-                    .Select(album => _albumGridItemFactory(album)));
+                body();
             }
             catch (Exception exception)
             {
-                _logger.LogUiOperationFailed("add albums batch", exception);
+                _logger.LogUiOperationFailed(operation, exception);
+            }
+        });
+
+    private void AlbumsAdded(AlbumsAddedEvent e) =>
+        PostSafe("add albums batch", () =>
+        {
+            Albums.AddRange(e.Albums
+                .Where(album => _albumIds.Add(album.Id))
+                .Select(album => _albumGridItemFactory(album)));
+            _sortTrigger.OnNext(Unit.Default);
+        });
+
+    private void AlbumAdded(AlbumAddedEvent e) =>
+        PostSafe("add album", () =>
+        {
+            if (_albumIds.Add(e.Album.Id))
+            {
+                Albums.Add(_albumGridItemFactory(e.Album));
             }
 
             _sortTrigger.OnNext(Unit.Default);
         });
-    }
 
-    private void AlbumAdded(AlbumAddedEvent e)
-    {
-        _dispatcher.Post(() =>
+    private void AlbumUpdated(AlbumUpdatedEvent e) =>
+        PostSafe("update album", () =>
         {
-            try
+            var existingAlbum = Albums.SingleOrDefault(x => x.Album.Id == e.Album.Id);
+            if (existingAlbum is null)
             {
                 if (_albumIds.Add(e.Album.Id))
                 {
                     Albums.Add(_albumGridItemFactory(e.Album));
+                    _sortTrigger.OnNext(Unit.Default);
                 }
+
+                return;
             }
-            catch (Exception exception)
+
+            existingAlbum.Album = e.Album;
+
+            if (existingAlbum.ArtworkPath is not null)
             {
-                _logger.LogUiOperationFailed("add album", exception);
+                existingAlbum.ArtworkUpdated();
             }
 
-            _sortTrigger.OnNext(Unit.Default);
+            if (_selectedAlbumId == e.Album.Id)
+            {
+                _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(e.Album));
+            }
         });
-    }
 
-    private void AlbumUpdated(AlbumUpdatedEvent e)
-    {
-        _dispatcher.Post(() =>
+    private void AlbumRemoved(AlbumRemovedEvent e) =>
+        PostSafe("remove album", () =>
         {
-            try
+            var existingAlbum = Albums.SingleOrDefault(x => x.Album.Id == e.Id);
+            if (existingAlbum is not null)
             {
-                var existingAlbum = Albums.SingleOrDefault(x => x.Album.Id == e.Album.Id);
-                if (existingAlbum is null)
-                {
-                    if (_albumIds.Add(e.Album.Id))
-                    {
-                        Albums.Add(_albumGridItemFactory(e.Album));
-                        _sortTrigger.OnNext(Unit.Default);
-                    }
-
-                    return;
-                }
-
-                existingAlbum.Album = e.Album;
-
-                if (existingAlbum.ArtworkPath is not null)
-                {
-                    existingAlbum.ArtworkUpdated();
-                }
-
-                if (_selectedAlbumId == e.Album.Id)
-                {
-                    _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(e.Album));
-                }
-            }
-            catch (Exception exception)
-            {
-                _logger.LogUiOperationFailed("update album", exception);
+                _albumIds.Remove(e.Id);
+                Albums.Remove(existingAlbum);
             }
         });
-    }
-
-    private void AlbumRemoved(AlbumRemovedEvent e)
-    {
-        _dispatcher.Post(() =>
-        {
-            try
-            {
-                var existingAlbum = Albums.SingleOrDefault(x => x.Album.Id == e.Id);
-                if (existingAlbum is not null)
-                {
-                    _albumIds.Remove(e.Id);
-                    Albums.Remove(existingAlbum);
-                }
-            }
-            catch (Exception exception)
-            {
-                _logger.LogUiOperationFailed("remove album", exception);
-            }
-        });
-    }
 
     private void OnAlbumDeleteFailed(AlbumDeleteFailedEvent e)
     {
@@ -365,13 +342,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private void SortByAlbum()
     {
         var sortedAlbums = Albums
-            .OrderByDirection(SortDescending, a =>
-            {
-                var name = a.Album.Name;
-                var article =
-                    _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
-                return article != null ? name[article.Length..] : name;
-            })
+            .OrderByDirection(SortDescending, a => a.Album.Name.StripLeadingArticle(_articles))
             .ThenBy(a => a.Album.Year)
             .ThenBy(a => a.Album.Disc)
             .ToList();
@@ -382,13 +353,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private void SortByArtist()
     {
         var sortedAlbums = Albums
-            .OrderByDirection(SortDescending, a =>
-            {
-                var name = a.Album.Artist;
-                var article =
-                    _articles.FirstOrDefault(x => name.StartsWith(x, StringComparison.CurrentCultureIgnoreCase));
-                return article != null ? name[article.Length..] : name;
-            })
+            .OrderByDirection(SortDescending, a => a.Album.Artist.StripLeadingArticle(_articles))
             .ThenBy(a => a.Album.Year)
             .ThenBy(a => a.Album.Disc)
             .ToList();

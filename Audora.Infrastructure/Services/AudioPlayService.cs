@@ -20,7 +20,7 @@ internal class AudioPlayService : IAudioPlayService
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaPlayerEngine _playerEngine;
 
-    private readonly Random _random = new((int)DateTime.Now.Ticks);
+    private readonly Random _random;
 
     // Guards _shuffleQueue — CrossfadeStartedEvent and MediaEngineTrackPlaybackFinishedEvent
     // handlers both run on thread-pool threads and can access the queue concurrently.
@@ -37,12 +37,14 @@ internal class AudioPlayService : IAudioPlayService
         IMemoryMessageBus messageBus,
         IMediaPlayerEngine playerEngine,
         CrossfadeSettings crossfadeSettings,
-        ILogger<AudioPlayService> logger)
+        ILogger<AudioPlayService> logger,
+        Random? random = null)
     {
         _logger = logger;
         _messageBus = messageBus;
         _playerEngine = playerEngine;
         _crossfadeSettings = crossfadeSettings;
+        _random = random ?? new Random((int)DateTime.Now.Ticks);
 
         _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(MediaTrackChanged).BindToApplicationLifetime();
         _messageBus.Subscribe<MediaEngineTrackPlaybackFinishedEvent>(TrackFinished).BindToApplicationLifetime();
@@ -413,8 +415,7 @@ internal class AudioPlayService : IAudioPlayService
 
     private void OnCrossfadeSettingsChanged(CrossfadeSettingsChangedEvent e)
     {
-        _crossfadeSettings.Enabled = e.Enabled;
-        _crossfadeSettings.DurationSeconds = e.DurationSeconds;
+        _crossfadeSettings.Apply(e.Enabled, e.DurationSeconds);
 
         if (e.Enabled)
         {

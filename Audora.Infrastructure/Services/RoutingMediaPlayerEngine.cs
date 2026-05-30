@@ -480,8 +480,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
     private void OnCrossfadeSettingsChanged(CrossfadeSettingsChangedEvent e)
     {
-        _crossfadeSettings.Enabled = e.Enabled;
-        _crossfadeSettings.DurationSeconds = e.DurationSeconds;
+        _crossfadeSettings.Apply(e.Enabled, e.DurationSeconds);
 
         if (!e.Enabled)
         {
