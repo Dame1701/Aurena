@@ -26,10 +26,6 @@ internal interface IAlbumRepository
     Task UpdateTrackFilePathsAsync(IReadOnlyDictionary<TrackId, string> newRelativePaths);
     Task<IReadOnlyList<TrackId>> DeleteAlbumAsync(AlbumId id);
     Task<Models.Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId);
-    Task UpsertUnassignedTrackAsync(AlbumTrack track);
-    Task<List<AlbumTrack>> GetUnassignedTracksAsync();
-    Task MoveTracksToAlbumAsync(AlbumId targetAlbumId, IReadOnlyList<TrackId> trackIds);
-    Task<IReadOnlyList<AlbumId>> DeleteEmptyAlbumsAsync();
 }
 
 internal class AlbumRepository : IAlbumRepository
@@ -245,109 +241,6 @@ internal class AlbumRepository : IAlbumRepository
 
     public Task<Models.Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId) =>
         FindAlbumAsync(a => a.MbReleaseGroupId == mbReleaseGroupId);
-
-    public async Task UpsertUnassignedTrackAsync(AlbumTrack track)
-    {
-        var trackSet = _context.Set<AlbumTrack>();
-        var existing = await trackSet.FirstOrDefaultAsync(t =>
-            t.FilePath == track.FilePath && t.MediaPoolId == track.MediaPoolId);
-
-        if (existing is null)
-        {
-            await trackSet.AddAsync(track);
-        }
-        else
-        {
-            existing.Name = track.Name;
-            existing.Index = track.Index;
-            existing.DiscNumber = track.DiscNumber;
-            existing.Duration = track.Duration;
-            existing.MbRecordingId = track.MbRecordingId;
-        }
-
-        await _context.SaveChangesAsync();
-    }
-
-    public async Task<List<AlbumTrack>> GetUnassignedTracksAsync()
-    {
-        var assignedTrackIds = _context.Set<Models.Album>()
-            .SelectMany(a => a.Tracks)
-            .Select(t => t.Id);
-
-        return await _context.Set<AlbumTrack>()
-            .Where(t => !assignedTrackIds.Contains(t.Id))
-            .ToListAsync();
-    }
-
-    public async Task MoveTracksToAlbumAsync(AlbumId targetAlbumId, IReadOnlyList<TrackId> trackIds)
-    {
-        var targetAlbum = await _dbSet
-            .Include(a => a.Tracks)
-            .FirstOrDefaultAsync(a => a.Id == targetAlbumId);
-
-        if (targetAlbum is null)
-        {
-            return;
-        }
-
-        // 1. Handle tracks currently in OTHER valid albums
-        var sourceAlbums = await _dbSet
-            .Include(a => a.Tracks)
-            .Where(a => a.Tracks.Any(t => trackIds.Contains(t.Id)))
-            .ToListAsync();
-
-        foreach (var source in sourceAlbums)
-        {
-            var toMove = source.Tracks.Where(t => trackIds.Contains(t.Id)).ToList();
-            foreach (var track in toMove)
-            {
-                source.Tracks.Remove(track);
-                targetAlbum.Tracks.Add(track);
-            }
-        }
-
-        // 2. Handle the "Ghosts" and the "Clean" Unassigned
-        // We look for ANY track in our list that isn't already in the target 
-        // and isn't currently sitting in another loaded source album.
-        var processedIds = sourceAlbums.SelectMany(a => a.Tracks.Select(t => t.Id)).ToHashSet();
-        var remainingIds = trackIds.Where(id => !processedIds.Contains(id)).ToList();
-
-        if (remainingIds.Any())
-        {
-            var remainingTracks = await _context.Set<AlbumTrack>()
-                .Where(t => remainingIds.Contains(t.Id))
-                .ToListAsync();
-
-            foreach (var track in remainingTracks)
-            {
-                // This is the critical "Hack-Buster":
-                // Wipe whatever is in the shadow property (Ghost ID or Null) 
-                // to force EF to see this as a fresh assignment.
-                _context.Entry(track).Property("AlbumId").CurrentValue = null;
-
-                targetAlbum.Tracks.Add(track);
-            }
-        }
-
-        await _context.SaveChangesAsync();
-    }
-
-    public async Task<IReadOnlyList<AlbumId>> DeleteEmptyAlbumsAsync()
-    {
-        var empty = await _dbSet
-            .Include(a => a.Tracks)
-            .Where(a => !a.Tracks.Any())
-            .ToListAsync();
-
-        if (empty.Count == 0)
-        {
-            return [];
-        }
-
-        _dbSet.RemoveRange(empty);
-        await _context.SaveChangesAsync();
-        return empty.ConvertAll(a => a.Id);
-    }
 
     private static void SyncArtistName(Models.Album album)
     {
