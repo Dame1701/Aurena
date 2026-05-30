@@ -13,6 +13,8 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="Audora.Tests"/>
+        <!-- Lets NSubstitute/Castle proxy internal interfaces (e.g. IPcmBridge) in tests. -->
+        <InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
     </ItemGroup>
 
     <ItemGroup>

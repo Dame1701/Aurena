@@ -12,10 +12,24 @@ namespace Album.Plugin.Data.Repository;
 
 public class AlbumContext : DbContext
 {
+    public AlbumContext()
+    {
+    }
+
+    // Lets tests inject a SQLite in-memory connection; the app keeps using the default path below.
+    public AlbumContext(DbContextOptions<AlbumContext> options) : base(options)
+    {
+    }
+
     public DbSet<TrackFingerprint> TrackFingerprints => Set<TrackFingerprint>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
+        if (options.IsConfigured)
+        {
+            return;
+        }
+
         options.UseSqlite($"Data Source={AudoraPaths.DatabasePath}",
             b => b.MigrationsHistoryTable("__AlbumPluginMigrationsHistory"));
         options.EnableSensitiveDataLogging();

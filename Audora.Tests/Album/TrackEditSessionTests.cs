@@ -32,130 +32,164 @@ public class TrackEditSessionTests
     [Fact]
     public void HasUnsavedChanges_FalseWhenNotActive()
     {
+        // Arrange
         var session = ActiveSession(Track("a"));
         session.IsActive = false;
 
+        // Act
         session.EditCollectionName = "Changed";
 
+        // Assert
         Assert.False(session.HasUnsavedChanges);
     }
 
     [Fact]
     public void HasUnsavedChanges_FalseWhenMatchingSnapshot()
     {
+        // Arrange
         var session = ActiveSession(Track("a"));
 
+        // Assert
         Assert.False(session.HasUnsavedChanges);
     }
 
     [Fact]
     public void HasUnsavedChanges_TrueWhenHeaderFieldChanged()
     {
+        // Arrange
         var session = ActiveSession(Track("a"));
 
+        // Act
         session.EditCollectionName = "Different";
 
+        // Assert
         Assert.True(session.HasUnsavedChanges);
     }
 
     [Fact]
     public void HasUnsavedChanges_TrueWhenTrackCountDiffersFromSnapshot()
     {
+        // Arrange
         var (session, tracks) = NewSession(Track("a"));
         session.CaptureOriginals(string.Empty, string.Empty, string.Empty);
         session.IsActive = true;
 
+        // Act
         tracks.Add(Track("b"));
 
+        // Assert
         Assert.True(session.HasUnsavedChanges);
     }
 
     [Fact]
     public void HasUnsavedChanges_TrueWhenTrackEditNameChanged()
     {
+        // Arrange
         var track = Track("a");
         var session = ActiveSession(track);
 
+        // Act
         track.EditName = "renamed";
 
+        // Assert
         Assert.True(session.HasUnsavedChanges);
     }
 
     [Fact]
     public void HasUnsavedChanges_TrueWhenFolderSyncPending()
     {
+        // Arrange
         var session = ActiveSession(Track("a"));
 
+        // Act
         session.FolderSyncPending = true;
 
+        // Assert
         Assert.True(session.HasUnsavedChanges);
     }
 
     [Fact]
     public void HasUnsavedChanges_TrueWhenProposedAlbumSidecarSet()
     {
+        // Arrange
         var session = ActiveSession(Track("a"));
 
+        // Act
         session.ProposedAlbumSidecar = new AlbumSidecar { ReleaseName = "X" };
 
+        // Assert
         Assert.True(session.HasUnsavedChanges);
     }
 
     [Fact]
     public void HasAlbumSidecarChanges_FalseWhenNoProposedSidecar()
     {
+        // Arrange
         var session = ActiveSession(Track("a"));
 
+        // Assert
         Assert.False(session.HasAlbumSidecarChanges);
     }
 
     [Fact]
     public void HasAlbumSidecarChanges_TrueWhenProposedAndNoOriginal()
     {
+        // Arrange
         var session = ActiveSession(Track("a"));
 
+        // Act
         session.ProposedAlbumSidecar = new AlbumSidecar { ReleaseName = "X" };
 
+        // Assert
         Assert.True(session.HasAlbumSidecarChanges);
     }
 
     [Fact]
     public void HasAlbumSidecarChanges_FalseWhenProposedEqualsOriginal()
     {
+        // Arrange
         var session = ActiveSession(Track("a"));
         var original = new AlbumSidecar { ReleaseName = "X", Genres = ["rock"] };
         session.OriginalAlbumSidecar = original;
 
+        // Act
         session.ProposedAlbumSidecar = original.Clone();
 
+        // Assert
         Assert.False(session.HasAlbumSidecarChanges);
     }
 
     [Fact]
     public void HasAlbumSidecarChanges_TrueWhenProposedDiffersFromOriginal()
     {
+        // Arrange
         var session = ActiveSession(Track("a"));
         session.OriginalAlbumSidecar = new AlbumSidecar { ReleaseName = "X" };
 
+        // Act
         session.ProposedAlbumSidecar = new AlbumSidecar { ReleaseName = "Y" };
 
+        // Assert
         Assert.True(session.HasAlbumSidecarChanges);
     }
 
     [Fact]
     public void HasPendingSidecarChanges_TrueWhenTrackHasSidecarChanges()
     {
+        // Arrange
         var track = Track("a");
         track.OriginalSidecar = new TrackSidecar { Title = "a" };
         track.ProposedSidecar = new TrackSidecar { Title = "b" };
         var session = ActiveSession(track);
 
+        // Assert
         Assert.True(session.HasPendingSidecarChanges);
     }
 
     [Fact]
     public void EditCollectionNameSetter_RaisesHasUnsavedChanges()
     {
+        // Arrange
         var session = ActiveSession(Track("a"));
         var raised = false;
         ((INotifyPropertyChanged)session).PropertyChanged += (_, e) =>
@@ -166,46 +200,56 @@ public class TrackEditSessionTests
             }
         };
 
+        // Act
         session.EditCollectionName = "New";
 
+        // Assert
         Assert.True(raised);
     }
 
     [Fact]
     public void SubscribeAll_TrackEditNameChange_UpdatesProposedSidecarTitle()
     {
+        // Arrange
         var track = Track("a");
         track.OriginalSidecar = new TrackSidecar { Title = "a", TrackNumber = 1 };
         var session = ActiveSession(track);
 
+        // Act
         track.EditName = "renamed";
 
+        // Assert
         Assert.NotNull(track.ProposedSidecar);
-        Assert.Equal("renamed", track.ProposedSidecar!.Title);
+        Assert.Equal("renamed", track.ProposedSidecar.Title);
     }
 
     [Fact]
     public void EditCollectionNameSetter_SyncsToProposedAlbumSidecar()
     {
+        // Arrange
         var session = ActiveSession(Track("a"));
         session.OriginalAlbumSidecar = new AlbumSidecar { ReleaseName = "Album", ArtistName = "Artist" };
         session.ProposedAlbumSidecar = session.OriginalAlbumSidecar.Clone();
 
+        // Act
         session.EditCollectionName = "Renamed Album";
 
+        // Assert
         Assert.Equal("Renamed Album", session.ProposedAlbumSidecar!.ReleaseName);
     }
 
     [Fact]
     public void ResetSubscriptions_StopsTrackEditsFromAffectingDirtyState()
     {
+        // Arrange
         var track = Track("a");
         var session = ActiveSession(track);
         session.ResetSubscriptions();
 
+        // Act
         track.EditName = "renamed";
 
-        // The snapshot still reflects the original name, so the comparison is dirty,
+        // Assert — the snapshot still reflects the original name, so the comparison is dirty,
         // but no ProposedSidecar was produced because the subscription was torn down.
         Assert.Null(track.ProposedSidecar);
     }
@@ -213,6 +257,7 @@ public class TrackEditSessionTests
     [Fact]
     public void RaiseDirtyChanged_RaisesHasUnsavedChanges()
     {
+        // Arrange
         var session = ActiveSession(Track("a"));
         var raised = false;
         ((INotifyPropertyChanged)session).PropertyChanged += (_, e) =>
@@ -223,8 +268,10 @@ public class TrackEditSessionTests
             }
         };
 
+        // Act
         session.RaiseDirtyChanged();
 
+        // Assert
         Assert.True(raised);
     }
 
@@ -279,31 +326,38 @@ public class TrackEditSessionTests
     [Fact]
     public void SaveCycle_ReusedInstances_ResultsInCleanBaseline()
     {
+        // Arrange
         var track = Track("a");
         var (session, tracks) = ActiveSessionWith(track);
         track.EditName = "renamed";
 
+        // Act
         SimulateSaveCycle(session, tracks, "Album", "Artist", "2000");
 
+        // Assert
         Assert.False(session.HasUnsavedChanges);
     }
 
     [Fact]
     public void SaveCycle_ReusedInstances_ReEditMarksDirtyAgain()
     {
+        // Arrange
         var track = Track("a");
         var (session, tracks) = ActiveSessionWith(track);
         track.EditName = "renamed";
         SimulateSaveCycle(session, tracks, "Album", "Artist", "2000");
 
+        // Act
         track.EditName = "renamed again";
 
+        // Assert
         Assert.True(session.HasUnsavedChanges);
     }
 
     [Fact]
     public void SaveCycle_ReusedInstances_DoesNotLeaveDoubleSubscription()
     {
+        // Arrange
         var track = Track("a");
         var (session, tracks) = ActiveSessionWith(track);
         SimulateSaveCycle(session, tracks, "Album", "Artist", "2000");
@@ -317,22 +371,27 @@ public class TrackEditSessionTests
             }
         };
 
+        // Act
         track.EditName = "edited once";
 
+        // Assert
         Assert.Equal(1, dirtyRaises);
     }
 
     [Fact]
     public void SaveCycle_ReusedInstances_ProposedSidecarFlowsThroughNewSubscription()
     {
+        // Arrange
         var track = Track("a");
         track.OriginalSidecar = new TrackSidecar { Title = "a", TrackNumber = 1 };
         var (session, tracks) = ActiveSessionWith(track);
         SimulateSaveCycle(session, tracks, "Album", "Artist", "2000");
 
+        // Act
         track.EditName = "renamed";
 
+        // Assert
         Assert.NotNull(track.ProposedSidecar);
-        Assert.Equal("renamed", track.ProposedSidecar!.Title);
+        Assert.Equal("renamed", track.ProposedSidecar.Title);
     }
 }

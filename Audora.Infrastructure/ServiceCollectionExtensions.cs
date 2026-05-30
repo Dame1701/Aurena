@@ -92,6 +92,7 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<GStreamerSpectrumProcessor>()));
             services.AddSingleton(sp =>
                 sp.GetRequiredService<GStreamerPcmBridgeFactory>().Create(44100, 2));
+            services.AddSingleton<IPcmBridge>(sp => sp.GetRequiredService<GStreamerPcmBridge>());
             services.AddSingleton<CrossfadeOrchestrator>();
 
             services.AddSingleton<IMediaPlayerEngine, RoutingMediaPlayerEngine>();

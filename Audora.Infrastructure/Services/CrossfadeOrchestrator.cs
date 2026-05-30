@@ -11,7 +11,7 @@ namespace Audora.Infrastructure.Services;
 internal sealed class CrossfadeOrchestrator : IDisposable
 {
     private const int FadeIntervalMs = 50;
-    private readonly GStreamerPcmBridge _bridge;
+    private readonly IPcmBridge _bridge;
     private readonly Lock _lock = new();
     private readonly IMemoryMessageBus _messageBus;
 
@@ -23,7 +23,7 @@ internal sealed class CrossfadeOrchestrator : IDisposable
     private Timer? _fadeTimer;
     private IMediaPlayerEngine? _nextEngine;
 
-    public CrossfadeOrchestrator(IMemoryMessageBus messageBus, GStreamerPcmBridge bridge)
+    public CrossfadeOrchestrator(IMemoryMessageBus messageBus, IPcmBridge bridge)
     {
         _messageBus = messageBus;
         _bridge = bridge;

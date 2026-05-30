@@ -12,30 +12,50 @@ public class StringExtensionsTests
     [InlineData("An Innocent Man", "Innocent Man")]
     public void StripLeadingArticle_RemovesLeadingArticle(string input, string expected)
     {
-        Assert.Equal(expected, input.StripLeadingArticle(Articles));
+        // Act
+        var result = input.StripLeadingArticle(Articles);
+
+        // Assert
+        Assert.Equal(expected, result);
     }
 
     [Fact]
     public void StripLeadingArticle_IsCaseInsensitive()
     {
-        Assert.Equal("wall", "the wall".StripLeadingArticle(Articles));
+        // Act
+        var result = "the wall".StripLeadingArticle(Articles);
+
+        // Assert
+        Assert.Equal("wall", result);
     }
 
     [Fact]
     public void StripLeadingArticle_LeavesNonArticleUnchanged()
     {
-        Assert.Equal("Wish You Were Here", "Wish You Were Here".StripLeadingArticle(Articles));
+        // Act
+        var result = "Wish You Were Here".StripLeadingArticle(Articles);
+
+        // Assert
+        Assert.Equal("Wish You Were Here", result);
     }
 
     [Fact]
     public void StripLeadingArticle_DoesNotStripArticlePrefixWithoutWordBoundary()
     {
-        Assert.Equal("Theory", "Theory".StripLeadingArticle(Articles));
+        // Act
+        var result = "Theory".StripLeadingArticle(Articles);
+
+        // Assert
+        Assert.Equal("Theory", result);
     }
 
     [Fact]
     public void StripLeadingArticle_WithNoArticlesLeavesValueUnchanged()
     {
-        Assert.Equal("The Wall", "The Wall".StripLeadingArticle([]));
+        // Act
+        var result = "The Wall".StripLeadingArticle([]);
+
+        // Assert
+        Assert.Equal("The Wall", result);
     }
 }

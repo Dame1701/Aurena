@@ -11,7 +11,7 @@ using GstState = Gst.State;
 
 namespace Audora.Infrastructure.Services;
 
-public sealed class GStreamerPcmBridge : IDisposable
+public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
 {
     private readonly AppSrc _appSrc;
     private readonly Bus _bus;

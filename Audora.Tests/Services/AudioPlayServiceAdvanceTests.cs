@@ -68,11 +68,14 @@ public class AudioPlayServiceAdvanceTests
     [Fact]
     public void Transition_Normal_AdvancesToNextIndex()
     {
+        // Arrange
         var (collection, _) = Collection();
         var service = StartPlaying(collection, 0);
 
+        // Act
         _bus.Publish(new TransitionStartedEvent(0));
 
+        // Assert
         Assert.Equal(1, service.PlayingTrackIndex);
         Assert.True(PublishedTrackChanged(1));
     }
@@ -80,11 +83,14 @@ public class AudioPlayServiceAdvanceTests
     [Fact]
     public void Transition_Normal_AtLastTrackWrapsToFirst()
     {
+        // Arrange
         var (collection, _) = Collection();
         var service = StartPlaying(collection, 2);
 
+        // Act
         _bus.Publish(new TransitionStartedEvent(0));
 
+        // Assert
         Assert.Equal(0, service.PlayingTrackIndex);
         Assert.True(PublishedTrackChanged(0));
     }
@@ -92,11 +98,14 @@ public class AudioPlayServiceAdvanceTests
     [Fact]
     public void PlaybackEnded_Repeat_StaysOnTrackAndDoesNotReload()
     {
+        // Arrange
         var (collection, _) = Collection();
         var service = StartPlaying(collection, 1, TrackPlayMode.Repeat);
 
+        // Act
         _bus.Publish(new PlaybackEndedEvent());
 
+        // Assert
         Assert.Equal(1, service.PlayingTrackIndex);
         _engine.DidNotReceive().Load(Arg.Any<ITrack>());
         Assert.True(PublishedTrackChanged(1));
@@ -105,12 +114,15 @@ public class AudioPlayServiceAdvanceTests
     [Fact]
     public void Transition_Shuffle_AdvancesToSeededDeterministicTrack()
     {
+        // Arrange
         const int seed = 12345;
         var (collection, tracks) = Collection();
         var service = StartPlaying(collection, 0, TrackPlayMode.Shuffle, new Random(seed));
 
+        // Act
         _bus.Publish(new TransitionStartedEvent(0));
 
+        // Assert
         var expected = SeededShuffleOrder(seed, tracks.Length)[0];
         Assert.Equal(expected, service.PlayingTrackIndex);
     }
@@ -118,10 +130,12 @@ public class AudioPlayServiceAdvanceTests
     [Fact]
     public void Transition_Shuffle_VisitsEveryTrackOnceBeforeRepeating()
     {
+        // Arrange
         const int seed = 999;
         var (collection, tracks) = Collection();
         var service = StartPlaying(collection, 0, TrackPlayMode.Shuffle, new Random(seed));
 
+        // Act
         var visited = new List<int>();
         for (var i = 0; i < tracks.Length; i++)
         {
@@ -130,6 +144,7 @@ public class AudioPlayServiceAdvanceTests
             _bus.Publish(new TransitionCompletedEvent()); // preload (peek) the following entry
         }
 
+        // Assert
         Assert.Equal(SeededShuffleOrder(seed, tracks.Length), visited);
         Assert.Equal(tracks.Length, visited.Distinct().Count());
     }
@@ -137,12 +152,15 @@ public class AudioPlayServiceAdvanceTests
     [Fact]
     public void Transition_Shuffle_DequeuesThePeekedEntryExactlyOnce()
     {
+        // Arrange
         const int seed = 77;
         var (collection, tracks) = Collection();
         var service = StartPlaying(collection, 0, TrackPlayMode.Shuffle, new Random(seed));
 
+        // Act
         _bus.Publish(new TransitionStartedEvent(0)); // dequeues the peeked entry
 
+        // Assert
         var expected = SeededShuffleOrder(seed, tracks.Length)[0];
         Assert.Equal(expected, service.PlayingTrackIndex);
         Assert.True(PublishedTrackChanged(expected));
@@ -153,14 +171,16 @@ public class AudioPlayServiceAdvanceTests
     [Fact]
     public void Gapless_CrossfadeDisabled_StillPreloadsTheNextTrack()
     {
+        // Arrange
         _crossfade.Enabled = false;
         var (collection, tracks) = Collection();
         var service = CreateService();
         service.TrackPlayMode = TrackPlayMode.Normal;
 
+        // Act
         _bus.Publish(new MediaEngineTrackChangedEvent(collection, 0));
 
-        // Even with crossfade off the engine must hold a prerolled next for the instant swap.
+        // Assert — even with crossfade off the engine must hold a prerolled next for the instant swap.
         _engine.Received().PreloadNextTrack(tracks[1]);
     }
 
@@ -169,6 +189,7 @@ public class AudioPlayServiceAdvanceTests
     [Fact]
     public void Transition_Provider_AdvancesToProviderTrackAndInvokesCallbackOnce()
     {
+        // Arrange
         var (collection, tracks) = Collection();
         var service = CreateService();
         var advanced = 0;
@@ -178,8 +199,10 @@ public class AudioPlayServiceAdvanceTests
         _bus.Publish(new MediaEngineTrackChangedEvent(collection, 0)); // preloads the provider track
         _bus.Published.Clear();
 
+        // Act
         _bus.Publish(new TransitionStartedEvent(0));
 
+        // Assert
         Assert.Equal(2, service.PlayingTrackIndex);
         Assert.Equal(1, advanced);
         Assert.True(PublishedTrackChanged(2));
@@ -188,6 +211,7 @@ public class AudioPlayServiceAdvanceTests
     [Fact]
     public void PlaybackEnded_ProviderReturningNull_StopsPlayback()
     {
+        // Arrange
         var (collection, _) = Collection();
         var service = CreateService();
         var advanced = 0;
@@ -197,8 +221,10 @@ public class AudioPlayServiceAdvanceTests
         _bus.Publish(new MediaEngineTrackChangedEvent(collection, 0)); // preloads nothing
         _bus.Published.Clear();
 
+        // Act
         _bus.Publish(new PlaybackEndedEvent());
 
+        // Assert
         Assert.Null(service.PlayingTrackCollection);
         Assert.Equal(1, advanced);
         _engine.Received().Stop();
@@ -210,12 +236,15 @@ public class AudioPlayServiceAdvanceTests
     [Fact]
     public void Transition_Faded_BuiltIn_AdvancesToPreloadedNextIndex()
     {
+        // Arrange
         _crossfade.Enabled = true;
         var (collection, _) = Collection();
         var service = StartPlaying(collection, 0);
 
+        // Act
         _bus.Publish(new TransitionStartedEvent(2.0));
 
+        // Assert
         Assert.Equal(1, service.PlayingTrackIndex);
         Assert.True(PublishedTrackChanged(1));
     }
@@ -223,6 +252,7 @@ public class AudioPlayServiceAdvanceTests
     [Fact]
     public void Transition_Faded_Provider_AdvancesToPendingAndInvokesCallback()
     {
+        // Arrange
         _crossfade.Enabled = true;
         var (collection, tracks) = Collection();
         var service = CreateService();
@@ -233,8 +263,10 @@ public class AudioPlayServiceAdvanceTests
         _bus.Publish(new MediaEngineTrackChangedEvent(collection, 0)); // preloads the provider track
         _bus.Published.Clear();
 
+        // Act
         _bus.Publish(new TransitionStartedEvent(2.0));
 
+        // Assert
         Assert.Equal(2, service.PlayingTrackIndex);
         Assert.Equal(1, advanced);
         Assert.True(PublishedTrackChanged(2));
@@ -243,14 +275,17 @@ public class AudioPlayServiceAdvanceTests
     [Fact]
     public void TransitionCompleted_PreloadsTheFollowingTrack()
     {
+        // Arrange
         _crossfade.Enabled = true;
         var (collection, tracks) = Collection();
         var service = StartPlaying(collection, 0);
         _bus.Publish(new TransitionStartedEvent(0)); // now playing index 1
         _engine.ClearReceivedCalls();
 
+        // Act
         _bus.Publish(new TransitionCompletedEvent());
 
+        // Assert
         _engine.Received().PreloadNextTrack(tracks[2]);
     }
 
@@ -259,11 +294,14 @@ public class AudioPlayServiceAdvanceTests
     [Fact]
     public void SkipNext_AdvancesToNextIndex()
     {
+        // Arrange
         var (collection, tracks) = Collection();
         var service = StartPlaying(collection, 0);
 
+        // Act
         service.SkipNextTrack();
 
+        // Assert
         Assert.Equal(1, service.PlayingTrackIndex);
         _engine.Received().Load(tracks[1]);
     }
@@ -271,11 +309,14 @@ public class AudioPlayServiceAdvanceTests
     [Fact]
     public void SkipPrevious_AtFirstTrackWrapsToLast()
     {
+        // Arrange
         var (collection, tracks) = Collection();
         var service = StartPlaying(collection, 0);
 
+        // Act
         service.SkipPreviousTrack();
 
+        // Assert
         Assert.Equal(2, service.PlayingTrackIndex);
         _engine.Received().Load(tracks[2]);
     }

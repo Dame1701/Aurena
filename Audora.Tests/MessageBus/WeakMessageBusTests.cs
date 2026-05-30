@@ -79,11 +79,12 @@ public class WeakMemoryMessageBusTests
     [Fact]
     public async Task Publish_DeliversEventsToASubscriberInPublishOrder()
     {
-        // A single subscriber must observe events in the exact order they were published.
+        // Arrange — a single subscriber must observe events in the exact order they were published.
         var messageBus = new WeakMemoryMessageBus(NullLogger<WeakMemoryMessageBus>.Instance);
         var recorder = new OrderRecorder();
         messageBus.Subscribe<OrderedEvent>(recorder.Handle);
 
+        // Act
         const int count = 200;
         for (var i = 0; i < count; i++)
         {
@@ -92,13 +93,14 @@ public class WeakMemoryMessageBusTests
 
         await WaitUntilAsync(() => recorder.Count == count);
 
+        // Assert
         Assert.Equal(Enumerable.Range(0, count), recorder.Received);
     }
 
     [Fact]
     public async Task Publish_SlowSubscriber_DoesNotBlockOtherSubscribers()
     {
-        // A handler stuck on one subscriber must not delay delivery to a different subscriber.
+        // Arrange — a handler stuck on one subscriber must not delay delivery to a different subscriber.
         var messageBus = new WeakMemoryMessageBus(NullLogger<WeakMemoryMessageBus>.Instance);
         var gate = new TaskCompletionSource();
         var slow = new BlockingSubscriber(gate.Task);
@@ -107,11 +109,13 @@ public class WeakMemoryMessageBusTests
         messageBus.SubscribeAsync<SlowEvent>(slow.HandleAsync);
         messageBus.Subscribe<FastEvent>(fast.Handle);
 
+        // Act
         messageBus.Publish(new SlowEvent());
         messageBus.Publish(new FastEvent());
 
         await WaitUntilAsync(() => fast.Handled);
 
+        // Assert
         Assert.True(fast.Handled, "fast subscriber should run while the slow one is still blocked");
         Assert.False(slow.Completed, "slow subscriber should still be blocked");
 
@@ -122,19 +126,21 @@ public class WeakMemoryMessageBusTests
     [Fact]
     public async Task Publish_HandlersOnTheSameSubscriber_DoNotOverlap()
     {
-        // Two different event types handled by the SAME instance must be serialised — this is
-        // the guarantee that replaces AudioPlayService._trackChangeLock.
+        // Arrange — two different event types handled by the SAME instance must be serialised;
+        // this is the guarantee that replaces AudioPlayService._trackChangeLock.
         var messageBus = new WeakMemoryMessageBus(NullLogger<WeakMemoryMessageBus>.Instance);
         var probe = new ReentrancyProbe();
 
         messageBus.SubscribeAsync<EventA>(probe.HandleA);
         messageBus.SubscribeAsync<EventB>(probe.HandleB);
 
+        // Act
         messageBus.Publish(new EventA());
         messageBus.Publish(new EventB());
 
         await WaitUntilAsync(() => probe.Count == 2);
 
+        // Assert
         Assert.Equal(1, probe.MaxConcurrent);
     }
 
