@@ -74,13 +74,13 @@
                         <Panel>
                             <common:AppIcon
                                 Height="18"
-                                IsVisible="{CompiledBinding !HasAlbumSidecarChanges}"
+                                IsVisible="{CompiledBinding !EditSession.HasAlbumSidecarChanges}"
                                 Kind="FileDocumentOutline"
                                 Width="18" />
                             <common:AppIcon
                                 Foreground="{DynamicResource AudoraWarningForegroundBrush}"
                                 Height="18"
-                                IsVisible="{CompiledBinding HasAlbumSidecarChanges}"
+                                IsVisible="{CompiledBinding EditSession.HasAlbumSidecarChanges}"
                                 Kind="FileDocumentOutline"
                                 Width="18" />
                         </Panel>
@@ -133,7 +133,7 @@
                         Margin="0,0,0,4"
                         MinHeight="0"
                         Padding="8,5"
-                        Text="{CompiledBinding EditCollectionName}" />
+                        Text="{CompiledBinding EditSession.EditCollectionName}" />
 
                     <!--  View mode: collection artist  -->
                     <Grid ColumnDefinitions="*,Auto" Grid.Row="1">
@@ -151,7 +151,7 @@
                             Margin="0"
                             MinHeight="0"
                             Padding="8,5"
-                            Text="{CompiledBinding EditCollectionArtist}" />
+                            Text="{CompiledBinding EditSession.EditCollectionArtist}" />
 
                         <TextBlock
                             FontSize="20"
@@ -167,7 +167,7 @@
                             Margin="4,0,0,0"
                             MinHeight="0"
                             Padding="8,5"
-                            Text="{CompiledBinding EditCollectionYear}" />
+                            Text="{CompiledBinding EditSession.EditCollectionYear}" />
                     </Grid>
                 </Grid>
             </Grid>
@@ -400,8 +400,8 @@
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Write Tags from Sidecars" />
-                                <TextBlock IsVisible="{CompiledBinding !HasPendingSidecarChanges}" Text="Overwrite file tags with the current sidecar metadata" />
-                                <TextBlock IsVisible="{CompiledBinding HasPendingSidecarChanges}" Text="Review and save pending sidecar changes before writing tags" />
+                                <TextBlock IsVisible="{CompiledBinding !EditSession.HasPendingSidecarChanges}" Text="Overwrite file tags with the current sidecar metadata" />
+                                <TextBlock IsVisible="{CompiledBinding EditSession.HasPendingSidecarChanges}" Text="Review and save pending sidecar changes before writing tags" />
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
