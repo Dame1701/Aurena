@@ -22,8 +22,8 @@ internal class AudioPlayService : IAudioPlayService
 
     private readonly Random _random;
 
-    // Guards _shuffleQueue — CrossfadeStartedEvent and MediaEngineTrackPlaybackFinishedEvent
-    // handlers both run on thread-pool threads and can access the queue concurrently.
+    // Guards _shuffleQueue — TransitionStartedEvent (dequeue) and the various PreloadNext
+    // callers (peek) can access the queue from different threads.
     private readonly Lock _shuffleLock = new();
 
     // Track that will become current after the next crossfade or provider-based advancement.
@@ -47,15 +47,15 @@ internal class AudioPlayService : IAudioPlayService
         _random = random ?? new Random((int)DateTime.Now.Ticks);
 
         _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(MediaTrackChanged).BindToApplicationLifetime();
-        _messageBus.Subscribe<MediaEngineTrackPlaybackFinishedEvent>(TrackFinished).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<CrossfadeStartedEvent>(OnCrossfadeStarted).BindToApplicationLifetime();
-        _messageBus.Subscribe<CrossfadeTrackAdvancedEvent>(OnCrossfadeTrackAdvanced).BindToApplicationLifetime();
+        _messageBus.Subscribe<PlaybackEndedEvent>(OnPlaybackEnded).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<TransitionStartedEvent>(OnTransitionStarted).BindToApplicationLifetime();
+        _messageBus.Subscribe<TransitionCompletedEvent>(OnTransitionCompleted).BindToApplicationLifetime();
         _messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged).BindToApplicationLifetime();
     }
 
     public void UpdateNextTrack()
     {
-        PreloadNextForCrossfade();
+        PreloadNext();
     }
 
     public Func<ITrack?>? NextTrackProvider { get; set; }
@@ -172,27 +172,6 @@ internal class AudioPlayService : IAudioPlayService
     //  Internal track-advance helpers
     // ─────────────────────────────────────────────────────────────────────────
 
-    private void ShuffleNextTrack()
-    {
-        if (PlayingTrackCollection is null)
-        {
-            return;
-        }
-
-        int newIndex;
-        lock (_shuffleLock)
-        {
-            if (_shuffleQueue.Count == 0)
-            {
-                RepopulateShuffleQueue();
-            }
-
-            newIndex = _shuffleQueue.Dequeue();
-        }
-
-        _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, newIndex));
-    }
-
     private void RepeatTrack()
     {
         Position = 0;
@@ -207,7 +186,7 @@ internal class AudioPlayService : IAudioPlayService
     ///     Computes the index of the track that should play after the current one,
     ///     according to the active <see cref="TrackPlayMode" />.  For Shuffle mode
     ///     this peeks at the front of the queue without consuming it so that
-    ///     <see cref="OnCrossfadeStarted" /> can dequeue it at the right time.
+    ///     <see cref="OnTransitionStarted" /> can dequeue it at the right time.
     /// </summary>
     private int ComputeNextTrackIndex()
     {
@@ -276,10 +255,15 @@ internal class AudioPlayService : IAudioPlayService
         return GetTrackFromIndex(ComputeNextTrackIndex());
     }
 
-    private void PreloadNextForCrossfade()
+    // Pre-loads the track that should play next so the engine can transition to it (faded or
+    // instant). In Repeat mode with no external provider there is no "next" — we preload nothing
+    // and let the engine's PlaybackEndedEvent drive a seek-to-zero loop, avoiding a needless
+    // pipeline rebuild.
+    private void PreloadNext()
     {
-        if (!_crossfadeSettings.Enabled)
+        if (NextTrackProvider is null && TrackPlayMode == TrackPlayMode.Repeat)
         {
+            _pendingNextTrack = null;
             _playerEngine.PreloadNextTrack(null);
             return;
         }
@@ -314,7 +298,7 @@ internal class AudioPlayService : IAudioPlayService
             return Task.CompletedTask;
         }
 
-        // MediaTrackChanged and OnCrossfadeStarted both mutate _playingTrack/_playingTrackIndex,
+        // MediaTrackChanged and OnTransitionStarted both mutate _playingTrack/_playingTrackIndex,
         // and rapid selections republish this event. The message bus now serialises every
         // handler on this instance through one queue, so these can no longer overlap.
         if (e.TrackCollection.CollectionId != PlayingTrackCollection?.CollectionId)
@@ -335,47 +319,29 @@ internal class AudioPlayService : IAudioPlayService
 
         _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
 
-        // Pre-load the following track so the engine is ready to crossfade.
-        PreloadNextForCrossfade();
+        // Pre-load the following track so the engine is ready to transition (fade or instant).
+        PreloadNext();
         return Task.CompletedTask;
     }
 
-    private void TrackFinished(MediaEngineTrackPlaybackFinishedEvent args)
+    // Fired when the stream ended and the engine had nothing prerolled to transition to.
+    // That only happens when we deliberately preloaded nothing: Repeat (loop the current
+    // track) or an external provider that has run dry (stop).
+    private void OnPlaybackEnded(PlaybackEndedEvent e)
     {
-        if (NextTrackProvider is not null)
+        if (NextTrackProvider is null && TrackPlayMode == TrackPlayMode.Repeat)
         {
-            var nextTrack = NextTrackProvider();
-            if (nextTrack is null)
-            {
-                TrackAdvancedByProvider?.Invoke();
-                Stop();
-                return;
-            }
-
-            LoadTrack(nextTrack);
-            CommitAdvanceTo(nextTrack);
-            PreloadNextForCrossfade();
+            _logger.LogDebug("Playback ended, repeating current track");
+            RepeatTrack();
             return;
         }
 
-        // This event is only fired when the track ends WITHOUT a crossfade.
-        _logger.LogDebug("Track finished (mode: {Mode}), advancing", TrackPlayMode);
-        switch (TrackPlayMode)
-        {
-            case TrackPlayMode.Normal:
-                SkipNextTrack();
-                return;
-            case TrackPlayMode.Shuffle:
-                ShuffleNextTrack();
-                return;
-            case TrackPlayMode.Repeat:
-                RepeatTrack();
-                return;
-            default: throw new ArgumentOutOfRangeException();
-        }
+        _logger.LogDebug("Playback ended with nothing queued, stopping");
+        TrackAdvancedByProvider?.Invoke();
+        Stop();
     }
 
-    private Task OnCrossfadeStarted(CrossfadeStartedEvent e)
+    private Task OnTransitionStarted(TransitionStartedEvent e)
     {
         if (_pendingNextTrack is null)
         {
@@ -394,34 +360,28 @@ internal class AudioPlayService : IAudioPlayService
             }
         }
 
-        // Advance the logical track immediately so the UI transitions to the new track at
-        // 0:00 right as the crossfade begins, not after it ends. The message bus serialises
-        // every handler on this instance, so this can't overlap MediaTrackChanged.
-        _logger.LogDebug("Crossfade started, advancing to '{Name}'", _pendingNextTrack.Name);
+        // Advance the logical track immediately so the UI moves to the new track at 0:00 right
+        // as the transition begins, not after it ends. The message bus serialises every handler
+        // on this instance, so this can't overlap MediaTrackChanged.
+        _logger.LogDebug("Transition started, advancing to '{Name}'", _pendingNextTrack.Name);
         CommitAdvanceTo(_pendingNextTrack);
         return Task.CompletedTask;
     }
 
-    private void OnCrossfadeTrackAdvanced(CrossfadeTrackAdvancedEvent e)
+    private void OnTransitionCompleted(TransitionCompletedEvent e)
     {
-        // The UI and state were already advanced when the crossfade started.
+        // The UI and state were already advanced when the transition started.
         // Now that the old pipeline is torn down, the next-track slot is free
         // so we can pre-load the track that follows the one now playing.
         _pendingNextTrack = null;
-        PreloadNextForCrossfade();
+        PreloadNext();
     }
 
     private void OnCrossfadeSettingsChanged(CrossfadeSettingsChangedEvent e)
     {
+        // The engine always keeps a prerolled next (gapless needs it for the instant swap),
+        // so just re-evaluate what that next track should be under the new setting.
         _crossfadeSettings.Apply(e.Enabled, e.DurationSeconds);
-
-        if (e.Enabled)
-        {
-            PreloadNextForCrossfade();
-        }
-        else
-        {
-            _playerEngine.PreloadNextTrack(null);
-        }
+        PreloadNext();
     }
 }

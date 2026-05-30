@@ -271,7 +271,9 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
     public void PreloadNextTrack(ITrack? track)
     {
-        if (!_crossfadeSettings.Enabled || track == null)
+        // Always preroll the next track — a gapless advance is an instant (zero-length) swap
+        // to this prerolled engine, so the slot must be populated whether or not crossfade is on.
+        if (track == null)
         {
             var staleNext = _orchestrator.NextEngine;
             _orchestrator.ClearNext();
@@ -409,7 +411,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
         if (remainingSeconds <= threshold)
         {
-            _orchestrator.Begin(userVol);
+            _orchestrator.Begin(userVol, _crossfadeSettings.DurationSeconds);
         }
     }
 
@@ -434,18 +436,33 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         }
 
         _bridge.Volume = userVol;
-        _messageBus.Publish(new CrossfadeTrackAdvancedEvent());
+        _messageBus.Publish(new TransitionCompletedEvent());
     }
 
     private void OnEnginePlaybackFinished(object? sender, TrackId trackId)
     {
+        // A fade was already in flight when the stream ended — let it finish the swap.
         if (_orchestrator.IsActive)
         {
             _orchestrator.ForceComplete();
             return;
         }
 
-        _messageBus.Publish(new MediaEngineTrackPlaybackFinishedEvent(trackId));
+        // Gapless advance: instant (zero-length) swap to the prerolled next engine.
+        if (_orchestrator.HasNext)
+        {
+            float userVol;
+            lock (_lock)
+            {
+                userVol = _userVolume;
+            }
+
+            _orchestrator.Begin(userVol, 0);
+            return;
+        }
+
+        // Nothing prerolled — the service decides whether to repeat or stop.
+        _messageBus.Publish(new PlaybackEndedEvent());
     }
 
     private void OnEngineStateChanged(object? sender, PlayerState state)
@@ -480,19 +497,9 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
     private void OnCrossfadeSettingsChanged(CrossfadeSettingsChangedEvent e)
     {
+        // Only flip the flag. The next track stays prerolled (gapless still needs it for the
+        // instant swap) and CheckCrossfadeThreshold reads Enabled to gate timer-driven fades;
+        // any fade already in flight finishes naturally.
         _crossfadeSettings.Apply(e.Enabled, e.DurationSeconds);
-
-        if (!e.Enabled)
-        {
-            _orchestrator.Cancel();
-            var staleNext = _orchestrator.NextEngine;
-            _orchestrator.ClearNext();
-            _bridge.ClearFade();
-
-            if (staleNext != null)
-            {
-                Teardown(staleNext);
-            }
-        }
     }
 }

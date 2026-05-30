@@ -70,7 +70,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         _busSubscriptions.Add(_messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(TrackPositionChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<MediaPlayerStateChangedEvent>(MediaPlayerStateChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<TrackChangedEvent>(TrackChanged));
-        _busSubscriptions.Add(_messageBus.Subscribe<CrossfadeStartedEvent>(OnCrossfadeStarted));
+        _busSubscriptions.Add(_messageBus.Subscribe<TransitionStartedEvent>(OnTransitionStarted));
         _busSubscriptions.Add(_messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<VolumeChangedEvent>(OnVolumeChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<AppModeChangedEvent>(OnAppModeChanged));
@@ -382,9 +382,14 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         });
     }
 
-    private void OnCrossfadeStarted(CrossfadeStartedEvent e)
+    private void OnTransitionStarted(TransitionStartedEvent e)
     {
-        _dispatcher.Post(() => _crossfadeInProgress = true);
+        // Only a real crossfade (fade > 0) needs the duration-smoothing workaround; an instant
+        // gapless swap replaces the pipeline immediately, so position events are already correct.
+        if (e.FadeSeconds > 0)
+        {
+            _dispatcher.Post(() => _crossfadeInProgress = true);
+        }
     }
 
     private void OnCrossfadeSettingsChanged(CrossfadeSettingsChangedEvent e)

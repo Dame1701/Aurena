@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Services;
@@ -16,17 +15,16 @@ internal sealed class CrossfadeOrchestrator : IDisposable
     private readonly Lock _lock = new();
     private readonly IMemoryMessageBus _messageBus;
 
-    private readonly CrossfadeSettings _settings;
     private bool _active;
 
     private IMediaPlayerEngine? _currentEngine;
+    private double _fadeSeconds;
     private DateTime _fadeStartTime;
     private Timer? _fadeTimer;
     private IMediaPlayerEngine? _nextEngine;
 
-    public CrossfadeOrchestrator(CrossfadeSettings settings, IMemoryMessageBus messageBus, GStreamerPcmBridge bridge)
+    public CrossfadeOrchestrator(IMemoryMessageBus messageBus, GStreamerPcmBridge bridge)
     {
-        _settings = settings;
         _messageBus = messageBus;
         _bridge = bridge;
     }
@@ -104,7 +102,7 @@ internal sealed class CrossfadeOrchestrator : IDisposable
         }
     }
 
-    public void Begin(float userVolume)
+    public void Begin(float userVolume, double fadeSeconds)
     {
         IMediaPlayerEngine? next;
         lock (_lock)
@@ -115,6 +113,7 @@ internal sealed class CrossfadeOrchestrator : IDisposable
             }
 
             _active = true;
+            _fadeSeconds = fadeSeconds;
             _fadeStartTime = DateTime.UtcNow;
             next = _nextEngine;
         }
@@ -126,7 +125,14 @@ internal sealed class CrossfadeOrchestrator : IDisposable
         FadeStarted?.Invoke(next);
 
         // Notify the rest of the app asynchronously
-        _messageBus.Publish(new CrossfadeStartedEvent());
+        _messageBus.Publish(new TransitionStartedEvent(fadeSeconds));
+
+        // A zero-length fade is a gapless instant swap — promote immediately, no ramp timer.
+        if (fadeSeconds <= 0)
+        {
+            Complete();
+            return;
+        }
 
         var timer = new Timer(_ => Tick(), null, TimeSpan.Zero, TimeSpan.FromMilliseconds(FadeIntervalMs));
         lock (_lock)
@@ -183,7 +189,7 @@ internal sealed class CrossfadeOrchestrator : IDisposable
             }
 
             elapsed = (DateTime.UtcNow - _fadeStartTime).TotalSeconds;
-            duration = Math.Max(_settings.DurationSeconds, 1.0);
+            duration = Math.Max(_fadeSeconds, 0.001);
         }
 
         var progress = Math.Clamp(elapsed / duration, 0.0, 1.0);

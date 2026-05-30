@@ -11,9 +11,10 @@ using NSubstitute;
 
 namespace Audora.Tests.Services;
 
-// Characterization tests pinning the CURRENT track-advance behaviour of AudioPlayService,
-// across the two divergent paths (natural finish vs crossfade) that the single-transition
-// refactor will unify. See memory single_transition_pipeline_plan.md.
+// Pins the track-advance behaviour of AudioPlayService under the single-transition model:
+// every advance flows through one path — the service preloads the next track, then commits the
+// logical advance when the engine publishes TransitionStartedEvent (gapless = a 0-second fade).
+// PlaybackEndedEvent is the "nothing prerolled" signal (Repeat → loop, provider dry → stop).
 public class AudioPlayServiceAdvanceTests
 {
     private readonly SyncBus _bus = new();
@@ -36,11 +37,15 @@ public class AudioPlayServiceAdvanceTests
         return (collection, tracks);
     }
 
-    // Drives the service into "currently playing index N of collection", then resets the
-    // recorded engine calls / published events so the test asserts only on the action under test.
-    private AudioPlayService StartPlaying(TrackCollection collection, int index, Random? random = null)
+    // Drives the service into "currently playing index N of collection" under the given play mode,
+    // then resets the recorded engine calls / published events so the test asserts only on the
+    // action under test. The mode is set BEFORE playback starts because PreloadNext runs
+    // immediately and is mode-sensitive.
+    private AudioPlayService StartPlaying(
+        TrackCollection collection, int index, TrackPlayMode mode = TrackPlayMode.Normal, Random? random = null)
     {
         var service = CreateService(random);
+        service.TrackPlayMode = mode;
         _bus.Publish(new MediaEngineTrackChangedEvent(collection, index));
         _engine.ClearReceivedCalls();
         _bus.Published.Clear();
@@ -58,43 +63,39 @@ public class AudioPlayServiceAdvanceTests
         return Enumerable.Range(0, count).OrderBy(_ => random.Next()).ToList();
     }
 
-    // ── Natural finish, built-in modes ──────────────────────────────────────
+    // ── Natural advance, built-in modes ─────────────────────────────────────
 
     [Fact]
-    public void Finish_Normal_AdvancesToNextIndex()
+    public void Transition_Normal_AdvancesToNextIndex()
     {
-        var (collection, tracks) = Collection();
+        var (collection, _) = Collection();
         var service = StartPlaying(collection, 0);
-        service.TrackPlayMode = TrackPlayMode.Normal;
 
-        _bus.Publish(new MediaEngineTrackPlaybackFinishedEvent(tracks[0].Id));
+        _bus.Publish(new TransitionStartedEvent(0));
 
         Assert.Equal(1, service.PlayingTrackIndex);
-        _engine.Received().Load(tracks[1]);
         Assert.True(PublishedTrackChanged(1));
     }
 
     [Fact]
-    public void Finish_Normal_AtLastTrackWrapsToFirst()
+    public void Transition_Normal_AtLastTrackWrapsToFirst()
     {
-        var (collection, tracks) = Collection();
+        var (collection, _) = Collection();
         var service = StartPlaying(collection, 2);
-        service.TrackPlayMode = TrackPlayMode.Normal;
 
-        _bus.Publish(new MediaEngineTrackPlaybackFinishedEvent(tracks[2].Id));
+        _bus.Publish(new TransitionStartedEvent(0));
 
         Assert.Equal(0, service.PlayingTrackIndex);
-        _engine.Received().Load(tracks[0]);
+        Assert.True(PublishedTrackChanged(0));
     }
 
     [Fact]
-    public void Finish_Repeat_StaysOnTrackAndDoesNotReload()
+    public void PlaybackEnded_Repeat_StaysOnTrackAndDoesNotReload()
     {
-        var (collection, tracks) = Collection();
-        var service = StartPlaying(collection, 1);
-        service.TrackPlayMode = TrackPlayMode.Repeat;
+        var (collection, _) = Collection();
+        var service = StartPlaying(collection, 1, TrackPlayMode.Repeat);
 
-        _bus.Publish(new MediaEngineTrackPlaybackFinishedEvent(tracks[1].Id));
+        _bus.Publish(new PlaybackEndedEvent());
 
         Assert.Equal(1, service.PlayingTrackIndex);
         _engine.DidNotReceive().Load(Arg.Any<ITrack>());
@@ -102,33 +103,31 @@ public class AudioPlayServiceAdvanceTests
     }
 
     [Fact]
-    public void Finish_Shuffle_AdvancesToSeededDeterministicTrack()
+    public void Transition_Shuffle_AdvancesToSeededDeterministicTrack()
     {
         const int seed = 12345;
         var (collection, tracks) = Collection();
-        var service = StartPlaying(collection, 0, new Random(seed));
-        service.TrackPlayMode = TrackPlayMode.Shuffle;
+        var service = StartPlaying(collection, 0, TrackPlayMode.Shuffle, new Random(seed));
 
-        _bus.Publish(new MediaEngineTrackPlaybackFinishedEvent(tracks[0].Id));
+        _bus.Publish(new TransitionStartedEvent(0));
 
         var expected = SeededShuffleOrder(seed, tracks.Length)[0];
         Assert.Equal(expected, service.PlayingTrackIndex);
-        _engine.Received().Load(tracks[expected]);
     }
 
     [Fact]
-    public void Finish_Shuffle_VisitsEveryTrackOnceBeforeRepeating()
+    public void Transition_Shuffle_VisitsEveryTrackOnceBeforeRepeating()
     {
         const int seed = 999;
         var (collection, tracks) = Collection();
-        var service = StartPlaying(collection, 0, new Random(seed));
-        service.TrackPlayMode = TrackPlayMode.Shuffle;
+        var service = StartPlaying(collection, 0, TrackPlayMode.Shuffle, new Random(seed));
 
         var visited = new List<int>();
         for (var i = 0; i < tracks.Length; i++)
         {
-            _bus.Publish(new MediaEngineTrackPlaybackFinishedEvent(tracks[service.PlayingTrackIndex].Id));
+            _bus.Publish(new TransitionStartedEvent(0)); // commit + dequeue the peeked entry
             visited.Add(service.PlayingTrackIndex);
+            _bus.Publish(new TransitionCompletedEvent()); // preload (peek) the following entry
         }
 
         Assert.Equal(SeededShuffleOrder(seed, tracks.Length), visited);
@@ -136,54 +135,69 @@ public class AudioPlayServiceAdvanceTests
     }
 
     [Fact]
-    public void Crossfade_Shuffle_DequeuesThePeekedEntryExactlyOnce()
+    public void Transition_Shuffle_DequeuesThePeekedEntryExactlyOnce()
     {
         const int seed = 77;
-        _crossfade.Enabled = true;
         var (collection, tracks) = Collection();
-        var service = CreateService(new Random(seed));
-        service.TrackPlayMode = TrackPlayMode.Shuffle;
+        var service = StartPlaying(collection, 0, TrackPlayMode.Shuffle, new Random(seed));
 
-        // MediaTrackChanged → PreloadNextForCrossfade peeks the shuffle queue (no consume).
-        _bus.Publish(new MediaEngineTrackChangedEvent(collection, 0));
-        _bus.Published.Clear();
-
-        _bus.Publish(new CrossfadeStartedEvent()); // OnCrossfadeStarted dequeues the peeked entry
+        _bus.Publish(new TransitionStartedEvent(0)); // dequeues the peeked entry
 
         var expected = SeededShuffleOrder(seed, tracks.Length)[0];
         Assert.Equal(expected, service.PlayingTrackIndex);
         Assert.True(PublishedTrackChanged(expected));
     }
 
-    // ── Natural finish, provider (jukebox / playlist) ───────────────────────
+    // ── Always-preload (the key new behaviour) ───────────────────────────────
 
     [Fact]
-    public void Finish_Provider_AdvancesToProviderTrackAndInvokesCallbackOnce()
+    public void Gapless_CrossfadeDisabled_StillPreloadsTheNextTrack()
+    {
+        _crossfade.Enabled = false;
+        var (collection, tracks) = Collection();
+        var service = CreateService();
+        service.TrackPlayMode = TrackPlayMode.Normal;
+
+        _bus.Publish(new MediaEngineTrackChangedEvent(collection, 0));
+
+        // Even with crossfade off the engine must hold a prerolled next for the instant swap.
+        _engine.Received().PreloadNextTrack(tracks[1]);
+    }
+
+    // ── Natural advance, provider (jukebox / playlist) ───────────────────────
+
+    [Fact]
+    public void Transition_Provider_AdvancesToProviderTrackAndInvokesCallbackOnce()
     {
         var (collection, tracks) = Collection();
-        var service = StartPlaying(collection, 0);
+        var service = CreateService();
         var advanced = 0;
         service.TrackAdvancedByProvider = () => advanced++;
         service.NextTrackProvider = () => tracks[2];
 
-        _bus.Publish(new MediaEngineTrackPlaybackFinishedEvent(tracks[0].Id));
+        _bus.Publish(new MediaEngineTrackChangedEvent(collection, 0)); // preloads the provider track
+        _bus.Published.Clear();
+
+        _bus.Publish(new TransitionStartedEvent(0));
 
         Assert.Equal(2, service.PlayingTrackIndex);
-        _engine.Received().Load(tracks[2]);
         Assert.Equal(1, advanced);
         Assert.True(PublishedTrackChanged(2));
     }
 
     [Fact]
-    public void Finish_Provider_ReturningNullStopsPlayback()
+    public void PlaybackEnded_ProviderReturningNull_StopsPlayback()
     {
-        var (collection, tracks) = Collection();
-        var service = StartPlaying(collection, 0);
+        var (collection, _) = Collection();
+        var service = CreateService();
         var advanced = 0;
         service.TrackAdvancedByProvider = () => advanced++;
         service.NextTrackProvider = () => null;
 
-        _bus.Publish(new MediaEngineTrackPlaybackFinishedEvent(tracks[0].Id));
+        _bus.Publish(new MediaEngineTrackChangedEvent(collection, 0)); // preloads nothing
+        _bus.Published.Clear();
+
+        _bus.Publish(new PlaybackEndedEvent());
 
         Assert.Null(service.PlayingTrackCollection);
         Assert.Equal(1, advanced);
@@ -191,24 +205,23 @@ public class AudioPlayServiceAdvanceTests
         Assert.True(PublishedTrackChanged(-1));
     }
 
-    // ── Crossfade path ──────────────────────────────────────────────────────
+    // ── Faded transition ──────────────────────────────────────────────────────
 
     [Fact]
-    public void Crossfade_BuiltIn_AdvancesToPreloadedNextIndex()
+    public void Transition_Faded_BuiltIn_AdvancesToPreloadedNextIndex()
     {
         _crossfade.Enabled = true;
         var (collection, _) = Collection();
         var service = StartPlaying(collection, 0);
-        service.TrackPlayMode = TrackPlayMode.Normal;
 
-        _bus.Publish(new CrossfadeStartedEvent());
+        _bus.Publish(new TransitionStartedEvent(2.0));
 
         Assert.Equal(1, service.PlayingTrackIndex);
         Assert.True(PublishedTrackChanged(1));
     }
 
     [Fact]
-    public void Crossfade_Provider_AdvancesToPendingAndInvokesCallback()
+    public void Transition_Faded_Provider_AdvancesToPendingAndInvokesCallback()
     {
         _crossfade.Enabled = true;
         var (collection, tracks) = Collection();
@@ -217,11 +230,10 @@ public class AudioPlayServiceAdvanceTests
         var advanced = 0;
         service.TrackAdvancedByProvider = () => advanced++;
 
-        // MediaTrackChanged preloads _pendingNextTrack via the provider (peek, no callback yet).
-        _bus.Publish(new MediaEngineTrackChangedEvent(collection, 0));
+        _bus.Publish(new MediaEngineTrackChangedEvent(collection, 0)); // preloads the provider track
         _bus.Published.Clear();
 
-        _bus.Publish(new CrossfadeStartedEvent());
+        _bus.Publish(new TransitionStartedEvent(2.0));
 
         Assert.Equal(2, service.PlayingTrackIndex);
         Assert.Equal(1, advanced);
@@ -229,21 +241,20 @@ public class AudioPlayServiceAdvanceTests
     }
 
     [Fact]
-    public void CrossfadeTrackAdvanced_PreloadsTheFollowingTrack()
+    public void TransitionCompleted_PreloadsTheFollowingTrack()
     {
         _crossfade.Enabled = true;
         var (collection, tracks) = Collection();
         var service = StartPlaying(collection, 0);
-        service.TrackPlayMode = TrackPlayMode.Normal;
-        _bus.Publish(new CrossfadeStartedEvent()); // now playing index 1
+        _bus.Publish(new TransitionStartedEvent(0)); // now playing index 1
         _engine.ClearReceivedCalls();
 
-        _bus.Publish(new CrossfadeTrackAdvancedEvent());
+        _bus.Publish(new TransitionCompletedEvent());
 
         _engine.Received().PreloadNextTrack(tracks[2]);
     }
 
-    // ── Explicit skip ───────────────────────────────────────────────────────
+    // ── Explicit skip (a direct, fresh load — not a prerolled transition) ─────
 
     [Fact]
     public void SkipNext_AdvancesToNextIndex()

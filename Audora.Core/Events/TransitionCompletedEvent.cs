@@ -7,9 +7,9 @@ using MessagePack;
 namespace Audora.Core.Events;
 
 /// <summary>
-///     Published by the media engine when a crossfade has fully completed and the
-///     old pipeline has been torn down.  AudioPlayService listens to this to
-///     pre-load the next-next track now that the pipeline slot is free.
+///     Published when a track transition has fully completed and the outgoing pipeline has
+///     been torn down. AudioPlayService listens to this to pre-load the following track now
+///     that the next-track slot is free.
 /// </summary>
 [MessagePackObject(true)]
-public sealed record CrossfadeTrackAdvancedEvent : AppEvent;
+public sealed record TransitionCompletedEvent : AppEvent;
