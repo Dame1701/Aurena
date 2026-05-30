@@ -33,7 +33,7 @@ namespace Album.Plugin.Albums;
 public class AlbumsPluginViewModel : MediaPluginViewModel
 {
     private readonly Func<Models.Album, AlbumGridItemViewModel> _albumGridItemFactory;
-    private readonly HashSet<AlbumId> _albumIds = new();
+    private readonly Dictionary<AlbumId, AlbumGridItemViewModel> _albumLookup = new();
     private readonly string[] _articles = ["The ", "A ", "An "];
     private readonly IArtworkService _artworkService;
     private readonly IDispatcher _dispatcher;
@@ -239,7 +239,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     public override void PerformSearch(string searchterms)
     {
         Albums.Clear();
-        _albumIds.Clear();
+        _albumLookup.Clear();
         _messageBus.Publish(new MediaLibrarySearchItemsEvent(MediaLibraryIds.AlbumMediaLibraryId, searchterms));
     }
 
@@ -259,18 +259,31 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private void AlbumsAdded(AlbumsAddedEvent e) =>
         PostSafe("add albums batch", () =>
         {
-            Albums.AddRange(e.Albums
-                .Where(album => _albumIds.Add(album.Id))
-                .Select(album => _albumGridItemFactory(album)));
+            var newItems = new List<AlbumGridItemViewModel>();
+            foreach (var album in e.Albums)
+            {
+                if (_albumLookup.ContainsKey(album.Id))
+                {
+                    continue;
+                }
+
+                var item = _albumGridItemFactory(album);
+                _albumLookup[album.Id] = item;
+                newItems.Add(item);
+            }
+
+            Albums.AddRange(newItems);
             _sortTrigger.OnNext(Unit.Default);
         });
 
     private void AlbumAdded(AlbumAddedEvent e) =>
         PostSafe("add album", () =>
         {
-            if (_albumIds.Add(e.Album.Id))
+            if (!_albumLookup.ContainsKey(e.Album.Id))
             {
-                Albums.Add(_albumGridItemFactory(e.Album));
+                var item = _albumGridItemFactory(e.Album);
+                _albumLookup[e.Album.Id] = item;
+                Albums.Add(item);
             }
 
             _sortTrigger.OnNext(Unit.Default);
@@ -279,15 +292,12 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private void AlbumUpdated(AlbumUpdatedEvent e) =>
         PostSafe("update album", () =>
         {
-            var existingAlbum = Albums.SingleOrDefault(x => x.Album.Id == e.Album.Id);
-            if (existingAlbum is null)
+            if (!_albumLookup.TryGetValue(e.Album.Id, out var existingAlbum))
             {
-                if (_albumIds.Add(e.Album.Id))
-                {
-                    Albums.Add(_albumGridItemFactory(e.Album));
-                    _sortTrigger.OnNext(Unit.Default);
-                }
-
+                var item = _albumGridItemFactory(e.Album);
+                _albumLookup[e.Album.Id] = item;
+                Albums.Add(item);
+                _sortTrigger.OnNext(Unit.Default);
                 return;
             }
 
@@ -307,17 +317,15 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private void AlbumRemoved(AlbumRemovedEvent e) =>
         PostSafe("remove album", () =>
         {
-            var existingAlbum = Albums.SingleOrDefault(x => x.Album.Id == e.Id);
-            if (existingAlbum is not null)
+            if (_albumLookup.Remove(e.Id, out var existingAlbum))
             {
-                _albumIds.Remove(e.Id);
                 Albums.Remove(existingAlbum);
             }
         });
 
     private void OnAlbumDeleteFailed(AlbumDeleteFailedEvent e)
     {
-        Dispatcher.UIThread.Post(() => ShowErrorInteraction.Handle(e.Message).Subscribe());
+        _dispatcher.Post(() => ShowErrorInteraction.Handle(e.Message).Subscribe());
     }
 
     private void OnTrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
@@ -390,7 +398,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
         var progress = new Progress<ArtworkScanProgress>(p =>
         {
-            Dispatcher.UIThread.Post(() =>
+            _dispatcher.Post(() =>
             {
                 ArtworkCurrent = p.Current;
                 ArtworkTotal = p.Total;
