@@ -227,4 +227,112 @@ public class TrackEditSessionTests
 
         Assert.True(raised);
     }
+
+    // Mirrors the in-memory portion of TrackListViewModel.SaveSidecarsAsync when track
+    // view-models are REUSED rather than recreated: mutate the model to the edited values,
+    // tear down subscriptions, reset edit fields, recapture the baseline, then re-subscribe
+    // to the same instances.
+    private static (TrackEditSession Session, ObservableCollection<TrackViewModel> Tracks) ActiveSessionWith(
+        params TrackViewModel[] tracks)
+    {
+        var (session, collection) = NewSession(tracks);
+        session.EditCollectionName = "Album";
+        session.EditCollectionArtist = "Artist";
+        session.EditCollectionYear = "2000";
+        session.CaptureOriginals("Album", "Artist", "2000");
+        session.IsActive = true;
+        session.SubscribeAll();
+        return (session, collection);
+    }
+
+    private static void SimulateSaveCycle(
+        TrackEditSession session,
+        IReadOnlyList<TrackViewModel> tracks,
+        string name,
+        string artist,
+        string year)
+    {
+        foreach (var vm in tracks)
+        {
+            vm.Track.Name = vm.EditName;
+            if (int.TryParse(vm.EditIndex, out var idx))
+            {
+                vm.Track.Index = idx;
+            }
+
+            if (int.TryParse(vm.EditDiscNumber, out var disc) && disc >= 1)
+            {
+                vm.Track.DiscNumber = disc;
+            }
+        }
+
+        session.ResetSubscriptions();
+        foreach (var vm in tracks)
+        {
+            vm.ResetEditFields();
+        }
+
+        session.CaptureOriginals(name, artist, year);
+        session.SubscribeAll();
+    }
+
+    [Fact]
+    public void SaveCycle_ReusedInstances_ResultsInCleanBaseline()
+    {
+        var track = Track("a");
+        var (session, tracks) = ActiveSessionWith(track);
+        track.EditName = "renamed";
+
+        SimulateSaveCycle(session, tracks, "Album", "Artist", "2000");
+
+        Assert.False(session.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public void SaveCycle_ReusedInstances_ReEditMarksDirtyAgain()
+    {
+        var track = Track("a");
+        var (session, tracks) = ActiveSessionWith(track);
+        track.EditName = "renamed";
+        SimulateSaveCycle(session, tracks, "Album", "Artist", "2000");
+
+        track.EditName = "renamed again";
+
+        Assert.True(session.HasUnsavedChanges);
+    }
+
+    [Fact]
+    public void SaveCycle_ReusedInstances_DoesNotLeaveDoubleSubscription()
+    {
+        var track = Track("a");
+        var (session, tracks) = ActiveSessionWith(track);
+        SimulateSaveCycle(session, tracks, "Album", "Artist", "2000");
+
+        var dirtyRaises = 0;
+        ((INotifyPropertyChanged)session).PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(TrackEditSession.HasUnsavedChanges))
+            {
+                dirtyRaises++;
+            }
+        };
+
+        track.EditName = "edited once";
+
+        Assert.Equal(1, dirtyRaises);
+    }
+
+    [Fact]
+    public void SaveCycle_ReusedInstances_ProposedSidecarFlowsThroughNewSubscription()
+    {
+        var track = Track("a");
+        track.OriginalSidecar = new TrackSidecar { Title = "a", TrackNumber = 1 };
+        var (session, tracks) = ActiveSessionWith(track);
+        SimulateSaveCycle(session, tracks, "Album", "Artist", "2000");
+
+        track.EditName = "renamed";
+
+        Assert.NotNull(track.ProposedSidecar);
+        Assert.Equal("renamed", track.ProposedSidecar!.Title);
+    }
 }

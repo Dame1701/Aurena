@@ -679,9 +679,6 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             }
         }
 
-        var updated = Tracks.ToList();
-        Tracks.Clear();
-        Tracks.AddRange(updated.Select(vm => CreateTrackViewModel(vm.Track)));
         RebuildItems();
         SyncCollectionHeader();
         if (SelectedTrackCollection is Models.Album savedAlbum)
