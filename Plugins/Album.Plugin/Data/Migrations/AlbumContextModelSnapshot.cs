@@ -152,7 +152,7 @@ namespace Album.Plugin.Data.Migrations
                     b.HasOne("Album.Plugin.Data.Models.Artist", "ArtistRef")
                         .WithMany()
                         .HasForeignKey("ArtistId")
-                        .OnDelete(DeleteBehavior.Cascade)
+                        .OnDelete(DeleteBehavior.Restrict)
                         .IsRequired();
 
                     b.Navigation("ArtistRef");
