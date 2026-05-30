@@ -60,20 +60,6 @@ internal class AlbumRepository : IAlbumRepository
         return artist;
     }
 
-    private IQueryable<Models.Album> AlbumsWithIncludes() =>
-        _dbSet.Include(a => a.Tracks).Include(a => a.ArtistRef);
-
-    private async Task<Models.Album?> FindAlbumAsync(Expression<Func<Models.Album, bool>> predicate)
-    {
-        var album = await AlbumsWithIncludes().FirstOrDefaultAsync(predicate);
-        if (album is not null)
-        {
-            SyncArtistName(album);
-        }
-
-        return album;
-    }
-
     public async Task<IReadOnlyList<TrackId>> AddOrUpdateAsync(Models.Album album)
     {
         var artist = await FindOrCreateArtistAsync(album.Artist);
@@ -123,8 +109,10 @@ internal class AlbumRepository : IAlbumRepository
         return tracksToRemove.ConvertAll(t => t.Id);
     }
 
-    public Task<Models.Album?> GetAlbumByIdAsync(AlbumId id) =>
-        FindAlbumAsync(a => a.Id == id);
+    public Task<Models.Album?> GetAlbumByIdAsync(AlbumId id)
+    {
+        return FindAlbumAsync(a => a.Id == id);
+    }
 
     public async Task<List<Models.Album>> GetAllAlbumsAsync()
     {
@@ -145,8 +133,10 @@ internal class AlbumRepository : IAlbumRepository
         }
     }
 
-    public Task<Models.Album?> FindAlbumByTagsAsync(string albumName, ArtistId artistId) =>
-        FindAlbumAsync(a => a.Name == albumName && a.ArtistId == artistId);
+    public Task<Models.Album?> FindAlbumByTagsAsync(string albumName, ArtistId artistId)
+    {
+        return FindAlbumAsync(a => a.Name == albumName && a.ArtistId == artistId);
+    }
 
     public Task<Models.Album?> FindAlbumByNameInDirectoryAsync(string albumName, string trackDirectory)
     {
@@ -187,30 +177,24 @@ internal class AlbumRepository : IAlbumRepository
         return stale.ConvertAll(t => t.Id);
     }
 
-    public Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber) =>
-        UpdateTrackAsync(trackId, track =>
+    public Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber)
+    {
+        return UpdateTrackAsync(trackId, track =>
         {
             track.Name = name;
             track.Index = index;
             track.DiscNumber = discNumber;
         });
+    }
 
-    public Task UpdateTrackDurationAsync(TrackId trackId, TimeSpan duration) =>
-        UpdateTrackAsync(trackId, track => track.Duration = duration);
-
-    public Task UpdateTrackMbRecordingIdAsync(TrackId trackId, string mbRecordingId) =>
-        UpdateTrackAsync(trackId, track => track.MbRecordingId = mbRecordingId);
-
-    private async Task UpdateTrackAsync(TrackId trackId, Action<AlbumTrack> mutate)
+    public Task UpdateTrackDurationAsync(TrackId trackId, TimeSpan duration)
     {
-        var track = await _context.Set<AlbumTrack>().FirstOrDefaultAsync(t => t.Id == trackId);
-        if (track is null)
-        {
-            return;
-        }
+        return UpdateTrackAsync(trackId, track => track.Duration = duration);
+    }
 
-        mutate(track);
-        await _context.SaveChangesAsync();
+    public Task UpdateTrackMbRecordingIdAsync(TrackId trackId, string mbRecordingId)
+    {
+        return UpdateTrackAsync(trackId, track => track.MbRecordingId = mbRecordingId);
     }
 
     public async Task UpdateTrackFilePathsAsync(IReadOnlyDictionary<TrackId, string> newRelativePaths)
@@ -244,8 +228,38 @@ internal class AlbumRepository : IAlbumRepository
         return removedTrackIds;
     }
 
-    public Task<Models.Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId) =>
-        FindAlbumAsync(a => a.MbReleaseGroupId == mbReleaseGroupId);
+    public Task<Models.Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId)
+    {
+        return FindAlbumAsync(a => a.MbReleaseGroupId == mbReleaseGroupId);
+    }
+
+    private IQueryable<Models.Album> AlbumsWithIncludes()
+    {
+        return _dbSet.Include(a => a.Tracks).Include(a => a.ArtistRef);
+    }
+
+    private async Task<Models.Album?> FindAlbumAsync(Expression<Func<Models.Album, bool>> predicate)
+    {
+        var album = await AlbumsWithIncludes().FirstOrDefaultAsync(predicate);
+        if (album is not null)
+        {
+            SyncArtistName(album);
+        }
+
+        return album;
+    }
+
+    private async Task UpdateTrackAsync(TrackId trackId, Action<AlbumTrack> mutate)
+    {
+        var track = await _context.Set<AlbumTrack>().FirstOrDefaultAsync(t => t.Id == trackId);
+        if (track is null)
+        {
+            return;
+        }
+
+        mutate(track);
+        await _context.SaveChangesAsync();
+    }
 
     private static void SyncArtistName(Models.Album album)
     {

@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Reactive;
-using AudioTransformation.Plugin.CdRipper.Settings;
 using Audora.Core.MessageBus;
 using Audora.UI.Editors;
 using Audora.UI.Icons;

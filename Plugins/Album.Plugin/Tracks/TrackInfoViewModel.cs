@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Data.Models;
-using Gst;
 using Gst.PbUtils;
 using ReactiveUI;
 using GstConstants = Gst.Constants;
@@ -16,7 +15,8 @@ public class TrackInfoViewModel : ReactiveObject
 {
     private readonly string _filePath;
 
-    public TrackInfoViewModel(TrackViewModel trackVm, string absoluteFilePath, TrackSidecar? sidecar, string albumName, string artistName)
+    public TrackInfoViewModel(TrackViewModel trackVm, string absoluteFilePath, TrackSidecar? sidecar, string albumName,
+        string artistName)
     {
         _filePath = absoluteFilePath;
         TrackDisplayName = trackVm.Track.Name ?? "Unknown";
@@ -154,29 +154,35 @@ public class TrackInfoViewModel : ReactiveObject
         }
     }
 
-    private static string FormatContainer(string name) => name switch
+    private static string FormatContainer(string name)
     {
-        "audio/ogg" => "OGG",
-        "audio/flac" => "FLAC",
-        "video/quicktime" => "M4A",
-        "application/x-id3" => "MP3",
-        "audio/mpeg" => "MP3",
-        "audio/x-m4a" => "M4A",
-        "audio/aac" => "AAC",
-        "audio/x-matroska" => "MKA",
-        _ => name
-    };
+        return name switch
+        {
+            "audio/ogg" => "OGG",
+            "audio/flac" => "FLAC",
+            "video/quicktime" => "M4A",
+            "application/x-id3" => "MP3",
+            "audio/mpeg" => "MP3",
+            "audio/x-m4a" => "M4A",
+            "audio/aac" => "AAC",
+            "audio/x-matroska" => "MKA",
+            _ => name
+        };
+    }
 
-    private static string FormatCodec(string name) => name switch
+    private static string FormatCodec(string name)
     {
-        "audio/x-flac" => "FLAC",
-        "audio/mpeg" => "MPEG Audio",
-        "audio/x-vorbis" => "Vorbis",
-        "audio/x-opus" => "Opus",
-        "audio/x-aac" => "AAC",
-        "audio/x-alac" => "ALAC",
-        "audio/x-wma" => "WMA",
-        "audio/x-wav" or "audio/x-raw" => "PCM",
-        _ => name
-    };
+        return name switch
+        {
+            "audio/x-flac" => "FLAC",
+            "audio/mpeg" => "MPEG Audio",
+            "audio/x-vorbis" => "Vorbis",
+            "audio/x-opus" => "Opus",
+            "audio/x-aac" => "AAC",
+            "audio/x-alac" => "ALAC",
+            "audio/x-wma" => "WMA",
+            "audio/x-wav" or "audio/x-raw" => "PCM",
+            _ => name
+        };
+    }
 }

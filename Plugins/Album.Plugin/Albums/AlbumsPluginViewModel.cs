@@ -96,7 +96,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         var savedSortDescending = bool.TryParse(configuration["Album.Plugin:SortDescending"], out var desc) && desc;
         SortDescending = savedSortDescending;
 
-        (SortOption initial, Action initialSort) = savedSortMode switch
+        var (initial, initialSort) = savedSortMode switch
         {
             "Artist" => (artist, (Action)SortByArtist),
             "Year" => (year, SortByYear),
@@ -243,7 +243,8 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Publish(new MediaLibrarySearchItemsEvent(MediaLibraryIds.AlbumMediaLibraryId, searchterms));
     }
 
-    private void PostSafe(string operation, Action body) =>
+    private void PostSafe(string operation, Action body)
+    {
         _dispatcher.Post(() =>
         {
             try
@@ -255,8 +256,10 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
                 _logger.LogUiOperationFailed(operation, exception);
             }
         });
+    }
 
-    private void AlbumsAdded(AlbumsAddedEvent e) =>
+    private void AlbumsAdded(AlbumsAddedEvent e)
+    {
         PostSafe("add albums batch", () =>
         {
             var newItems = new List<AlbumGridItemViewModel>();
@@ -275,8 +278,10 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             Albums.AddRange(newItems);
             _sortTrigger.OnNext(Unit.Default);
         });
+    }
 
-    private void AlbumAdded(AlbumAddedEvent e) =>
+    private void AlbumAdded(AlbumAddedEvent e)
+    {
         PostSafe("add album", () =>
         {
             if (!_albumLookup.ContainsKey(e.Album.Id))
@@ -288,8 +293,10 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
             _sortTrigger.OnNext(Unit.Default);
         });
+    }
 
-    private void AlbumUpdated(AlbumUpdatedEvent e) =>
+    private void AlbumUpdated(AlbumUpdatedEvent e)
+    {
         PostSafe("update album", () =>
         {
             if (!_albumLookup.TryGetValue(e.Album.Id, out var existingAlbum))
@@ -313,8 +320,10 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
                 _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(e.Album));
             }
         });
+    }
 
-    private void AlbumRemoved(AlbumRemovedEvent e) =>
+    private void AlbumRemoved(AlbumRemovedEvent e)
+    {
         PostSafe("remove album", () =>
         {
             if (_albumLookup.Remove(e.Id, out var existingAlbum))
@@ -322,6 +331,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
                 Albums.Remove(existingAlbum);
             }
         });
+    }
 
     private void OnAlbumDeleteFailed(AlbumDeleteFailedEvent e)
     {

@@ -185,6 +185,11 @@ public sealed class TrackEditSession : ReactiveObject, IDisposable
         }
     }
 
+    public void Dispose()
+    {
+        _trackEditSubscriptions.Dispose();
+    }
+
     public void CaptureOriginals(string name, string artist, string year)
     {
         OriginalName = name;
@@ -217,11 +222,6 @@ public sealed class TrackEditSession : ReactiveObject, IDisposable
     public void RaiseDirtyChanged()
     {
         this.RaisePropertyChanged(nameof(HasUnsavedChanges));
-    }
-
-    public void Dispose()
-    {
-        _trackEditSubscriptions.Dispose();
     }
 
     private void SubscribeToTrackEdits(TrackViewModel vm)

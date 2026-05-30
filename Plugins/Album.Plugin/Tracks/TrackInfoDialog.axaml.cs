@@ -5,7 +5,6 @@
 using Album.Plugin.Data.Models;
 using Audora.UI.Common;
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Interactivity;
 
@@ -29,7 +28,8 @@ public partial class TrackInfoDialog : WindowDialog
         }
     }
 
-    public static async Task ShowAsync(TrackViewModel trackVm, string absoluteFilePath, TrackSidecar? sidecar, string albumName, string artistName)
+    public static async Task ShowAsync(TrackViewModel trackVm, string absoluteFilePath, TrackSidecar? sidecar,
+        string albumName, string artistName)
     {
         var vm = new TrackInfoViewModel(trackVm, absoluteFilePath, sidecar, albumName, artistName);
         var dialog = new TrackInfoDialog(vm);

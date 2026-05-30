@@ -4,7 +4,6 @@
 
 using System.Collections.ObjectModel;
 using System.Reactive;
-using Album.Plugin.Albums;
 using Album.Plugin.Events;
 using Audora.Core;
 using Audora.Core.Events;
@@ -18,7 +17,13 @@ using ReactiveUI;
 
 namespace Album.Plugin.MediaScan;
 
-public record ScannedAlbumEntry(string Name, string Artist, int TrackCount, string PoolName, string RelativePath, bool IsAlternate);
+public record ScannedAlbumEntry(
+    string Name,
+    string Artist,
+    int TrackCount,
+    string PoolName,
+    string RelativePath,
+    bool IsAlternate);
 
 public class MediaScanViewModel : MediaPluginViewModel
 {
@@ -157,7 +162,7 @@ public class MediaScanViewModel : MediaPluginViewModel
             e.Album.Tracks.Count,
             e.Album.MediaPool?.Name ?? string.Empty,
             relativePath,
-            IsAlternate: false);
+            false);
 
         Dispatcher.UIThread.Post(() =>
         {

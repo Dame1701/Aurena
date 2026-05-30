@@ -59,8 +59,10 @@ public sealed class AlbumReleaseMatcher : IAlbumReleaseMatcher
             .ToList();
     }
 
-    public ReleaseCandidate? FindAssignedRelease(MusicBrainzRecording recording, ReleaseCandidate winner) =>
-        recording.ReleaseCandidates.FirstOrDefault(c => c.MbReleaseId == winner.MbReleaseId);
+    public ReleaseCandidate? FindAssignedRelease(MusicBrainzRecording recording, ReleaseCandidate winner)
+    {
+        return recording.ReleaseCandidates.FirstOrDefault(c => c.MbReleaseId == winner.MbReleaseId);
+    }
 
     public string ResolveYear(
         string fetchedFirstReleaseDate, ReleaseCandidate winner,
@@ -83,10 +85,12 @@ public sealed class AlbumReleaseMatcher : IAlbumReleaseMatcher
     }
 
     public IReadOnlyList<string> ResolveGenres(
-        MusicBrainzRecording recording, IReadOnlyList<string> releaseGroupGenres) =>
-        recording.Genres.Count > 0
+        MusicBrainzRecording recording, IReadOnlyList<string> releaseGroupGenres)
+    {
+        return recording.Genres.Count > 0
             ? recording.Genres
             : releaseGroupGenres.Count > 0
                 ? releaseGroupGenres
                 : [];
+    }
 }

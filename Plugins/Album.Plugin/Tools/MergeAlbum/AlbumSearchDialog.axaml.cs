@@ -50,7 +50,7 @@ public partial class AlbumSearchDialog : WindowDialog
         IServiceScopeFactory scopeFactory,
         IAlbumArtworkCacheService artworkCache)
     {
-        var vm = new AlbumPickerViewModel(artworkCache, searchService, scopeFactory, excludeId, allowMultiSelect: true, maxSelections: 5);
+        var vm = new AlbumPickerViewModel(artworkCache, searchService, scopeFactory, excludeId, true, 5);
         var dialog = new AlbumSearchDialog { DataContext = vm };
 
         IReadOnlyList<AlbumId> result = [];

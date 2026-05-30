@@ -13,7 +13,6 @@ using Audora.UI;
 using Audora.UI.Icons;
 using Avalonia.Threading;
 using Material.Icons;
-using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
 using RetroFormats.Plugin.Events;
 using RetroFormats.Plugin.Scan;
@@ -23,9 +22,9 @@ namespace RetroFormats.Plugin.Library;
 
 internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
 {
+    private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly RetroScanService _scanService;
-    private readonly IMediaPoolService _mediaPoolService;
     private readonly SidSettings _sidSettings;
     private readonly RetroTrackListViewModel _trackListViewModel;
 

@@ -4,7 +4,6 @@
 
 using Audora.UI.Common;
 using Avalonia;
-using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 
 namespace Album.Plugin.Tracks;

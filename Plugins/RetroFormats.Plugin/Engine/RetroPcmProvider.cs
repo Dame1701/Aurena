@@ -51,9 +51,9 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     private readonly ChannelParser[]? _npChannels;
     private readonly Queue<byte[]> _preBuffer = new();
     private readonly int _subsongIndex;
+    private bool _endReachedFired;
     private volatile bool _isDisposed;
     private volatile bool _isFastForwarding;
-    private bool _endReachedFired;
     private TimeSpan _pendingFastForward = TimeSpan.MinValue;
     private volatile bool _renderRunning;
     private Thread? _renderThread;
@@ -298,6 +298,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
                 {
                     directVirtual[i] = _directChannels![i];
                 }
+
                 _agent.VirtualChannels = directVirtual;
 
                 _agent.SetOutputFormat((uint)SampleRate, ChannelCount);
@@ -435,6 +436,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
                 {
                     _preBuffer.Enqueue(data);
                 }
+
                 if (ended)
                 {
                     _streamEnded = true;

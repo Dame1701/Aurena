@@ -69,11 +69,15 @@ public sealed class MergeAlbumAction(
         var allPools = await mediaPoolService.GetAllAsync();
         var poolRoots = allPools.ToDictionary(p => p.Id, p => p.RootPath);
 
-        string AbsPath(string filePath, string? poolRoot) =>
-            poolRoot is not null ? FileUtilities.ToAbsolutePath(poolRoot, filePath) : filePath;
+        string AbsPath(string filePath, string? poolRoot)
+        {
+            return poolRoot is not null ? FileUtilities.ToAbsolutePath(poolRoot, filePath) : filePath;
+        }
 
-        string? PoolRoot(Models.Album a) =>
-            a.MediaPoolId.HasValue && poolRoots.TryGetValue(a.MediaPoolId.Value, out var r) ? r : null;
+        string? PoolRoot(Models.Album a)
+        {
+            return a.MediaPoolId.HasValue && poolRoots.TryGetValue(a.MediaPoolId.Value, out var r) ? r : null;
+        }
 
         var sourcePoolRoot = PoolRoot(source);
         var firstSourcePath = source.Tracks.FirstOrDefault()?.FilePath;

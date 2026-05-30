@@ -14,6 +14,7 @@ using Audora.UI;
 using Gst;
 using Microsoft.Extensions.Logging;
 using Application = Gst.Application;
+using DateTime = System.DateTime;
 using Task = System.Threading.Tasks.Task;
 
 namespace AudioTransformation.Plugin.CdRipper;
@@ -160,217 +161,6 @@ public class LinuxDiscService : IDiscService
         {
             WriteTags(outputPath, track);
         }
-    }
-
-    private async Task RipToWavAsync(
-        DiscTrack track,
-        string device,
-        string outputPath,
-        IProgress<double> progress,
-        CancellationToken cancellationToken)
-    {
-        var args = BuildParanoiaArgs(device, track.Number, outputPath);
-        _logger.LogDebug("Launching cdparanoia {Args}", args);
-
-        var psi = new ProcessStartInfo
-        {
-            FileName = "cdparanoia",
-            Arguments = args,
-            UseShellExecute = false,
-            RedirectStandardError = true,
-        };
-
-        using var process = new Process { StartInfo = psi };
-
-        try
-        {
-            process.Start();
-        }
-        catch (Exception ex)
-        {
-            throw new InvalidOperationException(
-                "Failed to start cdparanoia. Ensure it is installed (apt install cdparanoia).", ex);
-        }
-
-        // Read stderr in background — prevents the pipe buffer from filling and blocking cdparanoia
-        var stderrTask = process.StandardError.ReadToEndAsync(CancellationToken.None);
-
-        var startTime = System.DateTime.UtcNow;
-        var totalSeconds = track.Duration.TotalSeconds;
-        using var progressCts = new CancellationTokenSource();
-        var progressTask = ReportRipProgressAsync(progress, startTime, totalSeconds, progressCts.Token);
-
-        try
-        {
-            await process.WaitForExitAsync(cancellationToken);
-        }
-        catch (OperationCanceledException)
-        {
-            if (!process.HasExited)
-            {
-                process.Kill(entireProcessTree: true);
-                await process.WaitForExitAsync(CancellationToken.None)
-                    .WaitAsync(TimeSpan.FromSeconds(5));
-            }
-
-            throw;
-        }
-        finally
-        {
-            progressCts.Cancel();
-            await progressTask;
-        }
-
-        if (process.ExitCode != 0)
-        {
-            var stderr = await stderrTask;
-            _logger.LogError("cdparanoia failed (exit {Code}) for track {Number}: {Stderr}",
-                process.ExitCode, track.Number, stderr);
-            throw new InvalidOperationException(
-                $"cdparanoia failed with exit code {process.ExitCode}.");
-        }
-    }
-
-    private string BuildParanoiaArgs(string device, int trackNumber, string outputPath)
-    {
-        var sb = new StringBuilder();
-        sb.Append($"-d \"{device}\"");
-
-        switch (_settings.ParanoiaMode)
-        {
-            case ParanoiaMode.Overlap:
-                sb.Append(" -Y");
-                break;
-            case ParanoiaMode.None:
-                sb.Append(" -Z");
-                break;
-        }
-
-        sb.Append($" -- {trackNumber} \"{outputPath}\"");
-        return sb.ToString();
-    }
-
-    private static async Task ReportRipProgressAsync(
-        IProgress<double> progress,
-        System.DateTime startTime,
-        double totalSeconds,
-        CancellationToken ct)
-    {
-        while (!ct.IsCancellationRequested)
-        {
-            var elapsed = (System.DateTime.UtcNow - startTime).TotalSeconds;
-            progress.Report(Math.Clamp(elapsed / totalSeconds * 0.5, 0.0, 0.49));
-
-            try
-            {
-                await Task.Delay(500, ct);
-            }
-            catch (OperationCanceledException)
-            {
-                break;
-            }
-        }
-    }
-
-    private async Task EncodeWavAsync(
-        string inputWav,
-        string outputPath,
-        EncodingProfileItem encodingProfile,
-        IProgress<double> progress,
-        CancellationToken cancellationToken)
-    {
-        await Task.Run(() =>
-        {
-            var pipeline = new Pipeline("encode");
-
-            var src = ElementFactory.Make("filesrc", "src")
-                      ?? throw new InvalidOperationException("GStreamer element 'filesrc' not found.");
-            src["location"] = inputWav;
-
-            var parse = ElementFactory.Make("wavparse", "parse")
-                        ?? throw new InvalidOperationException("GStreamer element 'wavparse' not found. " +
-                                                               "Install gstreamer1.0-plugins-good.");
-
-            var convert = ElementFactory.Make("audioconvert", "convert")
-                          ?? throw new InvalidOperationException(
-                              "GStreamer element 'audioconvert' not found.");
-
-            var encoder = BuildEncoder(encodingProfile);
-
-            var sink = ElementFactory.Make("filesink", "sink")
-                       ?? throw new InvalidOperationException("GStreamer element 'filesink' not found.");
-            sink["location"] = outputPath;
-
-            pipeline.Add(src, parse, convert, encoder, sink);
-
-            if (!src.Link(parse))
-            {
-                throw new InvalidOperationException("Failed to link filesrc → wavparse.");
-            }
-
-            if (!parse.Link(convert))
-            {
-                throw new InvalidOperationException("Failed to link wavparse → audioconvert.");
-            }
-
-            if (!convert.Link(encoder))
-            {
-                throw new InvalidOperationException("Failed to link audioconvert → encoder.");
-            }
-
-            if (!encoder.Link(sink))
-            {
-                throw new InvalidOperationException("Failed to link encoder → filesink.");
-            }
-
-            var bus = pipeline.Bus;
-            pipeline.SetState(State.Playing);
-            pipeline.QueryDuration(Format.Time, out var totalNs);
-
-            try
-            {
-                while (!cancellationToken.IsCancellationRequested)
-                {
-                    var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
-
-                    if (msg is not null)
-                    {
-                        if (msg.Type == MessageType.Eos)
-                        {
-                            progress.Report(1.0);
-                            _logger.LogInformation("Track encoded successfully to '{Output}'", outputPath);
-                            break;
-                        }
-
-                        if (msg.Type == MessageType.Error)
-                        {
-                            msg.ParseError(out var err, out var debug);
-                            _logger.LogError("GStreamer encode error: {Error} [{Debug}]", err.Message, debug);
-                            throw new InvalidOperationException($"GStreamer encode error: {err.Message}");
-                        }
-                    }
-
-                    if (totalNs <= 0)
-                    {
-                        pipeline.QueryDuration(Format.Time, out totalNs);
-                    }
-
-                    if (totalNs > 0 && pipeline.QueryPosition(Format.Time, out var pos))
-                    {
-                        progress.Report(Math.Clamp(0.5 + 0.5 * (double)pos / totalNs, 0.5, 0.99));
-                    }
-                }
-            }
-            finally
-            {
-                // Reading from a local file — SetState(Null) completes immediately
-                pipeline.SetState(State.Null);
-                bus.Dispose();
-                pipeline.Dispose();
-            }
-
-            cancellationToken.ThrowIfCancellationRequested();
-        }, CancellationToken.None);
     }
 
     public async Task<IReadOnlyList<CdDriveInfo>> GetAvailableDrivesAsync()
@@ -555,6 +345,217 @@ public class LinuxDiscService : IDiscService
                 _playbackLock.Release();
             }
         }, CancellationToken.None); // CancellationToken.None so finally always runs
+    }
+
+    private async Task RipToWavAsync(
+        DiscTrack track,
+        string device,
+        string outputPath,
+        IProgress<double> progress,
+        CancellationToken cancellationToken)
+    {
+        var args = BuildParanoiaArgs(device, track.Number, outputPath);
+        _logger.LogDebug("Launching cdparanoia {Args}", args);
+
+        var psi = new ProcessStartInfo
+        {
+            FileName = "cdparanoia",
+            Arguments = args,
+            UseShellExecute = false,
+            RedirectStandardError = true
+        };
+
+        using var process = new Process { StartInfo = psi };
+
+        try
+        {
+            process.Start();
+        }
+        catch (Exception ex)
+        {
+            throw new InvalidOperationException(
+                "Failed to start cdparanoia. Ensure it is installed (apt install cdparanoia).", ex);
+        }
+
+        // Read stderr in background — prevents the pipe buffer from filling and blocking cdparanoia
+        var stderrTask = process.StandardError.ReadToEndAsync(CancellationToken.None);
+
+        var startTime = DateTime.UtcNow;
+        var totalSeconds = track.Duration.TotalSeconds;
+        using var progressCts = new CancellationTokenSource();
+        var progressTask = ReportRipProgressAsync(progress, startTime, totalSeconds, progressCts.Token);
+
+        try
+        {
+            await process.WaitForExitAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+            if (!process.HasExited)
+            {
+                process.Kill(true);
+                await process.WaitForExitAsync(CancellationToken.None)
+                    .WaitAsync(TimeSpan.FromSeconds(5));
+            }
+
+            throw;
+        }
+        finally
+        {
+            progressCts.Cancel();
+            await progressTask;
+        }
+
+        if (process.ExitCode != 0)
+        {
+            var stderr = await stderrTask;
+            _logger.LogError("cdparanoia failed (exit {Code}) for track {Number}: {Stderr}",
+                process.ExitCode, track.Number, stderr);
+            throw new InvalidOperationException(
+                $"cdparanoia failed with exit code {process.ExitCode}.");
+        }
+    }
+
+    private string BuildParanoiaArgs(string device, int trackNumber, string outputPath)
+    {
+        var sb = new StringBuilder();
+        sb.Append($"-d \"{device}\"");
+
+        switch (_settings.ParanoiaMode)
+        {
+            case ParanoiaMode.Overlap:
+                sb.Append(" -Y");
+                break;
+            case ParanoiaMode.None:
+                sb.Append(" -Z");
+                break;
+        }
+
+        sb.Append($" -- {trackNumber} \"{outputPath}\"");
+        return sb.ToString();
+    }
+
+    private static async Task ReportRipProgressAsync(
+        IProgress<double> progress,
+        DateTime startTime,
+        double totalSeconds,
+        CancellationToken ct)
+    {
+        while (!ct.IsCancellationRequested)
+        {
+            var elapsed = (DateTime.UtcNow - startTime).TotalSeconds;
+            progress.Report(Math.Clamp(elapsed / totalSeconds * 0.5, 0.0, 0.49));
+
+            try
+            {
+                await Task.Delay(500, ct);
+            }
+            catch (OperationCanceledException)
+            {
+                break;
+            }
+        }
+    }
+
+    private async Task EncodeWavAsync(
+        string inputWav,
+        string outputPath,
+        EncodingProfileItem encodingProfile,
+        IProgress<double> progress,
+        CancellationToken cancellationToken)
+    {
+        await Task.Run(() =>
+        {
+            var pipeline = new Pipeline("encode");
+
+            var src = ElementFactory.Make("filesrc", "src")
+                      ?? throw new InvalidOperationException("GStreamer element 'filesrc' not found.");
+            src["location"] = inputWav;
+
+            var parse = ElementFactory.Make("wavparse", "parse")
+                        ?? throw new InvalidOperationException("GStreamer element 'wavparse' not found. " +
+                                                               "Install gstreamer1.0-plugins-good.");
+
+            var convert = ElementFactory.Make("audioconvert", "convert")
+                          ?? throw new InvalidOperationException(
+                              "GStreamer element 'audioconvert' not found.");
+
+            var encoder = BuildEncoder(encodingProfile);
+
+            var sink = ElementFactory.Make("filesink", "sink")
+                       ?? throw new InvalidOperationException("GStreamer element 'filesink' not found.");
+            sink["location"] = outputPath;
+
+            pipeline.Add(src, parse, convert, encoder, sink);
+
+            if (!src.Link(parse))
+            {
+                throw new InvalidOperationException("Failed to link filesrc → wavparse.");
+            }
+
+            if (!parse.Link(convert))
+            {
+                throw new InvalidOperationException("Failed to link wavparse → audioconvert.");
+            }
+
+            if (!convert.Link(encoder))
+            {
+                throw new InvalidOperationException("Failed to link audioconvert → encoder.");
+            }
+
+            if (!encoder.Link(sink))
+            {
+                throw new InvalidOperationException("Failed to link encoder → filesink.");
+            }
+
+            var bus = pipeline.Bus;
+            pipeline.SetState(State.Playing);
+            pipeline.QueryDuration(Format.Time, out var totalNs);
+
+            try
+            {
+                while (!cancellationToken.IsCancellationRequested)
+                {
+                    var msg = bus.TimedPopFiltered(Constants.SECOND / 2, MessageType.Eos | MessageType.Error);
+
+                    if (msg is not null)
+                    {
+                        if (msg.Type == MessageType.Eos)
+                        {
+                            progress.Report(1.0);
+                            _logger.LogInformation("Track encoded successfully to '{Output}'", outputPath);
+                            break;
+                        }
+
+                        if (msg.Type == MessageType.Error)
+                        {
+                            msg.ParseError(out var err, out var debug);
+                            _logger.LogError("GStreamer encode error: {Error} [{Debug}]", err.Message, debug);
+                            throw new InvalidOperationException($"GStreamer encode error: {err.Message}");
+                        }
+                    }
+
+                    if (totalNs <= 0)
+                    {
+                        pipeline.QueryDuration(Format.Time, out totalNs);
+                    }
+
+                    if (totalNs > 0 && pipeline.QueryPosition(Format.Time, out var pos))
+                    {
+                        progress.Report(Math.Clamp(0.5 + 0.5 * pos / totalNs, 0.5, 0.99));
+                    }
+                }
+            }
+            finally
+            {
+                // Reading from a local file — SetState(Null) completes immediately
+                pipeline.SetState(State.Null);
+                bus.Dispose();
+                pipeline.Dispose();
+            }
+
+            cancellationToken.ThrowIfCancellationRequested();
+        }, CancellationToken.None);
     }
 
     private Element BuildEncoder(EncodingProfileItem profile)

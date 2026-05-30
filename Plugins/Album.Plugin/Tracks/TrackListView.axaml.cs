@@ -35,7 +35,6 @@ public partial class TrackListView : ReactiveUserControl<TrackListViewModel>
                     }
                 })
                 .DisposeWith(d);
-
         });
     }
 

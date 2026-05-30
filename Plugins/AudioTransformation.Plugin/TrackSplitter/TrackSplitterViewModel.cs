@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core;
 using System.Collections.ObjectModel;
 using System.Collections.Specialized;
 using System.Reactive;
@@ -10,8 +9,8 @@ using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
 using AudioTransformation.Plugin.TrackSplitter.Services;
+using Audora.Core;
 using Audora.UI;
-
 using Avalonia.Threading;
 using ReactiveUI;
 using Serilog;

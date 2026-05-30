@@ -8,7 +8,6 @@ using Album.Plugin.Tracks;
 using Audora.Core;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
-using Audora.UI;
 using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
 using Models = Album.Plugin.Data.Models;

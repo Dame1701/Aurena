@@ -7,8 +7,10 @@ namespace Album.Plugin.Tracks;
 public static class TrackItemsBuilder
 {
     public static bool IsMultiDisc<T>(IReadOnlyList<T> tracks, Func<T, int> discNumber)
-        where T : class =>
-        tracks.Select(discNumber).Distinct().Count(d => d > 0) > 1;
+        where T : class
+    {
+        return tracks.Select(discNumber).Distinct().Count(d => d > 0) > 1;
+    }
 
     public static List<object> Build<T>(IReadOnlyList<T> tracks, Func<T, int> discNumber)
         where T : class

@@ -4,6 +4,7 @@
 
 using Audora.Core.MessageBus;
 using Audora.Core.Services;
+using Audora.Infrastructure.Services;
 using Audora.UI;
 using Audora.UI.Editors;
 using Audora.UI.Extensions;
@@ -16,7 +17,6 @@ using RetroFormats.Plugin.Engine;
 using RetroFormats.Plugin.Library;
 using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Scan;
-using Audora.Infrastructure.Services;
 using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin;

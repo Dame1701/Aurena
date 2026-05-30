@@ -5,14 +5,12 @@
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Windows.Input;
-using Album.Plugin.Tracks;
 using Album.Plugin.Events;
+using Album.Plugin.Tracks;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI;
-
-using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
 using Models = Album.Plugin.Data.Models;
 
@@ -22,8 +20,8 @@ public class AlbumGridItemViewModel : ReactiveObject
 {
     private readonly IAlbumArtworkCacheService _albumArtworkCache;
     private readonly IReadOnlyList<IAlbumContextAction> _contextActions;
-    private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaPoolService _mediaPoolService;
+    private readonly IMemoryMessageBus _messageBus;
 
     private Models.Album _album;
 
@@ -196,7 +194,7 @@ public class AlbumGridItemViewModel : ReactiveObject
         }
         else
         {
-            options = new DeleteAlbumOptions(DeleteFiles: true);
+            options = new DeleteAlbumOptions(true);
         }
 
         _messageBus.Publish(new DeleteAlbumRequestEvent(Album.Id, options.DeleteFiles));

@@ -83,7 +83,7 @@ internal sealed class AlbumFolderSyncService(
                 var dest = Path.Combine(newDir, relative);
 
                 Directory.CreateDirectory(Path.GetDirectoryName(dest)!);
-                File.Copy(source, dest, overwrite: true);
+                File.Copy(source, dest, true);
 
                 progress.Report((i + 1, Path.GetFileName(source)));
             }
@@ -108,10 +108,13 @@ internal sealed class AlbumFolderSyncService(
                 return FileUtilities.ToRelativePath(poolRoot, Path.Combine(newDir, fileName));
             });
 
-        return new AlbumFolderSyncResult(true, newDir, newRelativePaths, OldDirectory: oldDir);
+        return new AlbumFolderSyncResult(true, newDir, newRelativePaths, oldDir);
     }
 
-    public Task QueueFolderDeletionAsync(string path) => pendingDeletes.AddAsync(path);
+    public Task QueueFolderDeletionAsync(string path)
+    {
+        return pendingDeletes.AddAsync(path);
+    }
 
     private void CleanupNewDir(string newDir)
     {

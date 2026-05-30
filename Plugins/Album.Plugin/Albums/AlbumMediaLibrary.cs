@@ -5,10 +5,10 @@
 using System.Collections.Concurrent;
 using Album.Plugin.Artwork;
 using Album.Plugin.Data.Repository;
+using Album.Plugin.Events;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Search;
 using Album.Plugin.Tools.MergeAlbum;
-using Album.Plugin.Events;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
@@ -28,14 +28,14 @@ internal sealed class AlbumMediaLibrary : IHostedService
 {
     private const int BatchRetrieveCount = 10;
     private readonly IArtworkService _artworkService;
-    private readonly IPendingDeletesService _pendingDeletes;
     private readonly ILogger<AlbumMediaLibrary> _logger;
+    private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IPendingDeletesService _pendingDeletes;
     private readonly Lock _scanLock = new();
     private readonly ITrackScanService _scanner;
     private readonly ISearchService _searchService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
-    private readonly IMediaPoolService _mediaPoolService;
     private readonly IAlbumTagWriter _tagWriter;
     private CancellationTokenSource _scanCts = new();
     private volatile ScannerState _state = ScannerState.Idle;
