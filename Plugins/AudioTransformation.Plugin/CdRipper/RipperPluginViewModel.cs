@@ -355,8 +355,10 @@ public class RipperPluginViewModel : MediaPluginViewModel
             return;
         }
 
-        var safeArtist = FileUtilities.SanitizeFileName(string.IsNullOrWhiteSpace(DiscArtist) ? "Unknown Artist" : DiscArtist);
-        var safeTitle = FileUtilities.SanitizeFileName(string.IsNullOrWhiteSpace(DiscTitle) ? "Unknown Album" : DiscTitle);
+        var safeArtist =
+            FileUtilities.SanitizeFileName(string.IsNullOrWhiteSpace(DiscArtist) ? "Unknown Artist" : DiscArtist);
+        var safeTitle =
+            FileUtilities.SanitizeFileName(string.IsNullOrWhiteSpace(DiscTitle) ? "Unknown Album" : DiscTitle);
         var outputDir = Path.Combine(SelectedPool.RootPath, safeArtist, safeTitle);
         Directory.CreateDirectory(outputDir);
 
@@ -531,5 +533,4 @@ public class RipperPluginViewModel : MediaPluginViewModel
             t.IsEditable = editable;
         }
     }
-
 }

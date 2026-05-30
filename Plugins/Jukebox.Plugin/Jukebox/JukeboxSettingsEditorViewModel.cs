@@ -3,10 +3,10 @@
 // --------------------------------------------------------------
 
 using System.Reactive;
-using Jukebox.Plugin.Events;
 using Audora.Core.MessageBus;
 using Audora.UI.Editors;
 using Audora.UI.Icons;
+using Jukebox.Plugin.Events;
 using ReactiveUI;
 
 namespace Jukebox.Plugin.Jukebox;

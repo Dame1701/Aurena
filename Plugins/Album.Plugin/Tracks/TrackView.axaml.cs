@@ -30,7 +30,6 @@ public partial class TrackView : ReactiveUserControl<TrackViewModel>
                 .SelectMany(e => Observable.FromAsync(() => HandlePointerPressedAsync(e.Sender, e.EventArgs)))
                 .Subscribe(_ => { }, ex => Log.Logger.Warning(ex, "Drag-and-drop failed in TrackView"))
                 .DisposeWith(disposables);
-
         });
     }
 

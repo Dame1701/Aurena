@@ -25,11 +25,11 @@ namespace Album.Plugin.Tracks;
 public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 {
     private readonly ISidecarTagWriter _albumTagWriter;
-    private readonly IAlbumFolderSyncService _folderSyncService;
     private readonly Func<Models.Album, AlbumGridItemViewModel> _albumViewModelFactory;
     private readonly IAudioPlayService _audioPlayService;
     private readonly IReadOnlyList<ITrackContextAction> _contextActions;
     private readonly IDispatcher _dispatcher;
+    private readonly IAlbumFolderSyncService _folderSyncService;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IAlbumReleaseMatcher _releaseMatcher;
@@ -37,7 +37,6 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private readonly AcoustIdSettings _settings;
     private readonly ISidecarService _sidecarService;
     private readonly ITrackIdentificationService _trackIdentificationService;
-    private readonly TrackEditSession _editSession;
     private AlbumGridItemViewModel? _currentAlbumViewModel;
     private CancellationTokenSource? _fingerprintCts;
 
@@ -74,7 +73,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _folderSyncService = folderSyncService;
         _releaseMatcher = releaseMatcher;
         _saveCoordinator = saveCoordinator;
-        _editSession = new TrackEditSession(Tracks);
+        EditSession = new TrackEditSession(Tracks);
 
         _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged)
             .BindToApplicationLifetime();
@@ -112,7 +111,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         SyncFolderNameCommand = ReactiveCommand.Create(SyncFolderName);
     }
 
-    public TrackEditSession EditSession => _editSession;
+    public TrackEditSession EditSession { get; }
 
     public ICommand BackToMainViewCommand { get; }
 
@@ -275,7 +274,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         private set
         {
             this.RaiseAndSetIfChanged(ref _isEditMode, value);
-            _editSession.IsActive = value;
+            EditSession.IsActive = value;
             this.RaisePropertyChanged(nameof(IsNotEditMode));
             this.RaisePropertyChanged(nameof(ShowEditButton));
         }
@@ -287,10 +286,12 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     public bool ShowEditButton => CanEdit && !_isEditMode;
 
-    private int GetEffectiveDiscNumber(TrackViewModel vm) =>
-        _isEditMode && int.TryParse(vm.EditDiscNumber, out var d) && d >= 1 ? d : vm.Track.DiscNumber;
-
     private bool IsMultiDisc => TrackItemsBuilder.IsMultiDisc(Tracks, GetEffectiveDiscNumber);
+
+    private int GetEffectiveDiscNumber(TrackViewModel vm)
+    {
+        return _isEditMode && int.TryParse(vm.EditDiscNumber, out var d) && d >= 1 ? d : vm.Track.DiscNumber;
+    }
 
     private void RebuildItems()
     {
@@ -335,7 +336,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         Tracks.Move(index, index - 1);
         UpdateMoveability();
         RebuildItems();
-        _editSession.RaiseDirtyChanged();
+        EditSession.RaiseDirtyChanged();
     }
 
     private void MoveTrackDown(TrackViewModel vm)
@@ -349,7 +350,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         Tracks.Move(index, index + 1);
         UpdateMoveability();
         RebuildItems();
-        _editSession.RaiseDirtyChanged();
+        EditSession.RaiseDirtyChanged();
     }
 
     private void UpdateMoveability()
@@ -403,7 +404,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             vm.CanMoveDown = i < Tracks.Count - 1;
         }
 
-        _editSession.RaiseDirtyChanged();
+        EditSession.RaiseDirtyChanged();
     }
 
 
@@ -428,20 +429,20 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private void OpenAlbumSidecarEditor()
     {
         ActiveAlbumSidecarEditor = new AlbumSidecarEditorViewModel(
-            _editSession.OriginalAlbumSidecar,
-            _editSession.ProposedAlbumSidecar,
+            EditSession.OriginalAlbumSidecar,
+            EditSession.ProposedAlbumSidecar,
             sidecar =>
             {
-                _editSession.OriginalAlbumSidecar = sidecar.Clone();
-                _editSession.EditCollectionName = sidecar.ReleaseName;
-                _editSession.EditCollectionArtist = sidecar.ArtistName;
+                EditSession.OriginalAlbumSidecar = sidecar.Clone();
+                EditSession.EditCollectionName = sidecar.ReleaseName;
+                EditSession.EditCollectionArtist = sidecar.ArtistName;
                 var yearStr = sidecar.ReleaseDate;
                 if (yearStr.Length >= 4 && uint.TryParse(yearStr[..4], out var y))
                 {
-                    _editSession.EditCollectionYear = y.ToString();
+                    EditSession.EditCollectionYear = y.ToString();
                 }
 
-                _editSession.ProposedAlbumSidecar = sidecar.Clone();
+                EditSession.ProposedAlbumSidecar = sidecar.Clone();
             },
             () => ActiveAlbumSidecarEditor = null);
     }
@@ -471,7 +472,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             return;
         }
 
-        var albumSidecar = _editSession.ProposedAlbumSidecar ?? _editSession.OriginalAlbumSidecar;
+        var albumSidecar = EditSession.ProposedAlbumSidecar ?? EditSession.OriginalAlbumSidecar;
 
         var dbSnapshots = Tracks
             .Where(vm => poolLookup.ContainsKey(vm.Track.MediaPoolId))
@@ -526,16 +527,16 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             return;
         }
 
-        _editSession.FolderSyncPending = false;
+        EditSession.FolderSyncPending = false;
         FolderSyncRequired = false;
 
-        _editSession.EditCollectionName = SelectedTrackCollection.Name;
-        _editSession.EditCollectionArtist = SelectedTrackCollection.Artist;
-        _editSession.EditCollectionYear =
+        EditSession.EditCollectionName = SelectedTrackCollection.Name;
+        EditSession.EditCollectionArtist = SelectedTrackCollection.Artist;
+        EditSession.EditCollectionYear =
             SelectedTrackCollection.Year > 0 ? SelectedTrackCollection.Year.ToString() : string.Empty;
 
-        _editSession.OriginalAlbumSidecar = null;
-        _editSession.ProposedAlbumSidecar = null;
+        EditSession.OriginalAlbumSidecar = null;
+        EditSession.ProposedAlbumSidecar = null;
 
         foreach (var vm in Tracks)
         {
@@ -545,13 +546,13 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             vm.ProposedSidecar = null;
         }
 
-        _editSession.CaptureOriginals(
-            _editSession.EditCollectionName,
-            _editSession.EditCollectionArtist,
-            _editSession.EditCollectionYear);
+        EditSession.CaptureOriginals(
+            EditSession.EditCollectionName,
+            EditSession.EditCollectionArtist,
+            EditSession.EditCollectionYear);
 
-        _editSession.ResetSubscriptions();
-        _editSession.SubscribeAll();
+        EditSession.ResetSubscriptions();
+        EditSession.SubscribeAll();
 
         UpdateMoveability();
         IsEditMode = true;
@@ -573,11 +574,12 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         var firstPooled = Tracks.FirstOrDefault(vm => poolLookup.ContainsKey(vm.Track.MediaPoolId));
         if (firstPooled is not null)
         {
-            var absPath = FileUtilities.ToAbsolutePath(poolLookup[firstPooled.Track.MediaPoolId], firstPooled.Track.FilePath);
+            var absPath =
+                FileUtilities.ToAbsolutePath(poolLookup[firstPooled.Track.MediaPoolId], firstPooled.Track.FilePath);
             var albumDir = Path.GetDirectoryName(absPath);
             if (albumDir is not null)
             {
-                _editSession.OriginalAlbumSidecar = await _sidecarService.ReadAlbumAsync(albumDir);
+                EditSession.OriginalAlbumSidecar = await _sidecarService.ReadAlbumAsync(albumDir);
             }
         }
 
@@ -595,7 +597,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     private async Task ExitEditAsync()
     {
-        if (_editSession.HasUnsavedChanges)
+        if (EditSession.HasUnsavedChanges)
         {
             var leave = await UnsavedChangesDialog.ShowAsync();
             if (!leave)
@@ -605,12 +607,12 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         }
 
         CancelFingerprint();
-        _editSession.FolderSyncPending = false;
+        EditSession.FolderSyncPending = false;
         FolderSyncRequired = false;
         ActiveAlbumSidecarEditor = null;
-        _editSession.OriginalAlbumSidecar = null;
-        _editSession.ProposedAlbumSidecar = null;
-        _editSession.ResetSubscriptions();
+        EditSession.OriginalAlbumSidecar = null;
+        EditSession.ProposedAlbumSidecar = null;
+        EditSession.ResetSubscriptions();
 
         foreach (var vm in Tracks)
         {
@@ -647,9 +649,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
         ResortTracks();
 
-        var parsedYear = uint.TryParse(_editSession.EditCollectionYear, out var yr) ? yr : SelectedTrackCollection.Year;
-        var collectionName = _editSession.EditCollectionName;
-        var collectionArtist = _editSession.EditCollectionArtist;
+        var parsedYear = uint.TryParse(EditSession.EditCollectionYear, out var yr) ? yr : SelectedTrackCollection.Year;
+        var collectionName = EditSession.EditCollectionName;
+        var collectionArtist = EditSession.EditCollectionArtist;
 
         var snapshots = Tracks.Select(vm => new TrackSaveSnapshot(
             vm.Track.Id,
@@ -686,7 +688,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             _messageBus.Publish(new AlbumUpdatedEvent(savedAlbum));
         }
 
-        _editSession.ResetSubscriptions();
+        EditSession.ResetSubscriptions();
 
         foreach (var vm in Tracks)
         {
@@ -696,20 +698,20 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
         UpdateMoveability();
 
-        var preSaveOriginalName = _editSession.OriginalName;
-        var preSaveOriginalArtist = _editSession.OriginalArtist;
+        var preSaveOriginalName = EditSession.OriginalName;
+        var preSaveOriginalArtist = EditSession.OriginalArtist;
 
-        _editSession.CaptureOriginals(
+        EditSession.CaptureOriginals(
             collectionName,
             collectionArtist,
             parsedYear > 0 ? parsedYear.ToString() : string.Empty);
 
-        _editSession.SubscribeAll();
+        EditSession.SubscribeAll();
 
         var albumForSync = SelectedTrackCollection as Models.Album;
         var nameOrArtistChanged = collectionName != preSaveOriginalName || collectionArtist != preSaveOriginalArtist;
         var fileCount = 0;
-        if (albumForSync is { MediaPoolId: { } syncPoolId } && (nameOrArtistChanged || _editSession.FolderSyncPending))
+        if (albumForSync is { MediaPoolId: { } syncPoolId } && (nameOrArtistChanged || EditSession.FolderSyncPending))
         {
             var dir = _mediaPoolService.Resolve(syncPoolId, albumForSync.DirectoryPath);
             if (!string.IsNullOrEmpty(dir) && Directory.Exists(dir))
@@ -718,7 +720,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             }
         }
 
-        var hasFolderMove = albumForSync is not null && (nameOrArtistChanged || _editSession.FolderSyncPending) && fileCount > 0;
+        var hasFolderMove = albumForSync is not null && (nameOrArtistChanged || EditSession.FolderSyncPending) &&
+                            fileCount > 0;
         if (hasFolderMove && _audioPlayService.PlayingTrackCollection?.CollectionId == albumForSync!.CollectionId)
         {
             _audioPlayService.Stop();
@@ -726,7 +729,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
         var saveRequest = new AlbumSaveRequest(
             snapshots, collectionName, collectionArtist, parsedYear, hasFolderMove, fileCount,
-            albumForSync, _editSession.ProposedAlbumSidecar, _editSession.OriginalAlbumSidecar);
+            albumForSync, EditSession.ProposedAlbumSidecar, EditSession.OriginalAlbumSidecar);
 
         AlbumSaveResult? saveResult = null;
         await SaveAlbumProgressDialog.ShowAsync(hasFolderMove,
@@ -734,14 +737,14 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
         if (saveResult?.WrittenAlbumSidecar is not null)
         {
-            _editSession.OriginalAlbumSidecar = saveResult.WrittenAlbumSidecar;
-            _editSession.ProposedAlbumSidecar = null;
+            EditSession.OriginalAlbumSidecar = saveResult.WrittenAlbumSidecar;
+            EditSession.ProposedAlbumSidecar = null;
         }
 
-        _editSession.FolderSyncPending = false;
+        EditSession.FolderSyncPending = false;
         FolderSyncRequired = false;
 
-        _editSession.RecaptureTrackState();
+        EditSession.RecaptureTrackState();
 
         var reloadPools = await _mediaPoolService.GetAllAsync();
         var reloadLookup = reloadPools.ToDictionary(p => p.Id, p => p.RootPath);
@@ -759,10 +762,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     private void SyncFolderName()
     {
-        _editSession.FolderSyncPending = true;
+        EditSession.FolderSyncPending = true;
         FolderSyncRequired = false;
-        _editSession.RaiseDirtyChanged();
+        EditSession.RaiseDirtyChanged();
     }
+
     private async Task SyncFilenamesAsync()
     {
         if (SelectedTrackCollection is not Models.Album album)
@@ -872,7 +876,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         if (newRelativePaths.Count > 0)
         {
             await _trackIdentificationService.UpdateTrackFilePathsAsync(newRelativePaths);
-            _editSession.RecaptureTrackState();
+            EditSession.RecaptureTrackState();
             _messageBus.Publish(new AlbumUpdatedEvent(album));
         }
     }
@@ -976,9 +980,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             {
                 winner = await AlbumPickerDialog.ShowAsync(
                     topReleases,
-                    _editSession.EditCollectionName,
-                    _editSession.EditCollectionArtist,
-                    _editSession.EditCollectionYear);
+                    EditSession.EditCollectionName,
+                    EditSession.EditCollectionArtist,
+                    EditSession.EditCollectionYear);
             }
 
             // Phase 2: assign every track to the winner where it appears in their candidate list.
@@ -1016,8 +1020,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             IReadOnlyList<string> releaseGroupGenres = [];
             if (winner is not null)
             {
-                _editSession.EditCollectionName = winner.ReleaseName;
-                _editSession.EditCollectionArtist = winner.ArtistName;
+                EditSession.EditCollectionName = winner.ReleaseName;
+                EditSession.EditCollectionArtist = winner.ArtistName;
 
                 var yearStr = await _trackIdentificationService
                     .GetFirstReleaseDateAsync(winner.MbReleaseGroupId, winner.MbReleaseId, ct);
@@ -1030,10 +1034,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
                 if (yearStr.Length >= 4 && uint.TryParse(yearStr[..4], out var year))
                 {
-                    _editSession.EditCollectionYear = year.ToString();
+                    EditSession.EditCollectionYear = year.ToString();
                 }
 
-                _editSession.ProposedAlbumSidecar = new Models.AlbumSidecar
+                EditSession.ProposedAlbumSidecar = new Models.AlbumSidecar
                 {
                     MbReleaseGroupId = winner.MbReleaseGroupId,
                     MbReleaseId = winner.MbReleaseId,
@@ -1049,7 +1053,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             // Build ProposedSidecar for each identified track now that names and year are resolved.
             // Use the results dictionary (populated synchronously) rather than vm.FingerprintRecording
             // which is set via dispatcher.Post and may not have run yet.
-            _ = uint.TryParse(_editSession.EditCollectionYear, out var ey) ? ey : 0u;
+            _ = uint.TryParse(EditSession.EditCollectionYear, out var ey) ? ey : 0u;
             foreach (var (vm, absPath) in trackPaths)
             {
                 if (!results.TryGetValue(absPath, out var scanResult) || scanResult.Recording is null)

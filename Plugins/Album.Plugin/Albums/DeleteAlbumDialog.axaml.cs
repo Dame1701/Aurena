@@ -19,7 +19,8 @@ public partial class DeleteAlbumDialog : WindowDialog
     public DeleteAlbumDialog(string albumName)
     {
         InitializeComponent();
-        MessageText.Text = $"\"{albumName}\" will be removed from the library. Optionally delete the files from disk too.";
+        MessageText.Text =
+            $"\"{albumName}\" will be removed from the library. Optionally delete the files from disk too.";
 
         SeverityIcon.Kind = MaterialIconKind.Alert;
         if (this.TryFindResource("AudoraWarningForegroundBrush", ActualThemeVariant, out var brush))
@@ -30,17 +31,17 @@ public partial class DeleteAlbumDialog : WindowDialog
 
     private void ConfirmButton_Click(object? sender, RoutedEventArgs e)
     {
-        Close(new DeleteAlbumOptions(DeleteFiles: DeleteFilesCheckBox.IsChecked == true));
+        Close(new DeleteAlbumOptions(DeleteFilesCheckBox.IsChecked == true));
     }
 
     private void CancelButton_Click(object? sender, RoutedEventArgs e)
     {
-        Close(null as DeleteAlbumOptions);
+        Close(null);
     }
 
     public static async Task<DeleteAlbumOptions?> ShowAsync(Control owner, string albumName)
     {
-        if (TopLevel.GetTopLevel(owner) is not Window parentWindow)
+        if (GetTopLevel(owner) is not Window parentWindow)
         {
             return null;
         }

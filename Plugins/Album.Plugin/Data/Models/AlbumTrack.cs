@@ -24,15 +24,15 @@ public sealed class AlbumTrack : IFileTrack
     }
 #pragma warning restore CS8618
 
-    public Guid MediaPoolId { get; set; }
-
     public string? MbRecordingId { get; set; }
 
     [IgnoreMember] public TrackSidecar? Sidecar { get; set; }
 
-    public TrackId Id { get; init; }
-
     public AlbumId AlbumId { get; set; }
+
+    public Guid MediaPoolId { get; set; }
+
+    public TrackId Id { get; init; }
 
     public string SourceId => "album";
 

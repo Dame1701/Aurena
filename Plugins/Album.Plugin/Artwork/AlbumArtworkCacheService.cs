@@ -5,7 +5,6 @@ using Audora.Core;
 using Audora.Core.TypedIds;
 using Audora.UI;
 using Audora.UI.Utilities;
-
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Microsoft.Extensions.Logging;

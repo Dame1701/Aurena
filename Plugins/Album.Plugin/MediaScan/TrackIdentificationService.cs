@@ -2,12 +2,9 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.Albums;
 using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.Metadata;
-using Audora.Core;
-using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
 using Audora.UI;
@@ -83,18 +80,15 @@ internal sealed class TrackIdentificationService(
     }
 
     public Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber,
-        CancellationToken ct = default) =>
-        WithRepositoryAsync(repo => repo.UpdateTrackDetailsAsync(trackId, name, index, discNumber));
+        CancellationToken ct = default)
+    {
+        return WithRepositoryAsync(repo => repo.UpdateTrackDetailsAsync(trackId, name, index, discNumber));
+    }
 
     public Task UpdateTrackFilePathsAsync(IReadOnlyDictionary<TrackId, string> newRelativePaths,
-        CancellationToken ct = default) =>
-        WithRepositoryAsync(repo => repo.UpdateTrackFilePathsAsync(newRelativePaths));
-
-    private async Task WithRepositoryAsync(Func<IAlbumRepository, Task> work)
+        CancellationToken ct = default)
     {
-        using var scope = scopeFactory.CreateScope();
-        var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-        await work(repo);
+        return WithRepositoryAsync(repo => repo.UpdateTrackFilePathsAsync(newRelativePaths));
     }
 
     /// <summary>
@@ -231,6 +225,13 @@ internal sealed class TrackIdentificationService(
             : FileScanStatus.LowConfidence;
 
         return new FileScanResult(absolutePath, tags.Title, tags.Artist, recording, scanStatus);
+    }
+
+    private async Task WithRepositoryAsync(Func<IAlbumRepository, Task> work)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        await work(repo);
     }
 
     private static TrackTags ReadCurrentTags(string filePath, double minimumConfidence)

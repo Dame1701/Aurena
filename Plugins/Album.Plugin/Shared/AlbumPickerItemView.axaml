@@ -10,54 +10,54 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Panel>
         <ToolTip.Tip>
-            <TextBlock Text="{CompiledBinding DisabledTooltip}" IsVisible="{CompiledBinding IsDisabled}" />
+            <TextBlock IsVisible="{CompiledBinding IsDisabled}" Text="{CompiledBinding DisabledTooltip}" />
         </ToolTip.Tip>
-    <Button
-        Background="Transparent"
-        BorderThickness="0"
-        Command="{CompiledBinding SelectCommand}"
-        HorizontalAlignment="Stretch"
-        HorizontalContentAlignment="Stretch"
-        Opacity="{CompiledBinding ItemOpacity}"
-        Padding="0">
-        <Panel>
-            <Border Margin="8,8,8,4">
-                <ToolTip.Tip>
-                    <StackPanel Spacing="2">
-                        <TextBlock FontWeight="SemiBold" Text="{CompiledBinding Item.Name}" />
-                        <TextBlock Text="{CompiledBinding Item.Artist}" />
-                    </StackPanel>
-                </ToolTip.Tip>
-                <Grid RowDefinitions="*,Auto,Auto">
-                    <Border
-                        Background="{DynamicResource ArtworkBackgroundBrush}"
-                        ClipToBounds="True"
-                        CornerRadius="4"
-                        Grid.Row="0"
-                        Height="{Binding CalculatedHeight, RelativeSource={RelativeSource AncestorType=shared:AlbumPickerItemView}}">
-                        <common:ArtworkImage AlbumIdAndService="{CompiledBinding Item.AlbumIdAndService}" Stretch="UniformToFill" />
-                    </Border>
-                    <TextBlock
-                        FontWeight="SemiBold"
-                        Grid.Row="1"
-                        Margin="0,6,0,0"
-                        Text="{CompiledBinding Item.Name}"
-                        TextTrimming="CharacterEllipsis" />
-                    <TextBlock
-                        Grid.Row="2"
-                        Margin="0,0,0,6"
-                        Opacity="0.7"
-                        Text="{CompiledBinding Item.Artist}"
-                        TextTrimming="CharacterEllipsis" />
-                </Grid>
-            </Border>
-            <Border
-                BorderBrush="{DynamicResource SemiColorPrimary}"
-                BorderThickness="2"
-                CornerRadius="6"
-                IsVisible="{CompiledBinding IsSelected}"
-                Margin="2" />
-        </Panel>
-    </Button>
+        <Button
+            Background="Transparent"
+            BorderThickness="0"
+            Command="{CompiledBinding SelectCommand}"
+            HorizontalAlignment="Stretch"
+            HorizontalContentAlignment="Stretch"
+            Opacity="{CompiledBinding ItemOpacity}"
+            Padding="0">
+            <Panel>
+                <Border Margin="8,8,8,4">
+                    <ToolTip.Tip>
+                        <StackPanel Spacing="2">
+                            <TextBlock FontWeight="SemiBold" Text="{CompiledBinding Item.Name}" />
+                            <TextBlock Text="{CompiledBinding Item.Artist}" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <Grid RowDefinitions="*,Auto,Auto">
+                        <Border
+                            Background="{DynamicResource ArtworkBackgroundBrush}"
+                            ClipToBounds="True"
+                            CornerRadius="4"
+                            Grid.Row="0"
+                            Height="{Binding CalculatedHeight, RelativeSource={RelativeSource AncestorType=shared:AlbumPickerItemView}}">
+                            <common:ArtworkImage AlbumIdAndService="{CompiledBinding Item.AlbumIdAndService}" Stretch="UniformToFill" />
+                        </Border>
+                        <TextBlock
+                            FontWeight="SemiBold"
+                            Grid.Row="1"
+                            Margin="0,6,0,0"
+                            Text="{CompiledBinding Item.Name}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBlock
+                            Grid.Row="2"
+                            Margin="0,0,0,6"
+                            Opacity="0.7"
+                            Text="{CompiledBinding Item.Artist}"
+                            TextTrimming="CharacterEllipsis" />
+                    </Grid>
+                </Border>
+                <Border
+                    BorderBrush="{DynamicResource SemiColorPrimary}"
+                    BorderThickness="2"
+                    CornerRadius="6"
+                    IsVisible="{CompiledBinding IsSelected}"
+                    Margin="2" />
+            </Panel>
+        </Button>
     </Panel>
 </UserControl>

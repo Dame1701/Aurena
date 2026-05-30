@@ -22,9 +22,9 @@ public sealed class AlbumPickerViewModel : ReactiveObject
     private readonly IAlbumArtworkCacheService _artworkCache;
     private readonly AlbumId? _excludeId;
     private readonly int _maxSelections;
-    private readonly HashSet<AlbumId> _selectedIds = [];
     private readonly IServiceScopeFactory? _scopeFactory;
     private readonly ISearchService? _searchService;
+    private readonly HashSet<AlbumId> _selectedIds = [];
     private AlbumPickerItem? _selectedResult;
 
     public AlbumPickerViewModel(
@@ -62,6 +62,7 @@ public sealed class AlbumPickerViewModel : ReactiveObject
                     {
                         Results.Add(item);
                     }
+
                     IsLoading = false;
                 });
         }
@@ -128,8 +129,10 @@ public sealed class AlbumPickerViewModel : ReactiveObject
                 {
                     return;
                 }
+
                 _selectedIds.Add(itemVm.Item.Id);
             }
+
             SelectedCount = _selectedIds.Count;
             this.RaisePropertyChanged(nameof(SelectedCountLabel));
             this.RaisePropertyChanged(nameof(IsAtLimit));
@@ -145,6 +148,7 @@ public sealed class AlbumPickerViewModel : ReactiveObject
             {
                 itemVm.NotifySelectionChanged();
             }
+
             return;
         }
 
@@ -163,6 +167,7 @@ public sealed class AlbumPickerViewModel : ReactiveObject
         {
             Results.Add(ToItemViewModel(album));
         }
+
         IsLoading = false;
     }
 

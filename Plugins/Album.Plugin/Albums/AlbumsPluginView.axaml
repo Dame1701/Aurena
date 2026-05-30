@@ -28,9 +28,7 @@
             IsVisible="{CompiledBinding !ShowScanner}"
             VerticalScrollBarVisibility="Auto"
             x:Name="ScrollViewer">
-            <ItemsRepeater
-                HorizontalAlignment="Stretch"
-                ItemsSource="{CompiledBinding Albums}">
+            <ItemsRepeater HorizontalAlignment="Stretch" ItemsSource="{CompiledBinding Albums}">
                 <ItemsRepeater.Layout>
                     <UniformGridLayout
                         ItemsStretch="Fill"

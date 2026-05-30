@@ -4,12 +4,12 @@
 
 using System.Reactive;
 using System.Windows.Input;
-using RetroFormats.Plugin.Events;
 using Audora.Core.MessageBus;
 using Audora.UI.Editors;
 using Audora.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
+using RetroFormats.Plugin.Events;
 
 namespace RetroFormats.Plugin.Settings;
 

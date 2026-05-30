@@ -39,6 +39,37 @@ public partial class SaveAlbumProgressDialog : WindowDialog, ISaveAlbumProgressR
         SetPending(UpdatingDatabaseStatus);
     }
 
+    void ISaveAlbumProgressReporter.BeginStage(SaveAlbumStage stage)
+    {
+        Dispatcher.UIThread.Post(() => SetRunning(GetStatusControl(stage)));
+    }
+
+    void ISaveAlbumProgressReporter.CompleteStage(SaveAlbumStage stage)
+    {
+        Dispatcher.UIThread.Post(() => SetDone(GetStatusControl(stage)));
+    }
+
+    void ISaveAlbumProgressReporter.FailStage(SaveAlbumStage stage, string error)
+    {
+        _stageFailed = true;
+        Dispatcher.UIThread.Post(() =>
+        {
+            SetFailed(GetStatusControl(stage));
+            ErrorText.Text = error;
+            ErrorText.Foreground = Brushes.OrangeRed;
+            ErrorText.IsVisible = true;
+        });
+    }
+
+    void ISaveAlbumProgressReporter.ReportMoveProgress(int current, int total, string fileName)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            MoveProgressBar.Maximum = total;
+            MoveProgressBar.Value = current;
+        });
+    }
+
     private void Configure(bool includesFolderMove)
     {
         if (!includesFolderMove)
@@ -102,45 +133,17 @@ public partial class SaveAlbumProgressDialog : WindowDialog, ISaveAlbumProgressR
         await workTask;
     }
 
-    void ISaveAlbumProgressReporter.BeginStage(SaveAlbumStage stage)
+    private TextBlock GetStatusControl(SaveAlbumStage stage)
     {
-        Dispatcher.UIThread.Post(() => SetRunning(GetStatusControl(stage)));
-    }
-
-    void ISaveAlbumProgressReporter.CompleteStage(SaveAlbumStage stage)
-    {
-        Dispatcher.UIThread.Post(() => SetDone(GetStatusControl(stage)));
-    }
-
-    void ISaveAlbumProgressReporter.FailStage(SaveAlbumStage stage, string error)
-    {
-        _stageFailed = true;
-        Dispatcher.UIThread.Post(() =>
+        return stage switch
         {
-            SetFailed(GetStatusControl(stage));
-            ErrorText.Text = error;
-            ErrorText.Foreground = Brushes.OrangeRed;
-            ErrorText.IsVisible = true;
-        });
+            SaveAlbumStage.WritingMetadata => WritingMetadataStatus,
+            SaveAlbumStage.MovingFiles => MovingFilesStatus,
+            SaveAlbumStage.UpdatingDatabase => UpdatingDatabaseStatus,
+            SaveAlbumStage.RemovingOldFolder => RemovingOldFolderStatus,
+            _ => throw new ArgumentOutOfRangeException(nameof(stage))
+        };
     }
-
-    void ISaveAlbumProgressReporter.ReportMoveProgress(int current, int total, string fileName)
-    {
-        Dispatcher.UIThread.Post(() =>
-        {
-            MoveProgressBar.Maximum = total;
-            MoveProgressBar.Value = current;
-        });
-    }
-
-    private TextBlock GetStatusControl(SaveAlbumStage stage) => stage switch
-    {
-        SaveAlbumStage.WritingMetadata => WritingMetadataStatus,
-        SaveAlbumStage.MovingFiles => MovingFilesStatus,
-        SaveAlbumStage.UpdatingDatabase => UpdatingDatabaseStatus,
-        SaveAlbumStage.RemovingOldFolder => RemovingOldFolderStatus,
-        _ => throw new ArgumentOutOfRangeException(nameof(stage))
-    };
 
     private static void SetPending(TextBlock tb)
     {

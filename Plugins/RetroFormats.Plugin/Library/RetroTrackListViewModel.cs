@@ -37,7 +37,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
 
         messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged)
             .BindToApplicationLifetime();
-        
+
         messageBus.Subscribe<TrackChangedEvent>(e =>
                 Dispatcher.UIThread.Post(() => SelectedItemIndex = TrackIndexToListIndex(e.TrackIndex)))
             .BindToApplicationLifetime();

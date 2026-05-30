@@ -4,7 +4,6 @@
 
 using Album.Plugin.Metadata;
 using Audora.Core.MessageBus;
-using Audora.UI;
 using Audora.UI.Editors;
 using Microsoft.Extensions.DependencyInjection;
 

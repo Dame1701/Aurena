@@ -7,8 +7,6 @@ using System.Reactive.Disposables.Fluent;
 using Audora.UI.Common;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
-using ReactiveUI;
-using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.Albums;
 
