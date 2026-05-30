@@ -3,9 +3,8 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Data.Models;
-using Audora.Core;
-using Audora.Core.Models;
 using Audora.Core.TypedIds;
+using Audora.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace Album.Plugin.Data.Repository;
@@ -30,8 +29,7 @@ public class AlbumContext : DbContext
             return;
         }
 
-        options.UseSqlite($"Data Source={AudoraPaths.DatabasePath}",
-            b => b.MigrationsHistoryTable("__AlbumPluginMigrationsHistory"));
+        options.UseAudoraSqlite("__AlbumPluginMigrationsHistory");
         options.EnableSensitiveDataLogging();
     }
 
@@ -41,9 +39,6 @@ public class AlbumContext : DbContext
         modelBuilder.ApplyConfiguration(new AlbumEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackFingerprintEntityConfiguration());
-
-        // MediaPool is owned by AudoraContext — map to the shared table without managing it.
-        modelBuilder.Entity<MediaPool>().ToTable("Aud_MediaPool", t => t.ExcludeFromMigrations());
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

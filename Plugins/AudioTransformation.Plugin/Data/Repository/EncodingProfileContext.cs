@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using AudioTransformation.Plugin.Data.Models;
-using Audora.Core;
+using Audora.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace AudioTransformation.Plugin.Data.Repository;
@@ -14,8 +14,12 @@ public class EncodingProfileContext : DbContext
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
-        options.UseSqlite($"Data Source={AudoraPaths.DatabasePath}",
-            b => b.MigrationsHistoryTable("__RipperPluginMigrationsHistory"));
+        if (options.IsConfigured)
+        {
+            return;
+        }
+
+        options.UseAudoraSqlite("__RipperPluginMigrationsHistory");
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

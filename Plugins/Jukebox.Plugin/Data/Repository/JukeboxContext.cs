@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core;
+using Audora.Infrastructure.Data;
 using Jukebox.Plugin.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -14,8 +14,12 @@ public class JukeboxContext : DbContext
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
-        options.UseSqlite($"Data Source={AudoraPaths.DatabasePath}",
-            b => b.MigrationsHistoryTable("__JukeboxPluginMigrationsHistory"));
+        if (options.IsConfigured)
+        {
+            return;
+        }
+
+        options.UseAudoraSqlite("__JukeboxPluginMigrationsHistory");
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
