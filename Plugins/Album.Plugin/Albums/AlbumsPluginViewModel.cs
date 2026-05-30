@@ -43,8 +43,8 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private readonly Subject<Unit> _sortTrigger = new();
     private readonly TrackListViewModel _trackListViewModel;
     private CancellationTokenSource? _artworkCts;
-    private Action _currentSort = () => { };
-    private string _currentSortMode = "Album";
+    private Action _currentSort;
+    private string _currentSortMode;
     private bool _initialized;
     private AlbumId? _selectedAlbumId;
 
