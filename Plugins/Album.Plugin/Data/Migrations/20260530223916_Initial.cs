@@ -73,12 +73,12 @@ namespace Album.Plugin.Data.Migrations
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
                     MediaPoolId = table.Column<Guid>(type: "TEXT", nullable: false),
                     MbRecordingId = table.Column<string>(type: "TEXT", nullable: true),
+                    AlbumId = table.Column<Guid>(type: "TEXT", nullable: false),
                     Name = table.Column<string>(type: "TEXT", nullable: false),
                     Index = table.Column<int>(type: "INTEGER", nullable: false),
                     DiscNumber = table.Column<int>(type: "INTEGER", nullable: false),
                     Duration = table.Column<TimeSpan>(type: "TEXT", nullable: false),
-                    FilePath = table.Column<string>(type: "TEXT", nullable: false),
-                    AlbumId = table.Column<Guid>(type: "TEXT", nullable: true)
+                    FilePath = table.Column<string>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -87,7 +87,8 @@ namespace Album.Plugin.Data.Migrations
                         name: "FK_Alb_AlbumTrack_Alb_Album_AlbumId",
                         column: x => x.AlbumId,
                         principalTable: "Alb_Album",
-                        principalColumn: "Id");
+                        principalColumn: "Id",
+                        onDelete: ReferentialAction.Cascade);
                 });
 
             migrationBuilder.CreateIndex(

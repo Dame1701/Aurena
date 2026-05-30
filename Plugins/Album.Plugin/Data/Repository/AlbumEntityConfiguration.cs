@@ -30,7 +30,11 @@ internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Models.Album>
             .HasColumnType("TEXT")
             .IsRequired(false);
 
-        builder.HasMany(x => x.Tracks).WithOne().IsRequired(false);
+        builder.HasMany(x => x.Tracks)
+            .WithOne()
+            .HasForeignKey(t => t.AlbumId)
+            .IsRequired()
+            .OnDelete(DeleteBehavior.Cascade);
         builder.HasOne(x => x.ArtistRef).WithMany().HasForeignKey(x => x.ArtistId).IsRequired();
 
         builder.HasIndex(x => new { x.Name, x.ArtistId });

@@ -80,6 +80,11 @@ internal class AlbumRepository : IAlbumRepository
         album.ArtistId = artist.Id;
         album.ArtistRef = artist;
 
+        foreach (var track in album.Tracks)
+        {
+            track.AlbumId = album.Id;
+        }
+
         var existingAlbum = await AlbumsWithIncludes()
             .FirstOrDefaultAsync(a => a.Id == album.Id);
 
