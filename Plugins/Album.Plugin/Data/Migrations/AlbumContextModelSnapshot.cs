@@ -110,43 +110,6 @@ namespace Album.Plugin.Data.Migrations
                     b.ToTable("Alb_Artist", (string)null);
                 });
 
-            modelBuilder.Entity("Album.Plugin.Data.Models.TrackFingerprint", b =>
-                {
-                    b.Property<int>("Id")
-                        .ValueGeneratedOnAdd()
-                        .HasColumnType("INTEGER");
-
-                    b.Property<double?>("Confidence")
-                        .HasColumnType("REAL");
-
-                    b.Property<double>("Duration")
-                        .HasColumnType("REAL");
-
-                    b.Property<string>("Fingerprint")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime>("FingerprintedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("MbRecordingId")
-                        .HasColumnType("TEXT");
-
-                    b.Property<DateTime?>("TagsUpdatedAt")
-                        .HasColumnType("TEXT");
-
-                    b.Property<string>("TrackId")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
-                    b.HasKey("Id");
-
-                    b.HasIndex("TrackId")
-                        .IsUnique();
-
-                    b.ToTable("Tgr_TrackFingerprint", (string)null);
-                });
-
             modelBuilder.Entity("Album.Plugin.Data.Models.Album", b =>
                 {
                     b.HasOne("Album.Plugin.Data.Models.Artist", "ArtistRef")

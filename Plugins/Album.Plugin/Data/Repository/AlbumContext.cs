@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.Data.Models;
 using Audora.Core.TypedIds;
 using Audora.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -19,8 +18,6 @@ public class AlbumContext : DbContext
     public AlbumContext(DbContextOptions<AlbumContext> options) : base(options)
     {
     }
-
-    public DbSet<TrackFingerprint> TrackFingerprints => Set<TrackFingerprint>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
@@ -40,7 +37,6 @@ public class AlbumContext : DbContext
         modelBuilder.ApplyConfiguration(new ArtistEntityConfiguration());
         modelBuilder.ApplyConfiguration(new AlbumEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackEntityConfiguration());
-        modelBuilder.ApplyConfiguration(new TrackFingerprintEntityConfiguration());
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
