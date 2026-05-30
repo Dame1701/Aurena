@@ -1,0 +1,22 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Audora.Core.TypedIds;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
+
+namespace Audora.Infrastructure.Data;
+
+// Shared TypedId <-> Guid converters so every context stores prefixed ids as a compact Guid
+// column. Lives in Infrastructure (not Core) to keep EF out of the domain layer.
+
+public class AlbumIdValueConverter() : ValueConverter<AlbumId, Guid>(v => (Guid)v, v => (AlbumId)v);
+
+public class ArtistIdValueConverter() : ValueConverter<ArtistId, Guid>(v => (Guid)v, v => (ArtistId)v);
+
+public class TrackIdValueConverter() : ValueConverter<TrackId, Guid>(v => (Guid)v, v => (TrackId)v);
+
+public class PlaylistIdValueConverter() : ValueConverter<PlaylistId, Guid>(v => (Guid)v, v => (PlaylistId)v);
+
+public class PlaylistTrackIdValueConverter()
+    : ValueConverter<PlaylistTrackId, Guid>(v => (Guid)v, v => (PlaylistTrackId)v);

@@ -4,7 +4,9 @@
 
 using System.Text.Json;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 
 namespace Album.Plugin.Data.Repository;
 
@@ -23,10 +25,17 @@ internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Models.Album>
 
         builder.Property(x => x.MbReleaseGroupId).IsRequired(false);
 
+        var genresConverter = new ValueConverter<List<string>, string>(
+            v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
+            v => JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null) ?? new List<string>());
+
+        var genresComparer = new ValueComparer<List<string>>(
+            (a, b) => (a ?? new List<string>()).SequenceEqual(b ?? new List<string>()),
+            c => c == null ? 0 : c.Aggregate(0, (hash, v) => HashCode.Combine(hash, v.GetHashCode())),
+            c => c == null ? new List<string>() : c.ToList());
+
         builder.Property(x => x.Genres)
-            .HasConversion(
-                v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-                v => JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null) ?? new List<string>())
+            .HasConversion(genresConverter, genresComparer)
             .HasColumnType("TEXT")
             .IsRequired(false);
 
