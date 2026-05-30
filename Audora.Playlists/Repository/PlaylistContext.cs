@@ -18,7 +18,9 @@ public class PlaylistContext : DbContext
         }
 
         options.UseAudoraSqlite("__PlaylistPluginMigrationsHistory");
+#if DEBUG
         options.EnableSensitiveDataLogging();
+#endif
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
