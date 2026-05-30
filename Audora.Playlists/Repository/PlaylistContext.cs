@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core;
 using Audora.Core.TypedIds;
+using Audora.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace Audora.Playlists.Repository;
@@ -12,8 +12,12 @@ public class PlaylistContext : DbContext
 {
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
-        options.UseSqlite($"Data Source={AudoraPaths.DatabasePath}",
-            b => b.MigrationsHistoryTable("__PlaylistPluginMigrationsHistory"));
+        if (options.IsConfigured)
+        {
+            return;
+        }
+
+        options.UseAudoraSqlite("__PlaylistPluginMigrationsHistory");
         options.EnableSensitiveDataLogging();
     }
 
