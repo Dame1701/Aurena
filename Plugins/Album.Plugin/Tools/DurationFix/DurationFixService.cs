@@ -38,6 +38,11 @@ public sealed class DurationFixService(
     {
         int fixed_ = 0, unchanged = 0, failed = 0;
 
+        // One scope for the whole run; each fix is still committed individually so a cancel
+        // mid-run keeps every duration corrected so far.
+        using var scope = scopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+
         for (var i = 0; i < tracks.Count; i++)
         {
             if (ct.IsCancellationRequested)
@@ -65,8 +70,6 @@ public sealed class DurationFixService(
 
             try
             {
-                using var scope = scopeFactory.CreateScope();
-                var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
                 await repo.UpdateTrackDurationAsync(id, probed.Value);
                 fixed_++;
                 logger.LogInformation("Fixed duration for {Name}: {Old} → {New}",
