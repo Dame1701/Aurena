@@ -42,29 +42,29 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "RetroFormats.Plugin", "Plug
 EndProject
 Project("{2150E333-8FDC-42A3-9474-1A3956D46DE8}") = "RetroFormats.Plugin", "RetroFormats.Plugin", "{38330C60-82EC-485A-A02A-F2168436F558}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NostalgicPlayer.Kit", "..\..\Development\NostalgicPlayer\Source\NostalgicPlayer.Kit\NostalgicPlayer.Kit.csproj", "{25746F17-F0E4-479A-91E5-F2F28F44F48C}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NostalgicPlayer.Kit", "..\NostalgicPlayer\Source\NostalgicPlayer.Kit\NostalgicPlayer.Kit.csproj", "{25746F17-F0E4-479A-91E5-F2F28F44F48C}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NostalgicPlayer.Kit.Utility", "..\..\Development\NostalgicPlayer\Source\NostalgicPlayer.Kit.Utility\NostalgicPlayer.Kit.Utility.csproj", "{7F20308B-D258-4349-9F0A-1DDB443E285D}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NostalgicPlayer.Kit.Utility", "..\NostalgicPlayer\Source\NostalgicPlayer.Kit.Utility\NostalgicPlayer.Kit.Utility.csproj", "{7F20308B-D258-4349-9F0A-1DDB443E285D}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Xmp", "..\..\Development\NostalgicPlayer\Source\Agents\Players\Xmp\Xmp.csproj", "{ACB5A6F6-02B0-48C0-B961-44D83241489B}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Xmp", "..\NostalgicPlayer\Source\Agents\Players\Xmp\Xmp.csproj", "{ACB5A6F6-02B0-48C0-B961-44D83241489B}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LibXmp", "..\..\Development\NostalgicPlayer\Source\Ports\LibXmp\LibXmp.csproj", "{CE240B7C-8D44-4F18-87F9-200925BBE319}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LibXmp", "..\NostalgicPlayer\Source\Ports\LibXmp\LibXmp.csproj", "{CE240B7C-8D44-4F18-87F9-200925BBE319}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NostalgicPlayer.Kit.C", "..\..\Development\NostalgicPlayer\Source\NostalgicPlayer.Kit.C\NostalgicPlayer.Kit.C.csproj", "{3F3E1CAA-0F2A-47A2-B7AC-AB56B999A50F}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "NostalgicPlayer.Kit.C", "..\NostalgicPlayer\Source\NostalgicPlayer.Kit.C\NostalgicPlayer.Kit.C.csproj", "{3F3E1CAA-0F2A-47A2-B7AC-AB56B999A50F}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LibVorbisFile", "..\..\Development\NostalgicPlayer\Source\Ports\LibVorbisFile\LibVorbisFile.csproj", "{2A1A6EC9-7E0D-48AB-B31B-3AE9D9673995}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LibVorbisFile", "..\NostalgicPlayer\Source\Ports\LibVorbisFile\LibVorbisFile.csproj", "{2A1A6EC9-7E0D-48AB-B31B-3AE9D9673995}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LibOgg", "..\..\Development\NostalgicPlayer\Source\Ports\LibOgg\LibOgg.csproj", "{94229E2F-18FF-4CD3-8F31-EC3A77B716BE}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LibOgg", "..\NostalgicPlayer\Source\Ports\LibOgg\LibOgg.csproj", "{94229E2F-18FF-4CD3-8F31-EC3A77B716BE}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LibVorbis", "..\..\Development\NostalgicPlayer\Source\Ports\LibVorbis\LibVorbis.csproj", "{3B41B56A-9EDB-4020-BAF8-52F4516D4ABC}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LibVorbis", "..\NostalgicPlayer\Source\Ports\LibVorbis\LibVorbis.csproj", "{3B41B56A-9EDB-4020-BAF8-52F4516D4ABC}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SidPlay", "..\..\Development\NostalgicPlayer\Source\Agents\Players\SidPlay\SidPlay.csproj", "{1F75539E-47EC-44C9-B711-2E32F913A1F0}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "SidPlay", "..\NostalgicPlayer\Source\Agents\Players\SidPlay\SidPlay.csproj", "{1F75539E-47EC-44C9-B711-2E32F913A1F0}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LibSidPlayFp", "..\..\Development\NostalgicPlayer\Source\Ports\LibSidPlayFp\LibSidPlayFp.csproj", "{6EEC13C6-F40C-4125-9685-8D0788200C05}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LibSidPlayFp", "..\NostalgicPlayer\Source\Ports\LibSidPlayFp\LibSidPlayFp.csproj", "{6EEC13C6-F40C-4125-9685-8D0788200C05}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LibReSidFp", "..\..\Development\NostalgicPlayer\Source\Ports\LibReSidFp\LibReSidFp.csproj", "{C41FFED7-512F-4AB0-B188-1CEA93CDCBC8}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "LibReSidFp", "..\NostalgicPlayer\Source\Ports\LibReSidFp\LibReSidFp.csproj", "{C41FFED7-512F-4AB0-B188-1CEA93CDCBC8}"
 EndProject
-Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HivelyTracker", "..\..\Development\NostalgicPlayer\Source\Agents\Players\HivelyTracker\HivelyTracker.csproj", "{26F991F5-DB05-44FA-B4AA-7CF98953CE32}"
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "HivelyTracker", "..\NostalgicPlayer\Source\Agents\Players\HivelyTracker\HivelyTracker.csproj", "{26F991F5-DB05-44FA-B4AA-7CF98953CE32}"
 EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
