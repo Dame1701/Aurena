@@ -11,7 +11,16 @@
       App output:      <solution>/Audora/bin/<Configuration>/<TargetFramework>/
       Plugins folder:  <solution>/Audora/bin/<Configuration>/<TargetFramework>/Plugins/<PluginName>/
     -->
-    <Target Name="CopyPluginAfterBuild" AfterTargets="Build">
+    <!-- EfTooling=true forces shared ProjectReferences copy-local so `dotnet ef` design-time context
+         creation can load Core/Infrastructure. Off by default so plugins stay slim. Paired with the
+         CopyLocalLockFileAssemblies flip in Directory.Build.props. -->
+    <ItemGroup Condition="'$(EfTooling)' == 'true'">
+        <ProjectReference Update="@(ProjectReference)" Private="true"/>
+    </ItemGroup>
+
+    <!-- Skip staging into the app Plugins folder during EfTooling builds (their output is deliberately
+         bloated with copy-local deps and would pollute / duplicate assemblies in the host). -->
+    <Target Name="CopyPluginAfterBuild" AfterTargets="Build" Condition="'$(EfTooling)' != 'true'">
         <PropertyGroup>
             <!-- Two levels up from the plugin project dir lands at the solution root -->
             <_SolutionRoot>$([MSBuild]::NormalizeDirectory($(MSBuildProjectDirectory), '..', '..'))</_SolutionRoot>

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using AudioTransformation.Plugin.CompiledModels;
 using AudioTransformation.Plugin.Data.Models;
 using Audora.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -20,6 +21,7 @@ public class EncodingProfileContext : DbContext
         }
 
         options.UseAudoraSqlite("__RipperPluginMigrationsHistory");
+        options.UseModel(EncodingProfileContextModel.Instance);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

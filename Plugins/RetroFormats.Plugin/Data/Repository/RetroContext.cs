@@ -5,6 +5,7 @@
 using Audora.Core.TypedIds;
 using Audora.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using RetroFormats.Plugin.CompiledModels;
 using RetroFormats.Plugin.Data.Models;
 
 namespace RetroFormats.Plugin.Data.Repository;
@@ -22,6 +23,7 @@ public class RetroContext : DbContext
         }
 
         options.UseAudoraSqlite("__RetroPluginMigrationsHistory");
+        options.UseModel(RetroContextModel.Instance);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

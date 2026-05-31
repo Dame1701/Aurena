@@ -9,7 +9,9 @@
         <AvaloniaResource Include="ClientApp\public\favicon.ico"/>
     </ItemGroup>
 
-    <Target Name="BuildAngular" BeforeTargets="Build">
+    <!-- EfTooling=true (set by add-migration.sh / dbcontext optimize) skips the slow Angular build,
+         which EF design-time work doesn't need. -->
+    <Target Name="BuildAngular" BeforeTargets="Build" Condition="'$(EfTooling)' != 'true'">
         <Exec Command="npm install" WorkingDirectory="$(MSBuildThisFileDirectory)ClientApp"
               Condition="!Exists('$(MSBuildThisFileDirectory)ClientApp/node_modules')"/>
         <Exec Command="npx ng build --output-path=../../Audora.Remote/wwwroot --base-href=/" WorkingDirectory="$(MSBuildThisFileDirectory)ClientApp"/>

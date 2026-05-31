@@ -4,6 +4,7 @@
 
 using Audora.Core.TypedIds;
 using Audora.Infrastructure.Data;
+using Audora.Playlists.CompiledModels;
 using Microsoft.EntityFrameworkCore;
 
 namespace Audora.Playlists.Repository;
@@ -18,6 +19,7 @@ public class PlaylistContext : DbContext
         }
 
         options.UseAudoraSqlite("__PlaylistPluginMigrationsHistory");
+        options.UseModel(PlaylistContextModel.Instance);
 #if DEBUG
         options.EnableSensitiveDataLogging();
 #endif

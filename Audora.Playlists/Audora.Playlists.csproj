@@ -40,6 +40,12 @@
         <ProjectReference Include="..\Avalonia\Avalonia.Controls.ItemsRepeater\Avalonia.Controls.ItemsRepeater.csproj"/>
     </ItemGroup>
 
+    <!-- EfTooling=true forces shared ProjectReferences copy-local so `dotnet ef` design-time context
+         creation can resolve Infrastructure (UseAudoraSqlite). Off by default. -->
+    <ItemGroup Condition="'$(EfTooling)' == 'true'">
+        <ProjectReference Update="@(ProjectReference)" Private="true"/>
+    </ItemGroup>
+
     <ItemGroup>
         <Compile Update="Editor\PlaylistsEditorView.axaml.cs">
             <DependentUpon>PlaylistsEditorView.axaml</DependentUpon>
