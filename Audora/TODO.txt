@@ -31,8 +31,6 @@ Media Pools
 
 Disc Ripper Plugin
 - Eject not ejecting disc
-- When it can't rip a track (broken CD) it seems to hang and you cannot cancel the process it sits on Cancelling forever. The cd drive was also unresponsive. It only
-  came back when I quit Audora, so maybe cancel should destroy the ripping process somehow when it doesn't respond for 30 seconds. 
 - When cancel happens you should be asked if you want to keep the ripped files or delete the folder.
 
 Export
@@ -77,20 +75,14 @@ AI
 MediaServer
 - Support some standard media server protocols so I can be driven by the amp, playstation, xbox or whatever
 
-Features
-- Need to get Claude to crawl the codebase and make a sectioned list of features for this app
-
 Remote playback
 - We will want to be able to log in so some sort of authorisation is required.      
 - I think we want all the DTOs in a separate assembly so it can be referenced by everything that needs it
 - Put the css into a separate file for every ts component
 - Artwork is trimmed off. Might want to scale it down so it fits into the whole space but shows all.
-- Volume control and mater computer volume control on UI would be great
 - When search type is changed, the search box is cleared. It should not be
 - Should have a show all on the search screen so we can see everything.
 - Add the sort that we see in the main player to the search screen
-- Track search only finds nothing
-- Alternate colour styling for the lists
 - Does it use virtualisation?
 - Can we transit play pause with a nice css animation?
 
@@ -102,9 +94,6 @@ Remote playback
   The full step-by-step is in Plugins/Album.Plugin/.artist-migration-in-progress.md and in memory.       
  
  Album Tracklist
- - Add ratings to tracks
- - Add album info and track info when not in edit mode. Track info will show the metadata but also some specifics about the file format. 
-   Use Gstreamer for this. We could initialise an inspector at startup and just throw files at it.
  - Metadata editor for a track make it possible to search music brainz manually
  
  Bugs
