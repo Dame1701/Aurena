@@ -157,6 +157,8 @@ public sealed class RemoteApiService : IHostedService
         builder.Logging.ClearProviders();
 
         builder.Services.AddSignalR();
+        builder.Services.ConfigureHttpJsonOptions(options =>
+            options.SerializerOptions.TypeInfoResolverChain.Insert(0, RemoteJsonContext.Default));
         // AllowAnyOrigin() is incompatible with AllowCredentials() which SignalR requires.
         // SetIsOriginAllowed(_ => true) allows any origin while still supporting credentials.
         builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
@@ -500,10 +502,4 @@ public sealed class RemoteApiService : IHostedService
             return Results.Ok(flat);
         });
     }
-
-    private record SeekRequest(float Position);
-
-    private record SetVolumeRequest(int Volume);
-
-    private record SetMuteRequest(bool Muted);
 }
