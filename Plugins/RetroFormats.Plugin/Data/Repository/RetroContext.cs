@@ -38,6 +38,9 @@ public class RetroContext : DbContext
         configurationBuilder
             .Properties<MediaPoolId>()
             .HaveConversion<MediaPoolIdValueConverter>();
+        configurationBuilder
+            .Properties<RetroCollectionId>()
+            .HaveConversion<RetroCollectionIdValueConverter>();
         configurationBuilder.ApplyUtcDateTimeConventions();
     }
 }

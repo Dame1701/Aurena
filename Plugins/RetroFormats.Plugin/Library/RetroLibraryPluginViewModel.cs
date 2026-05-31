@@ -93,7 +93,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         var collection = vm.Collection;
         var trackCollection = new RetroTrackCollection
         {
-            CollectionId = collection.Id,
+            CollectionId = (Guid)collection.Id,
             Name = collection.CustomName ?? collection.Name,
             OrderedTracks = collection.Tracks.Cast<ITrack>().ToList(),
             SourceCollection = collection

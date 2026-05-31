@@ -15,6 +15,7 @@ internal static class TypedIdPrefixes
     public const string Track = "tr-";
     public const string PlaylistTrack = "pt-";
     public const string MediaPool = "mp-";
+    public const string RetroCollection = "rc-";
 }
 
 [PrefixedGuidId(TypedIdPrefixes.MediaLibrary)]
@@ -56,5 +57,11 @@ public readonly partial struct PlaylistTrackId
 [PrefixedGuidId(TypedIdPrefixes.MediaPool)]
 [ExcludeFromCodeCoverage]
 public readonly partial struct MediaPoolId
+{
+}
+
+[PrefixedGuidId(TypedIdPrefixes.RetroCollection)]
+[ExcludeFromCodeCoverage]
+public readonly partial struct RetroCollectionId
 {
 }

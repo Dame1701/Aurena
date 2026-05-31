@@ -8,7 +8,7 @@ namespace RetroFormats.Plugin.Data.Models;
 
 public sealed class RetroCollection
 {
-    public Guid Id { get; set; } = Guid.NewGuid();
+    public RetroCollectionId Id { get; set; } = RetroCollectionId.Generate();
     public string Name { get; set; } = string.Empty;
     public string? CustomName { get; set; }
     public string? CustomArtist { get; set; }

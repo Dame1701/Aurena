@@ -237,7 +237,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
 
         var trackCollection = new RetroTrackCollection
         {
-            CollectionId = _collection.Id,
+            CollectionId = (Guid)_collection.Id,
             Name = _collection.CustomName ?? _collection.Name,
             OrderedTracks = _orderedTracks.Cast<ITrack>().ToList(),
             SourceCollection = _collection
@@ -297,7 +297,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
 
         Dispatcher.UIThread.Post(() =>
         {
-            if (retroTrackCollection.CollectionId == _collection?.Id)
+            if (_collection is { } current && retroTrackCollection.CollectionId == (Guid)current.Id)
             {
                 this.RaisePropertyChanged(nameof(SelectedItemIndex));
                 return;

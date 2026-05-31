@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Events;
+using Audora.Core.TypedIds;
 using MessagePack;
 
 namespace RetroFormats.Plugin.Library;
@@ -14,7 +15,7 @@ public sealed record RetroLibraryLoadedEvent : AppEvent;
 public sealed record RetroLibraryScanCompletedEvent(bool IsScanning) : AppEvent;
 
 [MessagePackObject(true)]
-public sealed record RetroCollectionSelectedEvent(Guid CollectionId) : AppEvent;
+public sealed record RetroCollectionSelectedEvent(RetroCollectionId CollectionId) : AppEvent;
 
 [MessagePackObject(true)]
 public sealed record RetroScanStartedEvent(int Total) : AppEvent;
