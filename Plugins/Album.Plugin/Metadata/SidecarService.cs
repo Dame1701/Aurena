@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Text.Json;
-using System.Text.Json.Serialization;
 using Album.Plugin.Data.Models;
 using Audora.Core;
 
@@ -28,14 +27,6 @@ public interface ISidecarService
 
 internal class SidecarService : ISidecarService
 {
-    private static readonly JsonSerializerOptions JsonOptions = new()
-    {
-        WriteIndented = true,
-        PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-        PropertyNameCaseInsensitive = true,
-        Converters = { new JsonStringEnumConverter() }
-    };
-
     public async Task<TrackSidecar?> ReadAsync(string trackFilePath)
     {
         var path = GetTrackSidecarPath(trackFilePath);
@@ -47,7 +38,7 @@ internal class SidecarService : ISidecarService
         try
         {
             await using var stream = File.OpenRead(path);
-            return await JsonSerializer.DeserializeAsync<TrackSidecar>(stream, JsonOptions);
+            return await JsonSerializer.DeserializeAsync(stream, SidecarJsonContext.Default.TrackSidecar);
         }
         catch
         {
@@ -61,7 +52,7 @@ internal class SidecarService : ISidecarService
         Directory.CreateDirectory(Path.Combine(dir, FileTypes.MetadataStoreName));
         var path = GetTrackSidecarPath(trackFilePath);
         await using var stream = File.Create(path);
-        await JsonSerializer.SerializeAsync(stream, sidecar, JsonOptions);
+        await JsonSerializer.SerializeAsync(stream, sidecar, SidecarJsonContext.Default.TrackSidecar);
     }
 
     public Task WriteBaselineAsync(string trackFilePath, TrackTags tags)
@@ -101,7 +92,7 @@ internal class SidecarService : ISidecarService
         try
         {
             await using var stream = File.OpenRead(path);
-            return await JsonSerializer.DeserializeAsync<AlbumSidecar>(stream, JsonOptions);
+            return await JsonSerializer.DeserializeAsync(stream, SidecarJsonContext.Default.AlbumSidecar);
         }
         catch
         {
@@ -114,7 +105,7 @@ internal class SidecarService : ISidecarService
         Directory.CreateDirectory(Path.Combine(albumDirectoryPath, FileTypes.MetadataStoreName));
         var path = GetAlbumSidecarPath(albumDirectoryPath);
         await using var stream = File.Create(path);
-        await JsonSerializer.SerializeAsync(stream, sidecar, JsonOptions);
+        await JsonSerializer.SerializeAsync(stream, sidecar, SidecarJsonContext.Default.AlbumSidecar);
     }
 
     public Task WriteAlbumBaselineAsync(string albumDirectoryPath, TrackTags tags)

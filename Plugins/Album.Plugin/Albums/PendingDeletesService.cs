@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Text.Json;
+using Album.Plugin.Artwork;
 using Audora.Core;
 using Microsoft.Extensions.Logging;
 
@@ -96,7 +97,7 @@ internal sealed class PendingDeletesService(ILogger<PendingDeletesService> logge
         try
         {
             await using var stream = File.OpenRead(FilePath);
-            return await JsonSerializer.DeserializeAsync<List<string>>(stream) ?? [];
+            return await JsonSerializer.DeserializeAsync(stream, AlbumJsonContext.Default.ListString) ?? [];
         }
         catch
         {
@@ -108,6 +109,6 @@ internal sealed class PendingDeletesService(ILogger<PendingDeletesService> logge
     {
         Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
         await using var stream = File.Create(FilePath);
-        await JsonSerializer.SerializeAsync(stream, paths);
+        await JsonSerializer.SerializeAsync(stream, paths, AlbumJsonContext.Default.ListString);
     }
 }

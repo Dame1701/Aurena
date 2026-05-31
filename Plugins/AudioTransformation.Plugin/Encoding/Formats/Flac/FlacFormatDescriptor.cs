@@ -25,7 +25,7 @@ public class FlacFormatDescriptor : IEncodingFormatDescriptor
     {
         var settings = string.IsNullOrEmpty(data)
             ? new FlacProfileSettings()
-            : JsonSerializer.Deserialize<FlacProfileSettings>(data) ?? new FlacProfileSettings();
+            : JsonSerializer.Deserialize(data, EncodingJsonContext.Default.FlacProfileSettings) ?? new FlacProfileSettings();
         var f = (FlacSettingsViewModel)vm;
         f.CompressionLevel = settings.CompressionLevel;
         f.MidSideStereo = settings.MidSideStereo;
@@ -42,17 +42,17 @@ public class FlacFormatDescriptor : IEncodingFormatDescriptor
             MidSideStereo = f.MidSideStereo,
             LooseMidSideStereo = f.LooseMidSideStereo,
             StreamableSubset = f.StreamableSubset
-        });
+        }, EncodingJsonContext.Default.FlacProfileSettings);
     }
 
     public string CreateDefaultData()
     {
-        return JsonSerializer.Serialize(new FlacProfileSettings());
+        return JsonSerializer.Serialize(new FlacProfileSettings(), EncodingJsonContext.Default.FlacProfileSettings);
     }
 
     public Element BuildGStreamerEncoder(string data)
     {
-        var settings = JsonSerializer.Deserialize<FlacProfileSettings>(data) ?? new FlacProfileSettings();
+        var settings = JsonSerializer.Deserialize(data, EncodingJsonContext.Default.FlacProfileSettings) ?? new FlacProfileSettings();
         var encoder = ElementFactory.Make("flacenc", "encoder")
                       ?? throw new InvalidOperationException(
                           "GStreamer element 'flacenc' not found. " +

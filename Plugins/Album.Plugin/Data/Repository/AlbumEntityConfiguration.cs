@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Text.Json;
+using Album.Plugin.Artwork;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.ChangeTracking;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
@@ -26,8 +27,8 @@ internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Models.Album>
         builder.Property(x => x.MbReleaseGroupId).IsRequired(false);
 
         var genresConverter = new ValueConverter<List<string>, string>(
-            v => JsonSerializer.Serialize(v, (JsonSerializerOptions?)null),
-            v => JsonSerializer.Deserialize<List<string>>(v, (JsonSerializerOptions?)null) ?? new List<string>());
+            v => JsonSerializer.Serialize(v, AlbumJsonContext.Default.ListString),
+            v => JsonSerializer.Deserialize(v, AlbumJsonContext.Default.ListString) ?? new List<string>());
 
         var genresComparer = new ValueComparer<List<string>>(
             (a, b) => (a ?? new List<string>()).SequenceEqual(b ?? new List<string>()),

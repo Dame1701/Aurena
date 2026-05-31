@@ -20,7 +20,6 @@ namespace Album.Plugin.Artwork;
 internal sealed class ArtworkService : IArtworkService
 {
     private readonly HttpClient _httpClient;
-    private readonly JsonSerializerOptions _jsonSerializerOptions;
     private readonly ILogger<ArtworkService> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
@@ -28,7 +27,6 @@ internal sealed class ArtworkService : IArtworkService
     private readonly ISidecarService _sidecarService;
 
     public ArtworkService(HttpClient httpClient,
-        JsonSerializerOptions jsonSerializerOptions,
         IServiceScopeFactory scopeFactory,
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
@@ -37,7 +35,6 @@ internal sealed class ArtworkService : IArtworkService
     {
         _httpClient = httpClient;
         _httpClient.DefaultRequestHeaders.Add("User-Agent", "Audora/1.0");
-        _jsonSerializerOptions = jsonSerializerOptions;
         _logger = logger;
         _mediaPoolService = mediaPoolService;
         _messageBus = messageBus;
@@ -313,7 +310,7 @@ internal sealed class ArtworkService : IArtworkService
 
             var jsonResponse = await response.Content.ReadAsStringAsync(cancellationToken);
             var searchResponse =
-                JsonSerializer.Deserialize<AppleITunesSearchResponseDto>(jsonResponse, _jsonSerializerOptions);
+                JsonSerializer.Deserialize(jsonResponse, AlbumJsonContext.Default.AppleITunesSearchResponseDto);
 
             var results = searchResponse?.Results ?? [];
             var foundArtwork = results.FirstOrDefault(a => NamesMatch(a.ArtistName, artist))
@@ -356,7 +353,7 @@ internal sealed class ArtworkService : IArtworkService
 
             var jsonResponse = await response.Content.ReadAsStringAsync(cancellationToken);
             var searchResponse =
-                JsonSerializer.Deserialize<MusicBrainzSearchResponseDto>(jsonResponse, _jsonSerializerOptions);
+                JsonSerializer.Deserialize(jsonResponse, AlbumJsonContext.Default.MusicBrainzSearchResponseDto);
 
             var releases = searchResponse?.Releases ?? [];
             var release = releases.FirstOrDefault(r =>
@@ -399,7 +396,7 @@ internal sealed class ArtworkService : IArtworkService
 
             var jsonResponse = await response.Content.ReadAsStringAsync(cancellationToken);
             var searchResponse =
-                JsonSerializer.Deserialize<DeezerSearchResponseDto>(jsonResponse, _jsonSerializerOptions);
+                JsonSerializer.Deserialize(jsonResponse, AlbumJsonContext.Default.DeezerSearchResponseDto);
 
             var data = searchResponse?.Data ?? [];
             var foundAlbum = data.FirstOrDefault(a => NamesMatch(a.Artist?.Name, artist))

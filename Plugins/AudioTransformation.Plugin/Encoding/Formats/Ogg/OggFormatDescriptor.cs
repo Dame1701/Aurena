@@ -25,7 +25,7 @@ public class OggFormatDescriptor : IEncodingFormatDescriptor
     {
         var settings = string.IsNullOrEmpty(data)
             ? new OggProfileSettings()
-            : JsonSerializer.Deserialize<OggProfileSettings>(data) ?? new OggProfileSettings();
+            : JsonSerializer.Deserialize(data, EncodingJsonContext.Default.OggProfileSettings) ?? new OggProfileSettings();
         var o = (OggSettingsViewModel)vm;
         o.Mode = settings.Mode;
         o.Quality = settings.Quality;
@@ -44,17 +44,17 @@ public class OggFormatDescriptor : IEncodingFormatDescriptor
             TargetBitrate = o.TargetBitrate,
             MinBitrate = o.MinBitrate,
             MaxBitrate = o.MaxBitrate
-        });
+        }, EncodingJsonContext.Default.OggProfileSettings);
     }
 
     public string CreateDefaultData()
     {
-        return JsonSerializer.Serialize(new OggProfileSettings());
+        return JsonSerializer.Serialize(new OggProfileSettings(), EncodingJsonContext.Default.OggProfileSettings);
     }
 
     public Element BuildGStreamerEncoder(string data)
     {
-        var settings = JsonSerializer.Deserialize<OggProfileSettings>(data) ?? new OggProfileSettings();
+        var settings = JsonSerializer.Deserialize(data, EncodingJsonContext.Default.OggProfileSettings) ?? new OggProfileSettings();
 
         var vorbisenc = ElementFactory.Make("vorbisenc", "vorbisenc")
                         ?? throw new InvalidOperationException(
