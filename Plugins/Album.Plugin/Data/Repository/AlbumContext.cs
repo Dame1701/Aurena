@@ -27,6 +27,7 @@ public class AlbumContext : DbContext
         }
 
         options.UseAudoraSqlite("__AlbumPluginMigrationsHistory");
+        options.UseModel(CompiledModels.AlbumContextModel.Instance);
 #if DEBUG
         options.EnableSensitiveDataLogging();
 #endif
