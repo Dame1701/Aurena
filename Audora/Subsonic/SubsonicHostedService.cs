@@ -221,14 +221,11 @@ public class SubsonicHostedService : IHostedService
 
     private static Task GetMusicFoldersAsync(HttpContext ctx)
     {
-        return WriteSubsonicAsync(ctx, new
+        return WriteSubsonicAsync(ctx, new SubsonicResponse
         {
-            status = "ok",
-            version = "1.16.1",
-            musicFolders = new
-            {
-                musicFolder = new[] { new { id = 1, name = "Audora Library" } }
-            }
+            Status = "ok",
+            Version = "1.16.1",
+            MusicFolders = new SubsonicMusicFolders([new SubsonicMusicFolder(1, "Audora Library")])
         });
     }
 
@@ -240,14 +237,11 @@ public class SubsonicHostedService : IHostedService
 
         var albums = await library.GetAlbumListAsync(size, offset);
 
-        await WriteSubsonicAsync(ctx, new
+        await WriteSubsonicAsync(ctx, new SubsonicResponse
         {
-            status = "ok",
-            version = "1.16.1",
-            albumList2 = new
-            {
-                album = albums.Select(a => MapAlbum(a)).ToArray()
-            }
+            Status = "ok",
+            Version = "1.16.1",
+            AlbumList2 = new SubsonicAlbumList2(albums.Select(MapAlbum).ToArray())
         });
     }
 
@@ -270,20 +264,20 @@ public class SubsonicHostedService : IHostedService
 
         var (album, songs) = result.Value;
 
-        await WriteSubsonicAsync(ctx, new
+        await WriteSubsonicAsync(ctx, new SubsonicResponse
         {
-            status = "ok",
-            version = "1.16.1",
-            album = new
+            Status = "ok",
+            Version = "1.16.1",
+            Album = new SubsonicAlbumDto
             {
-                id = album.Id,
-                name = album.Name,
-                artist = album.Artist,
-                artistId = album.Id,
-                songCount = album.SongCount,
-                duration = album.DurationSeconds,
-                year = album.Year,
-                song = songs.Select(MapSong).ToArray()
+                Id = album.Id,
+                Name = album.Name,
+                Artist = album.Artist,
+                ArtistId = album.Id,
+                SongCount = album.SongCount,
+                Duration = album.DurationSeconds,
+                Year = album.Year,
+                Song = songs.Select(MapSong).ToArray()
             }
         });
     }
@@ -305,11 +299,11 @@ public class SubsonicHostedService : IHostedService
             return;
         }
 
-        await WriteSubsonicAsync(ctx, new
+        await WriteSubsonicAsync(ctx, new SubsonicResponse
         {
-            status = "ok",
-            version = "1.16.1",
-            song = MapSong(song)
+            Status = "ok",
+            Version = "1.16.1",
+            Song = MapSong(song)
         });
     }
 
@@ -325,15 +319,14 @@ public class SubsonicHostedService : IHostedService
         var songs = await library.SearchSongsAsync(query, songCount, songOffset);
         var albums = await library.GetAlbumListAsync(albumCount, albumOffset);
 
-        await WriteSubsonicAsync(ctx, new
+        await WriteSubsonicAsync(ctx, new SubsonicResponse
         {
-            status = "ok",
-            version = "1.16.1",
-            searchResult3 = new
+            Status = "ok",
+            Version = "1.16.1",
+            SearchResult3 = new SubsonicSearchResult3
             {
-                artist = Array.Empty<object>(),
-                album = albums.Select(a => MapAlbum(a)).ToArray(),
-                song = songs.Select(MapSong).ToArray()
+                Album = albums.Select(MapAlbum).ToArray(),
+                Song = songs.Select(MapSong).ToArray()
             }
         });
     }
@@ -384,14 +377,12 @@ public class SubsonicHostedService : IHostedService
         var playlists = ctx.RequestServices.GetRequiredService<ISubsonicPlaylistService>();
         var list = await playlists.GetPlaylistsAsync();
 
-        await WriteSubsonicAsync(ctx, new
+        await WriteSubsonicAsync(ctx, new SubsonicResponse
         {
-            status = "ok",
-            version = "1.16.1",
-            playlists = new
-            {
-                playlist = list.Select(p => new { id = p.Id, name = p.Name, songCount = p.SongCount }).ToArray()
-            }
+            Status = "ok",
+            Version = "1.16.1",
+            Playlists = new SubsonicPlaylists(
+                list.Select(p => new SubsonicPlaylistDto(p.Id, p.Name, p.SongCount)).ToArray())
         });
     }
 
@@ -408,11 +399,11 @@ public class SubsonicHostedService : IHostedService
         var songIds = ctx.Request.Query["songId"].Where(s => s is not null).Select(s => s!).ToList();
         var summary = await playlists.CreatePlaylistAsync(name, songIds);
 
-        await WriteSubsonicAsync(ctx, new
+        await WriteSubsonicAsync(ctx, new SubsonicResponse
         {
-            status = "ok",
-            version = "1.16.1",
-            playlist = new { id = summary.Id, name = summary.Name, songCount = summary.SongCount }
+            Status = "ok",
+            Version = "1.16.1",
+            Playlist = new SubsonicPlaylistDto(summary.Id, summary.Name, summary.SongCount)
         });
     }
 
@@ -448,66 +439,59 @@ public class SubsonicHostedService : IHostedService
 
     // ── Helpers ───────────────────────────────────────────────────────────────
 
-    private static object MapAlbum(SubsonicAlbumSummary a)
+    private static SubsonicAlbumDto MapAlbum(SubsonicAlbumSummary a)
     {
-        return new
+        return new SubsonicAlbumDto
         {
-            id = a.Id,
-            name = a.Name,
-            artist = a.Artist,
-            artistId = a.Id,
-            songCount = a.SongCount,
-            duration = a.DurationSeconds,
-            year = a.Year
+            Id = a.Id,
+            Name = a.Name,
+            Artist = a.Artist,
+            ArtistId = a.Id,
+            SongCount = a.SongCount,
+            Duration = a.DurationSeconds,
+            Year = a.Year
         };
     }
 
-    private static object MapSong(SubsonicSong s)
+    private static SubsonicSongDto MapSong(SubsonicSong s)
     {
-        return new
+        return new SubsonicSongDto
         {
-            id = s.Id,
-            title = s.Title,
-            artist = s.Artist,
-            artistId = s.ArtistId,
-            albumArtist = s.AlbumArtist,
-            album = s.Album,
-            albumId = s.AlbumId,
-            year = s.Year,
-            duration = s.DurationSeconds,
-            path = s.FilePath,
-            isVideo = false
+            Id = s.Id,
+            Title = s.Title,
+            Artist = s.Artist,
+            ArtistId = s.ArtistId,
+            AlbumArtist = s.AlbumArtist,
+            Album = s.Album,
+            AlbumId = s.AlbumId,
+            Year = s.Year,
+            Duration = s.DurationSeconds,
+            Path = s.FilePath,
+            IsVideo = false
         };
     }
 
     private static Task WriteOkAsync(HttpContext ctx)
     {
-        return WriteSubsonicAsync(ctx, new { status = "ok", version = "1.16.1" });
+        return WriteSubsonicAsync(ctx, new SubsonicResponse { Status = "ok", Version = "1.16.1" });
     }
 
     private static Task WriteErrorAsync(HttpContext ctx, int code, string message)
     {
-        return WriteSubsonicAsync(ctx, new
+        return WriteSubsonicAsync(ctx, new SubsonicResponse
         {
-            status = "failed",
-            version = "1.16.1",
-            error = new { code, message }
+            Status = "failed",
+            Version = "1.16.1",
+            Error = new SubsonicError(code, message)
         });
     }
 
-    // The Subsonic spec requires the top-level key to be "subsonic-response" (with a hyphen).
-    // C# property names cannot contain hyphens, so we use a Dictionary — dictionary string
-    // keys are serialized verbatim and are not affected by JsonNamingPolicy.
-    private static async Task WriteSubsonicAsync(HttpContext ctx, object inner)
+    private static async Task WriteSubsonicAsync(HttpContext ctx, SubsonicResponse response)
     {
         ctx.Response.ContentType = "application/json; charset=utf-8";
-        var options = new JsonSerializerOptions
-        {
-            PropertyNamingPolicy = JsonNamingPolicy.CamelCase,
-            WriteIndented = false
-        };
-        var wrapper = new Dictionary<string, object> { ["subsonic-response"] = inner };
-        await ctx.Response.WriteAsync(JsonSerializer.Serialize(wrapper, options));
+        var envelope = new SubsonicEnvelope(response);
+        await ctx.Response.WriteAsync(
+            JsonSerializer.Serialize(envelope, SubsonicJsonContext.Default.SubsonicEnvelope));
     }
 
     private static string DecodeHex(string hex)
