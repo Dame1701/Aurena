@@ -2,13 +2,16 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Diagnostics.CodeAnalysis;
 using System.Reflection;
 
 namespace Audora.Core.Extensions;
 
 public static class TypeExtensions
 {
-    public static MethodInfo? GetMethodFromRegistrationInfo(this Type type,
+    public static MethodInfo? GetMethodFromRegistrationInfo(
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicMethods)]
+        this Type type,
         RegistrationMethodInfo registrationMethodInfo)
     {
         return type.GetMethod(

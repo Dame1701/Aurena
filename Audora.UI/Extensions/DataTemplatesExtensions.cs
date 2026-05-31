@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using Avalonia.Controls;
 using Avalonia.Controls.Templates;
 
@@ -12,15 +13,17 @@ public static class DataTemplatesExtensions
 {
     private static readonly ConcurrentDictionary<Type, Control> ViewCache = new();
 
-    public static DataTemplates RegisterTemplate(this DataTemplates dataTemplates, Type viewModelType, Type viewType)
+    public static DataTemplates RegisterTemplate(this DataTemplates dataTemplates, Type viewModelType,
+        [DynamicallyAccessedMembers(DynamicallyAccessedMemberTypes.PublicParameterlessConstructor)]
+        Type viewType)
     {
         var template = new FuncDataTemplate(viewModelType, (vm, scope) =>
         {
-            var view = ViewCache.GetOrAdd(viewType, type =>
+            var view = ViewCache.GetOrAdd(viewType, _ =>
             {
-                if (Activator.CreateInstance(type) is not Control control)
+                if (Activator.CreateInstance(viewType) is not Control control)
                 {
-                    throw new Exception($"View: {type.FullName} should not be null");
+                    throw new Exception($"View: {viewType.FullName} should not be null");
                 }
 
                 return control;
