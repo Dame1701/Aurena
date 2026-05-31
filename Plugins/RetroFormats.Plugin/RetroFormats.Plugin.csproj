@@ -64,17 +64,17 @@
     <!-- copied into the plugin output dir. The host has no NP assemblies so    -->
     <!-- the Default ALC cannot resolve them from there.                        -->
     <ItemGroup>
-        <ProjectReference Include="..\..\..\NostalgicPlayer\Source\Agents\Players\Xmp\Xmp.csproj" />
-        <ProjectReference Include="..\..\..\NostalgicPlayer\Source\NostalgicPlayer.Kit\NostalgicPlayer.Kit.csproj" />
-        <ProjectReference Include="..\..\..\NostalgicPlayer\Source\NostalgicPlayer.Kit.Utility\NostalgicPlayer.Kit.Utility.csproj" />
-        <ProjectReference Include="..\..\..\NostalgicPlayer\Source\Agents\Players\SidPlay\SidPlay.csproj" />
-        <ProjectReference Include="..\..\..\NostalgicPlayer\Source\Agents\Players\HivelyTracker\HivelyTracker.csproj" />
-        <ProjectReference Include="..\..\..\NostalgicPlayer\Source\Agents\Players\ModTracker\ModTracker.csproj" />
-        <ProjectReference Include="..\..\..\NostalgicPlayer\Source\Agents\Players\Tfmx\Tfmx.csproj" />
-        <ProjectReference Include="..\..\..\NostalgicPlayer\Source\Ports\LibXmp\LibXmp.csproj" />
-        <ProjectReference Include="..\..\..\NostalgicPlayer\Source\Ports\LibTfmxAudioDecoder\LibTfmxAudioDecoder.csproj" />
-        <ProjectReference Include="..\..\..\NostalgicPlayer\Source\Ports\LibSidPlayFp\LibSidPlayFp.csproj" />
-        <ProjectReference Include="..\..\..\NostalgicPlayer\Source\Ports\LibReSidFp\LibReSidFp.csproj" />
+        <ProjectReference Include="..\..\..\..\NostalgicPlayer\Source\Agents\Players\Xmp\Xmp.csproj" />
+        <ProjectReference Include="..\..\..\..\NostalgicPlayer\Source\NostalgicPlayer.Kit\NostalgicPlayer.Kit.csproj" />
+        <ProjectReference Include="..\..\..\..\NostalgicPlayer\Source\NostalgicPlayer.Kit.Utility\NostalgicPlayer.Kit.Utility.csproj" />
+        <ProjectReference Include="..\..\..\..\NostalgicPlayer\Source\Agents\Players\SidPlay\SidPlay.csproj" />
+        <ProjectReference Include="..\..\..\..\NostalgicPlayer\Source\Agents\Players\HivelyTracker\HivelyTracker.csproj" />
+        <ProjectReference Include="..\..\..\..\NostalgicPlayer\Source\Agents\Players\ModTracker\ModTracker.csproj" />
+        <ProjectReference Include="..\..\..\..\NostalgicPlayer\Source\Agents\Players\Tfmx\Tfmx.csproj" />
+        <ProjectReference Include="..\..\..\..\NostalgicPlayer\Source\Ports\LibXmp\LibXmp.csproj" />
+        <ProjectReference Include="..\..\..\..\NostalgicPlayer\Source\Ports\LibTfmxAudioDecoder\LibTfmxAudioDecoder.csproj" />
+        <ProjectReference Include="..\..\..\..\NostalgicPlayer\Source\Ports\LibSidPlayFp\LibSidPlayFp.csproj" />
+        <ProjectReference Include="..\..\..\..\NostalgicPlayer\Source\Ports\LibReSidFp\LibReSidFp.csproj" />
     </ItemGroup>
     <ItemGroup>
         <Folder Include="Data\Migrations\"/>
