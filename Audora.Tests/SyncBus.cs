@@ -10,10 +10,25 @@ internal sealed class SyncBus : IMemoryMessageBus
     private readonly Dictionary<Type, List<Delegate>> _handlers = new();
     public List<object> Published { get; } = [];
 
-    public IDisposable Subscribe<T>(Action<T> handler) => Register(typeof(T), handler);
-    public IDisposable SubscribeAsync<T>(Func<T, Task> handler) => Register(typeof(T), handler);
-    public void Publish<T>(T domainEvent) where T : class => Dispatch(domainEvent);
-    public void PublishSync<T>(T domainEvent) where T : class => Dispatch(domainEvent);
+    public IDisposable Subscribe<T>(Action<T> handler)
+    {
+        return Register(typeof(T), handler);
+    }
+
+    public IDisposable SubscribeAsync<T>(Func<T, Task> handler)
+    {
+        return Register(typeof(T), handler);
+    }
+
+    public void Publish<T>(T domainEvent) where T : class
+    {
+        Dispatch(domainEvent);
+    }
+
+    public void PublishSync<T>(T domainEvent) where T : class
+    {
+        Dispatch(domainEvent);
+    }
 
     private void Dispatch<T>(T domainEvent) where T : class
     {
@@ -51,6 +66,9 @@ internal sealed class SyncBus : IMemoryMessageBus
 
     private sealed class Subscription(Action dispose) : IDisposable
     {
-        public void Dispose() => dispose();
+        public void Dispose()
+        {
+            dispose();
+        }
     }
 }

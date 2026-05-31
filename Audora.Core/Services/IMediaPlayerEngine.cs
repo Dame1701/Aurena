@@ -13,13 +13,13 @@ public interface IMediaPlayerEngine
     float Position { get; set; }
     float Volume { get; set; }
     bool IsMuted { get; set; }
+    bool IsSeeking => false;
     void Load(ITrack track);
     void Play();
     void Pause();
     void Stop();
     void PreloadNextTrack(ITrack? track);
     void CommitCrossfade();
-    bool IsSeeking => false;
 
     event EventHandler<TrackId>? PlaybackFinished;
     event EventHandler<PlayerState>? StateChanged;

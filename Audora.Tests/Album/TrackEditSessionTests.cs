@@ -7,8 +7,10 @@ namespace Audora.Tests.Album;
 
 public class TrackEditSessionTests
 {
-    private static TrackViewModel Track(string name, int index = 1, int disc = 1, string path = "/pool/song.flac") =>
-        new(new AlbumTrack(path) { Name = name, Index = index, DiscNumber = disc });
+    private static TrackViewModel Track(string name, int index = 1, int disc = 1, string path = "/pool/song.flac")
+    {
+        return new TrackViewModel(new AlbumTrack(path) { Name = name, Index = index, DiscNumber = disc });
+    }
 
     private static (TrackEditSession Session, ObservableCollection<TrackViewModel> Tracks) NewSession(
         params TrackViewModel[] tracks)

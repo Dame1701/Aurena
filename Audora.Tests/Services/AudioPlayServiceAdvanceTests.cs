@@ -1,7 +1,6 @@
 using Audora.Core.Abstractions;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
-using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.Services;
 using Audora.Core.TypedIds;
@@ -21,8 +20,10 @@ public class AudioPlayServiceAdvanceTests
     private readonly CrossfadeSettings _crossfade = new();
     private readonly IMediaPlayerEngine _engine = Substitute.For<IMediaPlayerEngine>();
 
-    private AudioPlayService CreateService(Random? random = null) =>
-        new(_bus, _engine, _crossfade, NullLogger<AudioPlayService>.Instance, random);
+    private AudioPlayService CreateService(Random? random = null)
+    {
+        return new AudioPlayService(_bus, _engine, _crossfade, NullLogger<AudioPlayService>.Instance, random);
+    }
 
     private static (TrackCollection Collection, FakeTrack[] Tracks) Collection(int count = 3)
     {
@@ -52,8 +53,10 @@ public class AudioPlayServiceAdvanceTests
         return service;
     }
 
-    private bool PublishedTrackChanged(int index) =>
-        _bus.Published.OfType<TrackChangedEvent>().Any(e => e.TrackIndex == index);
+    private bool PublishedTrackChanged(int index)
+    {
+        return _bus.Published.OfType<TrackChangedEvent>().Any(e => e.TrackIndex == index);
+    }
 
     // Reproduces AudioPlayService.RepopulateShuffleQueue exactly (same seed, same Range,
     // same OrderBy(_ => Next())) so a seeded run has a predictable visiting order.

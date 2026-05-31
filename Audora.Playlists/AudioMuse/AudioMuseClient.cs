@@ -24,7 +24,9 @@ internal sealed record ChatPlaylistRequest
     [JsonPropertyName("userInput")] public required string UserInput { get; init; }
     [JsonPropertyName("ai_model")] public string? AiModel { get; init; }
     [JsonPropertyName("ai_provider")] public string? AiProvider { get; init; }
-    [JsonPropertyName("ollama_server_url")] public string? OllamaServerUrl { get; init; }
+
+    [JsonPropertyName("ollama_server_url")]
+    public string? OllamaServerUrl { get; init; }
 }
 
 internal sealed class ChatPlaylistResponse

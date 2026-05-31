@@ -1,6 +1,5 @@
 using System.Reactive.Concurrency;
 using System.Runtime.CompilerServices;
-using ReactiveUI;
 using ReactiveUI.Builder;
 
 namespace Audora.Tests;

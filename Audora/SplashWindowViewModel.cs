@@ -17,7 +17,7 @@ public class SplashWindowViewModel : ReactiveObject
             this.RaisePropertyChanged();
         }
     } = string.Empty;
-    
+
     public string Status
     {
         get;

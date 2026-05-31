@@ -9,7 +9,7 @@ public class CrossfadeSettings
     public const string SectionName = "Crossfade";
 
     /// <summary>Whether crossfade is enabled.</summary>
-    public bool Enabled { get; set; } = false;
+    public bool Enabled { get; set; }
 
     /// <summary>
     ///     How many seconds before the current track ends to begin the crossfade.

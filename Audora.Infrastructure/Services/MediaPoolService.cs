@@ -47,7 +47,8 @@ internal sealed class MediaPoolService(IServiceScopeFactory scopeFactory) : IMed
 
     public async Task<MediaPool> AddAsync(string name, string rootPath, bool isDefault)
     {
-        var pool = new MediaPool { Id = MediaPoolId.Generate(), Name = name, RootPath = rootPath, IsDefault = isDefault };
+        var pool = new MediaPool
+            { Id = MediaPoolId.Generate(), Name = name, RootPath = rootPath, IsDefault = isDefault };
         await WithRepositoryAsync(async repo =>
         {
             if (isDefault)

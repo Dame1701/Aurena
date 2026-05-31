@@ -4,9 +4,10 @@ namespace Audora.Tests.Album;
 
 public class TrackItemsBuilderTests
 {
-    private sealed record FakeTrack(int Disc, string Name);
-
-    private static int DiscOf(FakeTrack t) => t.Disc;
+    private static int DiscOf(FakeTrack t)
+    {
+        return t.Disc;
+    }
 
     [Fact]
     public void IsMultiDisc_TrueOnlyWhenMoreThanOnePositiveDiscNumber()
@@ -130,4 +131,6 @@ public class TrackItemsBuilderTests
             Assert.Equal(trackIndex, TrackItemsBuilder.ItemIndexToTrackIndex(items, itemIndex));
         }
     }
+
+    private sealed record FakeTrack(int Disc, string Name);
 }

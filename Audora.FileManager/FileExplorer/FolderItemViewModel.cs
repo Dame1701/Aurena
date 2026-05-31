@@ -2,11 +2,10 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive;
 using Audora.Core;
 using Audora.Core.Models;
-using System.Reactive;
 using Audora.UI.Icons;
-
 using Material.Icons;
 using ReactiveUI;
 
