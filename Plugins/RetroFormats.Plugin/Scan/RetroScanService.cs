@@ -318,11 +318,11 @@ internal sealed class RetroScanService(
 
     private sealed class ScanState(
         Dictionary<(string DirPath, MediaPoolId? PoolId), RetroCollection> collectionCache,
-        HashSet<Guid> touchedCollectionIds,
+        HashSet<RetroCollectionId> touchedCollectionIds,
         HashSet<MediaPoolId> scannedPoolIds)
     {
         public Dictionary<(string DirPath, MediaPoolId? PoolId), RetroCollection> CollectionCache => collectionCache;
-        public HashSet<Guid> TouchedCollectionIds => touchedCollectionIds;
+        public HashSet<RetroCollectionId> TouchedCollectionIds => touchedCollectionIds;
         public HashSet<MediaPoolId> ScannedPoolIds => scannedPoolIds;
     }
 }

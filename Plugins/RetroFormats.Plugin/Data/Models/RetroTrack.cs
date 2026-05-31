@@ -22,7 +22,7 @@ public sealed class RetroTrack : ITrack, IRatableTrack
 #pragma warning restore CS8618
 
     public MediaPoolId? MediaPoolId { get; set; }
-    public Guid? CollectionId { get; set; }
+    public RetroCollectionId? CollectionId { get; set; }
     public DateTime DateAdded { get; set; }
     public string? CustomName { get; set; }
 
