@@ -44,6 +44,7 @@
                         TextAlignment="Center" />
                     <TextBlock
                         FontSize="10"
+                        Foreground="DarkGray"
                         Grid.Row="1"
                         Text="{CompiledBinding Version}"
                         TextAlignment="Center" />
