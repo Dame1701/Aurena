@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Diagnostics;
 using System.IO;
 using System.Linq;
+using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
@@ -71,6 +72,8 @@ public class App : Application
             desktop.MainWindow = splash;
             splash.Show();
             var dataContext = splash.DataContext as SplashWindowViewModel;
+
+            dataContext?.Version = Assembly.GetExecutingAssembly().GetName().Version?.ToString()!;
 
             Directory.CreateDirectory(AudoraPaths.DataDirectory);
             var configuration = new ConfigurationBuilder()

@@ -8,6 +8,16 @@ namespace Audora;
 
 public class SplashWindowViewModel : ReactiveObject
 {
+    public string Version
+    {
+        get;
+        set
+        {
+            field = value;
+            this.RaisePropertyChanged();
+        }
+    } = string.Empty;
+    
     public string Status
     {
         get;

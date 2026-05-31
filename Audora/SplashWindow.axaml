@@ -20,7 +20,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Window.Transitions>
         <Transitions>
-            <DoubleTransition Duration="0:0:0.5" Easing="CubicEaseOut" Property="Opacity" />
+            <DoubleTransition
+                Duration="0:0:0.5"
+                Easing="CubicEaseOut"
+                Property="Opacity" />
         </Transitions>
     </Window.Transitions>
     <Grid>
@@ -30,17 +33,27 @@
             BorderThickness="1"
             CornerRadius="6">
             <Grid>
-                <TextBlock
-                    FontSize="60"
+                <Grid
                     HorizontalAlignment="Center"
-                    VerticalAlignment="Center"
-                    Text="Audora" />
+                    RowDefinitions="*,*"
+                    VerticalAlignment="Center">
+                    <TextBlock
+                        FontSize="60"
+                        Grid.Row="0"
+                        Text="Audora"
+                        TextAlignment="Center" />
+                    <TextBlock
+                        FontSize="10"
+                        Grid.Row="1"
+                        Text="{CompiledBinding Version}"
+                        TextAlignment="Center" />
+                </Grid>
                 <TextBlock
                     FontSize="8"
                     HorizontalAlignment="Center"
-                    VerticalAlignment="Bottom"
                     Margin="0,0,0,12"
-                    Text="{CompiledBinding Status}" />
+                    Text="{CompiledBinding Status}"
+                    VerticalAlignment="Bottom" />
             </Grid>
         </Border>
     </Grid>
