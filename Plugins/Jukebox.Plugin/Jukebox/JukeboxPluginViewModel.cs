@@ -53,12 +53,7 @@ public sealed class JukeboxPluginViewModel : MediaPluginViewModel
     public Bitmap? ArtworkBitmap
     {
         get => _artworkBitmap;
-        private set
-        {
-            var old = _artworkBitmap;
-            this.RaiseAndSetIfChanged(ref _artworkBitmap, value);
-            old?.Dispose();
-        }
+        private set => this.RaiseAndSetIfChanged(ref _artworkBitmap, value);
     }
 
     public string? CurrentTrackName
@@ -105,11 +100,6 @@ public sealed class JukeboxPluginViewModel : MediaPluginViewModel
             Artist = null;
             CurrentTrackName = null;
             ArtworkBitmap = null;
-            foreach (var item in PendingQueue)
-            {
-                item.Artwork?.Dispose();
-            }
-
             PendingQueue.Clear();
             HasPendingQueue = false;
             return;
@@ -125,11 +115,6 @@ public sealed class JukeboxPluginViewModel : MediaPluginViewModel
         Artist = collection.Artist;
         CurrentTrackName = state.NowPlaying.TrackTitle;
         ArtworkBitmap = LoadBitmap(collection.ArtworkPath);
-
-        foreach (var item in PendingQueue)
-        {
-            item.Artwork?.Dispose();
-        }
 
         PendingQueue.Clear();
         foreach (var entry in state.Queue)

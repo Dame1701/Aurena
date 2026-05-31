@@ -30,7 +30,7 @@ Media Pools
 - Need username and password plus various protocols such as smb support
 
 Disc Ripper Plugin
-- Eject not ejecting disc
+- Eject not ejecting discy
 - When cancel happens you should be asked if you want to keep the ripped files or delete the folder.
 
 Export
