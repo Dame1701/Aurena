@@ -132,12 +132,7 @@ public class EditableTextCell : ContentControl
                 Padding = new Thickness(6, 5),
                 VerticalAlignment = VerticalAlignment.Center
             };
-            _editor.Bind(TextBox.TextProperty, new Binding
-            {
-                Source = this,
-                Path = nameof(Text),
-                Mode = BindingMode.TwoWay
-            });
+            _editor[!!TextBox.TextProperty] = this[!!TextProperty];
             _editor.LostFocus += (_, _) => ExitEdit();
             _editor.KeyDown += OnEditorKeyDown;
 
