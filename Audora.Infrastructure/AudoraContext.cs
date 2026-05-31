@@ -46,6 +46,9 @@ public class AudoraContext : DbContext
         configurationBuilder
             .Properties<TrackId>()
             .HaveConversion<TrackIdValueConverter>();
+        configurationBuilder
+            .Properties<MediaPoolId>()
+            .HaveConversion<MediaPoolIdValueConverter>();
         configurationBuilder.ApplyUtcDateTimeConventions();
     }
 }

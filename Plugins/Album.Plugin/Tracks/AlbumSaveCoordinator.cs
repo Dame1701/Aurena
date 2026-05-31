@@ -13,7 +13,7 @@ namespace Album.Plugin.Tracks;
 
 public sealed record TrackSaveSnapshot(
     TrackId Id,
-    Guid MediaPoolId,
+    MediaPoolId MediaPoolId,
     string FilePath,
     int DiscNumber,
     string EditName,

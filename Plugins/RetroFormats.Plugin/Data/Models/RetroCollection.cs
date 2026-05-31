@@ -2,6 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.TypedIds;
+
 namespace RetroFormats.Plugin.Data.Models;
 
 public sealed class RetroCollection
@@ -12,6 +14,6 @@ public sealed class RetroCollection
     public string? CustomArtist { get; set; }
     public string? CustomYear { get; set; }
     public string DirectoryPath { get; set; } = string.Empty;
-    public Guid? MediaPoolId { get; set; }
+    public MediaPoolId? MediaPoolId { get; set; }
     public List<RetroTrack> Tracks { get; set; } = [];
 }

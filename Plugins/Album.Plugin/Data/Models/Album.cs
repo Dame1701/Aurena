@@ -72,7 +72,7 @@ public sealed class Album : TrackCollection
     public string DirectoryPath =>
         Tracks.FirstOrDefault()?.FilePath is string fp ? Path.GetDirectoryName(fp) ?? string.Empty : string.Empty;
 
-    [NotMapped] public Guid? MediaPoolId => Tracks.FirstOrDefault()?.MediaPoolId;
+    [NotMapped] public MediaPoolId? MediaPoolId => Tracks.FirstOrDefault()?.MediaPoolId;
 
     [NotMapped] public MediaPool? MediaPool { get; set; }
 

@@ -9,6 +9,7 @@ using Audora.Core;
 using Audora.Core.Abstractions;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
+using Audora.Core.TypedIds;
 using Audora.UI;
 
 namespace AudioTransformation.Plugin.CdRipper;
@@ -117,7 +118,7 @@ public class RipperPluginViewModelDesign : RipperPluginViewModel
             return Task.FromResult<IReadOnlyList<MediaPool>>([]);
         }
 
-        public MediaPool? GetById(Guid id)
+        public MediaPool? GetById(MediaPoolId id)
         {
             return null;
         }
@@ -127,12 +128,12 @@ public class RipperPluginViewModelDesign : RipperPluginViewModel
             return track.FilePath;
         }
 
-        public string Resolve(Guid mediaPoolId, string relativePath)
+        public string Resolve(MediaPoolId mediaPoolId, string relativePath)
         {
             return relativePath;
         }
 
-        public string ToRelative(Guid mediaPoolId, string absolutePath)
+        public string ToRelative(MediaPoolId mediaPoolId, string absolutePath)
         {
             return absolutePath;
         }
@@ -147,12 +148,12 @@ public class RipperPluginViewModelDesign : RipperPluginViewModel
             return Task.CompletedTask;
         }
 
-        public Task DeleteAsync(Guid id)
+        public Task DeleteAsync(MediaPoolId id)
         {
             return Task.CompletedTask;
         }
 
-        public Task SetDefaultAsync(Guid id)
+        public Task SetDefaultAsync(MediaPoolId id)
         {
             return Task.CompletedTask;
         }

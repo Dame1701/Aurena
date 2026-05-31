@@ -6,4 +6,4 @@ using Audora.Core.TypedIds;
 
 namespace Album.Plugin.Data.Models;
 
-public record AlbumContextInfo(AlbumId Id, string Name, string Artist, string DirectoryPath, Guid? MediaPoolId);
+public record AlbumContextInfo(AlbumId Id, string Name, string Artist, string DirectoryPath, MediaPoolId? MediaPoolId);
