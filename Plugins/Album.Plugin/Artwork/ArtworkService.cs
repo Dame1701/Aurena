@@ -10,6 +10,7 @@ using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
+using Audora.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Models = Album.Plugin.Data.Models;
@@ -231,13 +232,13 @@ internal sealed class ArtworkService : IArtworkService
         }
     }
 
-    private async Task<Dictionary<Guid, string>> BuildPoolMapAsync()
+    private async Task<Dictionary<MediaPoolId, string>> BuildPoolMapAsync()
     {
         var pools = await _mediaPoolService.GetAllAsync();
         return pools.ToDictionary(p => p.Id, p => p.RootPath);
     }
 
-    private static string? ResolvePoolRootPath(Models.Album album, Dictionary<Guid, string> poolMap)
+    private static string? ResolvePoolRootPath(Models.Album album, Dictionary<MediaPoolId, string> poolMap)
     {
         var poolId = album.MediaPoolId;
         return poolId.HasValue && poolMap.TryGetValue(poolId.Value, out var root) ? root : null;

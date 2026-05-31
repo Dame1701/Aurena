@@ -5,6 +5,7 @@
 using Audora.Core;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
+using Audora.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -258,7 +259,7 @@ internal sealed class RetroScanService(
     {
         var rawDir = Path.GetDirectoryName(relativePath) ?? string.Empty;
         var dirPath = rawDir.Replace('\\', '/');
-        var key = (dirPath, (Guid?)pool.Id);
+        var key = (dirPath, (MediaPoolId?)pool.Id);
 
         if (!state.CollectionCache.TryGetValue(key, out var collection))
         {
@@ -280,7 +281,7 @@ internal sealed class RetroScanService(
         return collection;
     }
 
-    public async Task<List<RetroCollection>> LoadAllCollectionsAsync(IReadOnlyDictionary<Guid, MediaPool> pools,
+    public async Task<List<RetroCollection>> LoadAllCollectionsAsync(IReadOnlyDictionary<MediaPoolId, MediaPool> pools,
         int minSubsongDurationSeconds = 0)
     {
         using var scope = serviceScopeFactory.CreateScope();
@@ -316,12 +317,12 @@ internal sealed class RetroScanService(
     }
 
     private sealed class ScanState(
-        Dictionary<(string DirPath, Guid? PoolId), RetroCollection> collectionCache,
+        Dictionary<(string DirPath, MediaPoolId? PoolId), RetroCollection> collectionCache,
         HashSet<Guid> touchedCollectionIds,
-        HashSet<Guid> scannedPoolIds)
+        HashSet<MediaPoolId> scannedPoolIds)
     {
-        public Dictionary<(string DirPath, Guid? PoolId), RetroCollection> CollectionCache => collectionCache;
+        public Dictionary<(string DirPath, MediaPoolId? PoolId), RetroCollection> CollectionCache => collectionCache;
         public HashSet<Guid> TouchedCollectionIds => touchedCollectionIds;
-        public HashSet<Guid> ScannedPoolIds => scannedPoolIds;
+        public HashSet<MediaPoolId> ScannedPoolIds => scannedPoolIds;
     }
 }

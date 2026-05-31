@@ -30,7 +30,7 @@ public sealed class AlbumTrack : IFileTrack, IRatableTrack
 
     public AlbumId AlbumId { get; set; }
 
-    public Guid MediaPoolId { get; set; }
+    public MediaPoolId MediaPoolId { get; set; }
 
     public TrackId Id { get; init; }
 

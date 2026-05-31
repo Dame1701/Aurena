@@ -1,5 +1,6 @@
 using Album.Plugin.Events;
 using Audora.Core.Models;
+using Audora.Core.TypedIds;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -38,7 +39,7 @@ public sealed class TrackScanServiceTests : IDisposable
 
         _root = Path.Combine(Path.GetTempPath(), $"audora_scan_{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
-        _pool = new MediaPool { Id = Guid.NewGuid(), Name = "Test", RootPath = _root };
+        _pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Test", RootPath = _root };
     }
 
     public void Dispose()

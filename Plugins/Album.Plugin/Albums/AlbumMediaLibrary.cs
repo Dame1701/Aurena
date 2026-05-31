@@ -517,7 +517,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
     // Track FilePaths stay pool-relative; only attach the pool reference so consumers can
     // resolve to absolute on demand via IMediaPoolService.
-    private static void AttachPool(Models.Album album, Dictionary<Guid, MediaPool> pools)
+    private static void AttachPool(Models.Album album, Dictionary<MediaPoolId, MediaPool> pools)
     {
         var firstPoolId = album.Tracks.FirstOrDefault()?.MediaPoolId;
         if (firstPoolId.HasValue && pools.TryGetValue(firstPoolId.Value, out var albumPool))

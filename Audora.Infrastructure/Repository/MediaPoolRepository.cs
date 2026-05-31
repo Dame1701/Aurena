@@ -4,6 +4,7 @@
 
 using Audora.Core;
 using Audora.Core.Models;
+using Audora.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 
 namespace Audora.Infrastructure.Repository;
@@ -12,11 +13,11 @@ namespace Audora.Infrastructure.Repository;
 internal interface IMediaPoolRepository
 {
     Task<List<MediaPool>> GetAllAsync();
-    Task<MediaPool?> GetByIdAsync(Guid id);
+    Task<MediaPool?> GetByIdAsync(MediaPoolId id);
     Task AddAsync(MediaPool pool);
     Task UpdateAsync(MediaPool pool);
-    Task DeleteAsync(Guid id);
-    Task SetDefaultAsync(Guid id);
+    Task DeleteAsync(MediaPoolId id);
+    Task SetDefaultAsync(MediaPoolId id);
 }
 
 internal class MediaPoolRepository(AudoraContext context) : IMediaPoolRepository
@@ -28,7 +29,7 @@ internal class MediaPoolRepository(AudoraContext context) : IMediaPoolRepository
         return await _dbSet.ToListAsync();
     }
 
-    public async Task<MediaPool?> GetByIdAsync(Guid id)
+    public async Task<MediaPool?> GetByIdAsync(MediaPoolId id)
     {
         return await _dbSet.FindAsync(id);
     }
@@ -51,7 +52,7 @@ internal class MediaPoolRepository(AudoraContext context) : IMediaPoolRepository
         await context.SaveChangesAsync();
     }
 
-    public async Task DeleteAsync(Guid id)
+    public async Task DeleteAsync(MediaPoolId id)
     {
         var pool = await _dbSet.FindAsync(id);
         if (pool is null)
@@ -63,7 +64,7 @@ internal class MediaPoolRepository(AudoraContext context) : IMediaPoolRepository
         await context.SaveChangesAsync();
     }
 
-    public async Task SetDefaultAsync(Guid id)
+    public async Task SetDefaultAsync(MediaPoolId id)
     {
         var all = await _dbSet.ToListAsync();
         foreach (var pool in all)

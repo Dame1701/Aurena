@@ -4,6 +4,7 @@
 
 using Audora.Core.Abstractions;
 using Audora.Core.Models;
+using Audora.Core.TypedIds;
 
 namespace Audora.Core;
 
@@ -15,21 +16,21 @@ public interface IMediaPoolService
 {
     Task<IReadOnlyList<MediaPool>> GetAllAsync();
 
-    MediaPool? GetById(Guid id);
+    MediaPool? GetById(MediaPoolId id);
 
     // Resolve a track's pool-relative FilePath to an absolute path at the point of use.
     // URL-backed and placeholder tracks (plain ITrack, not IFileTrack) pass through unchanged.
     string ResolvePath(ITrack track);
 
-    string Resolve(Guid mediaPoolId, string relativePath);
+    string Resolve(MediaPoolId mediaPoolId, string relativePath);
 
-    string ToRelative(Guid mediaPoolId, string absolutePath);
+    string ToRelative(MediaPoolId mediaPoolId, string absolutePath);
 
     Task<MediaPool> AddAsync(string name, string rootPath, bool isDefault);
 
     Task UpdateAsync(MediaPool pool);
 
-    Task DeleteAsync(Guid id);
+    Task DeleteAsync(MediaPoolId id);
 
-    Task SetDefaultAsync(Guid id);
+    Task SetDefaultAsync(MediaPoolId id);
 }

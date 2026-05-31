@@ -50,6 +50,9 @@ public class AlbumContext : DbContext
         configurationBuilder
             .Properties<ArtistId>()
             .HaveConversion<ArtistIdValueConverter>();
+        configurationBuilder
+            .Properties<MediaPoolId>()
+            .HaveConversion<MediaPoolIdValueConverter>();
         configurationBuilder.ApplyUtcDateTimeConventions();
     }
 }

@@ -20,3 +20,5 @@ public class PlaylistIdValueConverter() : ValueConverter<PlaylistId, Guid>(v => 
 
 public class PlaylistTrackIdValueConverter()
     : ValueConverter<PlaylistTrackId, Guid>(v => (Guid)v, v => (PlaylistTrackId)v);
+
+public class MediaPoolIdValueConverter() : ValueConverter<MediaPoolId, Guid>(v => (Guid)v, v => (MediaPoolId)v);
