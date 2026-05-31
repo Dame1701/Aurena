@@ -322,18 +322,6 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         return absolutePath == track.FilePath ? track : new ResolvedTrack(track, absolutePath);
     }
 
-    private sealed class ResolvedTrack(ITrack inner, string filePath) : ITrack
-    {
-        public TrackId Id => inner.Id;
-        public string SourceId => inner.SourceId;
-        public string Name => inner.Name;
-        public int Index => inner.Index;
-        public int DiscNumber => inner.DiscNumber;
-        public TimeSpan Duration => inner.Duration;
-        public string FilePath => filePath;
-        public int SubsongIndex => inner.SubsongIndex;
-    }
-
     private IMediaPlayerEngine CreateEngineFor(string filePath)
     {
         var ext = Path.GetExtension(filePath).TrimStart('.');
@@ -501,5 +489,17 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         // instant swap) and CheckCrossfadeThreshold reads Enabled to gate timer-driven fades;
         // any fade already in flight finishes naturally.
         _crossfadeSettings.Apply(e.Enabled, e.DurationSeconds);
+    }
+
+    private sealed class ResolvedTrack(ITrack inner, string filePath) : ITrack
+    {
+        public TrackId Id => inner.Id;
+        public string SourceId => inner.SourceId;
+        public string Name => inner.Name;
+        public int Index => inner.Index;
+        public int DiscNumber => inner.DiscNumber;
+        public TimeSpan Duration => inner.Duration;
+        public string FilePath => filePath;
+        public int SubsongIndex => inner.SubsongIndex;
     }
 }

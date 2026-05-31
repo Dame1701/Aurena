@@ -11,9 +11,9 @@ namespace Audora.Tests.Services;
 public sealed class RatingServiceTests : IDisposable
 {
     private const string Source = "album";
+    private readonly SyncBus _bus = new();
 
     private readonly SqliteConnection _connection;
-    private readonly SyncBus _bus = new();
     private readonly ServiceProvider _provider;
 
     public RatingServiceTests()

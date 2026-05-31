@@ -253,8 +253,7 @@ public class WeakMemoryMessageBusTests
                 {
                     return;
                 }
-            }
-            while (Interlocked.CompareExchange(ref target, value, seen) != seen);
+            } while (Interlocked.CompareExchange(ref target, value, seen) != seen);
         }
     }
 }

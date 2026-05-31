@@ -142,6 +142,26 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         _pipeline.Dispose();
     }
 
+    public void SetFactors(float primary, float fade)
+    {
+        lock (_lock)
+        {
+            _primaryFactor = primary;
+            _fadeFactor = fade;
+        }
+    }
+
+    public void PromoteFade()
+    {
+        lock (_lock)
+        {
+            _primaryProvider = _fadeProvider;
+            _fadeProvider = null;
+            _primaryFactor = 1f;
+            _fadeFactor = 0f;
+        }
+    }
+
     public event EventHandler? EndOfStreamReached;
 
     public void SetPrimary(IPcmSampleProvider? provider)
@@ -165,26 +185,6 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             {
                 _discont = true;
             }
-        }
-    }
-
-    public void SetFactors(float primary, float fade)
-    {
-        lock (_lock)
-        {
-            _primaryFactor = primary;
-            _fadeFactor = fade;
-        }
-    }
-
-    public void PromoteFade()
-    {
-        lock (_lock)
-        {
-            _primaryProvider = _fadeProvider;
-            _fadeProvider = null;
-            _primaryFactor = 1f;
-            _fadeFactor = 0f;
         }
     }
 

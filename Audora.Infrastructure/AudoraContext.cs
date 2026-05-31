@@ -33,7 +33,7 @@ public class AudoraContext : DbContext
             return;
         }
 
-        options.UseAudoraSqlite("__AudoraMigrationsHistory", migrationsAssembly: "Audora");
+        options.UseAudoraSqlite("__AudoraMigrationsHistory", "Audora");
         options.UseModel(AudoraContextModel.Instance);
     }
 

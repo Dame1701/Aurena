@@ -13,11 +13,11 @@ namespace Audora.Infrastructure.Services;
 
 public class SettingsPersistenceService : ISettingsPersistenceService
 {
-    private readonly IMemoryMessageBus _messageBus;
+    private readonly List<object> _handlerRoots = [];
     private readonly ILogger<SettingsPersistenceService> _logger;
+    private readonly IMemoryMessageBus _messageBus;
     private readonly string _settingsPath;
     private readonly SemaphoreSlim _writeLock = new(1, 1);
-    private readonly List<object> _handlerRoots = [];
 
     public SettingsPersistenceService(
         IMemoryMessageBus messageBus,
@@ -125,7 +125,7 @@ public class SettingsPersistenceService : ISettingsPersistenceService
     {
         Func<TEvent, Task> handler = e => UpdateSettingAsync(section, obj => mutate(e, obj));
         _handlerRoots.Add(handler);
-        _messageBus.SubscribeAsync<TEvent>(handler).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync(handler).BindToApplicationLifetime();
     }
 
     private async Task UpdateSettingAsync(string section, Action<JsonObject> mutate)

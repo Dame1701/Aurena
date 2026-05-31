@@ -4,4 +4,9 @@
 
 namespace Audora.UI.Common;
 
-public enum DialogSeverity { Info, Warning, Error }
+public enum DialogSeverity
+{
+    Info,
+    Warning,
+    Error
+}

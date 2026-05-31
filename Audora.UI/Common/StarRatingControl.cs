@@ -4,6 +4,7 @@
 
 using Avalonia;
 using Avalonia.Controls;
+using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Media;
 using Material.Icons;
@@ -17,9 +18,12 @@ public class StarRatingControl : Control
 {
     public const int MaxRating = 5;
 
+    // Material icons are authored on a 24x24 canvas.
+    private const double IconCanvas = 24;
+
     public static readonly StyledProperty<int> RatingProperty =
         AvaloniaProperty.Register<StarRatingControl, int>(
-            nameof(Rating), defaultBindingMode: Avalonia.Data.BindingMode.TwoWay);
+            nameof(Rating), defaultBindingMode: BindingMode.TwoWay);
 
     public static readonly StyledProperty<double> IconSizeProperty =
         AvaloniaProperty.Register<StarRatingControl, double>(nameof(IconSize), 14);
@@ -32,19 +36,17 @@ public class StarRatingControl : Control
 
     public static readonly StyledProperty<IBrush?> ForegroundProperty =
         AvaloniaProperty.Register<StarRatingControl, IBrush?>(
-            nameof(Foreground), new SolidColorBrush(Color.FromRgb(0xF5, 0xA6, 0x23)), inherits: true);
+            nameof(Foreground), new SolidColorBrush(Color.FromRgb(0xF5, 0xA6, 0x23)), true);
 
     public static readonly StyledProperty<IBrush?> UnratedBrushProperty =
         AvaloniaProperty.Register<StarRatingControl, IBrush?>(
             nameof(UnratedBrush), new SolidColorBrush(Color.FromArgb(80, 128, 128, 128)));
 
-    private static readonly Geometry StarGeometry = Geometry.Parse(MaterialIconDataProvider.GetData(MaterialIconKind.Star));
+    private static readonly Geometry StarGeometry =
+        Geometry.Parse(MaterialIconDataProvider.GetData(MaterialIconKind.Star));
 
     private static readonly Geometry StarOutlineGeometry =
         Geometry.Parse(MaterialIconDataProvider.GetData(MaterialIconKind.StarOutline));
-
-    // Material icons are authored on a 24x24 canvas.
-    private const double IconCanvas = 24;
 
     private int _hoverRating;
 

@@ -8,7 +8,6 @@ using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
-using Avalonia.Threading;
 using ReactiveUI.Avalonia;
 
 namespace Audora.UI.Common;
@@ -57,13 +56,21 @@ public class SpinningIcon : ContentControl
         base.OnPropertyChanged(change);
 
         if (change.Property == KindProperty)
+        {
             _icon.Kind = Kind;
+        }
         else if (change.Property == WidthProperty)
+        {
             _icon.Width = Width;
+        }
         else if (change.Property == HeightProperty)
+        {
             _icon.Height = Height;
+        }
         else if (change.Property == IsSpinningProperty)
+        {
             UpdateSpinning();
+        }
     }
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)

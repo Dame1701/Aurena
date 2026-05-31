@@ -11,30 +11,30 @@ Designed for serious listeners and music collectors.
 * 60 FPS seek bar with time-anchored interpolation — no visual lag during playback
 * Smart seek:
 
-  * Large jumps snap immediately
-  * Fine adjustments interpolate smoothly
+    * Large jumps snap immediately
+    * Fine adjustments interpolate smoothly
 * Pipeline-level volume control independent of system mixer
 * Play modes:
 
-  * Sequential
-  * Shuffle
-  * Repeat
+    * Sequential
+    * Shuffle
+    * Repeat
 * Crossfade between tracks
 
-  * Configurable from 0.1–60+ seconds
-  * Adjustable without restart
+    * Configurable from 0.1–60+ seconds
+    * Adjustable without restart
 * 10-band graphic equalizer
 
-  * ISO-octave bands: 31 Hz – 16 kHz
-  * ±12 dB per band
-  * Real-time processing
+    * ISO-octave bands: 31 Hz – 16 kHz
+    * ±12 dB per band
+    * Real-time processing
 * VU meter / spectrum display
 
-  * Optional pink-noise frequency correction
+    * Optional pink-noise frequency correction
 * Session persistence
 
-  * Restores last playback position
-  * Restores selected album and playlist
+    * Restores last playback position
+    * Restores selected album and playlist
 
 ---
 
@@ -86,31 +86,31 @@ Supported via XMP library:
 
 * Media Pool system
 
-  * Multiple named root directories
-  * Supports local drives and NAS mounts
+    * Multiple named root directories
+    * Supports local drives and NAS mounts
 * Background incremental library scanning
 
-  * Progress reporting
-  * Cancellation support
+    * Progress reporting
+    * Cancellation support
 * Album grid and list views with artwork
 * Sorting options:
 
-  * Title
-  * Artist
-  * Release year
-  * Date added
+    * Title
+    * Artist
+    * Release year
+    * Date added
 * Ascending / descending sort persistence
 * Multi-disc album support
 
-  * Disc-group headers in track lists
+    * Disc-group headers in track lists
 * Inline per-track metadata editing
 * Track renumbering utility
 * Full-text search via Lucene.NET
 
-  * Searches albums, artists, and tracks
-  * Fuzzy matching
-  * 300 ms debounce
-  * Ranked top-20 results
+    * Searches albums, artists, and tracks
+    * Fuzzy matching
+    * 300 ms debounce
+    * Ranked top-20 results
 
 ---
 
@@ -120,22 +120,22 @@ Supported via XMP library:
 * Acoustic fingerprinting via Chromaprint / fpcalc
 * AcoustID → MusicBrainz lookup
 
-  * Confidence scoring included
+    * Confidence scoring included
 * Sidecar metadata system
 
-  * Per-track JSON metadata
-  * Stores:
+    * Per-track JSON metadata
+    * Stores:
 
-    * MusicBrainz Recording IDs
-    * Genres
-    * Confidence values
-    * Fingerprint timestamps
-  * Survives tag rewrites
+        * MusicBrainz Recording IDs
+        * Genres
+        * Confidence values
+        * Fingerprint timestamps
+    * Survives tag rewrites
 * Album artwork sources:
 
-  * Embedded tags
-  * Local directory artwork
-  * iTunes fallback cache
+    * Embedded tags
+    * Local directory artwork
+    * iTunes fallback cache
 * Artwork normalized to 200×200 PNG for web serving
 
 ---
@@ -174,17 +174,17 @@ Supported via XMP library:
 
 * Natural language playlist prompts
 
-  * Mood
-  * Genre
-  * Era
-  * Style descriptions
+    * Mood
+    * Genre
+    * Era
+    * Style descriptions
 * CLAP semantic audio embeddings
 
-  * Similarity-based matching
+    * Similarity-based matching
 * AI backends:
 
-  * Ollama (local/private)
-  * Google Gemini (cloud)
+    * Ollama (local/private)
+    * Google Gemini (cloud)
 * Provider and model selectable per request
 
 ---
@@ -193,19 +193,19 @@ Supported via XMP library:
 
 * Automatic Linux disc detection:
 
-  * `/dev/sr0`
-  * `/dev/sr1`
-  * `/dev/cdrom`
+    * `/dev/sr0`
+    * `/dev/sr1`
+    * `/dev/cdrom`
 * MusicBrainz disc ID lookup from TOC
 
-  * SHA-1
-  * URL-safe Base64
+    * SHA-1
+    * URL-safe Base64
 * GStreamer ripping pipeline:
 
-  * CD Paranoia source
-  * AudioConvert
-  * Encoder
-  * File output
+    * CD Paranoia source
+    * AudioConvert
+    * Encoder
+    * File output
 * Tag writing via TagLibSharp
 * Structured output format:
 
@@ -219,38 +219,38 @@ Supported via XMP library:
 
 * Split large audio files into individual tracks
 
-  * Album rips
-  * DJ sets
-  * Tape transfers
+    * Album rips
+    * DJ sets
+    * Tape transfers
 * Silence detection via GStreamer level element
 
-  * Default threshold: −60 dB
-  * Default silence duration: 1 second
+    * Default threshold: −60 dB
+    * Default silence duration: 1 second
 * Optional WAV pre-conversion
 
-  * Improves seek accuracy on lossy formats
+    * Improves seek accuracy on lossy formats
 * Visual timeline editor
 
-  * Drag split markers
-  * Add/remove markers after analysis
+    * Drag split markers
+    * Add/remove markers after analysis
 * State machine workflow:
 
-  1. Idle
-  2. Analysing
-  3. Review
-  4. Extracting
-  5. Done
+    1. Idle
+    2. Analysing
+    3. Review
+    4. Extracting
+    5. Done
 * Accessible via:
 
-  * Track context menu
-  * Standalone plugin tab
+    * Track context menu
+    * Standalone plugin tab
 
 ---
 
 # Encoding Profiles (`AudioTransformation.Plugin`)
 
 | Format     | Notes                                                                                   |
-| ---------- | --------------------------------------------------------------------------------------- |
+|------------|-----------------------------------------------------------------------------------------|
 | FLAC       | Lossless; compression levels 0–8; mid-side stereo; adaptive mid-side; streamable subset |
 | MP3        | CBR and VBR modes; multiple quality presets                                             |
 | AAC        | VBR via `fdkaacenc`; quality-based bitrate                                              |
@@ -265,13 +265,13 @@ Supported via XMP library:
 * Guests can request tracks without full library access
 * Configurable per-user request cooldown
 
-  * Default: 30 seconds
-  * Can be disabled
+    * Default: 30 seconds
+    * Can be disabled
 * Live queue display in desktop UI
 * Requests accepted via:
 
-  * Web UI
-  * API
+    * Web UI
+    * API
 * No desktop access required
 
 ---
@@ -282,34 +282,34 @@ Supported via XMP library:
 
 * SID model:
 
-  * MOS6581
-  * MOS8580
-  * AUTO
+    * MOS6581
+    * MOS8580
+    * AUTO
 * CIA model:
 
-  * MOS6526
-  * MOS6526R5
+    * MOS6526
+    * MOS6526R5
 * Filter enable/disable
 * Digi Boost toggle
 * Clock modes:
 
-  * PAL
-  * NTSC
+    * PAL
+    * NTSC
 * HVSC integration
 * STIL database support
 * Bug List support
 * Song Length database support
 * Resampling:
 
-  * `ResampleInterpolate`
+    * `ResampleInterpolate`
 
 ## Tracker Playback
 
 * XMP supports 100+ tracker formats
 * Compatibility fallback chain:
 
-  * XMP
-  * ModTracker
+    * XMP
+    * ModTracker
 
 ---
 
@@ -320,23 +320,23 @@ Supported via XMP library:
 * Angular 19 frontend served directly from Audora
 * Configurable port
 
-  * Default: `8989`
+    * Default: `8989`
 * HTTPS support with certificate management
 * Hot reload:
 
-  * Port changes without restart
-  * HTTPS changes without restart
+    * Port changes without restart
+    * HTTPS changes without restart
 
 ## Web UI Features
 
 * Full transport controls
 
-  * Play
-  * Pause
-  * Next
-  * Previous
-  * Seek
-  * Volume
+    * Play
+    * Pause
+    * Next
+    * Previous
+    * Seek
+    * Volume
 * Real-time track list
 * Active-track highlighting
 * Album browsing
@@ -344,9 +344,9 @@ Supported via XMP library:
 * Playback initiation
 * Search:
 
-  * Albums
-  * Tracks
-  * Playlists
+    * Albums
+    * Tracks
+    * Playlists
 * Album artwork display
 * Jukebox request submission
 
@@ -361,13 +361,13 @@ Supported via XMP library:
 
 * Subsonic REST endpoint
 
-  * Default port: `4533`
-  * Configurable
+    * Default port: `4533`
+    * Configurable
 * Compatible clients include:
 
-  * DSub
-  * Symfonium
-  * Ultrasonic
+    * DSub
+    * Symfonium
+    * Ultrasonic
 * Supports browsing and streaming
 * Powers AudioMuse integration
 
@@ -376,7 +376,7 @@ Supported via XMP library:
 * mDNS / Avahi support
 * Hostname-based access:
 
-  * Example: `mymachine.local`
+    * Example: `mymachine.local`
 
 ---
 
@@ -387,21 +387,21 @@ Supported via XMP library:
 * System auto theme
 * Accent colour support:
 
-  * Native KDE/GNOME/Windows detection
-  * Custom picker
+    * Native KDE/GNOME/Windows detection
+    * Custom picker
 * Material Design icon set
 * Configurable plugin tab order
 * Per-plugin settings panels:
 
-  * EQ
-  * Crossfade
-  * Audio engine
-  * Media pools
-  * Encoding profiles
-  * SID emulation
-  * AudioMuse credentials
-  * Jukebox cooldown
-  * Remote API
+    * EQ
+    * Crossfade
+    * Audio engine
+    * Media pools
+    * Encoding profiles
+    * SID emulation
+    * AudioMuse credentials
+    * Jukebox cooldown
+    * Remote API
 
 ---
 
@@ -411,31 +411,31 @@ For technically minded evaluators.
 
 * .NET 10 + Avalonia UI
 
-  * Linux primary target
-  * Windows/macOS capable
+    * Linux primary target
+    * Windows/macOS capable
 * Plugin-based architecture
 
-  * Independently loadable plugins
-  * No compile-time coupling
+    * Independently loadable plugins
+    * No compile-time coupling
 * SQLite database per plugin
 * EF Core migrations
 * Reactive event-driven UI
 
-  * ReactiveUI
-  * CommunityToolkit.MVVM
-  * No polling
+    * ReactiveUI
+    * CommunityToolkit.MVVM
+    * No polling
 * Typed IDs throughout:
 
-  * `AlbumId`
-  * `TrackId`
-  * `PlaylistId`
+    * `AlbumId`
+    * `TrackId`
+    * `PlaylistId`
 
 ---
 
 # Quick Comparison Reference
 
 | Category                 | Audora                                                   |
-| ------------------------ | -------------------------------------------------------- |
+|--------------------------|----------------------------------------------------------|
 | Audio engine             | GStreamer (primary), VLC (alternative)                   |
 | Equalizer                | 10-band graphic, real-time                               |
 | Crossfade                | Yes, configurable                                        |

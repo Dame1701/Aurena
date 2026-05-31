@@ -19,15 +19,15 @@ namespace Audora.Tests.MediaScan;
 // each test controls whether a sidecar exists (sidecar is authoritative; tags are the fallback).
 public sealed class TrackScanServiceTests : IDisposable
 {
+    private readonly SyncBus _bus = new();
+    private readonly List<AlbumEntity> _cached = [];
     private readonly SqliteConnection _connection;
+    private readonly List<string> _errors = [];
+    private readonly List<AlbumEntity> _newAlbums = [];
     private readonly DbContextOptions<AlbumContext> _options;
+    private readonly MediaPool _pool;
     private readonly string _root;
     private readonly ISidecarService _sidecars = Substitute.For<ISidecarService>();
-    private readonly SyncBus _bus = new();
-    private readonly MediaPool _pool;
-    private readonly List<AlbumEntity> _newAlbums = [];
-    private readonly List<AlbumEntity> _cached = [];
-    private readonly List<string> _errors = [];
 
     public TrackScanServiceTests()
     {
@@ -51,8 +51,10 @@ public sealed class TrackScanServiceTests : IDisposable
         }
     }
 
-    private TrackScanService NewService() =>
-        new(_sidecars, _bus, NullLogger<TrackScanService>.Instance);
+    private TrackScanService NewService()
+    {
+        return new TrackScanService(_sidecars, _bus, NullLogger<TrackScanService>.Instance);
+    }
 
     private string TrackPath(string relativeDir, string fileName)
     {
@@ -78,9 +80,9 @@ public sealed class TrackScanServiceTests : IDisposable
     {
         // Arrange
         WavFixture.Write(TrackPath("Floyd/DSOTM", "01.wav"),
-            title: "Speak to Me", album: "The Dark Side of the Moon", artist: "Pink Floyd", track: 1, year: 1973);
+            "Speak to Me", "The Dark Side of the Moon", "Pink Floyd", 1, year: 1973);
         WavFixture.Write(TrackPath("Floyd/DSOTM", "02.wav"),
-            title: "Breathe", album: "The Dark Side of the Moon", artist: "Pink Floyd", track: 2, year: 1973);
+            "Breathe", "The Dark Side of the Moon", "Pink Floyd", 2, year: 1973);
 
         // Act
         await ScanAsync();
@@ -114,7 +116,7 @@ public sealed class TrackScanServiceTests : IDisposable
             Genres = ["Jazz"]
         });
         WavFixture.Write(TrackPath("Tagged/Folder", "01.wav"),
-            title: "Track One", album: "Tag Album", artist: "Tag Artist", track: 1, year: 2001);
+            "Track One", "Tag Album", "Tag Artist", 1, year: 2001);
 
         // Act
         await ScanAsync();
@@ -151,11 +153,11 @@ public sealed class TrackScanServiceTests : IDisposable
     {
         // Arrange
         WavFixture.Write(TrackPath("ArtistA/Album1", "01.wav"),
-            title: "A1", album: "Album One", artist: "Artist A", track: 1);
+            "A1", "Album One", "Artist A", 1);
         WavFixture.Write(TrackPath("ArtistA/Album1", "02.wav"),
-            title: "A2", album: "Album One", artist: "Artist A", track: 2);
+            "A2", "Album One", "Artist A", 2);
         WavFixture.Write(TrackPath("ArtistB/Album2", "01.wav"),
-            title: "B1", album: "Album Two", artist: "Artist B", track: 1);
+            "B1", "Album Two", "Artist B", 1);
 
         // Act
         await ScanAsync();
@@ -173,9 +175,9 @@ public sealed class TrackScanServiceTests : IDisposable
     {
         // Arrange
         WavFixture.Write(TrackPath("Artist/Album", "01.wav"),
-            title: "One", album: "An Album", artist: "An Artist", track: 1);
+            "One", "An Album", "An Artist", 1);
         WavFixture.Write(TrackPath("Artist/Album", "02.wav"),
-            title: "Two", album: "An Album", artist: "An Artist", track: 2);
+            "Two", "An Album", "An Artist", 2);
 
         // Act — two full scan passes (each a fresh repo/context, as in production).
         await ScanAsync();
@@ -193,9 +195,9 @@ public sealed class TrackScanServiceTests : IDisposable
     {
         // Arrange — ReadAlbumAsync returns null (NSubstitute default), so EnsureAlbumSidecar writes.
         WavFixture.Write(TrackPath("Band/Record", "01.wav"),
-            title: "One", album: "Greatest Hits", artist: "The Band", track: 1, year: 1985, genres: ["Rock"]);
+            "One", "Greatest Hits", "The Band", 1, year: 1985, genres: ["Rock"]);
         WavFixture.Write(TrackPath("Band/Record", "02.wav"),
-            title: "Two", album: "Greatest Hits", artist: "The Band", track: 2, year: 1985, genres: ["Rock"]);
+            "Two", "Greatest Hits", "The Band", 2, year: 1985, genres: ["Rock"]);
 
         // Act
         await ScanAsync();

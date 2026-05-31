@@ -14,34 +14,38 @@ public class AlbumReleaseMatcherTests
         string artist = "Artist",
         int totalTracks = 10,
         string releaseDate = "1990",
-        string releaseGroupId = "rg-1") =>
-        new(
+        string releaseGroupId = "rg-1")
+    {
+        return new ReleaseCandidate(
             releaseId,
             releaseName,
             artist,
-            TrackNumber: 1,
-            DiscNumber: 1,
+            1,
+            1,
             totalTracks,
             releaseDate,
-            Status: "Official",
-            Country: "GB",
+            "Official",
+            "GB",
             releaseGroupId,
             ReleaseGroupPrimaryType.Album,
-            ReleaseGroupSecondaryTypes: [],
-            ReleaseGroupFirstReleaseDate: releaseDate);
+            [],
+            releaseDate);
+    }
 
     private static MusicBrainzRecording Recording(
-        params ReleaseCandidate[] candidates) =>
-        new(
-            MbRecordingId: Guid.NewGuid().ToString(),
-            Title: "Title",
-            Artist: "Artist",
-            Album: "Album",
-            Year: 1990,
-            TrackNumber: 1,
-            Confidence: 0.95,
-            ReleaseCandidates: candidates,
-            Genres: []);
+        params ReleaseCandidate[] candidates)
+    {
+        return new MusicBrainzRecording(
+            Guid.NewGuid().ToString(),
+            "Title",
+            "Artist",
+            "Album",
+            1990,
+            1,
+            0.95,
+            candidates,
+            []);
+    }
 
     [Fact]
     public void FindCandidateReleases_KeepsOnlyReleasesAtOrAboveEightyPercentCoverage()
@@ -67,7 +71,7 @@ public class AlbumReleaseMatcherTests
         }
 
         // Act
-        var result = _matcher.FindCandidateReleases(recordings, totalTracks: 10);
+        var result = _matcher.FindCandidateReleases(recordings, 10);
 
         // Assert
         Assert.Single(result);
@@ -79,14 +83,14 @@ public class AlbumReleaseMatcherTests
     {
         // Arrange — both cover all 4 tracks; "exact" has TotalTracks matching, "loose" does not.
         var exact = Candidate("exact", totalTracks: 4);
-        var loose = Candidate("loose", releaseName: "Other", totalTracks: 20);
+        var loose = Candidate("loose", "Other", totalTracks: 20);
 
         var recordings = Enumerable.Range(0, 4)
             .Select(_ => Recording(loose, exact))
             .ToList();
 
         // Act
-        var result = _matcher.FindCandidateReleases(recordings, totalTracks: 4);
+        var result = _matcher.FindCandidateReleases(recordings, 4);
 
         // Assert
         Assert.Equal(2, result.Count);
@@ -97,15 +101,15 @@ public class AlbumReleaseMatcherTests
     public void FindCandidateReleases_DeduplicatesByNameArtistAndYear()
     {
         // Arrange — two distinct release IDs that present as the same release to the user.
-        var first = Candidate("id-a", releaseName: "Greatest Hits", artist: "Band", releaseDate: "1999-05-01");
-        var second = Candidate("id-b", releaseName: "Greatest Hits", artist: "Band", releaseDate: "1999-11-20");
+        var first = Candidate("id-a", "Greatest Hits", "Band", releaseDate: "1999-05-01");
+        var second = Candidate("id-b", "Greatest Hits", "Band", releaseDate: "1999-11-20");
 
         var recordings = Enumerable.Range(0, 4)
             .Select(_ => Recording(first, second))
             .ToList();
 
         // Act
-        var result = _matcher.FindCandidateReleases(recordings, totalTracks: 4);
+        var result = _matcher.FindCandidateReleases(recordings, 4);
 
         // Assert
         Assert.Single(result);
@@ -119,7 +123,7 @@ public class AlbumReleaseMatcherTests
         var recordings = new List<MusicBrainzRecording> { Recording(dup, dup) };
 
         // Act
-        var result = _matcher.FindCandidateReleases(recordings, totalTracks: 1);
+        var result = _matcher.FindCandidateReleases(recordings, 1);
 
         // Assert
         Assert.Single(result);
@@ -133,7 +137,7 @@ public class AlbumReleaseMatcherTests
         var recordings = new List<MusicBrainzRecording> { Recording(only) };
 
         // Act — 1 covering track out of 10 is far below the 80% threshold.
-        var result = _matcher.FindCandidateReleases(recordings, totalTracks: 10);
+        var result = _matcher.FindCandidateReleases(recordings, 10);
 
         // Assert
         Assert.Empty(result);
@@ -173,7 +177,7 @@ public class AlbumReleaseMatcherTests
         var winner = Candidate("win", releaseDate: "1995");
 
         // Act
-        var year = _matcher.ResolveYear("1980-01-01", winner, recordings: []);
+        var year = _matcher.ResolveYear("1980-01-01", winner, []);
 
         // Assert
         Assert.Equal("1980-01-01", year);
@@ -221,11 +225,11 @@ public class AlbumReleaseMatcherTests
         // Arrange
         var recording = new MusicBrainzRecording(
             "id", "Title", "Artist", "Album", 1990, 1, 0.9,
-            ReleaseCandidates: [],
-            Genres: ["Rock", "Indie"]);
+            [],
+            ["Rock", "Indie"]);
 
         // Act
-        var genres = _matcher.ResolveGenres(recording, releaseGroupGenres: ["Pop"]);
+        var genres = _matcher.ResolveGenres(recording, ["Pop"]);
 
         // Assert
         Assert.Equal(["Rock", "Indie"], genres);
@@ -238,7 +242,7 @@ public class AlbumReleaseMatcherTests
         var recording = Recording();
 
         // Act
-        var genres = _matcher.ResolveGenres(recording, releaseGroupGenres: ["Jazz"]);
+        var genres = _matcher.ResolveGenres(recording, ["Jazz"]);
 
         // Assert
         Assert.Equal(["Jazz"], genres);
@@ -251,6 +255,6 @@ public class AlbumReleaseMatcherTests
         var recording = Recording();
 
         // Act & Assert
-        Assert.Empty(_matcher.ResolveGenres(recording, releaseGroupGenres: []));
+        Assert.Empty(_matcher.ResolveGenres(recording, []));
     }
 }

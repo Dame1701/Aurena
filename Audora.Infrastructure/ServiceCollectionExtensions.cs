@@ -30,8 +30,8 @@ public static class ServiceCollectionExtensions
                 .AddHttpClient()
                 .AddDbContext<AudoraContext>()
                 .AddScoped<IMediaPoolRepository, MediaPoolRepository>()
-                .AddSingleton<IMediaPoolService, Services.MediaPoolService>()
-                .AddSingleton<IRatingService, Services.RatingService>()
+                .AddSingleton<IMediaPoolService, MediaPoolService>()
+                .AddSingleton<IRatingService, RatingService>()
                 .AddSingleton<AudoraDbInitializer>()
                 .AddHostedService<AudoraDbInitializer>(sp => sp.GetRequiredService<AudoraDbInitializer>());
         }

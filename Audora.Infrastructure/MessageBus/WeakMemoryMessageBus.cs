@@ -11,13 +11,13 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
 {
     private readonly CancellationTokenSource _cts = new();
 
-    // Per-event-type list of handlers. List mutations are guarded by locking the list itself.
-    private readonly ConcurrentDictionary<Type, List<WeakAction>> _handlers = new();
-
     // Per-target serial executors. Each subscriber instance gets its own FIFO queue so it
     // observes events in publish order and never re-enters its own handlers, while independent
     // subscribers run concurrently. Keyed weakly so a dispatcher is collected with its subscriber.
     private readonly ConditionalWeakTable<object, SerialDispatcher> _dispatchers = new();
+
+    // Per-event-type list of handlers. List mutations are guarded by locking the list itself.
+    private readonly ConcurrentDictionary<Type, List<WeakAction>> _handlers = new();
 
     // Stand-in key for static handlers, which have no target instance to weakly key on.
     private readonly object _staticHandlerKey = new();
@@ -85,21 +85,6 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
         }
     }
 
-    // Returns the serial queue for a handler's subscriber, or null if the target was
-    // collected between snapshot and dispatch (the handler is dead and is skipped).
-    private SerialDispatcher? DispatcherFor(WeakAction handler)
-    {
-        if (handler.IsStatic)
-        {
-            return _dispatchers.GetValue(_staticHandlerKey, _ => new SerialDispatcher(_cts.Token, logger));
-        }
-
-        var target = handler.TargetInstance;
-        return target is null
-            ? null
-            : _dispatchers.GetValue(target, _ => new SerialDispatcher(_cts.Token, logger));
-    }
-
     // Invokes handlers synchronously on the calling thread. Only use for fast, non-blocking
     // handlers (e.g. high-frequency audio callbacks) where Task.Run scheduling latency matters.
     // This deliberately bypasses the per-subscriber serial queues, so it offers no ordering
@@ -144,6 +129,21 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
                 logger.LogError(ex, "Handler execution failed for event type {EventType}", typeof(T).Name);
             }
         }
+    }
+
+    // Returns the serial queue for a handler's subscriber, or null if the target was
+    // collected between snapshot and dispatch (the handler is dead and is skipped).
+    private SerialDispatcher? DispatcherFor(WeakAction handler)
+    {
+        if (handler.IsStatic)
+        {
+            return _dispatchers.GetValue(_staticHandlerKey, _ => new SerialDispatcher(_cts.Token, logger));
+        }
+
+        var target = handler.TargetInstance;
+        return target is null
+            ? null
+            : _dispatchers.GetValue(target, _ => new SerialDispatcher(_cts.Token, logger));
     }
 
     // A single-consumer FIFO queue for one subscriber. The pump is started on demand: the

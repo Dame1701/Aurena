@@ -16,7 +16,10 @@ public class CrossfadeOrchestratorTests
     private readonly IMediaPlayerEngine _current = Substitute.For<IMediaPlayerEngine>();
     private readonly IMediaPlayerEngine _next = Substitute.For<IMediaPlayerEngine>();
 
-    private CrossfadeOrchestrator CreateOrchestrator() => new(_bus, _bridge);
+    private CrossfadeOrchestrator CreateOrchestrator()
+    {
+        return new CrossfadeOrchestrator(_bus, _bridge);
+    }
 
     [Fact]
     public void Begin_WithNoNextEngine_DoesNothing()
