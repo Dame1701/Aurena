@@ -18,5 +18,6 @@ internal class TrackEntityConfiguration : IEntityTypeConfiguration<AlbumTrack>
         builder.Property(x => x.MediaPoolId).IsRequired();
         builder.Ignore(x => x.Sidecar);
         builder.Ignore(x => x.SubsongIndex);
+        builder.Ignore(x => x.Rating);
     }
 }

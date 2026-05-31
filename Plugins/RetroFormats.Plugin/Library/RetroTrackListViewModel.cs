@@ -4,13 +4,17 @@
 
 using System.Collections.ObjectModel;
 using System.Reactive;
+using System.Reactive.Disposables;
+using System.Reactive.Linq;
 using Audora.Core;
 using Audora.Core.Abstractions;
 using Audora.Core.Events;
+using Audora.Core.Extensions;
 using Audora.Core.MessageBus;
 using Audora.UI;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
@@ -20,8 +24,11 @@ namespace RetroFormats.Plugin.Library;
 internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 {
     private readonly IAudioPlayService _audioPlayService;
+    private readonly ILogger<RetroTrackListViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IRatingService _ratingService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly CompositeDisposable _trackSubscriptions = new();
     private RetroCollection? _collection;
     private bool _isEditMode;
     private List<RetroTrack>? _orderedTracks;
@@ -29,11 +36,15 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
     public RetroTrackListViewModel(
         IMemoryMessageBus messageBus,
         IAudioPlayService audioPlayService,
-        IServiceScopeFactory serviceScopeFactory)
+        IRatingService ratingService,
+        IServiceScopeFactory serviceScopeFactory,
+        ILogger<RetroTrackListViewModel> logger)
     {
         _messageBus = messageBus;
         _audioPlayService = audioPlayService;
+        _ratingService = ratingService;
         _serviceScopeFactory = serviceScopeFactory;
+        _logger = logger;
 
         messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged)
             .BindToApplicationLifetime();
@@ -41,6 +52,8 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         messageBus.Subscribe<TrackChangedEvent>(e =>
                 Dispatcher.UIThread.Post(() => SelectedItemIndex = TrackIndexToListIndex(e.TrackIndex)))
             .BindToApplicationLifetime();
+
+        messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged).BindToApplicationLifetime();
 
         BackCommand = ReactiveCommand.Create(Back);
         EditCommand = ReactiveCommand.Create(EnterEditMode);
@@ -293,6 +306,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
             IsEditMode = false;
             _collection = retroTrackCollection.SourceCollection;
 
+            _trackSubscriptions.Clear();
             Items.Clear();
             _orderedTracks = null;
 
@@ -312,7 +326,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
                     Items.Add(new RetroFileGroupHeaderViewModel(group.Key));
                     foreach (var track in group.OrderBy(t => t.SubsongIndex))
                     {
-                        Items.Add(new RetroTrackItemViewModel(track));
+                        Items.Add(CreateTrackItemViewModel(track));
                     }
                 }
             }
@@ -323,6 +337,47 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
 
             SyncCollectionHeader();
             SelectedItemIndex = _audioPlayService.PlayingTrackIndex;
+        });
+    }
+
+    private RetroTrackItemViewModel CreateTrackItemViewModel(RetroTrack track)
+    {
+        var vm = new RetroTrackItemViewModel(track)
+        {
+            Rating = _ratingService.GetRating(track.SourceId, track.Id)
+        };
+
+        var persistRating = ReactiveCommand.CreateFromTask<int>(
+            rating => _ratingService.SetRatingAsync(track.SourceId, track.Id, rating));
+        persistRating.ThrownExceptions.Subscribe(ex =>
+            _logger.LogUiOperationFailed("persist track rating", ex));
+
+        _trackSubscriptions.Add(persistRating);
+        _trackSubscriptions.Add(vm.WhenAnyValue(x => x.Rating)
+            .Skip(1)
+            .DistinctUntilChanged()
+            .InvokeCommand(persistRating));
+
+        return vm;
+    }
+
+    private void OnTrackRatingChanged(TrackRatingChangedEvent e)
+    {
+        if (e.SourceId != "retro")
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.Post(() =>
+        {
+            foreach (var item in Items.OfType<RetroTrackItemViewModel>())
+            {
+                if (item.Track.Id == e.TrackId)
+                {
+                    item.Rating = e.Rating;
+                    item.Track.Rating = e.Rating;
+                }
+            }
         });
     }
 

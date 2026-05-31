@@ -42,6 +42,12 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
 
     public bool IsNotEditMode => !_isEditMode;
 
+    public int Rating
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = track.Rating;
+
     public Thickness RowPadding => _isEditMode ? new Thickness(0, 3, 0, 3) : new Thickness(0, 10, 0, 10);
 
     public string EditName

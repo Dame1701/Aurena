@@ -4,6 +4,8 @@
 
 using System.Collections.Concurrent;
 using System.Collections.ObjectModel;
+using System.Reactive.Disposables;
+using System.Reactive.Linq;
 using System.Windows.Input;
 using Album.Plugin.Albums;
 using Album.Plugin.Events;
@@ -11,12 +13,14 @@ using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
 using Audora.Core;
 using Audora.Core.Events;
+using Audora.Core.Extensions;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Audora.UI;
 using Avalonia.Threading;
 using DynamicData;
+using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using Models = Album.Plugin.Data.Models;
 
@@ -32,6 +36,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private readonly IAlbumFolderSyncService _folderSyncService;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IRatingService _ratingService;
+    private readonly ILogger<TrackListViewModel> _logger;
+    private readonly CompositeDisposable _trackSubscriptions = new();
     private readonly IAlbumReleaseMatcher _releaseMatcher;
     private readonly IAlbumSaveCoordinator _saveCoordinator;
     private readonly AcoustIdSettings _settings;
@@ -59,9 +66,13 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         IAlbumFolderSyncService folderSyncService,
         IAlbumReleaseMatcher releaseMatcher,
         IAlbumSaveCoordinator saveCoordinator,
+        IRatingService ratingService,
+        ILogger<TrackListViewModel> logger,
         AcoustIdSettings settings)
     {
         _contextActions = contextActions.ToList();
+        _ratingService = ratingService;
+        _logger = logger;
         _albumViewModelFactory = albumViewModelFactory;
         _dispatcher = dispatcher;
         _messageBus = messageBus;
@@ -80,6 +91,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated).BindToApplicationLifetime();
         _messageBus.Subscribe<DeleteAlbumRequestEvent>(OnDeleteAlbumRequested).BindToApplicationLifetime();
+        _messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged).BindToApplicationLifetime();
 
         _audioPlayService = audioPlayService;
 
@@ -322,7 +334,39 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             var sidecar = vm.ProposedSidecar ?? vm.OriginalSidecar ?? await _sidecarService.ReadAsync(absolutePath);
             await TrackInfoDialog.ShowAsync(vm, absolutePath, sidecar, CollectionName, CollectionArtist);
         });
+
+        vm.Rating = _ratingService.GetRating(track.SourceId, track.Id);
+        var persistRating = ReactiveCommand.CreateFromTask<int>(
+            rating => _ratingService.SetRatingAsync(track.SourceId, track.Id, rating));
+        persistRating.ThrownExceptions.Subscribe(ex =>
+            _logger.LogUiOperationFailed("persist track rating", ex));
+        _trackSubscriptions.Add(persistRating);
+        _trackSubscriptions.Add(vm.WhenAnyValue(x => x.Rating)
+            .Skip(1)
+            .DistinctUntilChanged()
+            .InvokeCommand(persistRating));
+
         return vm;
+    }
+
+    private void OnTrackRatingChanged(TrackRatingChangedEvent e)
+    {
+        if (e.SourceId != "album")
+        {
+            return;
+        }
+
+        _dispatcher.Post(() =>
+        {
+            foreach (var vm in Tracks)
+            {
+                if (vm.Track.Id == e.TrackId)
+                {
+                    vm.Rating = e.Rating;
+                    vm.Track.Rating = e.Rating;
+                }
+            }
+        });
     }
 
     private void MoveTrackUp(TrackViewModel vm)
@@ -1132,6 +1176,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             SelectedTrackCollection = e.TrackCollection;
             SyncCollectionHeader();
             UpdateCurrentAlbumViewModel();
+            _trackSubscriptions.Clear();
             Tracks.Clear();
             Tracks.AddRange(e.TrackCollection.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
             RebuildItems();
@@ -1147,6 +1192,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         IsEditMode = false;
 
         SelectedTrackCollection = e.TrackCollection;
+        _trackSubscriptions.Clear();
         Tracks.Clear();
 
         if (SelectedTrackCollection is not null)
