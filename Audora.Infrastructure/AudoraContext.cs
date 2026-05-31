@@ -4,6 +4,7 @@
 
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
+using Audora.Infrastructure.CompiledModels;
 using Audora.Infrastructure.Data;
 using Audora.Infrastructure.EntityConfiguration;
 using Microsoft.EntityFrameworkCore;
@@ -33,6 +34,7 @@ public class AudoraContext : DbContext
         }
 
         options.UseAudoraSqlite("__AudoraMigrationsHistory", migrationsAssembly: "Audora");
+        options.UseModel(AudoraContextModel.Instance);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

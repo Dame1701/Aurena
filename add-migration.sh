@@ -2,6 +2,13 @@
 # Usage: ./add-migration.sh <MigrationName>
 # Adds a migration to every EF context in the solution.
 # Run from the solution root.
+#
+# Uses EfTooling=true so each context's design-time build makes the shared Core/Infrastructure
+# (and NuGet) deps copy-local — plugins are normally slim (Private=false / CopyLocalLockFileAssemblies=false).
+# That lets every context build with its OWN project as the EF startup, so there's no copying plugin
+# DLLs into the host bin, and the Audora build (AudoraContext's migrations assembly) skips the Angular
+# ng build (guarded by EfTooling in Audora.Web.csproj). See the EfTooling switch in
+# Plugins/Directory.Build.{props,targets} and Audora.Playlists.csproj.
 
 set -euo pipefail
 
@@ -11,23 +18,7 @@ if [ $# -eq 0 ]; then
 fi
 
 MIGRATION_NAME="$1"
-STARTUP="Audora/Audora.csproj"
-STARTUP_BIN="Audora/bin/Debug/net10.0"
-
-echo "==> Building solution..."
-dotnet build "$STARTUP" -q
-
-# Plugins declared with ReferenceOutputAssembly="false" don't land in the startup
-# bin root, but the EF tool looks for the DLL there. Copy each fresh build output.
-echo "==> Syncing plugin DLLs to startup bin..."
-for plugin_dll in Plugins/*/bin/Debug/net10.0/*.dll; do
-    dll_name=$(basename "$plugin_dll")
-    dest="$STARTUP_BIN/$dll_name"
-    if [ ! -f "$dest" ] || [ "$plugin_dll" -nt "$dest" ]; then
-        cp "$plugin_dll" "$dest"
-        echo "    copied $dll_name"
-    fi
-done
+export EfTooling=true
 
 is_empty_migration() {
     local file="$1"
@@ -40,7 +31,9 @@ run_migration() {
     local migrations_dir="$2"
     shift 2
     echo "==> $label..."
-    if ! dotnet ef migrations add "$MIGRATION_NAME" "$@" --no-build 2>&1; then
+    # No --startup-project: it defaults to --project, and EfTooling makes that project's deps
+    # resolvable at design time. No --no-build: EF builds the project (with EfTooling active).
+    if ! dotnet ef migrations add "$MIGRATION_NAME" "$@" 2>&1; then
         echo "    FAILED (see above)"
         FAILED=1
         return
@@ -61,35 +54,29 @@ FAILED=0
 
 run_migration "AudoraContext" "Audora/Migrations" \
     --project Audora/Audora.csproj \
-    --startup-project "$STARTUP" \
     --context AudoraContext
 
 run_migration "PlaylistContext" "Audora.Playlists/Migrations" \
     --project Audora.Playlists \
-    --startup-project "$STARTUP" \
     --context PlaylistContext
 
 run_migration "AlbumContext" "Plugins/Album.Plugin/Data/Migrations" \
     --project Plugins/Album.Plugin \
-    --startup-project "$STARTUP" \
     --context AlbumContext \
     --output-dir Data/Migrations
 
 run_migration "JukeboxContext" "Plugins/Jukebox.Plugin/Data/Migrations" \
     --project Plugins/Jukebox.Plugin \
-    --startup-project "$STARTUP" \
     --context JukeboxContext \
     --output-dir Data/Migrations
 
 run_migration "EncodingProfileContext" "Plugins/AudioTransformation.Plugin/Data/Migrations" \
     --project Plugins/AudioTransformation.Plugin \
-    --startup-project "$STARTUP" \
     --context EncodingProfileContext \
     --output-dir Data/Migrations
 
 run_migration "RetroContext" "Plugins/RetroFormats.Plugin/Data/Migrations" \
     --project Plugins/RetroFormats.Plugin \
-    --startup-project "$STARTUP" \
     --context RetroContext \
     --output-dir Data/Migrations
 

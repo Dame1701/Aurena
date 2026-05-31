@@ -1,5 +1,9 @@
 <Project>
     <PropertyGroup>
-        <CopyLocalLockFileAssemblies>false</CopyLocalLockFileAssemblies>
+        <!-- Plugins omit shared/NuGet deps from their output (the host supplies them) to avoid bin bloat.
+             Setting EfTooling=true (used by `dotnet ef migrations`/`dbcontext optimize`) flips this so
+             design-time context creation can resolve Core/Infrastructure + the SQLite provider. -->
+        <CopyLocalLockFileAssemblies Condition="'$(EfTooling)' == 'true'">true</CopyLocalLockFileAssemblies>
+        <CopyLocalLockFileAssemblies Condition="'$(EfTooling)' != 'true'">false</CopyLocalLockFileAssemblies>
     </PropertyGroup>
 </Project>

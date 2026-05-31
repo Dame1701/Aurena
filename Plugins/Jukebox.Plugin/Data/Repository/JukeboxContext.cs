@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Infrastructure.Data;
+using Jukebox.Plugin.CompiledModels;
 using Jukebox.Plugin.Data.Models;
 using Microsoft.EntityFrameworkCore;
 
@@ -20,6 +21,7 @@ public class JukeboxContext : DbContext
         }
 
         options.UseAudoraSqlite("__JukeboxPluginMigrationsHistory");
+        options.UseModel(JukeboxContextModel.Instance);
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)
