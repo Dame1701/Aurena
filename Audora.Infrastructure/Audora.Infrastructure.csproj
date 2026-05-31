@@ -6,6 +6,7 @@
         <Nullable>enable</Nullable>
         <RootNamespace>Audora.Infrastructure</RootNamespace>
         <IsAotCompatible>true</IsAotCompatible>
+        <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
     </PropertyGroup>
 
     <ItemGroup>
