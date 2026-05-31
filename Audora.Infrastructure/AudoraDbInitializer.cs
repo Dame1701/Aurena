@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -12,11 +13,16 @@ namespace Audora.Infrastructure;
 public class AudoraDbInitializer : IHostedService
 {
     private readonly ILogger<AudoraDbInitializer> _logger;
+    private readonly IRatingService _ratingService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
 
-    public AudoraDbInitializer(IServiceScopeFactory serviceScopeFactory, ILogger<AudoraDbInitializer> logger)
+    public AudoraDbInitializer(
+        IServiceScopeFactory serviceScopeFactory,
+        IRatingService ratingService,
+        ILogger<AudoraDbInitializer> logger)
     {
         _serviceScopeFactory = serviceScopeFactory;
+        _ratingService = ratingService;
         _logger = logger;
     }
 
@@ -27,6 +33,7 @@ public class AudoraDbInitializer : IHostedService
         var context = scope.ServiceProvider.GetRequiredService<AudoraContext>();
         await context.Database.MigrateAsync(cancellationToken);
         _logger.LogInformation("Core database migrations complete");
+        await _ratingService.LoadAsync();
     }
 
     public Task StopAsync(CancellationToken cancellationToken)

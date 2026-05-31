@@ -28,6 +28,7 @@
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
                 <ColumnDefinition Width="Auto" />
+                <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="32" />
                 <ColumnDefinition Width="30" />
                 <ColumnDefinition Width="Auto" />
@@ -96,9 +97,19 @@
                     ZIndex="1" />
             </Panel>
 
+            <!--  Star rating (view mode only)  -->
+            <common:StarRatingControl
+                Grid.Column="2"
+                IconSize="14"
+                IsVisible="{CompiledBinding IsNotEditMode}"
+                Margin="12,0,0,0"
+                Rating="{CompiledBinding Rating, Mode=TwoWay}"
+                Spacing="4"
+                VerticalAlignment="Stretch" />
+
             <!--  Duration + fingerprint indicator (view mode only)  -->
             <StackPanel
-                Grid.Column="2"
+                Grid.Column="3"
                 IsVisible="{CompiledBinding IsNotEditMode}"
                 Margin="10,0,0,0"
                 Orientation="Horizontal"
@@ -143,7 +154,7 @@
             <!--  Sidecar editor button (edit mode only, when at least one sidecar exists)  -->
             <Button
                 Command="{CompiledBinding OpenTrackSidecarEditorCommand}"
-                Grid.Column="3"
+                Grid.Column="4"
                 IsTabStop="False"
                 Height="28"
                 IsEnabled="{CompiledBinding !IsScanRunning}"
@@ -175,7 +186,7 @@
 
             <!--  Fingerprint result icon (edit mode only, when a result is available)  -->
             <Panel
-                Grid.Column="4"
+                Grid.Column="5"
                 HorizontalAlignment="Center"
                 IsVisible="{CompiledBinding ShowFingerprintPanel}"
                 Margin="4,0,4,0"
@@ -215,7 +226,7 @@
 
             <!--  Reorder buttons (edit mode only)  -->
             <StackPanel
-                Grid.Column="5"
+                Grid.Column="6"
                 IsVisible="{CompiledBinding IsEditMode}"
                 Margin="4,0,8,0"
                 Orientation="Horizontal"

@@ -19,5 +19,6 @@ internal class RetroTrackConfiguration : IEntityTypeConfiguration<RetroTrack>
         builder.Property(t => t.CollectionId).IsRequired(false);
         builder.Ignore(t => t.DiscNumber);
         builder.Ignore(t => t.SourceId);
+        builder.Ignore(t => t.Rating);
     }
 }

@@ -37,6 +37,25 @@ namespace Audora.Data.Migrations
 
                     b.ToTable("Aud_MediaPool", (string)null);
                 });
+
+            modelBuilder.Entity("Audora.Core.Models.TrackRating", b =>
+                {
+                    b.Property<string>("SourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Rating")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("UpdatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("SourceId", "TrackId");
+
+                    b.ToTable("Aud_TrackRating", (string)null);
+                });
 #pragma warning restore 612, 618
         }
     }

@@ -7,7 +7,7 @@ using Audora.Core.TypedIds;
 
 namespace RetroFormats.Plugin.Data.Models;
 
-public sealed class RetroTrack : ITrack
+public sealed class RetroTrack : ITrack, IRatableTrack
 {
     public RetroTrack(string filePath)
     {
@@ -34,4 +34,7 @@ public sealed class RetroTrack : ITrack
     public TimeSpan Duration { get; set; }
     public string FilePath { get; set; } = string.Empty;
     public int SubsongIndex { get; set; }
+
+    // Hydrated from IRatingService; not persisted on the track row (lives in Aud_TrackRating).
+    public int Rating { get; set; }
 }

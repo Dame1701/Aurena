@@ -31,6 +31,12 @@ internal sealed class RetroTrackItemViewModel(RetroTrack track) : ReactiveObject
     public bool IsNotEditMode => !_isEditMode;
     public Thickness RowPadding => _isEditMode ? new Thickness(0, 3, 0, 3) : new Thickness(0, 10, 0, 10);
 
+    public int Rating
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = track.Rating;
+
     public int DisplayTrackNumber => Track.SubsongIndex + 1;
 
     public string DisplayName => Track.CustomName ?? SubsongSuffix.Replace(Track.Name, "");

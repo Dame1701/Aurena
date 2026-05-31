@@ -9,7 +9,7 @@ using MessagePack;
 namespace Album.Plugin.Data.Models;
 
 [MessagePackObject(true)]
-public sealed class AlbumTrack : IFileTrack
+public sealed class AlbumTrack : IFileTrack, IRatableTrack
 {
     public AlbumTrack(string filePath)
     {
@@ -47,4 +47,7 @@ public sealed class AlbumTrack : IFileTrack
     public string FilePath { get; set; }
 
     public int SubsongIndex => 0;
+
+    // Hydrated from IRatingService; not persisted on the track row (lives in Aud_TrackRating).
+    [IgnoreMember] public int Rating { get; set; }
 }

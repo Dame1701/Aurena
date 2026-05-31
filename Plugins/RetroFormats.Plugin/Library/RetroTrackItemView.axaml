@@ -3,6 +3,7 @@
     x:Class="RetroFormats.Plugin.Library.RetroTrackItemView"
     x:DataType="library:RetroTrackItemViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
     xmlns:library="using:RetroFormats.Plugin.Library"
     xmlns:valueConverters="using:Audora.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -14,7 +15,7 @@
         Margin="0,0,12,0"
         Padding="{CompiledBinding RowPadding}"
         VerticalAlignment="Stretch">
-        <Grid ColumnDefinitions="Auto,*,Auto">
+        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
             <TextBlock
                 FontFamily="{StaticResource SpaceMono-Bold}"
                 FontSize="13"
@@ -44,10 +45,18 @@
                 Padding="8,7"
                 Text="{CompiledBinding EditName}"
                 VerticalAlignment="Center" />
+            <common:StarRatingControl
+                Grid.Column="2"
+                IconSize="14"
+                IsVisible="{CompiledBinding IsNotEditMode}"
+                Margin="12,0,0,0"
+                Rating="{CompiledBinding Rating, Mode=TwoWay}"
+                Spacing="4"
+                VerticalAlignment="Stretch" />
             <TextBlock
                 FontFamily="{StaticResource SpaceMono-Bold}"
                 FontSize="13"
-                Grid.Column="2"
+                Grid.Column="3"
                 Margin="10,0,0,0"
                 Text="{CompiledBinding Track.Duration,
                                        Converter={StaticResource TimeSpanToTrackDurationConverter}}"
