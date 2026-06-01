@@ -5,8 +5,10 @@
 using Audora.Core;
 using Gst;
 using Gst.App;
+using Microsoft.Extensions.Logging;
 using Array = System.Array;
 using Buffer = Gst.Buffer;
+using DateTime = System.DateTime;
 using GstState = Gst.State;
 
 namespace Audora.Infrastructure.Services;
@@ -19,6 +21,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     private readonly Element? _equalizer;
     private readonly GStreamerEqualizerController _equalizerController;
     private readonly Lock _lock = new();
+    private readonly ILogger<GStreamerPcmBridge> _logger;
     private readonly Pipeline _pipeline;
     private readonly int _sampleRate;
     private readonly GStreamerSpectrumProcessor _spectrumProcessor;
@@ -27,23 +30,29 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     private IPcmSampleProvider? _fadeProvider;
     private bool _isDisposed;
     private bool _isMuted;
+    private DateTime _lastDiag = DateTime.MinValue;
+    private DateTime _lastRecoveryAttempt = DateTime.MinValue;
     private float _primaryFactor = 1f;
 
     private IPcmSampleProvider? _primaryProvider;
+    private bool _recovering;
     private long _samplesWritten;
     private volatile bool _seekPending;
+    private GstState _targetState = GstState.Paused;
     private float _volumeLevel = 1f;
 
     internal GStreamerPcmBridge(
         int sampleRate,
         int channelCount,
         GStreamerEqualizerController equalizerController,
-        GStreamerSpectrumProcessor spectrumProcessor)
+        GStreamerSpectrumProcessor spectrumProcessor,
+        ILogger<GStreamerPcmBridge> logger)
     {
         _sampleRate = sampleRate;
         _channelCount = channelCount;
         _equalizerController = equalizerController;
         _spectrumProcessor = spectrumProcessor;
+        _logger = logger;
 
         _appSrc = new AppSrc("src");
         _appSrc.Caps = Caps.FromString(
@@ -199,11 +208,21 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
 
     public void Play()
     {
+        lock (_lock)
+        {
+            _targetState = GstState.Playing;
+        }
+
         _pipeline.SetState(GstState.Playing);
     }
 
     public void Pause()
     {
+        lock (_lock)
+        {
+            _targetState = GstState.Paused;
+        }
+
         _pipeline.SetState(GstState.Paused);
     }
 
@@ -241,12 +260,15 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
 
         if (primary is null && fade is null)
         {
-            PushSilence(isDiscont);
+            LogDiag(primary, fade, 0, 0, 0, primaryFactor, fadeFactor, volume, muted, PushSilence(isDiscont));
             return;
         }
 
         var (primaryData, primaryEnded) = primary?.FillBuffer() ?? ([], false);
         var (fadeData, _) = fade?.FillBuffer() ?? ([], false);
+
+        var primaryPeak = Peak(primaryData);
+        var fadePeak = Peak(fadeData);
 
         byte[] output;
         if (fade is null || fadeFactor <= 0f)
@@ -275,11 +297,13 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             }
 
             _samplesWritten += samples;
-            _appSrc.PushBuffer(buffer);
+            var flow = _appSrc.PushBuffer(buffer);
+            LogDiag(primary, fade, output.Length, primaryPeak, fadePeak, primaryFactor, fadeFactor, volume, muted, flow);
         }
         else if (!primaryEnded)
         {
-            PushSilence(isDiscont);
+            LogDiag(primary, fade, 0, primaryPeak, fadePeak, primaryFactor, fadeFactor, volume, muted,
+                PushSilence(isDiscont));
         }
 
         if (primaryEnded && !_seekPending)
@@ -296,7 +320,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         }
     }
 
-    private void PushSilence(bool isDiscont)
+    private FlowReturn PushSilence(bool isDiscont)
     {
         var silenceSamples = _sampleRate / 50;
         var silenceBytes = silenceSamples * _channelCount * 2;
@@ -309,7 +333,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         }
 
         _samplesWritten += silenceSamples;
-        _appSrc.PushBuffer(silence);
+        return _appSrc.PushBuffer(silence);
     }
 
     private ulong SamplesToNs(long samples)
@@ -317,20 +341,139 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         return (ulong)(samples * 1_000_000_000L / _sampleRate);
     }
 
-    private void OnBusMessage(object sender, MessageArgs e)
+    // Temporary diagnostics for the cross-plugin switch wedge. Logs the data path once per second:
+    // whether OnNeedData still fires, what the providers are, the PushBuffer flow return, and the
+    // gap between the PTS we're stamping and the sink's actual running time (a growing gap means
+    // the autoaudiosink is blocked waiting on the clock for a future buffer).
+    private void LogDiag(IPcmSampleProvider? primary, IPcmSampleProvider? fade, int outputBytes,
+        int primaryPeak, int fadePeak, float primaryFactor, float fadeFactor, float volume, bool muted,
+        FlowReturn flow)
     {
-        if (e.Message.Type != MessageType.Element)
+        if (flow != FlowReturn.Ok)
+        {
+            _logger.LogWarning("PCM bridge: appsrc PushBuffer returned {Flow}", flow);
+        }
+
+        var now = DateTime.UtcNow;
+        if (now - _lastDiag < TimeSpan.FromSeconds(1))
         {
             return;
         }
 
-        var structure = e.Message.Structure;
-        if (structure?.Name == "spectrum")
+        _lastDiag = now;
+
+        var ptsMs = SamplesToNs(_samplesWritten) / 1_000_000.0;
+        double runningMs = -1;
+        try
         {
-            var structStr = structure.ToString() ?? string.Empty;
-            if (structStr.Length > 0)
+            var clock = _pipeline.Clock;
+            if (clock != null)
             {
-                _spectrumProcessor.Process(structStr);
+                runningMs = ((long)clock.Time - (long)_pipeline.BaseTime) / 1_000_000.0;
+            }
+        }
+        catch
+        {
+            // best-effort
+        }
+
+        _logger.LogInformation(
+            "PCM bridge diag: primary={Primary} fade={Fade} out={Out}B pPeak={PPeak} fPeak={FPeak} pFac={PFac:F2} fFac={FFac:F2} vol={Vol:F2} muted={Muted} flow={Flow} pts={Pts:F0}ms running={Running:F0}ms lag={Lag:F0}ms",
+            primary != null, fade != null, outputBytes, primaryPeak, fadePeak, primaryFactor, fadeFactor,
+            volume, muted, flow, ptsMs, runningMs, runningMs < 0 ? 0 : ptsMs - runningMs);
+    }
+
+    private static int Peak(byte[] s16le)
+    {
+        var peak = 0;
+        for (var i = 0; i + 1 < s16le.Length; i += 2)
+        {
+            var sample = Math.Abs((int)(short)(s16le[i] | (s16le[i + 1] << 8)));
+            if (sample > peak)
+            {
+                peak = sample;
+            }
+        }
+
+        return peak;
+    }
+
+    private void OnBusMessage(object sender, MessageArgs e)
+    {
+        switch (e.Message.Type)
+        {
+            case MessageType.Error:
+                e.Message.ParseError(out _, out var errDebug);
+                _logger.LogError("PCM bridge pipeline error: {Debug}", errDebug ?? string.Empty);
+                RecoverPipeline();
+                return;
+
+            case MessageType.Warning:
+                e.Message.ParseWarning(out _, out var warnDebug);
+                _logger.LogWarning("PCM bridge pipeline warning: {Debug}", warnDebug ?? string.Empty);
+                return;
+
+            case MessageType.Eos:
+                _logger.LogWarning("PCM bridge pipeline received unexpected EOS");
+                return;
+
+            case MessageType.Element:
+                var structure = e.Message.Structure;
+                if (structure?.Name == "spectrum")
+                {
+                    var structStr = structure.ToString() ?? string.Empty;
+                    if (structStr.Length > 0)
+                    {
+                        _spectrumProcessor.Process(structStr);
+                    }
+                }
+
+                return;
+        }
+    }
+
+    // The shared output pipeline halts dataflow once an element posts an ERROR, and would stay
+    // silent for every plugin until the app restarts. Reset it to NULL and back to the last
+    // requested state so the next provider's audio flows again. PTS restarts at zero because the
+    // NULL→PLAYING cycle starts a fresh segment.
+    private void RecoverPipeline()
+    {
+        GstState target;
+        lock (_lock)
+        {
+            if (_isDisposed || _recovering)
+            {
+                return;
+            }
+
+            if (DateTime.UtcNow - _lastRecoveryAttempt < TimeSpan.FromSeconds(2))
+            {
+                _logger.LogWarning("PCM bridge: skipping recovery — last attempt was under 2s ago");
+                return;
+            }
+
+            _recovering = true;
+            _lastRecoveryAttempt = DateTime.UtcNow;
+            target = _targetState;
+        }
+
+        try
+        {
+            _logger.LogWarning("PCM bridge: resetting pipeline to recover (target state {Target})", target);
+            _pipeline.SetState(GstState.Null);
+            _samplesWritten = 0;
+            _discont = true;
+            _pipeline.SetState(target);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "PCM bridge: pipeline recovery failed");
+        }
+        finally
+        {
+            lock (_lock)
+            {
+                _recovering = false;
             }
         }
     }
