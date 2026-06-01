@@ -186,8 +186,11 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
         _orchestrator.ClearNext();
         _bridge.SetPrimary(null);
+        _bridge.ClearFade();
 
         var newEngine = CreateEngineFor(track.FilePath);
+        _logger.LogInformation("Routing: Load '{Ext}' (prev={Prev}) via {Engine}",
+            Path.GetExtension(track.FilePath), prevEngine?.GetType().Name ?? "none", newEngine.GetType().Name);
         newEngine.IsMuted = _isMuted;
         Subscribe(newEngine);
 
@@ -224,6 +227,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
             engine = _activeEngine;
         }
 
+        _logger.LogInformation("Routing: Play (engine {Engine})", engine?.GetType().Name ?? "none");
         _bridge.Play();
         engine?.Play();
     }
@@ -257,6 +261,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
         _orchestrator.ClearNext();
         _bridge.SetPrimary(null);
+        _bridge.ClearFade();
 
         foreach (var e in new HashSet<IMediaPlayerEngine?> { prevEngine, prevNext })
         {
@@ -399,6 +404,9 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
         if (remainingSeconds <= threshold)
         {
+            _logger.LogInformation(
+                "Routing: crossfade threshold hit — pos={Pos:F1}% dur={Dur:F1}s remaining={Rem:F1}s threshold={Thr:F1}s",
+                pos, track.Duration.TotalSeconds, remainingSeconds, threshold);
             _orchestrator.Begin(userVol, _crossfadeSettings.DurationSeconds);
         }
     }
@@ -429,6 +437,10 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
     private void OnEnginePlaybackFinished(object? sender, TrackId trackId)
     {
+        _logger.LogInformation(
+            "Routing: engine PlaybackFinished — sender={Sender} active={Active} orchestratorActive={OActive} hasNext={HasNext}",
+            sender?.GetType().Name ?? "null", sender == _activeEngine, _orchestrator.IsActive, _orchestrator.HasNext);
+
         // A fade was already in flight when the stream ended — let it finish the swap.
         if (_orchestrator.IsActive)
         {
