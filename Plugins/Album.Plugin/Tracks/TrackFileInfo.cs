@@ -8,6 +8,7 @@ public sealed record TrackFileInfo(
     string Container,
     string Codec,
     int BitrateKbps,
+    bool BitrateIsApproximate,
     int Channels,
     int SampleRateHz,
     int BitDepth,

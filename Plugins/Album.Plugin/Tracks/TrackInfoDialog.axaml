@@ -170,7 +170,7 @@
                 </Grid>
             </StackPanel>
 
-            <!--  File info section  -->
+            <!--  Codec info section  -->
             <Border
                 BorderBrush="{DynamicResource SemiColorBorder}"
                 BorderThickness="0,1,0,0"
@@ -181,7 +181,7 @@
                     FontWeight="Bold"
                     Margin="0,0,0,6"
                     Opacity="0.45"
-                    Text="FILE INFO" />
+                    Text="CODEC INFO" />
 
                 <Panel MinHeight="90">
                     <!--  Spinner while GStreamer is probing  -->
