@@ -147,6 +147,7 @@
         <entry key="MusicPlayer/Views/MainWindow.axaml" value="MusicPlayer/MusicPlayer.csproj" />
         <entry key="MusicPlayer/Views/PlayerTransport.axaml" value="MusicPlayer/MusicPlayer.csproj" />
         <entry key="MusicPlayer/Views/TrackList.axaml" value="MusicPlayer/MusicPlayer.csproj" />
+        <entry key="Plugins/Album.Plugin/Albums/AlbumContextMenuButton.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/MainView/AlbumGridItemView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/MainView/AlbumsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/MediaScan/MediaScanSettingsEditorView.axaml" value="Audora/Audora.csproj" />
@@ -181,6 +182,7 @@
         <entry key="Plugins/Playlist.Plugin/MainView/PlaylistsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Playlist.Plugin/TrackList/PlaylistTrackItemView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Playlist.Plugin/TrackList/PlaylistTrackListView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Plugins/Podcast.Plugin/MainView/PodcastGridItemView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Podcast.Plugin/MainView/PodcastsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Podcast.Plugin/Views/PodcastsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/RetroFormats.Plugin/Library/RetroCollectionGridItemView.axaml" value="Audora/Audora.csproj" />
