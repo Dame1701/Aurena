@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Reactive;
+using AudioTransformation.Plugin.Events;
 using Audora.Core.MessageBus;
 using Audora.UI.Editors;
 using Audora.UI.Icons;

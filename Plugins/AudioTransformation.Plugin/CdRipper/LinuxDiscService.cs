@@ -365,7 +365,8 @@ public class LinuxDiscService : IDiscService
             RedirectStandardError = true
         };
 
-        using var process = new Process { StartInfo = psi };
+        using var process = new Process();
+        process.StartInfo = psi;
 
         try
         {
@@ -394,7 +395,9 @@ public class LinuxDiscService : IDiscService
             if (!process.HasExited)
             {
                 process.Kill(true);
-                await process.WaitForExitAsync(CancellationToken.None)
+                
+                await process
+                    .WaitForExitAsync(CancellationToken.None)
                     .WaitAsync(TimeSpan.FromSeconds(5));
             }
 
@@ -402,7 +405,7 @@ public class LinuxDiscService : IDiscService
         }
         finally
         {
-            progressCts.Cancel();
+            await progressCts.CancelAsync();
             await progressTask;
         }
 
@@ -477,13 +480,13 @@ public class LinuxDiscService : IDiscService
                                                                "Install gstreamer1.0-plugins-good.");
 
             var convert = ElementFactory.Make("audioconvert", "convert")
-                          ?? throw new InvalidOperationException(
-                              "GStreamer element 'audioconvert' not found.");
+                          ?? throw new InvalidOperationException("GStreamer element 'audioconvert' not found.");
 
             var encoder = BuildEncoder(encodingProfile);
 
             var sink = ElementFactory.Make("filesink", "sink")
                        ?? throw new InvalidOperationException("GStreamer element 'filesink' not found.");
+            
             sink["location"] = outputPath;
 
             pipeline.Add(src, parse, convert, encoder, sink);

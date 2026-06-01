@@ -2,6 +2,7 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using AudioTransformation.Plugin.Events;
 using Audora.Infrastructure.Services;
 
 namespace AudioTransformation.Plugin.CdRipper.Settings;
