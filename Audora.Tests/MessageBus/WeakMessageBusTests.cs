@@ -144,6 +144,47 @@ public class WeakMemoryMessageBusTests
         Assert.Equal(1, probe.MaxConcurrent);
     }
 
+    [Fact]
+    public void PublishSync_SyncHandler_RunsInlineOnTheCallingThread()
+    {
+        // Arrange
+        var messageBus = new WeakMemoryMessageBus(NullLogger<WeakMemoryMessageBus>.Instance);
+        var callerThreadId = Environment.CurrentManagedThreadId;
+        var handlerThreadId = 0;
+        var handled = false;
+        messageBus.Subscribe<FastEvent>(_ =>
+        {
+            handlerThreadId = Environment.CurrentManagedThreadId;
+            handled = true;
+        });
+
+        // Act
+        messageBus.PublishSync(new FastEvent());
+
+        // Assert — ran synchronously, before PublishSync returned, on the caller's own thread.
+        Assert.True(handled);
+        Assert.Equal(callerThreadId, handlerThreadId);
+    }
+
+    [Fact]
+    public async Task PublishSync_AsyncHandler_DoesNotBlockTheCaller()
+    {
+        // Arrange — an async handler parked on a gate must NOT be run sync-over-async by PublishSync.
+        var messageBus = new WeakMemoryMessageBus(NullLogger<WeakMemoryMessageBus>.Instance);
+        var gate = new TaskCompletionSource();
+        var slow = new BlockingSubscriber(gate.Task);
+        messageBus.SubscribeAsync<SlowEvent>(slow.HandleAsync);
+
+        // Act — must return immediately even though the handler is still blocked.
+        messageBus.PublishSync(new SlowEvent());
+
+        // Assert
+        Assert.False(slow.Completed, "PublishSync must not block the caller on an async handler");
+        gate.SetResult();
+        await WaitUntilAsync(() => slow.Completed);
+        Assert.True(slow.Completed, "the async handler should still run, just not on the caller's thread");
+    }
+
     private static async Task WaitUntilAsync(Func<bool> condition)
     {
         var stopwatch = Stopwatch.StartNew();

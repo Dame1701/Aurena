@@ -1,4 +1,5 @@
 using System.Collections.Concurrent;
+using System.Diagnostics.CodeAnalysis;
 using System.Linq.Expressions;
 using System.Reflection;
 using System.Runtime.CompilerServices;
@@ -85,10 +86,12 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
         }
     }
 
-    // Invokes handlers synchronously on the calling thread. Only use for fast, non-blocking
-    // handlers (e.g. high-frequency audio callbacks) where Task.Run scheduling latency matters.
-    // This deliberately bypasses the per-subscriber serial queues, so it offers no ordering
-    // guarantee relative to Publish — keep it to subscribers that share no state with Publish.
+    // Runs sync handlers inline on the calling thread (no Task.Run scheduling latency) — the point
+    // of PublishSync, used by high-frequency audio callbacks. Async handlers are NEVER run
+    // sync-over-async on the caller (deadlock / blocking risk); they are dispatched to their
+    // subscriber's serial queue exactly like Publish, so they complete after PublishSync returns.
+    // Inline sync handlers bypass the queues, so PublishSync offers no ordering guarantee relative
+    // to Publish for those — keep them to subscribers that share no state with Publish.
     public void PublishSync<T>(T domainEvent) where T : class
     {
         if (_cts.IsCancellationRequested)
@@ -120,9 +123,15 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
                 break;
             }
 
+            if (handler.IsAsync)
+            {
+                DispatcherFor(handler)?.Enqueue(() => handler.InvokeAsync(domainEvent));
+                continue;
+            }
+
             try
             {
-                handler.InvokeAsync(domainEvent).GetAwaiter().GetResult();
+                handler.InvokeSync(domainEvent);
             }
             catch (Exception ex)
             {
@@ -173,20 +182,8 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
 
         private async Task DrainAsync()
         {
-            while (true)
+            while (TryTakeNext(out var work))
             {
-                Func<Task> work;
-                lock (_gate)
-                {
-                    if (shutdown.IsCancellationRequested || _queue.Count == 0)
-                    {
-                        _draining = false;
-                        return;
-                    }
-
-                    work = _queue.Dequeue();
-                }
-
                 try
                 {
                     await work();
@@ -195,6 +192,26 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
                 {
                     logger.LogError(ex, "Message bus handler execution failed");
                 }
+            }
+        }
+
+        // Takes the next item, or marks the pump idle and returns false when the queue is drained
+        // (or shutting down). The idle flag is flipped under the SAME lock as the emptiness check,
+        // so a concurrent Enqueue either sees a running pump or starts a new one — work is never
+        // stranded.
+        private bool TryTakeNext([MaybeNullWhen(false)] out Func<Task> work)
+        {
+            lock (_gate)
+            {
+                if (shutdown.IsCancellationRequested || _queue.Count == 0)
+                {
+                    _draining = false;
+                    work = null;
+                    return false;
+                }
+
+                work = _queue.Dequeue();
+                return true;
             }
         }
     }
@@ -215,6 +232,7 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
                 _target = new WeakReference(action.Target!);
             }
 
+            IsAsync = method.ReturnType == typeof(Task);
             _invoke = Compile(method);
         }
 
@@ -222,6 +240,10 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
 
         // True for static handlers, which have no instance to serialise against.
         public bool IsStatic => _target == null;
+
+        // True for handlers registered via SubscribeAsync (return Task). Used so PublishSync can
+        // dispatch these instead of blocking the caller on their completion.
+        public bool IsAsync { get; }
 
         // The live subscriber instance, or null if it has been collected.
         public object? TargetInstance => _target?.Target;
@@ -234,23 +256,32 @@ public class WeakMemoryMessageBus(ILogger<WeakMemoryMessageBus> logger) : IMemor
 
         public Task InvokeAsync(object? parameter)
         {
-            if (_cancelled)
+            return TryResolveTarget(out var instance) ? _invoke(instance, parameter) : Task.CompletedTask;
+        }
+
+        // Runs a sync handler to completion on the calling thread. The compiled delegate executes
+        // the handler body and returns a completed Task, so there is nothing to await.
+        public void InvokeSync(object? parameter)
+        {
+            if (TryResolveTarget(out var instance))
             {
-                return Task.CompletedTask;
+                _invoke(instance, parameter);
+            }
+        }
+
+        // Resolves the live target instance, or returns false if the handler was cancelled or its
+        // subscriber has been collected. For static handlers there is no instance (returns true,
+        // instance null).
+        private bool TryResolveTarget(out object? instance)
+        {
+            instance = null;
+            if (_cancelled || _target is { IsAlive: false })
+            {
+                return false;
             }
 
-            if (_target is { IsAlive: false })
-            {
-                return Task.CompletedTask;
-            }
-
-            var instance = _target?.Target;
-            if (_target != null && instance == null)
-            {
-                return Task.CompletedTask;
-            }
-
-            return _invoke(instance, parameter);
+            instance = _target?.Target;
+            return _target == null || instance != null;
         }
 
         /// <summary>
