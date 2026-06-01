@@ -14,6 +14,8 @@ public partial class AlbumGridItemView : ReactiveUserControl<AlbumGridItemViewMo
     public static readonly StyledProperty<double> CalculatedHeightProperty =
         AvaloniaProperty.Register<AlbumGridItemView, double>(nameof(CalculatedHeight), 100);
 
+    private IDisposable? _repeaterBoundsSubscription;
+
     public AlbumGridItemView()
     {
         InitializeComponent();
@@ -27,14 +29,21 @@ public partial class AlbumGridItemView : ReactiveUserControl<AlbumGridItemViewMo
 
     protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        PrecomputeHeight();
         base.OnAttachedToVisualTree(e);
+
+        if (Parent is ItemsRepeater repeater)
+        {
+            _repeaterBoundsSubscription = repeater
+                .GetObservable(Visual.BoundsProperty)
+                .Subscribe(_ => PrecomputeHeight());
+        }
     }
 
-    protected override void OnSizeChanged(SizeChangedEventArgs e)
+    protected override void OnDetachedFromVisualTree(VisualTreeAttachmentEventArgs e)
     {
-        base.OnSizeChanged(e);
-        UpdateHeight(e.NewSize.Width);
+        _repeaterBoundsSubscription?.Dispose();
+        _repeaterBoundsSubscription = null;
+        base.OnDetachedFromVisualTree(e);
     }
 
     private void PrecomputeHeight()
