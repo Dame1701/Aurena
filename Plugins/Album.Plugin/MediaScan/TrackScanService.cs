@@ -67,7 +67,6 @@ internal sealed class TrackScanService(
             }
         }
 
-
         foreach (var directoryPath in Directory.GetDirectories(absolutePath))
         {
             if (ct.IsCancellationRequested)
