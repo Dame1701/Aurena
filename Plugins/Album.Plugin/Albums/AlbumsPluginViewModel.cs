@@ -261,6 +261,14 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     {
         PostSafe("add albums batch", () =>
         {
+            // A fresh full load starts here; drop any partial state from an overlapping earlier load
+            // so streamed batches rebuild the grid in order instead of appending out of place.
+            if (e.IsInitialBatch)
+            {
+                Albums.Clear();
+                _albumLookup.Clear();
+            }
+
             var newItems = new List<AlbumGridItemViewModel>();
             foreach (var album in e.Albums)
             {
