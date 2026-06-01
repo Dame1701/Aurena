@@ -10,4 +10,5 @@ using Models = Album.Plugin.Data.Models;
 namespace Album.Plugin.Events;
 
 [MessagePackObject(true)]
-public sealed record AlbumsAddedEvent(List<Models.Album> Albums, bool PreSorted = false) : AppEvent;
+public sealed record AlbumsAddedEvent(List<Models.Album> Albums, bool PreSorted = false, bool IsInitialBatch = false)
+    : AppEvent;

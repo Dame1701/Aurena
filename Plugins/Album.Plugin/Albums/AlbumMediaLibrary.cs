@@ -245,6 +245,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         var counter = 0;
         var retrievedBatch = new List<Models.Album>();
+        var firstBatch = true;
 
         var (mode, descending) = ReadSortPreferences();
 
@@ -266,7 +267,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
                 {
                     AddAlbums(retrievedBatch);
                     IndexAlbums(retrievedBatch);
-                    _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch, PreSorted: true));
+                    _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch, PreSorted: true, IsInitialBatch: firstBatch));
+                    firstBatch = false;
 
                     counter = 0;
                     retrievedBatch = [];
@@ -280,7 +282,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             {
                 AddAlbums(retrievedBatch);
                 IndexAlbums(retrievedBatch);
-                _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch, PreSorted: true));
+                _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch, PreSorted: true, IsInitialBatch: firstBatch));
             }
         }
         catch (Exception ex)
@@ -315,7 +317,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             var (mode, descending) = ReadSortPreferences();
             var ordered = AlbumSortKey.Order(Albums.Values, mode, descending).ToList();
-            _messageBus.Publish(new AlbumsAddedEvent(ordered, PreSorted: true));
+            _messageBus.Publish(new AlbumsAddedEvent(ordered, PreSorted: true, IsInitialBatch: true));
             return;
         }
 
