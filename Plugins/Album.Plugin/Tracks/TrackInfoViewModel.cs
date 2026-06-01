@@ -72,7 +72,9 @@ public class TrackInfoViewModel : ReactiveObject
 
     public string FileContainer => FileInfo?.Container is { Length: > 0 } c ? c : "—";
     public string FileCodec => FileInfo?.Codec is { Length: > 0 } c ? c : "—";
-    public string FileBitrate => FileInfo?.BitrateKbps > 0 ? $"{FileInfo.BitrateKbps} kbps" : "—";
+    public string FileBitrate => FileInfo?.BitrateKbps > 0
+        ? $"{(FileInfo.BitrateIsApproximate ? "~" : "")}{FileInfo.BitrateKbps} kbps"
+        : "—";
     public string FileSampleRate => FileInfo?.SampleRateHz > 0 ? $"{FileInfo.SampleRateHz:N0} Hz" : "—";
     public string FileBitDepth => FileInfo?.BitDepth > 0 ? $"{FileInfo.BitDepth}-bit" : "—";
 
@@ -133,19 +135,41 @@ public class TrackInfoViewModel : ReactiveObject
                 codec = FormatCodec(audioStructure.Name);
             }
 
+            var channels = (int)(audioStream?.Channels ?? 0u);
+            var sampleRate = (int)(audioStream?.SampleRate ?? 0u);
+            var bitDepth = (int)(audioStream?.Depth ?? 0u);
+
             var bitrateKbps = (int)((audioStream?.Bitrate ?? 0u) / 1000);
             if (bitrateKbps == 0)
             {
                 bitrateKbps = (int)((audioStream?.MaxBitrate ?? 0u) / 1000);
             }
 
+            // GStreamer reports no nominal bitrate for lossless/uncompressed formats. PCM is exact
+            // from its stream params; everything else falls back to an approximate file-average.
+            var bitrateIsApproximate = false;
+            if (bitrateKbps == 0)
+            {
+                if (codec == "PCM" && bitDepth > 0 && sampleRate > 0 && channels > 0)
+                {
+                    bitrateKbps = sampleRate * channels * bitDepth / 1000;
+                }
+                else if (info.Duration > 0)
+                {
+                    var seconds = info.Duration / (double)GstConstants.SECOND;
+                    bitrateKbps = (int)Math.Round(new FileInfo(filePath).Length * 8.0 / seconds / 1000.0);
+                    bitrateIsApproximate = bitrateKbps > 0;
+                }
+            }
+
             return new TrackFileInfo(
                 container,
                 codec,
                 bitrateKbps,
-                (int)(audioStream?.Channels ?? 0u),
-                (int)(audioStream?.SampleRate ?? 0u),
-                (int)(audioStream?.Depth ?? 0u),
+                bitrateIsApproximate,
+                channels,
+                sampleRate,
+                bitDepth,
                 TimeSpan.FromSeconds(info.Duration / (double)GstConstants.SECOND));
         }
         catch
