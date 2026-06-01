@@ -21,8 +21,8 @@ namespace Album.Plugin.CompiledModels
                 "Album.Plugin.Data.Models.Artist",
                 typeof(Artist),
                 baseEntityType,
-                propertyCount: 2,
-                unnamedIndexCount: 1,
+                propertyCount: 3,
+                unnamedIndexCount: 2,
                 keyCount: 1);
 
             var id = runtimeEntityType.AddProperty(
@@ -40,6 +40,12 @@ namespace Album.Plugin.CompiledModels
                 propertyInfo: typeof(Artist).GetProperty("Name", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(Artist).GetField("<Name>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
+            var sortName = runtimeEntityType.AddProperty(
+                "SortName",
+                typeof(string),
+                propertyInfo: typeof(Artist).GetProperty("SortName", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Artist).GetField("<SortName>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
             var key = runtimeEntityType.AddKey(
                 new[] { id });
             runtimeEntityType.SetPrimaryKey(key);
@@ -47,6 +53,9 @@ namespace Album.Plugin.CompiledModels
             var index = runtimeEntityType.AddIndex(
                 new[] { name },
                 unique: true);
+
+            var index0 = runtimeEntityType.AddIndex(
+                new[] { sortName });
 
             return runtimeEntityType;
         }

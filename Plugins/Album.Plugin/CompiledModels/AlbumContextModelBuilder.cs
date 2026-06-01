@@ -11,7 +11,7 @@ namespace Album.Plugin.CompiledModels
     public partial class AlbumContextModel
     {
         private AlbumContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("447f40a8-8c2c-4b9f-aa5f-f3705896f712"), entityTypeCount: 3)
+            : base(skipDetectChanges: false, modelId: new Guid("5e4e3290-60ad-4048-b17d-97b41958e610"), entityTypeCount: 3)
         {
         }
 

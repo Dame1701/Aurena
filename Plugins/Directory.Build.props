@@ -5,5 +5,9 @@
              design-time context creation can resolve Core/Infrastructure + the SQLite provider. -->
         <CopyLocalLockFileAssemblies Condition="'$(EfTooling)' == 'true'">true</CopyLocalLockFileAssemblies>
         <CopyLocalLockFileAssemblies Condition="'$(EfTooling)' != 'true'">false</CopyLocalLockFileAssemblies>
+
+        <!-- Bypass UseModel(compiled) during design-time so `dotnet ef migrations add` sees the live
+             OnModelCreating model instead of the stale compiled snapshot. -->
+        <DefineConstants Condition="'$(EfTooling)' == 'true'">$(DefineConstants);EF_TOOLING</DefineConstants>
     </PropertyGroup>
 </Project>

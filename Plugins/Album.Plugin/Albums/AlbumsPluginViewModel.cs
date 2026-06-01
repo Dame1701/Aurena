@@ -34,7 +34,6 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 {
     private readonly Func<Models.Album, AlbumGridItemViewModel> _albumGridItemFactory;
     private readonly Dictionary<AlbumId, AlbumGridItemViewModel> _albumLookup = new();
-    private readonly string[] _articles = ["The ", "A ", "An "];
     private readonly IArtworkService _artworkService;
     private readonly IDispatcher _dispatcher;
     private readonly ILogger<AlbumsPluginViewModel> _logger;
@@ -276,7 +275,11 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             }
 
             Albums.AddRange(newItems);
-            _sortTrigger.OnNext(Unit.Default);
+
+            if (!e.PreSorted)
+            {
+                _sortTrigger.OnNext(Unit.Default);
+            }
         });
     }
 
@@ -360,7 +363,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private void SortByAlbum()
     {
         var sortedAlbums = Albums
-            .OrderByDirection(SortDescending, a => a.Album.Name.StripLeadingArticle(_articles))
+            .OrderByDirection(SortDescending, a => a.Album.SortName)
             .ThenBy(a => a.Album.Year)
             .ThenBy(a => a.Album.Disc)
             .ToList();
@@ -371,7 +374,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private void SortByArtist()
     {
         var sortedAlbums = Albums
-            .OrderByDirection(SortDescending, a => a.Album.Artist.StripLeadingArticle(_articles))
+            .OrderByDirection(SortDescending, a => a.Album.ArtistRef?.SortName ?? string.Empty)
             .ThenBy(a => a.Album.Year)
             .ThenBy(a => a.Album.Disc)
             .ToList();

@@ -41,6 +41,10 @@ namespace Album.Plugin.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("SortName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.Property<uint>("Year")
                         .HasColumnType("INTEGER");
 
@@ -49,6 +53,8 @@ namespace Album.Plugin.Data.Migrations
                     b.HasIndex("ArtistId");
 
                     b.HasIndex("MbReleaseGroupId");
+
+                    b.HasIndex("SortName");
 
                     b.HasIndex("Name", "ArtistId");
 
@@ -102,10 +108,16 @@ namespace Album.Plugin.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("SortName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
                     b.HasKey("Id");
 
                     b.HasIndex("Name")
                         .IsUnique();
+
+                    b.HasIndex("SortName");
 
                     b.ToTable("Alb_Artist", (string)null);
                 });

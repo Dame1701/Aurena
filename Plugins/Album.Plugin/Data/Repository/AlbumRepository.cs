@@ -15,7 +15,8 @@ internal interface IAlbumRepository
     Task<IReadOnlyList<TrackId>> AddOrUpdateAsync(Models.Album album);
     Task<Models.Album?> GetAlbumByIdAsync(AlbumId id);
     Task<List<Models.Album>> GetAllAlbumsAsync();
-    IAsyncEnumerable<Models.Album> GetAllAlbumsAsyncEnumerable();
+    IAsyncEnumerable<Models.Album> GetAllAlbumsAsyncEnumerable(AlbumSortMode mode, bool descending);
+    Task BackfillSortKeysAsync();
     Task<Models.Album?> FindAlbumByTagsAsync(string albumName, ArtistId artistId);
     Task<Models.Album?> FindAlbumByNameInDirectoryAsync(string albumName, string trackDirectory);
     void Detach(Models.Album album);
@@ -55,7 +56,7 @@ internal class AlbumRepository : IAlbumRepository
             return artist;
         }
 
-        artist = new Artist(name);
+        artist = new Artist(name) { SortName = AlbumSortKey.For(name) };
         await artistSet.AddAsync(artist);
         return artist;
     }
@@ -65,6 +66,7 @@ internal class AlbumRepository : IAlbumRepository
         var artist = await FindOrCreateArtistAsync(album.Artist);
         album.ArtistId = artist.Id;
         album.ArtistRef = artist;
+        album.SortName = AlbumSortKey.For(album.Name);
 
         foreach (var track in album.Tracks)
         {
@@ -121,15 +123,54 @@ internal class AlbumRepository : IAlbumRepository
         return albums;
     }
 
-    public async IAsyncEnumerable<Models.Album> GetAllAlbumsAsyncEnumerable()
+    public async IAsyncEnumerable<Models.Album> GetAllAlbumsAsyncEnumerable(AlbumSortMode mode, bool descending)
     {
-        await foreach (var album in AlbumsWithIncludes()
-                           .OrderBy(e => e.Name)
+        await foreach (var album in OrderAlbums(AlbumsWithIncludes(), mode, descending)
                            .AsNoTracking()
                            .AsAsyncEnumerable())
         {
             SyncArtistName(album);
             yield return album;
+        }
+    }
+
+    private static IQueryable<Models.Album> OrderAlbums(IQueryable<Models.Album> query, AlbumSortMode mode,
+        bool descending)
+    {
+        return mode switch
+        {
+            AlbumSortMode.Artist => descending
+                ? query.OrderByDescending(a => a.ArtistRef!.SortName).ThenBy(a => a.Year).ThenBy(a => a.Disc)
+                : query.OrderBy(a => a.ArtistRef!.SortName).ThenBy(a => a.Year).ThenBy(a => a.Disc),
+            AlbumSortMode.Year => descending
+                ? query.OrderByDescending(a => a.Year)
+                : query.OrderBy(a => a.Year),
+            AlbumSortMode.DateAdded => descending
+                ? query.OrderByDescending(a => a.DateAdded)
+                : query.OrderBy(a => a.DateAdded),
+            _ => descending
+                ? query.OrderByDescending(a => a.SortName).ThenBy(a => a.Year).ThenBy(a => a.Disc)
+                : query.OrderBy(a => a.SortName).ThenBy(a => a.Year).ThenBy(a => a.Disc)
+        };
+    }
+
+    public async Task BackfillSortKeysAsync()
+    {
+        var artists = await _context.Set<Artist>().Where(a => a.SortName == string.Empty).ToListAsync();
+        foreach (var artist in artists)
+        {
+            artist.SortName = AlbumSortKey.For(artist.Name);
+        }
+
+        var albums = await _dbSet.Where(a => a.SortName == string.Empty).ToListAsync();
+        foreach (var album in albums)
+        {
+            album.SortName = AlbumSortKey.For(album.Name);
+        }
+
+        if (artists.Count > 0 || albums.Count > 0)
+        {
+            await _context.SaveChangesAsync();
         }
     }
 

@@ -28,10 +28,10 @@ namespace Album.Plugin.CompiledModels
                 "Album.Plugin.Data.Models.Album",
                 typeof(global::Album.Plugin.Data.Models.Album),
                 baseEntityType,
-                propertyCount: 8,
+                propertyCount: 9,
                 navigationCount: 2,
                 foreignKeyCount: 1,
-                unnamedIndexCount: 3,
+                unnamedIndexCount: 4,
                 keyCount: 1);
 
             var id = runtimeEntityType.AddProperty(
@@ -94,6 +94,12 @@ namespace Album.Plugin.CompiledModels
                 propertyInfo: typeof(global::Album.Plugin.Data.Models.Album).GetProperty("Name", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(global::Album.Plugin.Data.Models.Album).GetField("<Name>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
+            var sortName = runtimeEntityType.AddProperty(
+                "SortName",
+                typeof(string),
+                propertyInfo: typeof(global::Album.Plugin.Data.Models.Album).GetProperty("SortName", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(global::Album.Plugin.Data.Models.Album).GetField("<SortName>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
             var year = runtimeEntityType.AddProperty(
                 "Year",
                 typeof(uint),
@@ -112,6 +118,9 @@ namespace Album.Plugin.CompiledModels
                 new[] { mbReleaseGroupId });
 
             var index1 = runtimeEntityType.AddIndex(
+                new[] { sortName });
+
+            var index2 = runtimeEntityType.AddIndex(
                 new[] { name, artistId });
 
             return runtimeEntityType;

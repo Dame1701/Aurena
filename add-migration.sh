@@ -20,10 +20,53 @@ fi
 MIGRATION_NAME="$1"
 export EfTooling=true
 
+CONFIG="${CONFIG:-Debug}"
+TFM="${TFM:-net10.0}"
+HOST_BIN="Audora/bin/$CONFIG/$TFM"
+
 is_empty_migration() {
     local file="$1"
     # Empty if Up() and Down() contain no migrationBuilder calls
     ! grep -q "migrationBuilder\." "$file"
+}
+
+# The EfTooling build copies only a subset of Avalonia (and other shared) assemblies into a plugin's
+# design-time output. EF's ContainsForeignMigrations reflects over every type in the migrations
+# assembly and reads its Namespace, which forces the enclosing type's assembly to load — so a plugin
+# whose types derive from Avalonia throws FileNotFoundException (Avalonia.Controls/Base) during
+# scaffold. Top the plugin bin up with whatever the fully-resolved host bin already has.
+stage_design_time_deps() {
+    local dst="$1"
+    [ -d "$HOST_BIN" ] || return 0
+    mkdir -p "$dst"
+    local count=0
+    for f in "$HOST_BIN"/*.dll; do
+        [ -e "$f" ] || continue
+        local name
+        name=$(basename "$f")
+        if [ ! -f "$dst/$name" ]; then
+            cp "$f" "$dst/"
+            count=$((count + 1))
+        fi
+    done
+    if [ "$count" -gt 0 ]; then
+        echo "    staged $count design-time dep(s) from host bin"
+    fi
+}
+
+# Pull the --project value out of the ef args so we can locate its design-time output dir.
+project_dir_from_args() {
+    local prev=""
+    for a in "$@"; do
+        if [ "$prev" = "--project" ]; then
+            case "$a" in
+                *.csproj) dirname "$a" ;;
+                *) echo "$a" ;;
+            esac
+            return
+        fi
+        prev="$a"
+    done
 }
 
 run_migration() {
@@ -31,8 +74,25 @@ run_migration() {
     local migrations_dir="$2"
     shift 2
     echo "==> $label..."
+
     # No --startup-project: it defaults to --project, and EfTooling makes that project's deps
-    # resolvable at design time. No --no-build: EF builds the project (with EfTooling active).
+    # resolvable at design time. The host (Audora) has a fully-resolved bin, so EF can build +
+    # scaffold it in one shot. Plugins ship slim, so we build them explicitly and top their bin
+    # up from the host bin (see stage_design_time_deps) BEFORE scaffolding — EF reflects over the
+    # whole assembly and would otherwise fail to load Avalonia. EF's own (incremental, no-op)
+    # build during `migrations add` leaves those staged DLLs in place.
+    local project_dir
+    project_dir=$(project_dir_from_args "$@")
+
+    if [ -n "$project_dir" ] && [ "$project_dir" != "Audora" ]; then
+        if ! dotnet build "$project_dir" -c "$CONFIG" 2>&1; then
+            echo "    FAILED (build)"
+            FAILED=1
+            return
+        fi
+        stage_design_time_deps "$project_dir/bin/$CONFIG/$TFM"
+    fi
+
     if ! dotnet ef migrations add "$MIGRATION_NAME" "$@" 2>&1; then
         echo "    FAILED (see above)"
         FAILED=1
@@ -43,8 +103,12 @@ run_migration() {
     migration_file=$(find "$migrations_dir" -maxdepth 1 -name "*_${MIGRATION_NAME}.cs" ! -name "*.Designer.cs" | head -1)
 
     if [ -n "$migration_file" ] && is_empty_migration "$migration_file"; then
+        # Delete the files directly rather than `dotnet ef migrations remove`: the freshly-added
+        # migration is on disk but not yet in the compiled assembly, so a --no-build remove would
+        # target the WRONG (previous) migration. An empty migration made no model change, so the
+        # snapshot is already correct — only the migration files need to go.
         echo "    empty — removing"
-        dotnet ef migrations remove "$@" --no-build --force 2>&1
+        rm -f "$migration_file" "${migration_file%.cs}.Designer.cs"
     else
         echo "    OK"
     fi

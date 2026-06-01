@@ -53,5 +53,6 @@ internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Models.Album>
 
         builder.HasIndex(x => new { x.Name, x.ArtistId });
         builder.HasIndex(x => x.MbReleaseGroupId);
+        builder.HasIndex(x => x.SortName);
     }
 }

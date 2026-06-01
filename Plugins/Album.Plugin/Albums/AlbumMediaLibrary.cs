@@ -15,7 +15,9 @@ using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
+using Album.Plugin.Data;
 using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -28,6 +30,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 {
     private const int BatchRetrieveCount = 10;
     private readonly IArtworkService _artworkService;
+    private readonly IConfiguration _configuration;
     private readonly ILogger<AlbumMediaLibrary> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
@@ -49,10 +52,12 @@ internal sealed class AlbumMediaLibrary : IHostedService
         IAlbumTagWriter tagWriter,
         IPendingDeletesService pendingDeletes,
         IMediaPoolService mediaPoolService,
+        IConfiguration configuration,
         ILogger<AlbumMediaLibrary> logger)
     {
         _logger = logger;
         _serviceScopeFactory = serviceScopeFactory;
+        _configuration = configuration;
         _artworkService = artworkService;
         _searchService = searchService;
         _scanner = scanner;
@@ -98,6 +103,10 @@ internal sealed class AlbumMediaLibrary : IHostedService
         using var scope = _serviceScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
         await context.Database.MigrateAsync(cancellationToken);
+
+        var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        await albumRepository.BackfillSortKeysAsync();
+
         await _pendingDeletes.ProcessAsync();
 
         // Prime the media-pool cache so later synchronous path resolution never blocks.
@@ -234,15 +243,20 @@ internal sealed class AlbumMediaLibrary : IHostedService
         var counter = 0;
         var retrievedBatch = new List<Models.Album>();
 
+        var mode = AlbumSortKey.ParseMode(_configuration["Album.Plugin:SortMode"]);
+        var descending = bool.TryParse(_configuration["Album.Plugin:SortDescending"], out var desc) && desc;
+
         try
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
 
+            await albumRepository.BackfillSortKeysAsync();
+
             var pools = (await _mediaPoolService.GetAllAsync())
                 .ToDictionary(p => p.Id);
 
-            await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable())
+            await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable(mode, descending))
             {
                 AttachPool(album, pools);
 
@@ -250,7 +264,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
                 {
                     AddAlbums(retrievedBatch);
                     IndexAlbums(retrievedBatch);
-                    _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch));
+                    _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch, PreSorted: true));
 
                     counter = 0;
                     retrievedBatch = [];
@@ -264,7 +278,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             {
                 AddAlbums(retrievedBatch);
                 IndexAlbums(retrievedBatch);
-                _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch));
+                _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch, PreSorted: true));
             }
         }
         catch (Exception ex)
