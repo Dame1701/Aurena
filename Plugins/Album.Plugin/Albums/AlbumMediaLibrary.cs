@@ -30,7 +30,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
 {
     private const int BatchRetrieveCount = 10;
     private readonly IArtworkService _artworkService;
-    private readonly IConfiguration _configuration;
     private readonly ILogger<AlbumMediaLibrary> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
@@ -41,6 +40,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly IAlbumTagWriter _tagWriter;
     private CancellationTokenSource _scanCts = new();
+    private volatile SortPreferences _sortPreferences;
     private volatile ScannerState _state = ScannerState.Idle;
 
     public AlbumMediaLibrary(
@@ -57,7 +57,9 @@ internal sealed class AlbumMediaLibrary : IHostedService
     {
         _logger = logger;
         _serviceScopeFactory = serviceScopeFactory;
-        _configuration = configuration;
+        _sortPreferences = new SortPreferences(
+            AlbumSortKey.ParseMode(configuration["Album.Plugin:SortMode"]),
+            bool.TryParse(configuration["Album.Plugin:SortDescending"], out var descending) && descending);
         _artworkService = artworkService;
         _searchService = searchService;
         _scanner = scanner;
@@ -77,6 +79,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<TrackFingerprintedEvent>(OnTrackFingerprintedAsync).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated).BindToApplicationLifetime();
+        _messageBus.Subscribe<AlbumSortChangedEvent>(OnSortChanged).BindToApplicationLifetime();
         _messageBus.Subscribe<CancelLibraryScanEvent>(e =>
         {
             if (e.Id == Id)
@@ -243,8 +246,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         var counter = 0;
         var retrievedBatch = new List<Models.Album>();
 
-        var mode = AlbumSortKey.ParseMode(_configuration["Album.Plugin:SortMode"]);
-        var descending = bool.TryParse(_configuration["Album.Plugin:SortDescending"], out var desc) && desc;
+        var (mode, descending) = ReadSortPreferences();
 
         try
         {
@@ -289,6 +291,19 @@ internal sealed class AlbumMediaLibrary : IHostedService
         State = ScannerState.Idle;
     }
 
+    // Seeded from config at startup, then kept current by OnSortChanged so empty-search ordering never
+    // depends on appsettings.json reload timing (which lags the in-VM sort change by the file watcher).
+    private (AlbumSortMode Mode, bool Descending) ReadSortPreferences()
+    {
+        var prefs = _sortPreferences;
+        return (prefs.Mode, prefs.Descending);
+    }
+
+    private void OnSortChanged(AlbumSortChangedEvent e)
+    {
+        _sortPreferences = new SortPreferences(AlbumSortKey.ParseMode(e.SortMode), e.SortDescending);
+    }
+
     private void SearchItems(MediaLibrarySearchItemsEvent e)
     {
         if (e.Id != Id)
@@ -298,7 +313,9 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         if (string.IsNullOrEmpty(e.SearchTerms))
         {
-            _messageBus.Publish(new AlbumsAddedEvent(Albums.Values.ToList()));
+            var (mode, descending) = ReadSortPreferences();
+            var ordered = AlbumSortKey.Order(Albums.Values, mode, descending).ToList();
+            _messageBus.Publish(new AlbumsAddedEvent(ordered, PreSorted: true));
             return;
         }
 
@@ -562,4 +579,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _searchService.AddAlbumsToSearchIndex(list);
         _searchService.AddTracksToSearchIndex(list.SelectMany(a => a.Tracks.Select(t => (t, a))));
     }
+
+    private sealed record SortPreferences(AlbumSortMode Mode, bool Descending);
 }

@@ -76,6 +76,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
         }
 
         this.WhenAnyValue(x => x.SearchText)
+            .Skip(1)
             .Throttle(TimeSpan.FromMilliseconds(300))
             .DistinctUntilChanged()
             .ObserveOn(AvaloniaScheduler.Instance)

@@ -363,7 +363,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private void SortByAlbum()
     {
         var sortedAlbums = Albums
-            .OrderByDirection(SortDescending, a => a.Album.SortName)
+            .OrderByDirection(SortDescending, a => a.Album.SortName, StringComparer.Ordinal)
             .ThenBy(a => a.Album.Year)
             .ThenBy(a => a.Album.Disc)
             .ToList();
@@ -374,7 +374,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private void SortByArtist()
     {
         var sortedAlbums = Albums
-            .OrderByDirection(SortDescending, a => a.Album.ArtistRef?.SortName ?? string.Empty)
+            .OrderByDirection(SortDescending, a => a.Album.ArtistRef?.SortName ?? string.Empty, StringComparer.Ordinal)
             .ThenBy(a => a.Album.Year)
             .ThenBy(a => a.Album.Disc)
             .ToList();
