@@ -239,6 +239,9 @@ internal sealed class TrackScanService(
         track.MediaPoolId = pool.Id;
 
         Models.Album? album;
+        
+        // TODO - I don't think this is a good approach. I think once we add the mediapool and album directory
+        // to the table we should just search for an album based on those then all of this nonsense just goes away
         if (!string.IsNullOrEmpty(trackDirectory))
         {
             album = await albumRepository.FindAlbumByNameInDirectoryAsync(albumName, trackDirectory);
@@ -246,6 +249,11 @@ internal sealed class TrackScanService(
         else
         {
             album = await albumRepository.FindAlbumByTagsAsync(albumName, artist.Id);
+        }
+
+        if (album is null && fileInfo.Directory?.Name is not null)
+        {
+            album = await albumRepository.FindAlbumByTagsAsync(fileInfo.Directory.Name, artist.Id);
         }
 
         var added = false;
