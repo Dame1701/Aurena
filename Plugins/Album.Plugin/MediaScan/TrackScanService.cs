@@ -23,7 +23,6 @@ internal interface ITrackScanService
         string absolutePath,
         List<Models.Album> newAlbums,
         List<string> errors,
-        Action<Models.Album> cacheAlbum,
         CancellationToken ct = default);
 }
 
@@ -38,7 +37,6 @@ internal sealed class TrackScanService(
         string absolutePath,
         List<Models.Album> newAlbums,
         List<string> errors,
-        Action<Models.Album> cacheAlbum,
         CancellationToken ct = default)
     {
         if (ct.IsCancellationRequested)
@@ -58,7 +56,7 @@ internal sealed class TrackScanService(
             try
             {
                 await ScanAlbumDirectoryAsync(
-                    albumRepository, pool, absolutePath, audioFiles, newAlbums, errors, cacheAlbum, ct);
+                    albumRepository, pool, absolutePath, audioFiles, newAlbums, errors, ct);
             }
             catch (Exception ex)
             {
@@ -76,7 +74,7 @@ internal sealed class TrackScanService(
 
             try
             {
-                await ScanDirectoryAsync(albumRepository, pool, directoryPath, newAlbums, errors, cacheAlbum, ct);
+                await ScanDirectoryAsync(albumRepository, pool, directoryPath, newAlbums, errors, ct);
             }
             catch (Exception ex)
             {
@@ -94,7 +92,6 @@ internal sealed class TrackScanService(
         IReadOnlyList<string> audioFiles,
         List<Models.Album> newAlbums,
         List<string> errors,
-        Action<Models.Album> cacheAlbum,
         CancellationToken ct)
     {
         var albumSidecar = await sidecarService.ReadAlbumAsync(absoluteDirectory);
@@ -134,7 +131,6 @@ internal sealed class TrackScanService(
         albumRepository.Detach(album);
 
         album.MediaPool = pool;
-        cacheAlbum(album);
 
         if (added)
         {

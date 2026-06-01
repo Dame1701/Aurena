@@ -78,6 +78,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _messageBus.SubscribeAsync<AlbumMergeCompletedEvent>(OnAlbumMergeCompletedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<TrackFingerprintedEvent>(OnTrackFingerprintedAsync).BindToApplicationLifetime();
+        _messageBus.Subscribe<AlbumAddedEvent>(OnAlbumAdded).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumSortChangedEvent>(OnSortChanged).BindToApplicationLifetime();
         _messageBus.Subscribe<CancelLibraryScanEvent>(e =>
@@ -122,11 +123,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
     {
         _scanCts.Cancel();
         return Task.CompletedTask;
-    }
-
-    public Models.Album? GetAlbum(AlbumId id)
-    {
-        return Albums.TryGetValue(id, out var album) ? album : null;
     }
 
     public void Stop()
@@ -195,8 +191,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
                         continue;
                     }
 
-                    await _scanner.ScanDirectoryAsync(albumRepository, pool, pool.RootPath, newAlbums, errors,
-                        album => Albums[album.Id] = album, token);
+                    await _scanner.ScanDirectoryAsync(albumRepository, pool, pool.RootPath, newAlbums, errors, token);
                 }
 
                 _messageBus.Publish(new MediaEngineFileScannedEvent(null));
@@ -360,8 +355,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         var newAlbums = new List<Models.Album>();
         var errors = new List<string>();
-        await _scanner.ScanDirectoryAsync(albumRepository, pool, e.OutputDirectory, newAlbums, errors,
-            album => Albums[album.Id] = album);
+        await _scanner.ScanDirectoryAsync(albumRepository, pool, e.OutputDirectory, newAlbums, errors);
         LogScanErrors(errors, e.OutputDirectory);
         IndexAlbums(newAlbums);
 
@@ -384,8 +378,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         var newAlbums = new List<Models.Album>();
         var errors = new List<string>();
-        await _scanner.ScanDirectoryAsync(albumRepository, pool, e.OutputDirectory, newAlbums, errors,
-            album => Albums[album.Id] = album);
+        await _scanner.ScanDirectoryAsync(albumRepository, pool, e.OutputDirectory, newAlbums, errors);
         LogScanErrors(errors, e.OutputDirectory);
 
         if (newAlbums.Count == 0)
@@ -420,8 +413,14 @@ internal sealed class AlbumMediaLibrary : IHostedService
         await albumRepository.UpdateTrackMbRecordingIdAsync(track.Id, e.MbRecordingId);
     }
 
+    private void OnAlbumAdded(AlbumAddedEvent e)
+    {
+        CacheAlbum(e.Album);
+    }
+
     private void OnAlbumUpdated(AlbumUpdatedEvent e)
     {
+        CacheAlbum(e.Album);
         IndexAlbums(e.Album);
     }
 
@@ -480,8 +479,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             var errors = new List<string>();
             foreach (var dir in trackDirs.Where(Directory.Exists))
             {
-                await _scanner.ScanDirectoryAsync(albumRepository, pool, dir, newAlbums, errors,
-                    album => Albums[album.Id] = album);
+                await _scanner.ScanDirectoryAsync(albumRepository, pool, dir, newAlbums, errors);
             }
 
             LogScanErrors(errors, albumToRescan.DirectoryPath);
@@ -558,6 +556,15 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             Albums.TryAdd(album.Id, album);
         }
+    }
+
+    // The live in-memory working set that backs the grid, search hydration, and per-album actions.
+    // MediaPool is reattached from the stored MediaPoolId so the entry stays resolvable regardless
+    // of whether the event publisher set it.
+    private void CacheAlbum(Models.Album album)
+    {
+        album.MediaPool ??= _mediaPoolService.GetById(album.MediaPoolId);
+        Albums[album.Id] = album;
     }
 
     private void IndexAlbums(params IEnumerable<Models.Album> albums)
