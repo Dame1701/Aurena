@@ -20,7 +20,6 @@ namespace Audora.Tests.MediaScan;
 public sealed class TrackScanServiceTests : IDisposable
 {
     private readonly SyncBus _bus = new();
-    private readonly List<AlbumEntity> _cached = [];
     private readonly SqliteConnection _connection;
     private readonly List<string> _errors = [];
     private readonly List<AlbumEntity> _newAlbums = [];
@@ -75,7 +74,7 @@ public sealed class TrackScanServiceTests : IDisposable
     private async Task ScanAsync()
     {
         var repo = new AlbumRepository(new AlbumContext(_options));
-        await NewService().ScanDirectoryAsync(repo, _pool, _root, _newAlbums, _errors, _cached.Add);
+        await NewService().ScanDirectoryAsync(repo, _pool, _root, _newAlbums, _errors);
     }
 
     private async Task<List<AlbumEntity>> AlbumsInDbAsync()
