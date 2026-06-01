@@ -111,9 +111,9 @@ internal sealed class TrackScanService(
         uint disc = 1;
         var hasAnyTag = false;
         var tagTitle = string.Empty;
-        var tagArtist = string.Empty;
-        var tagAlbum = string.Empty;
-        var tagYear = 0u;
+        string tagArtist;
+        string tagAlbum;
+        uint tagYear;
         List<string> tagGenres = [];
 
         var relativeFilePath = pool.ToRelative(filePath);
@@ -138,7 +138,7 @@ internal sealed class TrackScanService(
             var dateStr = !string.IsNullOrEmpty(albumSidecar.OriginalReleaseDate)
                 ? albumSidecar.OriginalReleaseDate
                 : albumSidecar.ReleaseDate;
-            if (dateStr?.Length >= 4 && uint.TryParse(dateStr[..4], out var sy) && sy > 0)
+            if (dateStr.Length >= 4 && uint.TryParse(dateStr[..4], out var sy) && sy > 0)
             {
                 year = sy;
             }
@@ -149,7 +149,7 @@ internal sealed class TrackScanService(
             await ReadTagsWithTimeoutAsync(filePath, ct, metadata =>
             {
                 tagAlbum = metadata.Tag.Album ?? string.Empty;
-                tagArtist = metadata.Tag.GetLikelyArtist() ?? string.Empty;
+                tagArtist = metadata.Tag.GetLikelyArtist();
                 tagTitle = metadata.Tag.Title ?? string.Empty;
                 tagYear = metadata.Tag.Year;
                 tagGenres = metadata.Tag.Genres?.ToList() ?? [];
@@ -396,7 +396,7 @@ internal sealed class TrackScanService(
             return;
         }
 
-        var folderName = Path.GetFileName(directoryPath) ?? string.Empty;
+        var folderName = Path.GetFileName(directoryPath);
         var majorityYear = MajorityValue(years);
         var topGenres = genres
             .GroupBy(g => g, StringComparer.OrdinalIgnoreCase)
