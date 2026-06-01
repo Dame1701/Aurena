@@ -463,9 +463,9 @@ internal sealed class AlbumMediaLibrary : IHostedService
                 return;
             }
 
+            // TODO why are we doing this? We should have a media directory and mediapool Id in the albums table
             var trackDirs = albumToRescan.Tracks
-                .Select(t => Path.GetDirectoryName(t.FilePath))
-                .Where(d => d is not null)
+                .Select(t => pool.ToAbsolute(Path.GetDirectoryName(t.FilePath)!))
                 .Distinct()
                 .ToList();
 
@@ -490,9 +490,9 @@ internal sealed class AlbumMediaLibrary : IHostedService
             // if the scan fails partway; the two sets are disjoint (gone vs present on disk).
             var newAlbums = new List<Models.Album>();
             var errors = new List<string>();
-            foreach (var dir in trackDirs.Where(d => Directory.Exists(d!)))
+            foreach (var dir in trackDirs.Where(Directory.Exists))
             {
-                await _scanner.ScanDirectoryAsync(albumRepository, pool, dir!, newAlbums, errors,
+                await _scanner.ScanDirectoryAsync(albumRepository, pool, dir, newAlbums, errors,
                     album => Albums[album.Id] = album);
             }
 

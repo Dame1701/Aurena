@@ -149,7 +149,7 @@ internal sealed class TrackScanService(
             {
                 tagAlbum = metadata.Tag.Album ?? string.Empty;
                 tagArtist = metadata.Tag.GetLikelyArtist();
-                tagTitle = metadata.Tag.Title ?? string.Empty;
+                tagTitle = metadata.Tag.Title ?? Path.GetFileNameWithoutExtension(filePath);
                 tagYear = metadata.Tag.Year;
                 tagGenres = metadata.Tag.Genres?.ToList() ?? [];
                 disc = metadata.Tag.Disc;
@@ -234,11 +234,7 @@ internal sealed class TrackScanService(
         {
             track.Name = tagTitle;
         }
-        else
-        {
-            track.Name = Path.GetFileNameWithoutExtension(filePath);
-        }
-
+        
         var artist = await albumRepository.FindOrCreateArtistAsync(artistName);
         track.MediaPoolId = pool.Id;
 
