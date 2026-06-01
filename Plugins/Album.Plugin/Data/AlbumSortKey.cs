@@ -38,12 +38,12 @@ public static class AlbumSortKey
         {
             AlbumSortMode.Artist => albums
                 .OrderByDirection(descending, a => a.ArtistRef?.SortName ?? string.Empty, StringComparer.Ordinal)
-                .ThenBy(a => a.Year).ThenBy(a => a.Disc),
+                .ThenBy(a => a.Year).ThenBy(a => a.SortName),
             AlbumSortMode.Year => albums.OrderByDirection(descending, a => a.Year),
             AlbumSortMode.DateAdded => albums.OrderByDirection(descending, a => a.DateAdded),
             _ => albums
                 .OrderByDirection(descending, a => a.SortName, StringComparer.Ordinal)
-                .ThenBy(a => a.Year).ThenBy(a => a.Disc)
+                .ThenBy(a => a.Year)
         };
     }
 }

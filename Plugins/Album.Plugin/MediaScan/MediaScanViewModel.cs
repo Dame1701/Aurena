@@ -196,7 +196,15 @@ public class MediaScanViewModel : MediaPluginViewModel
 
     private static IEnumerable<string> CollectAudioFiles(string root)
     {
-        return Directory.EnumerateFiles(root, "*", SearchOption.AllDirectories)
+        // IgnoreInaccessible keeps a single unreadable subdirectory from aborting the whole
+        // enumeration (which would undercount the scan total against what the walker processes).
+        var options = new EnumerationOptions
+        {
+            RecurseSubdirectories = true,
+            IgnoreInaccessible = true
+        };
+
+        return Directory.EnumerateFiles(root, "*", options)
             .Where(FileTypes.IsMusicFile);
     }
 }

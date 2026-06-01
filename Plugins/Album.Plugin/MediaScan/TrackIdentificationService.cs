@@ -27,7 +27,7 @@ public interface ITrackIdentificationService
         CancellationToken ct = default);
 
     Task UpdateAlbumDetailsAsync(AlbumId albumId, string name, string artist, uint year,
-        IReadOnlyList<string> absoluteTrackPaths, CancellationToken ct = default);
+        IReadOnlyList<string> absoluteTrackPaths, string? directoryPath = null, CancellationToken ct = default);
 
     Task IdentifyTracksAsync(IReadOnlyList<string> absolutePaths, MediaPoolItem? pool, bool forceRescan,
         Action<FileScanResult>? onResult, CancellationToken ct = default);
@@ -101,6 +101,7 @@ internal sealed class TrackIdentificationService(
         string artist,
         uint year,
         IReadOnlyList<string> absoluteTrackPaths,
+        string? directoryPath = null,
         CancellationToken ct = default)
     {
         var aggregated = await sidecarService.AggregateGenresAsync(absoluteTrackPaths, ct);
@@ -118,6 +119,11 @@ internal sealed class TrackIdentificationService(
             album.Name = name;
             album.Artist = artist;
             album.Year = year;
+            if (!string.IsNullOrEmpty(directoryPath))
+            {
+                album.DirectoryPath = directoryPath;
+            }
+
             if (aggregated.Count > 0)
             {
                 album.Genres = [..aggregated];

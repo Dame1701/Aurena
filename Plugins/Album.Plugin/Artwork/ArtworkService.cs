@@ -237,8 +237,7 @@ internal sealed class ArtworkService : IArtworkService
 
     private static string? ResolvePoolRootPath(Models.Album album, Dictionary<MediaPoolId, string> poolMap)
     {
-        var poolId = album.MediaPoolId;
-        return poolId.HasValue && poolMap.TryGetValue(poolId.Value, out var root) ? root : null;
+        return poolMap.TryGetValue(album.MediaPoolId, out var root) ? root : null;
     }
 
     private static void PrepareForEvent(Models.Album album, string poolRootPath)

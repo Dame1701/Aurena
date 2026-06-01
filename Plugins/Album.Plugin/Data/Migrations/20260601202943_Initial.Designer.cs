@@ -11,8 +11,8 @@ using Microsoft.EntityFrameworkCore.Storage.ValueConversion;
 namespace Album.Plugin.Data.Migrations
 {
     [DbContext(typeof(AlbumContext))]
-    [Migration("20260601125551_AddSortKeys")]
-    partial class AddSortKeys
+    [Migration("20260601202943_Initial")]
+    partial class Initial
     {
         /// <inheritdoc />
         protected override void BuildTargetModel(ModelBuilder modelBuilder)
@@ -31,13 +31,17 @@ namespace Album.Plugin.Data.Migrations
                     b.Property<DateTime>("DateAdded")
                         .HasColumnType("TEXT");
 
-                    b.Property<uint>("Disc")
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("DirectoryPath")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Genres")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("MbReleaseGroupId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("MediaPoolId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -58,6 +62,8 @@ namespace Album.Plugin.Data.Migrations
                     b.HasIndex("MbReleaseGroupId");
 
                     b.HasIndex("SortName");
+
+                    b.HasIndex("MediaPoolId", "DirectoryPath");
 
                     b.HasIndex("Name", "ArtistId");
 

@@ -16,7 +16,8 @@ namespace Album.Plugin.Data.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    Name = table.Column<string>(type: "TEXT", nullable: false)
+                    Name = table.Column<string>(type: "TEXT", nullable: false),
+                    SortName = table.Column<string>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -29,12 +30,14 @@ namespace Album.Plugin.Data.Migrations
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
                     Name = table.Column<string>(type: "TEXT", nullable: false),
+                    SortName = table.Column<string>(type: "TEXT", nullable: false),
                     ArtistId = table.Column<Guid>(type: "TEXT", nullable: false),
                     Year = table.Column<uint>(type: "INTEGER", nullable: false),
-                    Disc = table.Column<uint>(type: "INTEGER", nullable: false),
                     MbReleaseGroupId = table.Column<string>(type: "TEXT", nullable: true),
                     Genres = table.Column<string>(type: "TEXT", nullable: true),
-                    DateAdded = table.Column<DateTime>(type: "TEXT", nullable: false)
+                    DateAdded = table.Column<DateTime>(type: "TEXT", nullable: false),
+                    DirectoryPath = table.Column<string>(type: "TEXT", nullable: false),
+                    MediaPoolId = table.Column<Guid>(type: "TEXT", nullable: false)
                 },
                 constraints: table =>
                 {
@@ -52,9 +55,9 @@ namespace Album.Plugin.Data.Migrations
                 columns: table => new
                 {
                     Id = table.Column<Guid>(type: "TEXT", nullable: false),
-                    MediaPoolId = table.Column<Guid>(type: "TEXT", nullable: false),
                     MbRecordingId = table.Column<string>(type: "TEXT", nullable: true),
                     AlbumId = table.Column<Guid>(type: "TEXT", nullable: false),
+                    MediaPoolId = table.Column<Guid>(type: "TEXT", nullable: false),
                     Name = table.Column<string>(type: "TEXT", nullable: false),
                     Index = table.Column<int>(type: "INTEGER", nullable: false),
                     DiscNumber = table.Column<int>(type: "INTEGER", nullable: false),
@@ -83,9 +86,19 @@ namespace Album.Plugin.Data.Migrations
                 column: "MbReleaseGroupId");
 
             migrationBuilder.CreateIndex(
+                name: "IX_Alb_Album_MediaPoolId_DirectoryPath",
+                table: "Alb_Album",
+                columns: new[] { "MediaPoolId", "DirectoryPath" });
+
+            migrationBuilder.CreateIndex(
                 name: "IX_Alb_Album_Name_ArtistId",
                 table: "Alb_Album",
                 columns: new[] { "Name", "ArtistId" });
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Alb_Album_SortName",
+                table: "Alb_Album",
+                column: "SortName");
 
             migrationBuilder.CreateIndex(
                 name: "IX_Alb_AlbumTrack_AlbumId",
@@ -97,6 +110,11 @@ namespace Album.Plugin.Data.Migrations
                 table: "Alb_Artist",
                 column: "Name",
                 unique: true);
+
+            migrationBuilder.CreateIndex(
+                name: "IX_Alb_Artist_SortName",
+                table: "Alb_Artist",
+                column: "SortName");
         }
 
         /// <inheritdoc />

@@ -28,10 +28,10 @@ namespace Album.Plugin.CompiledModels
                 "Album.Plugin.Data.Models.Album",
                 typeof(global::Album.Plugin.Data.Models.Album),
                 baseEntityType,
-                propertyCount: 9,
+                propertyCount: 10,
                 navigationCount: 2,
                 foreignKeyCount: 1,
-                unnamedIndexCount: 4,
+                unnamedIndexCount: 5,
                 keyCount: 1);
 
             var id = runtimeEntityType.AddProperty(
@@ -59,12 +59,11 @@ namespace Album.Plugin.CompiledModels
                 valueConverter: new UtcDateTimeConverter());
             dateAdded.SetSentinelFromProviderValue(new DateTime(1, 1, 1, 0, 1, 0, 0, DateTimeKind.Utc));
 
-            var disc = runtimeEntityType.AddProperty(
-                "Disc",
-                typeof(uint),
-                propertyInfo: typeof(global::Album.Plugin.Data.Models.Album).GetProperty("Disc", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                fieldInfo: typeof(global::Album.Plugin.Data.Models.Album).GetField("<Disc>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                sentinel: 0u);
+            var directoryPath = runtimeEntityType.AddProperty(
+                "DirectoryPath",
+                typeof(string),
+                propertyInfo: typeof(global::Album.Plugin.Data.Models.Album).GetProperty("DirectoryPath", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(global::Album.Plugin.Data.Models.Album).GetField("<DirectoryPath>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
             var genres = runtimeEntityType.AddProperty(
                 "Genres",
@@ -87,6 +86,14 @@ namespace Album.Plugin.CompiledModels
                 propertyInfo: typeof(global::Album.Plugin.Data.Models.Album).GetProperty("MbReleaseGroupId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(global::Album.Plugin.Data.Models.Album).GetField("<MbReleaseGroupId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 nullable: true);
+
+            var mediaPoolId = runtimeEntityType.AddProperty(
+                "MediaPoolId",
+                typeof(MediaPoolId),
+                propertyInfo: typeof(global::Album.Plugin.Data.Models.Album).GetProperty("MediaPoolId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(global::Album.Plugin.Data.Models.Album).GetField("<MediaPoolId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                valueConverter: new MediaPoolIdValueConverter());
+            mediaPoolId.SetSentinelFromProviderValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
             var name = runtimeEntityType.AddProperty(
                 "Name",
@@ -121,6 +128,9 @@ namespace Album.Plugin.CompiledModels
                 new[] { sortName });
 
             var index2 = runtimeEntityType.AddIndex(
+                new[] { mediaPoolId, directoryPath });
+
+            var index3 = runtimeEntityType.AddIndex(
                 new[] { name, artistId });
 
             return runtimeEntityType;

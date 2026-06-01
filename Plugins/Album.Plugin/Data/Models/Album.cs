@@ -17,12 +17,11 @@ public sealed class Album : TrackCollection
     // Artist is stored as a FK to Alb_Artist; this backing field holds the name
     // in memory for display and event payloads.
 
-    public Album(string name, string artist, uint disc, uint year)
+    public Album(string name, string artist, uint year)
     {
         Id = AlbumId.Generate();
         Name = name;
         Artist = artist;
-        Disc = disc;
         Year = year;
     }
 
@@ -55,8 +54,6 @@ public sealed class Album : TrackCollection
 
     public override uint Year { get; set; }
 
-    public uint Disc { get; set; }
-
     public string? MbReleaseGroupId { get; set; }
 
     public List<string> Genres { get; set; } = [];
@@ -65,12 +62,9 @@ public sealed class Album : TrackCollection
 
     public List<AlbumTrack> Tracks { get; init; } = [];
 
-    [NotMapped]
-    public string DirectoryPath => Tracks.FirstOrDefault()?.FilePath is { } fp
-        ? Path.GetDirectoryName(fp) ?? string.Empty 
-        : string.Empty;
+    public string DirectoryPath { get; set; } = string.Empty;
 
-    [NotMapped] public MediaPoolId? MediaPoolId => Tracks.FirstOrDefault()?.MediaPoolId;
+    public MediaPoolId MediaPoolId { get; set; }
 
     [NotMapped] public MediaPool? MediaPool { get; set; }
 

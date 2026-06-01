@@ -130,17 +130,12 @@ public class AlbumGridItemViewModel : ReactiveObject
 
     public string? GetMediaPoolRoot()
     {
-        return Album.MediaPoolId is { } id ? _mediaPoolService.GetById(id)?.RootPath : null;
+        return _mediaPoolService.GetById(Album.MediaPoolId)?.RootPath;
     }
 
     public async Task ApplyImportedArtworkAsync(string sourcePath)
     {
-        if (Album.MediaPoolId is null)
-        {
-            return;
-        }
-
-        var pool = _mediaPoolService.GetById(Album.MediaPoolId.Value);
+        var pool = _mediaPoolService.GetById(Album.MediaPoolId);
         if (pool is null)
         {
             return;
@@ -162,9 +157,7 @@ public class AlbumGridItemViewModel : ReactiveObject
 
     private void RevealLocation()
     {
-        var path = Album.MediaPoolId.HasValue
-            ? _mediaPoolService.Resolve(Album.MediaPoolId.Value, Album.DirectoryPath)
-            : Album.DirectoryPath;
+        var path = _mediaPoolService.Resolve(Album.MediaPoolId, Album.DirectoryPath);
         FileUtilities.OpenFolder(path);
     }
 
