@@ -16,5 +16,6 @@ internal class ArtistEntityConfiguration : IEntityTypeConfiguration<Artist>
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.ToTable("Alb_Artist");
         builder.HasIndex(x => x.Name).IsUnique();
+        builder.HasIndex(x => x.SortName);
     }
 }

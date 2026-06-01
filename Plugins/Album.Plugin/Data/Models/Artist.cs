@@ -22,4 +22,5 @@ public sealed class Artist
 
     public ArtistId Id { get; init; }
     public string Name { get; set; } = string.Empty;
+    public string SortName { get; set; } = string.Empty;
 }

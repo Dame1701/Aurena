@@ -45,6 +45,8 @@ public sealed class Album : TrackCollection
     public AlbumId Id { get; init; }
     public override string Name { get; set; }
 
+    public string SortName { get; set; } = string.Empty;
+
     [NotMapped]
     public override string Artist
     {
