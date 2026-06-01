@@ -81,8 +81,7 @@ public sealed class FixDurationsAction(
 
             if (updated is not null)
             {
-                var albumPoolId = updated.Tracks.FirstOrDefault()?.MediaPoolId;
-                if (albumPoolId.HasValue && poolsById.TryGetValue(albumPoolId.Value, out var albumPool))
+                if (poolsById.TryGetValue(updated.MediaPoolId, out var albumPool))
                 {
                     updated.MediaPool = albumPool;
                 }

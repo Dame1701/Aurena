@@ -29,6 +29,10 @@ public sealed class TrackScanServiceTests : IDisposable
     private readonly string _root;
     private readonly ISidecarService _sidecars = Substitute.For<ISidecarService>();
 
+    // Mirrors production: EnsureAlbumSidecarAsync writes a sidecar (tag-majority-voted) and
+    // ResolveAlbumAsync reads it back. The substitute persists writes so that round-trip works.
+    private readonly Dictionary<string, AlbumSidecar> _albumSidecars = [];
+
     public TrackScanServiceTests()
     {
         _connection = new SqliteConnection("DataSource=:memory:;Foreign Keys=False");
@@ -40,6 +44,11 @@ public sealed class TrackScanServiceTests : IDisposable
         _root = Path.Combine(Path.GetTempPath(), $"audora_scan_{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
         _pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Test", RootPath = _root };
+
+        _sidecars.ReadAlbumAsync(Arg.Any<string>())
+            .Returns(ci => _albumSidecars.GetValueOrDefault((string)ci[0]));
+        _sidecars.When(s => s.WriteAlbumAsync(Arg.Any<string>(), Arg.Any<AlbumSidecar>()))
+            .Do(ci => _albumSidecars[(string)ci[0]] = (AlbumSidecar)ci[1]);
     }
 
     public void Dispose()
@@ -97,9 +106,9 @@ public sealed class TrackScanServiceTests : IDisposable
         Assert.Equal(["Speak to Me", "Breathe"],
             album.Tracks.OrderBy(t => t.Index).Select(t => t.Name).ToList());
         Assert.Empty(_errors);
-        // The scan publishes per file: track 1 creates the album (Added), track 2 updates it.
+        // The directory resolves to one album, saved once: a single Added event, no per-track Updated.
         Assert.Single(_bus.Published.OfType<AlbumAddedEvent>());
-        Assert.Single(_bus.Published.OfType<AlbumUpdatedEvent>());
+        Assert.Empty(_bus.Published.OfType<AlbumUpdatedEvent>());
         Assert.Equal(2, _bus.Published.OfType<MediaEngineFileScannedEvent>().Count());
     }
 
@@ -107,14 +116,14 @@ public sealed class TrackScanServiceTests : IDisposable
     public async Task Scan_AlbumSidecarPresent_TakesPrecedenceOverTags()
     {
         // Arrange — tags say one thing; the album sidecar (authoritative) says another.
-        _sidecars.ReadAlbumAsync(Arg.Any<string>()).Returns(new AlbumSidecar
+        _albumSidecars[Path.Combine(_root, "Tagged", "Folder")] = new AlbumSidecar
         {
             ReleaseName = "Sidecar Name",
             ArtistName = "Sidecar Artist",
             ReleaseDate = "1990",
             MbReleaseGroupId = "rg-123",
             Genres = ["Jazz"]
-        });
+        };
         WavFixture.Write(TrackPath("Tagged/Folder", "01.wav"),
             "Track One", "Tag Album", "Tag Artist", 1, year: 2001);
 

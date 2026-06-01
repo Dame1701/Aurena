@@ -212,14 +212,9 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
                 IndexAlbums(newAlbums);
 
-                State = ScannerState.RetrievingArtwork;
-                try
+                if (!token.IsCancellationRequested)
                 {
-                    await _artworkService.RetrieveAllArtwork(cancellationToken: token);
-                }
-                catch (Exception ex)
-                {
-                    _logger.LogError(ex, "Artwork retrieval failed");
+                    _messageBus.Publish(new MediaLibraryScanCompletedEvent(Id));
                 }
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
@@ -398,9 +393,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             return;
         }
 
-        // newAlbums[0] is a stale snapshot from the first file scan (1 track). Resolve the
-        // full album from the cache so artwork and search index use all tracks.
-        var finalAlbum = Albums.TryGetValue(newAlbums[0].Id, out var cached) ? cached : newAlbums[0];
+        var finalAlbum = newAlbums[0];
         IndexAlbums(finalAlbum);
 
         await _artworkService.GetArtwork(finalAlbum);
@@ -452,12 +445,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
 
-            if (albumToRescan.MediaPoolId is null)
-            {
-                return;
-            }
-
-            var pool = _mediaPoolService.GetById(albumToRescan.MediaPoolId.Value);
+            var pool = _mediaPoolService.GetById(albumToRescan.MediaPoolId);
             if (pool is null)
             {
                 return;
@@ -526,9 +514,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             Albums.TryRemove(e.Id, out _);
             _messageBus.Publish(new AlbumRemovedEvent(albumToDelete.Id));
 
-            var albumDir = albumToDelete.MediaPoolId is { } poolId
-                ? _mediaPoolService.Resolve(poolId, albumToDelete.DirectoryPath)
-                : albumToDelete.DirectoryPath;
+            var albumDir = _mediaPoolService.Resolve(albumToDelete.MediaPoolId, albumToDelete.DirectoryPath);
 
             // Safety: only ever delete a fully-resolved absolute path. A relative path here
             // would mean resolution failed, and deleting it would target the process CWD.
@@ -552,8 +538,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
     // resolve to absolute on demand via IMediaPoolService.
     private static void AttachPool(Models.Album album, Dictionary<MediaPoolId, MediaPool> pools)
     {
-        var firstPoolId = album.Tracks.FirstOrDefault()?.MediaPoolId;
-        if (firstPoolId.HasValue && pools.TryGetValue(firstPoolId.Value, out var albumPool))
+        if (pools.TryGetValue(album.MediaPoolId, out var albumPool))
         {
             album.MediaPool = albumPool;
         }

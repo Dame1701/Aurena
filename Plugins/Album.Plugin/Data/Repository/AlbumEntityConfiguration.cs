@@ -21,8 +21,10 @@ internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Models.Album>
 
         builder.Ignore(x => x.OrderedTracks);
         builder.Ignore(x => x.Artist);
-        builder.Ignore(x => x.MediaPoolId);
         builder.Ignore(x => x.MediaPool);
+
+        builder.Property(x => x.MediaPoolId).IsRequired();
+        builder.Property(x => x.DirectoryPath).IsRequired();
 
         builder.Property(x => x.MbReleaseGroupId).IsRequired(false);
 
@@ -52,6 +54,7 @@ internal class AlbumEntityConfiguration : IEntityTypeConfiguration<Models.Album>
             .OnDelete(DeleteBehavior.Restrict);
 
         builder.HasIndex(x => new { x.Name, x.ArtistId });
+        builder.HasIndex(x => new { x.MediaPoolId, x.DirectoryPath });
         builder.HasIndex(x => x.MbReleaseGroupId);
         builder.HasIndex(x => x.SortName);
     }

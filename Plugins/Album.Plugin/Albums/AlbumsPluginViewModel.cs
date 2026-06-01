@@ -137,9 +137,12 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned).BindToApplicationLifetime();
         _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged)
             .BindToApplicationLifetime();
+        _messageBus.Subscribe<MediaLibraryScanCompletedEvent>(OnLibraryScanCompleted).BindToApplicationLifetime();
 
         ScanArtworkCommand = ReactiveCommand.Create(StartArtworkScan,
             this.WhenAnyValue(x => x.IsArtworkScanning, s => !s));
+        CancelArtworkScanCommand = ReactiveCommand.Create(CancelArtworkScan,
+            this.WhenAnyValue(x => x.IsArtworkScanning));
 
         Albums.CollectionChanged += (_, _) =>
         {
@@ -206,6 +209,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     } = string.Empty;
 
     public ReactiveCommand<Unit, Unit> ScanArtworkCommand { get; }
+    public ReactiveCommand<Unit, Unit> CancelArtworkScanCommand { get; }
 
     public override IconDescriptor Icon => MaterialIconKind.Album;
 
@@ -373,7 +377,6 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         var sortedAlbums = Albums
             .OrderByDirection(SortDescending, a => a.Album.SortName, StringComparer.Ordinal)
             .ThenBy(a => a.Album.Year)
-            .ThenBy(a => a.Album.Disc)
             .ToList();
 
         UpdateAlbumList(sortedAlbums);
@@ -384,7 +387,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         var sortedAlbums = Albums
             .OrderByDirection(SortDescending, a => a.Album.ArtistRef?.SortName ?? string.Empty, StringComparer.Ordinal)
             .ThenBy(a => a.Album.Year)
-            .ThenBy(a => a.Album.Disc)
+            .ThenBy(a => a.Album.SortName)
             .ToList();
 
         UpdateAlbumList(sortedAlbums);
@@ -407,9 +410,27 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Publish(new MediaLibraryScanItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
     }
 
+    private void OnLibraryScanCompleted(MediaLibraryScanCompletedEvent e)
+    {
+        if (e.Id == MediaLibraryIds.AlbumMediaLibraryId)
+        {
+            StartArtworkScan();
+        }
+    }
+
     private void StartArtworkScan()
     {
+        if (IsArtworkScanning)
+        {
+            return;
+        }
+
         _ = Task.Run(RunArtworkScanAsync);
+    }
+
+    private void CancelArtworkScan()
+    {
+        _artworkCts?.Cancel();
     }
 
     private async Task RunArtworkScanAsync()

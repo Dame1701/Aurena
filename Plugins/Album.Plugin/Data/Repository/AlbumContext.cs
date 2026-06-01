@@ -30,9 +30,6 @@ public class AlbumContext : DbContext
 #if !EF_TOOLING
         options.UseModel(CompiledModels.AlbumContextModel.Instance);
 #endif
-#if DEBUG
-        options.EnableSensitiveDataLogging();
-#endif
     }
 
     protected override void OnModelCreating(ModelBuilder modelBuilder)

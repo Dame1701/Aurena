@@ -170,10 +170,30 @@
                                 Margin="8,0,0,0"
                                 Text="{CompiledBinding ArtworkProgressText}" />
                         </Grid>
-                        <ProgressBar
-                            Maximum="{CompiledBinding ArtworkTotal}"
-                            Minimum="0"
-                            Value="{CompiledBinding ArtworkCurrent}" />
+                        <Grid ColumnDefinitions="*,Auto">
+                            <ProgressBar
+                                Grid.Column="0"
+                                Maximum="{CompiledBinding ArtworkTotal}"
+                                Minimum="0"
+                                VerticalAlignment="Center"
+                                Value="{CompiledBinding ArtworkCurrent}" />
+                            <Button
+                                Background="Transparent"
+                                Command="{CompiledBinding CancelArtworkScanCommand}"
+                                Grid.Column="1"
+                                Height="25"
+                                Margin="6,0,0,0"
+                                Padding="0"
+                                Width="25">
+                                <ToolTip.Tip>
+                                    <TextBlock Text="Cancel artwork retrieval" />
+                                </ToolTip.Tip>
+                                <common:AppIcon
+                                    Height="18"
+                                    Kind="CloseCircle"
+                                    Width="18" />
+                            </Button>
+                        </Grid>
                     </StackPanel>
                 </Grid>
             </Grid>

@@ -28,13 +28,17 @@ namespace Album.Plugin.Data.Migrations
                     b.Property<DateTime>("DateAdded")
                         .HasColumnType("TEXT");
 
-                    b.Property<uint>("Disc")
-                        .HasColumnType("INTEGER");
+                    b.Property<string>("DirectoryPath")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<string>("Genres")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("MbReleaseGroupId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("MediaPoolId")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -55,6 +59,8 @@ namespace Album.Plugin.Data.Migrations
                     b.HasIndex("MbReleaseGroupId");
 
                     b.HasIndex("SortName");
+
+                    b.HasIndex("MediaPoolId", "DirectoryPath");
 
                     b.HasIndex("Name", "ArtistId");
 

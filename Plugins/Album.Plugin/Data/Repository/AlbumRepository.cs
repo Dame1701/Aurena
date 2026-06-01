@@ -17,8 +17,7 @@ internal interface IAlbumRepository
     Task<List<Models.Album>> GetAllAlbumsAsync();
     IAsyncEnumerable<Models.Album> GetAllAlbumsAsyncEnumerable(AlbumSortMode mode, bool descending);
     Task BackfillSortKeysAsync();
-    Task<Models.Album?> FindAlbumByTagsAsync(string albumName, ArtistId artistId);
-    Task<Models.Album?> FindAlbumByNameInDirectoryAsync(string albumName, string trackDirectory);
+    Task<Models.Album?> FindAlbumByLocationAsync(MediaPoolId poolId, string directoryPath);
     void Detach(Models.Album album);
     Task<IReadOnlyList<TrackId>> RemoveStaleTracksAsync(AlbumId albumId, HashSet<string> currentRelativePaths);
     Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber);
@@ -140,8 +139,8 @@ internal class AlbumRepository : IAlbumRepository
         return mode switch
         {
             AlbumSortMode.Artist => descending
-                ? query.OrderByDescending(a => a.ArtistRef!.SortName).ThenBy(a => a.Year).ThenBy(a => a.Disc)
-                : query.OrderBy(a => a.ArtistRef!.SortName).ThenBy(a => a.Year).ThenBy(a => a.Disc),
+                ? query.OrderByDescending(a => a.ArtistRef!.SortName).ThenBy(a => a.Year).ThenBy(a => a.SortName)
+                : query.OrderBy(a => a.ArtistRef!.SortName).ThenBy(a => a.Year).ThenBy(a => a.SortName),
             AlbumSortMode.Year => descending
                 ? query.OrderByDescending(a => a.Year)
                 : query.OrderBy(a => a.Year),
@@ -149,8 +148,8 @@ internal class AlbumRepository : IAlbumRepository
                 ? query.OrderByDescending(a => a.DateAdded)
                 : query.OrderBy(a => a.DateAdded),
             _ => descending
-                ? query.OrderByDescending(a => a.SortName).ThenBy(a => a.Year).ThenBy(a => a.Disc)
-                : query.OrderBy(a => a.SortName).ThenBy(a => a.Year).ThenBy(a => a.Disc)
+                ? query.OrderByDescending(a => a.SortName).ThenBy(a => a.Year)
+                : query.OrderBy(a => a.SortName).ThenBy(a => a.Year)
         };
     }
 
@@ -174,15 +173,9 @@ internal class AlbumRepository : IAlbumRepository
         }
     }
 
-    public Task<Models.Album?> FindAlbumByTagsAsync(string albumName, ArtistId artistId)
+    public Task<Models.Album?> FindAlbumByLocationAsync(MediaPoolId poolId, string directoryPath)
     {
-        return FindAlbumAsync(a => a.Name == albumName && a.ArtistId == artistId);
-    }
-
-    public Task<Models.Album?> FindAlbumByNameInDirectoryAsync(string albumName, string trackDirectory)
-    {
-        var prefix = trackDirectory + "/";
-        return FindAlbumAsync(a => a.Name == albumName && a.Tracks.Any(t => t.FilePath.StartsWith(prefix)));
+        return FindAlbumAsync(a => a.MediaPoolId == poolId && a.DirectoryPath == directoryPath);
     }
 
     public void Detach(Models.Album album)

@@ -76,7 +76,7 @@ public sealed class MergeAlbumAction(
 
         string? PoolRoot(Models.Album a)
         {
-            return a.MediaPoolId.HasValue && poolRoots.TryGetValue(a.MediaPoolId.Value, out var r) ? r : null;
+            return poolRoots.TryGetValue(a.MediaPoolId, out var r) ? r : null;
         }
 
         var sourcePoolRoot = PoolRoot(source);
@@ -169,9 +169,6 @@ public sealed class MergeAlbumAction(
             return;
         }
 
-        if (source.MediaPoolId.HasValue)
-        {
-            messageBus.Publish(new AlbumMergeCompletedEvent(newDir, source.MediaPoolId.Value));
-        }
+        messageBus.Publish(new AlbumMergeCompletedEvent(newDir, source.MediaPoolId));
     }
 }

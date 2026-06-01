@@ -149,8 +149,13 @@ public sealed class AlbumSaveCoordinator(
                 })
                 .ToList();
 
+            var newDirectoryPath = newRelativePaths is { Count: > 0 }
+                ? Path.GetDirectoryName(newRelativePaths.Values.First())
+                : null;
+
             await trackIdentificationService.UpdateAlbumDetailsAsync(
-                albumDb.Id, request.CollectionName, request.CollectionArtist, request.ParsedYear, allPaths);
+                albumDb.Id, request.CollectionName, request.CollectionArtist, request.ParsedYear, allPaths,
+                newDirectoryPath);
 
             await Task.WhenAll(snapshots.Select(s =>
             {

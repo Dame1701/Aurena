@@ -49,21 +49,21 @@ internal sealed class TrackScanService(
         var parentFolderName = Path.GetFileName(Path.GetDirectoryName(absolutePath)) ?? string.Empty;
         await EnsureAlbumSidecarAsync(absolutePath, parentFolderName, errors, ct);
 
-        foreach (var filePath in Directory.GetFiles(absolutePath))
-        {
-            if (ct.IsCancellationRequested)
-            {
-                return;
-            }
+        var audioFiles = Directory.GetFiles(absolutePath)
+            .Where(f => FileTypes.IsSupportedFile(f) && !FileTypes.IsArtworkFile(f))
+            .ToList();
 
+        if (audioFiles.Count > 0)
+        {
             try
             {
-                await ScanFileForAlbumAsync(albumRepository, pool, filePath, newAlbums, errors, cacheAlbum, ct);
+                await ScanAlbumDirectoryAsync(
+                    albumRepository, pool, absolutePath, audioFiles, newAlbums, errors, cacheAlbum, ct);
             }
             catch (Exception ex)
             {
-                errors.Add($"Error processing file '{filePath}': {ex.Message}");
-                logger.LogError(ex, "Album scan failed for file {FilePath}", filePath);
+                errors.Add($"Error processing album directory '{absolutePath}': {ex.Message}");
+                logger.LogError(ex, "Album scan failed for directory {DirectoryPath}", absolutePath);
             }
         }
 
@@ -86,42 +86,80 @@ internal sealed class TrackScanService(
         }
     }
 
-    private async Task ScanFileForAlbumAsync(
+    // A directory maps to exactly one album: resolve it once, scan every track into it, then save once.
+    private async Task ScanAlbumDirectoryAsync(
         IAlbumRepository albumRepository,
         MediaPool pool,
-        string filePath,
+        string absoluteDirectory,
+        IReadOnlyList<string> audioFiles,
         List<Models.Album> newAlbums,
         List<string> errors,
         Action<Models.Album> cacheAlbum,
         CancellationToken ct)
     {
-        if (!FileTypes.IsSupportedFile(filePath) || FileTypes.IsArtworkFile(filePath))
+        var albumSidecar = await sidecarService.ReadAlbumAsync(absoluteDirectory);
+        var (album, added) = await ResolveAlbumAsync(albumRepository, pool, absoluteDirectory, albumSidecar);
+
+        foreach (var filePath in audioFiles)
+        {
+            if (ct.IsCancellationRequested)
+            {
+                break;
+            }
+
+            try
+            {
+                await ScanTrackIntoAlbumAsync(album, pool, filePath, errors, ct);
+            }
+            catch (Exception ex)
+            {
+                errors.Add($"Error processing file '{filePath}': {ex.Message}");
+                logger.LogError(ex, "Album scan failed for file {FilePath}", filePath);
+            }
+        }
+
+        if (added && album.Tracks.Count == 0)
         {
             return;
         }
 
-        messageBus.Publish(new MediaEngineFileScannedEvent(filePath));
+        var removedTrackIds = await albumRepository.AddOrUpdateAsync(album);
+        if (removedTrackIds.Count > 0)
+        {
+            messageBus.Publish(new TracksRemovedEvent(removedTrackIds.ToArray()));
+        }
 
-        var fileInfo = new FileInfo(filePath);
-        var albumDirectory = fileInfo.DirectoryName ?? string.Empty;
-        var albumName = fileInfo.Directory?.Name ?? "Unknown";
-        var artistName = fileInfo.Directory?.Parent?.Name ?? "Unknown";
+        // Detach so the change tracker doesn't accumulate every album across a full-library scan.
+        // FilePaths stay pool-relative on the model and are resolved to absolute only at the point of use.
+        albumRepository.Detach(album);
+
+        album.MediaPool = pool;
+        cacheAlbum(album);
+
+        if (added)
+        {
+            newAlbums.Add(album);
+            messageBus.Publish(new AlbumAddedEvent(album));
+        }
+        else
+        {
+            messageBus.Publish(new AlbumUpdatedEvent(album));
+        }
+    }
+
+    // The album sidecar (written by EnsureAlbumSidecarAsync before any file is scanned) is the
+    // authoritative source for album-level metadata; the directory name/parent are the fallback.
+    private async Task<(Models.Album Album, bool Added)> ResolveAlbumAsync(
+        IAlbumRepository albumRepository,
+        MediaPool pool,
+        string absoluteDirectory,
+        Models.AlbumSidecar? albumSidecar)
+    {
+        var directoryInfo = new DirectoryInfo(absoluteDirectory);
+        var albumName = directoryInfo.Name;
+        var artistName = directoryInfo.Parent?.Name ?? "Unknown";
         uint year = 0;
-        uint disc = 1;
-        var hasAnyTag = false;
-        var tagTitle = string.Empty;
-        string tagArtist;
-        string tagAlbum;
-        uint tagYear;
-        List<string> tagGenres = [];
 
-        var relativeFilePath = pool.ToRelative(filePath);
-        var trackDirectory = Path.GetDirectoryName(relativeFilePath) ?? string.Empty;
-        var track = new Models.AlbumTrack(relativeFilePath);
-
-        // Album sidecar is the authoritative source for album-level metadata.
-        // Read it before tags so tags are only used as a fallback.
-        var albumSidecar = await sidecarService.ReadAlbumAsync(albumDirectory);
         if (albumSidecar is not null)
         {
             if (!string.IsNullOrEmpty(albumSidecar.ReleaseName))
@@ -143,16 +181,68 @@ internal sealed class TrackScanService(
             }
         }
 
+        var relativeDirectory = pool.ToRelative(absoluteDirectory);
+        var album = await albumRepository.FindAlbumByLocationAsync(pool.Id, relativeDirectory);
+
+        var added = false;
+        if (album is null)
+        {
+            var artist = await albumRepository.FindOrCreateArtistAsync(artistName);
+            album = new Models.Album(albumName, artistName, year)
+            {
+                ArtistId = artist.Id,
+                MediaPoolId = pool.Id,
+                DirectoryPath = relativeDirectory,
+                DateAdded = Directory.GetCreationTime(absoluteDirectory)
+            };
+            added = true;
+        }
+
+        album.Year = year;
+
+        if (albumSidecar is not null)
+        {
+            if (!string.IsNullOrEmpty(albumSidecar.MbReleaseGroupId))
+            {
+                album.MbReleaseGroupId = albumSidecar.MbReleaseGroupId;
+            }
+
+            if (albumSidecar.Genres.Count > 0)
+            {
+                album.Genres = albumSidecar.Genres;
+            }
+        }
+
+        if (album.DateAdded == default)
+        {
+            album.DateAdded = Directory.GetCreationTime(absoluteDirectory);
+        }
+
+        return (album, added);
+    }
+
+    private async Task ScanTrackIntoAlbumAsync(
+        Models.Album album,
+        MediaPool pool,
+        string filePath,
+        List<string> errors,
+        CancellationToken ct)
+    {
+        messageBus.Publish(new MediaEngineFileScannedEvent(filePath));
+
+        var relativeFilePath = pool.ToRelative(filePath);
+        var track = new Models.AlbumTrack(relativeFilePath) { MediaPoolId = pool.Id };
+
+        var tagTitle = string.Empty;
+        List<string> tagGenres = [];
+        var hasAnyTag = false;
+
         try
         {
             await ReadTagsWithTimeoutAsync(filePath, ct, metadata =>
             {
-                tagAlbum = metadata.Tag.Album ?? string.Empty;
-                tagArtist = metadata.Tag.GetLikelyArtist();
                 tagTitle = metadata.Tag.Title ?? Path.GetFileNameWithoutExtension(filePath);
-                tagYear = metadata.Tag.Year;
                 tagGenres = metadata.Tag.Genres?.ToList() ?? [];
-                disc = metadata.Tag.Disc;
 
                 track.Index = (int)metadata.Tag.Track;
                 track.DiscNumber = (int)metadata.Tag.Disc;
@@ -160,29 +250,10 @@ internal sealed class TrackScanService(
                 track.MbRecordingId = metadata.Tag.MusicBrainzTrackId;
 
                 hasAnyTag = !string.IsNullOrEmpty(tagTitle)
-                            || !string.IsNullOrEmpty(tagArtist)
-                            || !string.IsNullOrEmpty(tagAlbum)
-                            || track.Index > 0 ||
-                            tagYear > 0;
-
-                // Only apply album-level tag data when no album sidecar exists.
-                if (albumSidecar is null)
-                {
-                    if (!string.IsNullOrWhiteSpace(tagAlbum))
-                    {
-                        albumName = tagAlbum;
-                    }
-
-                    if (!string.IsNullOrWhiteSpace(tagArtist))
-                    {
-                        artistName = tagArtist;
-                    }
-
-                    if (tagYear > 0)
-                    {
-                        year = tagYear;
-                    }
-                }
+                            || !string.IsNullOrEmpty(metadata.Tag.Album)
+                            || !string.IsNullOrEmpty(metadata.Tag.GetLikelyArtist())
+                            || track.Index > 0
+                            || metadata.Tag.Year > 0;
             });
         }
         catch (OperationCanceledException)
@@ -234,59 +305,6 @@ internal sealed class TrackScanService(
         {
             track.Name = tagTitle;
         }
-        
-        var artist = await albumRepository.FindOrCreateArtistAsync(artistName);
-        track.MediaPoolId = pool.Id;
-
-        Models.Album? album;
-        
-        // TODO - I don't think this is a good approach. I think once we add the mediapool and album directory
-        // to the table we should just search for an album based on those then all of this nonsense just goes away
-        if (!string.IsNullOrEmpty(trackDirectory))
-        {
-            album = await albumRepository.FindAlbumByNameInDirectoryAsync(albumName, trackDirectory);
-        }
-        else
-        {
-            album = await albumRepository.FindAlbumByTagsAsync(albumName, artist.Id);
-        }
-
-        if (album is null && fileInfo.Directory?.Name is not null)
-        {
-            album = await albumRepository.FindAlbumByTagsAsync(fileInfo.Directory.Name, artist.Id);
-        }
-
-        var added = false;
-        if (album is null)
-        {
-            album = new Models.Album(albumName, artistName, disc, year)
-            {
-                ArtistId = artist.Id,
-                DateAdded = Directory.GetCreationTime(albumDirectory)
-            };
-            added = true;
-        }
-
-        album.Disc = disc;
-        album.Year = year;
-
-        if (albumSidecar is not null)
-        {
-            if (!string.IsNullOrEmpty(albumSidecar.MbReleaseGroupId))
-            {
-                album.MbReleaseGroupId = albumSidecar.MbReleaseGroupId;
-            }
-
-            if (albumSidecar.Genres.Count > 0)
-            {
-                album.Genres = albumSidecar.Genres;
-            }
-        }
-
-        if (album.DateAdded == default)
-        {
-            album.DateAdded = Directory.GetCreationTime(albumDirectory);
-        }
 
         var existingTrack = album.Tracks.FirstOrDefault(t => t.FilePath == track.FilePath);
         if (existingTrack is null)
@@ -300,31 +318,6 @@ internal sealed class TrackScanService(
             existingTrack.DiscNumber = track.DiscNumber;
             existingTrack.Duration = track.Duration;
             existingTrack.MbRecordingId = track.MbRecordingId;
-        }
-
-        var removedTrackIds = await albumRepository.AddOrUpdateAsync(album);
-        if (removedTrackIds.Count > 0)
-        {
-            messageBus.Publish(new TracksRemovedEvent(removedTrackIds.ToArray()));
-        }
-
-        // Detach so EF's identity map doesn't return this same tracked instance on the next
-        // FindAlbumByTagsAsync call (for the next track in the same album). FilePaths stay
-        // pool-relative on the model and are resolved to absolute only at the point of use.
-        albumRepository.Detach(album);
-
-        album.MediaPool = pool;
-
-        cacheAlbum(album);
-
-        if (added)
-        {
-            newAlbums.Add(album);
-            messageBus.Publish(new AlbumAddedEvent(album));
-        }
-        else
-        {
-            messageBus.Publish(new AlbumUpdatedEvent(album));
         }
     }
 
