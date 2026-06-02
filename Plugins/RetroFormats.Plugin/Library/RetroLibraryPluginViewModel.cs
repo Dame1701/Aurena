@@ -25,7 +25,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly RetroScanService _scanService;
-    private readonly SidSettings _sidSettings;
+    private readonly RetroFormatsSettings _settings;
     private readonly RetroTrackListViewModel _trackListViewModel;
 
     public RetroLibraryPluginViewModel(
@@ -34,12 +34,12 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         RetroScanViewModel scanViewModel,
         RetroTrackListViewModel trackListViewModel,
         IMediaPoolService mediaPoolService,
-        SidSettings sidSettings)
+        RetroFormatsSettings settings)
     {
         _messageBus = messageBus;
         _scanService = scanService;
         _mediaPoolService = mediaPoolService;
-        _sidSettings = sidSettings;
+        _settings = settings;
         _trackListViewModel = trackListViewModel;
         ScanViewModel = scanViewModel;
 
@@ -104,7 +104,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
 
     private void OnSettingsChanged(RetroSettingsChangedEvent e)
     {
-        _sidSettings.MinSubsongDurationSeconds = e.MinSubsongDurationSeconds;
+        _settings.MinSubsongDurationSeconds = e.MinSubsongDurationSeconds;
         _ = ReloadCollectionsAsync();
     }
 
@@ -113,7 +113,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         try
         {
             var pools = (await _mediaPoolService.GetAllAsync()).ToDictionary(p => p.Id);
-            var collections = await _scanService.LoadAllCollectionsAsync(pools, _sidSettings.MinSubsongDurationSeconds);
+            var collections = await _scanService.LoadAllCollectionsAsync(pools, _settings.MinSubsongDurationSeconds);
 
             Dispatcher.UIThread.Post(() =>
             {

@@ -7,6 +7,7 @@ using Audora.Core.Abstractions;
 using Audora.Core.TypedIds;
 using Microsoft.Extensions.Logging;
 using RetroFormats.Plugin.Registry;
+using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin.Engine;
 
@@ -18,6 +19,7 @@ internal sealed class RetroMediaPlayerEngine : IPcmProviderEngine, IDisposable
     private readonly Lock _lock = new();
     private readonly ILogger<RetroMediaPlayerEngine> _logger;
     private readonly RetroAgentRegistry _registry;
+    private readonly RetroFormatsSettings _settings;
     private ITrack? _currentTrack;
     private long _elapsedMs;
 
@@ -28,10 +30,12 @@ internal sealed class RetroMediaPlayerEngine : IPcmProviderEngine, IDisposable
 
     public RetroMediaPlayerEngine(
         ILogger<RetroMediaPlayerEngine> logger,
-        RetroAgentRegistry registry)
+        RetroAgentRegistry registry,
+        RetroFormatsSettings settings)
     {
         _logger = logger;
         _registry = registry;
+        _settings = settings;
     }
 
     public IReadOnlySet<string> Extensions => _registry.Extensions;
@@ -138,7 +142,8 @@ internal sealed class RetroMediaPlayerEngine : IPcmProviderEngine, IDisposable
 
             try
             {
-                _host = new RetroPcmProvider(agent, track.FilePath, track.SubsongIndex);
+                _host = new RetroPcmProvider(agent, track.FilePath, track.SubsongIndex,
+                    stereoSeparation: _settings.StereoSeparation);
                 _host.EndReached += OnProviderEndReached;
                 _currentTrack = track;
                 _totalDuration = _host.Duration;

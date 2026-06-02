@@ -6,7 +6,7 @@ using Polycode.NostalgicPlayer.Kit.Utility.Interfaces;
 
 namespace RetroFormats.Plugin.Settings;
 
-internal sealed class AudoraSidSettings(SidSettings settings) : ISettings
+internal sealed class AudoraSidSettings(RetroFormatsSettings settings) : ISettings
 {
     public void LoadSettings(string component)
     {

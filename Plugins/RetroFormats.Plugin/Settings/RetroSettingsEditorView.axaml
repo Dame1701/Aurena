@@ -27,6 +27,7 @@
                         </StackPanel>
                         <ComboBox
                             Grid.Column="1"
+                            HorizontalAlignment="Right"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.SidModelNames}"
                             SelectedIndex="{CompiledBinding SidModelIndex,
                                                             Mode=TwoWay}"
@@ -42,6 +43,7 @@
                             VerticalAlignment="Center" />
                         <ComboBox
                             Grid.Column="1"
+                            HorizontalAlignment="Right"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.SidOptionNames}"
                             SelectedIndex="{CompiledBinding SidModelOptionIndex,
                                                             Mode=TwoWay}"
@@ -60,6 +62,7 @@
                         </StackPanel>
                         <ComboBox
                             Grid.Column="1"
+                            HorizontalAlignment="Right"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.CiaModelNames}"
                             SelectedIndex="{CompiledBinding CiaModelIndex,
                                                             Mode=TwoWay}"
@@ -78,6 +81,7 @@
                         </StackPanel>
                         <ComboBox
                             Grid.Column="1"
+                            HorizontalAlignment="Right"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.ClockSpeedNames}"
                             SelectedIndex="{CompiledBinding ClockSpeedIndex,
                                                             Mode=TwoWay}"
@@ -93,18 +97,12 @@
                             VerticalAlignment="Center" />
                         <ComboBox
                             Grid.Column="1"
+                            HorizontalAlignment="Right"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.ClockOptionNames}"
                             SelectedIndex="{CompiledBinding ClockSpeedOptionIndex,
                                                             Mode=TwoWay}"
                             VerticalAlignment="Center" />
                     </Grid>
-
-                </StackPanel>
-            </common:SectionPanel>
-
-            <!--  Audio Options  -->
-            <common:SectionPanel Title="Audio">
-                <StackPanel Spacing="10">
 
                     <!--  Filter  -->
                     <Grid ColumnDefinitions="*,Auto">
@@ -140,6 +138,13 @@
                             VerticalAlignment="Center" />
                     </Grid>
 
+                </StackPanel>
+            </common:SectionPanel>
+
+            <!--  Audio Options  -->
+            <common:SectionPanel Title="Audio">
+                <StackPanel Spacing="10">
+
                     <!--  Mixer  -->
                     <Grid ColumnDefinitions="*,200">
                         <StackPanel Grid.Column="0" VerticalAlignment="Center">
@@ -152,10 +157,46 @@
                         </StackPanel>
                         <ComboBox
                             Grid.Column="1"
+                            HorizontalAlignment="Right"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.MixerNames}"
                             SelectedIndex="{CompiledBinding MixerIndex,
                                                             Mode=TwoWay}"
                             VerticalAlignment="Center" />
+                    </Grid>
+
+                    <!--  Stereo separation  -->
+                    <Grid ColumnDefinitions="*,200">
+                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                            <TextBlock FontSize="12" Text="Stereo separation" />
+                            <TextBlock
+                                FontSize="10"
+                                Foreground="{DynamicResource SemiColorSecondary}"
+                                Margin="0,2,0,0"
+                                Text="Amiga voices are hard-panned L/R; lower this to blend them (100% = authentic)" />
+                        </StackPanel>
+                        <Grid
+                            ColumnDefinitions="*,Auto"
+                            ColumnSpacing="8"
+                            Grid.Column="1"
+                            VerticalAlignment="Center">
+                            <Slider
+                                Grid.Column="0"
+                                LargeChange="10"
+                                Maximum="100"
+                                Minimum="0"
+                                SmallChange="5"
+                                TickFrequency="5"
+                                Value="{CompiledBinding StereoSeparation,
+                                                        Mode=TwoWay}" />
+                            <TextBlock
+                                FontSize="12"
+                                Grid.Column="1"
+                                MinWidth="36"
+                                Text="{CompiledBinding StereoSeparation,
+                                                       StringFormat='{}{0}%'}"
+                                TextAlignment="Right"
+                                VerticalAlignment="Center" />
+                        </Grid>
                     </Grid>
 
                 </StackPanel>

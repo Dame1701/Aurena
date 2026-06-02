@@ -17,6 +17,7 @@ public sealed record RetroSettingsChangedEvent(
     bool FilterEnabled,
     bool DigiBoostEnabled,
     string Mixer,
+    int StereoSeparation,
     string HvscPath,
     bool StilEnabled,
     bool BugListEnabled,

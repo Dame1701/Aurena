@@ -60,7 +60,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     private volatile bool _streamEnded;
 
     public RetroPcmProvider(IModulePlayerAgent agent, string filePath, int subsongIndex, int sampleRate = 44100,
-        int channelCount = 2)
+        int channelCount = 2, int stereoSeparation = 100)
     {
         _agent = agent;
         _subsongIndex = subsongIndex;
@@ -111,6 +111,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             _mixer = new MixerNormal();
             _mixer.Initialize(MaxChannels, 2);
             _mixer.SetOutputFormat(new OutputInfo(2, sampleRate, 4096, SpeakerFlag.FrontLeft | SpeakerFlag.FrontRight));
+            _mixer.SetStereoSeparation(stereoSeparation);
 
             _npChannels = new ChannelParser[MaxChannels];
             for (var i = 0; i < MaxChannels; i++)
