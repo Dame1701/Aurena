@@ -186,6 +186,15 @@
         <Folder Include="Migrations\"/>
     </ItemGroup>
 
+    <!-- dotnet publish overlays files and never clears PublishDir, so a removed or renamed assembly
+         (or a dropped plugin) lingers across publishes. Wipe the target dir first for a clean output.
+         Hooked on PrepareForPublish (not Publish) so it runs before the SDK copies the host's files
+         into PublishDir; hooking Publish would delete them after the fact. Gated on PublishDir so it
+         only runs during a real publish, never on an empty path. -->
+    <Target Name="CleanPublishDir" BeforeTargets="PrepareForPublish" Condition="'$(PublishDir)' != ''">
+        <RemoveDir Directories="$(PublishDir)"/>
+    </Target>
+
     <!-- Copy plugins into the publish output.
          The CopyPluginAfterBuild target (in Plugins/Directory.Build.targets) places each
          plugin's output under bin/<Configuration>/<TargetFramework>/Plugins/<PluginName>/.
