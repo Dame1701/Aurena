@@ -11,12 +11,11 @@ using Audora.Core.Models;
 using Audora.Core.Remote;
 using Audora.Core.TypedIds;
 using Audora.Remote.Dtos;
-using Audora.Remote.Hubs;
+using Audora.Remote.Sse;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
 using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Server.Kestrel.Core;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
@@ -84,7 +83,7 @@ public sealed class RemoteApiService : IHostedService
 
     private Task OnAppModeChangedAsync(AppModeChangedEvent e)
     {
-        // Keep the shared settings object in sync so AudioHub.OnConnectedAsync
+        // Keep the shared settings object in sync so the SSE connection snapshot
         // always reports the current mode to newly connected clients.
         _settings.Mode = e.Mode;
         return Task.CompletedTask;
@@ -156,16 +155,14 @@ public sealed class RemoteApiService : IHostedService
         });
         builder.Logging.ClearProviders();
 
-        builder.Services.AddSignalR();
         builder.Services.ConfigureHttpJsonOptions(options =>
             options.SerializerOptions.TypeInfoResolverChain.Insert(0, RemoteJsonContext.Default));
-        // AllowAnyOrigin() is incompatible with AllowCredentials() which SignalR requires.
-        // SetIsOriginAllowed(_ => true) allows any origin while still supporting credentials.
+        // SSE and the command endpoints are credential-free (Bearer token is a header, not a cookie),
+        // so a plain allow-any-origin policy is sufficient.
         builder.Services.AddCors(options => options.AddDefaultPolicy(policy =>
-            policy.SetIsOriginAllowed(_ => true)
+            policy.AllowAnyOrigin()
                 .AllowAnyHeader()
-                .AllowAnyMethod()
-                .AllowCredentials()));
+                .AllowAnyMethod()));
         // Share parent services with Kestrel DI so the hub and relay can use them
         builder.Services.AddSingleton(_parentServices.GetRequiredService<IMemoryMessageBus>());
         builder.Services.AddSingleton(_parentServices.GetRequiredService<IAudioPlayService>());
@@ -175,7 +172,8 @@ public sealed class RemoteApiService : IHostedService
             builder.Services.AddSingleton<ITrackStore>(store);
         }
 
-        builder.Services.AddHostedService<AudioHubRelay>();
+        builder.Services.AddSingleton<SseConnectionManager>();
+        builder.Services.AddHostedService<SseEventRelay>();
 
         foreach (var plugin in _parentServices.GetServices<IRemoteApiPlugin>())
         {
@@ -201,9 +199,8 @@ public sealed class RemoteApiService : IHostedService
         var trackStores = _parentServices.GetServices<ITrackStore>().ToList();
         var searchProviders = _parentServices.GetServices<IRemoteSearchProvider>().ToList();
 
-        var hub = app.Services.GetRequiredService<IHubContext<AudioHub>>();
         MapPlaybackEndpoints(app, audioService, messageBus, trackStores);
-        MapVolumeEndpoints(app, audioService, messageBus, hub);
+        MapVolumeEndpoints(app, audioService, messageBus);
         MapSearchEndpoints(app, searchProviders);
         MapArtworkEndpoint(app, trackStores);
 
@@ -212,7 +209,7 @@ public sealed class RemoteApiService : IHostedService
             plugin.MapEndpoints(app, _parentServices);
         }
 
-        app.MapHub<AudioHub>("/hubs/audio");
+        app.MapSse();
 
         // SPA fallback: non-API, non-hub requests return index.html so Angular routing works.
         if (Directory.Exists(wwwrootPath))
@@ -449,27 +446,24 @@ public sealed class RemoteApiService : IHostedService
     private static void MapVolumeEndpoints(
         WebApplication app,
         IAudioPlayService audioService,
-        IMemoryMessageBus messageBus,
-        IHubContext<AudioHub> hub)
+        IMemoryMessageBus messageBus)
     {
         app.MapGet("/api/playback/volume", () =>
             Results.Ok(new VolumeStateDto((int)Math.Round(audioService.Volume * 100), audioService.IsMuted)));
 
-        app.MapPost("/api/playback/volume", async (SetVolumeRequest body) =>
+        // The SseEventRelay subscribes to VolumeChangedEvent and broadcasts volume-changed,
+        // so publishing on the bus is the single path that reaches connected clients.
+        app.MapPost("/api/playback/volume", (SetVolumeRequest body) =>
         {
             audioService.Volume = Math.Clamp(body.Volume, 0, 100) / 100f;
-            var state = new VolumeStateDto((int)Math.Round(audioService.Volume * 100), audioService.IsMuted);
             messageBus.Publish(new VolumeChangedEvent(audioService.Volume, audioService.IsMuted));
-            await hub.Clients.All.SendAsync("volume-changed", state);
             return Results.Ok();
         });
 
-        app.MapPost("/api/playback/mute", async (SetMuteRequest body) =>
+        app.MapPost("/api/playback/mute", (SetMuteRequest body) =>
         {
             audioService.IsMuted = body.Muted;
-            var state = new VolumeStateDto((int)Math.Round(audioService.Volume * 100), audioService.IsMuted);
             messageBus.Publish(new VolumeChangedEvent(audioService.Volume, audioService.IsMuted));
-            await hub.Clients.All.SendAsync("volume-changed", state);
             return Results.Ok();
         });
     }

@@ -1,9 +1,9 @@
 import {inject} from '@angular/core';
 import {CanActivateFn, Router} from '@angular/router';
-import {SignalRService} from '../services/signalr.service';
+import {SseService} from '../services/sse.service';
 
 export const modeGuard: CanActivateFn = (route) => {
-  const signalr = inject(SignalRService);
+  const signalr = inject(SseService);
   const router = inject(Router);
   const mode = signalr.appMode();
   const path = route.routeConfig?.path;

@@ -2,7 +2,7 @@ import {computed, effect, inject, Injectable, signal} from '@angular/core';
 import {Observable} from 'rxjs';
 import {PlaybackStateDto, PositionChangedDto, TrackCollectionDto} from '../models/models';
 import {ApiService} from './api.service';
-import {SignalRService} from './signalr.service';
+import {SseService} from './sse.service';
 
 const DEFAULT_STATE: PlaybackStateDto = {
   state: 'NoMedia',
@@ -29,7 +29,7 @@ export class PlaybackService {
   readonly isMuted = signal<boolean>(false);
   readonly isPlaying = computed(() => this.playbackState().state === 'Playing');
   private api = inject(ApiService);
-  private signalR = inject(SignalRService);
+  private signalR = inject(SseService);
   readonly currentTrackIndex = computed(
     () => this.signalR.trackChanged()?.trackIndex ?? this.playbackState().trackIndex ?? 0
   );

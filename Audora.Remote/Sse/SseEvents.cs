@@ -2,9 +2,9 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Audora.Remote.Hubs;
+namespace Audora.Remote.Sse;
 
-internal static class HubEvents
+internal static class SseEvents
 {
     public const string JukeboxQueueChanged = "jukebox-queue-changed";
     public const string AppModeChanged = "app-mode-changed";
