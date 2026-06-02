@@ -46,7 +46,8 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
             using var response = await GetAsync(url, ct);
             response.EnsureSuccessStatusCode();
 
-            var recording = await response.Content.ReadFromJsonAsync<MbRecordingResponseDto>(ct);
+            var recording = await response.Content.ReadFromJsonAsync(
+                MusicBrainzJsonContext.Default.MbRecordingResponseDto, ct);
             if (recording == null)
             {
                 return null;
@@ -84,7 +85,8 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
                 return null;
             }
 
-            var rg = await response.Content.ReadFromJsonAsync<MbReleaseGroupApiResponseDto>(ct);
+            var rg = await response.Content.ReadFromJsonAsync(
+                MusicBrainzJsonContext.Default.MbReleaseGroupApiResponseDto, ct);
             if (rg == null)
             {
                 return null;
@@ -121,7 +123,8 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
                 return null;
             }
 
-            var release = await response.Content.ReadFromJsonAsync<MbReleaseApiResponseDto>(ct);
+            var release = await response.Content.ReadFromJsonAsync(
+                MusicBrainzJsonContext.Default.MbReleaseApiResponseDto, ct);
             var rg = release?.ReleaseGroup;
             if (rg == null || string.IsNullOrEmpty(rg.Id))
             {
@@ -165,7 +168,8 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
                 return [];
             }
 
-            var searchResult = await response.Content.ReadFromJsonAsync<MbRecordingSearchResponseDto>(ct);
+            var searchResult = await response.Content.ReadFromJsonAsync(
+                MusicBrainzJsonContext.Default.MbRecordingSearchResponseDto, ct);
             if (searchResult?.Recordings == null)
             {
                 return [];
@@ -390,30 +394,30 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
         int TrackNumber,
         IReadOnlyList<ReleaseCandidate> Candidates);
 
-    private sealed record MbGenreDto(
+    internal sealed record MbGenreDto(
         [property: JsonPropertyName("name")] string Name,
         [property: JsonPropertyName("count")] int Count);
 
-    private sealed record MbArtistDto(
+    internal sealed record MbArtistDto(
         [property: JsonPropertyName("name")] string Name,
         [property: JsonPropertyName("genres")] List<MbGenreDto>? Genres);
 
-    private sealed record MbArtistCreditDto(
+    internal sealed record MbArtistCreditDto(
         [property: JsonPropertyName("artist")] MbArtistDto? Artist,
         [property: JsonPropertyName("joinphrase")]
         string? JoinPhrase);
 
-    private sealed record MbTrackDto(
+    internal sealed record MbTrackDto(
         [property: JsonPropertyName("number")] string? Number);
 
-    private sealed record MbMediumDto(
+    internal sealed record MbMediumDto(
         [property: JsonPropertyName("position")]
         int? Position,
         [property: JsonPropertyName("track-count")]
         int TrackCount,
         [property: JsonPropertyName("tracks")] List<MbTrackDto>? Tracks);
 
-    private sealed record MbReleaseGroupEmbedDto(
+    internal sealed record MbReleaseGroupEmbedDto(
         [property: JsonPropertyName("id")] string? Id,
         [property: JsonPropertyName("primary-type")]
         string? PrimaryType,
@@ -422,7 +426,7 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
         [property: JsonPropertyName("first-release-date")]
         string? FirstReleaseDate);
 
-    private sealed record MbReleaseDto(
+    internal sealed record MbReleaseDto(
         [property: JsonPropertyName("id")] string? Id,
         [property: JsonPropertyName("title")] string? Title,
         [property: JsonPropertyName("status")] string? Status,
@@ -435,7 +439,7 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
         MbReleaseGroupEmbedDto? ReleaseGroup,
         [property: JsonPropertyName("media")] List<MbMediumDto>? Media);
 
-    private sealed record MbRecordingResponseDto(
+    internal sealed record MbRecordingResponseDto(
         [property: JsonPropertyName("title")] string Title,
         [property: JsonPropertyName("artist-credit")]
         List<MbArtistCreditDto>? ArtistCredit,
@@ -443,20 +447,20 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
         [property: JsonPropertyName("releases")]
         List<MbReleaseDto>? Releases);
 
-    private sealed record MbReleaseGroupApiResponseDto(
+    internal sealed record MbReleaseGroupApiResponseDto(
         [property: JsonPropertyName("first-release-date")]
         string? FirstReleaseDate,
         [property: JsonPropertyName("genres")] List<MbGenreDto>? Genres);
 
-    private sealed record MbReleaseApiResponseDto(
+    internal sealed record MbReleaseApiResponseDto(
         [property: JsonPropertyName("release-group")]
         MbReleaseGroupEmbedDto? ReleaseGroup);
 
-    private sealed record MbRecordingSearchResponseDto(
+    internal sealed record MbRecordingSearchResponseDto(
         [property: JsonPropertyName("recordings")]
         List<MbRecordingSearchResultDto>? Recordings);
 
-    private sealed record MbRecordingSearchResultDto(
+    internal sealed record MbRecordingSearchResultDto(
         [property: JsonPropertyName("artist-credit")]
         List<MbArtistCreditDto>? ArtistCredit,
         [property: JsonPropertyName("releases")]
@@ -467,3 +471,9 @@ public record MbReleaseGroupInfoDto(
     string ReleaseGroupId,
     string FirstReleaseDate,
     IReadOnlyList<string> Genres);
+
+[JsonSerializable(typeof(MusicBrainzClient.MbRecordingResponseDto))]
+[JsonSerializable(typeof(MusicBrainzClient.MbReleaseGroupApiResponseDto))]
+[JsonSerializable(typeof(MusicBrainzClient.MbReleaseApiResponseDto))]
+[JsonSerializable(typeof(MusicBrainzClient.MbRecordingSearchResponseDto))]
+internal partial class MusicBrainzJsonContext : JsonSerializerContext;
