@@ -11,16 +11,25 @@
       App output:      <solution>/Audora/bin/<Configuration>/<TargetFramework>/
       Plugins folder:  <solution>/Audora/bin/<Configuration>/<TargetFramework>/Plugins/<PluginName>/
     -->
-    <!-- EfTooling=true forces shared ProjectReferences copy-local so `dotnet ef` design-time context
-         creation can load Core/Infrastructure. Off by default so plugins stay slim. Paired with the
-         CopyLocalLockFileAssemblies flip in Directory.Build.props. -->
-    <ItemGroup Condition="'$(EfTooling)' == 'true'">
+    <!-- EfTooling and R2RPluginPublish both force the shared ProjectReferences copy-local so the plugin
+         output is a full closure: EfTooling so `dotnet ef` design-time context creation can load
+         Core/Infrastructure; R2RPluginPublish so crossgen can resolve every reference. Off by default so
+         plugins stay slim. Paired with the CopyLocalLockFileAssemblies flip in Directory.Build.props. -->
+    <ItemGroup Condition="'$(EfTooling)' == 'true' or '$(R2RPluginPublish)' == 'true'">
         <ProjectReference Update="@(ProjectReference)" Private="true"/>
     </ItemGroup>
 
-    <!-- Skip staging into the app Plugins folder during EfTooling builds (their output is deliberately
-         bloated with copy-local deps and would pollute / duplicate assemblies in the host). -->
-    <Target Name="CopyPluginAfterBuild" AfterTargets="Build" Condition="'$(EfTooling)' != 'true'">
+    <!-- R2RPluginPublish additionally re-includes the runtime assets the plugins normally exclude
+         (Avalonia, ReactiveUI, Lucene, gstreamer, EF, …) so crossgen has them as references. The full
+         closure lands in a throwaway temp dir; only the plugin's own R2R'd dlls are copied back. -->
+    <ItemGroup Condition="'$(R2RPluginPublish)' == 'true'">
+        <PackageReference Update="@(PackageReference)" ExcludeAssets=""/>
+    </ItemGroup>
+
+    <!-- Skip staging into the app Plugins folder during EfTooling / R2R temp publishes (their output is
+         a deliberately bloated full closure that would pollute / duplicate assemblies in the host). -->
+    <Target Name="CopyPluginAfterBuild" AfterTargets="Build"
+            Condition="'$(EfTooling)' != 'true' and '$(R2RPluginPublish)' != 'true'">
         <PropertyGroup>
             <!-- Two levels up from the plugin project dir lands at the solution root -->
             <_SolutionRoot>$([MSBuild]::NormalizeDirectory($(MSBuildProjectDirectory), '..', '..'))</_SolutionRoot>

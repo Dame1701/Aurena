@@ -87,18 +87,27 @@
     </Target>
 
     <!-- Build plugins as part of the main app build without referencing their output.
-         This ensures plugin changes are picked up whenever Audora is built/run in the IDE. -->
+         This ensures plugin changes are picked up whenever Audora is built/run in the IDE.
+         UndefineProperties stops a RID/R2R host publish from leaking those global properties into
+         the plugin builds: the plugins are deliberately slim (shared deps excluded), so an in-build
+         R2R crossgen there fails to resolve Avalonia/Core. Plugins build plain here; R2R for them is
+         done separately by CrossgenPluginsForPublish. -->
     <ItemGroup Label="Plugins">
         <ProjectReference Include="..\Plugins\Album.Plugin\Album.Plugin.csproj"
-                          ReferenceOutputAssembly="false" Private="false"/>
+                          ReferenceOutputAssembly="false" Private="false"
+                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile"/>
         <ProjectReference Include="..\Plugins\Podcast.Plugin\Podcast.Plugin.csproj"
-                          ReferenceOutputAssembly="false" Private="false"/>
+                          ReferenceOutputAssembly="false" Private="false"
+                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile"/>
         <ProjectReference Include="..\Plugins\AudioTransformation.Plugin\AudioTransformation.Plugin.csproj"
-                          ReferenceOutputAssembly="false" Private="false"/>
+                          ReferenceOutputAssembly="false" Private="false"
+                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile"/>
         <ProjectReference Include="..\Plugins\Jukebox.Plugin\Jukebox.Plugin.csproj"
-                          ReferenceOutputAssembly="false" Private="false"/>
+                          ReferenceOutputAssembly="false" Private="false"
+                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile"/>
         <ProjectReference Include="..\Plugins\RetroFormats.Plugin\RetroFormats.Plugin.csproj"
-                          ReferenceOutputAssembly="false" Private="false"/>
+                          ReferenceOutputAssembly="false" Private="false"
+                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -193,5 +202,45 @@
         <Copy SourceFiles="@(_PublishPluginFiles)"
               DestinationFolder="$(PublishDir)Plugins/%(RecursiveDir)"
               SkipUnchangedFiles="true"/>
+    </Target>
+
+    <!-- R2R publish only: crossgen each plugin's own assemblies in place.
+         The R2R flag never reaches the plugins on its own (they are build-only ProjectReferences,
+         staged as plain IL by CopyPluginsToPublishDir), and they are deliberately slim so the SDK's
+         crossgen can't resolve Avalonia/Core to build their R2R images. So each plugin is published
+         to a throwaway temp dir with R2RPluginPublish=true — which re-includes its full closure purely
+         so the SDK's own crossgen has every reference — and then only the plugin's own R2R'd dlls are
+         copied back over the slim staged files (matched by filename against what the slim staging
+         already placed). Shared/host assemblies keep coming from the host's R2R closure in the publish
+         root; the slim deps.json/runtimeconfig.json are left untouched (.dll-only copy-back). Dormant
+         on normal publishes. -->
+    <Target Name="CrossgenPluginsForPublish"
+            AfterTargets="CopyPluginsToPublishDir"
+            Condition="'$(PublishReadyToRun)' == 'true' and '$(CrossgenPlugins)' != 'false'">
+        <PropertyGroup>
+            <_R2RPluginTempRoot>$(MSBuildProjectDirectory)/obj/r2r-plugins</_R2RPluginTempRoot>
+        </PropertyGroup>
+        <ItemGroup>
+            <_R2RPluginProject Include="@(ProjectReference)"
+                               Condition="$([System.String]::Copy('%(Identity)').Contains('Plugins'))"/>
+        </ItemGroup>
+        <RemoveDir Directories="$(_R2RPluginTempRoot)"/>
+        <!-- Publish each plugin via a real `dotnet publish` in its own process (not the in-build <MSBuild>
+             task). The plugins are restored as part of the solution WITHOUT R2R props (the build-only refs
+             undefine them), and an in-build <MSBuild> Publish reuses that pre-R2R evaluation and silently
+             no-ops crossgen (assemblies come out plain IL). A fresh `dotnet publish` does its own restore +
+             evaluation with the R2R props, so crossgen actually runs — exactly as a standalone publish
+             would. R2RPluginPublish=true re-includes the full closure so crossgen can resolve every
+             reference; only the plugin's own R2R'd dlls are copied back below. -->
+        <Exec Command="dotnet publish &quot;%(_R2RPluginProject.FullPath)&quot; -c $(Configuration) -r $(RuntimeIdentifier) --no-self-contained -p:PublishReadyToRun=true -p:R2RPluginPublish=true -p:PublishSingleFile=false -p:PublishDir=&quot;$(_R2RPluginTempRoot)/%(_R2RPluginProject.Filename)/&quot;"
+              WorkingDirectory="$(MSBuildProjectDirectory)"/>
+        <ItemGroup>
+            <_R2RPluginDll Include="$(_R2RPluginTempRoot)/**/*.dll"/>
+            <_R2RPluginDllToCopy Include="@(_R2RPluginDll)"
+                                 Condition="Exists('$(PublishDir)Plugins/%(_R2RPluginDll.RecursiveDir)%(_R2RPluginDll.Filename)%(_R2RPluginDll.Extension)')"/>
+        </ItemGroup>
+        <Copy SourceFiles="@(_R2RPluginDllToCopy)"
+              DestinationFiles="@(_R2RPluginDllToCopy->'$(PublishDir)Plugins/%(RecursiveDir)%(Filename)%(Extension)')"
+              OverwriteReadOnlyFiles="true"/>
     </Target>
 </Project>
