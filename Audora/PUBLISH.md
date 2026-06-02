@@ -1,0 +1,54 @@
+# Audora — Publishing
+
+All publishing is driven by the `.pubxml` profiles in `Audora/Properties/PublishProfiles/`.
+Run every command from the **solution root**:
+
+```bash
+cd /home/damien/Development/AudoraMusic/Audora
+```
+
+A single `dotnet publish` of the host does everything: it builds and stages all 5 plugins,
+copies the Angular web UI into `wwwroot/`, and (on the R2R profiles) crossgen-compiles each
+plugin. You do **not** pass `R2RPluginPublish` yourself — it is internal to the build.
+
+## Commands
+
+```bash
+# Linux — R2R (host + plugins crossgen'd)
+dotnet publish Audora/Audora.csproj -p:PublishProfile=Linux-R2R
+
+# Linux — plain IL (no crossgen)
+dotnet publish Audora/Audora.csproj -p:PublishProfile=Linux
+
+# Windows — R2R (host + plugins crossgen'd)
+dotnet publish Audora/Audora.csproj -p:PublishProfile=Windows-R2R
+
+# Windows — plain IL (no crossgen)
+dotnet publish Audora/Audora.csproj -p:PublishProfile=Windows
+```
+
+## Profiles
+
+| Profile       | RID         | ReadyToRun | Plugins      | Output dir (relative to `Audora/`)            |
+|---------------|-------------|------------|--------------|-----------------------------------------------|
+| `Linux-R2R`   | `linux-x64` | yes        | crossgen'd   | `bin/Release/net10.0/linux-x64/publish-r2r/`  |
+| `Linux`       | `linux-x64` | no         | plain IL     | `bin/Release/net10.0/linux-x64/publish/`      |
+| `Windows-R2R` | `win-x64`   | yes        | crossgen'd   | `bin/Release/net10.0/win-x64/publish-r2r/`    |
+| `Windows`     | `win-x64`   | no         | plain IL     | `bin/Release/net10.0/win-x64/publish/`        |
+
+## Notes
+
+- **Framework-dependent.** All four profiles are `SelfContained=false`; the target machine needs
+  the .NET 10 runtime installed (plus gstreamer and the other system tooling — see `INSTALL.md`).
+- **Plugins are only R2R-compiled on the `-R2R` profiles.** The plain profiles deliberately stage
+  plugins as plain IL.
+- **Clean output is automatic.** The `CleanPublishDir` target (`Audora.csproj`) wipes the profile's
+  `PublishDir` before each publish, so a removed/renamed assembly or dropped plugin never lingers.
+  No manual `rm -rf` needed.
+- **Windows builds work from Linux.** The `win-x64` crossgen cross-compiles fine on this machine, so
+  all four profiles can be built from the Linux dev box.
+
+> The R2R pipeline is wired into the host publish via the `CopyPluginsToPublishDir` and
+> `CrossgenPluginsForPublish` targets in `Audora.csproj`. Each plugin is R2R-published to a throwaway
+> `obj/r2r-plugins/` dir and only its own crossgen'd `.dll`s are copied back over the slim staged
+> files — shared/host assemblies come from the host's own R2R closure.
