@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Remote.Sse;
 using Microsoft.AspNetCore.Builder;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Audora.Remote;
@@ -19,9 +19,9 @@ public interface IRemoteApiPlugin
     void MapEndpoints(WebApplication app, IServiceProvider parentServices);
 
     /// <summary>
-    ///     Called when a new SignalR client connects so the plugin can push its current state.
+    ///     Called when a new client connects so the plugin can push its current state.
     /// </summary>
-    Task OnClientConnectedAsync(IClientProxy caller)
+    Task OnClientConnectedAsync(IRemoteEventSink sink)
     {
         return Task.CompletedTask;
     }

@@ -3,7 +3,7 @@ import {HttpClient, HttpErrorResponse} from '@angular/common/http';
 import {firstValueFrom} from 'rxjs';
 import {JukeboxState, JukeboxUser, JukeboxUserStatus} from '../models/models';
 import {AuthService} from './auth.service';
-import {SignalRService} from './signalr.service';
+import {SseService} from './sse.service';
 
 @Injectable({providedIn: 'root'})
 export class JukeboxService {
@@ -17,7 +17,7 @@ export class JukeboxService {
 
   private http = inject(HttpClient);
   private auth = inject(AuthService);
-  private signalr = inject(SignalRService);
+  private signalr = inject(SseService);
 
   constructor() {
     this.checkAvailability();

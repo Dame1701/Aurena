@@ -4,13 +4,14 @@
 
 using Audora.Core;
 using Audora.Core.Models;
+using System.Text.Json;
 using Audora.Remote;
+using Audora.Remote.Sse;
 using Jukebox.Plugin.Data.Models;
 using Jukebox.Plugin.Data.Repository;
 using Jukebox.Plugin.Jukebox;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
-using Microsoft.AspNetCore.SignalR;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -27,14 +28,15 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
         services.AddDbContext<JukeboxContext>();
     }
 
-    public Task OnClientConnectedAsync(IClientProxy caller)
+    public Task OnClientConnectedAsync(IRemoteEventSink sink)
     {
         if (_jukebox is null)
         {
             return Task.CompletedTask;
         }
 
-        return caller.SendAsync("jukebox-queue-changed", _jukebox.GetState());
+        return sink.SendAsync("jukebox-queue-changed",
+            JsonSerializer.Serialize(_jukebox.GetState(), SseJsonContext.Default.JukeboxState));
     }
 
     public void MapEndpoints(WebApplication app, IServiceProvider parentServices)

@@ -2,7 +2,7 @@ import {ChangeDetectionStrategy, Component, inject} from '@angular/core';
 import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
-import {SignalRService} from '../../core/services/signalr.service';
+import {SseService} from '../../core/services/sse.service';
 
 @Component({
   selector: 'app-connection-banner',
@@ -13,7 +13,7 @@ import {SignalRService} from '../../core/services/signalr.service';
   styleUrl: './connection-banner.component.css'
 })
 export class ConnectionBannerComponent {
-  protected signalR = inject(SignalRService);
+  protected signalR = inject(SseService);
 
   retry(): void {
     this.signalR.start();

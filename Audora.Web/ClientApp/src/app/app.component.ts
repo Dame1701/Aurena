@@ -3,7 +3,7 @@ import {Router, RouterLink, RouterLinkActive, RouterOutlet} from '@angular/route
 import {MatIconModule} from '@angular/material/icon';
 import {MatButtonModule} from '@angular/material/button';
 import {JukeboxService} from './core/services/jukebox.service';
-import {SignalRService} from './core/services/signalr.service';
+import {SseService} from './core/services/sse.service';
 
 @Component({
   selector: 'app-root',
@@ -15,7 +15,7 @@ import {SignalRService} from './core/services/signalr.service';
 })
 export class AppComponent {
   protected jukebox = inject(JukeboxService);
-  private signalR = inject(SignalRService);
+  private signalR = inject(SseService);
   protected showPlayerNav = computed(() => this.signalR.appMode() === 'player');
   protected showJukeboxNav = computed(() => this.signalR.appMode() === 'jukebox' && this.jukebox.available());
   private router = inject(Router);

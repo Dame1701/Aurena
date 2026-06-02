@@ -1,4 +1,4 @@
-export const HubEvents = {
+export const SseEvents = {
   JukeboxQueueChanged: 'jukebox-queue-changed',
   AppModeChanged: 'app-mode-changed',
   PlaybackStateChanged: 'playback-state-changed',
