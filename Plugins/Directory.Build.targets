@@ -38,8 +38,13 @@
         <!-- Wipe the staging dir first so removed packages don't leave stale DLLs behind. -->
         <RemoveDir Directories="$(PluginsDir)\$(AssemblyName)"/>
         <MakeDir Directories="$(PluginsDir)\$(AssemblyName)"/>
+        <!-- $(OutputPath) is the non-RID build dir; prior `dotnet publish -r <rid>` runs leave stale
+             RID-specific build subfolders (win-x64, linux-x64) here that `**` would otherwise drag into
+             the slim staging dir (and on into the publish output). Keep top-level dlls + runtimes/, drop
+             the RID subfolders. -->
         <ItemGroup>
-            <_PluginFiles Include="$(OutputPath)**\*.*"/>
+            <_PluginFiles Include="$(OutputPath)**\*.*"
+                          Exclude="$(OutputPath)win-x64\**\*.*;$(OutputPath)linux-x64\**\*.*"/>
         </ItemGroup>
         <Copy SourceFiles="@(_PluginFiles)"
               DestinationFolder="$(PluginsDir)\$(AssemblyName)\%(RecursiveDir)"

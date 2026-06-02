@@ -251,5 +251,13 @@
         <Copy SourceFiles="@(_R2RPluginDllToCopy)"
               DestinationFiles="@(_R2RPluginDllToCopy->'$(PublishDir)Plugins/%(RecursiveDir)%(Filename)%(Extension)')"
               OverwriteReadOnlyFiles="true"/>
+        <!-- Clean up after ourselves: the temp closure dir, plus the RID-specific build dirs that the
+             per-plugin `dotnet publish -r <rid>` above leaves under each plugin's own bin. Left behind,
+             those get re-globbed into the slim staging dir on the next build (the CopyPluginAfterBuild
+             exclude already ignores them, but removing them keeps the tree tidy and the exclude honest). -->
+        <ItemGroup>
+            <_StaleRidBuildDir Include="@(_R2RPluginProject->'%(RootDir)%(Directory)bin/$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)')"/>
+        </ItemGroup>
+        <RemoveDir Directories="$(_R2RPluginTempRoot);@(_StaleRidBuildDir)"/>
     </Target>
 </Project>
