@@ -45,7 +45,7 @@ public class AcoustIdClient(IHttpClientFactory httpClientFactory, ILogger<Acoust
                 return [];
             }
 
-            var result = await response.Content.ReadFromJsonAsync<AcoustIdResponseDto>(ct);
+            var result = await response.Content.ReadFromJsonAsync(AcoustIdJsonContext.Default.AcoustIdResponseDto, ct);
             if (result?.Status != "ok")
             {
                 logger.LogWarning("AcoustID status was not ok: {Status}", result?.Status);
@@ -70,17 +70,20 @@ public class AcoustIdClient(IHttpClientFactory httpClientFactory, ILogger<Acoust
         }
     }
 
-    private sealed record AcoustIdResponseDto(
+    internal sealed record AcoustIdResponseDto(
         [property: JsonPropertyName("status")] string Status,
         [property: JsonPropertyName("results")]
         List<AcoustIdResultDto>? Results);
 
-    private sealed record AcoustIdResultDto(
+    internal sealed record AcoustIdResultDto(
         [property: JsonPropertyName("score")] double Score,
         [property: JsonPropertyName("recordings")]
         List<AcoustIdRecordingDto>? Recordings);
 
-    private sealed record AcoustIdRecordingDto([property: JsonPropertyName("id")] string Id);
+    internal sealed record AcoustIdRecordingDto([property: JsonPropertyName("id")] string Id);
 }
 
 public record AcoustIdMatchDto(string MbRecordingId, double Score);
+
+[JsonSerializable(typeof(AcoustIdClient.AcoustIdResponseDto))]
+internal partial class AcoustIdJsonContext : JsonSerializerContext;

@@ -19,7 +19,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Audora.CodeGeneration\Audora.CodeGeneration.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer"/>
+        <ProjectReference Include="..\Audora.CodeGeneration\Audora.CodeGeneration.csproj" ReferenceOutputAssembly="false" OutputItemType="Analyzer"
+                          UndefineProperties="PublishTrimmed;RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile"/>
     </ItemGroup>
 
     <PropertyGroup>

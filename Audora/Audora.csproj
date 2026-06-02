@@ -95,19 +95,19 @@
     <ItemGroup Label="Plugins">
         <ProjectReference Include="..\Plugins\Album.Plugin\Album.Plugin.csproj"
                           ReferenceOutputAssembly="false" Private="false"
-                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile"/>
+                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
         <ProjectReference Include="..\Plugins\Podcast.Plugin\Podcast.Plugin.csproj"
                           ReferenceOutputAssembly="false" Private="false"
-                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile"/>
+                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
         <ProjectReference Include="..\Plugins\AudioTransformation.Plugin\AudioTransformation.Plugin.csproj"
                           ReferenceOutputAssembly="false" Private="false"
-                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile"/>
+                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
         <ProjectReference Include="..\Plugins\Jukebox.Plugin\Jukebox.Plugin.csproj"
                           ReferenceOutputAssembly="false" Private="false"
-                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile"/>
+                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
         <ProjectReference Include="..\Plugins\RetroFormats.Plugin\RetroFormats.Plugin.csproj"
                           ReferenceOutputAssembly="false" Private="false"
-                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile"/>
+                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
     </ItemGroup>
 
     <ItemGroup>
