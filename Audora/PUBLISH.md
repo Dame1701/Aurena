@@ -45,6 +45,12 @@ dotnet publish Audora/Audora.csproj -p:PublishProfile=Windows
 - **Clean output is automatic.** The `CleanPublishDir` target (`Audora.csproj`) wipes the profile's
   `PublishDir` before each publish, so a removed/renamed assembly or dropped plugin never lingers.
   No manual `rm -rf` needed.
+- **Stale RID build dirs are handled.** A `dotnet publish -r <rid>` leaves a RID-specific build dir
+  (`win-x64`, `linux-x64`) under each plugin's own `bin/<Config>/<TF>/`. Two guards keep these out of
+  the staged/published plugins: the `CopyPluginAfterBuild` glob (`Plugins/Directory.Build.targets`)
+  **excludes** those RID subfolders when staging, and `CrossgenPluginsForPublish` **deletes** them
+  (and the `obj/r2r-plugins/` temp) after copying the crossgen'd DLLs back. Note the legit
+  `Plugins/<Plugin>/runtimes/win-*` NuGet native assets are unrelated and stay.
 - **Windows builds work from Linux.** The `win-x64` crossgen cross-compiles fine on this machine, so
   all four profiles can be built from the Linux dev box.
 
