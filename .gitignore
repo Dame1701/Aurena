@@ -189,9 +189,7 @@ publish/
 # Publish Web Output
 *.[Pp]ublish.xml
 *.azurePubxml
-# Note: Comment the next line if you want to checkin your web deploy settings,
-# but database connection strings (with potential passwords) will be unencrypted
-*.pubxml
+# Note: *.pubxml is tracked (our desktop publish profiles carry no secrets); *.pubxml.user stays ignored via *.user above
 *.publishproj
 
 # Microsoft Azure Web App publish settings. Comment the next line if you want to
