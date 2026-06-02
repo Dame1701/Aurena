@@ -22,19 +22,19 @@ internal sealed class RetroMediaLibrary : IHostedService
     private readonly Lock _scanLock = new();
     private readonly RetroScanService _scanService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
-    private readonly SidSettings _sidSettings;
+    private readonly RetroFormatsSettings _settings;
     private bool _isScanning;
     private CancellationTokenSource _scanCts = new();
 
     public RetroMediaLibrary(
         RetroScanService scanService,
-        SidSettings sidSettings,
+        RetroFormatsSettings settings,
         IServiceScopeFactory serviceScopeFactory,
         IMemoryMessageBus messageBus,
         ILogger<RetroMediaLibrary> logger)
     {
         _scanService = scanService;
-        _sidSettings = sidSettings;
+        _settings = settings;
         _serviceScopeFactory = serviceScopeFactory;
         _messageBus = messageBus;
         _logger = logger;
@@ -45,7 +45,7 @@ internal sealed class RetroMediaLibrary : IHostedService
 
     public async Task StartAsync(CancellationToken cancellationToken)
     {
-        NostalgicPlayerBootstrap.Initialize(_sidSettings);
+        NostalgicPlayerBootstrap.Initialize(_settings);
 
         using var scope = _serviceScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<RetroContext>();

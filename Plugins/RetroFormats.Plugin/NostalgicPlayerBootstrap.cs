@@ -14,7 +14,7 @@ internal static class NostalgicPlayerBootstrap
     private static bool _initialized;
     private static readonly Lock Lock = new();
 
-    internal static void Initialize(SidSettings settings)
+    internal static void Initialize(RetroFormatsSettings settings)
     {
         if (_initialized)
         {

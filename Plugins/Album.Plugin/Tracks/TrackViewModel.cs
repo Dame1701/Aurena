@@ -33,7 +33,6 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
         {
             this.RaiseAndSetIfChanged(ref _isEditMode, value);
             this.RaisePropertyChanged(nameof(IsNotEditMode));
-            this.RaisePropertyChanged(nameof(RowPadding));
             this.RaisePropertyChanged(nameof(ShowTrackSidecarEditor));
             this.RaisePropertyChanged(nameof(ShowFingerprintPanel));
             this.RaisePropertyChanged(nameof(ShowFingerprintBadge));
@@ -47,9 +46,7 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = track.Rating;
-
-    public Thickness RowPadding => _isEditMode ? new Thickness(0, 3, 0, 3) : new Thickness(0, 10, 0, 10);
-
+    
     public string EditName
     {
         get;

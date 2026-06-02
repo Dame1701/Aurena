@@ -23,9 +23,9 @@ public class RetroSettingsEditorViewModel : EditorViewModel
     private static readonly string[] MixerValues = ["Interpolate", "ResampleInterpolate"];
 
     private readonly IMemoryMessageBus _messageBus;
-    private readonly SidSettings _settings;
+    private readonly RetroFormatsSettings _settings;
 
-    public RetroSettingsEditorViewModel(IMemoryMessageBus messageBus, SidSettings settings)
+    public RetroSettingsEditorViewModel(IMemoryMessageBus messageBus, RetroFormatsSettings settings)
     {
         _messageBus = messageBus;
         _settings = settings;
@@ -38,6 +38,7 @@ public class RetroSettingsEditorViewModel : EditorViewModel
         FilterEnabled = settings.FilterEnabled;
         DigiBoostEnabled = settings.DigiBoostEnabled;
         MixerIndex = IndexOf(MixerValues, settings.Mixer);
+        StereoSeparation = settings.StereoSeparation;
         HvscPath = settings.HvscPath;
         StilEnabled = settings.StilEnabled;
         BugListEnabled = settings.BugListEnabled;
@@ -119,6 +120,12 @@ public class RetroSettingsEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    public int StereoSeparation
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public string HvscPath
     {
         get;
@@ -169,6 +176,7 @@ public class RetroSettingsEditorViewModel : EditorViewModel
         _settings.FilterEnabled = FilterEnabled;
         _settings.DigiBoostEnabled = DigiBoostEnabled;
         _settings.Mixer = MixerValues[MixerIndex];
+        _settings.StereoSeparation = StereoSeparation;
         _settings.HvscPath = HvscPath;
         _settings.StilEnabled = StilEnabled;
         _settings.BugListEnabled = BugListEnabled;
@@ -184,6 +192,7 @@ public class RetroSettingsEditorViewModel : EditorViewModel
             _settings.FilterEnabled,
             _settings.DigiBoostEnabled,
             _settings.Mixer,
+            _settings.StereoSeparation,
             _settings.HvscPath,
             _settings.StilEnabled,
             _settings.BugListEnabled,

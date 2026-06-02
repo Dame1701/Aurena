@@ -21,7 +21,7 @@
     <Border
         BorderThickness="0,0,0,1"
         Margin="0,0,12,0"
-        Padding="{CompiledBinding RowPadding}"
+        Padding="0,8,0,8"
         VerticalAlignment="Stretch">
         <Grid>
             <Grid.ColumnDefinitions>
@@ -103,7 +103,8 @@
                 IconSize="14"
                 IsVisible="{CompiledBinding IsNotEditMode}"
                 Margin="12,0,0,0"
-                Rating="{CompiledBinding Rating, Mode=TwoWay}"
+                Rating="{CompiledBinding Rating,
+                                         Mode=TwoWay}"
                 Spacing="4"
                 VerticalAlignment="Stretch" />
 
@@ -155,9 +156,9 @@
             <Button
                 Command="{CompiledBinding OpenTrackSidecarEditorCommand}"
                 Grid.Column="4"
-                IsTabStop="False"
                 Height="28"
                 IsEnabled="{CompiledBinding !IsScanRunning}"
+                IsTabStop="False"
                 IsVisible="{CompiledBinding ShowTrackSidecarEditor}"
                 Margin="4,0,0,0"
                 Padding="0"

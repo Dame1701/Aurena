@@ -21,6 +21,7 @@ public class RetroPluginSettingsContributor : ISettingsPersistenceContributor
             s["FilterEnabled"] = e.FilterEnabled;
             s["DigiBoostEnabled"] = e.DigiBoostEnabled;
             s["Mixer"] = e.Mixer;
+            s["StereoSeparation"] = e.StereoSeparation;
             s["HvscPath"] = e.HvscPath;
             s["StilEnabled"] = e.StilEnabled;
             s["BugListEnabled"] = e.BugListEnabled;

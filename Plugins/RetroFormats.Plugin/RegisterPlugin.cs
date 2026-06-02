@@ -27,10 +27,10 @@ public class RegisterPlugin : IPluginRegistration
     public void RegisterServices(ServiceCollection services)
     {
         services.AddSingleton<ISettingsPersistenceContributor, RetroPluginSettingsContributor>();
-        services.AddSingleton<SidSettings>(sp =>
+        services.AddSingleton<RetroFormatsSettings>(sp =>
         {
             var config = sp.GetRequiredService<IConfiguration>();
-            return config.GetSection(SidSettings.SectionName).Get<SidSettings>() ?? new SidSettings();
+            return config.GetSection(RetroFormatsSettings.SectionName).Get<RetroFormatsSettings>() ?? new RetroFormatsSettings();
         });
 
         services.AddDbContext<RetroContext>();
@@ -51,7 +51,7 @@ public class RegisterPlugin : IPluginRegistration
         services.AddSingleton<RetroSettingsEditorViewModel>(sp =>
             new RetroSettingsEditorViewModel(
                 sp.GetRequiredService<IMemoryMessageBus>(),
-                sp.GetRequiredService<SidSettings>()));
+                sp.GetRequiredService<RetroFormatsSettings>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<RetroSettingsEditorViewModel>());
     }
 
