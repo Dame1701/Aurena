@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Reactive.Disposables.Fluent;
+using Audora.UI.Reactive;
 using Avalonia.Threading;
 using ReactiveUI;
 using ReactiveUI.Avalonia;

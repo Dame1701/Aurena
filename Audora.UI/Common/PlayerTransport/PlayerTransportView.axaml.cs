@@ -6,6 +6,7 @@ using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using Audora.Core;
+using Audora.UI.Reactive;
 using Avalonia.Input;
 using Avalonia.Media;
 using Material.Icons;
