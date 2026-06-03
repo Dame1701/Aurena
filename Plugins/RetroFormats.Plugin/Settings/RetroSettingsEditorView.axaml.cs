@@ -4,6 +4,7 @@
 
 using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
+using Audora.UI.Reactive;
 using Avalonia.Controls;
 using Avalonia.Platform.Storage;
 using ReactiveUI;
