@@ -213,6 +213,43 @@
               SkipUnchangedFiles="true"/>
     </Target>
 
+    <!-- Prune each published plugin's runtimes/ tree down to the publish RID.
+         Plugins with CopyLocalLockFileAssemblies=true (RetroFormats) drag the full multi-RID NuGet
+         runtimes tree — all ~26 architectures, incl. ~360MB of win-* binaries — into their staged
+         output. Only the publish RID's natives can ever load on the target, so the rest is pure
+         wrong-arch bloat (~550MB). RID-specific publishes only. Runs alongside the slim/R2R staging;
+         it only touches native runtimes/<rid>/ folders, never the managed plugin dlls crossgen copies. -->
+    <UsingTask TaskName="PrunePluginRuntimes" TaskFactory="RoslynCodeTaskFactory"
+               AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <PluginsRoot ParameterType="System.String" Required="true"/>
+            <Rid ParameterType="System.String" Required="true"/>
+        </ParameterGroup>
+        <Task>
+            <Code Type="Fragment" Language="cs"><![CDATA[
+                if (System.IO.Directory.Exists(PluginsRoot))
+                {
+                    foreach (var runtimesDir in System.IO.Directory.GetDirectories(PluginsRoot, "runtimes", System.IO.SearchOption.AllDirectories))
+                    {
+                        foreach (var ridDir in System.IO.Directory.GetDirectories(runtimesDir))
+                        {
+                            if (!string.Equals(System.IO.Path.GetFileName(ridDir), Rid, System.StringComparison.OrdinalIgnoreCase))
+                            {
+                                System.IO.Directory.Delete(ridDir, true);
+                            }
+                        }
+                    }
+                }
+            ]]></Code>
+        </Task>
+    </UsingTask>
+
+    <Target Name="PrunePluginRuntimesInPublishDir"
+            AfterTargets="CopyPluginsToPublishDir"
+            Condition="'$(RuntimeIdentifier)' != ''">
+        <PrunePluginRuntimes PluginsRoot="$(PublishDir)Plugins" Rid="$(RuntimeIdentifier)"/>
+    </Target>
+
     <!-- R2R publish only: crossgen each plugin's own assemblies in place.
          The R2R flag never reaches the plugins on its own (they are build-only ProjectReferences,
          staged as plain IL by CopyPluginsToPublishDir), and they are deliberately slim so the SDK's

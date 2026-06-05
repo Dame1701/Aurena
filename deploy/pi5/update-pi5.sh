@@ -1,0 +1,37 @@
+#!/usr/bin/env bash
+#
+# Update Audora on a running Pi 5 kiosk WITHOUT re-imaging.
+# Builds the arm64 app, rsyncs it into /opt/audora, and restarts the kiosk.
+# User data (~/.local/share/Audora: database, settings) is left untouched.
+#
+#     ./update-pi5.sh <user@host>      e.g.  ./update-pi5.sh admin@192.168.4.201
+#
+set -euo pipefail
+
+TARGET="${1:-}"
+if [ -z "$TARGET" ]; then
+    echo "Usage: $0 <user@host>   e.g. $0 admin@192.168.4.201" >&2
+    exit 1
+fi
+
+REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+PUBLISH_DIR="$REPO_ROOT/Audora/bin/Release/net10.0/linux-arm64/publish"
+
+echo "==> Building (Linux-Pi5-Arm64)"
+dotnet publish "$REPO_ROOT/Audora/Audora.csproj" -p:PublishProfile=Linux-Pi5-Arm64
+
+if [ ! -x "$PUBLISH_DIR/Audora" ]; then
+    echo "Build did not produce $PUBLISH_DIR/Audora" >&2
+    exit 1
+fi
+
+echo "==> Uploading app to $TARGET:/tmp/audora-new"
+rsync -az --delete "$PUBLISH_DIR/" "$TARGET:/tmp/audora-new/"
+
+echo "==> Swapping into /opt/audora and restarting the kiosk (sudo on the Pi)"
+ssh -t "$TARGET" 'sudo rsync -a --delete /tmp/audora-new/ /opt/audora/ \
+    && sudo chmod +x /opt/audora/Audora \
+    && rm -rf /tmp/audora-new \
+    && sudo systemctl restart sddm'
+
+echo "==> Done. New build is live on $TARGET (data preserved)."

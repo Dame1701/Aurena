@@ -1,0 +1,59 @@
+#!/usr/bin/env bash
+#
+# Audora launch wrapper (runs inside the KWin kiosk session as the kiosk user):
+#   - seeds the required appsettings.json into the data dir on first run,
+#   - routes default audio output to HDMI (best-effort),
+#   - launches Audora fullscreen and relaunches it on crash.
+#
+# A clean exit (status 0) ends the loop, which ends the KWin session; SDDM then
+# auto-logs back in (Relogin=true), so an intentional quit restarts the kiosk.
+#
+set -uo pipefail
+
+APP_DIR=/opt/audora
+DATA_DIR="$HOME/.local/share/Audora"
+
+export AUDORA_KIOSK=1
+
+mkdir -p "$DATA_DIR"
+if [ ! -f "$DATA_DIR/appsettings.json" ] && [ -f "$APP_DIR/appsettings.json" ]; then
+    cp "$APP_DIR/appsettings.json" "$DATA_DIR/appsettings.json"
+fi
+
+if command -v pactl >/dev/null 2>&1; then
+    hdmi_sink="$(pactl list short sinks 2>/dev/null | awk 'tolower($2) ~ /hdmi/ {print $2; exit}')"
+    if [ -n "${hdmi_sink:-}" ]; then
+        pactl set-default-sink "$hdmi_sink" || true
+        pactl set-sink-mute "$hdmi_sink" 0 || true
+        pactl set-sink-volume "$hdmi_sink" 100% || true
+    fi
+fi
+
+LOG="$DATA_DIR/kiosk.log"
+: > "$LOG"
+
+# Avalonia's only Linux backend here is X11, so Audora needs DISPLAY pointing at the
+# Xwayland server KWin runs. KWin does not reliably export DISPLAY into this session
+# command's environment, so detect Xwayland's socket and set it ourselves (wait up to
+# ~10s for it to appear).
+if [ -z "${DISPLAY:-}" ]; then
+    for _ in $(seq 1 40); do
+        for sock in /tmp/.X11-unix/X*; do
+            if [ -S "$sock" ]; then
+                export DISPLAY=":${sock##*/X}"
+                break 2
+            fi
+        done
+        sleep 0.25
+    done
+fi
+
+cd "$APP_DIR"
+while true; do
+    echo "=== $(date '+%F %T') launching Audora (DISPLAY=${DISPLAY:-unset} WAYLAND_DISPLAY=${WAYLAND_DISPLAY:-unset}) ===" >> "$LOG"
+    ./Audora >> "$LOG" 2>&1
+    status=$?
+    echo "=== exited status=$status ===" >> "$LOG"
+    [ "$status" -eq 0 ] && break
+    sleep 2
+done

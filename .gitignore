@@ -369,3 +369,7 @@ MigrationBackup/
 # Ionide (cross platform F# VS Code tools) working folder
 .ionide/
 *.cab
+
+# Pi 5 deployment: published app + assembled tarball are build artifacts
+deploy/pi5/app/
+deploy/pi5/*.tar.gz
