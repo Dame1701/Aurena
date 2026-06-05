@@ -188,11 +188,26 @@ public sealed class KscreenDisplayService(ILogger<KscreenDisplayService> logger)
     {
         try
         {
-            using var process = Process.Start(new ProcessStartInfo("kscreen-doctor", arguments)
+            using var process = new Process
             {
-                UseShellExecute = false
-            });
-            process?.WaitForExit(5000);
+                StartInfo = new ProcessStartInfo("kscreen-doctor", arguments)
+                {
+                    RedirectStandardOutput = true,
+                    RedirectStandardError = true,
+                    UseShellExecute = false
+                }
+            };
+            process.Start();
+            var stdout = process.StandardOutput.ReadToEnd().Trim();
+            var stderr = process.StandardError.ReadToEnd().Trim();
+            process.WaitForExit(5000);
+
+            logger.LogInformation(
+                "kscreen-doctor {Args} → exit {Code}{Out}{Err}",
+                arguments,
+                process.ExitCode,
+                stdout.Length > 0 ? " | out: " + stdout : string.Empty,
+                stderr.Length > 0 ? " | err: " + stderr : string.Empty);
         }
         catch (Exception ex)
         {

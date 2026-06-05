@@ -14,6 +14,10 @@ namespace Album.Plugin.Artwork;
 
 public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 {
+    // Album art is only ever shown in grid thumbnails, so decode it to this width rather than
+    // full resolution — keeps grid scrolling smooth on low-power GPUs and caps memory use.
+    private const int ArtworkDecodeWidth = 512;
+
     private readonly Dictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
     private readonly TimeSpan _evictionPeriod = TimeSpan.FromMinutes(1);
     private readonly Subject<Unit> _evictionTrigger = new();
@@ -72,7 +76,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
         }
 
         // Bitmap decode is the only thing that happens outside the lock.
-        var bitmap = BitmapUtilities.CreateFromFile(artworkPath);
+        var bitmap = BitmapUtilities.CreateFromFile(artworkPath, ArtworkDecodeWidth);
         if (bitmap is null)
         {
             _evictionTrigger.OnNext(Unit.Default);
@@ -116,7 +120,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
             return;
         }
 
-        var bitmap = BitmapUtilities.CreateFromFile(artworkPath);
+        var bitmap = BitmapUtilities.CreateFromFile(artworkPath, ArtworkDecodeWidth);
         if (bitmap is null)
         {
             return;

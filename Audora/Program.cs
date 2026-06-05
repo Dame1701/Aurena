@@ -3,10 +3,12 @@
 // --------------------------------------------------------------
 
 using System;
+using System.Diagnostics;
 using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
+using Avalonia.Logging;
 using ReactiveUI.Avalonia;
 using Serilog;
 
@@ -24,6 +26,11 @@ internal sealed class Program
         // way to control the ordering of Avalonia's own internal shutdown, suppress
         // this specific exception class here — legitimate TaskCanceledExceptions
         // are always observed at the await site and never reach this handler.
+        // Route Avalonia's own diagnostics (LogToTrace) to stderr so they land in the kiosk
+        // session log — otherwise the Trace sink goes nowhere on a headless Linux process and
+        // renderer/GL-fallback messages are invisible.
+        Trace.Listeners.Add(new TextWriterTraceListener(Console.Error));
+
         var culture = new CultureInfo("en-GB");
         CultureInfo.DefaultThreadCurrentCulture = culture;
         CultureInfo.DefaultThreadCurrentUICulture = culture;
@@ -57,9 +64,15 @@ internal sealed class Program
     {
         return AppBuilder.Configure<App>()
             .UsePlatformDetect()
+            // Prefer EGL (GLES) on X11 — the reliable GPU path for the Pi's V3D under Xwayland.
+            // GLX then software are kept as fallbacks. Harmless on desktop GPUs.
+            .With(new X11PlatformOptions
+            {
+                RenderingMode = [X11RenderingMode.Egl, X11RenderingMode.Glx, X11RenderingMode.Software]
+            })
             .UseSkia()
             .WithInterFont()
-            .LogToTrace()
+            .LogToTrace(LogEventLevel.Warning)
             .UseReactiveUI(_ => { });
     }
 }
