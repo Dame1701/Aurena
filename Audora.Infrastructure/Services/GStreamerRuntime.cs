@@ -15,6 +15,7 @@ public sealed class GStreamerRuntime : IDisposable
 
     public GStreamerRuntime(ILogger<GStreamerRuntime> logger)
     {
+        PrependBundledRuntimeToPath(logger);
         LogPreflightDiagnostics(logger);
 
         logger.LogDebug("GStreamer: calling Application.Init()");
@@ -33,6 +34,33 @@ public sealed class GStreamerRuntime : IDisposable
     {
         _glibLoop?.Quit();
         _glibLoop = null;
+    }
+
+    private static void PrependBundledRuntimeToPath(ILogger logger)
+    {
+        if (!OperatingSystem.IsWindows())
+        {
+            return;
+        }
+
+        var bundledBin = Path.Combine(AppContext.BaseDirectory, "gstreamer", "win-x64", "bin");
+        if (!Directory.Exists(bundledBin))
+        {
+            return;
+        }
+
+        var current = Environment.GetEnvironmentVariable("PATH") ?? string.Empty;
+        var alreadyPresent = current
+            .Split(Path.PathSeparator)
+            .Any(entry => string.Equals(entry, bundledBin, StringComparison.OrdinalIgnoreCase));
+
+        if (alreadyPresent)
+        {
+            return;
+        }
+
+        Environment.SetEnvironmentVariable("PATH", bundledBin + Path.PathSeparator + current);
+        logger.LogDebug("GStreamer: using bundled runtime at {Path}", bundledBin);
     }
 
     private static void LogPreflightDiagnostics(ILogger logger)

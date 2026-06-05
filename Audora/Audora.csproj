@@ -48,6 +48,15 @@
         <PackageReference Include="TagLibSharp"/>
     </ItemGroup>
 
+    <!-- Windows only: bundle the native GStreamer runtime so users don't have to install it.
+         Pairs with the GstSharpBundle binding (selected via UseBundledWindowsGStreamer); its contentFiles
+         copy gstreamer/win-x64/{bin,lib,...} next to the exe, and GStreamerRuntime prepends that bin dir
+         to PATH before init. Linux/macOS keep gstreamer-sharp-netcore + system GStreamer, so this is
+         skipped there (no ~190MB pull). -->
+    <ItemGroup Condition="'$(UseBundledWindowsGStreamer)' == 'true'">
+        <PackageReference Include="GstSharpBundle.Windows.X64" IncludeAssets="contentfiles"/>
+    </ItemGroup>
+
     <ItemGroup>
         <ProjectReference Include="..\Audora.Core\Audora.Core.csproj"/>
         <ProjectReference Include="..\Audora.FileManager\Audora.FileManager.csproj"/>

@@ -1,6 +1,13 @@
 <Project>
   <PropertyGroup>
     <ManagePackageVersionsCentrally>true</ManagePackageVersionsCentrally>
+    <!-- True when building on or for Windows: use the self-contained GstSharpBundle GStreamer
+         (binding + bundled native runtime, no install needed). Otherwise use gstreamer-sharp-netcore
+         against the system GStreamer (Linux/macOS), unchanged.
+         NuGet restore does NOT import publish profiles, so the profile's RID is invisible when the
+         conditional PackageReference is resolved — hence we also key off PublishProfile (a restore-visible
+         global property) and the build-host OS, not RID alone. -->
+    <UseBundledWindowsGStreamer Condition="'$(RuntimeIdentifier)' == 'win-x64' or $(PublishProfile.StartsWith('Windows')) or ('$(RuntimeIdentifier)' == '' and '$(PublishProfile)' == '' and $([MSBuild]::IsOSPlatform('Windows')))">true</UseBundledWindowsGStreamer>
   </PropertyGroup>
   <ItemGroup>
     <PackageVersion Include="Avalonia" Version="12.0.1"/>
@@ -10,6 +17,8 @@
     <PackageVersion Include="AvaloniaUI.DiagnosticsSupport" Version="2.2.0"/>
     <PackageVersion Include="coverlet.collector" Version="8.0.1"/>
     <PackageVersion Include="gstreamer-sharp-netcore" Version="0.0.8"/>
+    <PackageVersion Include="GstSharpBundle" Version="1.24.3-preview6"/>
+    <PackageVersion Include="GstSharpBundle.Windows.X64" Version="1.24.3-preview6"/>
     <PackageVersion Include="JetBrains.Annotations" Version="2025.2.4"/>
     <PackageVersion Include="Lucene.Net" Version="4.8.0-beta00016"/>
     <PackageVersion Include="Lucene.Net.Analysis.Common" Version="4.8.0-beta00016"/>
