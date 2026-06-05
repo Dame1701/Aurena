@@ -54,6 +54,7 @@ apt-get install -y \
     libgl1-mesa-dri mesa-vulkan-drivers \
     pipewire pipewire-pulse wireplumber pipewire-alsa pulseaudio-utils \
     samba avahi-daemon avahi-utils \
+    network-manager \
     rsync
 
 # WSD (Windows network discovery) is a nice-to-have and its package name varies by
@@ -89,6 +90,7 @@ install -m 755 "$SCRIPT_DIR/audora-run"          /usr/local/bin/audora-run
 install -m 755 "$SCRIPT_DIR/audora-collect-logs" /usr/local/bin/audora-collect-logs
 install -d /etc/polkit-1/rules.d
 install -m 644 "$SCRIPT_DIR/audora-power.rules" /etc/polkit-1/rules.d/49-audora-power.rules
+install -m 644 "$SCRIPT_DIR/audora-wifi.rules"  /etc/polkit-1/rules.d/49-audora-wifi.rules
 install -d /usr/share/wayland-sessions
 install -m 644 "$SCRIPT_DIR/audora-kiosk.desktop" /usr/share/wayland-sessions/audora-kiosk.desktop
 

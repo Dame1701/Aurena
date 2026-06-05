@@ -35,6 +35,8 @@ rsync -az \
     "$SCRIPT_DIR/audora-run" \
     "$SCRIPT_DIR/audora-collect-logs" \
     "$SCRIPT_DIR/audora-kiosk.desktop" \
+    "$SCRIPT_DIR/audora-power.rules" \
+    "$SCRIPT_DIR/audora-wifi.rules" \
     "$TARGET:/tmp/audora-scripts/"
 
 echo "==> Swapping into /opt/audora, updating kiosk scripts, and restarting the kiosk (sudo on the Pi)"
@@ -44,6 +46,9 @@ ssh -t "$TARGET" 'sudo rsync -a --delete /tmp/audora-new/ /opt/audora/ \
     && sudo install -m 755 /tmp/audora-scripts/audora-run          /usr/local/bin/audora-run \
     && sudo install -m 755 /tmp/audora-scripts/audora-collect-logs /usr/local/bin/audora-collect-logs \
     && sudo install -m 644 /tmp/audora-scripts/audora-kiosk.desktop /usr/share/wayland-sessions/audora-kiosk.desktop \
+    && sudo install -d /etc/polkit-1/rules.d \
+    && sudo install -m 644 /tmp/audora-scripts/audora-power.rules   /etc/polkit-1/rules.d/49-audora-power.rules \
+    && sudo install -m 644 /tmp/audora-scripts/audora-wifi.rules    /etc/polkit-1/rules.d/49-audora-wifi.rules \
     && rm -rf /tmp/audora-new /tmp/audora-scripts \
     && sudo systemctl restart sddm'
 

@@ -6,6 +6,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:appliance="using:Audora.Appliance"
     xmlns:common="using:Audora.UI.Common"
+    xmlns:conv="using:Avalonia.Data.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -80,6 +81,16 @@
                         </StackPanel>
                     </Button>
                 </Grid>
+                <Button
+                    Command="{CompiledBinding OpenWifiCommand}"
+                    HorizontalAlignment="Stretch"
+                    HorizontalContentAlignment="Left"
+                    IsVisible="{CompiledBinding Wifi.IsSupported}">
+                    <StackPanel Orientation="Horizontal" Spacing="10">
+                        <common:AppIcon Height="20" Kind="Wifi" Width="20" />
+                        <TextBlock Text="Wi-Fi" VerticalAlignment="Center" />
+                    </StackPanel>
+                </Button>
                 <StackPanel IsVisible="{CompiledBinding HasResolutionControls}" Spacing="4">
                     <Separator Margin="0,6,0,2" />
                     <TextBlock FontWeight="Bold" Margin="6,2,6,4" Text="Resolution" />
@@ -111,6 +122,182 @@
                     <common:AppIcon Height="20" Kind="ArrowULeftTop" Width="20" />
                 </Button>
             </StackPanel>
+        </Border>
+
+        <!-- Wi-Fi panel: scan/connect/disconnect/forget, with an on-screen keyboard for the password
+             (the kiosk is touch-only). -->
+        <Border Background="#A0000000" IsVisible="{CompiledBinding IsWifiOpen}">
+            <Border
+                Background="{DynamicResource AudoraPanelBackgroundBrush}"
+                BoxShadow="0 4 16 0 #60000000"
+                CornerRadius="8"
+                HorizontalAlignment="Center"
+                Margin="16"
+                MaxHeight="660"
+                Padding="20"
+                VerticalAlignment="Center"
+                Width="560">
+                <DockPanel>
+                    <Grid ColumnDefinitions="*,Auto" DockPanel.Dock="Top">
+                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10">
+                            <common:AppIcon Height="22" Kind="Wifi" VerticalAlignment="Center" Width="22" />
+                            <TextBlock FontSize="18" FontWeight="Bold" Text="Wi-Fi" VerticalAlignment="Center" />
+                        </StackPanel>
+                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                            <ProgressBar
+                                IsIndeterminate="True"
+                                IsVisible="{CompiledBinding Wifi.IsScanning}"
+                                VerticalAlignment="Center"
+                                Width="70" />
+                            <Button
+                                Classes="icon"
+                                Command="{CompiledBinding Wifi.ScanCommand}"
+                                ToolTip.Tip="Refresh">
+                                <common:AppIcon Height="20" Kind="Refresh" Width="20" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+
+                    <Button
+                        Command="{CompiledBinding CloseWifiCommand}"
+                        Content="Close"
+                        DockPanel.Dock="Bottom"
+                        HorizontalAlignment="Right"
+                        Margin="0,12,0,0" />
+
+                    <TextBlock
+                        DockPanel.Dock="Bottom"
+                        IsVisible="{CompiledBinding Wifi.StatusMessage, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
+                        Margin="0,10,0,0"
+                        Opacity="0.85"
+                        Text="{CompiledBinding Wifi.StatusMessage}"
+                        TextWrapping="Wrap" />
+
+                    <!-- Network list (hidden while the connect form is up). -->
+                    <StackPanel IsVisible="{CompiledBinding !Wifi.IsConnectFormVisible}" Spacing="10">
+                        <Border
+                            Background="#22000000"
+                            CornerRadius="6"
+                            IsVisible="{CompiledBinding Wifi.IsConnected}"
+                            Margin="0,12,0,0"
+                            Padding="12,8">
+                            <Grid ColumnDefinitions="*,Auto">
+                                <TextBlock
+                                    Grid.Column="0"
+                                    Text="{CompiledBinding Wifi.CurrentSsid, StringFormat='Connected to {0}'}"
+                                    TextTrimming="CharacterEllipsis"
+                                    VerticalAlignment="Center" />
+                                <Button
+                                    Command="{CompiledBinding Wifi.DisconnectCommand}"
+                                    Content="Disconnect"
+                                    Grid.Column="1" />
+                            </Grid>
+                        </Border>
+
+                        <ScrollViewer MaxHeight="300">
+                            <ItemsControl ItemsSource="{CompiledBinding Wifi.Networks}">
+                                <ItemsControl.ItemTemplate>
+                                    <DataTemplate x:DataType="appliance:WifiNetworkViewModel">
+                                        <Grid ColumnDefinitions="*,Auto" Margin="0,2">
+                                            <Button
+                                                Command="{Binding SelectCommand}"
+                                                Grid.Column="0"
+                                                HorizontalAlignment="Stretch"
+                                                HorizontalContentAlignment="Left">
+                                                <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+                                                    <common:AppIcon
+                                                        Grid.Column="0"
+                                                        Height="20"
+                                                        Kind="{Binding SignalIcon}"
+                                                        Margin="0,0,10,0"
+                                                        Width="20" />
+                                                    <TextBlock
+                                                        Grid.Column="1"
+                                                        Text="{Binding Ssid}"
+                                                        TextTrimming="CharacterEllipsis"
+                                                        VerticalAlignment="Center" />
+                                                    <common:AppIcon
+                                                        Grid.Column="2"
+                                                        Height="15"
+                                                        IsVisible="{Binding Secured}"
+                                                        Kind="{Binding LockIcon}"
+                                                        Margin="8,0,0,0"
+                                                        Opacity="0.7"
+                                                        Width="15" />
+                                                    <TextBlock
+                                                        FontSize="11"
+                                                        Foreground="{DynamicResource SemiColorPrimary}"
+                                                        Grid.Column="3"
+                                                        IsVisible="{Binding IsActive}"
+                                                        Margin="10,0,0,0"
+                                                        Text="Connected"
+                                                        VerticalAlignment="Center" />
+                                                </Grid>
+                                            </Button>
+                                            <Button
+                                                Classes="icon"
+                                                Command="{Binding ForgetCommand}"
+                                                Grid.Column="1"
+                                                IsVisible="{Binding IsSaved}"
+                                                Margin="4,0,0,0"
+                                                ToolTip.Tip="Forget">
+                                                <common:AppIcon Height="18" Kind="Delete" Width="18" />
+                                            </Button>
+                                        </Grid>
+                                    </DataTemplate>
+                                </ItemsControl.ItemTemplate>
+                            </ItemsControl>
+                        </ScrollViewer>
+
+                        <Button
+                            Command="{CompiledBinding Wifi.OpenManualCommand}"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Left">
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <common:AppIcon Height="18" Kind="Plus" Width="18" />
+                                <TextBlock Text="Other network…" VerticalAlignment="Center" />
+                            </StackPanel>
+                        </Button>
+                    </StackPanel>
+
+                    <!-- Connect form + on-screen keyboard (shown when joining a secured/hidden network). -->
+                    <StackPanel IsVisible="{CompiledBinding Wifi.IsConnectFormVisible}" Spacing="10">
+                        <TextBlock
+                            FontWeight="Bold"
+                            IsVisible="{CompiledBinding !Wifi.IsManualEntry}"
+                            Margin="0,12,0,0"
+                            Text="{CompiledBinding Wifi.ConnectTargetSsid, StringFormat='Connect to {0}'}"
+                            TextTrimming="CharacterEllipsis" />
+                        <TextBox
+                            IsVisible="{CompiledBinding Wifi.IsManualEntry}"
+                            Margin="0,12,0,0"
+                            Text="{CompiledBinding Wifi.ManualSsid}"
+                            Watermark="Network name (SSID)" />
+                        <TextBox
+                            Name="WifiPasswordBox"
+                            PasswordChar="●"
+                            Text="{CompiledBinding Wifi.Password}"
+                            Watermark="Password" />
+                        <CheckBox Content="Show password" IsChecked="{Binding #WifiPasswordBox.RevealPassword}" />
+                        <common:OnScreenKeyboard HorizontalAlignment="Center" />
+                        <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                            <Button
+                                Command="{CompiledBinding Wifi.CancelConnectCommand}"
+                                Content="Cancel"
+                                Grid.Column="0"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center" />
+                            <Button
+                                Classes="current"
+                                Command="{CompiledBinding Wifi.ConfirmConnectCommand}"
+                                Content="Connect"
+                                Grid.Column="1"
+                                HorizontalAlignment="Stretch"
+                                HorizontalContentAlignment="Center" />
+                        </Grid>
+                    </StackPanel>
+                </DockPanel>
+            </Border>
         </Border>
 
         <!-- Confirmation before a restart-based resolution change: raising the mode restarts Audora,
