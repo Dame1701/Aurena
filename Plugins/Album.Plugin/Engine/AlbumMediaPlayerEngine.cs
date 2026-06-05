@@ -20,6 +20,7 @@ internal sealed class AlbumMediaPlayerEngine : IPcmProviderEngine, IDisposable
     private readonly ILogger<AlbumMediaPlayerEngine> _logger;
     private readonly Timer _positionTimer;
     private ITrack? _currentTrack;
+    private TimeSpan _effectiveDuration;
     private bool _isDisposed;
     private bool _isMuted;
     private DateTime _lastPositionUpdate = DateTime.MinValue;
@@ -116,14 +117,20 @@ internal sealed class AlbumMediaPlayerEngine : IPcmProviderEngine, IDisposable
                 track = _currentTrack;
             }
 
-            if (provider == null || track == null || track.Duration.TotalSeconds <= 0)
+            if (provider == null || track == null)
+            {
+                return 0;
+            }
+
+            var duration = ResolveEffectiveDuration(provider, track);
+            if (duration.TotalSeconds <= 0)
             {
                 return 0;
             }
 
             if (provider.QueryPosition(out var pos))
             {
-                return (float)(pos.TotalSeconds / track.Duration.TotalSeconds * 100);
+                return (float)(pos.TotalSeconds / duration.TotalSeconds * 100);
             }
 
             return 0;
@@ -144,8 +151,56 @@ internal sealed class AlbumMediaPlayerEngine : IPcmProviderEngine, IDisposable
                 _lastSeekTime = DateTime.UtcNow;
             }
 
-            provider?.Seek(value, track?.Duration ?? TimeSpan.Zero);
+            if (provider == null || track == null)
+            {
+                return;
+            }
+
+            provider.Seek(value, ResolveEffectiveDuration(provider, track));
         }
+    }
+
+    // The decoder-queried duration is the single source of truth for the playing timeline, so
+    // position %, seek, and the broadcast duration all share one ruler (the scan estimate in
+    // track.Duration can disagree, which made seeks land off the trackbar position). Falls back
+    // to the scan estimate only until the stream has prerolled and a real duration is queryable.
+    public TimeSpan Duration
+    {
+        get
+        {
+            AlbumPcmProvider? provider;
+            ITrack? track;
+            lock (_lock)
+            {
+                provider = _provider;
+                track = _currentTrack;
+            }
+
+            return provider == null || track == null ? TimeSpan.Zero : ResolveEffectiveDuration(provider, track);
+        }
+    }
+
+    private TimeSpan ResolveEffectiveDuration(AlbumPcmProvider provider, ITrack track)
+    {
+        lock (_lock)
+        {
+            if (_effectiveDuration > TimeSpan.Zero)
+            {
+                return _effectiveDuration;
+            }
+        }
+
+        if (provider.QueryDuration(out var queried) && queried > TimeSpan.Zero)
+        {
+            lock (_lock)
+            {
+                _effectiveDuration = queried;
+            }
+
+            return queried;
+        }
+
+        return track.Duration;
     }
 
     public float Volume
@@ -228,6 +283,7 @@ internal sealed class AlbumMediaPlayerEngine : IPcmProviderEngine, IDisposable
         {
             _currentTrack = track;
             _provider = newProvider;
+            _effectiveDuration = TimeSpan.Zero;
             _lastSeekTime = DateTime.MinValue;
         }
 
@@ -281,6 +337,7 @@ internal sealed class AlbumMediaPlayerEngine : IPcmProviderEngine, IDisposable
             oldProvider = _provider;
             _provider = null;
             _currentTrack = null;
+            _effectiveDuration = TimeSpan.Zero;
         }
 
         if (oldProvider != null)
@@ -370,7 +427,13 @@ internal sealed class AlbumMediaPlayerEngine : IPcmProviderEngine, IDisposable
             track = _currentTrack;
         }
 
-        if (provider == null || track == null || track.Duration.TotalSeconds <= 0)
+        if (provider == null || track == null)
+        {
+            return;
+        }
+
+        var duration = ResolveEffectiveDuration(provider, track);
+        if (duration.TotalSeconds <= 0)
         {
             return;
         }
@@ -380,13 +443,13 @@ internal sealed class AlbumMediaPlayerEngine : IPcmProviderEngine, IDisposable
             return;
         }
 
-        var posPercent = (float)(pos.TotalSeconds / track.Duration.TotalSeconds * 100);
+        var posPercent = (float)(pos.TotalSeconds / duration.TotalSeconds * 100);
 
         var now = DateTime.UtcNow;
         if ((now - _lastPositionUpdate).TotalMilliseconds >= PositionUpdateThrottleMs)
         {
             _lastPositionUpdate = now;
-            PositionChanged?.Invoke(this, (posPercent, track.Duration));
+            PositionChanged?.Invoke(this, (posPercent, duration));
         }
     }
 }

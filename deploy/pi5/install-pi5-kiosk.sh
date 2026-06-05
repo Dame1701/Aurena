@@ -84,8 +84,9 @@ chmod +x "$APP_DIR/Audora"
 chown -R root:root "$APP_DIR"
 
 echo "==> Installing kiosk session scripts"
-install -m 755 "$SCRIPT_DIR/audora-session" /usr/local/bin/audora-session
-install -m 755 "$SCRIPT_DIR/audora-run"     /usr/local/bin/audora-run
+install -m 755 "$SCRIPT_DIR/audora-session"      /usr/local/bin/audora-session
+install -m 755 "$SCRIPT_DIR/audora-run"          /usr/local/bin/audora-run
+install -m 755 "$SCRIPT_DIR/audora-collect-logs" /usr/local/bin/audora-collect-logs
 install -d /usr/share/wayland-sessions
 install -m 644 "$SCRIPT_DIR/audora-kiosk.desktop" /usr/share/wayland-sessions/audora-kiosk.desktop
 
@@ -125,3 +126,4 @@ echo "==> Done. Reboot to launch the Audora kiosk:  sudo reboot"
 echo "    Music share:  \\\\audora\\Music  (smb://audora.local/Music) -> $MUSIC_DIR"
 echo "    In Audora, set the default media pool to:  $MUSIC_DIR"
 echo "    Logs (as the kiosk user):  ~/.local/share/Audora/"
+    echo "    Collect diagnostics:       sudo audora-collect-logs   (-> /tmp/audora-logs-*.tar.gz)"

@@ -18,6 +18,8 @@ namespace Album.Plugin.Engine;
 
 internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
 {
+    private const double SeekEndGuardSeconds = 0.5;
+
     private readonly AppSink _appsink;
     private readonly Bus _bus;
     private readonly Lock _lock = new();
@@ -60,13 +62,16 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
 
         _isDisposed = true;
 
+        // SetState(Null) blocks until the streaming thread has stopped, so it must come
+        // first: detaching handlers or freeing the pipeline while a NewSample/bus callback
+        // is still in flight is a native use-after-free when a track is switched mid-buffer.
+        _playbin.SetState(GstState.Null);
+
         _appsink.NewSample -= OnNewSample;
         _appsink.Eos -= OnAppsinkEos;
-
         _bus.Message -= OnBusMessage;
         _bus.RemoveSignalWatch();
 
-        _playbin.SetState(GstState.Null);
         _playbin.Dispose();
     }
 
@@ -110,7 +115,14 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
             _samples.Clear();
         }
 
-        var nanoseconds = (long)(duration.TotalSeconds * positionPercent / 100.0 * GstConstants.SECOND);
+        // The engine passes the decoder's real duration (the same ruler the trackbar uses), so
+        // the percent maps to the right spot. Stop a hair shy of the end so a 100% seek can't
+        // land on end-of-stream and fire a spurious EOS.
+        var fraction = Math.Clamp(positionPercent / 100.0, 0.0, 1.0);
+        var targetSeconds = Math.Min(duration.TotalSeconds * fraction,
+            Math.Max(duration.TotalSeconds - SeekEndGuardSeconds, 0.0));
+        var nanoseconds = (long)(targetSeconds * GstConstants.SECOND);
+
         _playbin.Seek(
             1.0,
             Format.Time,

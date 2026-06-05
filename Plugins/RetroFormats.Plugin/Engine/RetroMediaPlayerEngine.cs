@@ -126,6 +126,17 @@ internal sealed class RetroMediaPlayerEngine : IPcmProviderEngine, IDisposable
         }
     }
 
+    public TimeSpan Duration
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _totalDuration;
+            }
+        }
+    }
+
     public void Load(ITrack track)
     {
         RetroPcmProvider? newHost = null;

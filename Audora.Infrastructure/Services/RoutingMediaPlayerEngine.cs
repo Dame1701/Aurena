@@ -15,7 +15,9 @@ namespace Audora.Infrastructure.Services;
 
 internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 {
-    private readonly GStreamerPcmBridge _bridge;
+    private const int SeekSettleMs = 500;
+
+    private readonly IPcmBridge _bridge;
     private readonly CrossfadeSettings _crossfadeSettings;
     private readonly Dictionary<string, Func<IMediaPlayerEngine>> _engineFactories;
     private readonly Lock _lock = new();
@@ -24,11 +26,13 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
     private readonly IMemoryMessageBus _messageBus;
     private readonly CrossfadeOrchestrator _orchestrator;
     private readonly Timer _positionTimer;
+    private readonly Func<DateTime> _utcNow;
 
     private IMediaPlayerEngine? _activeEngine;
     private ITrack? _activeTrack;
     private bool _isDisposed;
     private bool _isMuted;
+    private DateTime _lastSeekUtc = DateTime.MinValue;
     private ITrack? _pendingNextTrack;
     private float _userVolume = 1f;
 
@@ -37,9 +41,10 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         CrossfadeOrchestrator orchestrator,
         CrossfadeSettings crossfadeSettings,
         IMemoryMessageBus messageBus,
-        GStreamerPcmBridge bridge,
+        IPcmBridge bridge,
         IMediaPoolService mediaPoolService,
-        ILogger<RoutingMediaPlayerEngine> logger)
+        ILogger<RoutingMediaPlayerEngine> logger,
+        Func<DateTime>? utcNow = null)
     {
         _orchestrator = orchestrator;
         _crossfadeSettings = crossfadeSettings;
@@ -47,6 +52,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         _bridge = bridge;
         _mediaPoolService = mediaPoolService;
         _logger = logger;
+        _utcNow = utcNow ?? (() => DateTime.UtcNow);
 
         _engineFactories = contributors
             .SelectMany(c => c.Extensions.Select(ext => (ext, c)))
@@ -97,6 +103,17 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         }
     }
 
+    public TimeSpan Duration
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _activeEngine?.Duration ?? TimeSpan.Zero;
+            }
+        }
+    }
+
     public float Position
     {
         get
@@ -122,6 +139,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
             _bridge.PrepareSeek();
             engine.Position = value;
             _bridge.NotifySeek();
+            _lastSeekUtc = _utcNow();
         }
     }
 
@@ -389,24 +407,25 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         }
 
         var threshold = Math.Max(_crossfadeSettings.DurationSeconds, 1.0);
+        var durationSeconds = engine.Duration.TotalSeconds;
 
         if (!_crossfadeSettings.Enabled
             || _orchestrator.IsActive
             || !_orchestrator.HasNext
-            || track.Duration.TotalSeconds <= 0
-            || track.Duration.TotalSeconds < threshold * 2)
+            || durationSeconds <= 0
+            || durationSeconds < threshold * 2)
         {
             return;
         }
 
         var pos = engine.Position;
-        var remainingSeconds = track.Duration.TotalSeconds * (1.0 - pos / 100.0);
+        var remainingSeconds = durationSeconds * (1.0 - pos / 100.0);
 
         if (remainingSeconds <= threshold)
         {
             _logger.LogInformation(
                 "Routing: crossfade threshold hit — pos={Pos:F1}% dur={Dur:F1}s remaining={Rem:F1}s threshold={Thr:F1}s",
-                pos, track.Duration.TotalSeconds, remainingSeconds, threshold);
+                pos, durationSeconds, remainingSeconds, threshold);
             _orchestrator.Begin(userVol, _crossfadeSettings.DurationSeconds);
         }
     }
@@ -437,6 +456,15 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
     private void OnEnginePlaybackFinished(object? sender, TrackId trackId)
     {
+        // A flushing seek can momentarily surface an end-of-stream before playback resumes at
+        // the new position; treating that as a real finish advances the track (and, back-to-back,
+        // wedges the pipeline). Ignore any finish that lands within the seek-settle window.
+        if ((_utcNow() - _lastSeekUtc).TotalMilliseconds < SeekSettleMs)
+        {
+            _logger.LogInformation("Routing: ignoring PlaybackFinished within seek-settle window");
+            return;
+        }
+
         _logger.LogInformation(
             "Routing: engine PlaybackFinished — sender={Sender} active={Active} orchestratorActive={OActive} hasNext={HasNext}",
             sender?.GetType().Name ?? "null", sender == _activeEngine, _orchestrator.IsActive, _orchestrator.HasNext);
