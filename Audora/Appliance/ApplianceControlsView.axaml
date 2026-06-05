@@ -112,5 +112,62 @@
                 </Button>
             </StackPanel>
         </Border>
+
+        <!-- Confirmation before a restart-based resolution change: raising the mode restarts Audora,
+             so give the user a chance to cancel first. -->
+        <Border Background="#A0000000" IsVisible="{CompiledBinding IsConfirmingRestart}">
+            <Border
+                Background="{DynamicResource AudoraPanelBackgroundBrush}"
+                BoxShadow="0 4 16 0 #60000000"
+                CornerRadius="8"
+                HorizontalAlignment="Center"
+                MaxWidth="360"
+                Padding="20"
+                VerticalAlignment="Center">
+                <StackPanel Spacing="16">
+                    <TextBlock FontSize="16" FontWeight="Bold" Text="Change resolution?" />
+                    <TextBlock
+                        Text="{CompiledBinding PendingResolutionLabel, StringFormat='Switching to {0} restarts Audora. Playback will stop and the screen will briefly go black.'}"
+                        TextWrapping="Wrap" />
+                    <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
+                        <Button
+                            Command="{CompiledBinding CancelRestartCommand}"
+                            Content="Cancel"
+                            Grid.Column="0"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                        <Button
+                            Classes="current"
+                            Command="{CompiledBinding ConfirmRestartCommand}"
+                            Content="Switch &amp; Restart"
+                            Grid.Column="1"
+                            HorizontalAlignment="Stretch"
+                            HorizontalContentAlignment="Center" />
+                    </Grid>
+                </StackPanel>
+            </Border>
+        </Border>
+
+        <!-- Shown while the kiosk session restarts to reach a higher resolution (the KMS driver can't
+             enlarge the framebuffer live). The screen blanks during the relaunch, then comes back at
+             the new mode. -->
+        <Border Background="#E6000000" IsVisible="{CompiledBinding IsRestarting}">
+            <StackPanel HorizontalAlignment="Center" Spacing="20" VerticalAlignment="Center">
+                <TextBlock
+                    FontSize="22"
+                    Foreground="White"
+                    HorizontalAlignment="Center"
+                    Text="Switching resolution…" />
+                <ProgressBar
+                    HorizontalAlignment="Center"
+                    IsIndeterminate="True"
+                    Width="180" />
+                <TextBlock
+                    FontSize="13"
+                    Foreground="#C0FFFFFF"
+                    HorizontalAlignment="Center"
+                    Text="The screen will briefly go black." />
+            </StackPanel>
+        </Border>
     </Grid>
 </UserControl>

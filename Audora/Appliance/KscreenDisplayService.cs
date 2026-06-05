@@ -49,22 +49,38 @@ public sealed class KscreenDisplayService(ILogger<KscreenDisplayService> logger)
         return new DisplayResolutionState(ResolveCurrentTier(output), supported);
     }
 
-    public void Apply(ResolutionTier tier)
+    public ApplyResult Apply(ResolutionTier tier)
     {
         var output = GetPrimaryOutput();
         if (output?.Name is null)
         {
-            return;
+            return ApplyResult.Failed;
         }
 
         var modeId = ResolveModeId(output, tier);
         if (modeId is null)
         {
             logger.LogWarning("No mode found for resolution tier {Tier} on output {Output}", tier, output.Name);
-            return;
+            return ApplyResult.Failed;
         }
 
+        // The Pi's vc4-kms-v3d driver rejects any runtime modeset that enlarges the scanout
+        // framebuffer, so a higher tier can only be reached by re-establishing from the boot
+        // (native) mode. We don't persist here: the caller confirms with the user, then calls
+        // PrepareRestart and restarts the session, where ApplyPersisted steps down to this tier.
+        if (RequiresSessionRestart(output, tier))
+        {
+            logger.LogInformation("Resolution tier {Tier} enlarges the framebuffer; session restart required", tier);
+            return ApplyResult.RestartRequired;
+        }
+
+        Persist(tier);
         RunSet($"output.{output.Name}.mode.{modeId}");
+        return ApplyResult.AppliedLive;
+    }
+
+    public void PrepareRestart(ResolutionTier tier)
+    {
         Persist(tier);
     }
 
@@ -133,6 +149,36 @@ public sealed class KscreenDisplayService(ILogger<KscreenDisplayService> logger)
             .Where(m => m.Size?.Width == size.Width && m.Size?.Height == size.Height)
             .OrderByDescending(m => m.RefreshRate)
             .FirstOrDefault()?.Id;
+    }
+
+    private static bool RequiresSessionRestart(KscreenOutput output, ResolutionTier tier)
+    {
+        var target = TargetSize(output, tier);
+        var current = CurrentSize(output);
+        if (target is null || current is null)
+        {
+            return false;
+        }
+
+        return target.Value.Width > current.Value.Width || target.Value.Height > current.Value.Height;
+    }
+
+    private static (int Width, int Height)? TargetSize(KscreenOutput output, ResolutionTier tier)
+    {
+        if (tier == ResolutionTier.Native)
+        {
+            var preferredId = output.PreferredModes?.FirstOrDefault();
+            var preferred = output.Modes?.FirstOrDefault(m => m.Id == preferredId) ?? output.Modes?.FirstOrDefault();
+            return preferred?.Size is { } size ? (size.Width, size.Height) : null;
+        }
+
+        return TierSizes.TryGetValue(tier, out var tierSize) ? tierSize : null;
+    }
+
+    private static (int Width, int Height)? CurrentSize(KscreenOutput output)
+    {
+        var current = output.Modes?.FirstOrDefault(m => m.Id == output.CurrentModeId);
+        return current?.Size is { } size ? (size.Width, size.Height) : null;
     }
 
     private KscreenOutput? GetPrimaryOutput()
