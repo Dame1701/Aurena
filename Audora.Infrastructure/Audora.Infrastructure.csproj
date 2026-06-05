@@ -21,7 +21,8 @@
 
     <ItemGroup>
         <PackageReference Include="Avalonia"/>
-        <PackageReference Include="gstreamer-sharp-netcore"/>
+        <PackageReference Include="gstreamer-sharp-netcore" Condition="'$(UseBundledWindowsGStreamer)' != 'true'"/>
+        <PackageReference Include="GstSharpBundle" Condition="'$(UseBundledWindowsGStreamer)' == 'true'"/>
         <PackageReference Include="JetBrains.Annotations"/>
         <PackageReference Include="Lucene.Net"/>
         <PackageReference Include="Lucene.Net.Analysis.Common"/>

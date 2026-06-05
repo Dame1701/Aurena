@@ -15,7 +15,10 @@
         <PackageReference Include="Avalonia">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
-        <PackageReference Include="gstreamer-sharp-netcore">
+        <PackageReference Include="gstreamer-sharp-netcore" Condition="'$(UseBundledWindowsGStreamer)' != 'true'">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="GstSharpBundle" Condition="'$(UseBundledWindowsGStreamer)' == 'true'">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
         <PackageReference Include="JetBrains.Annotations">

@@ -7,6 +7,8 @@ using GLib;
 using Gst;
 using Gst.App;
 using Array = System.Array;
+using EventArgs = System.EventArgs;
+using EventHandler = System.EventHandler;
 using GstState = Gst.State;
 using GstConstants = Gst.Constants;
 using SeekType = Gst.SeekType;

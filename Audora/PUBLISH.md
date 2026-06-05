@@ -39,7 +39,15 @@ dotnet publish Audora/Audora.csproj -p:PublishProfile=Windows
 ## Notes
 
 - **Framework-dependent.** All four profiles are `SelfContained=false`; the target machine needs
-  the .NET 10 runtime installed (plus gstreamer and the other system tooling — see `INSTALL.md`).
+  the .NET 10 runtime installed (on Windows that means the **ASP.NET Core Runtime**, since the host
+  references `Microsoft.AspNetCore.App`).
+- **GStreamer is bundled on Windows, system-provided on Linux.** The Windows profiles pull
+  `GstSharpBundle` (binding) + `GstSharpBundle.Windows.X64` (native runtime) and stage it under
+  `gstreamer/win-x64/`, so Windows users do **not** install GStreamer. Linux/macOS keep
+  `gstreamer-sharp-netcore` against the distro GStreamer — see `INSTALL.md`. The switch is driven by
+  `UseBundledWindowsGStreamer` in `Directory.Packages.props` (keyed off `PublishProfile`/RID/host OS,
+  because NuGet restore can't see a profile's RID). AAC encoding via `fdkaacenc` is **not** in the
+  bundle; on Windows it must fall back to `avenc_aac` (libav) or `mfaacenc` (Media Foundation).
 - **Plugins are only R2R-compiled on the `-R2R` profiles.** The plain profiles deliberately stage
   plugins as plain IL.
 - **Clean output is automatic.** The `CleanPublishDir` target (`Audora.csproj`) wipes the profile's
