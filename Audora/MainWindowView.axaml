@@ -10,6 +10,7 @@
     x:Class="Audora.MainWindowView"
     x:DataType="audora:MainWindowViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:appliance="using:Audora.Appliance"
     xmlns:audora="using:Audora"
     xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -48,5 +49,9 @@
                 Margin="10,0,0,0"
                 x:Name="MediaPluginsPanelView" />
         </Grid>
+        <appliance:ApplianceControlsView
+            DataContext="{CompiledBinding ApplianceControlsViewModel}"
+            Grid.Row="0"
+            Grid.RowSpan="2" />
     </Grid>
 </Window>

@@ -11,6 +11,7 @@ using System.Reflection;
 using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
+using Audora.Appliance;
 using Audora.Core;
 using Audora.Core.Services;
 using Audora.FileManager;
@@ -112,6 +113,7 @@ public class App : Application
             collection.AddPlaylists();
 
             collection.AddSingleton<IConfiguration>(configuration);
+            collection.AddSingleton(new AppEnvironment(kioskMode));
 
             Log.Logger.Debug("Media engine configured: GStreamer");
 
@@ -152,6 +154,20 @@ public class App : Application
                     Log.Logger.Debug("Building service provider");
                     _services = collection.BuildServiceProvider();
                     var services = _services;
+
+                    // Re-apply the kiosk's saved display resolution before the window opens so it
+                    // comes up at the chosen mode (KWin's own config daemon isn't running here).
+                    if (kioskMode)
+                    {
+                        try
+                        {
+                            services.GetRequiredService<IDisplayService>().ApplyPersisted();
+                        }
+                        catch (Exception ex)
+                        {
+                            Log.Logger.Warning(ex, "Failed to apply persisted display resolution");
+                        }
+                    }
 
                     var hostedServices = services.GetServices<IHostedService>().ToList();
 
