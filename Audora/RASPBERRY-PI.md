@@ -23,8 +23,9 @@ commands from the repo root (`/home/damien/Development/AudoraMusic/Audora`).
 11. [Reboot, shutdown & volume](#reboot-shutdown--volume)
 12. [Making a golden image](#making-a-golden-image)
 13. [How it works (architecture)](#how-it-works)
-14. [Troubleshooting](#troubleshooting)
-15. [File reference](#file-reference)
+14. [Collecting logs & diagnostics](#collecting-logs--diagnostics)
+15. [Troubleshooting](#troubleshooting)
+16. [File reference](#file-reference)
 
 ---
 
@@ -210,9 +211,57 @@ KWin's `/tmp/.X11-unix/X*` socket and exports `DISPLAY` itself before launching.
 
 ---
 
+## Collecting logs & diagnostics
+When something misbehaves (a crash, or audio that stops until reboot), grab a full
+diagnostic bundle **before rebooting** — a reboot wipes the volatile systemd journal,
+truncates `kiosk.log`, and clears a wedged audio pipeline you'd want captured live.
+
+**From your dev box — one command:**
+```bash
+deploy/pi5/collect-logs.sh admin@192.168.4.201
+```
+It pushes the collector to the Pi, runs it (prompts for the sudo password), and downloads
+a tarball to `./pi-logs/`. Unpack with `tar xzf pi-logs/audora-logs-*.tar.gz`.
+
+**On the Pi directly** (e.g. over SSH, or for the future in-app "submit logs" flow):
+```bash
+sudo audora-collect-logs        # writes /tmp/audora-logs-<host>-<timestamp>.tar.gz
+```
+
+**What's in the bundle and why it matters:**
+| File | What it tells you |
+|---|---|
+| `logs/audora-*.log` | the app's own rolling Serilog logs (daily, kept 7 days) — survive a crash/relaunch; the `PCM bridge diag` line ticks ~1×/s while audio flows, so a gap = the audio pipeline wedged |
+| `kiosk.log` | the app's stdout/stderr for the current session — native GStreamer faults print here, not to Serilog (truncated each session, so it only has the crash if you grab it before reboot) |
+| `journal-thisboot.txt` / `journal-prevboot.txt` | the systemd journal; the *previous* boot is only present if the journal is persistent (see below) |
+| `coredumps.txt` | native crash post-mortems, if `systemd-coredump` is installed |
+| `pw-sinks.txt` / `pw-inputs.txt` | live PipeWire state — a **`Corked`** stream or **`SUSPENDED`** sink is the fingerprint of the "plays but silent" wedge |
+| `threads.txt` / `gdb-backtrace.txt` | a live thread snapshot (and full backtraces if `gdb` is installed) of the running app — pinpoints a deadlock |
+| `system.txt` | host/kernel/`aplay -l` snapshot |
+
+The bundle deliberately **omits `appsettings.json`** (it can hold API keys / credentials).
+
+**To make hard native crashes diagnosable** (so the backtrace survives a reboot), enable
+persistent journald + coredumps once on the Pi:
+```bash
+sudo mkdir -p /var/log/journal
+sudo sed -i 's/^#\?Storage=.*/Storage=persistent/' /etc/systemd/journald.conf
+sudo apt-get install -y systemd-coredump gdb
+sudo systemctl restart systemd-journald
+```
+
+> **Future:** the plan is to add an in-app "Submit logs" action to Audora that bundles
+> these same files and emails them out, so a non-technical kiosk user can report a problem
+> without touching SSH. `audora-collect-logs` is the building block for that.
+
+---
+
 ## Troubleshooting
 **Primary log:** `audora-run` writes each session to
-`/home/audora/.local/share/Audora/kiosk.log` (truncated per session). Read it with:
+`/home/audora/.local/share/Audora/kiosk.log` (truncated per session). For a full bundle
+(this plus the rolling app logs, journal, audio state and thread dumps), use
+`audora-collect-logs` — see [Collecting logs & diagnostics](#collecting-logs--diagnostics).
+Read the session log directly with:
 ```bash
 sudo cat /home/audora/.local/share/Audora/kiosk.log
 ```
@@ -236,6 +285,8 @@ sudo cat /home/audora/.local/share/Audora/kiosk.log
 deploy/pi5/
   install-pi5-kiosk.sh   root installer (apt deps, user, app, share, autologin)
   update-pi5.sh          build + rsync a new app build to a running Pi (no re-image)
+  collect-logs.sh        dev-box helper: run the collector on a Pi and download the bundle
+  audora-collect-logs    on-Pi diagnostics collector (-> /tmp/audora-logs-*.tar.gz)
   audora-session         Wayland session: kwin_wayland --xwayland --exit-with-session
   audora-run             launch wrapper: DISPLAY/audio/config + crash-relaunch loop
   audora-kiosk.desktop   SDDM Wayland session entry
