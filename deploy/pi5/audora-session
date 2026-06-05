@@ -13,6 +13,13 @@ set -uo pipefail
 export XDG_CURRENT_DESKTOP=KDE
 export XDG_SESSION_DESKTOP=KDE
 
+# Start KWin at the display's native mode every session. KWin persists the last output mode to
+# kwinoutputconfig.json and restores it on launch; on the Pi's KMS driver a runtime modeset can only
+# *shrink* the framebuffer, so a restored low mode can never be raised again from within the session.
+# Audora manages the resolution itself (persists the chosen tier, re-applies it on startup by stepping
+# down from native), so clearing KWin's copy here is what makes raising the resolution possible.
+rm -f "${XDG_CONFIG_HOME:-$HOME/.config}/kwinoutputconfig.json"
+
 exec kwin_wayland \
     --xwayland \
     --no-global-shortcuts \

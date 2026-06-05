@@ -14,7 +14,8 @@ if [ -z "$TARGET" ]; then
     exit 1
 fi
 
-REPO_ROOT="$(cd "$(dirname "${BASH_SOURCE[0]}")/../.." && pwd)"
+SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
+REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
 PUBLISH_DIR="$REPO_ROOT/Audora/bin/Release/net10.0/linux-arm64/publish"
 
 echo "==> Building (Linux-Pi5-Arm64)"
@@ -28,10 +29,22 @@ fi
 echo "==> Uploading app to $TARGET:/tmp/audora-new"
 rsync -az --delete "$PUBLISH_DIR/" "$TARGET:/tmp/audora-new/"
 
-echo "==> Swapping into /opt/audora and restarting the kiosk (sudo on the Pi)"
+echo "==> Uploading kiosk scripts to $TARGET:/tmp/audora-scripts"
+rsync -az \
+    "$SCRIPT_DIR/audora-session" \
+    "$SCRIPT_DIR/audora-run" \
+    "$SCRIPT_DIR/audora-collect-logs" \
+    "$SCRIPT_DIR/audora-kiosk.desktop" \
+    "$TARGET:/tmp/audora-scripts/"
+
+echo "==> Swapping into /opt/audora, updating kiosk scripts, and restarting the kiosk (sudo on the Pi)"
 ssh -t "$TARGET" 'sudo rsync -a --delete /tmp/audora-new/ /opt/audora/ \
     && sudo chmod +x /opt/audora/Audora \
-    && rm -rf /tmp/audora-new \
+    && sudo install -m 755 /tmp/audora-scripts/audora-session      /usr/local/bin/audora-session \
+    && sudo install -m 755 /tmp/audora-scripts/audora-run          /usr/local/bin/audora-run \
+    && sudo install -m 755 /tmp/audora-scripts/audora-collect-logs /usr/local/bin/audora-collect-logs \
+    && sudo install -m 644 /tmp/audora-scripts/audora-kiosk.desktop /usr/share/wayland-sessions/audora-kiosk.desktop \
+    && rm -rf /tmp/audora-new /tmp/audora-scripts \
     && sudo systemctl restart sddm'
 
 echo "==> Done. New build is live on $TARGET (data preserved)."

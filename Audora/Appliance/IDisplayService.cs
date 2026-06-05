@@ -19,9 +19,24 @@ public enum ResolutionTier
 
 public sealed record DisplayResolutionState(ResolutionTier? Current, IReadOnlySet<ResolutionTier> Supported);
 
+// Outcome of applying a tier. RestartRequired means the change enlarges the framebuffer, which the
+// Pi's KMS driver rejects at runtime — the caller must restart the kiosk session so the new mode is
+// established from native (see KscreenDisplayService.Apply).
+public enum ApplyResult
+{
+    AppliedLive,
+    RestartRequired,
+    Failed
+}
+
 public interface IDisplayService
 {
     DisplayResolutionState GetState();
-    void Apply(ResolutionTier tier);
+    ApplyResult Apply(ResolutionTier tier);
+
+    // Persists a tier that Apply reported as RestartRequired, so the post-restart ApplyPersisted
+    // applies it. Called only once the user confirms the restart.
+    void PrepareRestart(ResolutionTier tier);
+
     void ApplyPersisted();
 }

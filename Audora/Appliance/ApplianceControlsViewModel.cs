@@ -7,6 +7,8 @@ using System.Collections.Generic;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
+using Avalonia;
+using Avalonia.Controls.ApplicationLifetimes;
 using ReactiveUI;
 
 namespace Audora.Appliance;
@@ -20,6 +22,10 @@ public sealed class ApplianceControlsViewModel : ReactiveObject
     private readonly IPowerService _powerService;
     private bool _hasResolutionControls;
     private bool _isMenuOpen;
+    private bool _isRestarting;
+    private bool _isConfirmingRestart;
+    private string _pendingResolutionLabel = string.Empty;
+    private ResolutionTier? _pendingTier;
 
     public ApplianceControlsViewModel(
         AppEnvironment environment,
@@ -44,6 +50,8 @@ public sealed class ApplianceControlsViewModel : ReactiveObject
         RebootCommand = ReactiveCommand.Create(Reboot);
         ShutdownCommand = ReactiveCommand.Create(Shutdown);
         RefreshResolutionsCommand = ReactiveCommand.CreateFromTask(RefreshResolutionsAsync);
+        ConfirmRestartCommand = ReactiveCommand.CreateFromTask(ConfirmRestartAsync);
+        CancelRestartCommand = ReactiveCommand.Create(CancelRestart);
 
         // Re-read the connected display each time the menu opens (handles hot-plugging a screen).
         this.WhenAnyValue(x => x.IsMenuOpen)
@@ -68,16 +76,92 @@ public sealed class ApplianceControlsViewModel : ReactiveObject
         private set => this.RaiseAndSetIfChanged(ref _hasResolutionControls, value);
     }
 
+    // Drives the full-screen "Switching resolution…" overlay shown while the kiosk session restarts
+    // to reach a higher resolution (the driver can't enlarge the framebuffer live).
+    public bool IsRestarting
+    {
+        get => _isRestarting;
+        private set => this.RaiseAndSetIfChanged(ref _isRestarting, value);
+    }
+
+    // Drives the confirmation overlay shown before a restart-based resolution change, giving the user
+    // a chance to cancel since the change restarts Audora.
+    public bool IsConfirmingRestart
+    {
+        get => _isConfirmingRestart;
+        private set => this.RaiseAndSetIfChanged(ref _isConfirmingRestart, value);
+    }
+
+    public string PendingResolutionLabel
+    {
+        get => _pendingResolutionLabel;
+        private set => this.RaiseAndSetIfChanged(ref _pendingResolutionLabel, value);
+    }
+
     public ReactiveCommand<Unit, Unit> ToggleMenuCommand { get; }
     public ReactiveCommand<Unit, Unit> CloseMenuCommand { get; }
     public ReactiveCommand<Unit, Unit> RebootCommand { get; }
     public ReactiveCommand<Unit, Unit> ShutdownCommand { get; }
     public ReactiveCommand<Unit, Unit> RefreshResolutionsCommand { get; }
+    public ReactiveCommand<Unit, Unit> ConfirmRestartCommand { get; }
+    public ReactiveCommand<Unit, Unit> CancelRestartCommand { get; }
 
     private async Task ApplyResolutionAsync(ResolutionTier tier)
     {
-        await Task.Run(() => _displayService.Apply(tier));
+        var result = await Task.Run(() => _displayService.Apply(tier));
+        if (result == ApplyResult.RestartRequired)
+        {
+            _pendingTier = tier;
+            PendingResolutionLabel = LabelFor(tier);
+            IsMenuOpen = false;
+            IsConfirmingRestart = true;
+            return;
+        }
+
         await RefreshResolutionsAsync();
+    }
+
+    private async Task ConfirmRestartAsync()
+    {
+        if (_pendingTier is not { } tier)
+        {
+            IsConfirmingRestart = false;
+            return;
+        }
+
+        IsConfirmingRestart = false;
+        await Task.Run(() => _displayService.PrepareRestart(tier));
+        await RestartKioskSessionAsync();
+    }
+
+    private void CancelRestart()
+    {
+        _pendingTier = null;
+        IsConfirmingRestart = false;
+    }
+
+    // A higher resolution can't be set live; once confirmed the tier is persisted, so exit cleanly
+    // with status 0 — audora-run treats that as an intentional restart, relaunching the session at
+    // native where ApplyPersisted steps down to the chosen tier. The brief delay lets the overlay paint.
+    private async Task RestartKioskSessionAsync()
+    {
+        IsMenuOpen = false;
+        IsRestarting = true;
+        await Task.Delay(TimeSpan.FromSeconds(1));
+        (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown(0);
+    }
+
+    private string LabelFor(ResolutionTier tier)
+    {
+        foreach (var option in Resolutions)
+        {
+            if (option.Tier == tier)
+            {
+                return option.Label;
+            }
+        }
+
+        return tier.ToString();
     }
 
     private async Task RefreshResolutionsAsync()
