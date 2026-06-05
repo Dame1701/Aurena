@@ -50,7 +50,7 @@ apt-get install -y \
     libcdparanoia0 cdparanoia \
     libchromaprint1 \
     libgdiplus \
-    kwin-wayland sddm xwayland \
+    kwin-wayland sddm xwayland libkscreen-bin \
     libgl1-mesa-dri mesa-vulkan-drivers \
     pipewire pipewire-pulse wireplumber pipewire-alsa pulseaudio-utils \
     samba avahi-daemon avahi-utils \
@@ -87,6 +87,8 @@ echo "==> Installing kiosk session scripts"
 install -m 755 "$SCRIPT_DIR/audora-session"      /usr/local/bin/audora-session
 install -m 755 "$SCRIPT_DIR/audora-run"          /usr/local/bin/audora-run
 install -m 755 "$SCRIPT_DIR/audora-collect-logs" /usr/local/bin/audora-collect-logs
+install -d /etc/polkit-1/rules.d
+install -m 644 "$SCRIPT_DIR/audora-power.rules" /etc/polkit-1/rules.d/49-audora-power.rules
 install -d /usr/share/wayland-sessions
 install -m 644 "$SCRIPT_DIR/audora-kiosk.desktop" /usr/share/wayland-sessions/audora-kiosk.desktop
 

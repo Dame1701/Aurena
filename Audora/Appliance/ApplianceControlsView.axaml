@@ -1,0 +1,116 @@
+<UserControl
+    IsVisible="{CompiledBinding IsKiosk}"
+    mc:Ignorable="d"
+    x:Class="Audora.Appliance.ApplianceControlsView"
+    x:DataType="appliance:ApplianceControlsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:appliance="using:Audora.Appliance"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Styles>
+        <Style Selector="Button.current">
+            <Setter Property="BorderBrush" Value="{DynamicResource SemiColorPrimary}" />
+            <Setter Property="BorderThickness" Value="2" />
+            <Setter Property="FontWeight" Value="Bold" />
+        </Style>
+        <Style Selector="Button.icon">
+            <Setter Property="Background" Value="Transparent" />
+            <Setter Property="BorderThickness" Value="0" />
+            <Setter Property="Padding" Value="4" />
+        </Style>
+        <Style Selector="Button.icon:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+        <Style Selector="Button.icon:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="Transparent" />
+        </Style>
+    </UserControl.Styles>
+    <!-- Root has no Background, so empty areas are click-through to the app underneath. Only the
+         corner tap-zone, the dim backdrop and the flyout capture input. -->
+    <Grid>
+        <!-- Invisible top-left hot corner: tap to reveal the system menu. Kept small so it steals
+             as little as possible from the controls underneath it. -->
+        <Button
+            Background="Transparent"
+            Command="{CompiledBinding ToggleMenuCommand}"
+            Height="32"
+            HorizontalAlignment="Left"
+            VerticalAlignment="Top"
+            Width="32" />
+
+        <!-- Dim backdrop while the menu is open; click anywhere to dismiss. -->
+        <Button
+            Background="#80000000"
+            Command="{CompiledBinding CloseMenuCommand}"
+            IsVisible="{CompiledBinding IsMenuOpen}" />
+
+        <!-- The system flyout. -->
+        <Border
+            Background="{DynamicResource AudoraPanelBackgroundBrush}"
+            BoxShadow="0 4 16 0 #60000000"
+            CornerRadius="8"
+            HorizontalAlignment="Left"
+            IsVisible="{CompiledBinding IsMenuOpen}"
+            Margin="12"
+            Padding="8"
+            VerticalAlignment="Top">
+            <StackPanel MinWidth="170" Spacing="4">
+                <TextBlock FontWeight="Bold" Margin="6,4,6,8" Text="System" />
+                <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
+                    <Button
+                        Command="{CompiledBinding RebootCommand}"
+                        Grid.Column="0"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <common:AppIcon Height="20" Kind="Restart" Width="20" />
+                            <TextBlock Text="Restart" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                    <Button
+                        Command="{CompiledBinding ShutdownCommand}"
+                        Grid.Column="1"
+                        HorizontalAlignment="Stretch"
+                        HorizontalContentAlignment="Left">
+                        <StackPanel Orientation="Horizontal" Spacing="10">
+                            <common:AppIcon Height="20" Kind="Power" Width="20" />
+                            <TextBlock Text="Shut Down" VerticalAlignment="Center" />
+                        </StackPanel>
+                    </Button>
+                </Grid>
+                <StackPanel IsVisible="{CompiledBinding HasResolutionControls}" Spacing="4">
+                    <Separator Margin="0,6,0,2" />
+                    <TextBlock FontWeight="Bold" Margin="6,2,6,4" Text="Resolution" />
+                    <ItemsControl ItemsSource="{CompiledBinding Resolutions}">
+                        <ItemsControl.ItemsPanel>
+                            <ItemsPanelTemplate>
+                                <WrapPanel />
+                            </ItemsPanelTemplate>
+                        </ItemsControl.ItemsPanel>
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="appliance:ResolutionOptionViewModel">
+                                <Button
+                                    Classes.current="{Binding IsCurrent}"
+                                    Command="{Binding SelectCommand}"
+                                    Content="{Binding Label}"
+                                    HorizontalContentAlignment="Center"
+                                    Margin="2"
+                                    MinWidth="58" />
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                </StackPanel>
+                <Button
+                    Classes="icon"
+                    Command="{CompiledBinding CloseMenuCommand}"
+                    HorizontalAlignment="Right"
+                    Margin="0,4,0,0"
+                    ToolTip.Tip="Back">
+                    <common:AppIcon Height="20" Kind="ArrowULeftTop" Width="20" />
+                </Button>
+            </StackPanel>
+        </Border>
+    </Grid>
+</UserControl>

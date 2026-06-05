@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Appliance;
 using Audora.UI.Common;
 using ReactiveUI;
 
@@ -11,7 +12,8 @@ public class MainWindowViewModel(
     PlayerTransportViewModel playerTransportViewModel,
     VuMeterViewModel vuMeterViewModel,
     MediaPluginsHostViewModel mediaPluginsHostViewModel,
-    EditorsHostViewModel editorsHostViewModel) : ReactiveObject
+    EditorsHostViewModel editorsHostViewModel,
+    ApplianceControlsViewModel applianceControlsViewModel) : ReactiveObject
 {
     public PlayerTransportViewModel PlayerTransportViewModel { get; } = playerTransportViewModel;
 
@@ -20,4 +22,6 @@ public class MainWindowViewModel(
     public EditorsHostViewModel EditorsHostViewModel { get; } = editorsHostViewModel;
 
     public MediaPluginsHostViewModel MediaPluginsHostViewModel { get; } = mediaPluginsHostViewModel;
+
+    public ApplianceControlsViewModel ApplianceControlsViewModel { get; } = applianceControlsViewModel;
 }

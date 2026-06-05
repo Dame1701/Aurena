@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Appliance;
 using Audora.FileManager;
 using Audora.Themes;
 using Audora.UI.Common;
@@ -17,6 +18,8 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton<IDispatcher>(Dispatcher.UIThread);
         services.AddSingleton<IAccentColourService, AppAccentColourService>();
+        services.AddSingleton<IPowerService, SystemctlPowerService>();
+        services.AddSingleton<IDisplayService, KscreenDisplayService>();
     }
 
     public static void AddViewModels(this IServiceCollection services)
@@ -26,6 +29,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<VuMeterViewModel>();
         services.AddSingleton<EditorsHostViewModel>();
         services.AddSingleton<MediaPluginsHostViewModel>();
+        services.AddSingleton<ApplianceControlsViewModel>();
         services.AddFileManagerServices();
     }
 }
