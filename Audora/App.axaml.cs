@@ -68,6 +68,8 @@ public class App : Application
 
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
+            var kioskMode = IsKioskMode(desktop.Args);
+
             var splash = new SplashWindow();
             desktop.MainWindow = splash;
             splash.Show();
@@ -216,14 +218,24 @@ public class App : Application
                                 Opacity = 0,
                                 WindowDecorations = WindowDecorations.None
                             };
+
+                            if (kioskMode)
+                            {
+                                mainWindow.WindowState = WindowState.FullScreen;
+                            }
+
                             desktop.MainWindow = mainWindow;
                             mainWindow.Show();
 
                             // Yield until layout and the first render pass complete
                             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
 
-                            // Restore frame while content is still at Opacity=0 so the snap is invisible
-                            mainWindow.WindowDecorations = WindowDecorations.Full;
+                            // Restore frame while content is still at Opacity=0 so the snap is invisible.
+                            // Kiosk mode stays borderless fullscreen — no frame to restore.
+                            if (!kioskMode)
+                            {
+                                mainWindow.WindowDecorations = WindowDecorations.Full;
+                            }
                             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
 
                             await Task.WhenAll(splash.FadeOutAsync(), mainWindow.FadeInAsync());
@@ -293,6 +305,10 @@ public class App : Application
 
         return logConfig.CreateLogger();
     }
+
+    private static bool IsKioskMode(string[]? args) =>
+        (args?.Any(arg => string.Equals(arg, "--kiosk", StringComparison.OrdinalIgnoreCase)) ?? false)
+        || string.Equals(Environment.GetEnvironmentVariable("AUDORA_KIOSK"), "1", StringComparison.Ordinal);
 
     private static string ToDisplayName(string typeName)
     {
