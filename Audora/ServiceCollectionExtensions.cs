@@ -20,6 +20,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<IAccentColourService, AppAccentColourService>();
         services.AddSingleton<IPowerService, SystemctlPowerService>();
         services.AddSingleton<IDisplayService, KscreenDisplayService>();
+        services.AddSingleton<IWifiService, NmcliWifiService>();
     }
 
     public static void AddViewModels(this IServiceCollection services)
@@ -29,6 +30,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<VuMeterViewModel>();
         services.AddSingleton<EditorsHostViewModel>();
         services.AddSingleton<MediaPluginsHostViewModel>();
+        services.AddSingleton<WifiSettingsViewModel>();
         services.AddSingleton<ApplianceControlsViewModel>();
         services.AddFileManagerServices();
     }

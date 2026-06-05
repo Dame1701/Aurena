@@ -24,16 +24,19 @@ public sealed class ApplianceControlsViewModel : ReactiveObject
     private bool _isMenuOpen;
     private bool _isRestarting;
     private bool _isConfirmingRestart;
+    private bool _isWifiOpen;
     private string _pendingResolutionLabel = string.Empty;
     private ResolutionTier? _pendingTier;
 
     public ApplianceControlsViewModel(
         AppEnvironment environment,
         IPowerService powerService,
-        IDisplayService displayService)
+        IDisplayService displayService,
+        WifiSettingsViewModel wifi)
     {
         _powerService = powerService;
         _displayService = displayService;
+        Wifi = wifi;
         IsKiosk = environment.IsKiosk;
 
         Resolutions =
@@ -52,15 +55,26 @@ public sealed class ApplianceControlsViewModel : ReactiveObject
         RefreshResolutionsCommand = ReactiveCommand.CreateFromTask(RefreshResolutionsAsync);
         ConfirmRestartCommand = ReactiveCommand.CreateFromTask(ConfirmRestartAsync);
         CancelRestartCommand = ReactiveCommand.Create(CancelRestart);
+        OpenWifiCommand = ReactiveCommand.CreateFromTask(OpenWifiAsync);
+        CloseWifiCommand = ReactiveCommand.Create(() => { IsWifiOpen = false; });
+        DetectWifiCommand = ReactiveCommand.CreateFromTask(Wifi.DetectSupportAsync);
 
-        // Re-read the connected display each time the menu opens (handles hot-plugging a screen).
+        // Re-read the connected display + Wi-Fi availability each time the menu opens (handles
+        // hot-plugging a screen, or the Wi-Fi radio coming/going).
         this.WhenAnyValue(x => x.IsMenuOpen)
             .Where(open => open)
             .Select(_ => Unit.Default)
             .InvokeCommand(RefreshResolutionsCommand);
+
+        this.WhenAnyValue(x => x.IsMenuOpen)
+            .Where(open => open)
+            .Select(_ => Unit.Default)
+            .InvokeCommand(DetectWifiCommand);
     }
 
     public bool IsKiosk { get; }
+
+    public WifiSettingsViewModel Wifi { get; }
 
     public IReadOnlyList<ResolutionOptionViewModel> Resolutions { get; }
 
@@ -98,6 +112,13 @@ public sealed class ApplianceControlsViewModel : ReactiveObject
         private set => this.RaiseAndSetIfChanged(ref _pendingResolutionLabel, value);
     }
 
+    // Drives the Wi-Fi panel overlay opened from the system menu.
+    public bool IsWifiOpen
+    {
+        get => _isWifiOpen;
+        private set => this.RaiseAndSetIfChanged(ref _isWifiOpen, value);
+    }
+
     public ReactiveCommand<Unit, Unit> ToggleMenuCommand { get; }
     public ReactiveCommand<Unit, Unit> CloseMenuCommand { get; }
     public ReactiveCommand<Unit, Unit> RebootCommand { get; }
@@ -105,6 +126,9 @@ public sealed class ApplianceControlsViewModel : ReactiveObject
     public ReactiveCommand<Unit, Unit> RefreshResolutionsCommand { get; }
     public ReactiveCommand<Unit, Unit> ConfirmRestartCommand { get; }
     public ReactiveCommand<Unit, Unit> CancelRestartCommand { get; }
+    public ReactiveCommand<Unit, Unit> OpenWifiCommand { get; }
+    public ReactiveCommand<Unit, Unit> CloseWifiCommand { get; }
+    public ReactiveCommand<Unit, Unit> DetectWifiCommand { get; }
 
     private async Task ApplyResolutionAsync(ResolutionTier tier)
     {
@@ -175,6 +199,13 @@ public sealed class ApplianceControlsViewModel : ReactiveObject
         }
 
         HasResolutionControls = state.Supported.Count > 0;
+    }
+
+    private async Task OpenWifiAsync()
+    {
+        IsMenuOpen = false;
+        IsWifiOpen = true;
+        await Wifi.InitializeAsync();
     }
 
     private void Reboot()
