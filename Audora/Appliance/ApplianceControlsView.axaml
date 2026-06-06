@@ -114,6 +114,118 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </StackPanel>
+                <StackPanel IsVisible="{CompiledBinding Audio.IsSupported}" Spacing="4">
+                    <Separator Margin="0,6,0,2" />
+                    <Grid ColumnDefinitions="*,Auto">
+                        <TextBlock FontWeight="Bold" Grid.Column="0" Margin="6,2,6,4" Text="Audio Output" VerticalAlignment="Center" />
+                        <StackPanel
+                            Grid.Column="1"
+                            IsVisible="{CompiledBinding Audio.IsBluetoothSupported}"
+                            Orientation="Horizontal"
+                            Spacing="4">
+                            <ProgressBar
+                                IsIndeterminate="True"
+                                IsVisible="{CompiledBinding Audio.IsScanningBluetooth}"
+                                VerticalAlignment="Center"
+                                Width="40" />
+                            <Button
+                                Classes="icon"
+                                Command="{CompiledBinding Audio.ScanBluetoothCommand}"
+                                ToolTip.Tip="Scan for Bluetooth speakers">
+                                <common:AppIcon Height="18" Kind="BluetoothConnect" Width="18" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                    <ItemsControl ItemsSource="{CompiledBinding Audio.Outputs}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="appliance:AudioDeviceViewModel">
+                                <Button
+                                    Classes.current="{Binding IsCurrent}"
+                                    Command="{Binding SelectCommand}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Stretch"
+                                    Margin="0,2">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <common:AppIcon
+                                            Grid.Column="0"
+                                            Height="18"
+                                            Kind="{Binding Icon}"
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center"
+                                            Width="18" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            Text="{Binding Name}"
+                                            TextTrimming="CharacterEllipsis"
+                                            VerticalAlignment="Center" />
+                                        <common:AppIcon
+                                            Foreground="{DynamicResource SemiColorPrimary}"
+                                            Grid.Column="2"
+                                            Height="16"
+                                            IsVisible="{Binding IsCurrent}"
+                                            Kind="CheckCircle"
+                                            VerticalAlignment="Center"
+                                            Width="16" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <Grid ColumnDefinitions="Auto,*" Margin="2,4,2,2">
+                        <common:AppIcon
+                            Grid.Column="0"
+                            Height="16"
+                            Kind="VolumeHigh"
+                            Margin="4,0,8,0"
+                            VerticalAlignment="Center"
+                            Width="16" />
+                        <Slider
+                            Grid.Column="1"
+                            Maximum="100"
+                            Minimum="0"
+                            Value="{CompiledBinding Audio.Volume}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+                    <ItemsControl ItemsSource="{CompiledBinding Audio.BluetoothDevices}">
+                        <ItemsControl.ItemTemplate>
+                            <DataTemplate x:DataType="appliance:BluetoothDeviceViewModel">
+                                <Button
+                                    Command="{Binding ConnectCommand}"
+                                    HorizontalAlignment="Stretch"
+                                    HorizontalContentAlignment="Left"
+                                    Margin="0,2">
+                                    <Grid ColumnDefinitions="Auto,*,Auto">
+                                        <common:AppIcon
+                                            Grid.Column="0"
+                                            Height="18"
+                                            Kind="BluetoothAudio"
+                                            Margin="0,0,8,0"
+                                            VerticalAlignment="Center"
+                                            Width="18" />
+                                        <TextBlock
+                                            Grid.Column="1"
+                                            Text="{Binding Name}"
+                                            TextTrimming="CharacterEllipsis"
+                                            VerticalAlignment="Center" />
+                                        <ProgressBar
+                                            Grid.Column="2"
+                                            IsIndeterminate="True"
+                                            IsVisible="{Binding IsConnecting}"
+                                            VerticalAlignment="Center"
+                                            Width="30" />
+                                    </Grid>
+                                </Button>
+                            </DataTemplate>
+                        </ItemsControl.ItemTemplate>
+                    </ItemsControl>
+                    <TextBlock
+                        FontSize="11"
+                        IsVisible="{CompiledBinding Audio.StatusMessage, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
+                        Margin="6,2"
+                        Opacity="0.85"
+                        Text="{CompiledBinding Audio.StatusMessage}"
+                        TextWrapping="Wrap" />
+                </StackPanel>
                 <Button
                     Classes="icon"
                     Command="{CompiledBinding CloseMenuCommand}"

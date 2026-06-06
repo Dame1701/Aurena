@@ -32,11 +32,13 @@ public sealed class ApplianceControlsViewModel : ReactiveObject
         AppEnvironment environment,
         IPowerService powerService,
         IDisplayService displayService,
-        WifiSettingsViewModel wifi)
+        WifiSettingsViewModel wifi,
+        AudioOutputViewModel audio)
     {
         _powerService = powerService;
         _displayService = displayService;
         Wifi = wifi;
+        Audio = audio;
         IsKiosk = environment.IsKiosk;
 
         Resolutions =
@@ -58,6 +60,7 @@ public sealed class ApplianceControlsViewModel : ReactiveObject
         OpenWifiCommand = ReactiveCommand.CreateFromTask(OpenWifiAsync);
         CloseWifiCommand = ReactiveCommand.Create(() => { IsWifiOpen = false; });
         DetectWifiCommand = ReactiveCommand.CreateFromTask(Wifi.DetectSupportAsync);
+        RefreshAudioCommand = ReactiveCommand.CreateFromTask(Audio.RefreshAsync);
 
         // Re-read the connected display + Wi-Fi availability each time the menu opens (handles
         // hot-plugging a screen, or the Wi-Fi radio coming/going).
@@ -70,11 +73,18 @@ public sealed class ApplianceControlsViewModel : ReactiveObject
             .Where(open => open)
             .Select(_ => Unit.Default)
             .InvokeCommand(DetectWifiCommand);
+
+        this.WhenAnyValue(x => x.IsMenuOpen)
+            .Where(open => open)
+            .Select(_ => Unit.Default)
+            .InvokeCommand(RefreshAudioCommand);
     }
 
     public bool IsKiosk { get; }
 
     public WifiSettingsViewModel Wifi { get; }
+
+    public AudioOutputViewModel Audio { get; }
 
     public IReadOnlyList<ResolutionOptionViewModel> Resolutions { get; }
 
@@ -129,6 +139,7 @@ public sealed class ApplianceControlsViewModel : ReactiveObject
     public ReactiveCommand<Unit, Unit> OpenWifiCommand { get; }
     public ReactiveCommand<Unit, Unit> CloseWifiCommand { get; }
     public ReactiveCommand<Unit, Unit> DetectWifiCommand { get; }
+    public ReactiveCommand<Unit, Unit> RefreshAudioCommand { get; }
 
     private async Task ApplyResolutionAsync(ResolutionTier tier)
     {

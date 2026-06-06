@@ -24,10 +24,15 @@ public static class ServiceCollectionExtensions
         if (testMode)
         {
             services.AddSingleton<IWifiService, FakeWifiService>();
+            services.AddSingleton<FakeAudioStack>();
+            services.AddSingleton<IAudioOutputService>(sp => sp.GetRequiredService<FakeAudioStack>());
+            services.AddSingleton<IBluetoothService>(sp => sp.GetRequiredService<FakeAudioStack>());
         }
         else
         {
             services.AddSingleton<IWifiService, NmcliWifiService>();
+            services.AddSingleton<IAudioOutputService, PactlAudioOutputService>();
+            services.AddSingleton<IBluetoothService, BluetoothctlService>();
         }
     }
 
@@ -39,6 +44,7 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<EditorsHostViewModel>();
         services.AddSingleton<MediaPluginsHostViewModel>();
         services.AddSingleton<WifiSettingsViewModel>();
+        services.AddSingleton<AudioOutputViewModel>();
         services.AddSingleton<ApplianceControlsViewModel>();
         services.AddFileManagerServices();
     }
