@@ -15,7 +15,7 @@
                 <Border
                     BorderBrush="{DynamicResource AudoraWindowDialogBorderBrush}"
                     BorderThickness="1"
-                    BoxShadow="7 7 19 2 #A0000000"
+                    BoxShadow="{DynamicResource AudoraDialogShadow}"
                     CornerRadius="5">
                     <Border
                         Background="{DynamicResource AudoraWindowDialogBackgroundBrush}"

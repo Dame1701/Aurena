@@ -27,6 +27,10 @@ public sealed class OnScreenKeyboard : UserControl
         Build();
     }
 
+    // The TextBox this keyboard edits. When set, keys edit it directly regardless of focus (so it
+    // works from inside a flyout); when null, it falls back to the currently-focused TextBox.
+    public TextBox? Target { get; set; }
+
     private void Build()
     {
         _root.Children.Clear();
@@ -137,6 +141,6 @@ public sealed class OnScreenKeyboard : UserControl
 
     private TextBox? FocusedTextBox()
     {
-        return TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as TextBox;
+        return Target ?? TopLevel.GetTopLevel(this)?.FocusManager?.GetFocusedElement() as TextBox;
     }
 }

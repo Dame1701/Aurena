@@ -195,7 +195,8 @@ Once everything works, clone the card to a reusable image:
 | Piece | Role |
 |-------|------|
 | `Linux-Pi5-Arm64` publish profile | self-contained `linux-arm64` build (no .NET on the Pi) |
-| `--kiosk` / `AUDORA_KIOSK=1` | Audora opens borderless fullscreen (`App.axaml.cs`) |
+| `--kiosk` / `AUDORA_KIOSK=1` | Audora opens borderless fullscreen, and drops blurred shadows for flat panel borders (`App.axaml.cs`) — see [shadows note](#shadows--rendering) |
+| `AUDORA_RENDER` | Optional X11 backend override: `glx` / `egl` / `software`. Unset = the default `[glx, egl, software]` fallback chain. Set in `audora-run` if a machine needs pinning (`Program.cs`) |
 | `install-pi5-kiosk.sh` | apt deps, creates `audora` user, deploys app, wires share + autologin |
 | `audora-kiosk.desktop` | the Wayland session SDDM logs into (`/usr/share/wayland-sessions/`) |
 | `audora-session` | `kwin_wayland --xwayland --exit-with-session=audora-run` (KWin hosts only Audora) |
@@ -208,6 +209,16 @@ Once everything works, clone the card to a reusable image:
 Wayland compositor it needs Xwayland. KWin must be told to start it (`--xwayland`)
 and does **not** export `DISPLAY` to the session command — so `audora-run` waits for
 KWin's `/tmp/.X11-unix/X*` socket and exports `DISPLAY` itself before launching.
+
+### Shadows & rendering
+The Pi's V3D GPU (under Xwayland) can't render Skia's `BoxShadow` blur on a GL backend —
+EGL draws shadows as hard black rectangles, GLX isn't viable here, and software rendering
+is correct but too slow. So **kiosk mode drops blurred shadows in favour of flat panel
+borders** (`App.axaml.cs` empties `AudoraDialogShadow`; desktop keeps the blur via GLX).
+The Pi runs the default GL chain, which lands on EGL — fast, and with no shadows to
+mis-render there are no black rectangles. The startup line `[Audora] X11 rendering mode: …`
+in `kiosk.log` shows the active backend. If a future Mesa/OS upgrade makes GLX work on the
+Pi, set `AUDORA_RENDER=glx` in `audora-run` to test whether real blur comes back with it.
 
 ---
 
@@ -269,6 +280,7 @@ sudo cat /home/audora/.local/share/Audora/kiosk.log
 | Symptom | Cause / Fix |
 |---|---|
 | Black screen + mouse cursor, no Audora | Audora crash-looping — read `kiosk.log` |
+| Panel/dialog shadows show as hard black rectangles | A GL backend that can't render Skia blur is active. Kiosk already drops blur for flat borders; if you see this, something is forcing shadows on — check `AUDORA_RENDER` and the `[Audora] X11 rendering mode` line in `kiosk.log`. See [Shadows & rendering](#shadows--rendering) |
 | `XOpenDisplay failed` in kiosk.log, `DISPLAY=unset` | KWin not starting Xwayland or not exporting DISPLAY. Ensure `audora-session` has `--xwayland` and the `xwayland` package is installed; `audora-run` detects the socket |
 | Session dies instantly, `sddm-helper exited with 1` | Missing `~/.local/share/sddm/` dir (SDDM can't open its session log) — the installer now creates it |
 | `wayland-session.log` shows "This installer must be run as root" | `/usr/local/bin/audora-session` got overwritten with the installer — reinstall the real `audora-session` |

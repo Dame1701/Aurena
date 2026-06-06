@@ -11,13 +11,14 @@ using ReactiveUI;
 
 namespace Audora.Appliance;
 
-// One Wi-Fi network row in the kiosk Wi-Fi panel. Tapping it selects (and connects or prompts for a
-// password); saved networks expose a Forget action. Select/Forget call back into WifiSettingsViewModel.
+// One Wi-Fi network row in the kiosk Wi-Fi panel. The toggle action connects (or prompts for a
+// password) when disconnected and disconnects when this is the active network; saved networks expose a
+// Forget action. Toggle/Forget call back into WifiSettingsViewModel.
 public sealed class WifiNetworkViewModel : ReactiveObject
 {
     public WifiNetworkViewModel(
         WifiNetwork network,
-        Func<WifiNetworkViewModel, Task> select,
+        Func<WifiNetworkViewModel, Task> toggle,
         Func<WifiNetworkViewModel, Task> forget)
     {
         Ssid = network.Ssid;
@@ -26,7 +27,7 @@ public sealed class WifiNetworkViewModel : ReactiveObject
         IsActive = network.IsActive;
         IsSaved = network.IsSaved;
 
-        SelectCommand = ReactiveCommand.CreateFromTask(() => select(this));
+        ToggleCommand = ReactiveCommand.CreateFromTask(() => toggle(this));
         ForgetCommand = ReactiveCommand.CreateFromTask(() => forget(this));
     }
 
@@ -47,6 +48,9 @@ public sealed class WifiNetworkViewModel : ReactiveObject
 
     public IconDescriptor LockIcon => MaterialIconKind.Lock;
 
-    public ReactiveCommand<Unit, Unit> SelectCommand { get; }
+    // Connected rows offer disconnect (plug-off); all others offer connect (plug).
+    public IconDescriptor ToggleIcon => IsActive ? MaterialIconKind.PowerPlugOff : MaterialIconKind.PowerPlug;
+
+    public ReactiveCommand<Unit, Unit> ToggleCommand { get; }
     public ReactiveCommand<Unit, Unit> ForgetCommand { get; }
 }

@@ -22,12 +22,14 @@ using Audora.Plugins;
 using Audora.Remote;
 using Audora.Subsonic;
 using Audora.Themes;
+using Audora.UI.Common;
 using Audora.UI;
 using Audora.UI.Editors;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
+using Avalonia.Media;
 using Avalonia.Threading;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -70,6 +72,18 @@ public class App : Application
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var kioskMode = IsKioskMode(desktop.Args);
+            var testMode = IsTestMode(desktop.Args);
+
+            // The Pi's V3D GPU can't render Skia's BoxShadow blur (it shows as a hard black rectangle) and
+            // software rendering is too slow, so kiosk drops blurred shadows for the panels' flat borders.
+            // Desktop keeps the blur.
+            Resources["AudoraDialogShadow"] = kioskMode ? new BoxShadows() : BoxShadows.Parse("7 7 19 2 #A0000000");
+
+            // Touch kiosk has no physical keyboard: give every TextBox an on-screen-keyboard button.
+            if (kioskMode)
+            {
+                OnScreenKeyboardExtensions.EnableGlobally(this);
+            }
 
             var splash = new SplashWindow();
             desktop.MainWindow = splash;
@@ -105,7 +119,7 @@ public class App : Application
 
             collection.AddInfrastructure();
             collection.AddServices(configuration);
-            collection.AddUiServices();
+            collection.AddUiServices(testMode);
             collection.AddViewModels();
             collection.AddEditors();
             collection.AddSubsonicServer(configuration);
@@ -325,6 +339,12 @@ public class App : Application
     private static bool IsKioskMode(string[]? args) =>
         (args?.Any(arg => string.Equals(arg, "--kiosk", StringComparison.OrdinalIgnoreCase)) ?? false)
         || string.Equals(Environment.GetEnvironmentVariable("AUDORA_KIOSK"), "1", StringComparison.Ordinal);
+
+    // Test mode swaps real appliance services (currently just Wi-Fi) for in-memory fakes so the kiosk
+    // controls can be exercised on a dev box without the underlying hardware.
+    private static bool IsTestMode(string[]? args) =>
+        (args?.Any(arg => string.Equals(arg, "--testmode", StringComparison.OrdinalIgnoreCase)) ?? false)
+        || string.Equals(Environment.GetEnvironmentVariable("AUDORA_TESTMODE"), "1", StringComparison.Ordinal);
 
     private static string ToDisplayName(string typeName)
     {

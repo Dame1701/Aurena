@@ -61,6 +61,9 @@
                     <SolidColorBrush Color="#2980B9" x:Key="AudoraInfoForegroundBrush" />
                     <SolidColorBrush Color="#27AE60" x:Key="AudoraSuccessForegroundBrush" />
 
+                    <!--  ── Muted / secondary text ───────────────────────────────────────  -->
+                    <SolidColorBrush Color="#888888" x:Key="AudoraMutedForegroundBrush" />
+
                     <!--  ── EQ / slider thumb ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#4A80D9" x:Key="AudoraEqThumbBackgroundBrush" />
                     <SolidColorBrush Color="#5C90E8" x:Key="AudoraEqThumbPointerOverBrush" />
@@ -125,6 +128,9 @@
                     <SolidColorBrush Color="#E6AC00" x:Key="AudoraWarningForegroundBrush" />
                     <SolidColorBrush Color="#4A9EFF" x:Key="AudoraInfoForegroundBrush" />
                     <SolidColorBrush Color="#44BB44" x:Key="AudoraSuccessForegroundBrush" />
+
+                    <!--  ── Muted / secondary text ───────────────────────────────────────  -->
+                    <SolidColorBrush Color="#A0A0A8" x:Key="AudoraMutedForegroundBrush" />
 
                     <!--  ── EQ / slider thumb ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#6495ED" x:Key="AudoraEqThumbBackgroundBrush" />
