@@ -21,11 +21,12 @@ commands from the repo root (`/home/damien/Development/AudoraMusic/Audora`).
 9. [The network music share](#the-network-music-share)
 10. [Updating without re-imaging](#updating-without-re-imaging)
 11. [Reboot, shutdown & volume](#reboot-shutdown--volume)
-12. [Making a golden image](#making-a-golden-image)
-13. [How it works (architecture)](#how-it-works)
-14. [Collecting logs & diagnostics](#collecting-logs--diagnostics)
-15. [Troubleshooting](#troubleshooting)
-16. [File reference](#file-reference)
+12. [Audio output & Bluetooth (in-app)](#audio-output--bluetooth-in-app)
+13. [Making a golden image](#making-a-golden-image)
+14. [How it works (architecture)](#how-it-works)
+15. [Collecting logs & diagnostics](#collecting-logs--diagnostics)
+16. [Troubleshooting](#troubleshooting)
+17. [File reference](#file-reference)
 
 ---
 
@@ -139,9 +140,31 @@ deploy/pi5/update-pi5.sh admin@192.168.4.201
 It builds `Linux-Pi5-Arm64`, rsyncs to `/opt/audora`, and restarts the kiosk
 (`systemctl restart sddm`) — no reboot needed.
 
-**When the installer/scripts themselves changed** (not just the app): re-package and
-re-run `install-pi5-kiosk.sh` — it replaces `/opt/audora` and the scripts but keeps
-your data. To redeploy a single edited script quickly:
+**When the installer itself changed** (new apt deps, user groups, or services — e.g. the
+Bluetooth bits), `update-pi5.sh` is not enough; it only touches the app + scripts, not
+system packages/groups/services. Re-run the installer instead. It needs a published app
+staged at `deploy/pi5/app/`, and once staged it deploys that build too — so staging the
+latest makes the installer run a full redeploy in one pass:
+```bash
+# On the dev box, from the repo root:
+# 1) Build the latest arm64 app and stage it where the installer expects it
+dotnet publish Audora/Audora.csproj -p:PublishProfile=Linux-Pi5-Arm64
+rm -rf deploy/pi5/app && mkdir -p deploy/pi5/app
+cp -a Audora/bin/Release/net10.0/linux-arm64/publish/. deploy/pi5/app/
+
+# 2) Copy the deploy folder (installer + staged app + scripts) to the Pi
+rsync -az deploy/pi5/ admin@192.168.4.201:/tmp/audora-deploy/
+
+# 3) Run the installer — applies system bits AND deploys the staged latest app
+ssh -t admin@192.168.4.201 'cd /tmp/audora-deploy && sudo ./install-pi5-kiosk.sh'
+
+# 4) Reboot so new group membership (e.g. 'bluetooth') takes effect
+ssh admin@192.168.4.201 sudo reboot
+```
+A reboot is only required when **group membership** changed (a session re-login is needed);
+for app/script-only changes `update-pi5.sh`'s `systemctl restart sddm` is enough.
+
+To redeploy a single edited script quickly:
 ```bash
 scp deploy/pi5/audora-run admin@192.168.4.201:~/pi5/
 ssh admin@192.168.4.201 'sudo install -m 755 ~/pi5/audora-run /usr/local/bin/audora-run && sudo systemctl restart sddm'
@@ -166,7 +189,38 @@ ssh admin@192.168.4.201 'sudo -u audora XDG_RUNTIME_DIR=/run/user/$(id -u audora
 ```
 `audora-run` already forces the HDMI sink to unmuted/100% on every launch. For more
 than unity gain, PipeWire accepts up to ~150% (may distort). Also check the
-display/TV/receiver's own volume — HDMI is at its mercy.
+display/TV/receiver's own volume — HDMI is at its mercy. Day-to-day there's no need for
+SSH — see the in-app **Audio Output** section below.
+
+---
+
+## Audio output & Bluetooth (in-app)
+The hidden system menu (tap the top-left hot corner) has an **Audio Output** section below
+Resolution. It lists every system output (HDMI, USB DAC, Bluetooth), switches the default on
+tap — playback follows immediately because Audora's `autoaudiosink` tracks the default sink —
+and has a **master volume slider** for the selected device (this is the system/PipeWire sink
+volume, the same one the SSH command above sets; it's separate from and multiplies with
+Audora's own in-app volume).
+
+**Bluetooth speakers:** tap the Bluetooth icon in that section to scan, then tap a discovered
+device to pair + connect. Once connected it appears as a selectable output. Under the hood this
+shells out to `pactl` (outputs/volume) and `bluetoothctl` (scan/pair/connect).
+
+Installer requirements (all handled by `install-pi5-kiosk.sh`):
+- **`bluez`** — provides `bluetoothctl`.
+- **`libspa-0.2-bluetooth`** — PipeWire's BlueZ plugin; **required** or a paired speaker never
+  appears as a PipeWire sink (it'll connect but produce no selectable output).
+- The `audora` user is in the **`bluetooth`** group (so `bluetoothctl` needs no sudo), and
+  **`bluetooth.service`** is enabled.
+
+On an already-deployed Pi, re-run the installer, or apply manually then re-login the kiosk
+session so the new group membership takes effect:
+```bash
+sudo apt install -y bluez libspa-0.2-bluetooth
+sudo usermod -aG bluetooth audora
+sudo systemctl enable --now bluetooth
+sudo systemctl restart sddm
+```
 
 ---
 

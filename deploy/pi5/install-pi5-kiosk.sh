@@ -53,6 +53,7 @@ apt-get install -y \
     kwin-wayland sddm xwayland libkscreen-bin \
     libgl1-mesa-dri mesa-vulkan-drivers \
     pipewire pipewire-pulse wireplumber pipewire-alsa pulseaudio-utils \
+    bluez libspa-0.2-bluetooth \
     samba avahi-daemon avahi-utils \
     network-manager \
     rsync
@@ -71,10 +72,10 @@ fi
 
 echo "==> Creating kiosk user '$KIOSK_USER'"
 if ! id -u "$KIOSK_USER" >/dev/null 2>&1; then
-    useradd -m -s /bin/bash -G audio,video,render,input,plugdev,netdev,cdrom "$KIOSK_USER"
+    useradd -m -s /bin/bash -G audio,video,render,input,plugdev,netdev,cdrom,bluetooth "$KIOSK_USER"
     passwd -d "$KIOSK_USER"
 else
-    usermod -aG audio,video,render,input,plugdev,netdev,cdrom "$KIOSK_USER"
+    usermod -aG audio,video,render,input,plugdev,netdev,cdrom,bluetooth "$KIOSK_USER"
 fi
 
 echo "==> Deploying application to $APP_DIR"
@@ -115,6 +116,7 @@ install -m 644 "$SCRIPT_DIR/smb.conf" /etc/samba/smb.conf
 
 systemctl enable --now avahi-daemon
 systemctl enable --now smbd nmbd
+systemctl enable --now bluetooth
 if [ -n "$WSD_SERVICE" ]; then
     systemctl enable --now "$WSD_SERVICE"
 fi
