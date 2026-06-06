@@ -198,6 +198,7 @@
                             Grid.Column="1"
                             Maximum="100"
                             Minimum="0"
+                            ToolTip.Tip="{CompiledBinding Audio.Volume, StringFormat='Volume: {0:0}%'}"
                             Value="{CompiledBinding Audio.Volume}"
                             VerticalAlignment="Center" />
                     </Grid>

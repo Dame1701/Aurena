@@ -36,12 +36,12 @@ public sealed class AudioOutputViewModel : ReactiveObject
         ScanBluetoothCommand = ReactiveCommand.CreateFromTask(ScanBluetoothAsync);
         SetVolumeCommand = ReactiveCommand.CreateFromTask<int>(percent => _audioService.SetVolumeAsync(percent));
 
-        // Apply slider changes to the default sink, but skip values we loaded ourselves and throttle the
-        // drag so we don't fire a pactl call per pixel.
+        // Apply slider changes to the default sink, but skip values we loaded ourselves and sample the
+        // drag so the volume tracks live while moving without firing a pactl call per pixel.
         this.WhenAnyValue(x => x.Volume)
             .Skip(1)
             .Where(_ => !_loadingVolume)
-            .Throttle(TimeSpan.FromMilliseconds(150), TaskPoolScheduler.Default)
+            .Sample(TimeSpan.FromMilliseconds(150), TaskPoolScheduler.Default)
             .Select(volume => (int)volume)
             .InvokeCommand(SetVolumeCommand);
     }
