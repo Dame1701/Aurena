@@ -39,6 +39,44 @@
         <Style Selector="Button:pointerover common|AppIcon.hotcorner">
             <Setter Property="Opacity" Value="1" />
         </Style>
+        <!-- Dim backdrop: a full-screen, click-through-when-closed layer that fades in with the menu.
+             Its background is pinned across pointer states so hovering it doesn't brighten the dim. -->
+        <Style Selector="Button.backdrop">
+            <Setter Property="Background" Value="#80000000" />
+            <Setter Property="HorizontalAlignment" Value="Stretch" />
+            <Setter Property="VerticalAlignment" Value="Stretch" />
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button.backdrop.open">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+        </Style>
+        <Style Selector="Button.backdrop:pointerover /template/ ContentPresenter">
+            <Setter Property="Background" Value="#80000000" />
+        </Style>
+        <Style Selector="Button.backdrop:pressed /template/ ContentPresenter">
+            <Setter Property="Background" Value="#80000000" />
+        </Style>
+        <!-- The system flyout fades in/out alongside the backdrop. -->
+        <Style Selector="Border.flyout">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="IsHitTestVisible" Value="False" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.flyout.open">
+            <Setter Property="Opacity" Value="1" />
+            <Setter Property="IsHitTestVisible" Value="True" />
+        </Style>
     </UserControl.Styles>
     <!-- Root has no Background, so empty areas are click-through to the app underneath. Only the
          corner tap-zone, the dim backdrop and the flyout capture input. -->
@@ -58,18 +96,19 @@
 
         <!-- Dim backdrop while the menu is open; click anywhere to dismiss. -->
         <Button
-            Background="#80000000"
-            Command="{CompiledBinding CloseMenuCommand}"
-            IsVisible="{CompiledBinding IsMenuOpen}" />
+            Classes="backdrop"
+            Classes.open="{CompiledBinding IsMenuOpen}"
+            Command="{CompiledBinding CloseMenuCommand}" />
 
         <!-- The system flyout. -->
         <Border
             Background="{DynamicResource AudoraPanelBackgroundBrush}"
             BorderBrush="#33FFFFFF"
             BorderThickness="1"
+            Classes="flyout"
+            Classes.open="{CompiledBinding IsMenuOpen}"
             CornerRadius="8"
             HorizontalAlignment="Left"
-            IsVisible="{CompiledBinding IsMenuOpen}"
             Margin="12"
             Padding="8"
             VerticalAlignment="Top">
