@@ -20,12 +20,46 @@ if [ ! -f "$DATA_DIR/appsettings.json" ] && [ -f "$APP_DIR/appsettings.json" ]; 
     cp "$APP_DIR/appsettings.json" "$DATA_DIR/appsettings.json"
 fi
 
+# Restore the last audio output chosen in the kiosk (written by AudioOutputPreference), reconnecting a
+# Bluetooth speaker by MAC if needed. Falls back to HDMI at full volume when there's no remembered
+# output or it isn't currently available (e.g. the speaker is off/out of range).
 if command -v pactl >/dev/null 2>&1; then
-    hdmi_sink="$(pactl list short sinks 2>/dev/null | awk 'tolower($2) ~ /hdmi/ {print $2; exit}')"
-    if [ -n "${hdmi_sink:-}" ]; then
-        pactl set-default-sink "$hdmi_sink" || true
-        pactl set-sink-mute "$hdmi_sink" 0 || true
-        pactl set-sink-volume "$hdmi_sink" 100% || true
+    target_sink=""
+    force_full_volume=0
+    pref_file="$DATA_DIR/audio-output"
+
+    if [ -f "$pref_file" ]; then
+        pref="$(cat "$pref_file" 2>/dev/null)"
+        case "$pref" in
+            bt:*)
+                mac="${pref#bt:}"
+                if command -v bluetoothctl >/dev/null 2>&1 && [ -n "$mac" ]; then
+                    bluetoothctl power on >/dev/null 2>&1 || true
+                    bluetoothctl connect "$mac" >/dev/null 2>&1 || true
+                    underscore_mac="$(echo "$mac" | tr ':' '_')"
+                    for _ in $(seq 1 10); do
+                        target_sink="$(pactl list short sinks 2>/dev/null | awk -v m="$underscore_mac" 'index($2, m) {print $2; exit}')"
+                        [ -n "$target_sink" ] && break
+                        sleep 0.5
+                    done
+                fi
+                ;;
+            sink:*)
+                want="${pref#sink:}"
+                target_sink="$(pactl list short sinks 2>/dev/null | awk -v s="$want" '$2 == s {print $2; exit}')"
+                ;;
+        esac
+    fi
+
+    if [ -z "$target_sink" ]; then
+        target_sink="$(pactl list short sinks 2>/dev/null | awk 'tolower($2) ~ /hdmi/ {print $2; exit}')"
+        force_full_volume=1
+    fi
+
+    if [ -n "${target_sink:-}" ]; then
+        pactl set-default-sink "$target_sink" || true
+        pactl set-sink-mute "$target_sink" 0 || true
+        [ "$force_full_volume" = "1" ] && pactl set-sink-volume "$target_sink" 100% || true
     fi
 fi
 

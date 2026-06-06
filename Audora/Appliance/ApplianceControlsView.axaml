@@ -27,6 +27,18 @@
         <Style Selector="Button.icon:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
         </Style>
+        <!-- The hot-corner gear is invisible until the pointer is over the corner, then fades in. -->
+        <Style Selector="common|AppIcon.hotcorner">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Property="Opacity" Duration="0:0:0.25" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Button:pointerover common|AppIcon.hotcorner">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
     </UserControl.Styles>
     <!-- Root has no Background, so empty areas are click-through to the app underneath. Only the
          corner tap-zone, the dim backdrop and the flyout capture input. -->
@@ -34,12 +46,15 @@
         <!-- Invisible top-left hot corner: tap to reveal the system menu. Kept small so it steals
              as little as possible from the controls underneath it. -->
         <Button
-            Background="Transparent"
+            Classes="icon"
             Command="{CompiledBinding ToggleMenuCommand}"
             Height="32"
             HorizontalAlignment="Left"
+            ToolTip.Tip="System menu"
             VerticalAlignment="Top"
-            Width="32" />
+            Width="32">
+            <common:AppIcon Classes="hotcorner" Height="20" Kind="Cog" Width="20" />
+        </Button>
 
         <!-- Dim backdrop while the menu is open; click anywhere to dismiss. -->
         <Button
