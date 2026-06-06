@@ -210,13 +210,20 @@
          During a RID-specific publish $(OutputPath) includes the RID and won't contain the
          plugins, so we derive the source path explicitly to match what Directory.Build.targets
          uses (non-RID output dir). -->
+    <!-- $(ExcludedPlugins) is a semicolon-separated list of plugin folder names (= each plugin's
+         AssemblyName) to leave OUT of the published output — e.g. the Pi kiosk profile drops
+         AudioTransformation.Plugin (CD ripping/encoding) which makes no sense on the appliance. -->
     <Target Name="CopyPluginsToPublishDir" AfterTargets="Publish">
         <PropertyGroup>
             <_PluginsSourceDir>$(MSBuildProjectDirectory)/bin/$(Configuration)/$(TargetFramework)/Plugins</_PluginsSourceDir>
         </PropertyGroup>
         <ItemGroup>
-            <_PublishPluginFiles Include="$(_PluginsSourceDir)/**/*.*"/>
+            <_ExcludedPlugin Include="$(ExcludedPlugins)"/>
+            <_ExcludedPluginFiles Include="@(_ExcludedPlugin->'$(_PluginsSourceDir)/%(Identity)/**/*.*')"/>
+            <_PublishPluginFiles Include="$(_PluginsSourceDir)/**/*.*" Exclude="@(_ExcludedPluginFiles)"/>
         </ItemGroup>
+        <Message Condition="'$(ExcludedPlugins)' != ''" Importance="high"
+                 Text="Excluding plugins from publish: $(ExcludedPlugins)"/>
         <Copy SourceFiles="@(_PublishPluginFiles)"
               DestinationFolder="$(PublishDir)Plugins/%(RecursiveDir)"
               SkipUnchangedFiles="true"/>

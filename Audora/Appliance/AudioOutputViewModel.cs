@@ -123,6 +123,7 @@ public sealed class AudioOutputViewModel : ReactiveObject
         try
         {
             await _audioService.SetDefaultAsync(device.Id);
+            AudioOutputPreference.Save(device);
             await LoadOutputsAsync();
         }
         finally
@@ -173,6 +174,7 @@ public sealed class AudioOutputViewModel : ReactiveObject
             if (result.Success)
             {
                 BluetoothDevices.Clear();
+                AudioOutputPreference.SaveBluetooth(device.Mac);
                 await LoadOutputsAsync();
                 StatusMessage = string.Empty;
             }

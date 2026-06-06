@@ -85,6 +85,30 @@ public class App : Application
                 OnScreenKeyboardExtensions.EnableGlobally(this);
             }
 
+            Directory.CreateDirectory(AudoraPaths.DataDirectory);
+            var configuration = new ConfigurationBuilder()
+                .SetBasePath(AudoraPaths.DataDirectory)
+                .AddJsonFile("appsettings.json", false, true)
+                .Build();
+
+            Log.Logger = BuildSerilogLogger(configuration);
+
+            // Apply the kiosk's saved display resolution BEFORE the splash appears, so the session is
+            // already at the final mode — otherwise the splash shows at native and ends up off-centre
+            // when the mode switches under it. KWin's own config daemon isn't running on this session.
+            if (kioskMode)
+            {
+                try
+                {
+                    using var displayLoggerFactory = new SerilogLoggerFactory(Log.Logger);
+                    new KscreenDisplayService(displayLoggerFactory.CreateLogger<KscreenDisplayService>()).ApplyPersisted();
+                }
+                catch (Exception ex)
+                {
+                    Log.Logger.Warning(ex, "Failed to apply persisted display resolution");
+                }
+            }
+
             var splash = new SplashWindow();
             desktop.MainWindow = splash;
             splash.Show();
@@ -92,15 +116,7 @@ public class App : Application
 
             dataContext?.Version = Assembly.GetExecutingAssembly().GetName().Version?.ToString()!;
 
-            Directory.CreateDirectory(AudoraPaths.DataDirectory);
-            var configuration = new ConfigurationBuilder()
-                .SetBasePath(AudoraPaths.DataDirectory)
-                .AddJsonFile("appsettings.json", false, true)
-                .Build();
-
             var collection = new ServiceCollection();
-
-            Log.Logger = BuildSerilogLogger(configuration);
 
             Log.Logger.Information(
                 "Audora starting — OS: {OS} | Runtime: {Runtime} | Architecture: {Arch} | BaseDir: {BaseDir}",
@@ -168,20 +184,6 @@ public class App : Application
                     Log.Logger.Debug("Building service provider");
                     _services = collection.BuildServiceProvider();
                     var services = _services;
-
-                    // Re-apply the kiosk's saved display resolution before the window opens so it
-                    // comes up at the chosen mode (KWin's own config daemon isn't running here).
-                    if (kioskMode)
-                    {
-                        try
-                        {
-                            services.GetRequiredService<IDisplayService>().ApplyPersisted();
-                        }
-                        catch (Exception ex)
-                        {
-                            Log.Logger.Warning(ex, "Failed to apply persisted display resolution");
-                        }
-                    }
 
                     var hostedServices = services.GetServices<IHostedService>().ToList();
 
