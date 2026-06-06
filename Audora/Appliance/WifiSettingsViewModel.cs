@@ -4,7 +4,6 @@
 
 using System;
 using System.Collections.ObjectModel;
-using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
 using ReactiveUI;
@@ -27,7 +26,6 @@ public sealed class WifiSettingsViewModel : ReactiveObject
     private string _password = string.Empty;
     private string _connectTargetSsid = string.Empty;
     private string _statusMessage = string.Empty;
-    private string? _currentSsid;
 
     public WifiSettingsViewModel(IWifiService wifiService)
     {
@@ -37,7 +35,6 @@ public sealed class WifiSettingsViewModel : ReactiveObject
         OpenManualCommand = ReactiveCommand.Create(() => OpenConnectForm(manual: true, network: null));
         ConfirmConnectCommand = ReactiveCommand.CreateFromTask(ConfirmConnectAsync);
         CancelConnectCommand = ReactiveCommand.Create(CancelConnect);
-        DisconnectCommand = ReactiveCommand.CreateFromTask(DisconnectAsync);
     }
 
     public ObservableCollection<WifiNetworkViewModel> Networks { get; } = [];
@@ -97,23 +94,10 @@ public sealed class WifiSettingsViewModel : ReactiveObject
         private set => this.RaiseAndSetIfChanged(ref _statusMessage, value);
     }
 
-    public string? CurrentSsid
-    {
-        get => _currentSsid;
-        private set
-        {
-            this.RaiseAndSetIfChanged(ref _currentSsid, value);
-            this.RaisePropertyChanged(nameof(IsConnected));
-        }
-    }
-
-    public bool IsConnected => !string.IsNullOrEmpty(CurrentSsid);
-
     public ReactiveCommand<Unit, Unit> ScanCommand { get; }
     public ReactiveCommand<Unit, Unit> OpenManualCommand { get; }
     public ReactiveCommand<Unit, Unit> ConfirmConnectCommand { get; }
     public ReactiveCommand<Unit, Unit> CancelConnectCommand { get; }
-    public ReactiveCommand<Unit, Unit> DisconnectCommand { get; }
 
     // Cheap capability probe used to decide whether to show the Wi-Fi entry in the system menu,
     // without the cost of a full scan.
@@ -146,10 +130,8 @@ public sealed class WifiSettingsViewModel : ReactiveObject
             Networks.Clear();
             foreach (var network in networks)
             {
-                Networks.Add(new WifiNetworkViewModel(network, OnSelectAsync, OnForgetAsync));
+                Networks.Add(new WifiNetworkViewModel(network, OnToggleAsync, OnForgetAsync));
             }
-
-            CurrentSsid = networks.FirstOrDefault(n => n.IsActive)?.Ssid;
         }
         finally
         {
@@ -157,7 +139,7 @@ public sealed class WifiSettingsViewModel : ReactiveObject
         }
     }
 
-    private async Task OnSelectAsync(WifiNetworkViewModel network)
+    private async Task OnToggleAsync(WifiNetworkViewModel network)
     {
         if (IsConnecting)
         {
@@ -166,7 +148,7 @@ public sealed class WifiSettingsViewModel : ReactiveObject
 
         if (network.IsActive)
         {
-            StatusMessage = $"Connected to {network.Ssid}.";
+            await DisconnectAsync();
             return;
         }
 
@@ -242,7 +224,7 @@ public sealed class WifiSettingsViewModel : ReactiveObject
                 IsConnectFormVisible = false;
                 Password = string.Empty;
                 await ScanAsync();
-                StatusMessage = $"Connected to {ssid}.";
+                StatusMessage = string.Empty;
             }
             else
             {

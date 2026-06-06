@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
 using System.Threading;
@@ -62,17 +63,29 @@ internal sealed class Program
 
     private static AppBuilder BuildAvaloniaApp()
     {
+        var renderingMode = ResolveRenderingMode();
+        Console.Error.WriteLine($"[Audora] X11 rendering mode: {string.Join(", ", renderingMode)}");
+
         return AppBuilder.Configure<App>()
             .UsePlatformDetect()
-            // Prefer EGL (GLES) on X11 — the reliable GPU path for the Pi's V3D under Xwayland.
-            // GLX then software are kept as fallbacks. Harmless on desktop GPUs.
-            .With(new X11PlatformOptions
-            {
-                RenderingMode = [X11RenderingMode.Egl, X11RenderingMode.Glx, X11RenderingMode.Software]
-            })
+            .With(new X11PlatformOptions { RenderingMode = renderingMode })
             .UseSkia()
             .WithInterFont()
             .LogToTrace(LogEventLevel.Warning)
             .UseReactiveUI(_ => { });
     }
+
+    // Prefer GLX on X11 — EGL/GLES configures the GL surface differently and breaks BoxShadow blur
+    // compositing (shadows collapse to hard black rectangles in borderless kiosk windows). EGL is kept
+    // as a fallback for the Pi's V3D under Xwayland, then software below that. AUDORA_RENDER is a
+    // supported override that pins a single backend (egl/glx/software) — set it in the kiosk session
+    // env to re-test which path a given machine can actually drive (e.g. after a Mesa/OS upgrade).
+    private static IReadOnlyList<X11RenderingMode> ResolveRenderingMode() =>
+        Environment.GetEnvironmentVariable("AUDORA_RENDER")?.Trim().ToLowerInvariant() switch
+        {
+            "egl" => [X11RenderingMode.Egl],
+            "glx" => [X11RenderingMode.Glx],
+            "software" => [X11RenderingMode.Software],
+            _ => [X11RenderingMode.Glx, X11RenderingMode.Egl, X11RenderingMode.Software]
+        };
 }

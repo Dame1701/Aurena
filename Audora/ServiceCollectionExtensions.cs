@@ -14,13 +14,21 @@ namespace Audora;
 
 public static class ServiceCollectionExtensions
 {
-    public static void AddUiServices(this IServiceCollection services)
+    public static void AddUiServices(this IServiceCollection services, bool testMode = false)
     {
         services.AddSingleton<IDispatcher>(Dispatcher.UIThread);
         services.AddSingleton<IAccentColourService, AppAccentColourService>();
         services.AddSingleton<IPowerService, SystemctlPowerService>();
         services.AddSingleton<IDisplayService, KscreenDisplayService>();
-        services.AddSingleton<IWifiService, NmcliWifiService>();
+
+        if (testMode)
+        {
+            services.AddSingleton<IWifiService, FakeWifiService>();
+        }
+        else
+        {
+            services.AddSingleton<IWifiService, NmcliWifiService>();
+        }
     }
 
     public static void AddViewModels(this IServiceCollection services)
