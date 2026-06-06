@@ -30,4 +30,8 @@ public interface IAudioOutputService
     // Master volume (0-100) of the current default output.
     Task<int> GetVolumeAsync(CancellationToken cancellationToken = default);
     Task SetVolumeAsync(int percent, CancellationToken cancellationToken = default);
+
+    // Mute state of the current default output (independent of its volume level).
+    Task<bool> GetMuteAsync(CancellationToken cancellationToken = default);
+    Task SetMuteAsync(bool muted, CancellationToken cancellationToken = default);
 }

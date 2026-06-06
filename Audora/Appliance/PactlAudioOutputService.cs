@@ -96,6 +96,18 @@ public sealed class PactlAudioOutputService(ILogger<PactlAudioOutputService> log
         await ProcessRunner.RunAsync("pactl", cancellationToken, "set-sink-volume", "@DEFAULT_SINK@", $"{clamped}%");
     }
 
+    public async Task<bool> GetMuteAsync(CancellationToken cancellationToken = default)
+    {
+        var (exitCode, stdout, _) = await ProcessRunner.RunAsync("pactl", cancellationToken, "get-sink-mute", "@DEFAULT_SINK@");
+        // "Mute: yes" / "Mute: no".
+        return exitCode == 0 && stdout.Contains("yes", StringComparison.OrdinalIgnoreCase);
+    }
+
+    public async Task SetMuteAsync(bool muted, CancellationToken cancellationToken = default)
+    {
+        await ProcessRunner.RunAsync("pactl", cancellationToken, "set-sink-mute", "@DEFAULT_SINK@", muted ? "1" : "0");
+    }
+
     private static AudioOutputKind DetermineKind(string name, string bus)
     {
         if (name.StartsWith("bluez", StringComparison.OrdinalIgnoreCase))

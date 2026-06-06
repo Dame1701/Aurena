@@ -9,6 +9,8 @@ using System.Reactive;
 using System.Reactive.Concurrency;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
+using Audora.UI.Icons;
+using Material.Icons;
 using ReactiveUI;
 
 namespace Audora.Appliance;
@@ -26,6 +28,7 @@ public sealed class AudioOutputViewModel : ReactiveObject
     private bool _isBusy;
     private bool _loadingVolume;
     private double _volume;
+    private bool _isMuted;
     private string _statusMessage = string.Empty;
 
     public AudioOutputViewModel(IAudioOutputService audioService, IBluetoothService bluetoothService)
@@ -35,6 +38,7 @@ public sealed class AudioOutputViewModel : ReactiveObject
 
         ScanBluetoothCommand = ReactiveCommand.CreateFromTask(ScanBluetoothAsync);
         SetVolumeCommand = ReactiveCommand.CreateFromTask<int>(percent => _audioService.SetVolumeAsync(percent));
+        ToggleMuteCommand = ReactiveCommand.CreateFromTask(ToggleMuteAsync);
 
         // Apply slider changes to the default sink, but skip values we loaded ourselves and sample the
         // drag so the volume tracks live while moving without firing a pactl call per pixel.
@@ -80,8 +84,22 @@ public sealed class AudioOutputViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _volume, value);
     }
 
+    // Mute state of the selected output, toggled by tapping the speaker icon.
+    public bool IsMuted
+    {
+        get => _isMuted;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _isMuted, value);
+            this.RaisePropertyChanged(nameof(VolumeIcon));
+        }
+    }
+
+    public IconDescriptor VolumeIcon => IsMuted ? MaterialIconKind.VolumeOff : MaterialIconKind.VolumeHigh;
+
     public ReactiveCommand<Unit, Unit> ScanBluetoothCommand { get; }
     public ReactiveCommand<int, Unit> SetVolumeCommand { get; }
+    public ReactiveCommand<Unit, Unit> ToggleMuteCommand { get; }
 
     // Re-read the available outputs (and Bluetooth availability) — called when the system menu opens.
     public async Task RefreshAsync()
@@ -103,13 +121,22 @@ public sealed class AudioOutputViewModel : ReactiveObject
         await LoadVolumeAsync();
     }
 
-    // Pull the active output's volume into the slider without that assignment re-applying it.
+    // Pull the active output's volume into the slider without that assignment re-applying it, and its
+    // mute state into the speaker icon.
     private async Task LoadVolumeAsync()
     {
         var volume = await _audioService.GetVolumeAsync();
         _loadingVolume = true;
         Volume = volume;
         _loadingVolume = false;
+        IsMuted = await _audioService.GetMuteAsync();
+    }
+
+    private async Task ToggleMuteAsync()
+    {
+        var muted = !IsMuted;
+        await _audioService.SetMuteAsync(muted);
+        IsMuted = muted;
     }
 
     private async Task OnSelectAsync(AudioDeviceViewModel device)
