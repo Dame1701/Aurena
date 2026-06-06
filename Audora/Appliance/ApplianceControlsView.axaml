@@ -187,13 +187,18 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                     <Grid ColumnDefinitions="Auto,*" Margin="2,4,2,2">
-                        <common:AppIcon
+                        <Button
+                            Classes="icon"
+                            Command="{CompiledBinding Audio.ToggleMuteCommand}"
                             Grid.Column="0"
-                            Height="16"
-                            Kind="VolumeHigh"
-                            Margin="4,0,8,0"
-                            VerticalAlignment="Center"
-                            Width="16" />
+                            Margin="0,0,4,0"
+                            ToolTip.Tip="Mute / unmute"
+                            VerticalAlignment="Center">
+                            <common:AppIcon
+                                Height="16"
+                                Kind="{CompiledBinding Audio.VolumeIcon}"
+                                Width="16" />
+                        </Button>
                         <Slider
                             Grid.Column="1"
                             Maximum="100"

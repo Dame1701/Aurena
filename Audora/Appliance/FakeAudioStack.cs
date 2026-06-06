@@ -30,6 +30,7 @@ public sealed class FakeAudioStack : IAudioOutputService, IBluetoothService
 
     private readonly HashSet<string> _connected = [];
     private int _volume = 60;
+    private bool _muted;
 
     public async Task<IReadOnlyList<AudioOutput>> GetOutputsAsync(CancellationToken cancellationToken = default)
     {
@@ -52,6 +53,14 @@ public sealed class FakeAudioStack : IAudioOutputService, IBluetoothService
     {
         await Task.Delay(TimeSpan.FromMilliseconds(50), cancellationToken);
         _volume = Math.Clamp(percent, 0, 100);
+    }
+
+    public Task<bool> GetMuteAsync(CancellationToken cancellationToken = default) => Task.FromResult(_muted);
+
+    public async Task SetMuteAsync(bool muted, CancellationToken cancellationToken = default)
+    {
+        await Task.Delay(TimeSpan.FromMilliseconds(50), cancellationToken);
+        _muted = muted;
     }
 
     public Task<bool> IsSupportedAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
