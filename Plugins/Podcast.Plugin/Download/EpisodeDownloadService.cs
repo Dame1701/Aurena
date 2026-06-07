@@ -30,24 +30,45 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
         _logger = logger;
     }
 
-    public async Task<string?> DownloadAsync(PodcastEpisode episode, CancellationToken cancellationToken = default)
+    public async Task<string?> DownloadAsync(
+        PodcastEpisode episode,
+        IProgress<double>? progress = null,
+        CancellationToken cancellationToken = default)
     {
         if (episode.LocalPath is { Length: > 0 } existing && File.Exists(existing))
         {
             return existing;
         }
 
+        var directory = Path.Combine(ResolveBaseDirectory(), episode.FeedId.ToString());
+        Directory.CreateDirectory(directory);
+        var path = Path.Combine(directory, BuildFileName(episode));
+
         try
         {
-            var directory = Path.Combine(ResolveBaseDirectory(), episode.FeedId.ToString());
-            Directory.CreateDirectory(directory);
-            var path = Path.Combine(directory, BuildFileName(episode));
-
             var client = _httpClientFactory.CreateClient(PodcastHttpClient.Name);
-            await using (var source = await client.GetStreamAsync(episode.EnclosureUrl, cancellationToken))
+            using var response = await client.GetAsync(
+                episode.EnclosureUrl,
+                HttpCompletionOption.ResponseHeadersRead,
+                cancellationToken);
+            response.EnsureSuccessStatusCode();
+
+            var total = response.Content.Headers.ContentLength;
+            await using (var source = await response.Content.ReadAsStreamAsync(cancellationToken))
             await using (var target = File.Create(path))
             {
-                await source.CopyToAsync(target, cancellationToken);
+                var buffer = new byte[81920];
+                long received = 0;
+                int read;
+                while ((read = await source.ReadAsync(buffer, cancellationToken)) > 0)
+                {
+                    await target.WriteAsync(buffer.AsMemory(0, read), cancellationToken);
+                    received += read;
+                    if (total is > 0)
+                    {
+                        progress?.Report(Math.Clamp((double)received / total.Value, 0, 1));
+                    }
+                }
             }
 
             await using var scope = _scopeFactory.CreateAsyncScope();
@@ -57,10 +78,31 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
             episode.LocalPath = path;
             return path;
         }
-        catch (Exception ex) when (ex is not OperationCanceledException)
+        catch (OperationCanceledException)
         {
+            TryDeletePartial(path);
+            throw;
+        }
+        catch (Exception ex)
+        {
+            TryDeletePartial(path);
             _logger.LogWarning(ex, "[Podcast] Download failed for {Episode}", episode.Name);
             return null;
+        }
+    }
+
+    private void TryDeletePartial(string path)
+    {
+        try
+        {
+            if (File.Exists(path))
+            {
+                File.Delete(path);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[Podcast] Failed to delete partial download {Path}", path);
         }
     }
 

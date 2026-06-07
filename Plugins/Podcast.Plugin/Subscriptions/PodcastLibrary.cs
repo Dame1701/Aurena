@@ -120,7 +120,7 @@ internal sealed class PodcastLibrary : IHostedService
                 {
                     foreach (var episode in newEpisodes)
                     {
-                        await downloadService.DownloadAsync(episode, cancellationToken);
+                        await downloadService.DownloadAsync(episode, cancellationToken: cancellationToken);
                     }
                 }
             }

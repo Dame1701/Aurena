@@ -8,5 +8,8 @@ namespace Podcast.Plugin.Download;
 
 public interface IEpisodeDownloadService
 {
-    Task<string?> DownloadAsync(PodcastEpisode episode, CancellationToken cancellationToken = default);
+    Task<string?> DownloadAsync(
+        PodcastEpisode episode,
+        IProgress<double>? progress = null,
+        CancellationToken cancellationToken = default);
 }
