@@ -262,9 +262,9 @@ internal sealed class AlbumMediaPlayerEngine : IPcmProviderEngine, IDisposable
             oldProvider.Dispose();
         }
 
-        if (!File.Exists(track.FilePath))
+        if (!IsPlayableSource(track.FilePath))
         {
-            _logger.LogWarning("Album engine: track file not found: '{FilePath}'", track.FilePath);
+            _logger.LogWarning("Album engine: track source not found: '{FilePath}'", track.FilePath);
             lock (_lock)
             {
                 _currentTrack = track;
@@ -288,6 +288,14 @@ internal sealed class AlbumMediaPlayerEngine : IPcmProviderEngine, IDisposable
         }
 
         UpdateState(PlayerState.Paused);
+    }
+
+    // Local tracks must exist on disk; streamed tracks (e.g. podcast enclosures) carry an
+    // http(s) URL that playbin opens directly, so don't gate those on File.Exists.
+    private static bool IsPlayableSource(string filePath)
+    {
+        return (System.Uri.TryCreate(filePath, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
+               || File.Exists(filePath);
     }
 
     public void Play()
