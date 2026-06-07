@@ -1,0 +1,52 @@
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="600"
+    mc:Ignorable="d"
+    x:Class="Podcast.Plugin.Settings.PodcastSettingsEditorView"
+    x:DataType="settings:PodcastSettingsEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:settings="using:Podcast.Plugin.Settings"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <ScrollViewer>
+        <StackPanel
+            MaxWidth="520"
+            Margin="16"
+            Spacing="12">
+            <TextBlock
+                FontSize="18"
+                FontWeight="Bold"
+                Text="Podcasts" />
+            <TextBlock
+                Opacity="0.7"
+                Text="Search works out of the box via Apple iTunes. For the open Podcast Index, add a free API key and secret from api.podcastindex.org."
+                TextWrapping="Wrap" />
+
+            <TextBlock Text="Podcast Index API Key" />
+            <TextBox Text="{CompiledBinding ApiKey}" Watermark="API key" />
+
+            <TextBlock Text="Podcast Index API Secret" />
+            <TextBox
+                PasswordChar="•"
+                Text="{CompiledBinding ApiSecret}"
+                Watermark="API secret" />
+
+            <TextBlock Text="Refresh interval (minutes)" />
+            <NumericUpDown
+                Increment="5"
+                Minimum="5"
+                Value="{CompiledBinding RefreshIntervalMinutes}" />
+
+            <TextBlock Text="Download directory (offline episodes)" />
+            <TextBox Text="{CompiledBinding DownloadDirectory}" Watermark="Leave empty for default" />
+
+            <CheckBox Content="Automatically download new episodes" IsChecked="{CompiledBinding AutoDownload}" />
+
+            <Button
+                Command="{CompiledBinding ApplyCommand}"
+                Content="Apply"
+                HorizontalAlignment="Left" />
+        </StackPanel>
+    </ScrollViewer>
+</UserControl>

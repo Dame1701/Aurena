@@ -22,7 +22,10 @@ internal sealed class GStreamerPipelineFactory
         var playbin = ElementFactory.Make("playbin", null)
                       ?? throw new Exception("Failed to create GStreamer playbin element");
 
-        playbin["uri"] = new Uri(Path.GetFullPath(filePath)).AbsoluteUri;
+        playbin["uri"] = Uri.TryCreate(filePath, UriKind.Absolute, out var uri)
+                         && uri.Scheme is "http" or "https" or "file"
+            ? uri.AbsoluteUri
+            : new Uri(Path.GetFullPath(filePath)).AbsoluteUri;
 
         var bus = playbin.Bus ?? throw new Exception("Failed to get playbin bus");
         bus.AddSignalWatch();

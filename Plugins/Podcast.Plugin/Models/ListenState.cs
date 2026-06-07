@@ -1,0 +1,16 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+namespace Podcast.Plugin.Models;
+
+public sealed class ListenState
+{
+    public string EpisodeGuid { get; set; } = string.Empty;
+
+    public double PositionSeconds { get; set; }
+
+    public bool Played { get; set; }
+
+    public DateTime? LastPlayedAt { get; set; }
+}

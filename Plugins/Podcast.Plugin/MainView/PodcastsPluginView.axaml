@@ -6,35 +6,170 @@
     x:DataType="plugin:PodcastsPluginViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Audora.UI.Common"
+    xmlns:conv="using:Podcast.Plugin.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:plugin="using:Podcast.Plugin"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid RowDefinitions="Auto,*,Auto">
-        <StackPanel
-            Grid.Row="1"
-            HorizontalAlignment="Center"
-            Spacing="12"
-            VerticalAlignment="Center">
-            <common:AppIcon
-                Height="64"
-                HorizontalAlignment="Center"
-                Kind="Podcast"
-                Width="64" />
-            <TextBlock
-                FontSize="16"
-                HorizontalAlignment="Center"
-                Text="Podcasts — Coming Soon" />
-        </StackPanel>
+    <UserControl.Styles>
+        <Style Selector="Border.gridSurface">
+            <Setter Property="Opacity" Value="0" />
+            <Setter Property="Transitions">
+                <Transitions>
+                    <DoubleTransition Duration="0:0:0.25" Property="Opacity" />
+                </Transitions>
+            </Setter>
+        </Style>
+        <Style Selector="Border.gridSurface.active">
+            <Setter Property="Opacity" Value="1" />
+        </Style>
+    </UserControl.Styles>
+
+    <Grid Margin="12">
+        <Grid.RowDefinitions>
+            <RowDefinition Height="Auto" />
+            <RowDefinition Height="{CompiledBinding ShowingSearchResults, Converter={x:Static conv:BoolToStarGridLengthConverter.Instance}}" />
+            <RowDefinition Height="*" />
+        </Grid.RowDefinitions>
+
+        <!-- Search bar (always visible, no surface) -->
         <Grid
-            ColumnDefinitions="*,Auto"
-            Grid.Row="2"
-            Margin="0,8,0,0">
-            <common:SortOptionsControl
+            ColumnDefinitions="*,Auto,Auto"
+            Grid.Row="0"
+            Margin="0,0,0,12">
+            <TextBox
+                Grid.Column="0"
+                Text="{CompiledBinding SearchQuery}"
+                Watermark="Search for podcasts…">
+                <TextBox.KeyBindings>
+                    <KeyBinding Command="{CompiledBinding SearchCommand}" Gesture="Enter" />
+                </TextBox.KeyBindings>
+            </TextBox>
+            <Button
+                Command="{CompiledBinding SearchCommand}"
+                Content="Search"
                 Grid.Column="1"
-                SortDescending="{CompiledBinding SortDescending}"
-                SortOptions="{CompiledBinding SortOptions}"
-                ToggleSortDirectionCommand="{CompiledBinding ToggleSortDirectionCommand}" />
+                Margin="8,0,0,0" />
+            <Button
+                Command="{CompiledBinding ScanForMediaCommand}"
+                Grid.Column="2"
+                Margin="8,0,0,0"
+                ToolTip.Tip="Refresh subscriptions">
+                <common:AppIcon
+                    Height="16"
+                    Kind="Refresh"
+                    Width="16" />
+            </Button>
         </Grid>
+
+        <!-- Search results card (top half, collapsible) -->
+        <Border
+            Background="{DynamicResource IconBarBackgroundBrush}"
+            BorderBrush="{DynamicResource AudoraSectionBorderBrush}"
+            BorderThickness="1"
+            CornerRadius="8"
+            Grid.Row="1"
+            IsVisible="{CompiledBinding ShowingSearchResults}"
+            Margin="0,0,0,8"
+            Padding="10">
+            <Grid RowDefinitions="Auto,*,Auto">
+                <TextBlock
+                    FontWeight="Bold"
+                    Grid.Row="0"
+                    Margin="0,0,0,6"
+                    Text="Search results" />
+                <ListBox
+                    Background="Transparent"
+                    Grid.Row="1"
+                    ItemsSource="{CompiledBinding SearchResults}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="plugin:PodcastSearchResultViewModel">
+                            <Grid ColumnDefinitions="*,Auto" Margin="0,4">
+                                <StackPanel Grid.Column="0" Spacing="2">
+                                    <TextBlock FontWeight="Bold" Text="{CompiledBinding Title}" />
+                                    <TextBlock Opacity="0.7" Text="{CompiledBinding Author}" />
+                                </StackPanel>
+                                <Button
+                                    Command="{CompiledBinding SubscribeCommand}"
+                                    Content="Subscribe"
+                                    Grid.Column="1"
+                                    IsEnabled="{CompiledBinding !IsSubscribed}"
+                                    VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <Button
+                    Classes="Tertiary"
+                    Command="{CompiledBinding CloseSearchResultsCommand}"
+                    Grid.Row="2"
+                    HorizontalAlignment="Right"
+                    Margin="0,8,0,0"
+                    Padding="6"
+                    ToolTip.Tip="Hide search results">
+                    <common:AppIcon
+                        Height="14"
+                        Kind="Close"
+                        Width="14" />
+                </Button>
+            </Grid>
+        </Border>
+
+        <!-- Subscriptions grid (always visible; surface fades in only while searching) -->
+        <Panel Grid.Row="2">
+            <Border
+                Background="{DynamicResource IconBarBackgroundBrush}"
+                BorderBrush="{DynamicResource AudoraSectionBorderBrush}"
+                BorderThickness="1"
+                Classes="gridSurface"
+                Classes.active="{CompiledBinding ShowingSearchResults}"
+                CornerRadius="8" />
+            <ScrollViewer Padding="6">
+                <ItemsControl ItemsSource="{CompiledBinding Subscriptions}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <WrapPanel />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="plugin:PodcastFeedViewModel">
+                            <Button
+                                Command="{CompiledBinding SelectCommand}"
+                                Margin="6"
+                                Padding="0"
+                                Width="160">
+                                <StackPanel Spacing="6">
+                                    <Border
+                                        Background="#22000000"
+                                        CornerRadius="6"
+                                        Height="148"
+                                        Width="148">
+                                        <common:AppIcon
+                                            Height="48"
+                                            HorizontalAlignment="Center"
+                                            Kind="Podcast"
+                                            VerticalAlignment="Center"
+                                            Width="48" />
+                                    </Border>
+                                    <TextBlock
+                                        FontWeight="Bold"
+                                        Height="36"
+                                        MaxLines="2"
+                                        Text="{CompiledBinding Name}"
+                                        TextTrimming="CharacterEllipsis"
+                                        TextWrapping="Wrap"
+                                        ToolTip.Tip="{CompiledBinding Name}"
+                                        VerticalAlignment="Top" />
+                                    <TextBlock
+                                        Opacity="0.7"
+                                        Text="{CompiledBinding Artist}"
+                                        TextTrimming="CharacterEllipsis" />
+                                </StackPanel>
+                            </Button>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </ScrollViewer>
+        </Panel>
     </Grid>
 </UserControl>

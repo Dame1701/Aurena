@@ -1,0 +1,29 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Microsoft.EntityFrameworkCore;
+using Microsoft.EntityFrameworkCore.Metadata.Builders;
+using Podcast.Plugin.Models;
+
+namespace Podcast.Plugin.Data.Repository;
+
+internal sealed class PodcastEpisodeEntityConfiguration : IEntityTypeConfiguration<PodcastEpisode>
+{
+    public void Configure(EntityTypeBuilder<PodcastEpisode> builder)
+    {
+        builder.ToTable("Pod_Episode");
+        builder.HasKey(e => e.Id);
+        builder.Property(e => e.Id).ValueGeneratedNever();
+        builder.Property(e => e.EpisodeGuid).IsRequired();
+        builder.Property(e => e.EnclosureUrl).IsRequired();
+
+        builder.HasIndex(e => e.FeedId);
+        builder.HasIndex(e => e.EpisodeGuid);
+
+        builder.Ignore(e => e.SourceId);
+        builder.Ignore(e => e.DiscNumber);
+        builder.Ignore(e => e.FilePath);
+        builder.Ignore(e => e.SubsongIndex);
+    }
+}

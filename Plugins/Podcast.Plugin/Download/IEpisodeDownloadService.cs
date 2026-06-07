@@ -1,0 +1,12 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Podcast.Plugin.Models;
+
+namespace Podcast.Plugin.Download;
+
+public interface IEpisodeDownloadService
+{
+    Task<string?> DownloadAsync(PodcastEpisode episode, CancellationToken cancellationToken = default);
+}

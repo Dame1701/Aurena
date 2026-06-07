@@ -1,0 +1,55 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Audora.Core.TypedIds;
+using Audora.Infrastructure.Data;
+using Microsoft.EntityFrameworkCore;
+using Podcast.Plugin.Models;
+
+namespace Podcast.Plugin.Data.Repository;
+
+public class PodcastContext : DbContext
+{
+    public PodcastContext()
+    {
+    }
+
+    public PodcastContext(DbContextOptions<PodcastContext> options) : base(options)
+    {
+    }
+
+    public DbSet<PodcastFeed> Feeds => Set<PodcastFeed>();
+
+    public DbSet<PodcastEpisode> Episodes => Set<PodcastEpisode>();
+
+    public DbSet<ListenState> ListenStates => Set<ListenState>();
+
+    protected override void OnConfiguring(DbContextOptionsBuilder options)
+    {
+        if (options.IsConfigured)
+        {
+            return;
+        }
+
+        options.UseAudoraSqlite("__PodcastPluginMigrationsHistory");
+#if !EF_TOOLING
+        options.UseModel(CompiledModels.PodcastContextModel.Instance);
+#endif
+    }
+
+    protected override void OnModelCreating(ModelBuilder modelBuilder)
+    {
+        modelBuilder.ApplyConfiguration(new PodcastFeedEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new PodcastEpisodeEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new ListenStateEntityConfiguration());
+    }
+
+    protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
+    {
+        configurationBuilder
+            .Properties<TrackId>()
+            .HaveConversion<TrackIdValueConverter>();
+        configurationBuilder.ApplyUtcDateTimeConventions();
+    }
+}

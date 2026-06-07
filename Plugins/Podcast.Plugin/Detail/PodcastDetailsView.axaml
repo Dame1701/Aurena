@@ -1,0 +1,102 @@
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Podcast.Plugin.Detail.PodcastDetailsView"
+    x:DataType="detail:PodcastDetailsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:detail="using:Podcast.Plugin.Detail"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Styles>
+        <Style Selector="TextBlock.isPlayed">
+            <Setter Property="Opacity" Value="0.5" />
+        </Style>
+    </UserControl.Styles>
+    <Grid Margin="12" RowDefinitions="Auto,*">
+        <StackPanel
+            Grid.Row="0"
+            Margin="0,0,0,12"
+            Spacing="2">
+            <TextBlock
+                FontSize="20"
+                FontWeight="Bold"
+                Text="{CompiledBinding FeedName}" />
+            <TextBlock Opacity="0.7" Text="{CompiledBinding FeedAuthor}" />
+        </StackPanel>
+
+        <ListBox
+            Grid.Row="1"
+            ItemsSource="{CompiledBinding Episodes}">
+            <ListBox.ItemTemplate>
+                <DataTemplate x:DataType="detail:PodcastEpisodeViewModel">
+                    <Grid
+                        ColumnDefinitions="Auto,*,Auto,Auto"
+                        Margin="0,4">
+                        <Button
+                            Command="{CompiledBinding PlayCommand}"
+                            Grid.Column="0"
+                            VerticalAlignment="Center">
+                            <common:AppIcon
+                                Height="18"
+                                Kind="Play"
+                                Width="18" />
+                        </Button>
+                        <StackPanel
+                            Grid.Column="1"
+                            Margin="10,0"
+                            Spacing="2"
+                            VerticalAlignment="Center">
+                            <TextBlock
+                                Classes.isPlayed="{CompiledBinding Played}"
+                                Text="{CompiledBinding Name}"
+                                TextTrimming="CharacterEllipsis" />
+                            <StackPanel Orientation="Horizontal" Spacing="10">
+                                <TextBlock
+                                    FontSize="12"
+                                    Opacity="0.6"
+                                    Text="{CompiledBinding PublishedText}" />
+                                <ProgressBar
+                                    Height="4"
+                                    Maximum="1"
+                                    Value="{CompiledBinding Progress}"
+                                    Width="120" />
+                            </StackPanel>
+                        </StackPanel>
+                        <TextBlock
+                            Grid.Column="2"
+                            Opacity="0.6"
+                            Text="{CompiledBinding DurationText}"
+                            VerticalAlignment="Center" />
+                        <StackPanel
+                            Grid.Column="3"
+                            Margin="10,0,0,0"
+                            Orientation="Horizontal"
+                            Spacing="4"
+                            VerticalAlignment="Center">
+                            <Button
+                                Command="{CompiledBinding DownloadCommand}"
+                                IsEnabled="{CompiledBinding !IsDownloaded}"
+                                ToolTip.Tip="Download for offline">
+                                <common:AppIcon
+                                    Height="16"
+                                    Kind="Download"
+                                    Width="16" />
+                            </Button>
+                            <Button
+                                Command="{CompiledBinding TogglePlayedCommand}"
+                                ToolTip.Tip="Toggle played">
+                                <common:AppIcon
+                                    Height="16"
+                                    Kind="CheckCircle"
+                                    Width="16" />
+                            </Button>
+                        </StackPanel>
+                    </Grid>
+                </DataTemplate>
+            </ListBox.ItemTemplate>
+        </ListBox>
+    </Grid>
+</UserControl>

@@ -1,0 +1,250 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.Collections.ObjectModel;
+using Audora.Core;
+using Audora.Core.Events;
+using Audora.Core.MessageBus;
+using Audora.Core.TypedIds;
+using Audora.UI;
+using Avalonia.Threading;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging;
+using Podcast.Plugin.Data.Repository;
+using Podcast.Plugin.Download;
+using Podcast.Plugin.Models;
+using ReactiveUI;
+
+namespace Podcast.Plugin.Detail;
+
+public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsViewModel
+{
+    private const double PlayedThresholdPercent = 98.0;
+    private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(10);
+
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IMemoryMessageBus _messageBus;
+    private readonly IAudioPlayService _audioPlayService;
+    private readonly IEpisodeDownloadService _downloadService;
+    private readonly ILogger<PodcastDetailsViewModel> _logger;
+
+    private readonly Dictionary<TrackId, PodcastEpisodeViewModel> _episodesByTrackId = new();
+    private readonly Dictionary<TrackId, DateTime> _lastSaved = new();
+
+    private PodcastFeed? _feed;
+    private (TrackId Track, double Seconds)? _pendingResume;
+
+    public PodcastDetailsViewModel(
+        IServiceScopeFactory scopeFactory,
+        IMemoryMessageBus messageBus,
+        IAudioPlayService audioPlayService,
+        IEpisodeDownloadService downloadService,
+        ILogger<PodcastDetailsViewModel> logger)
+    {
+        _scopeFactory = scopeFactory;
+        _messageBus = messageBus;
+        _audioPlayService = audioPlayService;
+        _downloadService = downloadService;
+        _logger = logger;
+
+        _messageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(OnCollectionChangedAsync)
+            .BindToApplicationLifetime();
+        _messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(OnPositionChanged)
+            .BindToApplicationLifetime();
+    }
+
+    public ObservableCollection<PodcastEpisodeViewModel> Episodes { get; } = [];
+
+    public string FeedName
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    public string FeedAuthor
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    private async Task OnCollectionChangedAsync(MediaBrowserTrackCollectionChangedEvent e)
+    {
+        if (e.TrackCollection is not PodcastFeed feedHeader)
+        {
+            return;
+        }
+
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var repository = scope.ServiceProvider.GetRequiredService<IPodcastRepository>();
+
+            var feed = await repository.GetFeedAsync(feedHeader.CollectionId);
+            if (feed is null)
+            {
+                return;
+            }
+
+            var rows = new List<PodcastEpisodeViewModel>();
+            foreach (var episode in feed.OrderedTracks.OfType<PodcastEpisode>())
+            {
+                var listenState = await repository.GetListenStateAsync(episode.EpisodeGuid);
+                rows.Add(BuildRow(episode, listenState));
+            }
+
+            await Dispatcher.UIThread.InvokeAsync(() =>
+            {
+                _feed = feed;
+                FeedName = feed.Name;
+                FeedAuthor = feed.Artist;
+
+                _episodesByTrackId.Clear();
+                Episodes.Clear();
+                foreach (var row in rows)
+                {
+                    Episodes.Add(row);
+                    _episodesByTrackId[row.Episode.Id] = row;
+                }
+            });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[Podcast] Failed to load episodes");
+        }
+    }
+
+    private PodcastEpisodeViewModel BuildRow(PodcastEpisode episode, ListenState? listenState)
+    {
+        var row = new PodcastEpisodeViewModel(episode, Play, TogglePlayed, DownloadAsync)
+        {
+            Played = listenState?.Played ?? false,
+            ResumeSeconds = listenState?.PositionSeconds ?? 0,
+            IsDownloaded = episode.LocalPath is { Length: > 0 } path && File.Exists(path),
+        };
+
+        if (episode.Duration > TimeSpan.Zero && row.ResumeSeconds > 0)
+        {
+            row.Progress = Math.Clamp(row.ResumeSeconds / episode.Duration.TotalSeconds, 0, 1);
+        }
+
+        return row;
+    }
+
+    private void Play(PodcastEpisodeViewModel row)
+    {
+        if (_feed is null)
+        {
+            return;
+        }
+
+        if (row.ResumeSeconds > 0 && !row.Played)
+        {
+            _pendingResume = (row.Episode.Id, row.ResumeSeconds);
+        }
+
+        _messageBus.Publish(new MediaEngineTrackChangedEvent(_feed, row.Episode.Index));
+    }
+
+    private void TogglePlayed(PodcastEpisodeViewModel row)
+    {
+        row.Played = !row.Played;
+        row.Progress = row.Played ? 1 : 0;
+        _ = SaveListenStateAsync(new ListenState
+        {
+            EpisodeGuid = row.Episode.EpisodeGuid,
+            Played = row.Played,
+            PositionSeconds = row.Played ? row.Episode.Duration.TotalSeconds : 0,
+            LastPlayedAt = DateTime.UtcNow,
+        });
+    }
+
+    private async Task DownloadAsync(PodcastEpisodeViewModel row)
+    {
+        if (row.IsDownloaded || row.IsDownloading)
+        {
+            return;
+        }
+
+        row.IsDownloading = true;
+        try
+        {
+            var path = await _downloadService.DownloadAsync(row.Episode);
+            row.IsDownloaded = path is not null;
+        }
+        finally
+        {
+            row.IsDownloading = false;
+        }
+    }
+
+    private void OnPositionChanged(MediaEngineTrackPositionChangedEvent e)
+    {
+        if (!_episodesByTrackId.TryGetValue(e.TrackId, out var row))
+        {
+            return;
+        }
+
+        if (_pendingResume is { } resume && resume.Track == e.TrackId && e.Duration > TimeSpan.Zero)
+        {
+            _pendingResume = null;
+            if (resume.Seconds < e.Duration.TotalSeconds * (PlayedThresholdPercent / 100.0))
+            {
+                _audioPlayService.Position = (float)(resume.Seconds / e.Duration.TotalSeconds * 100.0);
+                return;
+            }
+        }
+
+        row.Progress = Math.Clamp(e.Position / 100.0, 0, 1);
+
+        if (e.Position >= PlayedThresholdPercent && !row.Played)
+        {
+            row.Played = true;
+            _ = SaveListenStateAsync(new ListenState
+            {
+                EpisodeGuid = row.Episode.EpisodeGuid,
+                Played = true,
+                PositionSeconds = e.Duration.TotalSeconds,
+                LastPlayedAt = DateTime.UtcNow,
+            });
+            return;
+        }
+
+        if (ShouldSave(e.TrackId))
+        {
+            _ = SaveListenStateAsync(new ListenState
+            {
+                EpisodeGuid = row.Episode.EpisodeGuid,
+                Played = row.Played,
+                PositionSeconds = e.Position / 100.0 * e.Duration.TotalSeconds,
+                LastPlayedAt = DateTime.UtcNow,
+            });
+        }
+    }
+
+    private bool ShouldSave(TrackId trackId)
+    {
+        var now = DateTime.UtcNow;
+        if (_lastSaved.TryGetValue(trackId, out var last) && now - last < SaveInterval)
+        {
+            return false;
+        }
+
+        _lastSaved[trackId] = now;
+        return true;
+    }
+
+    private async Task SaveListenStateAsync(ListenState state)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var repository = scope.ServiceProvider.GetRequiredService<IPodcastRepository>();
+            await repository.SaveListenStateAsync(state);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[Podcast] Failed to save listen state");
+        }
+    }
+}

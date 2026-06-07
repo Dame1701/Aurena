@@ -9,18 +9,31 @@ namespace Podcast.Plugin.Models;
 
 public sealed class PodcastEpisode : ITrack
 {
-    public PodcastEpisode(string filePath)
-    {
-        Id = TrackId.Generate();
-        FilePath = filePath;
-    }
+    public TrackId Id { get; init; } = TrackId.Generate();
 
-    public TrackId Id { get; init; }
-    public string SourceId => "podcast";
+    public Guid FeedId { get; set; }
+
+    public string EpisodeGuid { get; set; } = string.Empty;
+
     public string Name { get; set; } = "Unknown";
+
     public int Index { get; set; }
-    public int DiscNumber { get; set; }
+
     public TimeSpan Duration { get; set; }
-    public string FilePath { get; set; }
+
+    public string EnclosureUrl { get; set; } = string.Empty;
+
+    public string? LocalPath { get; set; }
+
+    public DateTimeOffset PublishedAt { get; set; }
+
+    public string? Description { get; set; }
+
+    public string SourceId => "podcast";
+
+    public int DiscNumber => 0;
+
+    public string FilePath => LocalPath is { Length: > 0 } ? LocalPath : EnclosureUrl;
+
     public int SubsongIndex => 0;
 }

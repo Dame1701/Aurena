@@ -127,6 +127,9 @@ install -m 644 "$SCRIPT_DIR/sddm-autologin.conf" /etc/sddm.conf.d/10-audora-kios
 systemctl enable sddm
 systemctl set-default graphical.target
 
+echo "==> Forcing HDMI on so the kiosk boots with no display attached"
+"$SCRIPT_DIR/force-hdmi.sh"
+
 echo
 echo "==> Done. Reboot to launch the Audora kiosk:  sudo reboot"
 echo "    Music share:  \\\\audora\\Music  (smb://audora.local/Music) -> $MUSIC_DIR"
