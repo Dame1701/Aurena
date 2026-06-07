@@ -14,9 +14,11 @@ using Avalonia.Threading;
 using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
+using Podcast.Plugin.Artwork;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Detail;
 using Podcast.Plugin.Discovery;
+using Podcast.Plugin.Download;
 using Podcast.Plugin.Events;
 using Podcast.Plugin.Feeds;
 using Podcast.Plugin.Models;
@@ -29,6 +31,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IPodcastSearch _search;
+    private readonly IPodcastArtworkCache _artworkCache;
     private readonly PodcastDetailsViewModel _detailsViewModel;
     private readonly ILogger<PodcastsPluginViewModel> _logger;
 
@@ -36,12 +39,14 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
         IServiceScopeFactory scopeFactory,
         IMemoryMessageBus messageBus,
         IPodcastSearch search,
+        IPodcastArtworkCache artworkCache,
         PodcastDetailsViewModel detailsViewModel,
         ILogger<PodcastsPluginViewModel> logger)
     {
         _scopeFactory = scopeFactory;
         _messageBus = messageBus;
         _search = search;
+        _artworkCache = artworkCache;
         _detailsViewModel = detailsViewModel;
         _logger = logger;
 
@@ -181,6 +186,27 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
         }
     }
 
+    private async Task UnsubscribeFeedAsync(PodcastFeed feed)
+    {
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var repository = scope.ServiceProvider.GetRequiredService<IPodcastRepository>();
+            await repository.UnsubscribeAsync(feed.CollectionId);
+
+            var downloadService = scope.ServiceProvider.GetRequiredService<IEpisodeDownloadService>();
+            downloadService.DeleteDownloads(feed.CollectionId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[Podcast] Unsubscribe failed");
+        }
+        finally
+        {
+            await LoadSubscriptionsAsync();
+        }
+    }
+
     private void ReloadSubscriptions()
     {
         _ = LoadSubscriptionsAsync();
@@ -199,7 +225,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
                 Subscriptions.Clear();
                 foreach (var feed in feeds)
                 {
-                    Subscriptions.Add(new PodcastFeedViewModel(feed, SelectFeed));
+                    Subscriptions.Add(new PodcastFeedViewModel(feed, SelectFeed, UnsubscribeFeedAsync, _artworkCache));
                 }
             });
         }

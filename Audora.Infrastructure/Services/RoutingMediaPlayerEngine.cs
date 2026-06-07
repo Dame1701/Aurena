@@ -348,14 +348,42 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
     private IMediaPlayerEngine CreateEngineFor(string filePath)
     {
-        var ext = Path.GetExtension(filePath).TrimStart('.');
+        var ext = GetPlaybackExtension(filePath);
         if (_engineFactories.TryGetValue(ext, out var factory))
         {
             return factory();
         }
 
+        // Network streams (e.g. podcast enclosures) may carry no usable extension in the URL.
+        // GStreamer's playbin auto-detects the container, so route them to the mp3 engine.
+        if (IsHttpUri(filePath, out _) && _engineFactories.TryGetValue("mp3", out var streamFactory))
+        {
+            return streamFactory();
+        }
+
         _logger.LogWarning("No engine registered for '.{Extension}' — falling back to DummyMediaPlayerEngine", ext);
         return new DummyMediaPlayerEngine();
+    }
+
+    // The enclosure URL is the FilePath for streamed tracks; take the extension from the URI
+    // path so a query string (…/episode.mp3?token=…) doesn't defeat the engine lookup.
+    private static string GetPlaybackExtension(string filePath)
+    {
+        return IsHttpUri(filePath, out var uri)
+            ? Path.GetExtension(uri.AbsolutePath).TrimStart('.')
+            : Path.GetExtension(filePath).TrimStart('.');
+    }
+
+    private static bool IsHttpUri(string filePath, out Uri uri)
+    {
+        if (Uri.TryCreate(filePath, UriKind.Absolute, out var parsed) && parsed.Scheme is "http" or "https")
+        {
+            uri = parsed;
+            return true;
+        }
+
+        uri = null!;
+        return false;
     }
 
     private void Subscribe(IMediaPlayerEngine engine)

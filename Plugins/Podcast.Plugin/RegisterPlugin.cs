@@ -9,6 +9,7 @@ using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
+using Podcast.Plugin.Artwork;
 using Podcast.Plugin.Data;
 using Podcast.Plugin.Detail;
 using Podcast.Plugin.Discovery;
@@ -31,6 +32,7 @@ public class RegisterPlugin : IPluginRegistration
             .AddFeedServices()
             .AddDiscoveryServices()
             .AddDownloadServices()
+            .AddArtworkServices()
             .AddSubscriptionServices()
             .AddSingleton<ISettingsPersistenceContributor, PodcastSettingsContributor>()
             .AddSingleton<PodcastDetailsViewModel>()

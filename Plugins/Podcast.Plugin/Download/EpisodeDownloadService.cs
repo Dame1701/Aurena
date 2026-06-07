@@ -106,6 +106,22 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
         }
     }
 
+    public void DeleteDownloads(Guid feedId)
+    {
+        try
+        {
+            var directory = Path.Combine(ResolveBaseDirectory(), feedId.ToString());
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[Podcast] Failed to delete downloads for feed {FeedId}", feedId);
+        }
+    }
+
     private string ResolveBaseDirectory()
     {
         return string.IsNullOrWhiteSpace(_settings.DownloadDirectory)

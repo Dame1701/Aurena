@@ -59,10 +59,21 @@ internal sealed class PodcastRepository : IPodcastRepository
 
     public async Task UnsubscribeAsync(Guid collectionId, CancellationToken cancellationToken = default)
     {
-        var feed = await _context.Feeds.FirstOrDefaultAsync(f => f.CollectionId == collectionId, cancellationToken);
+        var feed = await _context.Feeds
+            .Include(f => f.Episodes)
+            .FirstOrDefaultAsync(f => f.CollectionId == collectionId, cancellationToken);
         if (feed is null)
         {
             return;
+        }
+
+        var episodeGuids = feed.Episodes.Select(e => e.EpisodeGuid).ToList();
+        if (episodeGuids.Count > 0)
+        {
+            var listenStates = await _context.ListenStates
+                .Where(s => episodeGuids.Contains(s.EpisodeGuid))
+                .ToListAsync(cancellationToken);
+            _context.ListenStates.RemoveRange(listenStates);
         }
 
         _context.Feeds.Remove(feed);

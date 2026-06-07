@@ -124,51 +124,23 @@
                 Classes="gridSurface"
                 Classes.active="{CompiledBinding ShowingSearchResults}"
                 CornerRadius="8" />
-            <ScrollViewer Padding="6">
-                <ItemsControl ItemsSource="{CompiledBinding Subscriptions}">
-                    <ItemsControl.ItemsPanel>
-                        <ItemsPanelTemplate>
-                            <WrapPanel />
-                        </ItemsPanelTemplate>
-                    </ItemsControl.ItemsPanel>
-                    <ItemsControl.ItemTemplate>
+            <ScrollViewer
+                HorizontalScrollBarVisibility="Disabled"
+                Padding="6"
+                VerticalScrollBarVisibility="Auto">
+                <ItemsRepeater HorizontalAlignment="Stretch" ItemsSource="{CompiledBinding Subscriptions}">
+                    <ItemsRepeater.Layout>
+                        <UniformGridLayout
+                            ItemsStretch="Fill"
+                            MinItemWidth="200"
+                            Orientation="Horizontal" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
                         <DataTemplate x:DataType="plugin:PodcastFeedViewModel">
-                            <Button
-                                Command="{CompiledBinding SelectCommand}"
-                                Margin="6"
-                                Padding="0"
-                                Width="160">
-                                <StackPanel Spacing="6">
-                                    <Border
-                                        Background="#22000000"
-                                        CornerRadius="6"
-                                        Height="148"
-                                        Width="148">
-                                        <common:AppIcon
-                                            Height="48"
-                                            HorizontalAlignment="Center"
-                                            Kind="Podcast"
-                                            VerticalAlignment="Center"
-                                            Width="48" />
-                                    </Border>
-                                    <TextBlock
-                                        FontWeight="Bold"
-                                        Height="36"
-                                        MaxLines="2"
-                                        Text="{CompiledBinding Name}"
-                                        TextTrimming="CharacterEllipsis"
-                                        TextWrapping="Wrap"
-                                        ToolTip.Tip="{CompiledBinding Name}"
-                                        VerticalAlignment="Top" />
-                                    <TextBlock
-                                        Opacity="0.7"
-                                        Text="{CompiledBinding Artist}"
-                                        TextTrimming="CharacterEllipsis" />
-                                </StackPanel>
-                            </Button>
+                            <plugin:PodcastGridItemView />
                         </DataTemplate>
-                    </ItemsControl.ItemTemplate>
-                </ItemsControl>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
             </ScrollViewer>
         </Panel>
     </Grid>
