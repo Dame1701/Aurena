@@ -144,6 +144,11 @@ run_migration "RetroContext" "Plugins/RetroFormats.Plugin/Data/Migrations" \
     --context RetroContext \
     --output-dir Data/Migrations
 
+run_migration "PodcastContext" "Plugins/Podcast.Plugin/Data/Migrations" \
+    --project Plugins/Podcast.Plugin \
+    --context PodcastContext \
+    --output-dir Data/Migrations
+
 if [ $FAILED -ne 0 ]; then
     echo ""
     echo "One or more migrations failed."

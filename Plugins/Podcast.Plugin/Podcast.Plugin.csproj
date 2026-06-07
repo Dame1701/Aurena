@@ -5,19 +5,48 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <IsAotCompatible>true</IsAotCompatible>
+        <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
     </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Audora.Tests"/>
+    </ItemGroup>
 
     <ItemGroup>
         <PackageReference Include="JetBrains.Annotations">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
+        <PackageReference Include="Avalonia">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
         <PackageReference Include="ReactiveUI.Avalonia">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.Extensions.Hosting">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.Extensions.Http">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.Extensions.Configuration.Binder">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite">
             <ExcludeAssets>runtime;native</ExcludeAssets>
         </PackageReference>
     </ItemGroup>
 
     <ItemGroup>
         <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj" Private="false"/>
+        <ProjectReference Include="..\..\Audora.Infrastructure\Audora.Infrastructure.csproj" Private="false"/>
+        <ProjectReference Include="..\..\Audora.Services\Audora.Services.csproj" Private="false"/>
         <ProjectReference Include="..\..\Audora.UI\Audora.UI.csproj" Private="false"/>
     </ItemGroup>
 
@@ -26,9 +55,9 @@
             <DependentUpon>PodcastsPluginView.axaml</DependentUpon>
             <SubType>Code</SubType>
         </Compile>
-        <Compile Update="MainView\PodcastGridItemView.axaml.cs">
-            <DependentUpon>AlbumGridItemView.axaml</DependentUpon>
-            <SubType>Code</SubType>
-        </Compile>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Folder Include="Data\Migrations\"/>
     </ItemGroup>
 </Project>

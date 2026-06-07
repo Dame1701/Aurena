@@ -1,0 +1,12 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Podcast.Plugin.Models;
+
+namespace Podcast.Plugin.Feeds;
+
+public interface IPodcastFeedReader
+{
+    Task<PodcastFeed?> ReadAsync(string feedUrl, CancellationToken cancellationToken = default);
+}
