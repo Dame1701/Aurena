@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Windows.Input;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -52,9 +53,22 @@ public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsView
             .BindToApplicationLifetime();
         _messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(OnPositionChanged)
             .BindToApplicationLifetime();
+
+        ItemDoubleClickedCommand = ReactiveCommand.Create<int>(PlayAt);
+        BackCommand = ReactiveCommand.Create(BackToSubscriptions);
     }
 
     public ObservableCollection<PodcastEpisodeViewModel> Episodes { get; } = [];
+
+    public ICommand ItemDoubleClickedCommand { get; }
+
+    public ICommand BackCommand { get; }
+
+    public int SelectedEpisodeIndex
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = -1;
 
     public string FeedName
     {
@@ -114,9 +128,24 @@ public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsView
         }
     }
 
+    private void PlayAt(int index)
+    {
+        if (index < 0 || index >= Episodes.Count)
+        {
+            return;
+        }
+
+        Play(Episodes[index]);
+    }
+
+    private void BackToSubscriptions()
+    {
+        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
+    }
+
     private PodcastEpisodeViewModel BuildRow(PodcastEpisode episode, ListenState? listenState)
     {
-        var row = new PodcastEpisodeViewModel(episode, Play, TogglePlayed, DownloadAsync)
+        var row = new PodcastEpisodeViewModel(episode, TogglePlayed, DownloadAsync)
         {
             Played = listenState?.Played ?? false,
             ResumeSeconds = listenState?.PositionSeconds ?? 0,
