@@ -10,6 +10,8 @@ namespace Podcast.Plugin.Detail;
 
 public sealed class PodcastEpisodeViewModel : ReactiveObject
 {
+    private CancellationTokenSource? _downloadCts;
+
     public PodcastEpisodeViewModel(
         PodcastEpisode episode,
         Action<PodcastEpisodeViewModel> onTogglePlayed,
@@ -18,6 +20,7 @@ public sealed class PodcastEpisodeViewModel : ReactiveObject
         Episode = episode;
         TogglePlayedCommand = ReactiveCommand.Create(() => onTogglePlayed(this));
         DownloadCommand = ReactiveCommand.CreateFromTask(() => onDownload(this));
+        CancelDownloadCommand = ReactiveCommand.Create(() => _downloadCts?.Cancel());
     }
 
     public PodcastEpisode Episode { get; }
@@ -49,16 +52,47 @@ public sealed class PodcastEpisodeViewModel : ReactiveObject
     public bool IsDownloaded
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(CanDownload));
+        }
     }
 
     public bool IsDownloading
     {
         get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(CanDownload));
+        }
     }
+
+    public double DownloadProgress
+    {
+        get;
+        internal set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public bool CanDownload => !IsDownloaded && !IsDownloading;
 
     public ICommand TogglePlayedCommand { get; }
 
     public ICommand DownloadCommand { get; }
+
+    public ICommand CancelDownloadCommand { get; }
+
+    public void BeginDownload(CancellationTokenSource cts)
+    {
+        _downloadCts = cts;
+        DownloadProgress = 0;
+        IsDownloading = true;
+    }
+
+    public void EndDownload()
+    {
+        IsDownloading = false;
+        _downloadCts = null;
+    }
 }

@@ -190,20 +190,25 @@ public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsView
 
     private async Task DownloadAsync(PodcastEpisodeViewModel row)
     {
-        if (row.IsDownloaded || row.IsDownloading)
+        if (!row.CanDownload)
         {
             return;
         }
 
-        row.IsDownloading = true;
+        using var cts = new CancellationTokenSource();
+        row.BeginDownload(cts);
         try
         {
-            var path = await _downloadService.DownloadAsync(row.Episode);
+            var progress = new Progress<double>(p => row.DownloadProgress = p);
+            var path = await _downloadService.DownloadAsync(row.Episode, progress, cts.Token);
             row.IsDownloaded = path is not null;
+        }
+        catch (OperationCanceledException)
+        {
         }
         finally
         {
-            row.IsDownloading = false;
+            row.EndDownload();
         }
     }
 

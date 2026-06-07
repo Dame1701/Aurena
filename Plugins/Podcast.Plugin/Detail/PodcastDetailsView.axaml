@@ -93,16 +93,51 @@
                                 Orientation="Horizontal"
                                 Spacing="4"
                                 VerticalAlignment="Center">
-                                <Button
-                                    Command="{CompiledBinding DownloadCommand}"
-                                    IsEnabled="{CompiledBinding !IsDownloaded}"
-                                    IsTabStop="False"
-                                    ToolTip.Tip="Download for offline">
-                                    <common:AppIcon
-                                        Height="16"
-                                        Kind="Download"
-                                        Width="16" />
-                                </Button>
+                                <Panel>
+                                    <!--  Idle: start download  -->
+                                    <Button
+                                        Command="{CompiledBinding DownloadCommand}"
+                                        IsTabStop="False"
+                                        IsVisible="{CompiledBinding CanDownload}"
+                                        ToolTip.Tip="Download for offline">
+                                        <common:AppIcon
+                                            Height="16"
+                                            Kind="Download"
+                                            Width="16" />
+                                    </Button>
+                                    <!--  Downloading: progress ring + cancel  -->
+                                    <Button
+                                        Command="{CompiledBinding CancelDownloadCommand}"
+                                        IsTabStop="False"
+                                        IsVisible="{CompiledBinding IsDownloading}"
+                                        ToolTip.Tip="Cancel download">
+                                        <Panel Height="16" Width="16">
+                                            <common:ProgressRing
+                                                Diameter="16"
+                                                Foreground="{DynamicResource SemiColorPrimary}"
+                                                Height="16"
+                                                Progress="{CompiledBinding DownloadProgress}"
+                                                Width="16" />
+                                            <common:AppIcon
+                                                Height="9"
+                                                HorizontalAlignment="Center"
+                                                Kind="Close"
+                                                VerticalAlignment="Center"
+                                                Width="9" />
+                                        </Panel>
+                                    </Button>
+                                    <!--  Done: downloaded  -->
+                                    <Button
+                                        IsEnabled="False"
+                                        IsTabStop="False"
+                                        IsVisible="{CompiledBinding IsDownloaded}"
+                                        ToolTip.Tip="Downloaded for offline">
+                                        <common:AppIcon
+                                            Height="16"
+                                            Kind="Download"
+                                            Width="16" />
+                                    </Button>
+                                </Panel>
                                 <Button
                                     Command="{CompiledBinding TogglePlayedCommand}"
                                     IsTabStop="False"
