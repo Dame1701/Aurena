@@ -144,7 +144,15 @@ It builds `Linux-Pi5-Arm64`, rsyncs to `/opt/audora`, and restarts the kiosk
 Bluetooth bits), `update-pi5.sh` is not enough; it only touches the app + scripts, not
 system packages/groups/services. Re-run the installer instead. It needs a published app
 staged at `deploy/pi5/app/`, and once staged it deploys that build too — so staging the
-latest makes the installer run a full redeploy in one pass:
+latest makes the installer run a full redeploy in one pass.
+
+The quickest way is the all-in-one wrapper, which does all four steps below (build +
+stage + upload + install + reboot) in one command:
+```bash
+deploy/pi5/provision-pi5.sh admin@192.168.4.201
+```
+
+Or run the steps individually if you want more control:
 ```bash
 # On the dev box, from the repo root:
 # 1) Build the latest arm64 app and stage it where the installer expects it
@@ -350,6 +358,7 @@ sudo cat /home/audora/.local/share/Audora/kiosk.log
 ```
 deploy/pi5/
   install-pi5-kiosk.sh   root installer (apt deps, user, app, share, autologin)
+  provision-pi5.sh       all-in-one: build + stage + upload + run installer + reboot
   update-pi5.sh          build + rsync a new app build to a running Pi (no re-image)
   collect-logs.sh        dev-box helper: run the collector on a Pi and download the bundle
   audora-collect-logs    on-Pi diagnostics collector (-> /tmp/audora-logs-*.tar.gz)

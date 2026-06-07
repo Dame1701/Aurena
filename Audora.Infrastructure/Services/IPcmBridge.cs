@@ -20,4 +20,5 @@ internal interface IPcmBridge
     void NotifySeek();
     void SetFactors(float primary, float fade);
     void PromoteFade();
+    void SetOutputDevice(string? deviceName);
 }

@@ -20,8 +20,8 @@ public enum AudioOutputKind
 // the default); Name is the friendly description shown to the user; IsDefault marks the active output.
 public sealed record AudioOutput(string Id, string Name, bool IsDefault, AudioOutputKind Kind);
 
-// Lists and switches the system audio output. Audora's GStreamer pipeline uses autoaudiosink, which
-// follows the default sink, so setting the default (and moving live streams) reroutes playback live.
+// Lists and switches the system audio output. On switch the PCM bridge re-targets the chosen sink
+// explicitly (via AudioOutputDeviceChangedEvent); setting the default also points volume/mute at it.
 public interface IAudioOutputService
 {
     Task<IReadOnlyList<AudioOutput>> GetOutputsAsync(CancellationToken cancellationToken = default);
