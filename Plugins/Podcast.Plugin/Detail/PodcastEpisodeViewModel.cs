@@ -12,12 +12,10 @@ public sealed class PodcastEpisodeViewModel : ReactiveObject
 {
     public PodcastEpisodeViewModel(
         PodcastEpisode episode,
-        Action<PodcastEpisodeViewModel> onPlay,
         Action<PodcastEpisodeViewModel> onTogglePlayed,
         Func<PodcastEpisodeViewModel, Task> onDownload)
     {
         Episode = episode;
-        PlayCommand = ReactiveCommand.Create(() => onPlay(this));
         TogglePlayedCommand = ReactiveCommand.Create(() => onTogglePlayed(this));
         DownloadCommand = ReactiveCommand.CreateFromTask(() => onDownload(this));
     }
@@ -59,8 +57,6 @@ public sealed class PodcastEpisodeViewModel : ReactiveObject
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
-
-    public ICommand PlayCommand { get; }
 
     public ICommand TogglePlayedCommand { get; }
 
