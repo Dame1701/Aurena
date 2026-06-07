@@ -12,4 +12,6 @@ public interface IEpisodeDownloadService
         PodcastEpisode episode,
         IProgress<double>? progress = null,
         CancellationToken cancellationToken = default);
+
+    void DeleteDownloads(Guid feedId);
 }

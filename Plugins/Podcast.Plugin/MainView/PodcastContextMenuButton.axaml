@@ -1,0 +1,57 @@
+<UserControl
+    d:DesignHeight="35"
+    d:DesignWidth="35"
+    mc:Ignorable="d"
+    x:Class="Podcast.Plugin.PodcastContextMenuButton"
+    x:DataType="plugin:PodcastFeedViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:plugin="using:Podcast.Plugin"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Transitions>
+        <Transitions>
+            <DoubleTransition
+                Duration="0:0:0.15"
+                Easing="CubicEaseOut"
+                Property="Opacity" />
+        </Transitions>
+    </UserControl.Transitions>
+    <Button
+        Click="Button_OnClick"
+        Height="35"
+        HorizontalContentAlignment="Center"
+        Padding="0"
+        VerticalContentAlignment="Center"
+        Width="35">
+        <ToolTip.Tip>
+            <StackPanel>
+                <TextBlock FontWeight="Bold" Text="Podcast Options" />
+                <TextBlock Text="Open podcast actions" />
+            </StackPanel>
+        </ToolTip.Tip>
+        <Button.ContextMenu>
+            <ContextMenu Opacity="0.9" x:Name="PodcastContextMenu">
+                <MenuItem Command="{CompiledBinding UnsubscribeCommand}" Header="Unsubscribe">
+                    <MenuItem.Icon>
+                        <common:AppIcon
+                            Foreground="{DynamicResource AudoraErrorForegroundBrush}"
+                            Height="16"
+                            Kind="TrashCan"
+                            Width="16" />
+                    </MenuItem.Icon>
+                    <MenuItem.Styles>
+                        <Style Selector="MenuItem">
+                            <Setter Property="Foreground" Value="{DynamicResource AudoraErrorForegroundBrush}" />
+                        </Style>
+                    </MenuItem.Styles>
+                </MenuItem>
+            </ContextMenu>
+        </Button.ContextMenu>
+        <common:AppIcon
+            Height="25"
+            Kind="MenuOpen"
+            Width="25" />
+    </Button>
+</UserControl>
