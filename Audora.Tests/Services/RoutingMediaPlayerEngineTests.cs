@@ -120,6 +120,29 @@ public class RoutingMediaPlayerEngineTests
         Assert.Equal(TimeSpan.FromMinutes(4), routing.Duration);
     }
 
+    [Fact]
+    public void AudioOutputDeviceChangedEvent_RoutesBridgeToTheSelectedSink()
+    {
+        // Arrange
+        var bus = new SyncBus();
+        _mediaPool.ResolvePath(Arg.Any<ITrack>()).Returns(ci => ((ITrack)ci[0]).FilePath);
+        using var routing = new RoutingMediaPlayerEngine(
+            [new FakeContributor("mp3", () => _engine)],
+            new CrossfadeOrchestrator(bus, _bridge),
+            new CrossfadeSettings(),
+            bus,
+            _bridge,
+            _mediaPool,
+            NullLogger<RoutingMediaPlayerEngine>.Instance,
+            () => _now);
+
+        // Act
+        bus.Publish(new AudioOutputDeviceChangedEvent("alsa_output.platform-hdmi"));
+
+        // Assert
+        _bridge.Received(1).SetOutputDevice("alsa_output.platform-hdmi");
+    }
+
     private sealed class FakeContributor(string extension, Func<IMediaPlayerEngine> factory) : IEngineContributor
     {
         public IReadOnlySet<string> Extensions { get; } =

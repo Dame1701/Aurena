@@ -24,6 +24,23 @@ fi
 # Bluetooth speaker by MAC if needed. Falls back to HDMI at full volume when there's no remembered
 # output or it isn't currently available (e.g. the speaker is off/out of range).
 if command -v pactl >/dev/null 2>&1; then
+    # Pi HDMI presents no audio EDID/ELD here, so WirePlumber flags the hdmi-stereo
+    # profile "unavailable" and offers no HDMI sink (only Dummy). The ALSA port plays
+    # fine regardless, so force the profile on for whichever HDMI card has it; the other
+    # HDMI card (and any failure) is harmless. The sink-routing below then finds it.
+    # On a cold boot WirePlumber may not have enumerated the cards yet, so wait for an
+    # HDMI card to appear (up to ~5s) before forcing the profile.
+    for _ in $(seq 1 20); do
+        pactl list short cards 2>/dev/null | awk '{print $2}' | grep -q hdmi && break
+        sleep 0.25
+    done
+    for card in $(pactl list short cards 2>/dev/null | awk '{print $2}'); do
+        case "$card" in
+            *hdmi*) pactl set-card-profile "$card" output:hdmi-stereo 2>/dev/null || true ;;
+        esac
+    done
+    sleep 1
+
     target_sink=""
     force_full_volume=0
     pref_file="$DATA_DIR/audio-output"

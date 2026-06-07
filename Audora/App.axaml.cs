@@ -13,6 +13,8 @@ using System.Threading;
 using System.Threading.Tasks;
 using Audora.Appliance;
 using Audora.Core;
+using Audora.Core.Events;
+using Audora.Core.MessageBus;
 using Audora.Core.Services;
 using Audora.FileManager;
 using Audora.Infrastructure;
@@ -227,6 +229,11 @@ public class App : Application
                     _ = services.GetRequiredService<IMediaPlayerEngine>();
                     Log.Logger.Debug("Media engine ready — opening main window");
 
+                    if (kioskMode)
+                    {
+                        await SyncAudioOutputToBridgeAsync(services);
+                    }
+
                     await Dispatcher.UIThread.InvokeAsync((Func<Task>)(async () =>
                     {
                         try
@@ -336,6 +343,25 @@ public class App : Application
         }
 
         return logConfig.CreateLogger();
+    }
+
+    // Tell the PCM bridge which sink to target from boot. audora-run has already set the default sink, but
+    // the bridge has to be born routing there explicitly — pipewire won't default-route to an unavailable
+    // (no-ELD) HDMI sink. Runs after the engine is constructed (so it's subscribed) and kiosk-only.
+    private static async Task SyncAudioOutputToBridgeAsync(IServiceProvider services)
+    {
+        try
+        {
+            var outputs = await services.GetRequiredService<IAudioOutputService>().GetOutputsAsync();
+            if (outputs.FirstOrDefault(o => o.IsDefault) is { } active)
+            {
+                services.GetRequiredService<IMemoryMessageBus>().Publish(new AudioOutputDeviceChangedEvent(active.Id));
+            }
+        }
+        catch (Exception ex)
+        {
+            Log.Logger.Warning(ex, "Failed to sync initial audio output to the bridge");
+        }
     }
 
     private static bool IsKioskMode(string[]? args) =>

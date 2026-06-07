@@ -4,15 +4,15 @@
 
 using System;
 using System.Collections.Generic;
-using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
 using Microsoft.Extensions.Logging;
 
 namespace Audora.Appliance;
 
-// Drives audio output through PipeWire/PulseAudio's CLI (pactl). Enumerates sinks, marks the default,
-// and on switch sets the default sink AND moves every live stream so playback follows immediately.
+// Drives audio output through PipeWire/PulseAudio's CLI (pactl). Enumerates sinks and sets the default
+// sink on switch (so volume/mute, which target @DEFAULT_SINK@, follow). Playback itself follows because
+// the PCM bridge re-targets the chosen sink explicitly — see AudioOutputDeviceChangedEvent.
 public sealed class PactlAudioOutputService(ILogger<PactlAudioOutputService> logger) : IAudioOutputService
 {
     public async Task<IReadOnlyList<AudioOutput>> GetOutputsAsync(CancellationToken cancellationToken = default)
@@ -49,21 +49,6 @@ public sealed class PactlAudioOutputService(ILogger<PactlAudioOutputService> log
     public async Task SetDefaultAsync(string id, CancellationToken cancellationToken = default)
     {
         await ProcessRunner.RunAsync("pactl", cancellationToken, "set-default-sink", id);
-
-        var (exitCode, stdout, _) = await ProcessRunner.RunAsync("pactl", cancellationToken, "list", "short", "sink-inputs");
-        if (exitCode != 0)
-        {
-            return;
-        }
-
-        foreach (var line in stdout.Split('\n', StringSplitOptions.RemoveEmptyEntries))
-        {
-            var index = line.Split('\t', StringSplitOptions.RemoveEmptyEntries).FirstOrDefault();
-            if (!string.IsNullOrEmpty(index))
-            {
-                await ProcessRunner.RunAsync("pactl", cancellationToken, "move-sink-input", index, id);
-            }
-        }
     }
 
     public async Task<int> GetVolumeAsync(CancellationToken cancellationToken = default)

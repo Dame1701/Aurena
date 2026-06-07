@@ -9,6 +9,8 @@ using System.Reactive;
 using System.Reactive.Concurrency;
 using System.Reactive.Linq;
 using System.Threading.Tasks;
+using Audora.Core.Events;
+using Audora.Core.MessageBus;
 using Audora.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
@@ -22,6 +24,8 @@ public sealed class AudioOutputViewModel : ReactiveObject
 {
     private readonly IAudioOutputService _audioService;
     private readonly IBluetoothService _bluetoothService;
+    private readonly IMemoryMessageBus _messageBus;
+    private readonly bool _isKiosk;
     private bool _isSupported;
     private bool _isBluetoothSupported;
     private bool _isScanningBluetooth;
@@ -31,10 +35,16 @@ public sealed class AudioOutputViewModel : ReactiveObject
     private bool _isMuted;
     private string _statusMessage = string.Empty;
 
-    public AudioOutputViewModel(IAudioOutputService audioService, IBluetoothService bluetoothService)
+    public AudioOutputViewModel(
+        IAudioOutputService audioService,
+        IBluetoothService bluetoothService,
+        IMemoryMessageBus messageBus,
+        AppEnvironment environment)
     {
         _audioService = audioService;
         _bluetoothService = bluetoothService;
+        _messageBus = messageBus;
+        _isKiosk = environment.IsKiosk;
 
         ScanBluetoothCommand = ReactiveCommand.CreateFromTask(ScanBluetoothAsync);
         SetVolumeCommand = ReactiveCommand.CreateFromTask<int>(percent => _audioService.SetVolumeAsync(percent));
@@ -118,6 +128,15 @@ public sealed class AudioOutputViewModel : ReactiveObject
         }
 
         IsSupported = Outputs.Count > 0;
+
+        // Point the PCM bridge at the active sink so it routes there explicitly. Covers tapping an output,
+        // connecting Bluetooth (both end here), and re-opening the menu. Kiosk-only — desktop keeps the
+        // bridge on autoaudiosink/default routing untouched.
+        if (_isKiosk && outputs.FirstOrDefault(o => o.IsDefault) is { } active)
+        {
+            _messageBus.Publish(new AudioOutputDeviceChangedEvent(active.Id));
+        }
+
         await LoadVolumeAsync();
     }
 

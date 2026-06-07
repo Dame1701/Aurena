@@ -10,11 +10,14 @@ using Array = System.Array;
 using Buffer = Gst.Buffer;
 using DateTime = System.DateTime;
 using GstState = Gst.State;
+using Timer = System.Threading.Timer;
 
 namespace Audora.Infrastructure.Services;
 
 public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
 {
+    private static readonly TimeSpan RecoveryThrottle = TimeSpan.FromSeconds(2);
+
     private readonly AppSrc _appSrc;
     private readonly Bus _bus;
     private readonly int _channelCount;
@@ -36,6 +39,11 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
 
     private IPcmSampleProvider? _primaryProvider;
     private bool _recovering;
+    private Element _audioSink = null!;
+    private Element _sinkSource = null!;
+    private string? _outputDevice;
+    private Timer? _recoveryRetryTimer;
+    private bool _retryPending;
     private long _samplesWritten;
     private volatile bool _seekPending;
     private GstState _targetState = GstState.Paused;
@@ -65,8 +73,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
                             ?? throw new InvalidOperationException("Failed to create audioresample element");
         _equalizer = ElementFactory.Make("equalizer-10bands", "eq");
         var spectrum = TryBuildSpectrum();
-        var audioSink = ElementFactory.Make("autoaudiosink", "sink")
-                        ?? throw new InvalidOperationException("Failed to create autoaudiosink element");
+        _audioSink = CreateAudioSink(_outputDevice);
 
         _pipeline = new Pipeline("pcm");
 
@@ -81,7 +88,8 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             chain.Add(spectrum);
         }
 
-        chain.Add(audioSink);
+        _sinkSource = chain[^1];
+        chain.Add(_audioSink);
 
         foreach (var el in chain)
         {
@@ -142,6 +150,8 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
 
         _isDisposed = true;
 
+        _recoveryRetryTimer?.Dispose();
+
         _appSrc.NeedData -= OnNeedData;
         _bus.Message -= OnBusMessage;
         _bus.RemoveSignalWatch();
@@ -169,6 +179,31 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             _primaryFactor = 1f;
             _fadeFactor = 0f;
         }
+    }
+
+    // Route output to a specific PipeWire/PulseAudio sink (null restores the platform default sink via
+    // autoaudiosink — the desktop path). A stream born targeting an explicit device negotiates where the
+    // default-routing path won't (e.g. a no-ELD HDMI sink pipewire considers unavailable).
+    public void SetOutputDevice(string? deviceName)
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        var normalized = string.IsNullOrWhiteSpace(deviceName) ? null : deviceName;
+        lock (_lock)
+        {
+            if (normalized == _outputDevice)
+            {
+                return;
+            }
+
+            _outputDevice = normalized;
+        }
+
+        _logger.LogInformation("PCM bridge: routing audio output to {Device}", normalized ?? "default");
+        RebuildPipeline();
     }
 
     public event EventHandler? EndOfStreamReached;
@@ -432,13 +467,13 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         }
     }
 
-    // The shared output pipeline halts dataflow once an element posts an ERROR, and would stay
-    // silent for every plugin until the app restarts. Reset it to NULL and back to the last
-    // requested state so the next provider's audio flows again. PTS restarts at zero because the
-    // NULL→PLAYING cycle starts a fresh segment.
+    // The shared output pipeline halts dataflow once an element posts an ERROR, and would stay silent
+    // for every plugin until the app restarts. Reset it so the next provider's audio flows again. A
+    // burst of errors is throttled to one reset per window, but rather than giving up after the throttle
+    // we schedule a retry — so a sink that's momentarily bad at startup (or until the user picks a
+    // working output) self-heals instead of wedging audio for the whole session.
     private void RecoverPipeline()
     {
-        GstState target;
         lock (_lock)
         {
             if (_isDisposed || _recovering)
@@ -446,28 +481,91 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
                 return;
             }
 
-            if (DateTime.UtcNow - _lastRecoveryAttempt < TimeSpan.FromSeconds(2))
+            var sinceLast = DateTime.UtcNow - _lastRecoveryAttempt;
+            if (sinceLast < RecoveryThrottle)
             {
-                _logger.LogWarning("PCM bridge: skipping recovery — last attempt was under 2s ago");
+                ScheduleRecoveryRetry(RecoveryThrottle - sinceLast);
+                return;
+            }
+
+            _lastRecoveryAttempt = DateTime.UtcNow;
+        }
+
+        _logger.LogWarning("PCM bridge: resetting pipeline to recover (target state {Target})", _targetState);
+        RebuildPipeline();
+    }
+
+    private void ScheduleRecoveryRetry(TimeSpan delay)
+    {
+        if (_retryPending)
+        {
+            return;
+        }
+
+        _retryPending = true;
+        _recoveryRetryTimer?.Dispose();
+        _recoveryRetryTimer = new Timer(_ =>
+        {
+            lock (_lock)
+            {
+                _retryPending = false;
+            }
+
+            RecoverPipeline();
+        }, null, delay + TimeSpan.FromMilliseconds(50), Timeout.InfiniteTimeSpan);
+    }
+
+    // Reset the pipeline to NULL and back to the last requested state, rebuilding the audio sink from the
+    // current output device. PTS restarts at zero because the NULL→PLAYING cycle starts a fresh segment.
+    // The loop re-applies any output device that changed mid-rebuild, so a switch can't be lost to a
+    // concurrent recovery. _recovering (not _lock) guards the SetState calls — holding _lock across them
+    // would deadlock against OnNeedData on the streaming thread.
+    private void RebuildPipeline()
+    {
+        lock (_lock)
+        {
+            if (_isDisposed || _recovering)
+            {
                 return;
             }
 
             _recovering = true;
-            _lastRecoveryAttempt = DateTime.UtcNow;
-            target = _targetState;
         }
 
         try
         {
-            _logger.LogWarning("PCM bridge: resetting pipeline to recover (target state {Target})", target);
-            _pipeline.SetState(GstState.Null);
-            _samplesWritten = 0;
-            _discont = true;
-            _pipeline.SetState(target);
+            while (true)
+            {
+                string? device;
+                GstState target;
+                lock (_lock)
+                {
+                    device = _outputDevice;
+                    target = _targetState;
+                }
+
+                _pipeline.SetState(GstState.Null);
+                _sinkSource.Unlink(_audioSink);
+                _pipeline.Remove(_audioSink);
+                _audioSink = CreateAudioSink(device);
+                _pipeline.Add(_audioSink);
+                _sinkSource.Link(_audioSink);
+                _samplesWritten = 0;
+                _discont = true;
+                _pipeline.SetState(target);
+
+                lock (_lock)
+                {
+                    if (device == _outputDevice)
+                    {
+                        break;
+                    }
+                }
+            }
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "PCM bridge: pipeline recovery failed");
+            _logger.LogError(ex, "PCM bridge: pipeline rebuild failed");
         }
         finally
         {
@@ -476,6 +574,20 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
                 _recovering = false;
             }
         }
+    }
+
+    private static Element CreateAudioSink(string? device)
+    {
+        if (!string.IsNullOrEmpty(device))
+        {
+            var pulse = ElementFactory.Make("pulsesink", "sink")
+                        ?? throw new InvalidOperationException("Failed to create pulsesink element");
+            pulse["device"] = device;
+            return pulse;
+        }
+
+        return ElementFactory.Make("autoaudiosink", "sink")
+               ?? throw new InvalidOperationException("Failed to create autoaudiosink element");
     }
 
     private static void ApplySoftwareVolume(byte[] data, float volume, bool muted)

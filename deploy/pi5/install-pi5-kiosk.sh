@@ -48,7 +48,7 @@ apt-get install -y \
     gstreamer1.0-plugins-ugly gstreamer1.0-libav \
     gstreamer1.0-alsa gstreamer1.0-pipewire gstreamer1.0-tools \
     libcdparanoia0 cdparanoia \
-    libchromaprint1 \
+    libchromaprint1 libchromaprint-tools \
     libgdiplus \
     kwin-wayland sddm xwayland libkscreen-bin \
     libgl1-mesa-dri mesa-vulkan-drivers \
