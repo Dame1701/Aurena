@@ -26,6 +26,7 @@ public sealed class AudioOutputViewModel : ReactiveObject
     private readonly IBluetoothService _bluetoothService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly bool _isKiosk;
+    private string? _selectedSinkId;
     private bool _isSupported;
     private bool _isBluetoothSupported;
     private bool _isScanningBluetooth;
@@ -121,20 +122,28 @@ public sealed class AudioOutputViewModel : ReactiveObject
     private async Task LoadOutputsAsync()
     {
         var outputs = await _audioService.GetOutputsAsync();
+
+        // The user's pick is the source of truth, not pipewire's default sink: WirePlumber won't make an
+        // unavailable (no-ELD) HDMI sink the default while an available Bluetooth sink exists, so reading
+        // the default back would never move the tick to HDMI. Fall back to the system default only when
+        // nothing is picked yet (startup) or the pick has vanished (e.g. the speaker disconnected).
+        var currentId = _selectedSinkId is not null && outputs.Any(o => o.Id == _selectedSinkId)
+            ? _selectedSinkId
+            : outputs.FirstOrDefault(o => o.IsDefault)?.Id;
+
         Outputs.Clear();
         foreach (var output in outputs)
         {
-            Outputs.Add(new AudioDeviceViewModel(output, OnSelectAsync));
+            Outputs.Add(new AudioDeviceViewModel(output with { IsDefault = output.Id == currentId }, OnSelectAsync));
         }
 
         IsSupported = Outputs.Count > 0;
 
-        // Point the PCM bridge at the active sink so it routes there explicitly. Covers tapping an output,
-        // connecting Bluetooth (both end here), and re-opening the menu. Kiosk-only — desktop keeps the
-        // bridge on autoaudiosink/default routing untouched.
-        if (_isKiosk && outputs.FirstOrDefault(o => o.IsDefault) is { } active)
+        // Point the PCM bridge at the chosen sink so it routes there explicitly (kiosk-only — desktop keeps
+        // the bridge on autoaudiosink/default routing untouched).
+        if (_isKiosk && currentId is not null)
         {
-            _messageBus.Publish(new AudioOutputDeviceChangedEvent(active.Id));
+            _messageBus.Publish(new AudioOutputDeviceChangedEvent(currentId));
         }
 
         await LoadVolumeAsync();
@@ -168,6 +177,7 @@ public sealed class AudioOutputViewModel : ReactiveObject
         _isBusy = true;
         try
         {
+            _selectedSinkId = device.Id;
             await _audioService.SetDefaultAsync(device.Id);
             AudioOutputPreference.Save(device);
             await LoadOutputsAsync();
@@ -220,6 +230,7 @@ public sealed class AudioOutputViewModel : ReactiveObject
             if (result.Success)
             {
                 BluetoothDevices.Clear();
+                _selectedSinkId = null;
                 AudioOutputPreference.SaveBluetooth(device.Mac);
                 await LoadOutputsAsync();
                 StatusMessage = string.Empty;
