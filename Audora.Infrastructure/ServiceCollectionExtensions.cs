@@ -85,7 +85,6 @@ public static class ServiceCollectionExtensions
             services.AddSingleton(smtpSettings);
 
             services.AddSingleton<GStreamerRuntime>();
-            services.AddSingleton<GStreamerPipelineFactory>();
             services.AddSingleton<GStreamerSpectrumProcessor>();
             services.AddSingleton<GStreamerEqualizerController>();
             services.AddSingleton(sp => new GStreamerPcmBridgeFactory(

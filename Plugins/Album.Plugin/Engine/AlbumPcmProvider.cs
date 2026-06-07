@@ -33,7 +33,10 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         _playbin = ElementFactory.Make("playbin", null)
                    ?? throw new InvalidOperationException("Failed to create GStreamer playbin element");
 
-        _playbin["uri"] = new Uri(Path.GetFullPath(filePath)).AbsoluteUri;
+        _playbin["uri"] = Uri.TryCreate(filePath, UriKind.Absolute, out var sourceUri)
+                          && sourceUri.Scheme is "http" or "https" or "file"
+            ? sourceUri.AbsoluteUri
+            : new Uri(Path.GetFullPath(filePath)).AbsoluteUri;
         _playbin["flags"] = 2;
 
         _appsink = new AppSink("audio-sink");
