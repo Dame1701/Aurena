@@ -17,6 +17,7 @@
   --surface-3: #2f2d39;
   --line:      rgba(255, 255, 255, 0.078);
   --line-soft: rgba(255, 255, 255, 0.051);
+  --track-row-alt: rgba(255, 255, 255, 0.05);
   --text:      #f5f4f9;
   --text-mid:  #abaab2;
   --text-low:  #74737c;
@@ -48,6 +49,7 @@
     --surface-3: #f0eff5;
     --line:      rgba(20, 20, 29, 0.102);
     --line-soft: rgba(17, 17, 34, 0.059);
+    --track-row-alt: rgba(0, 0, 0, 0.045);
     --text:      #1f1d29;
     --text-mid:  #585662;
     --text-low:  #86858f;
@@ -66,7 +68,7 @@
    <html data-theme="dark"> or <html data-theme="light"> */
 :root[data-theme="light"] {
   --bg:#f7f6fb; --bg-deep:#edecf2; --surface-1:#fff; --surface-2:#faf9fe; --surface-3:#f0eff5;
-  --line:rgba(20,20,29,.102); --line-soft:rgba(17,17,34,.059);
+  --line:rgba(20,20,29,.102); --line-soft:rgba(17,17,34,.059); --track-row-alt:rgba(0,0,0,.045);
   --text:#1f1d29; --text-mid:#585662; --text-low:#86858f;
   --accent:#7853d5; --accent-ink:#fcfbff; --accent-soft:rgba(123,82,214,.122); --accent-line:rgba(119,83,212,.278);
   --shadow:0 18px 44px -14px rgba(73,70,93,.302); --shadow-sm:0 6px 16px -10px rgba(72,68,93,.278);
@@ -74,7 +76,7 @@
 }
 :root[data-theme="dark"] {
   --bg:#0c0b12; --bg-deep:#050409; --surface-1:#17161f; --surface-2:#23212c; --surface-3:#2f2d39;
-  --line:rgba(255,255,255,.078); --line-soft:rgba(255,255,255,.051);
+  --line:rgba(255,255,255,.078); --line-soft:rgba(255,255,255,.051); --track-row-alt:rgba(255,255,255,.05);
   --text:#f5f4f9; --text-mid:#abaab2; --text-low:#74737c;
   --accent:#a88fff; --accent-ink:#0d0c15; --accent-soft:rgba(168,143,255,.161); --accent-line:rgba(167,144,255,.341);
   --shadow:0 18px 50px -12px rgba(2,1,5,.8); --shadow-sm:0 6px 18px -8px rgba(1,1,6,.702);

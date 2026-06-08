@@ -3,6 +3,7 @@ import {
   ConnectionStatus,
   JukeboxState,
   PositionChangedDto,
+  ThemeStateDto,
   TrackChangedDto,
   TrackCollectionDto,
   VolumeStateDto
@@ -19,6 +20,7 @@ export class SseService implements OnDestroy {
   readonly volumeChanged = signal<VolumeStateDto | null>(null);
   readonly collectionBrowsed = signal<TrackCollectionDto | null>(null);
   readonly jukeboxQueueChanged = signal<JukeboxState | null>(null);
+  readonly themeChanged = signal<ThemeStateDto | null>(null);
 
   private source: EventSource | null = null;
   private destroyed = false;
@@ -33,11 +35,15 @@ export class SseService implements OnDestroy {
     this.start();
   }
 
-  // EventSource reconnects natively, but expose start() so the connection banner
-  // can force an immediate retry.
+  // EventSource reconnects natively, but its internal retry timer is slow. start()
+  // forces an immediate reconnect whenever we're not already open — so the retry
+  // button and tab-focus give an instant reconnect instead of waiting on the timer.
   start(): void {
     if (this.destroyed) return;
-    if (this.source && this.source.readyState !== EventSource.CLOSED) return;
+    if (this.source?.readyState === EventSource.OPEN) return;
+
+    // Drop any stalled/half-open socket so the new connection starts right away.
+    this.source?.close();
 
     this.connectionStatus.set('connecting');
     this.source = new EventSource(this.resolveUrl());
@@ -58,6 +64,7 @@ export class SseService implements OnDestroy {
     this.listen(SseEvents.CollectionBrowsed, (d: TrackCollectionDto) => this.collectionBrowsed.set(d));
     this.listen(SseEvents.JukeboxQueueChanged, (d: JukeboxState) => this.jukeboxQueueChanged.set(d));
     this.listen(SseEvents.AppModeChanged, (d: { mode: string }) => this.appMode.set(d.mode as 'player' | 'jukebox'));
+    this.listen(SseEvents.ThemeChanged, (d: ThemeStateDto) => this.themeChanged.set(d));
   }
 
   ngOnDestroy(): void {

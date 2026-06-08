@@ -1,3 +1,7 @@
+export interface ThemeStateDto {
+  accent: string;
+}
+
 export interface TrackDto {
   id: string;
   name: string;

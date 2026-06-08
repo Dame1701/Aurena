@@ -219,6 +219,8 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     public override IPluginDetailsViewModel DetailsViewModel => _trackListViewModel;
 
+    public override bool OwnsCollection(Audora.Core.Models.TrackCollection collection) => collection is Models.Album;
+
     public override bool SupportsSearch => true;
 
     public override IReadOnlyList<SortOption> SortOptions => _sortOptions;

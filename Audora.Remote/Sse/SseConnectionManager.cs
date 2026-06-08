@@ -8,6 +8,7 @@ using System.Threading.Channels;
 using Audora.Core;
 using Audora.Core.Configuration;
 using Audora.Core.Models;
+using Audora.Core.Remote;
 using Audora.Remote.Dtos;
 
 namespace Audora.Remote.Sse;
@@ -19,6 +20,7 @@ namespace Audora.Remote.Sse;
 /// </summary>
 public sealed class SseConnectionManager
 {
+    private readonly IAccentColorResolver _accentResolver;
     private readonly IAudioPlayService _audioService;
     private readonly ConcurrentDictionary<Guid, Channel<SseMessage>> _connections = new();
     private readonly IEnumerable<IRemoteApiPlugin> _plugins;
@@ -26,12 +28,13 @@ public sealed class SseConnectionManager
     private readonly IEnumerable<ITrackStore> _trackStores;
 
     public SseConnectionManager(IAudioPlayService audioService, IEnumerable<ITrackStore> trackStores,
-        IEnumerable<IRemoteApiPlugin> plugins, RemoteApiSettings settings)
+        IEnumerable<IRemoteApiPlugin> plugins, RemoteApiSettings settings, IAccentColorResolver accentResolver)
     {
         _audioService = audioService;
         _trackStores = trackStores;
         _plugins = plugins;
         _settings = settings;
+        _accentResolver = accentResolver;
     }
 
     internal SseConnection Register()
@@ -91,6 +94,10 @@ public sealed class SseConnectionManager
         await sink.SendAsync(SseEvents.AppModeChanged,
             JsonSerializer.Serialize(new AppModeChangedDto(_settings.Mode.ToString().ToLowerInvariant()),
                 SseJsonContext.Default.AppModeChangedDto));
+
+        await sink.SendAsync(SseEvents.ThemeChanged,
+            JsonSerializer.Serialize(new ThemeStateDto(_accentResolver.GetAccentHex()),
+                SseJsonContext.Default.ThemeStateDto));
 
         foreach (var plugin in _plugins)
         {

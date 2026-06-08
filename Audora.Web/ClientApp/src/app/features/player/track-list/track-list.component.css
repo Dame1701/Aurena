@@ -12,6 +12,7 @@
   cursor: pointer;
   transition: background 0.16s;
 }
+.trackrow:nth-child(odd) { background: var(--track-row-alt); }
 .trackrow:hover { background: var(--surface-1); }
 
 .trackrow .idx {

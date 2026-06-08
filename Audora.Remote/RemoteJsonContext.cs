@@ -21,4 +21,5 @@ internal record SetMuteRequest(bool Muted);
 [JsonSerializable(typeof(TrackCollectionDto))]
 [JsonSerializable(typeof(TrackChangedDto))]
 [JsonSerializable(typeof(TrackDto))]
+[JsonSerializable(typeof(ThemeStateDto))]
 internal partial class RemoteJsonContext : JsonSerializerContext;

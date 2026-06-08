@@ -166,6 +166,7 @@ public sealed class RemoteApiService : IHostedService
         // Share parent services with Kestrel DI so the hub and relay can use them
         builder.Services.AddSingleton(_parentServices.GetRequiredService<IMemoryMessageBus>());
         builder.Services.AddSingleton(_parentServices.GetRequiredService<IAudioPlayService>());
+        builder.Services.AddSingleton(_parentServices.GetRequiredService<IAccentColorResolver>());
         builder.Services.AddSingleton(_settings);
         foreach (var store in _parentServices.GetServices<ITrackStore>())
         {
@@ -203,6 +204,7 @@ public sealed class RemoteApiService : IHostedService
         MapVolumeEndpoints(app, audioService, messageBus);
         MapSearchEndpoints(app, searchProviders);
         MapArtworkEndpoint(app, trackStores);
+        MapThemeEndpoint(app, _parentServices.GetRequiredService<IAccentColorResolver>());
 
         foreach (var plugin in _parentServices.GetServices<IRemoteApiPlugin>())
         {
@@ -396,10 +398,14 @@ public sealed class RemoteApiService : IHostedService
         return null;
     }
 
+    // The view-change carries the collection so the host only navigates into the Tracks view
+    // when the selected plugin owns it (i.e. the user is on the matching tab — e.g. Albums).
+    // On any other tab the host ignores the navigation and just updates the collection under
+    // the covers, so a remote action never replaces a foreign tab with an empty details panel.
     private static void PublishBrowse(IMemoryMessageBus messageBus, TrackCollection collection)
     {
         messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(collection));
-        messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
+        messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks, collection));
     }
 
     private static void MapArtworkEndpoint(WebApplication app, List<ITrackStore> trackStores)
@@ -441,6 +447,11 @@ public sealed class RemoteApiService : IHostedService
             ms.Position = 0;
             return Results.File(ms, "image/png");
         });
+    }
+
+    private static void MapThemeEndpoint(WebApplication app, IAccentColorResolver accentResolver)
+    {
+        app.MapGet("/api/theme", () => Results.Ok(new ThemeStateDto(accentResolver.GetAccentHex())));
     }
 
     private static void MapVolumeEndpoints(

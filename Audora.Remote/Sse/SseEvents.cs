@@ -13,4 +13,5 @@ internal static class SseEvents
     public const string PositionChanged = "position-changed";
     public const string VolumeChanged = "volume-changed";
     public const string CollectionBrowsed = "collection-browsed";
+    public const string ThemeChanged = "theme-changed";
 }
