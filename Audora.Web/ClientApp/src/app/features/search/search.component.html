@@ -26,25 +26,27 @@
     }
   </div>
 
-  @if (searchService.loading()) {
-    <div class="loading"><mat-spinner diameter="32"/></div>
-  } @else if (results().length > 0) {
-    <div class="results">
-      @for (result of results(); track result.id) {
-        <app-search-result-item (click)="onResultSelected(result)" [result]="result"/>
-      }
-    </div>
-  } @else if (queryControl.value) {
-    <div class="empty">
-      <mat-icon>search_off</mat-icon>
-      <p class="big">No results</p>
-      <p>Nothing matched “{{ queryControl.value }}”. Try a different spelling or filter.</p>
-    </div>
-  } @else {
-    <div class="empty">
-      <mat-icon>search</mat-icon>
-      <p class="big">Find your sound</p>
-      <p>Search across your albums, tracks and playlists — then send them to the speakers.</p>
-    </div>
-  }
+  <div class="search-body">
+    @if (searchService.loading()) {
+      <div class="loading"><mat-spinner diameter="32"/></div>
+    } @else if (results().length > 0) {
+      <div class="results">
+        @for (result of results(); track result.id) {
+          <app-search-result-item (click)="onResultSelected(result)" [result]="result"/>
+        }
+      </div>
+    } @else if (queryControl.value) {
+      <div class="empty">
+        <mat-icon>search_off</mat-icon>
+        <p class="big">No results</p>
+        <p>Nothing matched “{{ queryControl.value }}”. Try a different spelling or filter.</p>
+      </div>
+    } @else {
+      <div class="empty">
+        <mat-icon>search</mat-icon>
+        <p class="big">Find your sound</p>
+        <p>Search across your albums, tracks and playlists — then send them to the speakers.</p>
+      </div>
+    }
+  </div>
 </div>

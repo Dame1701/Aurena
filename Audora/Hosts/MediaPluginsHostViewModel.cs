@@ -29,6 +29,10 @@ public class MediaPluginsHostViewModel : ReactiveObject
     private readonly ObservableAsPropertyHelper<bool> _showTracks;
     private AppMode _appMode = AppMode.Player;
 
+    // A remote browse for a collection whose tab isn't open records that tab here, so selecting
+    // it later opens straight into the Tracks view showing the now-playing collection.
+    private MediaPluginViewModel? _pendingDetailViewPlugin;
+
     public MediaPluginsHostViewModel(
         IConfiguration configuration,
         IMemoryMessageBus messageBus,
@@ -175,6 +179,17 @@ public class MediaPluginsHostViewModel : ReactiveObject
 
     private void AlbumViewChanged(MediaBrowserViewChangedEvent args)
     {
+        // A view-change carrying a collection comes from a remote-control browse. Only navigate
+        // the desktop into its Tracks view when the selected plugin owns that collection (the
+        // matching tab is open). Otherwise leave the current view untouched, but remember the
+        // owning tab so selecting it later opens straight into the now-playing track list. The
+        // collection itself already updates under the covers, so the playing track is highlighted.
+        if (args.Collection is not null && SelectedMediaPlugin?.OwnsCollection(args.Collection) != true)
+        {
+            _pendingDetailViewPlugin = AvailablePlugins.FirstOrDefault(p => p.OwnsCollection(args.Collection));
+            return;
+        }
+
         // If returning to the media panels while a search is still active,
         // go back to search results instead (covers both: direct back from
         // search results, and back from a track opened via search results).
@@ -267,6 +282,14 @@ public class MediaPluginsHostViewModel : ReactiveObject
         if (selectedPlugin is not null)
         {
             selectedPlugin.IsSelected = true;
+        }
+
+        // Consume a remote browse that flipped this tab's track list under the covers: open it in
+        // the Tracks view so the now-playing collection is shown with its playing track selected.
+        if (selectedPlugin is not null && selectedPlugin == _pendingDetailViewPlugin)
+        {
+            SelectedMediaBrowserView = MediaBrowserViewType.Tracks;
+            _pendingDetailViewPlugin = null;
         }
 
         foreach (var plugin in AvailablePlugins)

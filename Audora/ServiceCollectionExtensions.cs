@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Appliance;
+using Audora.Core.Remote;
 using Audora.FileManager;
 using Audora.Themes;
 using Audora.UI.Common;
@@ -18,6 +19,7 @@ public static class ServiceCollectionExtensions
     {
         services.AddSingleton<IDispatcher>(Dispatcher.UIThread);
         services.AddSingleton<IAccentColourService, AppAccentColourService>();
+        services.AddSingleton<IAccentColorResolver, AppAccentColorResolver>();
         services.AddSingleton<IPowerService, SystemctlPowerService>();
         services.AddSingleton<IDisplayService, KscreenDisplayService>();
 

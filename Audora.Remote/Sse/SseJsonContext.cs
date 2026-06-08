@@ -23,4 +23,5 @@ public record PositionChangedDto(float Position, double DurationSeconds);
 [JsonSerializable(typeof(TrackCollectionDto))]
 [JsonSerializable(typeof(TrackDto))]
 [JsonSerializable(typeof(JukeboxState))]
+[JsonSerializable(typeof(ThemeStateDto))]
 public partial class SseJsonContext : JsonSerializerContext;

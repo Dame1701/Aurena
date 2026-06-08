@@ -6,4 +6,5 @@ export const SseEvents = {
   PositionChanged: 'position-changed',
   VolumeChanged: 'volume-changed',
   CollectionBrowsed: 'collection-browsed',
+  ThemeChanged: 'theme-changed',
 } as const;

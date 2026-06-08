@@ -36,8 +36,16 @@ public sealed class SseEventRelay : BackgroundService
             .BindToApplicationLifetime();
         _messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnJukeboxQueueChangedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<RemoteAccentChangedEvent>(OnAccentChangedAsync).BindToApplicationLifetime();
 
         return Task.CompletedTask;
+    }
+
+    private Task OnAccentChangedAsync(RemoteAccentChangedEvent e)
+    {
+        return _manager.BroadcastAsync(SseEvents.ThemeChanged,
+            JsonSerializer.Serialize(new ThemeStateDto(e.AccentHex),
+                SseJsonContext.Default.ThemeStateDto));
     }
 
     private Task OnJukeboxQueueChangedAsync(JukeboxQueueChangedEvent e)

@@ -4,6 +4,7 @@ import {MatIconModule} from '@angular/material/icon';
 import {MatButtonModule} from '@angular/material/button';
 import {JukeboxService} from './core/services/jukebox.service';
 import {SseService} from './core/services/sse.service';
+import {ThemeService} from './core/services/theme.service';
 
 @Component({
   selector: 'app-root',
@@ -16,6 +17,7 @@ import {SseService} from './core/services/sse.service';
 export class AppComponent {
   protected jukebox = inject(JukeboxService);
   private signalR = inject(SseService);
+  private theme = inject(ThemeService);
   protected showPlayerNav = computed(() => this.signalR.appMode() === 'player');
   protected showJukeboxNav = computed(() => this.signalR.appMode() === 'jukebox' && this.jukebox.available());
   private router = inject(Router);

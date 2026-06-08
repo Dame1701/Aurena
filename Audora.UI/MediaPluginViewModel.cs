@@ -6,6 +6,7 @@ using System.Reactive;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
 using System.Windows.Input;
+using Audora.Core.Models;
 using Audora.UI.Common;
 using Audora.UI.Icons;
 using ReactiveUI;
@@ -46,6 +47,12 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
     public abstract string PluginName { get; }
 
     public virtual IPluginDetailsViewModel? DetailsViewModel => null;
+
+    /// <summary>
+    ///     Whether this plugin owns the given collection (its tracks belong to this plugin's library).
+    ///     Used by the host to decide if a remote-control browse should navigate into this tab.
+    /// </summary>
+    public virtual bool OwnsCollection(TrackCollection collection) => false;
 
     public virtual bool SupportsSearch => false;
 

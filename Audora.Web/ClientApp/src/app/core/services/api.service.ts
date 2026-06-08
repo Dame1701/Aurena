@@ -1,7 +1,7 @@
 import {inject, Injectable} from '@angular/core';
 import {HttpClient} from '@angular/common/http';
 import {Observable} from 'rxjs';
-import {PlaybackStateDto, RemoteSearchResult, VolumeStateDto} from '../models/models';
+import {PlaybackStateDto, RemoteSearchResult, ThemeStateDto, VolumeStateDto} from '../models/models';
 
 @Injectable({providedIn: 'root'})
 export class ApiService {
@@ -69,6 +69,10 @@ export class ApiService {
 
   setMute(muted: boolean): Observable<void> {
     return this.http.post<void>(`${this.baseUrl}/api/playback/mute`, {muted});
+  }
+
+  getTheme(): Observable<ThemeStateDto> {
+    return this.http.get<ThemeStateDto>(`${this.baseUrl}/api/theme`);
   }
 
   artworkUrl(collectionId: string): string {

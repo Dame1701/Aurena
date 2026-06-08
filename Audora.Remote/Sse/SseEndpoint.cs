@@ -25,6 +25,9 @@ internal static class SseEndpoint
             context.Response.Headers["X-Accel-Buffering"] = "no";
             context.Features.Get<IHttpResponseBodyFeature>()?.DisableBuffering();
 
+            // Tell the browser to reconnect ~1s after a drop instead of its slow default (~3s).
+            await context.Response.WriteAsync("retry: 1000\n\n", ct);
+
             var connection = manager.Register();
             try
             {
