@@ -1,0 +1,44 @@
+<common:WindowDialog
+    MinWidth="480"
+    Title="Change Media Pool"
+    Width="560"
+    x:Class="Podcast.Plugin.ChangeMediaPoolDialog"
+    x:DataType="plugin:ChangeMediaPoolDialogViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Audora.UI.Common"
+    xmlns:plugin="using:Podcast.Plugin"
+    xmlns:ui="using:Audora.UI"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <StackPanel Spacing="12">
+        <TextBlock
+            Text="Choose the media pool to store this podcast's downloads in. Existing downloads will be moved."
+            TextWrapping="Wrap" />
+        <ComboBox
+            HorizontalAlignment="Stretch"
+            ItemsSource="{Binding Pools}"
+            SelectedItem="{Binding SelectedPool}">
+            <ComboBox.ItemTemplate>
+                <DataTemplate x:DataType="ui:MediaPoolItem">
+                    <StackPanel Spacing="1">
+                        <TextBlock Text="{Binding Name}" />
+                        <TextBlock
+                            FontSize="11"
+                            Opacity="0.6"
+                            Text="{Binding RootPath}" />
+                    </StackPanel>
+                </DataTemplate>
+            </ComboBox.ItemTemplate>
+        </ComboBox>
+        <StackPanel
+            HorizontalAlignment="Right"
+            Margin="0,4,0,0"
+            Orientation="Horizontal"
+            Spacing="8">
+            <Button Command="{Binding CancelCommand}" Content="Cancel" />
+            <Button
+                Command="{Binding ConfirmCommand}"
+                Content="Move"
+                IsDefault="True" />
+        </StackPanel>
+    </StackPanel>
+</common:WindowDialog>

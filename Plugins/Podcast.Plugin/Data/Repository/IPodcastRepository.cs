@@ -19,6 +19,16 @@ public interface IPodcastRepository
 
     Task UnsubscribeAsync(Guid collectionId, CancellationToken cancellationToken = default);
 
+    Task<MediaPoolId?> GetFeedPoolAsync(Guid collectionId, CancellationToken cancellationToken = default);
+
+    // Sets the feed's download pool and re-points the given episodes' local paths in one transaction,
+    // after their files have been physically relocated.
+    Task RelocateFeedAsync(
+        Guid collectionId,
+        MediaPoolId newPoolId,
+        IReadOnlyDictionary<TrackId, string> newLocalPaths,
+        CancellationToken cancellationToken = default);
+
     Task<IReadOnlyList<PodcastEpisode>> SyncEpisodesAsync(
         Guid collectionId, PodcastFeed freshFeed, CancellationToken cancellationToken = default);
 

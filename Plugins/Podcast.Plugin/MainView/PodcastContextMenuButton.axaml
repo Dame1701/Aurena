@@ -33,6 +33,15 @@
         </ToolTip.Tip>
         <Button.ContextMenu>
             <ContextMenu Opacity="0.9" x:Name="PodcastContextMenu">
+                <MenuItem Command="{CompiledBinding ChangeMediaPoolCommand}" Header="Change media pool">
+                    <MenuItem.Icon>
+                        <common:AppIcon
+                            Height="16"
+                            Kind="FolderSync"
+                            Width="16" />
+                    </MenuItem.Icon>
+                </MenuItem>
+                <Separator />
                 <MenuItem Command="{CompiledBinding UnsubscribeCommand}" Header="Unsubscribe">
                     <MenuItem.Icon>
                         <common:AppIcon

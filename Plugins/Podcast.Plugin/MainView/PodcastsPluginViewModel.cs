@@ -6,8 +6,10 @@ using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
+using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Audora.Core.TypedIds;
 using Audora.UI;
 using Audora.UI.Icons;
 using Avalonia.Threading;
@@ -22,6 +24,7 @@ using Podcast.Plugin.Download;
 using Podcast.Plugin.Events;
 using Podcast.Plugin.Feeds;
 using Podcast.Plugin.Models;
+using Podcast.Plugin.Settings;
 using ReactiveUI;
 
 namespace Podcast.Plugin;
@@ -32,6 +35,8 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
     private readonly IMemoryMessageBus _messageBus;
     private readonly IPodcastSearch _search;
     private readonly IPodcastArtworkCache _artworkCache;
+    private readonly IMediaPoolService _mediaPoolService;
+    private readonly PodcastSettings _settings;
     private readonly PodcastDetailsViewModel _detailsViewModel;
     private readonly ILogger<PodcastsPluginViewModel> _logger;
 
@@ -40,6 +45,8 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
         IMemoryMessageBus messageBus,
         IPodcastSearch search,
         IPodcastArtworkCache artworkCache,
+        IMediaPoolService mediaPoolService,
+        PodcastSettings settings,
         PodcastDetailsViewModel detailsViewModel,
         ILogger<PodcastsPluginViewModel> logger)
     {
@@ -47,6 +54,8 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
         _messageBus = messageBus;
         _search = search;
         _artworkCache = artworkCache;
+        _mediaPoolService = mediaPoolService;
+        _settings = settings;
         _detailsViewModel = detailsViewModel;
         _logger = logger;
 
@@ -54,6 +63,8 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
         CloseSearchResultsCommand = ReactiveCommand.Create(() => { ShowingSearchResults = false; });
 
         _messageBus.Subscribe<PodcastLibraryUpdatedEvent>(_ => ReloadSubscriptions())
+            .BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => RefreshHasMediaPoolAsync())
             .BindToApplicationLifetime();
     }
 
@@ -89,13 +100,46 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
+    // Gates the whole tab: podcasts require a media pool to download into. Until one exists
+    // the UI shows a "create a media pool" prompt instead.
+    public bool HasMediaPool
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public ReactiveCommand<Unit, Unit> SearchCommand { get; }
 
     public ReactiveCommand<Unit, Unit> CloseSearchResultsCommand { get; }
 
     protected override async Task InitialiseAsync()
     {
+        await RefreshHasMediaPoolAsync();
         await LoadSubscriptionsAsync();
+    }
+
+    private async Task RefreshHasMediaPoolAsync()
+    {
+        var pools = await _mediaPoolService.GetAllAsync();
+        await Dispatcher.UIThread.InvokeAsync(() => HasMediaPool = pools.Count > 0);
+    }
+
+    // The pool new subscriptions adopt: the configured default, else the app default pool,
+    // else the first pool. Null only when no pools exist (the tab is gated in that case).
+    private async Task<MediaPoolId?> ResolveDefaultPoolAsync()
+    {
+        var pools = await _mediaPoolService.GetAllAsync();
+        if (pools.Count == 0)
+        {
+            return null;
+        }
+
+        if (_settings.DefaultPoolId is { } configured && pools.Any(p => p.Id == configured))
+        {
+            return configured;
+        }
+
+        return (pools.FirstOrDefault(p => p.IsDefault) ?? pools[0]).Id;
     }
 
     public override void PerformSearch(string searchTerms)
@@ -172,6 +216,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
                 return;
             }
 
+            feed.DownloadPoolId = await ResolveDefaultPoolAsync();
             await repository.SubscribeAsync(feed);
             resultViewModel.IsSubscribed = true;
         }
@@ -195,7 +240,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
             await repository.UnsubscribeAsync(feed.CollectionId);
 
             var downloadService = scope.ServiceProvider.GetRequiredService<IEpisodeDownloadService>();
-            downloadService.DeleteDownloads(feed.CollectionId);
+            downloadService.DeleteDownloads(feed.CollectionId, feed.DownloadPoolId);
         }
         catch (Exception ex)
         {
@@ -205,6 +250,41 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
         {
             await LoadSubscriptionsAsync();
         }
+    }
+
+    private async Task ChangeFeedPoolAsync(PodcastFeed feed, MediaPoolId newPoolId)
+    {
+        IsBusy = true;
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var downloadService = scope.ServiceProvider.GetRequiredService<IEpisodeDownloadService>();
+            await downloadService.MoveFeedToPoolAsync(feed.CollectionId, newPoolId);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[Podcast] Change media pool failed");
+        }
+        finally
+        {
+            IsBusy = false;
+            await LoadSubscriptionsAsync();
+        }
+    }
+
+    // Surfaces the available pools to the per-feed "change media pool" dialog.
+    private async Task<IReadOnlyList<MediaPoolItem>> GetMediaPoolItemsAsync()
+    {
+        var pools = await _mediaPoolService.GetAllAsync();
+        return pools
+            .Select(p => new MediaPoolItem
+            {
+                Id = p.Id,
+                Name = p.Name,
+                RootPath = p.RootPath,
+                IsDefault = p.IsDefault,
+            })
+            .ToList();
     }
 
     private void ReloadSubscriptions()
@@ -225,7 +305,13 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
                 Subscriptions.Clear();
                 foreach (var feed in feeds)
                 {
-                    Subscriptions.Add(new PodcastFeedViewModel(feed, SelectFeed, UnsubscribeFeedAsync, _artworkCache));
+                    Subscriptions.Add(new PodcastFeedViewModel(
+                        feed,
+                        SelectFeed,
+                        UnsubscribeFeedAsync,
+                        ChangeFeedPoolAsync,
+                        GetMediaPoolItemsAsync,
+                        _artworkCache));
                 }
             });
         }

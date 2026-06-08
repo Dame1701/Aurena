@@ -102,4 +102,8 @@ Remote playback
       
 Finger Printing albums
   - If you don't confirm the dialog and cancel out of it, none of the sidecars are updated. Maybe all but the ones you haven't confirmed should be
+  
+File copier
+   - We need a proper robust file copy service that we can send copy jobs to i.e. a list fo files, destination directory etc. and have to do the work,
+    send feedback and an end result. This will be used for the merge album work, moving objects to new media pools, exporting encoded tracks etc.
                                                                                             

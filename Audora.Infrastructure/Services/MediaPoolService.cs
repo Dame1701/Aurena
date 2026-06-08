@@ -4,6 +4,8 @@
 
 using Audora.Core;
 using Audora.Core.Abstractions;
+using Audora.Core.Events;
+using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Audora.Infrastructure.Repository;
@@ -14,7 +16,8 @@ namespace Audora.Infrastructure.Services;
 // Singleton cache + write-through over the (internal) IMediaPoolRepository. Reads are
 // lock-free against an immutable snapshot; the snapshot is swapped wholesale on mutation.
 // First read primes the cache once (call GetAllAsync at startup to avoid the blocking path).
-internal sealed class MediaPoolService(IServiceScopeFactory scopeFactory) : IMediaPoolService
+internal sealed class MediaPoolService(IServiceScopeFactory scopeFactory, IMemoryMessageBus messageBus)
+    : IMediaPoolService
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
     private volatile Dictionary<MediaPoolId, MediaPool>? _cache;
@@ -124,6 +127,7 @@ internal sealed class MediaPoolService(IServiceScopeFactory scopeFactory) : IMed
         }
     }
 
+    // Only ever called after a mutation, so this is the single place to announce the change.
     private async Task ReloadAsync()
     {
         await _gate.WaitAsync().ConfigureAwait(false);
@@ -135,6 +139,8 @@ internal sealed class MediaPoolService(IServiceScopeFactory scopeFactory) : IMed
         {
             _gate.Release();
         }
+
+        messageBus.Publish(new MediaPoolsChangedEvent());
     }
 
     private async Task<Dictionary<MediaPoolId, MediaPool>> LoadAsync()

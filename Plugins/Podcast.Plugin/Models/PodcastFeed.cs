@@ -4,6 +4,7 @@
 
 using Audora.Core.Abstractions;
 using Audora.Core.Models;
+using Audora.Core.TypedIds;
 using MessagePack;
 
 namespace Podcast.Plugin.Models;
@@ -12,6 +13,10 @@ namespace Podcast.Plugin.Models;
 public sealed class PodcastFeed : TrackCollection
 {
     public string FeedUrl { get; set; } = string.Empty;
+
+    // The media pool this feed's episodes download into ({pool}/Podcasts/{feedId}).
+    // Null only for feeds created before a pool was assigned; new subscriptions always stamp it.
+    public MediaPoolId? DownloadPoolId { get; set; }
 
     public string? Description { get; set; }
 

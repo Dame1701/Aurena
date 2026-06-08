@@ -116,9 +116,10 @@ run_migration() {
 
 FAILED=0
 
-run_migration "AudoraContext" "Audora/Migrations" \
+run_migration "AudoraContext" "Audora/Data/Migrations" \
     --project Audora/Audora.csproj \
-    --context AudoraContext
+    --context AudoraContext \
+    --output-dir Data/Migrations
 
 run_migration "PlaylistContext" "Audora.Playlists/Migrations" \
     --project Audora.Playlists \
