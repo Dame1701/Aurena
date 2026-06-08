@@ -1,17 +1,25 @@
-import {ChangeDetectionStrategy, Component, input} from '@angular/core';
+import {ChangeDetectionStrategy, Component, computed, inject, input, signal} from '@angular/core';
 import {MatIconModule} from '@angular/material/icon';
-import {MatListModule} from '@angular/material/list';
+import {ApiService} from '../../../core/services/api.service';
 import {RemoteSearchResult} from '../../../core/models/models';
 
 @Component({
   selector: 'app-search-result-item',
   standalone: true,
-  imports: [MatListModule, MatIconModule],
+  imports: [MatIconModule],
   changeDetection: ChangeDetectionStrategy.OnPush,
-  templateUrl: './search-result-item.component.html'
+  templateUrl: './search-result-item.component.html',
+  styleUrl: './search-result-item.component.css'
 })
 export class SearchResultItemComponent {
   result = input.required<RemoteSearchResult>();
+  protected artworkError = signal(false);
+  private api = inject(ApiService);
+
+  protected artworkUrl = computed(() => {
+    const id = this.result().collectionId;
+    return id ? this.api.artworkUrl(id) : null;
+  });
 
   protected icon = () => {
     switch (this.result().type) {

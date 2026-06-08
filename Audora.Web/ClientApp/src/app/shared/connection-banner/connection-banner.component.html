@@ -1,13 +1,13 @@
-<div [class.visible]="signalR.connectionStatus() !== 'connected'" class="dim-overlay"></div>
-<div [class.disconnected]="signalR.connectionStatus() === 'disconnected'"
-     [class.visible]="signalR.connectionStatus() !== 'connected'"
-     class="connection-overlay">
+<!-- Drop-in replacement for src/app/shared/connection-banner/connection-banner.component.html -->
+<div [class.visible]="signalR.connectionStatus() !== 'connected'"
+     [class.disconnected]="signalR.connectionStatus() === 'disconnected'"
+     class="conn">
   @if (signalR.connectionStatus() === 'connecting') {
-    <mat-spinner diameter="16"/>
-    <span>Reconnecting...</span>
+    <span class="spin"></span>
+    <span class="conn-label">Reconnecting…</span>
   } @else {
-    <mat-icon>wifi_off</mat-icon>
-    <span>Disconnected</span>
-    <button (click)="retry()" mat-button>Retry</button>
+    <span class="dot"></span>
+    <span class="conn-label">Disconnected from Audora</span>
+    <button (click)="retry()" class="retry">Retry</button>
   }
 </div>

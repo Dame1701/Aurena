@@ -1,8 +1,18 @@
-<mat-list-item>
-  <mat-icon matListItemIcon>{{ icon() }}</mat-icon>
-  <span matListItemTitle>{{ result().title }}</span>
-  @if (result().artist || result().subtitle) {
-    <span
-      matListItemLine>{{ result().artist }}{{ result().artist && result().subtitle ? ' — ' : '' }}{{ result().subtitle }}</span>
-  }
-</mat-list-item>
+<!-- Drop-in replacement for src/app/features/search/search-result-item/search-result-item.component.html -->
+<div class="result-row">
+  <div class="thumb" [class.round]="result().type === 'playlist'">
+    @if (artworkUrl() && !artworkError()) {
+      <img (error)="artworkError.set(true)" [src]="artworkUrl()!" alt=""/>
+    } @else {
+      <span class="thumb-bg"></span>
+    }
+    <mat-icon>{{ icon() }}</mat-icon>
+  </div>
+  <div class="r-main">
+    <div class="r-title">{{ result().title }}</div>
+    @if (result().artist || result().subtitle) {
+      <div class="r-sub">{{ result().artist }}@if (result().artist && result().subtitle) { · }{{ result().subtitle }}</div>
+    }
+  </div>
+  <span class="r-type">{{ result().type }}</span>
+</div>

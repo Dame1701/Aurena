@@ -1,12 +1,10 @@
 import {ChangeDetectionStrategy, Component, input, output} from '@angular/core';
-import {MatIconModule} from '@angular/material/icon';
-import {MatListModule} from '@angular/material/list';
 import {TrackDto} from '../../../core/models/models';
 
 @Component({
   selector: 'app-track-list',
   standalone: true,
-  imports: [MatListModule, MatIconModule],
+  imports: [],
   changeDetection: ChangeDetectionStrategy.OnPush,
   templateUrl: './track-list.component.html',
   styleUrl: './track-list.component.css'
@@ -14,6 +12,7 @@ import {TrackDto} from '../../../core/models/models';
 export class TrackListComponent {
   tracks = input<TrackDto[]>([]);
   activeIndex = input<number>(0);
+  isPlaying = input<boolean>(false);
   trackSelected = output<TrackDto>();
 
   formatDuration(seconds: number): string {

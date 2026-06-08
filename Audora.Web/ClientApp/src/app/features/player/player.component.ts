@@ -1,7 +1,5 @@
 import {ChangeDetectionStrategy, Component, computed, effect, inject, signal, untracked} from '@angular/core';
-import {MatButtonModule} from '@angular/material/button';
 import {MatIconModule} from '@angular/material/icon';
-import {MatSliderModule} from '@angular/material/slider';
 import {ConnectionBannerComponent} from '../../shared/connection-banner/connection-banner.component';
 import {ApiService} from '../../core/services/api.service';
 import {PlaybackService} from '../../core/services/playback.service';
@@ -12,9 +10,7 @@ import {TrackDto} from '../../core/models/models';
   selector: 'app-player',
   standalone: true,
   imports: [
-    MatButtonModule,
     MatIconModule,
-    MatSliderModule,
     ConnectionBannerComponent,
     TrackListComponent
   ],
@@ -29,23 +25,21 @@ export class PlayerComponent {
   protected trackName = computed(() => this.playback.playbackState().trackName ?? '');
   protected tracks = computed(() => this.playback.currentCollection()?.tracks ?? []);
   protected artworkError = signal(false);
+  protected liked = signal(false);
   // position() is 0–100 (percentage), duration() is in seconds
   protected position = computed(() => this.playback.position()?.position ?? 0);
   protected duration = computed(() => this.playback.position()?.durationSeconds ?? this.playback.playbackState().durationSeconds ?? 0);
   protected positionSeconds = computed(() => this.position() / 100 * this.duration());
-  // when not seeking it tracks the live position signal.
+  // displayPosition drives the seek bar (0–100). While seeking we write to it directly.
   protected displayPosition = signal(0);
   private api = inject(ApiService);
 
-  // displayPosition drives the slider thumb. While seeking we write to it directly;
   protected artworkUrl = computed(() => {
     const collection = this.playback.currentCollection();
     if (!collection) return null;
     return this.api.artworkUrl(collection.id);
   });
   private _seeking = signal(false);
-  // HTTP acknowledged the seek but we wait for the next position tick before unfreezing,
-  // so the slider doesn't snap back to a stale SignalR value.
   private _seekAcknowledged = false;
 
   constructor() {
@@ -68,6 +62,43 @@ export class PlayerComponent {
     });
   }
 
+  // ---- custom seek bar (replaces mat-slider) ----
+  private fracFrom(e: PointerEvent): number {
+    const el = e.currentTarget as HTMLElement;
+    const r = el.getBoundingClientRect();
+    return Math.min(100, Math.max(0, (e.clientX - r.left) / r.width * 100));
+  }
+
+  seekDown(e: PointerEvent): void {
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    this.onSeekStart();
+    this.displayPosition.set(this.fracFrom(e));
+  }
+
+  seekMove(e: PointerEvent): void {
+    if (this._seeking()) this.displayPosition.set(this.fracFrom(e));
+  }
+
+  seekUp(e: PointerEvent): void {
+    if (!this._seeking()) return;
+    this.onSeekEnd(this.fracFrom(e));
+  }
+
+  // ---- custom volume bar ----
+  volDown(e: PointerEvent): void {
+    (e.currentTarget as HTMLElement).setPointerCapture(e.pointerId);
+    this.playback.setVolume(this.fracFrom(e));
+  }
+
+  volMove(e: PointerEvent): void {
+    if ((e.buttons & 1) === 1) this.playback.setVolume(this.fracFrom(e));
+  }
+
+  volUp(e: PointerEvent): void {
+    this.playback.setVolume(this.fracFrom(e));
+  }
+
+  // ---- existing seek lifecycle (unchanged) ----
   onSeekStart(): void {
     this._seeking.set(true);
     this._seekAcknowledged = false;

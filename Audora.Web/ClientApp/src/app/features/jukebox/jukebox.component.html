@@ -1,135 +1,150 @@
+<!-- Drop-in replacement for src/app/features/jukebox/jukebox.component.html -->
 <app-connection-banner/>
 
-<div class="jukebox-shell">
+<div class="juke-shell">
 
-  <!-- Login card -->
   @if (!auth.currentUser()) {
-    <div class="login-card">
-      <div class="login-icon">
-        <mat-icon>queue_music</mat-icon>
-      </div>
+    <!-- ---------------- Login ---------------- -->
+    <div class="login">
+      <div class="badge"><mat-icon>groups</mat-icon></div>
       <h2>Join the Jukebox</h2>
-      <p class="login-sub">Add tracks, take turns, make it a party.</p>
+      <p class="lede">Add tracks to the room’s shared queue. Everyone takes a turn.</p>
 
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Your name</mat-label>
-        <input [formControl]="nameControl" matInput placeholder="How should we call you?"/>
-      </mat-form-field>
+      <div class="field">
+        <label>Your name</label>
+        <input [formControl]="nameControl" placeholder="How should we call you?"
+               (keydown.enter)="onLogin()"/>
+      </div>
+      <div class="field">
+        <label>Email — optional</label>
+        <input [formControl]="emailControl" placeholder="Keeps your spot across devices" type="email"/>
+      </div>
 
-      <mat-form-field appearance="outline" class="full-width">
-        <mat-label>Email (optional)</mat-label>
-        <input [formControl]="emailControl" matInput placeholder="Keeps your session across devices" type="email"/>
-      </mat-form-field>
+      @if (loginError()) { <p class="login-error">{{ loginError() }}</p> }
 
-      @if (loginError()) {
-        <p class="login-error">{{ loginError() }}</p>
-      }
-
-      <button (click)="onLogin()" [disabled]="loginBusy()" class="full-width login-btn"
-              color="primary" mat-flat-button>
-        @if (loginBusy()) {
-          <mat-spinner diameter="20"/>
-        } @else {
-          Let's go
-        }
+      <button (click)="onLogin()" [disabled]="loginBusy()" class="btn-primary">
+        @if (loginBusy()) { <span class="spin"></span> } @else { Join the room }
       </button>
     </div>
 
   } @else {
-
-    <!-- Header bar -->
-    <div class="jukebox-header">
-      <div class="header-title">
-        <mat-icon>queue_music</mat-icon>
-        <span>Jukebox</span>
-      </div>
-      <div class="header-user">
-        <span class="user-chip">{{ auth.currentUser()!.name }}</span>
-        <button (click)="auth.logout()" mat-icon-button matTooltip="Log out">
-          <mat-icon>logout</mat-icon>
-        </button>
-      </div>
-    </div>
-
-    <!-- Friendly feedback banner -->
-    <div [class.visible]="!!addFeedback()" class="feedback-banner">
-      <mat-icon>info</mat-icon>
-      {{ addFeedback() }}
-    </div>
-
-    <!-- Now Playing -->
-    @if (jukebox.nowPlaying(); as np) {
-      <div class="section-label">Now Playing</div>
-      <div class="now-playing-card">
-        <div class="np-icon">
-          <mat-icon>play_circle</mat-icon>
+    <!-- ---------------- Header ---------------- -->
+    <div class="juke-head">
+      <div class="who">
+        <span [style.--h]="hue(auth.currentUser()!.name)" class="au-avatar" style="width:40px;height:40px">
+          {{ initial(auth.currentUser()!.name) }}
+        </span>
+        <div>
+          <div class="hi">Signed in as</div>
+          <div class="name">{{ auth.currentUser()!.name }}</div>
         </div>
-        <div class="np-info">
-          <span class="np-title">{{ np.trackTitle }}</span>
-          <span class="np-meta">
-            @if (np.artist) {
-              {{ np.artist }} ·
-            }
-            {{ np.collectionName }}
+      </div>
+      <button (click)="auth.logout()" aria-label="Log out" class="iconbtn"><mat-icon>logout</mat-icon></button>
+    </div>
+
+    <div class="scroll">
+      <!-- Turn / cooldown -->
+      @if (inCooldown() && cooldownRemaining() !== null) {
+        <div class="turn-card cooldown">
+          <span [style.--p]="ringFraction()" class="ring"><mat-icon>hourglass_top</mat-icon></span>
+          <div class="tc-main">
+            <div class="tc-title">Hang tight — cooling down</div>
+            <div class="tc-sub">So everyone gets a turn. Add your next track soon.</div>
+          </div>
+          <div class="tc-time">{{ cooldownRemaining() }}s</div>
+        </div>
+      } @else {
+        <div class="turn-card">
+          <span [style.--h]="hue(auth.currentUser()!.name)" class="au-avatar" style="width:40px;height:40px">
+            {{ initial(auth.currentUser()!.name) }}
           </span>
-          <span class="np-added">Added by {{ np.username }}</span>
+          <div class="tc-main">
+            <div class="tc-title">Your turn</div>
+            <div class="tc-sub">Search below to drop a track in the queue.</div>
+          </div>
+          <mat-icon class="bolt">bolt</mat-icon>
         </div>
-      </div>
-    } @else {
-      <div class="empty-state">
-        <mat-icon>music_note</mat-icon>
-        <p>Queue is empty — add a track to get started</p>
-      </div>
-    }
+      }
 
-    <!-- Queue -->
-    @if (jukebox.queue().length > 0) {
-      <div class="section-label">Up Next</div>
-      <div class="queue-list">
-        @for (entry of jukebox.queue(); track entry.entryId; let i = $index) {
-          <app-queue-entry
-            (remove)="onRemoveEntry($event)"
-            [entry]="entry"
-            [isOwn]="isOwnEntry(entry.userId)"
-            [position]="i + 1"/>
-        }
-      </div>
-    }
+      <!-- Non-cooldown feedback -->
+      @if (addFeedback() && !inCooldown()) {
+        <div class="toast"><mat-icon>info</mat-icon>{{ addFeedback() }}</div>
+      }
 
-    <!-- Add a track -->
-    <div [class.faded]="inCooldown()" class="search-area">
-      <div class="section-label">Add a Track</div>
-      <div class="search-section">
-        <mat-form-field appearance="outline" class="full-width">
-          <mat-label>Search for a track</mat-label>
-          <mat-icon matPrefix>search</mat-icon>
-          <input [formControl]="searchControl" matInput placeholder="Artist, track title..."/>
+      <!-- Now playing -->
+      @if (jukebox.nowPlaying(); as np) {
+        <div class="sec-label">
+          <span class="au-eq"><i></i><i></i><i></i><i></i></span>Now playing<span class="line"></span>
+        </div>
+        <div class="np-card">
+          <div class="np-art">
+            @if (artworkFor(np.collectionId); as art) { <img [src]="art" alt=""/> }
+          </div>
+          <div class="np-main">
+            <div class="np-title">{{ np.trackTitle }}</div>
+            <div class="np-meta">@if (np.artist) { {{ np.artist }} · }{{ np.collectionName }}</div>
+            <div class="np-by">
+              <span [style.--h]="hue(np.username)" class="au-avatar" style="width:16px;height:16px;font-size:8px">
+                {{ initial(np.username) }}
+              </span>
+              Added by {{ np.username }}
+            </div>
+          </div>
+          <span class="q-dur">{{ formatDuration(np.durationSeconds) }}</span>
+        </div>
+      } @else {
+        <div class="empty">
+          <mat-icon>music_note</mat-icon>
+          <p>Queue is empty — add a track to get started</p>
+        </div>
+      }
+
+      <!-- Queue -->
+      @if (jukebox.queue().length > 0) {
+        <div class="sec-label">Up next<span class="line"></span><span class="cnt">{{ jukebox.queue().length }}</span></div>
+        <div class="queue">
+          @for (entry of jukebox.queue(); track entry.entryId; let i = $index) {
+            <app-queue-entry
+              (remove)="onRemoveEntry($event)"
+              [entry]="entry"
+              [isOwn]="isOwnEntry(entry.userId)"
+              [position]="i + 1"/>
+          }
+        </div>
+      }
+
+      <!-- Add a track -->
+      <div [class.locked]="inCooldown()" class="add-area">
+        <div class="sec-label">Add a track<span class="line"></span></div>
+        <div class="search-field">
+          <mat-icon>search</mat-icon>
+          <input [formControl]="searchControl" placeholder="Artist, track title…"/>
           @if (searchControl.value) {
-            <button (click)="searchControl.setValue(''); search.clear()" aria-label="Clear" mat-icon-button matSuffix>
+            <button (click)="searchControl.setValue(''); search.clear()" aria-label="Clear" class="clear">
               <mat-icon>close</mat-icon>
             </button>
           }
-        </mat-form-field>
+        </div>
 
         @if (searchResults().length > 0) {
-          <div class="search-results">
+          <div class="add-results">
             @for (result of searchResults(); track result.id) {
-              <button (click)="onAddTrack(result)" class="search-result-row">
-                <div class="result-info">
-                  <span class="result-title">{{ result.title }}</span>
+              <button (click)="onAddTrack(result)" class="add-row">
+                <div class="thumb">
+                  @if (artworkFor(result.collectionId); as art) { <img [src]="art" alt=""/> }
+                </div>
+                <div class="a-main">
+                  <div class="a-title">{{ result.title }}</div>
                   @if (result.artist) {
-                    <span class="result-sub">{{ result.artist }}@if (result.subtitle) {
-                      · {{ result.subtitle }}
-                    }</span>
+                    <div class="a-sub">{{ result.artist }}@if (result.subtitle) { · {{ result.subtitle }} }</div>
                   }
                 </div>
-                <mat-icon class="add-icon">add_circle_outline</mat-icon>
+                <mat-icon>add_circle</mat-icon>
               </button>
             }
           </div>
         }
       </div>
-    </div> <!-- /search-area -->
-
+    </div>
   }
 </div>
