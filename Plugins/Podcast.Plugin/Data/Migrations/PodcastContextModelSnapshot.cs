@@ -98,6 +98,9 @@ namespace Podcast.Plugin.Data.Migrations
                     b.Property<string>("Description")
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid?>("DownloadPoolId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("FeedUrl")
                         .IsRequired()
                         .HasColumnType("TEXT");

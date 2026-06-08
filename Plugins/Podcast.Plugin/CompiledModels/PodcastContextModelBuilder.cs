@@ -11,7 +11,7 @@ namespace Podcast.Plugin.CompiledModels
     public partial class PodcastContextModel
     {
         private PodcastContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("51a4e2d3-c240-4f6a-9933-f5861990441b"), entityTypeCount: 3)
+            : base(skipDetectChanges: false, modelId: new Guid("9070fa99-7ede-46de-b806-11d76fbc7ad9"), entityTypeCount: 3)
         {
         }
 

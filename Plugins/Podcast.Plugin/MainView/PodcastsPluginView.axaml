@@ -25,7 +25,37 @@
         </Style>
     </UserControl.Styles>
 
-    <Grid Margin="12">
+    <Panel>
+    <!-- No-pool gate: podcasts must download into a media pool -->
+    <Border
+        IsVisible="{CompiledBinding !HasMediaPool}"
+        Padding="24">
+        <StackPanel
+            HorizontalAlignment="Center"
+            MaxWidth="420"
+            Spacing="12"
+            VerticalAlignment="Center">
+            <common:AppIcon
+                Height="48"
+                HorizontalAlignment="Center"
+                Kind="DatabaseOff"
+                Opacity="0.5"
+                Width="48" />
+            <TextBlock
+                FontSize="18"
+                FontWeight="Bold"
+                HorizontalAlignment="Center"
+                Text="No media pool" />
+            <TextBlock
+                HorizontalAlignment="Center"
+                Opacity="0.75"
+                Text="Podcasts download into a media pool. Create at least one media pool in Settings before subscribing to podcasts."
+                TextAlignment="Center"
+                TextWrapping="Wrap" />
+        </StackPanel>
+    </Border>
+
+    <Grid IsVisible="{CompiledBinding HasMediaPool}" Margin="12">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="{CompiledBinding ShowingSearchResults, Converter={x:Static conv:BoolToStarGridLengthConverter.Instance}}" />
@@ -144,4 +174,5 @@
             </ScrollViewer>
         </Panel>
     </Grid>
+    </Panel>
 </UserControl>

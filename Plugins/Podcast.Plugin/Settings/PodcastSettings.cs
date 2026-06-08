@@ -2,6 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.TypedIds;
+
 namespace Podcast.Plugin.Settings;
 
 public class PodcastSettings
@@ -14,10 +16,15 @@ public class PodcastSettings
 
     public int RefreshIntervalMinutes { get; set; } = 60;
 
-    public string DownloadDirectory { get; set; } = string.Empty;
+    // The media pool new subscriptions download into, stored as MediaPoolId.ToString().
+    // Empty = none chosen (subscribe falls back to the app default pool, then the first pool).
+    public string DefaultMediaPoolId { get; set; } = string.Empty;
 
     public bool AutoDownload { get; set; }
 
     public bool HasPodcastIndexCredentials =>
         !string.IsNullOrWhiteSpace(ApiKey) && !string.IsNullOrWhiteSpace(ApiSecret);
+
+    public MediaPoolId? DefaultPoolId =>
+        MediaPoolId.TryParse(DefaultMediaPoolId, out var id) && id != MediaPoolId.Empty ? id : null;
 }

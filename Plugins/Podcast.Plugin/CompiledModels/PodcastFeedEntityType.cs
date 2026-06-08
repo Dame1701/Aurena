@@ -2,6 +2,7 @@
 using System;
 using System.Reflection;
 using Audora.Core.Models;
+using Audora.Core.TypedIds;
 using Audora.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore.Infrastructure;
 using Microsoft.EntityFrameworkCore.Metadata;
@@ -21,7 +22,7 @@ namespace Podcast.Plugin.CompiledModels
                 "Podcast.Plugin.Models.PodcastFeed",
                 typeof(PodcastFeed),
                 baseEntityType,
-                propertyCount: 11,
+                propertyCount: 12,
                 navigationCount: 1,
                 keyCount: 1);
 
@@ -59,6 +60,14 @@ namespace Podcast.Plugin.CompiledModels
                 propertyInfo: typeof(PodcastFeed).GetProperty("Description", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(PodcastFeed).GetField("<Description>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 nullable: true);
+
+            var downloadPoolId = runtimeEntityType.AddProperty(
+                "DownloadPoolId",
+                typeof(MediaPoolId?),
+                propertyInfo: typeof(PodcastFeed).GetProperty("DownloadPoolId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(PodcastFeed).GetField("<DownloadPoolId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true,
+                valueConverter: new MediaPoolIdValueConverter());
 
             var feedUrl = runtimeEntityType.AddProperty(
                 "FeedUrl",

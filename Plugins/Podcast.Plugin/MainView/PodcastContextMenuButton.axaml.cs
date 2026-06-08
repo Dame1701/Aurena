@@ -46,6 +46,8 @@ public partial class PodcastContextMenuButton : ReactiveUserControl<PodcastFeedV
             "Unsubscribe",
             $"Unsubscribing from “{vm.Name}” will also delete any episodes you have downloaded "
             + "for this podcast.\n\nDo you want to continue?");
+
+        vm.PickMediaPool = (pools, current) => ChangeMediaPoolDialog.ShowAsync(pools, current);
     }
 
     private void ClearVmBindings()
@@ -56,6 +58,7 @@ public partial class PodcastContextMenuButton : ReactiveUserControl<PodcastFeedV
         }
 
         vm.ConfirmUnsubscribe = null;
+        vm.PickMediaPool = null;
         _currentVm = null;
     }
 

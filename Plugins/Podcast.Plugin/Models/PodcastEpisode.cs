@@ -13,6 +13,7 @@ public sealed class PodcastEpisode : ITrack
 
     public Guid FeedId { get; set; }
 
+    // This is not actually a Guid, it's a string which comes from the RSS spec
     public string EpisodeGuid { get; set; } = string.Empty;
 
     public string Name { get; set; } = "Unknown";

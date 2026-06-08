@@ -12,5 +12,5 @@ public sealed record PodcastSettingsChangedEvent(
     string ApiKey,
     string ApiSecret,
     int RefreshIntervalMinutes,
-    string DownloadDirectory,
+    string DefaultMediaPoolId,
     bool AutoDownload) : AppEvent;

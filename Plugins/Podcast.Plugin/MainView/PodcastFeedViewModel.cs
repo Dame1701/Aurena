@@ -3,6 +3,8 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
+using Audora.Core.TypedIds;
+using Audora.UI;
 using Podcast.Plugin.Artwork;
 using Podcast.Plugin.Models;
 using ReactiveUI;
@@ -12,17 +14,24 @@ namespace Podcast.Plugin;
 public sealed class PodcastFeedViewModel : ReactiveObject
 {
     private readonly Func<PodcastFeed, Task> _onUnsubscribe;
+    private readonly Func<PodcastFeed, MediaPoolId, Task> _onChangeMediaPool;
+    private readonly Func<Task<IReadOnlyList<MediaPoolItem>>> _getMediaPools;
 
     public PodcastFeedViewModel(
         PodcastFeed feed,
         Action<PodcastFeed> onSelect,
         Func<PodcastFeed, Task> onUnsubscribe,
+        Func<PodcastFeed, MediaPoolId, Task> onChangeMediaPool,
+        Func<Task<IReadOnlyList<MediaPoolItem>>> getMediaPools,
         IPodcastArtworkCache artworkCache)
     {
         Feed = feed;
         _onUnsubscribe = onUnsubscribe;
+        _onChangeMediaPool = onChangeMediaPool;
+        _getMediaPools = getMediaPools;
         SelectCommand = ReactiveCommand.Create(() => onSelect(Feed));
         UnsubscribeCommand = ReactiveCommand.CreateFromTask(UnsubscribeAsync);
+        ChangeMediaPoolCommand = ReactiveCommand.CreateFromTask(ChangeMediaPoolAsync);
         _ = LoadArtworkAsync(artworkCache);
     }
 
@@ -48,7 +57,13 @@ public sealed class PodcastFeedViewModel : ReactiveObject
 
     public ICommand UnsubscribeCommand { get; }
 
+    public ICommand ChangeMediaPoolCommand { get; }
+
     public Func<Task<bool>>? ConfirmUnsubscribe { get; set; }
+
+    // Set by the view: shows the pool picker dialog (pools, current selection) and returns the
+    // chosen pool, or null if the user cancelled.
+    public Func<IReadOnlyList<MediaPoolItem>, MediaPoolId?, Task<MediaPoolId?>>? PickMediaPool { get; set; }
 
     private async Task UnsubscribeAsync()
     {
@@ -58,6 +73,28 @@ public sealed class PodcastFeedViewModel : ReactiveObject
         }
 
         await _onUnsubscribe(Feed);
+    }
+
+    private async Task ChangeMediaPoolAsync()
+    {
+        if (PickMediaPool is null)
+        {
+            return;
+        }
+
+        var pools = await _getMediaPools();
+        if (pools.Count == 0)
+        {
+            return;
+        }
+
+        var chosen = await PickMediaPool(pools, Feed.DownloadPoolId);
+        if (chosen is not { } poolId || poolId == Feed.DownloadPoolId)
+        {
+            return;
+        }
+
+        await _onChangeMediaPool(Feed, poolId);
     }
 
     private async Task LoadArtworkAsync(IPodcastArtworkCache artworkCache)

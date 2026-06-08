@@ -15,6 +15,7 @@ using Podcast.Plugin.Detail;
 using Podcast.Plugin.Discovery;
 using Podcast.Plugin.Download;
 using Podcast.Plugin.Feeds;
+using Podcast.Plugin.Files;
 using Podcast.Plugin.Settings;
 using Podcast.Plugin.Subscriptions;
 
@@ -32,6 +33,7 @@ public class RegisterPlugin : IPluginRegistration
             .AddFeedServices()
             .AddDiscoveryServices()
             .AddDownloadServices()
+            .AddFileServices()
             .AddArtworkServices()
             .AddSubscriptionServices()
             .AddSingleton<ISettingsPersistenceContributor, PodcastSettingsContributor>()

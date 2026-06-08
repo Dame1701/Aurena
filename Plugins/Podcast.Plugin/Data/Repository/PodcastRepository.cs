@@ -80,6 +80,42 @@ internal sealed class PodcastRepository : IPodcastRepository
         await _context.SaveChangesAsync(cancellationToken);
     }
 
+    public async Task<MediaPoolId?> GetFeedPoolAsync(Guid collectionId, CancellationToken cancellationToken = default)
+    {
+        return await _context.Feeds
+            .AsNoTracking()
+            .Where(f => f.CollectionId == collectionId)
+            .Select(f => f.DownloadPoolId)
+            .FirstOrDefaultAsync(cancellationToken);
+    }
+
+    public async Task RelocateFeedAsync(
+        Guid collectionId,
+        MediaPoolId newPoolId,
+        IReadOnlyDictionary<TrackId, string> newLocalPaths,
+        CancellationToken cancellationToken = default)
+    {
+        var feed = await _context.Feeds
+            .Include(f => f.Episodes)
+            .FirstOrDefaultAsync(f => f.CollectionId == collectionId, cancellationToken);
+        if (feed is null)
+        {
+            return;
+        }
+
+        feed.DownloadPoolId = newPoolId;
+
+        foreach (var episode in feed.Episodes)
+        {
+            if (newLocalPaths.TryGetValue(episode.Id, out var newPath))
+            {
+                episode.LocalPath = newPath;
+            }
+        }
+
+        await _context.SaveChangesAsync(cancellationToken);
+    }
+
     public async Task<IReadOnlyList<PodcastEpisode>> SyncEpisodesAsync(
         Guid collectionId, PodcastFeed freshFeed, CancellationToken cancellationToken = default)
     {

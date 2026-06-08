@@ -2,8 +2,11 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.ObjectModel;
 using System.Reactive;
+using Audora.Core;
 using Audora.Core.MessageBus;
+using Audora.UI;
 using Audora.UI.Editors;
 using Audora.UI.Icons;
 using Material.Icons;
@@ -14,20 +17,26 @@ namespace Podcast.Plugin.Settings;
 public class PodcastSettingsEditorViewModel : EditorViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IMediaPoolService _mediaPoolService;
     private readonly PodcastSettings _settings;
 
-    public PodcastSettingsEditorViewModel(IMemoryMessageBus messageBus, PodcastSettings settings)
+    public PodcastSettingsEditorViewModel(
+        IMemoryMessageBus messageBus,
+        IMediaPoolService mediaPoolService,
+        PodcastSettings settings)
     {
         _messageBus = messageBus;
+        _mediaPoolService = mediaPoolService;
         _settings = settings;
 
         ApiKey = settings.ApiKey;
         ApiSecret = settings.ApiSecret;
         RefreshIntervalMinutes = settings.RefreshIntervalMinutes;
-        DownloadDirectory = settings.DownloadDirectory;
         AutoDownload = settings.AutoDownload;
 
         ApplyCommand = ReactiveCommand.Create(Apply);
+
+        _ = LoadPoolsAsync();
     }
 
     public override IconDescriptor Icon => MaterialIconKind.Podcast;
@@ -52,11 +61,13 @@ public class PodcastSettingsEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public string DownloadDirectory
+    public ObservableCollection<MediaPoolItem> AvailablePools { get; } = [];
+
+    public MediaPoolItem? SelectedPool
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
+    }
 
     public bool AutoDownload
     {
@@ -66,15 +77,37 @@ public class PodcastSettingsEditorViewModel : EditorViewModel
 
     public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
 
+    private async Task LoadPoolsAsync()
+    {
+        var pools = await _mediaPoolService.GetAllAsync();
+
+        AvailablePools.Clear();
+        foreach (var pool in pools)
+        {
+            AvailablePools.Add(new MediaPoolItem
+            {
+                Id = pool.Id,
+                Name = pool.Name,
+                RootPath = pool.RootPath,
+                IsDefault = pool.IsDefault,
+            });
+        }
+
+        var current = _settings.DefaultPoolId;
+        SelectedPool = current is { } id
+            ? AvailablePools.FirstOrDefault(p => p.Id == id)
+            : null;
+    }
+
     private void Apply()
     {
         _settings.ApiKey = ApiKey;
         _settings.ApiSecret = ApiSecret;
         _settings.RefreshIntervalMinutes = RefreshIntervalMinutes;
-        _settings.DownloadDirectory = DownloadDirectory;
+        _settings.DefaultMediaPoolId = SelectedPool?.Id.ToString() ?? string.Empty;
         _settings.AutoDownload = AutoDownload;
 
         _messageBus.Publish(new PodcastSettingsChangedEvent(
-            ApiKey, ApiSecret, RefreshIntervalMinutes, DownloadDirectory, AutoDownload));
+            ApiKey, ApiSecret, RefreshIntervalMinutes, _settings.DefaultMediaPoolId, AutoDownload));
     }
 }

@@ -15,7 +15,7 @@ public sealed class PodcastSettingsContributor : ISettingsPersistenceContributor
             s["ApiKey"] = e.ApiKey;
             s["ApiSecret"] = e.ApiSecret;
             s["RefreshIntervalMinutes"] = e.RefreshIntervalMinutes;
-            s["DownloadDirectory"] = e.DownloadDirectory;
+            s["DefaultMediaPoolId"] = e.DefaultMediaPoolId;
             s["AutoDownload"] = e.AutoDownload;
         });
     }

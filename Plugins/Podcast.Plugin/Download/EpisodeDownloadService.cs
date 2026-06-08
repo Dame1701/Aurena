@@ -3,11 +3,12 @@
 // --------------------------------------------------------------
 
 using Audora.Core;
+using Audora.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Podcast.Plugin.Data.Repository;
+using Podcast.Plugin.Files;
 using Podcast.Plugin.Models;
-using Podcast.Plugin.Settings;
 
 namespace Podcast.Plugin.Download;
 
@@ -15,18 +16,21 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
 {
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly IServiceScopeFactory _scopeFactory;
-    private readonly PodcastSettings _settings;
+    private readonly IMediaPoolService _mediaPoolService;
+    private readonly IFileCopyService _fileCopyService;
     private readonly ILogger<EpisodeDownloadService> _logger;
 
     public EpisodeDownloadService(
         IHttpClientFactory httpClientFactory,
         IServiceScopeFactory scopeFactory,
-        PodcastSettings settings,
+        IMediaPoolService mediaPoolService,
+        IFileCopyService fileCopyService,
         ILogger<EpisodeDownloadService> logger)
     {
         _httpClientFactory = httpClientFactory;
         _scopeFactory = scopeFactory;
-        _settings = settings;
+        _mediaPoolService = mediaPoolService;
+        _fileCopyService = fileCopyService;
         _logger = logger;
     }
 
@@ -40,7 +44,19 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
             return existing;
         }
 
-        var directory = Path.Combine(ResolveBaseDirectory(), episode.FeedId.ToString());
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IPodcastRepository>();
+
+        var poolId = await repository.GetFeedPoolAsync(episode.FeedId, cancellationToken);
+        var directory = GetDownloadDirectory(episode.FeedId, poolId);
+        if (directory is null)
+        {
+            _logger.LogWarning(
+                "[Podcast] Cannot download {Episode}: feed {FeedId} has no resolvable media pool",
+                episode.Name, episode.FeedId);
+            return null;
+        }
+
         Directory.CreateDirectory(directory);
         var path = Path.Combine(directory, BuildFileName(episode));
 
@@ -71,8 +87,6 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
                 }
             }
 
-            await using var scope = _scopeFactory.CreateAsyncScope();
-            var repository = scope.ServiceProvider.GetRequiredService<IPodcastRepository>();
             await repository.SetEpisodeLocalPathAsync(episode.Id, path, cancellationToken);
 
             episode.LocalPath = path;
@@ -91,6 +105,92 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
         }
     }
 
+    public void DeleteDownloads(Guid feedId, MediaPoolId? poolId)
+    {
+        var directory = GetDownloadDirectory(feedId, poolId);
+        if (directory is null)
+        {
+            return;
+        }
+
+        try
+        {
+            if (Directory.Exists(directory))
+            {
+                Directory.Delete(directory, recursive: true);
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "[Podcast] Failed to delete downloads for feed {FeedId}", feedId);
+        }
+    }
+
+    public string? GetDownloadDirectory(Guid feedId, MediaPoolId? poolId)
+    {
+        if (poolId is not { } id || _mediaPoolService.GetById(id) is not { } pool)
+        {
+            return null;
+        }
+
+        return Path.Combine(pool.RootPath, "Podcasts", feedId.ToString());
+    }
+
+    public async Task<bool> MoveFeedToPoolAsync(
+        Guid feedId,
+        MediaPoolId newPoolId,
+        IProgress<FileCopyProgress>? progress = null,
+        CancellationToken cancellationToken = default)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var repository = scope.ServiceProvider.GetRequiredService<IPodcastRepository>();
+
+        var feed = await repository.GetFeedAsync(feedId, cancellationToken);
+        if (feed is null)
+        {
+            return false;
+        }
+
+        if (feed.DownloadPoolId == newPoolId)
+        {
+            return true;
+        }
+
+        var newDir = GetDownloadDirectory(feedId, newPoolId);
+        if (newDir is null)
+        {
+            _logger.LogWarning("[Podcast] Cannot move feed {FeedId}: target pool {Pool} is unresolvable",
+                feedId, newPoolId);
+            return false;
+        }
+
+        var oldDir = GetDownloadDirectory(feedId, feed.DownloadPoolId);
+
+        // Physically relocate whatever has been downloaded. Empty/absent source is a no-op copy.
+        if (oldDir is not null)
+        {
+            var result = await _fileCopyService.CopyDirectoryAsync(
+                oldDir,
+                newDir,
+                new FileCopyOptions { DeleteSourceOnSuccess = true },
+                progress,
+                cancellationToken);
+
+            if (!result.Success)
+            {
+                return false;
+            }
+        }
+
+        // Re-point downloaded episodes at their new home (files keep their names within the feed dir).
+        var newLocalPaths = feed.Episodes
+            .Where(e => e.LocalPath is { Length: > 0 })
+            .ToDictionary(e => e.Id, e => Path.Combine(newDir, Path.GetFileName(e.LocalPath!)));
+
+        await repository.RelocateFeedAsync(feedId, newPoolId, newLocalPaths, cancellationToken);
+        return true;
+    }
+
     private void TryDeletePartial(string path)
     {
         try
@@ -104,29 +204,6 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
         {
             _logger.LogWarning(ex, "[Podcast] Failed to delete partial download {Path}", path);
         }
-    }
-
-    public void DeleteDownloads(Guid feedId)
-    {
-        try
-        {
-            var directory = Path.Combine(ResolveBaseDirectory(), feedId.ToString());
-            if (Directory.Exists(directory))
-            {
-                Directory.Delete(directory, recursive: true);
-            }
-        }
-        catch (Exception ex)
-        {
-            _logger.LogWarning(ex, "[Podcast] Failed to delete downloads for feed {FeedId}", feedId);
-        }
-    }
-
-    private string ResolveBaseDirectory()
-    {
-        return string.IsNullOrWhiteSpace(_settings.DownloadDirectory)
-            ? Path.Combine(AudoraPaths.DataDirectory, "Podcasts")
-            : _settings.DownloadDirectory;
     }
 
     private static string BuildFileName(PodcastEpisode episode)
