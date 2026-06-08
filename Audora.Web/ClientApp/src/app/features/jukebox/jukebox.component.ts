@@ -1,13 +1,9 @@
 import {ChangeDetectionStrategy, Component, computed, effect, inject, OnInit, signal, untracked} from '@angular/core';
 import {FormControl, ReactiveFormsModule} from '@angular/forms';
-import {MatButtonModule} from '@angular/material/button';
-import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
-import {MatInputModule} from '@angular/material/input';
-import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
-import {MatTooltipModule} from '@angular/material/tooltip';
 import {debounceTime, distinctUntilChanged} from 'rxjs';
 import {ConnectionBannerComponent} from '../../shared/connection-banner/connection-banner.component';
+import {ApiService} from '../../core/services/api.service';
 import {AuthService} from '../../core/services/auth.service';
 import {JukeboxService} from '../../core/services/jukebox.service';
 import {SearchService} from '../../core/services/search.service';
@@ -19,12 +15,7 @@ import {RemoteSearchResult} from '../../core/models/models';
   standalone: true,
   imports: [
     ReactiveFormsModule,
-    MatButtonModule,
-    MatFormFieldModule,
     MatIconModule,
-    MatInputModule,
-    MatProgressSpinnerModule,
-    MatTooltipModule,
     ConnectionBannerComponent,
     QueueEntryComponent
   ],
@@ -36,6 +27,7 @@ export class JukeboxComponent implements OnInit {
   protected auth = inject(AuthService);
   protected jukebox = inject(JukeboxService);
   protected search = inject(SearchService);
+  private api = inject(ApiService);
 
   protected nameControl = new FormControl('');
   protected emailControl = new FormControl('');
@@ -44,13 +36,16 @@ export class JukeboxComponent implements OnInit {
   protected loginBusy = signal(false);
   protected addFeedback = signal<string | null>(null);
   protected inCooldown = signal(false);
+  protected cooldownRemaining = signal<number | null>(null);
+  protected cooldownTotal = signal<number>(1);
   protected searchResults = computed(() => this.search.results());
   protected currentUserId = computed(() => this.auth.currentUser()?.userId ?? null);
+  protected ringFraction = computed(() => {
+    const r = this.cooldownRemaining();
+    return r == null ? 0 : r / this.cooldownTotal();
+  });
   private cooldownTimer: ReturnType<typeof setInterval> | null = null;
 
-  // Sync server-reported cooldown into the local countdown (e.g. after a page refresh).
-  // inCooldown is read via untracked so clearing the timer doesn't re-trigger this effect
-  // with stale userStatus data and restart the countdown.
   private readonly _cooldownSync = effect(() => {
     const status = this.jukebox.userStatus();
     if (status?.inCooldown && status.cooldownRemainingSeconds != null && !untracked(() => this.inCooldown())) {
@@ -81,10 +76,25 @@ export class JukeboxComponent implements OnInit {
     });
 
     effect(() => {
-      // Refresh user status whenever queue changes
       this.jukebox.state();
       if (this.auth.token) this.jukebox.loadUserStatus();
     });
+  }
+
+  // ---- avatar helpers ----
+  hue(name: string | null | undefined): number {
+    const s = name ?? '';
+    let h = 0;
+    for (let i = 0; i < s.length; i++) h = (h * 31 + s.charCodeAt(i)) % 360;
+    return h;
+  }
+
+  initial(name: string | null | undefined): string {
+    return (name ?? '?').trim().charAt(0).toUpperCase() || '?';
+  }
+
+  artworkFor(collectionId: string | null | undefined): string | null {
+    return collectionId ? this.api.artworkUrl(collectionId) : null;
   }
 
   async onLogin(): Promise<void> {
@@ -143,13 +153,14 @@ export class JukeboxComponent implements OnInit {
   private startCooldownCountdown(seconds: number): void {
     let remaining = seconds;
     this.inCooldown.set(true);
-    this.addFeedback.set(`Next track unlocks in ${remaining}s`);
+    this.cooldownTotal.set(seconds);
+    this.cooldownRemaining.set(remaining);
     this.cooldownTimer = setInterval(() => {
       remaining--;
       if (remaining <= 0) {
         this.clearCooldownTimer();
       } else {
-        this.addFeedback.set(`Next track unlocks in ${remaining}s`);
+        this.cooldownRemaining.set(remaining);
       }
     }, 1000);
   }
@@ -160,6 +171,7 @@ export class JukeboxComponent implements OnInit {
       this.cooldownTimer = null;
     }
     this.inCooldown.set(false);
+    this.cooldownRemaining.set(null);
     this.addFeedback.set(null);
   }
 }

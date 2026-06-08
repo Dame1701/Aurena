@@ -1,19 +1,35 @@
-.track-list {
-  padding: 0;
-}
+/* New file: src/app/features/player/track-list/track-list.component.css
+   (the original component had no separate stylesheet; add styleUrl to the @Component) */
 
-mat-list-item {
-  border-radius: 0 !important;
-}
+.track-list { display: flex; flex-direction: column; }
 
-mat-list-item.even {
-  background: rgba(255, 255, 255, 0.04);
+.trackrow {
+  display: flex;
+  align-items: center;
+  gap: 14px;
+  padding: 11px 12px;
+  border-radius: var(--r-ctrl);
+  cursor: pointer;
+  transition: background 0.16s;
 }
+.trackrow:hover { background: var(--surface-1); }
 
-mat-list-item.active {
-  background: rgba(103, 58, 183, 0.15);
+.trackrow .idx {
+  width: 22px; text-align: center; flex-shrink: 0;
+  font-family: var(--font-display); font-size: 13px; font-variant-numeric: tabular-nums;
+  color: var(--text-low);
 }
+.trackrow .eqwrap { width: 22px; display: grid; place-items: center; flex-shrink: 0; }
 
-mat-list-item.active mat-icon {
-  color: #7c4dff;
+.trackrow .t-name {
+  flex: 1; min-width: 0;
+  font-size: 15px; font-weight: 500; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.trackrow.active .t-name { color: var(--accent); font-weight: 600; }
+
+.trackrow .t-dur {
+  flex-shrink: 0;
+  font-family: var(--font-display); font-size: 12px; font-variant-numeric: tabular-nums;
+  color: var(--text-low);
 }

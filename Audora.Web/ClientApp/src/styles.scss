@@ -1,25 +1,164 @@
+/* ============================================================
+   Audora Remote — global styles
+   Drop-in replacement for src/styles.scss
+   Sleek-audiophile design system · light + dark (follows OS)
+   ============================================================ */
+
+/* Fonts are also linked in index.html (preferred for perf);
+   this @import is a fallback so the tokens work standalone. */
+@import url('https://fonts.googleapis.com/css2?family=Manrope:wght@400;500;600;700;800&family=Space+Grotesk:wght@400;500;600;700&display=swap');
+
+/* ---------- Design tokens (dark by default) ---------- */
+:root {
+  --bg:        #0c0b12;
+  --bg-deep:   #050409;
+  --surface-1: #17161f;
+  --surface-2: #23212c;
+  --surface-3: #2f2d39;
+  --line:      rgba(255, 255, 255, 0.078);
+  --line-soft: rgba(255, 255, 255, 0.051);
+  --text:      #f5f4f9;
+  --text-mid:  #abaab2;
+  --text-low:  #74737c;
+  --accent:    #a88fff;
+  --accent-ink: #0d0c15;
+  --accent-soft: rgba(168, 143, 255, 0.161);
+  --accent-line: rgba(167, 144, 255, 0.341);
+  --shadow:    0 18px 50px -12px rgba(2, 1, 5, 0.8);
+  --shadow-sm: 0 6px 18px -8px rgba(1, 1, 6, 0.702);
+  --glass:     rgba(24, 22, 30, 0.722);
+
+  --r-card: 18px;
+  --r-ctrl: 14px;
+  --r-pill: 999px;
+
+  --font-ui: 'Manrope', system-ui, sans-serif;
+  --font-display: 'Space Grotesk', 'Manrope', sans-serif;
+
+  color-scheme: dark;
+}
+
+/* ---------- Light theme (auto, follows the OS) ---------- */
+@media (prefers-color-scheme: light) {
+  :root {
+    --bg:        #f7f6fb;
+    --bg-deep:   #edecf2;
+    --surface-1: #ffffff;
+    --surface-2: #faf9fe;
+    --surface-3: #f0eff5;
+    --line:      rgba(20, 20, 29, 0.102);
+    --line-soft: rgba(17, 17, 34, 0.059);
+    --text:      #1f1d29;
+    --text-mid:  #585662;
+    --text-low:  #86858f;
+    --accent:    #7853d5;
+    --accent-ink: #fcfbff;
+    --accent-soft: rgba(123, 82, 214, 0.122);
+    --accent-line: rgba(119, 83, 212, 0.278);
+    --shadow:    0 18px 44px -14px rgba(73, 70, 93, 0.302);
+    --shadow-sm: 0 6px 16px -10px rgba(72, 68, 93, 0.278);
+    --glass:     rgba(255, 255, 255, 0.659);
+    color-scheme: light;
+  }
+}
+
+/* Force a theme regardless of OS by putting data-theme on <html>:
+   <html data-theme="dark"> or <html data-theme="light"> */
+:root[data-theme="light"] {
+  --bg:#f7f6fb; --bg-deep:#edecf2; --surface-1:#fff; --surface-2:#faf9fe; --surface-3:#f0eff5;
+  --line:rgba(20,20,29,.102); --line-soft:rgba(17,17,34,.059);
+  --text:#1f1d29; --text-mid:#585662; --text-low:#86858f;
+  --accent:#7853d5; --accent-ink:#fcfbff; --accent-soft:rgba(123,82,214,.122); --accent-line:rgba(119,83,212,.278);
+  --shadow:0 18px 44px -14px rgba(73,70,93,.302); --shadow-sm:0 6px 16px -10px rgba(72,68,93,.278);
+  --glass:rgba(255,255,255,.659); color-scheme:light;
+}
+:root[data-theme="dark"] {
+  --bg:#0c0b12; --bg-deep:#050409; --surface-1:#17161f; --surface-2:#23212c; --surface-3:#2f2d39;
+  --line:rgba(255,255,255,.078); --line-soft:rgba(255,255,255,.051);
+  --text:#f5f4f9; --text-mid:#abaab2; --text-low:#74737c;
+  --accent:#a88fff; --accent-ink:#0d0c15; --accent-soft:rgba(168,143,255,.161); --accent-line:rgba(167,144,255,.341);
+  --shadow:0 18px 50px -12px rgba(2,1,5,.8); --shadow-sm:0 6px 18px -8px rgba(1,1,6,.702);
+  --glass:rgba(24,22,30,.722); color-scheme:dark;
+}
+
+/* ---------- Base ---------- */
 html, body {
   height: 100%;
   margin: 0;
-  background: #121212;
-  color: #e0e0e0;
-  font-family: Roboto, "Helvetica Neue", sans-serif;
+  background: var(--bg);
+  color: var(--text);
+  font-family: var(--font-ui);
+  -webkit-font-smoothing: antialiased;
   overscroll-behavior: none;
+  transition: background .5s ease, color .5s ease;
 }
+* { box-sizing: border-box; }
 
-* {
-  box-sizing: border-box;
-}
+::-webkit-scrollbar { width: 0; height: 0; }
+* { scrollbar-width: none; }
 
-::-webkit-scrollbar {
-  width: 4px;
-}
+/* ============================================================
+   Shared atoms (used across jukebox + queue-entry)
+   ============================================================ */
 
-::-webkit-scrollbar-track {
-  background: transparent;
-}
-
-::-webkit-scrollbar-thumb {
-  background: rgba(255, 255, 255, 0.2);
+/* Equalizer — markup: <span class="au-eq"><i></i><i></i><i></i><i></i></span>
+   add class .paused to freeze it */
+.au-eq { display: inline-flex; align-items: flex-end; gap: 2.5px; height: 16px; }
+.au-eq i {
+  width: 3px; height: 40%;
+  background: var(--accent);
   border-radius: 2px;
+  animation: au-eq 0.9s ease-in-out infinite;
 }
+.au-eq i:nth-child(1) { animation-delay: -0.5s; }
+.au-eq i:nth-child(2) { animation-delay: -0.2s; }
+.au-eq i:nth-child(3) { animation-delay: -0.7s; }
+.au-eq i:nth-child(4) { animation-delay: -0.35s; }
+.au-eq.paused i { animation-play-state: paused; height: 35%; }
+@keyframes au-eq { 0%,100% { height: 25%; } 50% { height: 100%; } }
+
+/* Avatar — markup: <span class="au-avatar" [style.--h]="hue">{{ initial }}</span>
+   hue is 0–360 (see avatarHue() helper in the component .ts) */
+.au-avatar {
+  display: grid; place-items: center;
+  width: 36px; height: 36px; border-radius: var(--r-pill);
+  font-family: var(--font-display); font-weight: 700; color: #fff;
+  background: linear-gradient(140deg,
+    hsl(var(--h, 280) 70% 62%), hsl(calc(var(--h, 280) + 30) 65% 50%));
+  box-shadow: inset 0 0 0 1px rgba(255,255,255,0.18);
+  flex-shrink: 0;
+}
+
+/* ============================================================
+   Angular Material overrides (global — Material renders outside
+   component view-encapsulation, so it must be styled here)
+   ============================================================ */
+
+/* Outlined form field → our pill input */
+.mat-mdc-form-field {
+  --mdc-outlined-text-field-container-shape: var(--r-ctrl);
+  --mdc-outlined-text-field-outline-color: var(--line);
+  --mdc-outlined-text-field-hover-outline-color: var(--accent-line);
+  --mdc-outlined-text-field-focus-outline-color: var(--accent);
+  --mdc-outlined-text-field-label-text-color: var(--text-low);
+  --mdc-outlined-text-field-input-text-color: var(--text);
+  --mdc-outlined-text-field-caret-color: var(--accent);
+  --mat-form-field-container-text-font: var(--font-ui);
+  width: 100%;
+}
+.mat-mdc-form-field .mat-mdc-text-field-wrapper { background: var(--surface-1); border-radius: var(--r-ctrl); }
+.mat-mdc-form-field .mat-mdc-form-field-icon-prefix > .mat-icon,
+.mat-mdc-form-field .mat-mdc-form-field-icon-suffix > .mat-icon { color: var(--text-low); }
+
+/* Nav list rows → flat, rounded, our colors */
+.mat-mdc-list-item { --mdc-list-list-item-label-text-color: var(--text); border-radius: var(--r-ctrl) !important; }
+.mat-mdc-list-item:hover { background: var(--surface-1) !important; }
+.mat-mdc-list-item .mat-mdc-list-item-icon { color: var(--text-low); }
+.mdc-list-item__primary-text { color: var(--text) !important; font-family: var(--font-ui); }
+
+/* Icon buttons inherit text color */
+.mat-mdc-icon-button { color: var(--text-mid); }
+
+/* Snackbar / ripple accent */
+.mat-mdc-button-persistent-ripple::before,
+.mat-ripple-element { background-color: var(--accent) !important; }

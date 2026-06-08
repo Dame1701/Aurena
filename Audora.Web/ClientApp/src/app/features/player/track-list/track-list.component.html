@@ -1,14 +1,16 @@
-<mat-nav-list class="track-list">
+<!-- Drop-in replacement for src/app/features/player/track-list/track-list.component.html -->
+<div class="track-list">
   @for (track of tracks(); track track.id; let i = $index) {
-    <mat-list-item
-      (click)="trackSelected.emit(track)"
-      [class.active]="i === activeIndex()"
-      [class.even]="i % 2 === 0">
-      <mat-icon matListItemIcon>
-        {{ i === activeIndex() ? 'play_arrow' : 'music_note' }}
-      </mat-icon>
-      <span matListItemTitle>{{ track.name }}</span>
-      <span matListItemMeta>{{ formatDuration(track.durationSeconds) }}</span>
-    </mat-list-item>
+    <div (click)="trackSelected.emit(track)" [class.active]="i === activeIndex()" class="trackrow">
+      @if (i === activeIndex()) {
+        <span class="eqwrap">
+          <span [class.paused]="!isPlaying()" class="au-eq"><i></i><i></i><i></i><i></i></span>
+        </span>
+      } @else {
+        <span class="idx">{{ i + 1 }}</span>
+      }
+      <span class="t-name">{{ track.name }}</span>
+      <span class="t-dur">{{ formatDuration(track.durationSeconds) }}</span>
+    </div>
   }
-</mat-nav-list>
+</div>

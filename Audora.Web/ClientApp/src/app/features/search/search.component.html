@@ -1,10 +1,16 @@
+<!-- Drop-in replacement for src/app/features/search/search.component.html -->
 <app-connection-banner/>
 
+<div class="topbar">
+  <div class="eyebrow">Library</div>
+  <div class="where">Search</div>
+</div>
+
 <div class="search-container">
-  <mat-form-field appearance="outline" class="search-field">
+  <mat-form-field appearance="outline" class="search-field" subscriptSizing="dynamic">
     <mat-label>Search music</mat-label>
-    <input [formControl]="queryControl" matInput placeholder="Albums, tracks, playlists..."/>
     <mat-icon matPrefix>search</mat-icon>
+    <input [formControl]="queryControl" matInput placeholder="Albums, tracks, playlists…"/>
     @if (queryControl.value) {
       <button (click)="clearSearch()" aria-label="Clear" mat-icon-button matSuffix>
         <mat-icon>close</mat-icon>
@@ -14,28 +20,31 @@
 
   <div class="filter-chips">
     @for (filter of filters; track filter.value) {
-      <button
-        (click)="setFilter(filter.value)"
-        [class.active]="activeFilter() === filter.value"
-        mat-stroked-button>
+      <button (click)="setFilter(filter.value)" [class.active]="activeFilter() === filter.value">
         {{ filter.label }}
       </button>
     }
   </div>
 
   @if (searchService.loading()) {
-    <div class="loading">
-      <mat-spinner diameter="32"/>
-    </div>
+    <div class="loading"><mat-spinner diameter="32"/></div>
   } @else if (results().length > 0) {
-    <mat-nav-list>
+    <div class="results">
       @for (result of results(); track result.id) {
-        <app-search-result-item
-          (click)="onResultSelected(result)"
-          [result]="result"/>
+        <app-search-result-item (click)="onResultSelected(result)" [result]="result"/>
       }
-    </mat-nav-list>
-  } @else if (queryControl.value && !searchService.loading()) {
-    <p class="no-results">No results found</p>
+    </div>
+  } @else if (queryControl.value) {
+    <div class="empty">
+      <mat-icon>search_off</mat-icon>
+      <p class="big">No results</p>
+      <p>Nothing matched “{{ queryControl.value }}”. Try a different spelling or filter.</p>
+    </div>
+  } @else {
+    <div class="empty">
+      <mat-icon>search</mat-icon>
+      <p class="big">Find your sound</p>
+      <p>Search across your albums, tracks and playlists — then send them to the speakers.</p>
+    </div>
   }
 </div>

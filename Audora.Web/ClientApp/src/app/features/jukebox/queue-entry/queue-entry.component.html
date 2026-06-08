@@ -1,95 +1,24 @@
-<div class="queue-entry">
-  <span class="position">{{ position() }}</span>
-  <div class="track-info">
-    <span class="track-title">{{ entry().trackTitle }}</span>
-    <span class="track-meta">
-      @if (entry().artist) {
-        {{ entry().artist }}
-      }
-      @if (entry().collectionName) {
-        · {{ entry().collectionName }}
-      }
-      @if (entry().durationSeconds) {
-        · {{ formatDuration(entry().durationSeconds) }}
-      }
-    </span>
+<!-- Drop-in replacement for src/app/features/jukebox/queue-entry/queue-entry.component.html
+     (the inline <style> block is gone — styles now live in queue-entry.component.css) -->
+<div [class.mine]="isOwn()" [class.removing]="removing()" class="q-entry">
+  <span class="q-pos">{{ position() }}</span>
+
+  <div class="q-main">
+    <div class="q-title">{{ entry().trackTitle }}</div>
+    <div class="q-meta">
+      @if (entry().artist) { {{ entry().artist }} · }added by {{ isOwn() ? 'you' : entry().username }}
+    </div>
   </div>
-  <span class="added-by">{{ entry().username }}</span>
-  @if (isOwn()) {
-    <button (click)="onRemove()" aria-label="Remove" class="remove-btn" mat-icon-button>
-      <mat-icon>close</mat-icon>
-    </button>
-  } @else {
-    <span class="remove-placeholder"></span>
-  }
+
+  <div class="q-right">
+    <span [style.--h]="hue(entry().username)" class="au-avatar" style="width:24px;height:24px;font-size:11px">
+      {{ initial(entry().username) }}
+    </span>
+    @if (entry().durationSeconds) {
+      <span class="q-dur">{{ formatDuration(entry().durationSeconds) }}</span>
+    }
+    @if (isOwn()) {
+      <button (click)="onRemove()" aria-label="Remove" class="q-remove"><mat-icon>close</mat-icon></button>
+    }
+  </div>
 </div>
-
-<style>
-  .queue-entry {
-    display: flex;
-    align-items: center;
-    gap: 10px;
-    padding: 10px 14px;
-    background: rgba(255, 255, 255, 0.03);
-    border-bottom: 1px solid rgba(255, 255, 255, 0.06);
-
-    &:last-child {
-      border-bottom: none;
-    }
-  }
-
-  .position {
-    width: 20px;
-    text-align: center;
-    font-size: 12px;
-    color: rgba(255, 255, 255, 0.35);
-    flex-shrink: 0;
-  }
-
-  .track-info {
-    display: flex;
-    flex-direction: column;
-    flex: 1;
-    min-width: 0;
-    gap: 2px;
-  }
-
-  .track-title {
-    font-size: 13px;
-    color: #fff;
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .track-meta {
-    font-size: 11px;
-    color: rgba(255, 255, 255, 0.45);
-    white-space: nowrap;
-    overflow: hidden;
-    text-overflow: ellipsis;
-  }
-
-  .added-by {
-    font-size: 11px;
-    color: rgba(206, 147, 216, 0.65);
-    white-space: nowrap;
-    flex-shrink: 0;
-  }
-
-  .remove-btn {
-    width: 28px;
-    height: 28px;
-    line-height: 28px;
-    flex-shrink: 0;
-
-    mat-icon {
-      font-size: 16px;
-    }
-  }
-
-  .remove-placeholder {
-    width: 28px;
-    flex-shrink: 0;
-  }
-</style>

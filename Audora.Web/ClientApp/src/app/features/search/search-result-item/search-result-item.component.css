@@ -1,0 +1,46 @@
+/* New file: src/app/features/search/search-result-item/search-result-item.component.css
+   (add styleUrl to the @Component) */
+
+:host { display: block; }
+
+.result-row {
+  display: flex; align-items: center; gap: 14px;
+  padding: 9px 12px; border-radius: var(--r-ctrl);
+  cursor: pointer; transition: background 0.16s;
+}
+.result-row:hover { background: var(--surface-1); }
+
+.thumb {
+  position: relative;
+  width: 50px; height: 50px;
+  border-radius: 11px; overflow: hidden; flex-shrink: 0;
+  box-shadow: var(--shadow-sm);
+}
+.thumb.round { border-radius: var(--r-pill); }
+.thumb img { width: 100%; height: 100%; object-fit: cover; display: block; }
+.thumb .thumb-bg {
+  position: absolute; inset: 0;
+  background: linear-gradient(140deg, var(--accent), color-mix(in srgb, var(--accent), #000 35%));
+}
+.thumb mat-icon {
+  position: absolute; inset: 0; margin: auto;
+  width: max-content; height: max-content;
+  color: rgba(255, 255, 255, 0.92);
+}
+
+.r-main { flex: 1; min-width: 0; }
+.r-title {
+  font-size: 15px; font-weight: 600; color: var(--text);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+.r-sub {
+  margin-top: 2px; font-size: 13px; color: var(--text-mid);
+  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+}
+
+.r-type {
+  flex-shrink: 0;
+  font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase;
+  color: var(--text-low);
+  padding: 4px 8px; border-radius: 6px; background: var(--surface-2);
+}

@@ -2,11 +2,9 @@ import {ChangeDetectionStrategy, Component, computed, inject, signal} from '@ang
 import {FormControl, ReactiveFormsModule} from '@angular/forms';
 import {Router} from '@angular/router';
 import {MatButtonModule} from '@angular/material/button';
-import {MatChipsModule} from '@angular/material/chips';
 import {MatFormFieldModule} from '@angular/material/form-field';
 import {MatIconModule} from '@angular/material/icon';
 import {MatInputModule} from '@angular/material/input';
-import {MatListModule} from '@angular/material/list';
 import {MatProgressSpinnerModule} from '@angular/material/progress-spinner';
 import {debounceTime, distinctUntilChanged} from 'rxjs';
 import {ConnectionBannerComponent} from '../../shared/connection-banner/connection-banner.component';
@@ -26,8 +24,6 @@ type FilterType = 'all' | 'album' | 'track' | 'playlist';
     MatInputModule,
     MatButtonModule,
     MatIconModule,
-    MatChipsModule,
-    MatListModule,
     MatProgressSpinnerModule,
     ConnectionBannerComponent,
     SearchResultItemComponent
