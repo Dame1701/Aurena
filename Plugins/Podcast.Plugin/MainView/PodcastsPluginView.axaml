@@ -55,7 +55,7 @@
         </StackPanel>
     </Border>
 
-    <Grid IsVisible="{CompiledBinding HasMediaPool}" Margin="12">
+    <Grid IsVisible="{CompiledBinding HasMediaPool}">
         <Grid.RowDefinitions>
             <RowDefinition Height="Auto" />
             <RowDefinition Height="{CompiledBinding ShowingSearchResults, Converter={x:Static conv:BoolToStarGridLengthConverter.Instance}}" />
@@ -66,7 +66,7 @@
         <Grid
             ColumnDefinitions="*,Auto,Auto"
             Grid.Row="0"
-            Margin="0,0,0,12">
+            Margin="8,0,8,12">
             <TextBox
                 Grid.Column="0"
                 Text="{CompiledBinding SearchQuery}"
@@ -100,7 +100,7 @@
             CornerRadius="8"
             Grid.Row="1"
             IsVisible="{CompiledBinding ShowingSearchResults}"
-            Margin="0,0,0,8"
+            Margin="8,0,8,8"
             Padding="10">
             <Grid RowDefinitions="Auto,*,Auto">
                 <TextBlock
@@ -156,7 +156,6 @@
                 CornerRadius="8" />
             <ScrollViewer
                 HorizontalScrollBarVisibility="Disabled"
-                Padding="6"
                 VerticalScrollBarVisibility="Auto">
                 <ItemsRepeater HorizontalAlignment="Stretch" ItemsSource="{CompiledBinding Subscriptions}">
                     <ItemsRepeater.Layout>
