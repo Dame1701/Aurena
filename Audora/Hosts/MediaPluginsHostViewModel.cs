@@ -36,11 +36,9 @@ public class MediaPluginsHostViewModel : ReactiveObject
     public MediaPluginsHostViewModel(
         IConfiguration configuration,
         IMemoryMessageBus messageBus,
-        IEnumerable<MediaPluginViewModel> mediaPlugins,
-        ISearchResultsViewModel searchResultsViewModel)
+        IEnumerable<MediaPluginViewModel> mediaPlugins)
     {
         _messageBus = messageBus;
-        SearchResultsViewModel = searchResultsViewModel;
 
         ClearSearchCommand = ReactiveCommand.Create(() => SearchText = string.Empty);
 
@@ -61,7 +59,11 @@ public class MediaPluginsHostViewModel : ReactiveObject
             .ToProperty(this, x => x.ShowSearch);
 
         this.WhenAnyValue(x => x.SelectedMediaPlugin)
-            .Subscribe(_ => this.RaisePropertyChanged(nameof(PluginDetailsViewModel)));
+            .Subscribe(_ =>
+            {
+                this.RaisePropertyChanged(nameof(PluginDetailsViewModel));
+                this.RaisePropertyChanged(nameof(SearchResultsViewModel));
+            });
 
         AvailablePlugins = SetupPlugins(mediaPlugins.ToList(), configuration["Shell:PluginTabOrder"]);
 
@@ -107,7 +109,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
 
     public ICommand ClearSearchCommand { get; }
 
-    public ISearchResultsViewModel SearchResultsViewModel { get; }
+    public ISearchResultsViewModel? SearchResultsViewModel => SelectedMediaPlugin?.SearchResultsViewModel;
 
     public string SearchText
     {
@@ -130,7 +132,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
             return;
         }
 
-        if (!plugin.SupportsSearch && !string.IsNullOrEmpty(SearchText))
+        if (!string.IsNullOrEmpty(SearchText))
         {
             SearchText = string.Empty;
         }
@@ -158,7 +160,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
             return;
         }
 
-        if (!plugin.SupportsSearch && !string.IsNullOrEmpty(SearchText))
+        if (!string.IsNullOrEmpty(SearchText))
         {
             SearchText = string.Empty;
         }
@@ -203,7 +205,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
     {
         if (string.IsNullOrEmpty(searchText))
         {
-            SearchResultsViewModel.Clear();
+            SelectedMediaPlugin?.SearchResultsViewModel?.Clear();
             // Only return to the media panels if we were in search results.
             // If the user navigated to a track list (e.g. via the transport
             // "back to album" button), leave the Tracks view in place — the
@@ -223,9 +225,15 @@ public class MediaPluginsHostViewModel : ReactiveObject
 
     private void ChangeSelectedMediaPlugin(MediaPluginViewModel mediaPlugin)
     {
-        if (!mediaPlugin.SupportsSearch && !string.IsNullOrEmpty(SearchText))
+        // Each plugin's search is independent: switching tabs abandons any active search and
+        // returns to the new plugin's panels, rather than carrying the query or a stale results pane.
+        if (!string.IsNullOrEmpty(SearchText))
         {
             SearchText = string.Empty;
+            if (SelectedMediaBrowserView == MediaBrowserViewType.SearchResults)
+            {
+                SelectedMediaBrowserView = MediaBrowserViewType.MediaPanels;
+            }
         }
 
         var wasJukebox = _appMode == AppMode.Jukebox;

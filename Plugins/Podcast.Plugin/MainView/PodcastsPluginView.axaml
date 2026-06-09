@@ -6,155 +6,44 @@
     x:DataType="plugin:PodcastsPluginViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Audora.UI.Common"
-    xmlns:conv="using:Podcast.Plugin.Converters"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:plugin="using:Podcast.Plugin"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <UserControl.Styles>
-        <Style Selector="Border.gridSurface">
-            <Setter Property="Opacity" Value="0" />
-            <Setter Property="Transitions">
-                <Transitions>
-                    <DoubleTransition Duration="0:0:0.25" Property="Opacity" />
-                </Transitions>
-            </Setter>
-        </Style>
-        <Style Selector="Border.gridSurface.active">
-            <Setter Property="Opacity" Value="1" />
-        </Style>
-    </UserControl.Styles>
 
     <Panel>
-    <!-- No-pool gate: podcasts must download into a media pool -->
-    <Border
-        IsVisible="{CompiledBinding !HasMediaPool}"
-        Padding="24">
-        <StackPanel
-            HorizontalAlignment="Center"
-            MaxWidth="420"
-            Spacing="12"
-            VerticalAlignment="Center">
-            <common:AppIcon
-                Height="48"
-                HorizontalAlignment="Center"
-                Kind="DatabaseOff"
-                Opacity="0.5"
-                Width="48" />
-            <TextBlock
-                FontSize="18"
-                FontWeight="Bold"
-                HorizontalAlignment="Center"
-                Text="No media pool" />
-            <TextBlock
-                HorizontalAlignment="Center"
-                Opacity="0.75"
-                Text="Podcasts download into a media pool. Create at least one media pool in Settings before subscribing to podcasts."
-                TextAlignment="Center"
-                TextWrapping="Wrap" />
-        </StackPanel>
-    </Border>
-
-    <Grid IsVisible="{CompiledBinding HasMediaPool}">
-        <Grid.RowDefinitions>
-            <RowDefinition Height="Auto" />
-            <RowDefinition Height="{CompiledBinding ShowingSearchResults, Converter={x:Static conv:BoolToStarGridLengthConverter.Instance}}" />
-            <RowDefinition Height="*" />
-        </Grid.RowDefinitions>
-
-        <!-- Search bar (always visible, no surface) -->
-        <Grid
-            ColumnDefinitions="*,Auto,Auto"
-            Grid.Row="0"
-            Margin="8,0,8,12">
-            <TextBox
-                Grid.Column="0"
-                Text="{CompiledBinding SearchQuery}"
-                Watermark="Search for podcasts…">
-                <TextBox.KeyBindings>
-                    <KeyBinding Command="{CompiledBinding SearchCommand}" Gesture="Enter" />
-                </TextBox.KeyBindings>
-            </TextBox>
-            <Button
-                Command="{CompiledBinding SearchCommand}"
-                Content="Search"
-                Grid.Column="1"
-                Margin="8,0,0,0" />
-            <Button
-                Command="{CompiledBinding ScanForMediaCommand}"
-                Grid.Column="2"
-                Margin="8,0,0,0"
-                ToolTip.Tip="Refresh subscriptions">
-                <common:AppIcon
-                    Height="16"
-                    Kind="Refresh"
-                    Width="16" />
-            </Button>
-        </Grid>
-
-        <!-- Search results card (top half, collapsible) -->
+        <!-- No-pool gate: podcasts must download into a media pool -->
         <Border
-            Background="{DynamicResource IconBarBackgroundBrush}"
-            BorderBrush="{DynamicResource AudoraSectionBorderBrush}"
-            BorderThickness="1"
-            CornerRadius="8"
-            Grid.Row="1"
-            IsVisible="{CompiledBinding ShowingSearchResults}"
-            Margin="8,0,8,8"
-            Padding="10">
-            <Grid RowDefinitions="Auto,*,Auto">
+            IsVisible="{CompiledBinding !HasMediaPool}"
+            Padding="24">
+            <StackPanel
+                HorizontalAlignment="Center"
+                MaxWidth="420"
+                Spacing="12"
+                VerticalAlignment="Center">
+                <common:AppIcon
+                    Height="48"
+                    HorizontalAlignment="Center"
+                    Kind="DatabaseOff"
+                    Opacity="0.5"
+                    Width="48" />
                 <TextBlock
+                    FontSize="18"
                     FontWeight="Bold"
-                    Grid.Row="0"
-                    Margin="0,0,0,6"
-                    Text="Search results" />
-                <ListBox
-                    Background="Transparent"
-                    Grid.Row="1"
-                    ItemsSource="{CompiledBinding SearchResults}">
-                    <ListBox.ItemTemplate>
-                        <DataTemplate x:DataType="plugin:PodcastSearchResultViewModel">
-                            <Grid ColumnDefinitions="*,Auto" Margin="0,4">
-                                <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock FontWeight="Bold" Text="{CompiledBinding Title}" />
-                                    <TextBlock Opacity="0.7" Text="{CompiledBinding Author}" />
-                                </StackPanel>
-                                <Button
-                                    Command="{CompiledBinding SubscribeCommand}"
-                                    Content="Subscribe"
-                                    Grid.Column="1"
-                                    IsEnabled="{CompiledBinding !IsSubscribed}"
-                                    VerticalAlignment="Center" />
-                            </Grid>
-                        </DataTemplate>
-                    </ListBox.ItemTemplate>
-                </ListBox>
-                <Button
-                    Classes="Tertiary"
-                    Command="{CompiledBinding CloseSearchResultsCommand}"
-                    Grid.Row="2"
-                    HorizontalAlignment="Right"
-                    Margin="0,8,0,0"
-                    Padding="6"
-                    ToolTip.Tip="Hide search results">
-                    <common:AppIcon
-                        Height="14"
-                        Kind="Close"
-                        Width="14" />
-                </Button>
-            </Grid>
+                    HorizontalAlignment="Center"
+                    Text="No media pool" />
+                <TextBlock
+                    HorizontalAlignment="Center"
+                    Opacity="0.75"
+                    Text="Podcasts download into a media pool. Create at least one media pool in Settings before subscribing to podcasts."
+                    TextAlignment="Center"
+                    TextWrapping="Wrap" />
+            </StackPanel>
         </Border>
 
-        <!-- Subscriptions grid (always visible; surface fades in only while searching) -->
-        <Panel Grid.Row="2">
-            <Border
-                Background="{DynamicResource IconBarBackgroundBrush}"
-                BorderBrush="{DynamicResource AudoraSectionBorderBrush}"
-                BorderThickness="1"
-                Classes="gridSurface"
-                Classes.active="{CompiledBinding ShowingSearchResults}"
-                CornerRadius="8" />
+        <Grid IsVisible="{CompiledBinding HasMediaPool}" RowDefinitions="*,Auto">
             <ScrollViewer
+                Grid.Row="0"
                 HorizontalScrollBarVisibility="Disabled"
                 VerticalScrollBarVisibility="Auto">
                 <ItemsRepeater HorizontalAlignment="Stretch" ItemsSource="{CompiledBinding Subscriptions}">
@@ -171,7 +60,64 @@
                     </ItemsRepeater.ItemTemplate>
                 </ItemsRepeater>
             </ScrollViewer>
-        </Panel>
-    </Grid>
+
+            <!-- Bottom bar: refresh button + refresh status / subscription count (mirrors Albums) -->
+            <Grid
+                ColumnDefinitions="Auto,*"
+                Grid.Row="1"
+                Margin="0,8,0,0">
+                <Button
+                    Background="Transparent"
+                    Command="{CompiledBinding ScanForMediaCommand}"
+                    Grid.Column="0"
+                    Height="35"
+                    IsEnabled="{CompiledBinding !IsRefreshing}"
+                    Width="35">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Refresh subscriptions" />
+                            <TextBlock Text="Check all subscribed feeds for new episodes" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <Panel>
+                        <common:AppIcon
+                            Height="25"
+                            IsVisible="{CompiledBinding !IsRefreshing}"
+                            Kind="Refresh"
+                            Width="25" />
+                        <common:ProgressRing
+                            Diameter="22"
+                            IsVisible="{CompiledBinding IsRefreshing}"
+                            Progress="{CompiledBinding RefreshProgress}" />
+                    </Panel>
+                </Button>
+
+                <Grid Grid.Column="1" Margin="8,0,0,0">
+                    <TextBlock
+                        HorizontalAlignment="Center"
+                        IsVisible="{CompiledBinding ShowSubscriptionCount}"
+                        Opacity="0.55"
+                        Text="{CompiledBinding SubscriptionCount,
+                                               StringFormat='{}{0} podcasts'}"
+                        VerticalAlignment="Center" />
+                    <Grid
+                        ColumnDefinitions="*,Auto"
+                        IsVisible="{CompiledBinding IsRefreshing}"
+                        VerticalAlignment="Center">
+                        <TextBlock
+                            Grid.Column="0"
+                            Text="{CompiledBinding RefreshStatusLabel}"
+                            TextTrimming="CharacterEllipsis"
+                            VerticalAlignment="Center" />
+                        <TextBlock
+                            Grid.Column="1"
+                            Margin="8,0,0,0"
+                            Opacity="0.7"
+                            Text="{CompiledBinding RefreshProgressText}"
+                            VerticalAlignment="Center" />
+                    </Grid>
+                </Grid>
+            </Grid>
+        </Grid>
     </Panel>
 </UserControl>

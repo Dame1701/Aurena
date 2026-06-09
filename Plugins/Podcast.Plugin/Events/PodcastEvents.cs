@@ -12,3 +12,12 @@ public sealed record RefreshPodcastsRequestedEvent : AppEvent;
 
 [MessagePackObject(true)]
 public sealed record PodcastLibraryUpdatedEvent : AppEvent;
+
+[MessagePackObject(true)]
+public sealed record PodcastRefreshStartedEvent(int Total) : AppEvent;
+
+[MessagePackObject(true)]
+public sealed record PodcastRefreshProgressEvent(string FeedTitle, int Current, int Total) : AppEvent;
+
+[MessagePackObject(true)]
+public sealed record PodcastRefreshCompletedEvent : AppEvent;

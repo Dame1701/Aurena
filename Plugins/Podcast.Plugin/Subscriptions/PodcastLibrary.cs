@@ -103,9 +103,14 @@ internal sealed class PodcastLibrary : IHostedService
             var downloadService = scope.ServiceProvider.GetRequiredService<IEpisodeDownloadService>();
             var added = 0;
 
-            foreach (var feed in subscriptions)
+            _messageBus.Publish(new PodcastRefreshStartedEvent(subscriptions.Count));
+
+            for (var i = 0; i < subscriptions.Count; i++)
             {
                 cancellationToken.ThrowIfCancellationRequested();
+
+                var feed = subscriptions[i];
+                _messageBus.Publish(new PodcastRefreshProgressEvent(feed.Name, i + 1, subscriptions.Count));
 
                 var fresh = await reader.ReadAsync(feed.FeedUrl, cancellationToken);
                 if (fresh is null)
@@ -137,6 +142,7 @@ internal sealed class PodcastLibrary : IHostedService
         }
         finally
         {
+            _messageBus.Publish(new PodcastRefreshCompletedEvent());
             _refreshLock.Release();
         }
     }
