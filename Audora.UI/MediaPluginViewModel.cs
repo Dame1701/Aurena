@@ -49,6 +49,13 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
     public virtual IPluginDetailsViewModel? DetailsViewModel => null;
 
     /// <summary>
+    ///     The view model rendered in the host's search-results area while this plugin is active.
+    ///     Each search-capable plugin owns its own results view; the host is agnostic to the type.
+    ///     Null when the plugin does not support search.
+    /// </summary>
+    public virtual ISearchResultsViewModel? SearchResultsViewModel => null;
+
+    /// <summary>
     ///     Whether this plugin owns the given collection (its tracks belong to this plugin's library).
     ///     Used by the host to decide if a remote-control browse should navigate into this tab.
     /// </summary>

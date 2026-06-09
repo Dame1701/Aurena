@@ -3,9 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
-using System.Reactive;
 using System.Reactive.Disposables.Fluent;
-using System.Reactive.Linq;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -39,6 +37,8 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
     private readonly PodcastSettings _settings;
     private readonly PodcastDetailsViewModel _detailsViewModel;
     private readonly ILogger<PodcastsPluginViewModel> _logger;
+    private readonly PodcastSearchResultsViewModel _searchResults = new();
+    private CancellationTokenSource? _searchCts;
 
     public PodcastsPluginViewModel(
         IServiceScopeFactory scopeFactory,
@@ -59,13 +59,19 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
         _detailsViewModel = detailsViewModel;
         _logger = logger;
 
-        SearchCommand = ReactiveCommand.CreateFromTask(RunSearchAsync);
-        CloseSearchResultsCommand = ReactiveCommand.Create(() => { ShowingSearchResults = false; });
-
         _messageBus.Subscribe<PodcastLibraryUpdatedEvent>(_ => ReloadSubscriptions())
             .BindToApplicationLifetime();
         _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => RefreshHasMediaPoolAsync())
             .BindToApplicationLifetime();
+        _messageBus.Subscribe<PodcastRefreshStartedEvent>(OnRefreshStarted).BindToApplicationLifetime();
+        _messageBus.Subscribe<PodcastRefreshProgressEvent>(OnRefreshProgress).BindToApplicationLifetime();
+        _messageBus.Subscribe<PodcastRefreshCompletedEvent>(_ => OnRefreshCompleted()).BindToApplicationLifetime();
+
+        Subscriptions.CollectionChanged += (_, _) =>
+        {
+            this.RaisePropertyChanged(nameof(SubscriptionCount));
+            this.RaisePropertyChanged(nameof(ShowSubscriptionCount));
+        };
     }
 
     public override IconDescriptor Icon => MaterialIconKind.Podcast;
@@ -74,27 +80,49 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
 
     public override string FriendlyName => "Podcasts";
 
-    public override bool SupportsSearch => false;
+    public override bool SupportsSearch => true;
+
+    public override ISearchResultsViewModel SearchResultsViewModel => _searchResults;
 
     public override IPluginDetailsViewModel DetailsViewModel => _detailsViewModel;
 
     public ObservableCollection<PodcastFeedViewModel> Subscriptions { get; } = [];
 
-    public ObservableCollection<PodcastSearchResultViewModel> SearchResults { get; } = [];
+    public int SubscriptionCount => Subscriptions.Count;
 
-    public string SearchQuery
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
+    public bool ShowSubscriptionCount => !IsRefreshing && SubscriptionCount > 0;
 
-    public bool ShowingSearchResults
+    public bool IsBusy
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public bool IsBusy
+    // Drives the bottom status bar while a subscription refresh runs (manual or the background loop).
+    public bool IsRefreshing
+    {
+        get;
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(ShowSubscriptionCount));
+        }
+    }
+
+    public string RefreshStatusLabel
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    public string RefreshProgressText
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
+
+    // 0–1 for the ProgressRing on the refresh button.
+    public double RefreshProgress
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
@@ -107,10 +135,6 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
-
-    public ReactiveCommand<Unit, Unit> SearchCommand { get; }
-
-    public ReactiveCommand<Unit, Unit> CloseSearchResultsCommand { get; }
 
     protected override async Task InitialiseAsync()
     {
@@ -144,6 +168,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
 
     public override void PerformSearch(string searchTerms)
     {
+        _ = RunSearchAsync(searchTerms);
     }
 
     protected override void ScanForMedia()
@@ -157,32 +182,45 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
         _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
     }
 
-    private async Task RunSearchAsync()
+    // Driven by the host's shared search box. The host throttles keystrokes, but a slow in-flight
+    // request can still outlive a newer query, so each run cancels the previous one (latest wins).
+    private async Task RunSearchAsync(string query)
     {
-        if (string.IsNullOrWhiteSpace(SearchQuery))
+        _searchCts?.Cancel();
+
+        if (string.IsNullOrWhiteSpace(query))
         {
+            _searchResults.Clear();
             return;
         }
 
-        IsBusy = true;
+        var cts = new CancellationTokenSource();
+        _searchCts = cts;
+
+        await Dispatcher.UIThread.InvokeAsync(() => _searchResults.IsSearching = true);
         try
         {
-            var results = await _search.SearchAsync(SearchQuery);
+            var results = await _search.SearchAsync(query, cts.Token);
             var subscribedUrls = await GetSubscribedUrlsAsync();
+            if (cts.IsCancellationRequested)
+            {
+                return;
+            }
 
             await Dispatcher.UIThread.InvokeAsync(() =>
             {
-                SearchResults.Clear();
+                _searchResults.Results.Clear();
                 foreach (var result in results)
                 {
-                    SearchResults.Add(new PodcastSearchResultViewModel(result, SubscribeToResultAsync)
+                    _searchResults.Results.Add(new PodcastSearchResultViewModel(result, SubscribeToResultAsync)
                     {
                         IsSubscribed = subscribedUrls.Contains(result.FeedUrl),
                     });
                 }
-
-                ShowingSearchResults = true;
             });
+        }
+        catch (OperationCanceledException)
+        {
         }
         catch (Exception ex)
         {
@@ -190,7 +228,11 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
         }
         finally
         {
-            IsBusy = false;
+            if (_searchCts == cts)
+            {
+                await Dispatcher.UIThread.InvokeAsync(() => _searchResults.IsSearching = false);
+                _searchCts = null;
+            }
         }
     }
 
@@ -290,6 +332,38 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
     private void ReloadSubscriptions()
     {
         _ = LoadSubscriptionsAsync();
+    }
+
+    private void OnRefreshStarted(PodcastRefreshStartedEvent e)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            IsRefreshing = true;
+            RefreshProgress = 0;
+            RefreshProgressText = string.Empty;
+            RefreshStatusLabel = "Refreshing subscriptions…";
+        });
+    }
+
+    private void OnRefreshProgress(PodcastRefreshProgressEvent e)
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            RefreshStatusLabel = $"Checking {e.FeedTitle}";
+            RefreshProgressText = $"{e.Current} of {e.Total}";
+            RefreshProgress = e.Total > 0 ? (double)e.Current / e.Total : 0;
+        });
+    }
+
+    private void OnRefreshCompleted()
+    {
+        Dispatcher.UIThread.Post(() =>
+        {
+            IsRefreshing = false;
+            RefreshProgress = 0;
+            RefreshProgressText = string.Empty;
+            RefreshStatusLabel = string.Empty;
+        });
     }
 
     private async Task LoadSubscriptionsAsync()

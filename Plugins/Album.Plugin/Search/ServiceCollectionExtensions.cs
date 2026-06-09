@@ -15,7 +15,6 @@ public static class ServiceCollectionExtensions
         services
             .AddSingleton<ISearchService, SearchService>()
             .AddSingleton<SearchResultsViewModel>()
-            .AddSingleton<ISearchResultsViewModel>(sp => sp.GetRequiredService<SearchResultsViewModel>())
             .AddSingleton<AlbumRemoteSearchProvider>()
             .AddSingleton<IRemoteSearchProvider>(sp => sp.GetRequiredService<AlbumRemoteSearchProvider>());
     }

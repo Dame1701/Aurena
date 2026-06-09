@@ -47,6 +47,7 @@ public class RegisterPlugin : IPluginRegistration
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
         globalDataTemplates.RegisterTemplate(typeof(PodcastsPluginViewModel), typeof(PodcastsPluginView));
+        globalDataTemplates.RegisterTemplate(typeof(PodcastSearchResultsViewModel), typeof(PodcastSearchResultsView));
         globalDataTemplates.RegisterTemplate(typeof(PodcastDetailsViewModel), typeof(PodcastDetailsView));
         globalDataTemplates.RegisterTemplate(typeof(PodcastSettingsEditorViewModel), typeof(PodcastSettingsEditorView));
     }

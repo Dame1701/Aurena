@@ -9,6 +9,7 @@ using System.Reactive.Subjects;
 using Album.Plugin.Artwork;
 using Album.Plugin.Events;
 using Album.Plugin.MediaScan;
+using Album.Plugin.Search;
 using Album.Plugin.Tracks;
 using Audora.Core;
 using Audora.Core.Events;
@@ -41,6 +42,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private readonly SortOption[] _sortOptions;
     private readonly Subject<Unit> _sortTrigger = new();
     private readonly TrackListViewModel _trackListViewModel;
+    private readonly SearchResultsViewModel _searchResultsViewModel;
     private CancellationTokenSource? _artworkCts;
     private Action _currentSort;
     private string _currentSortMode;
@@ -56,8 +58,10 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         IDispatcher dispatcher,
         ILogger<AlbumsPluginViewModel> logger,
         IConfiguration configuration,
-        IEnumerable<ILibraryScanAction> libraryScanActions)
+        IEnumerable<ILibraryScanAction> libraryScanActions,
+        SearchResultsViewModel searchResultsViewModel)
     {
+        _searchResultsViewModel = searchResultsViewModel;
         _logger = logger;
         _dispatcher = dispatcher;
         _messageBus = messageBus;
@@ -222,6 +226,8 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     public override bool OwnsCollection(Audora.Core.Models.TrackCollection collection) => collection is Models.Album;
 
     public override bool SupportsSearch => true;
+
+    public override ISearchResultsViewModel SearchResultsViewModel => _searchResultsViewModel;
 
     public override IReadOnlyList<SortOption> SortOptions => _sortOptions;
 
