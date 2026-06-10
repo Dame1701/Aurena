@@ -17,13 +17,16 @@ public sealed class FakeWifiService : IWifiService
 {
     private readonly List<WifiNetwork> _networks =
     [
-        new("Audora Test Net", 92, Secured: false, IsActive: true, IsSaved: true),
-        new("Living Room 5G", 78, Secured: true, IsActive: false, IsSaved: true),
-        new("Neighbour-2.4", 54, Secured: true, IsActive: false, IsSaved: false),
-        new("CoffeeShop Guest", 33, Secured: false, IsActive: false, IsSaved: false)
+        new("Audora Test Net", 92, false, true, true),
+        new("Living Room 5G", 78, true, false, true),
+        new("Neighbour-2.4", 54, true, false, false),
+        new("CoffeeShop Guest", 33, false, false, false)
     ];
 
-    public Task<bool> IsSupportedAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
+    public Task<bool> IsSupportedAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(true);
+    }
 
     public async Task<IReadOnlyList<WifiNetwork>> ScanAsync(CancellationToken cancellationToken = default)
     {
@@ -34,7 +37,8 @@ public sealed class FakeWifiService : IWifiService
             .ToList();
     }
 
-    public async Task<WifiActionResult> ConnectAsync(string ssid, string? password, bool hidden, CancellationToken cancellationToken = default)
+    public async Task<WifiActionResult> ConnectAsync(string ssid, string? password, bool hidden,
+        CancellationToken cancellationToken = default)
     {
         await Task.Delay(TimeSpan.FromMilliseconds(800), cancellationToken);
 
@@ -44,7 +48,7 @@ public sealed class FakeWifiService : IWifiService
             return new WifiActionResult(false, "Secrets were required, but not provided.");
         }
 
-        SetActive(ssid, secured: existing?.Secured ?? !string.IsNullOrEmpty(password), hidden);
+        SetActive(ssid, existing?.Secured ?? !string.IsNullOrEmpty(password), hidden);
         return new WifiActionResult(true, null);
     }
 
@@ -91,7 +95,7 @@ public sealed class FakeWifiService : IWifiService
         }
         else
         {
-            _networks.Add(new WifiNetwork(ssid, hidden ? 60 : 70, secured, IsActive: true, IsSaved: true));
+            _networks.Add(new WifiNetwork(ssid, hidden ? 60 : 70, secured, true, true));
         }
     }
 }

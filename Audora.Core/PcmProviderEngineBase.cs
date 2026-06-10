@@ -15,17 +15,17 @@ public abstract class PcmProviderEngineBase : IPcmProviderEngine, IDisposable
 {
     private const int PositionPollMs = 100;
     private const int PositionReportThrottleMs = 250;
+    private readonly Timer _positionTimer;
 
     private readonly Lock _stateLock = new();
-    private readonly Timer _positionTimer;
-    private IPcmSampleProvider? _provider;
     private ITrack? _currentTrack;
-    private PlayerState _state = PlayerState.NoMedia;
-    private bool _isMuted;
-    private float _volume = 1f;
-    private DateTime _lastSeekTime = DateTime.MinValue;
-    private DateTime _lastPositionReport = DateTime.MinValue;
     private bool _isDisposed;
+    private bool _isMuted;
+    private DateTime _lastPositionReport = DateTime.MinValue;
+    private DateTime _lastSeekTime = DateTime.MinValue;
+    private IPcmSampleProvider? _provider;
+    private PlayerState _state = PlayerState.NoMedia;
+    private float _volume = 1f;
 
     protected PcmProviderEngineBase()
     {
@@ -34,6 +34,48 @@ public abstract class PcmProviderEngineBase : IPcmProviderEngine, IDisposable
             null,
             TimeSpan.FromMilliseconds(PositionPollMs),
             TimeSpan.FromMilliseconds(PositionPollMs));
+    }
+
+    protected bool IsDisposed
+    {
+        get
+        {
+            lock (_stateLock)
+            {
+                return _isDisposed;
+            }
+        }
+    }
+
+    protected ITrack? ActiveTrack
+    {
+        get
+        {
+            lock (_stateLock)
+            {
+                return _currentTrack;
+            }
+        }
+    }
+
+    // Album suppresses position reports briefly after a seek (GStreamer reports a stale position
+    // mid-flush); engines that seek instantly leave this at zero.
+    protected virtual int SeekSettleMs => 0;
+
+    public void Dispose()
+    {
+        lock (_stateLock)
+        {
+            if (_isDisposed)
+            {
+                return;
+            }
+
+            _isDisposed = true;
+        }
+
+        _positionTimer.Dispose();
+        DisposeProvider(SetActiveProvider(null, null));
     }
 
     public event EventHandler<TrackId>? PlaybackFinished;
@@ -180,48 +222,6 @@ public abstract class PcmProviderEngineBase : IPcmProviderEngine, IDisposable
     public virtual void CommitCrossfade()
     {
     }
-
-    public void Dispose()
-    {
-        lock (_stateLock)
-        {
-            if (_isDisposed)
-            {
-                return;
-            }
-
-            _isDisposed = true;
-        }
-
-        _positionTimer.Dispose();
-        DisposeProvider(SetActiveProvider(null, null));
-    }
-
-    protected bool IsDisposed
-    {
-        get
-        {
-            lock (_stateLock)
-            {
-                return _isDisposed;
-            }
-        }
-    }
-
-    protected ITrack? ActiveTrack
-    {
-        get
-        {
-            lock (_stateLock)
-            {
-                return _currentTrack;
-            }
-        }
-    }
-
-    // Album suppresses position reports briefly after a seek (GStreamer reports a stale position
-    // mid-flush); engines that seek instantly leave this at zero.
-    protected virtual int SeekSettleMs => 0;
 
     // Swap in a new provider (or null) and the track it plays, wiring EndReached on the new one
     // and unwiring the old. Returns the previous provider so the caller can drop any

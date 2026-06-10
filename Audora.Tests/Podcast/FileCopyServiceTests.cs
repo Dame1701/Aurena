@@ -4,7 +4,6 @@
 
 using Microsoft.Extensions.Logging.Abstractions;
 using Podcast.Plugin.Files;
-using Xunit;
 
 namespace Audora.Tests.Podcast;
 
@@ -25,7 +24,7 @@ public sealed class FileCopyServiceTests : IDisposable
         {
             if (Directory.Exists(_root))
             {
-                Directory.Delete(_root, recursive: true);
+                Directory.Delete(_root, true);
             }
         }
         catch

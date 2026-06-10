@@ -55,7 +55,7 @@ internal sealed class RssPodcastFeedReader : IPodcastFeedReader
             Description = (string?)channel.Element("description"),
             ImageUrl = ReadImageUrl(channel),
             Category = (string?)channel.Element(Itunes + "category")?.Attribute("text"),
-            LastBuildDate = ParseDate((string?)channel.Element("lastBuildDate")),
+            LastBuildDate = ParseDate((string?)channel.Element("lastBuildDate"))
         };
 
         var index = 0;
@@ -91,7 +91,7 @@ internal sealed class RssPodcastFeedReader : IPodcastFeedReader
             Duration = ParseDuration((string?)item.Element(Itunes + "duration")),
             EnclosureUrl = enclosureUrl,
             PublishedAt = ParseDate((string?)item.Element("pubDate")) ?? default,
-            Description = (string?)item.Element(Itunes + "summary") ?? (string?)item.Element("description"),
+            Description = (string?)item.Element(Itunes + "summary") ?? (string?)item.Element("description")
         };
     }
 
@@ -137,7 +137,7 @@ internal sealed class RssPodcastFeedReader : IPodcastFeedReader
             3 => new TimeSpan(numbers[0], numbers[1], numbers[2]),
             2 => new TimeSpan(0, numbers[0], numbers[1]),
             1 => TimeSpan.FromSeconds(numbers[0]),
-            _ => TimeSpan.Zero,
+            _ => TimeSpan.Zero
         };
     }
 }

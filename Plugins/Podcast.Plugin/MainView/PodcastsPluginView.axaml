@@ -12,10 +12,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Panel>
-        <!-- No-pool gate: podcasts must download into a media pool -->
-        <Border
-            IsVisible="{CompiledBinding !HasMediaPool}"
-            Padding="24">
+        <!--  No-pool gate: podcasts must download into a media pool  -->
+        <Border IsVisible="{CompiledBinding !HasMediaPool}" Padding="24">
             <StackPanel
                 HorizontalAlignment="Center"
                 MaxWidth="420"
@@ -61,7 +59,7 @@
                 </ItemsRepeater>
             </ScrollViewer>
 
-            <!-- Bottom bar: refresh button + refresh status / subscription count (mirrors Albums) -->
+            <!--  Bottom bar: refresh button + refresh status / subscription count (mirrors Albums)  -->
             <Grid
                 ColumnDefinitions="Auto,*"
                 Grid.Row="1"

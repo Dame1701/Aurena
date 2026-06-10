@@ -395,7 +395,7 @@ public class LinuxDiscService : IDiscService
             if (!process.HasExited)
             {
                 process.Kill(true);
-                
+
                 await process
                     .WaitForExitAsync(CancellationToken.None)
                     .WaitAsync(TimeSpan.FromSeconds(5));
@@ -486,7 +486,7 @@ public class LinuxDiscService : IDiscService
 
             var sink = ElementFactory.Make("filesink", "sink")
                        ?? throw new InvalidOperationException("GStreamer element 'filesink' not found.");
-            
+
             sink["location"] = outputPath;
 
             pipeline.Add(src, parse, convert, encoder, sink);

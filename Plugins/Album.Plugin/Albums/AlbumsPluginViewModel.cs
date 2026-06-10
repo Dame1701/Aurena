@@ -11,12 +11,11 @@ using Album.Plugin.Events;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Search;
 using Album.Plugin.Tracks;
-using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.Extensions;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
-using Audora.Core.TypedIds;
+using Audora.Core.Models;
 using Audora.UI;
 using Audora.UI.Common;
 using Audora.UI.Icons;
@@ -37,10 +36,10 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private readonly IDispatcher _dispatcher;
     private readonly ILogger<AlbumsPluginViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly SearchResultsViewModel _searchResultsViewModel;
     private readonly SortOption[] _sortOptions;
     private readonly Subject<Unit> _sortTrigger = new();
     private readonly TrackListViewModel _trackListViewModel;
-    private readonly SearchResultsViewModel _searchResultsViewModel;
     private CancellationTokenSource? _artworkCts;
     private Action _currentSort;
     private string _currentSortMode;
@@ -218,8 +217,6 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     public override IPluginDetailsViewModel DetailsViewModel => _trackListViewModel;
 
-    public override bool OwnsCollection(Audora.Core.Models.TrackCollection collection) => collection is Models.Album;
-
     public override bool SupportsSearch => true;
 
     public override ISearchResultsViewModel SearchResultsViewModel => _searchResultsViewModel;
@@ -231,6 +228,11 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     public IList Albums => _albums;
 
     public int AlbumCount => _albums.Count;
+
+    public override bool OwnsCollection(TrackCollection collection)
+    {
+        return collection is Models.Album;
+    }
 
     protected override Task InitialiseAsync()
     {

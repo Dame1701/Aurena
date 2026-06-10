@@ -4,6 +4,7 @@
 
 using System.Collections.Concurrent;
 using Album.Plugin.Artwork;
+using Album.Plugin.Data;
 using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.MediaScan;
@@ -15,7 +16,6 @@ using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
-using Album.Plugin.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -128,6 +128,12 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(Id));
     }
 
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        _scanCts.Cancel();
+        return Task.CompletedTask;
+    }
+
     // Brings the persisted search index in line with the database. Walks the album ids in chunks and
     // indexes only those not already present, so a crash or force-quit mid-build simply resumes next
     // launch (per-batch commits are durable, index writes are idempotent per AlbumId). Progress is
@@ -173,12 +179,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             _logger.LogInformation("Search index build complete — {Count} album(s) indexed", indexedCount);
         }
-    }
-
-    public Task StopAsync(CancellationToken cancellationToken)
-    {
-        _scanCts.Cancel();
-        return Task.CompletedTask;
     }
 
     public void Stop()
@@ -343,7 +343,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
     private void FlushBatch(List<Models.Album> batch, bool isInitialBatch)
     {
         AddAlbums(batch);
-        _messageBus.Publish(new AlbumsAddedEvent(batch, PreSorted: true, IsInitialBatch: isInitialBatch));
+        _messageBus.Publish(new AlbumsAddedEvent(batch, true, isInitialBatch));
     }
 
 
@@ -371,7 +371,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             var (mode, descending) = ReadSortPreferences();
             var ordered = AlbumSortKey.Order(Albums.Values, mode, descending).ToList();
-            _messageBus.Publish(new AlbumsAddedEvent(ordered, PreSorted: true, IsInitialBatch: true));
+            _messageBus.Publish(new AlbumsAddedEvent(ordered, true, true));
             return;
         }
 

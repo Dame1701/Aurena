@@ -5,6 +5,7 @@
 using Audora.Core.TypedIds;
 using Audora.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
+using Podcast.Plugin.CompiledModels;
 using Podcast.Plugin.Models;
 
 namespace Podcast.Plugin.Data.Repository;
@@ -34,7 +35,7 @@ public class PodcastContext : DbContext
 
         options.UseAudoraSqlite("__PodcastPluginMigrationsHistory");
 #if !EF_TOOLING
-        options.UseModel(CompiledModels.PodcastContextModel.Instance);
+        options.UseModel(PodcastContextModel.Instance);
 #endif
     }
 

@@ -54,5 +54,8 @@ public static class SettingsRegistrationExtensions
 internal sealed class DelegateSettingsContributor(Action<ISettingsPersistenceService> configure)
     : ISettingsPersistenceContributor
 {
-    public void Configure(ISettingsPersistenceService persistence) => configure(persistence);
+    public void Configure(ISettingsPersistenceService persistence)
+    {
+        configure(persistence);
+    }
 }

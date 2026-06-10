@@ -14,11 +14,11 @@ namespace Podcast.Plugin.Download;
 
 internal sealed class EpisodeDownloadService : IEpisodeDownloadService
 {
-    private readonly IHttpClientFactory _httpClientFactory;
-    private readonly IServiceScopeFactory _scopeFactory;
-    private readonly IMediaPoolService _mediaPoolService;
     private readonly IFileCopyService _fileCopyService;
+    private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<EpisodeDownloadService> _logger;
+    private readonly IMediaPoolService _mediaPoolService;
+    private readonly IServiceScopeFactory _scopeFactory;
 
     public EpisodeDownloadService(
         IHttpClientFactory httpClientFactory,
@@ -117,7 +117,7 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
         {
             if (Directory.Exists(directory))
             {
-                Directory.Delete(directory, recursive: true);
+                Directory.Delete(directory, true);
             }
         }
         catch (Exception ex)

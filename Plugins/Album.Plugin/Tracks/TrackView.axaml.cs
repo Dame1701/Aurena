@@ -10,7 +10,6 @@ using Audora.UI.Reactive;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;
-using ReactiveUI;
 using ReactiveUI.Avalonia;
 using Serilog;
 

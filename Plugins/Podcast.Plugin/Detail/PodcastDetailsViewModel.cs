@@ -7,6 +7,7 @@ using System.Windows.Input;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Audora.UI;
 using Avalonia.Threading;
@@ -23,15 +24,15 @@ public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsView
 {
     private const double PlayedThresholdPercent = 98.0;
     private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(10);
-
-    private readonly IServiceScopeFactory _scopeFactory;
-    private readonly IMemoryMessageBus _messageBus;
     private readonly IAudioPlayService _audioPlayService;
     private readonly IEpisodeDownloadService _downloadService;
-    private readonly ILogger<PodcastDetailsViewModel> _logger;
 
     private readonly Dictionary<TrackId, PodcastEpisodeViewModel> _episodesByTrackId = new();
     private readonly Dictionary<TrackId, DateTime> _lastSaved = new();
+    private readonly ILogger<PodcastDetailsViewModel> _logger;
+    private readonly IMemoryMessageBus _messageBus;
+
+    private readonly IServiceScopeFactory _scopeFactory;
 
     private PodcastFeed? _feed;
     private (TrackId Track, double Seconds)? _pendingResume;
@@ -85,7 +86,7 @@ public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsView
     // Navigation load: the host calls this directly when a podcast feed is opened. The episode load
     // is async (DB + listen state); it marshals its own UI writes, so a fire-and-forget launch here
     // is fine — the host has already switched to the Tracks view.
-    public void ShowCollection(Audora.Core.Models.TrackCollection collection, TrackId? focusTrackId)
+    public void ShowCollection(TrackCollection collection, TrackId? focusTrackId)
     {
         if (collection is PodcastFeed feed)
         {
@@ -155,7 +156,7 @@ public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsView
         {
             Played = listenState?.Played ?? false,
             ResumeSeconds = listenState?.PositionSeconds ?? 0,
-            IsDownloaded = episode.LocalPath is { Length: > 0 } path && File.Exists(path),
+            IsDownloaded = episode.LocalPath is { Length: > 0 } path && File.Exists(path)
         };
 
         if (episode.Duration > TimeSpan.Zero && row.ResumeSeconds > 0)
@@ -190,7 +191,7 @@ public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsView
             EpisodeGuid = row.Episode.EpisodeGuid,
             Played = row.Played,
             PositionSeconds = row.Played ? row.Episode.Duration.TotalSeconds : 0,
-            LastPlayedAt = DateTime.UtcNow,
+            LastPlayedAt = DateTime.UtcNow
         });
     }
 
@@ -245,7 +246,7 @@ public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsView
                 EpisodeGuid = row.Episode.EpisodeGuid,
                 Played = true,
                 PositionSeconds = e.Duration.TotalSeconds,
-                LastPlayedAt = DateTime.UtcNow,
+                LastPlayedAt = DateTime.UtcNow
             });
             return;
         }
@@ -257,7 +258,7 @@ public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsView
                 EpisodeGuid = row.Episode.EpisodeGuid,
                 Played = row.Played,
                 PositionSeconds = e.Position / 100.0 * e.Duration.TotalSeconds,
-                LastPlayedAt = DateTime.UtcNow,
+                LastPlayedAt = DateTime.UtcNow
             });
         }
     }

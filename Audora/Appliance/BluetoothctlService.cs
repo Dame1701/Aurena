@@ -27,7 +27,8 @@ public sealed class BluetoothctlService(ILogger<BluetoothctlService> logger) : I
     public async Task<IReadOnlyList<BluetoothDevice>> ScanAsync(CancellationToken cancellationToken = default)
     {
         await ProcessRunner.RunAsync("bluetoothctl", cancellationToken, "power", "on");
-        await ProcessRunner.RunAsync("bluetoothctl", cancellationToken, "--timeout", ScanSeconds.ToString(), "scan", "on");
+        await ProcessRunner.RunAsync("bluetoothctl", cancellationToken, "--timeout", ScanSeconds.ToString(), "scan",
+            "on");
 
         var (exitCode, stdout, stderr) = await ProcessRunner.RunAsync("bluetoothctl", cancellationToken, "devices");
         if (exitCode != 0)
@@ -36,7 +37,8 @@ public sealed class BluetoothctlService(ILogger<BluetoothctlService> logger) : I
             return [];
         }
 
-        var (_, connectedOut, _) = await ProcessRunner.RunAsync("bluetoothctl", cancellationToken, "devices", "Connected");
+        var (_, connectedOut, _) =
+            await ProcessRunner.RunAsync("bluetoothctl", cancellationToken, "devices", "Connected");
         var connected = ParseMacs(connectedOut);
 
         var devices = new List<BluetoothDevice>();
@@ -82,6 +84,8 @@ public sealed class BluetoothctlService(ILogger<BluetoothctlService> logger) : I
         }
     }
 
-    private static HashSet<string> ParseMacs(string output) =>
-        ParseDevices(output).Select(d => d.Mac).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    private static HashSet<string> ParseMacs(string output)
+    {
+        return ParseDevices(output).Select(d => d.Mac).ToHashSet(StringComparer.OrdinalIgnoreCase);
+    }
 }

@@ -104,19 +104,6 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         return (data ?? [], hasEnded);
     }
 
-    public event Action<GstState>? StateChanged;
-    public event Action<string, string>? Error;
-
-    public void Play()
-    {
-        _playbin.SetState(GstState.Playing);
-    }
-
-    public void Pause()
-    {
-        _playbin.SetState(GstState.Paused);
-    }
-
     public bool TryGetPosition(out TimeSpan position, out TimeSpan duration)
     {
         duration = ResolveEffectiveDuration();
@@ -150,6 +137,19 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
             SeekFlags.Flush | SeekFlags.Accurate,
             SeekType.Set, nanoseconds,
             SeekType.None, -1);
+    }
+
+    public event Action<GstState>? StateChanged;
+    public event Action<string, string>? Error;
+
+    public void Play()
+    {
+        _playbin.SetState(GstState.Playing);
+    }
+
+    public void Pause()
+    {
+        _playbin.SetState(GstState.Paused);
     }
 
     // The decoder-queried duration is the single source of truth for the timeline once the

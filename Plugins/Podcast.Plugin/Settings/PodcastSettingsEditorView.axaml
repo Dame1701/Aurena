@@ -116,7 +116,7 @@
                         Increment="5"
                         Minimum="5"
                         Value="{CompiledBinding RefreshIntervalMinutes,
-                                               Mode=TwoWay}"
+                                                Mode=TwoWay}"
                         VerticalAlignment="Center" />
                 </Grid>
             </common:SectionPanel>

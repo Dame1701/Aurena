@@ -13,9 +13,9 @@ namespace Podcast.Plugin;
 
 public sealed class PodcastFeedViewModel : ReactiveObject
 {
-    private readonly Func<PodcastFeed, Task> _onUnsubscribe;
-    private readonly Func<PodcastFeed, MediaPoolId, Task> _onChangeMediaPool;
     private readonly Func<Task<IReadOnlyList<MediaPoolItem>>> _getMediaPools;
+    private readonly Func<PodcastFeed, MediaPoolId, Task> _onChangeMediaPool;
+    private readonly Func<PodcastFeed, Task> _onUnsubscribe;
 
     public PodcastFeedViewModel(
         PodcastFeed feed,

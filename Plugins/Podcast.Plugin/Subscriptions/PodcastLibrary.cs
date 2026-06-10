@@ -17,11 +17,11 @@ namespace Podcast.Plugin.Subscriptions;
 
 internal sealed class PodcastLibrary : IHostedService
 {
-    private readonly IServiceScopeFactory _scopeFactory;
-    private readonly IMemoryMessageBus _messageBus;
-    private readonly PodcastSettings _settings;
     private readonly ILogger<PodcastLibrary> _logger;
+    private readonly IMemoryMessageBus _messageBus;
     private readonly SemaphoreSlim _refreshLock = new(1, 1);
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly PodcastSettings _settings;
 
     private CancellationTokenSource? _cts;
     private Task? _loop;

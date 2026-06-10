@@ -67,7 +67,8 @@ public sealed class NmcliWifiService(ILogger<NmcliWifiService> logger) : IWifiSe
             .ToList();
     }
 
-    public async Task<WifiActionResult> ConnectAsync(string ssid, string? password, bool hidden, CancellationToken cancellationToken = default)
+    public async Task<WifiActionResult> ConnectAsync(string ssid, string? password, bool hidden,
+        CancellationToken cancellationToken = default)
     {
         var args = new List<string> { "device", "wifi", "connect", ssid };
         if (!string.IsNullOrEmpty(password))
@@ -190,7 +191,8 @@ public sealed class NmcliWifiService(ILogger<NmcliWifiService> logger) : IWifiSe
         return message.StartsWith("Error: ", StringComparison.Ordinal) ? message["Error: ".Length..] : message;
     }
 
-    private async Task<(int ExitCode, string StdOut, string StdErr)> RunAsync(CancellationToken cancellationToken, params string[] args)
+    private async Task<(int ExitCode, string StdOut, string StdErr)> RunAsync(CancellationToken cancellationToken,
+        params string[] args)
     {
         using var process = new Process
         {

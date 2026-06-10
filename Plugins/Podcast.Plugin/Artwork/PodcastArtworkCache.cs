@@ -11,9 +11,9 @@ namespace Podcast.Plugin.Artwork;
 
 internal sealed class PodcastArtworkCache : IPodcastArtworkCache
 {
+    private readonly string _cacheDirectory;
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<PodcastArtworkCache> _logger;
-    private readonly string _cacheDirectory;
 
     public PodcastArtworkCache(IHttpClientFactory httpClientFactory, ILogger<PodcastArtworkCache> logger)
     {

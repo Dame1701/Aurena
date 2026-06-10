@@ -20,7 +20,10 @@ public interface IWifiService
 {
     Task<bool> IsSupportedAsync(CancellationToken cancellationToken = default);
     Task<IReadOnlyList<WifiNetwork>> ScanAsync(CancellationToken cancellationToken = default);
-    Task<WifiActionResult> ConnectAsync(string ssid, string? password, bool hidden, CancellationToken cancellationToken = default);
+
+    Task<WifiActionResult> ConnectAsync(string ssid, string? password, bool hidden,
+        CancellationToken cancellationToken = default);
+
     Task<WifiActionResult> DisconnectAsync(CancellationToken cancellationToken = default);
     Task<WifiActionResult> ForgetAsync(string ssid, CancellationToken cancellationToken = default);
 }

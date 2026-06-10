@@ -39,10 +39,14 @@ public sealed record AlbumFolderSyncResult(
     string? Error = null);
 
 public sealed record FilenameRename(
-    TrackId TrackId, string CurrentAbsolutePath, string TargetAbsolutePath, string PoolRoot);
+    TrackId TrackId,
+    string CurrentAbsolutePath,
+    string TargetAbsolutePath,
+    string PoolRoot);
 
 public sealed record FilenameSyncPlan(
-    IReadOnlyList<FilenameRename> Renames, IReadOnlyList<string> LockedFileNames);
+    IReadOnlyList<FilenameRename> Renames,
+    IReadOnlyList<string> LockedFileNames);
 
 public sealed record FilenameSyncResult(
     IReadOnlyDictionary<TrackId, string> NewRelativePaths,
@@ -176,6 +180,11 @@ internal sealed class AlbumFolderSyncService(
         return new FilenameSyncResult(newRelativePaths, newAbsolutePaths, failures);
     }
 
+    public Task QueueFolderDeletionAsync(string path)
+    {
+        return pendingDeletes.AddAsync(path);
+    }
+
     // Pure: which tracks have a current filename that differs from "{index} {title}.{ext}".
     internal static IReadOnlyList<FilenameRename> ComputeRenames(
         IReadOnlyList<Models.AlbumTrack> tracks, IReadOnlyDictionary<MediaPoolId, string> poolLookup)
@@ -234,11 +243,6 @@ internal sealed class AlbumFolderSyncService(
         {
             // sidecar rename is non-fatal — audio file and DB are already correct
         }
-    }
-
-    public Task QueueFolderDeletionAsync(string path)
-    {
-        return pendingDeletes.AddAsync(path);
     }
 
     private void CleanupNewDir(string newDir)

@@ -1,7 +1,6 @@
 using System.Collections;
 using System.Collections.Specialized;
 using Album.Plugin.Albums;
-using Album.Plugin.Tracks;
 using Audora.Core;
 using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
@@ -217,8 +216,8 @@ public sealed class VirtualizingAlbumCollectionTests
 
         Assert.IsAssignableFrom<IList>(sut);
         Assert.IsAssignableFrom<INotifyCollectionChanged>(sut);
-        Assert.True(((IList)sut).IsReadOnly);
-        Assert.False(((IList)sut).IsFixedSize);
+        Assert.True(sut.IsReadOnly);
+        Assert.False(sut.IsFixedSize);
     }
 
     private static List<NotifyCollectionChangedEventArgs> CaptureChanges(VirtualizingAlbumCollection sut)

@@ -27,20 +27,22 @@
         <Style Selector="Button.icon:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
         </Style>
-        <!-- The hot-corner gear is invisible until the pointer is over the corner, then fades in. -->
+        <!--  The hot-corner gear is invisible until the pointer is over the corner, then fades in.  -->
         <Style Selector="common|AppIcon.hotcorner">
             <Setter Property="Opacity" Value="0" />
             <Setter Property="Transitions">
                 <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.25" />
+                    <DoubleTransition Duration="0:0:0.25" Property="Opacity" />
                 </Transitions>
             </Setter>
         </Style>
         <Style Selector="Button:pointerover common|AppIcon.hotcorner">
             <Setter Property="Opacity" Value="1" />
         </Style>
-        <!-- Dim backdrop: a full-screen, click-through-when-closed layer that fades in with the menu.
-             Its background is pinned across pointer states so hovering it doesn't brighten the dim. -->
+        <!--
+            Dim backdrop: a full-screen, click-through-when-closed layer that fades in with the menu.
+            Its background is pinned across pointer states so hovering it doesn't brighten the dim.
+        -->
         <Style Selector="Button.backdrop">
             <Setter Property="Background" Value="#80000000" />
             <Setter Property="HorizontalAlignment" Value="Stretch" />
@@ -49,7 +51,7 @@
             <Setter Property="IsHitTestVisible" Value="False" />
             <Setter Property="Transitions">
                 <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+                    <DoubleTransition Duration="0:0:0.2" Property="Opacity" />
                 </Transitions>
             </Setter>
         </Style>
@@ -63,13 +65,13 @@
         <Style Selector="Button.backdrop:pressed /template/ ContentPresenter">
             <Setter Property="Background" Value="#80000000" />
         </Style>
-        <!-- The system flyout fades in/out alongside the backdrop. -->
+        <!--  The system flyout fades in/out alongside the backdrop.  -->
         <Style Selector="Border.flyout">
             <Setter Property="Opacity" Value="0" />
             <Setter Property="IsHitTestVisible" Value="False" />
             <Setter Property="Transitions">
                 <Transitions>
-                    <DoubleTransition Property="Opacity" Duration="0:0:0.2" />
+                    <DoubleTransition Duration="0:0:0.2" Property="Opacity" />
                 </Transitions>
             </Setter>
         </Style>
@@ -78,11 +80,15 @@
             <Setter Property="IsHitTestVisible" Value="True" />
         </Style>
     </UserControl.Styles>
-    <!-- Root has no Background, so empty areas are click-through to the app underneath. Only the
-         corner tap-zone, the dim backdrop and the flyout capture input. -->
+    <!--
+        Root has no Background, so empty areas are click-through to the app underneath. Only the
+        corner tap-zone, the dim backdrop and the flyout capture input.
+    -->
     <Grid>
-        <!-- Invisible top-left hot corner: tap to reveal the system menu. Kept small so it steals
-             as little as possible from the controls underneath it. -->
+        <!--
+            Invisible top-left hot corner: tap to reveal the system menu. Kept small so it steals
+            as little as possible from the controls underneath it.
+        -->
         <Button
             Classes="icon"
             Command="{CompiledBinding ToggleMenuCommand}"
@@ -91,16 +97,20 @@
             ToolTip.Tip="System menu"
             VerticalAlignment="Top"
             Width="32">
-            <common:AppIcon Classes="hotcorner" Height="20" Kind="Cog" Width="20" />
+            <common:AppIcon
+                Classes="hotcorner"
+                Height="20"
+                Kind="Cog"
+                Width="20" />
         </Button>
 
-        <!-- Dim backdrop while the menu is open; click anywhere to dismiss. -->
+        <!--  Dim backdrop while the menu is open; click anywhere to dismiss.  -->
         <Button
             Classes="backdrop"
             Classes.open="{CompiledBinding IsMenuOpen}"
             Command="{CompiledBinding CloseMenuCommand}" />
 
-        <!-- The system flyout. -->
+        <!--  The system flyout.  -->
         <Border
             Background="{DynamicResource AudoraPanelBackgroundBrush}"
             BorderBrush="#33FFFFFF"
@@ -113,7 +123,10 @@
             Padding="8"
             VerticalAlignment="Top">
             <StackPanel MinWidth="170" Spacing="4">
-                <TextBlock FontWeight="Bold" Margin="6,4,6,8" Text="System" />
+                <TextBlock
+                    FontWeight="Bold"
+                    Margin="6,4,6,8"
+                    Text="System" />
                 <Grid ColumnDefinitions="*,*" ColumnSpacing="4">
                     <Button
                         Command="{CompiledBinding RebootCommand}"
@@ -121,7 +134,10 @@
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Left">
                         <StackPanel Orientation="Horizontal" Spacing="10">
-                            <common:AppIcon Height="20" Kind="Restart" Width="20" />
+                            <common:AppIcon
+                                Height="20"
+                                Kind="Restart"
+                                Width="20" />
                             <TextBlock Text="Restart" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
@@ -131,7 +147,10 @@
                         HorizontalAlignment="Stretch"
                         HorizontalContentAlignment="Left">
                         <StackPanel Orientation="Horizontal" Spacing="10">
-                            <common:AppIcon Height="20" Kind="Power" Width="20" />
+                            <common:AppIcon
+                                Height="20"
+                                Kind="Power"
+                                Width="20" />
                             <TextBlock Text="Shut Down" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
@@ -142,13 +161,19 @@
                     HorizontalContentAlignment="Left"
                     IsVisible="{CompiledBinding Wifi.IsSupported}">
                     <StackPanel Orientation="Horizontal" Spacing="10">
-                        <common:AppIcon Height="20" Kind="Wifi" Width="20" />
+                        <common:AppIcon
+                            Height="20"
+                            Kind="Wifi"
+                            Width="20" />
                         <TextBlock Text="Wi-Fi" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
                 <StackPanel IsVisible="{CompiledBinding HasResolutionControls}" Spacing="4">
                     <Separator Margin="0,6,0,2" />
-                    <TextBlock FontWeight="Bold" Margin="6,2,6,4" Text="Resolution" />
+                    <TextBlock
+                        FontWeight="Bold"
+                        Margin="6,2,6,4"
+                        Text="Resolution" />
                     <ItemsControl ItemsSource="{CompiledBinding Resolutions}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>
@@ -171,7 +196,12 @@
                 <StackPanel IsVisible="{CompiledBinding Audio.IsSupported}" Spacing="4">
                     <Separator Margin="0,6,0,2" />
                     <Grid ColumnDefinitions="*,Auto">
-                        <TextBlock FontWeight="Bold" Grid.Column="0" Margin="6,2,6,4" Text="Audio Output" VerticalAlignment="Center" />
+                        <TextBlock
+                            FontWeight="Bold"
+                            Grid.Column="0"
+                            Margin="6,2,6,4"
+                            Text="Audio Output"
+                            VerticalAlignment="Center" />
                         <StackPanel
                             Grid.Column="1"
                             IsVisible="{CompiledBinding Audio.IsBluetoothSupported}"
@@ -186,7 +216,10 @@
                                 Classes="icon"
                                 Command="{CompiledBinding Audio.ScanBluetoothCommand}"
                                 ToolTip.Tip="Scan for Bluetooth speakers">
-                                <common:AppIcon Height="18" Kind="BluetoothConnect" Width="18" />
+                                <common:AppIcon
+                                    Height="18"
+                                    Kind="BluetoothConnect"
+                                    Width="18" />
                             </Button>
                         </StackPanel>
                     </Grid>
@@ -242,7 +275,8 @@
                             Grid.Column="1"
                             Maximum="100"
                             Minimum="0"
-                            ToolTip.Tip="{CompiledBinding Audio.Volume, StringFormat='Volume: {0:0}%'}"
+                            ToolTip.Tip="{CompiledBinding Audio.Volume,
+                                                          StringFormat='Volume: {0:0}%'}"
                             Value="{CompiledBinding Audio.Volume}"
                             VerticalAlignment="Center" />
                     </Grid>
@@ -280,7 +314,8 @@
                     </ItemsControl>
                     <TextBlock
                         FontSize="11"
-                        IsVisible="{CompiledBinding Audio.StatusMessage, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
+                        IsVisible="{CompiledBinding Audio.StatusMessage,
+                                                    Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
                         Margin="6,2"
                         Opacity="0.85"
                         Text="{CompiledBinding Audio.StatusMessage}"
@@ -292,13 +327,18 @@
                     HorizontalAlignment="Right"
                     Margin="0,4,0,0"
                     ToolTip.Tip="Back">
-                    <common:AppIcon Height="20" Kind="ArrowULeftTop" Width="20" />
+                    <common:AppIcon
+                        Height="20"
+                        Kind="ArrowULeftTop"
+                        Width="20" />
                 </Button>
             </StackPanel>
         </Border>
 
-        <!-- Wi-Fi panel: scan/connect/disconnect/forget, with an on-screen keyboard for the password
-             (the kiosk is touch-only). -->
+        <!--
+            Wi-Fi panel: scan/connect/disconnect/forget, with an on-screen keyboard for the password
+            (the kiosk is touch-only).
+        -->
         <Border Background="#A0000000" IsVisible="{CompiledBinding IsWifiOpen}">
             <Border
                 Background="{DynamicResource AudoraPanelBackgroundBrush}"
@@ -313,11 +353,25 @@
                 Width="560">
                 <DockPanel>
                     <Grid ColumnDefinitions="*,Auto" DockPanel.Dock="Top">
-                        <StackPanel Grid.Column="0" Orientation="Horizontal" Spacing="10">
-                            <common:AppIcon Height="22" Kind="Wifi" VerticalAlignment="Center" Width="22" />
-                            <TextBlock FontSize="18" FontWeight="Bold" Text="Wi-Fi" VerticalAlignment="Center" />
+                        <StackPanel
+                            Grid.Column="0"
+                            Orientation="Horizontal"
+                            Spacing="10">
+                            <common:AppIcon
+                                Height="22"
+                                Kind="Wifi"
+                                VerticalAlignment="Center"
+                                Width="22" />
+                            <TextBlock
+                                FontSize="18"
+                                FontWeight="Bold"
+                                Text="Wi-Fi"
+                                VerticalAlignment="Center" />
                         </StackPanel>
-                        <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="6">
+                        <StackPanel
+                            Grid.Column="1"
+                            Orientation="Horizontal"
+                            Spacing="6">
                             <ProgressBar
                                 IsIndeterminate="True"
                                 IsVisible="{CompiledBinding Wifi.IsScanning}"
@@ -327,7 +381,10 @@
                                 Classes="icon"
                                 Command="{CompiledBinding Wifi.ScanCommand}"
                                 ToolTip.Tip="Refresh">
-                                <common:AppIcon Height="20" Kind="Refresh" Width="20" />
+                                <common:AppIcon
+                                    Height="20"
+                                    Kind="Refresh"
+                                    Width="20" />
                             </Button>
                         </StackPanel>
                     </Grid>
@@ -341,19 +398,22 @@
 
                     <TextBlock
                         DockPanel.Dock="Bottom"
-                        IsVisible="{CompiledBinding Wifi.StatusMessage, Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
+                        IsVisible="{CompiledBinding Wifi.StatusMessage,
+                                                    Converter={x:Static conv:StringConverters.IsNotNullOrEmpty}}"
                         Margin="0,10,0,0"
                         Opacity="0.85"
                         Text="{CompiledBinding Wifi.StatusMessage}"
                         TextWrapping="Wrap" />
 
-                    <!-- Content area: network list or connect form (only one visible at a time). Wrapped in
-                         a Grid so a single child fills the DockPanel and stretches to the panel width — two
-                         bare StackPanels would each default to Dock=Left and scrunch to their content. -->
+                    <!--
+                        Content area: network list or connect form (only one visible at a time). Wrapped in
+                        a Grid so a single child fills the DockPanel and stretches to the panel width — two
+                        bare StackPanels would each default to Dock=Left and scrunch to their content.
+                    -->
                     <Grid>
-                        <!-- Network list (hidden while the connect form is up). -->
+                        <!--  Network list (hidden while the connect form is up).  -->
                         <StackPanel IsVisible="{CompiledBinding !Wifi.IsConnectFormVisible}" Spacing="10">
-                            <ScrollViewer MaxHeight="300" Margin="0,12,0,0">
+                            <ScrollViewer Margin="0,12,0,0" MaxHeight="300">
                                 <ItemsControl ItemsSource="{CompiledBinding Wifi.Networks}">
                                     <ItemsControl.Styles>
                                         <Style Selector="TextBlock.ssid">
@@ -365,8 +425,10 @@
                                         <Style Selector="Border.wifiRow">
                                             <Setter Property="Margin" Value="0,2" />
                                         </Style>
-                                        <!-- The active connection sorts to the top; give it extra space below to set it
-                                             apart from the list of available networks. -->
+                                        <!--
+                                            The active connection sorts to the top; give it extra space below to set it
+                                            apart from the list of available networks.
+                                        -->
                                         <Style Selector="Border.wifiRow.active">
                                             <Setter Property="Margin" Value="0,2,0,12" />
                                         </Style>
@@ -379,8 +441,10 @@
                                                 Classes.active="{Binding IsActive}"
                                                 CornerRadius="6"
                                                 Padding="12,6">
-                                                <!-- Fixed-width columns for the padlock/toggle/forget so each icon stays in the
-                                                     same column even when hidden (Auto would collapse the gap and shift the rest). -->
+                                                <!--
+                                                    Fixed-width columns for the padlock/toggle/forget so each icon stays in the
+                                                    same column even when hidden (Auto would collapse the gap and shift the rest).
+                                                -->
                                                 <Grid ColumnDefinitions="Auto,*,28,40,40">
                                                     <common:AppIcon
                                                         Grid.Column="0"
@@ -412,7 +476,10 @@
                                                         HorizontalAlignment="Center"
                                                         ToolTip.Tip="Connect / Disconnect"
                                                         VerticalAlignment="Center">
-                                                        <common:AppIcon Height="20" Kind="{Binding ToggleIcon}" Width="20" />
+                                                        <common:AppIcon
+                                                            Height="20"
+                                                            Kind="{Binding ToggleIcon}"
+                                                            Width="20" />
                                                     </Button>
                                                     <Button
                                                         Classes="icon"
@@ -422,7 +489,10 @@
                                                         IsVisible="{Binding IsSaved}"
                                                         ToolTip.Tip="Forget"
                                                         VerticalAlignment="Center">
-                                                        <common:AppIcon Height="18" Kind="Delete" Width="18" />
+                                                        <common:AppIcon
+                                                            Height="18"
+                                                            Kind="Delete"
+                                                            Width="18" />
                                                     </Button>
                                                 </Grid>
                                             </Border>
@@ -436,19 +506,23 @@
                                 HorizontalAlignment="Stretch"
                                 HorizontalContentAlignment="Left">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
-                                    <common:AppIcon Height="18" Kind="Plus" Width="18" />
+                                    <common:AppIcon
+                                        Height="18"
+                                        Kind="Plus"
+                                        Width="18" />
                                     <TextBlock Text="Other network…" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
                         </StackPanel>
 
-                        <!-- Connect form + on-screen keyboard (shown when joining a secured/hidden network). -->
+                        <!--  Connect form + on-screen keyboard (shown when joining a secured/hidden network).  -->
                         <StackPanel IsVisible="{CompiledBinding Wifi.IsConnectFormVisible}" Spacing="10">
                             <TextBlock
                                 FontWeight="Bold"
                                 IsVisible="{CompiledBinding !Wifi.IsManualEntry}"
                                 Margin="0,12,0,0"
-                                Text="{CompiledBinding Wifi.ConnectTargetSsid, StringFormat='Connect to {0}'}"
+                                Text="{CompiledBinding Wifi.ConnectTargetSsid,
+                                                       StringFormat='Connect to {0}'}"
                                 TextTrimming="CharacterEllipsis" />
                             <TextBox
                                 IsVisible="{CompiledBinding Wifi.IsManualEntry}"
@@ -482,8 +556,10 @@
             </Border>
         </Border>
 
-        <!-- Confirmation before a restart-based resolution change: raising the mode restarts Audora,
-             so give the user a chance to cancel first. -->
+        <!--
+            Confirmation before a restart-based resolution change: raising the mode restarts Audora,
+            so give the user a chance to cancel first.
+        -->
         <Border Background="#A0000000" IsVisible="{CompiledBinding IsConfirmingRestart}">
             <Border
                 Background="{DynamicResource AudoraPanelBackgroundBrush}"
@@ -495,10 +571,11 @@
                 Padding="20"
                 VerticalAlignment="Center">
                 <StackPanel Spacing="16">
-                    <TextBlock FontSize="16" FontWeight="Bold" Text="Change resolution?" />
                     <TextBlock
-                        Text="{CompiledBinding PendingResolutionLabel, StringFormat='Switching to {0} restarts Audora. Playback will stop and the screen will briefly go black.'}"
-                        TextWrapping="Wrap" />
+                        FontSize="16"
+                        FontWeight="Bold"
+                        Text="Change resolution?" />
+                    <TextBlock Text="{CompiledBinding PendingResolutionLabel, StringFormat='Switching to {0} restarts Audora. Playback will stop and the screen will briefly go black.'}" TextWrapping="Wrap" />
                     <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                         <Button
                             Command="{CompiledBinding CancelRestartCommand}"
@@ -518,11 +595,16 @@
             </Border>
         </Border>
 
-        <!-- Shown while the kiosk session restarts to reach a higher resolution (the KMS driver can't
-             enlarge the framebuffer live). The screen blanks during the relaunch, then comes back at
-             the new mode. -->
+        <!--
+            Shown while the kiosk session restarts to reach a higher resolution (the KMS driver can't
+            enlarge the framebuffer live). The screen blanks during the relaunch, then comes back at
+            the new mode.
+        -->
         <Border Background="#E6000000" IsVisible="{CompiledBinding IsRestarting}">
-            <StackPanel HorizontalAlignment="Center" Spacing="20" VerticalAlignment="Center">
+            <StackPanel
+                HorizontalAlignment="Center"
+                Spacing="20"
+                VerticalAlignment="Center">
                 <TextBlock
                     FontSize="22"
                     Foreground="White"

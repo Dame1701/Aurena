@@ -7,7 +7,6 @@ using System.Reactive.Linq;
 using Audora.UI.Common;
 using Audora.UI.Reactive;
 using Avalonia.Interactivity;
-using ReactiveUI;
 using ReactiveUI.Avalonia;
 using Serilog;
 

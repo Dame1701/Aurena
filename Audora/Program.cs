@@ -9,7 +9,6 @@ using System.Globalization;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
-using Avalonia.Logging;
 using ReactiveUI.Avalonia;
 using Serilog;
 
@@ -71,7 +70,7 @@ internal sealed class Program
             .With(new X11PlatformOptions { RenderingMode = renderingMode })
             .UseSkia()
             .WithInterFont()
-            .LogToTrace(LogEventLevel.Warning)
+            .LogToTrace()
             .UseReactiveUI(_ => { });
     }
 
@@ -80,12 +79,14 @@ internal sealed class Program
     // as a fallback for the Pi's V3D under Xwayland, then software below that. AUDORA_RENDER is a
     // supported override that pins a single backend (egl/glx/software) — set it in the kiosk session
     // env to re-test which path a given machine can actually drive (e.g. after a Mesa/OS upgrade).
-    private static IReadOnlyList<X11RenderingMode> ResolveRenderingMode() =>
-        Environment.GetEnvironmentVariable("AUDORA_RENDER")?.Trim().ToLowerInvariant() switch
+    private static IReadOnlyList<X11RenderingMode> ResolveRenderingMode()
+    {
+        return Environment.GetEnvironmentVariable("AUDORA_RENDER")?.Trim().ToLowerInvariant() switch
         {
             "egl" => [X11RenderingMode.Egl],
             "glx" => [X11RenderingMode.Glx],
             "software" => [X11RenderingMode.Software],
             _ => [X11RenderingMode.Glx, X11RenderingMode.Egl, X11RenderingMode.Software]
         };
+    }
 }

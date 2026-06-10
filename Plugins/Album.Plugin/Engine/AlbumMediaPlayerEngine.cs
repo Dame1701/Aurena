@@ -98,7 +98,7 @@ internal sealed class AlbumMediaPlayerEngine : PcmProviderEngineBase
     // http(s) URL that playbin opens directly, so don't gate those on File.Exists.
     private static bool IsPlayableSource(string filePath)
     {
-        return (System.Uri.TryCreate(filePath, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
+        return (Uri.TryCreate(filePath, UriKind.Absolute, out var uri) && uri.Scheme is "http" or "https")
                || File.Exists(filePath);
     }
 

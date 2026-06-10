@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Remote;
-using Audora.UI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin.Search;

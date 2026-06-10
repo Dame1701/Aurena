@@ -4,7 +4,6 @@
 
 using System.Xml.Linq;
 using Podcast.Plugin.Feeds;
-using Xunit;
 
 namespace Audora.Tests.Podcast;
 

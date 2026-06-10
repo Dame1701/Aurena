@@ -170,7 +170,8 @@ internal sealed class PodcastRepository : IPodcastRepository
         await _context.SaveChangesAsync(cancellationToken);
     }
 
-    public async Task<ListenState?> GetListenStateAsync(string episodeGuid, CancellationToken cancellationToken = default)
+    public async Task<ListenState?> GetListenStateAsync(string episodeGuid,
+        CancellationToken cancellationToken = default)
     {
         return await _context.ListenStates
             .AsNoTracking()

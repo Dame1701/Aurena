@@ -7,14 +7,20 @@ using System.Text.Json.Serialization;
 namespace Podcast.Plugin.Discovery;
 
 internal sealed record ITunesSearchResponse(
-    [property: JsonPropertyName("results")] List<ITunesResult>? Results);
+    [property: JsonPropertyName("results")]
+    List<ITunesResult>? Results);
 
 internal sealed record ITunesResult(
-    [property: JsonPropertyName("collectionName")] string? CollectionName,
-    [property: JsonPropertyName("artistName")] string? ArtistName,
-    [property: JsonPropertyName("feedUrl")] string? FeedUrl,
-    [property: JsonPropertyName("artworkUrl600")] string? ArtworkUrl600,
-    [property: JsonPropertyName("collectionId")] long CollectionId);
+    [property: JsonPropertyName("collectionName")]
+    string? CollectionName,
+    [property: JsonPropertyName("artistName")]
+    string? ArtistName,
+    [property: JsonPropertyName("feedUrl")]
+    string? FeedUrl,
+    [property: JsonPropertyName("artworkUrl600")]
+    string? ArtworkUrl600,
+    [property: JsonPropertyName("collectionId")]
+    long CollectionId);
 
 internal sealed record PodcastIndexSearchResponse(
     [property: JsonPropertyName("feeds")] List<PodcastIndexFeed>? Feeds);

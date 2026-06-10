@@ -34,7 +34,7 @@ public partial class AlbumGridItemView : ReactiveUserControl<AlbumGridItemViewMo
         if (Parent is ItemsRepeater repeater)
         {
             _repeaterBoundsSubscription = repeater
-                .GetObservable(Visual.BoundsProperty)
+                .GetObservable(BoundsProperty)
                 .Subscribe(_ => PrecomputeHeight());
         }
     }

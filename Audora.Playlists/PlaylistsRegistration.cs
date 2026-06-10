@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Remote;
+using Audora.Core.Subsonic;
 using Audora.Playlists.AudioMuse;
 using Audora.Playlists.Editor;
 using Audora.Playlists.Remote;
@@ -10,7 +11,6 @@ using Audora.Playlists.Repository;
 using Audora.Playlists.Services;
 using Audora.Playlists.Subsonic;
 using Audora.Playlists.TrackList;
-using Audora.Core.Subsonic;
 using Audora.UI;
 using Audora.UI.Editors;
 using Audora.UI.Extensions;

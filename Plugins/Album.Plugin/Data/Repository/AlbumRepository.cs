@@ -17,8 +17,8 @@ internal interface IAlbumRepository
     Task<Models.Album?> GetAlbumByIdReadOnlyAsync(AlbumId id);
     Task<List<AlbumId>> GetAllAlbumIdsAsync();
     Task<List<Models.Album>> GetAlbumsByIdsWithTracksAsync(IReadOnlyCollection<AlbumId> ids);
-    Task<List<Models.AlbumTrack>> GetTracksByIdsAsync(IReadOnlyCollection<TrackId> ids);
-    Task<Models.AlbumTrack?> FindTrackByFilePathAsync(string filePath);
+    Task<List<AlbumTrack>> GetTracksByIdsAsync(IReadOnlyCollection<TrackId> ids);
+    Task<AlbumTrack?> FindTrackByFilePathAsync(string filePath);
     Task<List<Models.Album>> GetAllAlbumsAsync();
     IAsyncEnumerable<Models.Album> GetAllAlbumSummariesAsyncEnumerable(AlbumSortMode mode, bool descending);
     Task BackfillSortKeysAsync();
@@ -160,22 +160,22 @@ internal class AlbumRepository : IAlbumRepository
         return albums;
     }
 
-    public Task<List<Models.AlbumTrack>> GetTracksByIdsAsync(IReadOnlyCollection<TrackId> ids)
+    public Task<List<AlbumTrack>> GetTracksByIdsAsync(IReadOnlyCollection<TrackId> ids)
     {
         if (ids.Count == 0)
         {
-            return Task.FromResult(new List<Models.AlbumTrack>());
+            return Task.FromResult(new List<AlbumTrack>());
         }
 
-        return _context.Set<Models.AlbumTrack>()
+        return _context.Set<AlbumTrack>()
             .AsNoTracking()
             .Where(t => ids.Contains(t.Id))
             .ToListAsync();
     }
 
-    public Task<Models.AlbumTrack?> FindTrackByFilePathAsync(string filePath)
+    public Task<AlbumTrack?> FindTrackByFilePathAsync(string filePath)
     {
-        return _context.Set<Models.AlbumTrack>()
+        return _context.Set<AlbumTrack>()
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.FilePath == filePath);
     }
@@ -200,26 +200,6 @@ internal class AlbumRepository : IAlbumRepository
             SyncArtistName(album);
             yield return album;
         }
-    }
-
-    private static IQueryable<Models.Album> OrderAlbums(IQueryable<Models.Album> query, AlbumSortMode mode,
-        bool descending)
-    {
-        return mode switch
-        {
-            AlbumSortMode.Artist => descending
-                ? query.OrderByDescending(a => a.ArtistRef!.SortName).ThenBy(a => a.Year).ThenBy(a => a.SortName)
-                : query.OrderBy(a => a.ArtistRef!.SortName).ThenBy(a => a.Year).ThenBy(a => a.SortName),
-            AlbumSortMode.Year => descending
-                ? query.OrderByDescending(a => a.Year)
-                : query.OrderBy(a => a.Year),
-            AlbumSortMode.DateAdded => descending
-                ? query.OrderByDescending(a => a.DateAdded)
-                : query.OrderBy(a => a.DateAdded),
-            _ => descending
-                ? query.OrderByDescending(a => a.SortName).ThenBy(a => a.Year)
-                : query.OrderBy(a => a.SortName).ThenBy(a => a.Year)
-        };
     }
 
     public async Task BackfillSortKeysAsync()
@@ -334,6 +314,26 @@ internal class AlbumRepository : IAlbumRepository
     public Task<Models.Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId)
     {
         return FindAlbumAsync(a => a.MbReleaseGroupId == mbReleaseGroupId);
+    }
+
+    private static IQueryable<Models.Album> OrderAlbums(IQueryable<Models.Album> query, AlbumSortMode mode,
+        bool descending)
+    {
+        return mode switch
+        {
+            AlbumSortMode.Artist => descending
+                ? query.OrderByDescending(a => a.ArtistRef!.SortName).ThenBy(a => a.Year).ThenBy(a => a.SortName)
+                : query.OrderBy(a => a.ArtistRef!.SortName).ThenBy(a => a.Year).ThenBy(a => a.SortName),
+            AlbumSortMode.Year => descending
+                ? query.OrderByDescending(a => a.Year)
+                : query.OrderBy(a => a.Year),
+            AlbumSortMode.DateAdded => descending
+                ? query.OrderByDescending(a => a.DateAdded)
+                : query.OrderBy(a => a.DateAdded),
+            _ => descending
+                ? query.OrderByDescending(a => a.SortName).ThenBy(a => a.Year)
+                : query.OrderBy(a => a.SortName).ThenBy(a => a.Year)
+        };
     }
 
     private IQueryable<Models.Album> AlbumsWithIncludes()

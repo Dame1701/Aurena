@@ -7,7 +7,6 @@ using Audora.UI.Reactive;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Platform.Storage;
-using ReactiveUI;
 using ReactiveUI.Avalonia;
 
 namespace AudioTransformation.Plugin.TrackSplitter;

@@ -5,7 +5,6 @@
 using System.Windows.Input;
 using Album.Plugin.Data.Models;
 using Album.Plugin.Metadata;
-using Avalonia;
 using ReactiveUI;
 
 namespace Album.Plugin.Tracks;
@@ -46,7 +45,7 @@ public class TrackViewModel(AlbumTrack track) : ReactiveObject
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = track.Rating;
-    
+
     public string EditName
     {
         get;

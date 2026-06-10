@@ -66,11 +66,11 @@ public class TrackFingerprintCoordinatorTests
         // Arrange — recording carries its own genres and the edit index is non-numeric
         var identification = Substitute.For<ITrackIdentificationService>();
         var coordinator = Build(identification);
-        var rec = Recording("r1", "Comfortably Numb", trackNumber: 6, genres: ["Jazz"]);
-        var inputs = new List<FingerprintTrackInput> { new("k1", rec, EditIndex: "", DiscNumber: 2) };
+        var rec = Recording("r1", "Comfortably Numb", 6, genres: ["Jazz"]);
+        var inputs = new List<FingerprintTrackInput> { new("k1", rec, "", 2) };
 
         // Act
-        var outcome = await coordinator.ResolveOutcomeAsync(winner: null, inputs, CancellationToken.None);
+        var outcome = await coordinator.ResolveOutcomeAsync(null, inputs, CancellationToken.None);
 
         // Assert — no release chosen, so album fields stay null
         Assert.Null(outcome.CollectionName);
@@ -101,8 +101,8 @@ public class TrackFingerprintCoordinatorTests
         var coordinator = Build(identification);
 
         var winner = Candidate("rel1");
-        var rec = Recording("r1", "Hey You", trackNumber: 1, candidates: [Candidate("rel1")]);
-        var inputs = new List<FingerprintTrackInput> { new("k1", rec, EditIndex: "5", DiscNumber: 1) };
+        var rec = Recording("r1", "Hey You", 1, candidates: [Candidate("rel1")]);
+        var inputs = new List<FingerprintTrackInput> { new("k1", rec, "5", 1) };
 
         // Act
         var outcome = await coordinator.ResolveOutcomeAsync(winner, inputs, CancellationToken.None);

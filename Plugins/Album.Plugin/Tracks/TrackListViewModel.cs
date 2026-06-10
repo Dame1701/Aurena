@@ -33,18 +33,18 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private readonly IAudioPlayService _audioPlayService;
     private readonly IReadOnlyList<ITrackContextAction> _contextActions;
     private readonly IDispatcher _dispatcher;
+    private readonly ITrackFingerprintCoordinator _fingerprintCoordinator;
     private readonly IAlbumFolderSyncService _folderSyncService;
+    private readonly ILogger<TrackListViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IRatingService _ratingService;
-    private readonly ILogger<TrackListViewModel> _logger;
-    private readonly CompositeDisposable _trackSubscriptions = new();
-    private readonly ITrackFingerprintCoordinator _fingerprintCoordinator;
+    private readonly TrackReorderController _reorder;
     private readonly IAlbumSaveCoordinator _saveCoordinator;
     private readonly ISidecarService _sidecarService;
     private readonly ITrackIdentificationService _trackIdentificationService;
     private readonly ITrackStore _trackStore;
-    private readonly TrackReorderController _reorder;
+    private readonly CompositeDisposable _trackSubscriptions = new();
     private AlbumGridItemViewModel? _currentAlbumViewModel;
     private CancellationTokenSource? _fingerprintCts;
 
@@ -308,6 +308,42 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     public bool ShowEditButton => CanEdit && !_isEditMode;
 
+    // Navigation entry (host calls this on the UI thread when an album is opened). The album passed
+    // is a track-less summary, so the header/artwork render instantly while the tracks hydrate
+    // asynchronously via the shared store and fade in — the view switches with no perceptible wait.
+    public void ShowCollection(TrackCollection collection, TrackId? focusTrackId)
+    {
+        if (collection is not Models.Album album)
+        {
+            return;
+        }
+
+        // Re-showing the album already open (transport "back to playing", or re-click): the tracks
+        // are present and current, so just re-assert the selection — no reload, no re-fade, no
+        // racing the realized ListBox.
+        if (album.CollectionId == SelectedTrackCollection?.CollectionId && Tracks.Count > 0)
+        {
+            ReassertSelection(focusTrackId);
+            return;
+        }
+
+        // New album: show the header immediately and blank the track area (faded out); tracks arrive
+        // via LoadTracksAsync and fade in.
+        IsEditMode = false;
+        SelectedTrackCollection = album;
+        _trackSubscriptions.Clear();
+        Tracks.Clear();
+        RebuildItems();
+        TracksOpacity = 0;
+        this.RaisePropertyChanged(nameof(SelectedTrackCollection));
+        this.RaisePropertyChanged(nameof(CanEdit));
+        this.RaisePropertyChanged(nameof(ShowEditButton));
+        SyncCollectionHeader();
+        UpdateCurrentAlbumViewModel();
+
+        _ = LoadTracksAsync(album, focusTrackId);
+    }
+
     private int GetEffectiveDiscNumber(TrackViewModel vm)
     {
         return _isEditMode && int.TryParse(vm.EditDiscNumber, out var d) && d >= 1 ? d : vm.Track.DiscNumber;
@@ -344,8 +380,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         });
 
         vm.Rating = _ratingService.GetRating(track.SourceId, track.Id);
-        var persistRating = ReactiveCommand.CreateFromTask<int>(
-            rating => _ratingService.SetRatingAsync(track.SourceId, track.Id, rating));
+        var persistRating =
+            ReactiveCommand.CreateFromTask<int>(rating =>
+                _ratingService.SetRatingAsync(track.SourceId, track.Id, rating));
         persistRating.ThrownExceptions.Subscribe(ex =>
             _logger.LogUiOperationFailed("persist track rating", ex));
         _trackSubscriptions.Add(persistRating);
@@ -981,42 +1018,6 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 vm.IsScanRunning = false;
             }
         }
-    }
-
-    // Navigation entry (host calls this on the UI thread when an album is opened). The album passed
-    // is a track-less summary, so the header/artwork render instantly while the tracks hydrate
-    // asynchronously via the shared store and fade in — the view switches with no perceptible wait.
-    public void ShowCollection(Audora.Core.Models.TrackCollection collection, TrackId? focusTrackId)
-    {
-        if (collection is not Models.Album album)
-        {
-            return;
-        }
-
-        // Re-showing the album already open (transport "back to playing", or re-click): the tracks
-        // are present and current, so just re-assert the selection — no reload, no re-fade, no
-        // racing the realized ListBox.
-        if (album.CollectionId == SelectedTrackCollection?.CollectionId && Tracks.Count > 0)
-        {
-            ReassertSelection(focusTrackId);
-            return;
-        }
-
-        // New album: show the header immediately and blank the track area (faded out); tracks arrive
-        // via LoadTracksAsync and fade in.
-        IsEditMode = false;
-        SelectedTrackCollection = album;
-        _trackSubscriptions.Clear();
-        Tracks.Clear();
-        RebuildItems();
-        TracksOpacity = 0;
-        this.RaisePropertyChanged(nameof(SelectedTrackCollection));
-        this.RaisePropertyChanged(nameof(CanEdit));
-        this.RaisePropertyChanged(nameof(ShowEditButton));
-        SyncCollectionHeader();
-        UpdateCurrentAlbumViewModel();
-
-        _ = LoadTracksAsync(album, focusTrackId);
     }
 
     // Hydrates the album's tracks on demand from the shared store and fades them in. Runs after the

@@ -24,17 +24,17 @@ public sealed class AudioOutputViewModel : ReactiveObject
 {
     private readonly IAudioOutputService _audioService;
     private readonly IBluetoothService _bluetoothService;
-    private readonly IMemoryMessageBus _messageBus;
     private readonly bool _isKiosk;
-    private string? _selectedSinkId;
-    private bool _isSupported;
+    private readonly IMemoryMessageBus _messageBus;
     private bool _isBluetoothSupported;
-    private bool _isScanningBluetooth;
     private bool _isBusy;
-    private bool _loadingVolume;
-    private double _volume;
     private bool _isMuted;
+    private bool _isScanningBluetooth;
+    private bool _isSupported;
+    private bool _loadingVolume;
+    private string? _selectedSinkId;
     private string _statusMessage = string.Empty;
+    private double _volume;
 
     public AudioOutputViewModel(
         IAudioOutputService audioService,

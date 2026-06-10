@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Album.Plugin.CompiledModels;
 using Audora.Core.TypedIds;
 using Audora.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -28,7 +29,7 @@ public class AlbumContext : DbContext
 
         options.UseAudoraSqlite("__AlbumPluginMigrationsHistory");
 #if !EF_TOOLING
-        options.UseModel(CompiledModels.AlbumContextModel.Instance);
+        options.UseModel(AlbumContextModel.Instance);
 #endif
     }
 
