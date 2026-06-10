@@ -26,10 +26,6 @@ public class AlbumTrackStore : ITrackStore
     // consumer that needs tracks: album open, web/remote, jukebox, Subsonic.
     private readonly Dictionary<Guid, HydratedAlbum> _hydrated = new();
 
-    // trackId -> track, populated as albums are hydrated, so ResolveTrackFilePath works for albums
-    // whose summaries carry no tracks.
-    private readonly Dictionary<TrackId, Models.AlbumTrack> _trackIndex = new();
-
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly Lock _sync = new();
@@ -115,29 +111,6 @@ public class AlbumTrackStore : ITrackStore
         }
     }
 
-    public string? ResolveTrackFilePath(TrackId trackId)
-    {
-        lock (_sync)
-        {
-            if (_trackIndex.TryGetValue(trackId, out var indexed))
-            {
-                return _mediaPoolService.ResolvePath(indexed);
-            }
-
-            // Fall back to any album whose summary happens to carry tracks (e.g. just-scanned).
-            foreach (var album in _albums.Values)
-            {
-                var track = album.Tracks.FirstOrDefault(t => t.Id == trackId);
-                if (track is not null)
-                {
-                    return _mediaPoolService.ResolvePath(track);
-                }
-            }
-        }
-
-        return null;
-    }
-
     private void Cache(Models.Album album)
     {
         lock (_sync)
@@ -161,10 +134,6 @@ public class AlbumTrackStore : ITrackStore
     private void Insert(Guid id, Models.Album album)
     {
         _hydrated[id] = new HydratedAlbum(album, ++_accessSeq);
-        foreach (var track in album.Tracks)
-        {
-            _trackIndex[track.Id] = track;
-        }
 
         while (_hydrated.Count > MaxHydratedAlbums)
         {
@@ -186,15 +155,7 @@ public class AlbumTrackStore : ITrackStore
     // Caller holds _sync.
     private void EvictHydrated(Guid id)
     {
-        if (!_hydrated.Remove(id, out var removed))
-        {
-            return;
-        }
-
-        foreach (var track in removed.Album.Tracks)
-        {
-            _trackIndex.Remove(track.Id);
-        }
+        _hydrated.Remove(id);
     }
 
     private sealed class HydratedAlbum(Models.Album album, long lastAccess)

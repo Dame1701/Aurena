@@ -132,23 +132,4 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
         Assert.NotSame(first, second);
         Assert.Equal(5, second!.OrderedTracks.Count);
     }
-
-    [Fact]
-    public async Task ResolveTrackFilePath_ResolvesTrackFromHydratedAlbum()
-    {
-        // Arrange
-        var summary = await SeedAlbumAndGetSummaryAsync(3);
-        var store = CreateStore();
-        _bus.Publish(new AlbumsAddedEvent([summary], PreSorted: true, IsInitialBatch: true));
-
-        var hydrated = await store.GetHydratedItemAsync(summary.CollectionId);
-        var track = (TrackEntity)hydrated!.OrderedTracks[0];
-        _mediaPool.ResolvePath(Arg.Any<ITrack>()).Returns("/resolved/path.flac");
-
-        // Act
-        var path = store.ResolveTrackFilePath(track.Id);
-
-        // Assert: the trackId index built during hydration lets us resolve the path.
-        Assert.Equal("/resolved/path.flac", path);
-    }
 }
