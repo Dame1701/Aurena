@@ -33,6 +33,14 @@ internal class AudioPlayService : IAudioPlayService
     private volatile int _playingTrackIndex;
     private Queue<int> _shuffleQueue = new();
 
+    // TrackCollection.OrderedTracks sorts and allocates a fresh list on every read, and the
+    // navigation/preload paths read it several times per operation. The playing collection is
+    // immutable while it plays — edits reload it as a new instance and republish via
+    // MediaEngineTrackChangedEvent — so we cache the snapshot and refresh only when the collection
+    // instance changes. Keeps the hot PlayingTrackIndex and next-track reads allocation-free.
+    private TrackCollection? _orderedTracksSource;
+    private IReadOnlyList<ITrack> _orderedTracks = [];
+
     public AudioPlayService(
         IMemoryMessageBus messageBus,
         IMediaPlayerEngine playerEngine,
@@ -70,8 +78,7 @@ internal class AudioPlayService : IAudioPlayService
         {
             if (_playingTrack is not null && PlayingTrackCollection is not null)
             {
-                var tracks = PlayingTrackCollection.OrderedTracks;
-                var idx = tracks.FindIndex(t => t.Id == _playingTrack.Id);
+                var idx = IndexOf(OrderedTracks, _playingTrack);
                 if (idx >= 0)
                 {
                     return idx;
@@ -104,6 +111,24 @@ internal class AudioPlayService : IAudioPlayService
 
     public TrackCollection? PlayingTrackCollection { get; private set; }
 
+    // The playing collection's ordered tracks, snapshotted once per collection instance. Refreshes
+    // automatically when PlayingTrackCollection is swapped (including a reload with the same id, via
+    // reference comparison); empty when nothing is playing.
+    private IReadOnlyList<ITrack> OrderedTracks
+    {
+        get
+        {
+            var collection = PlayingTrackCollection;
+            if (!ReferenceEquals(collection, _orderedTracksSource))
+            {
+                _orderedTracksSource = collection;
+                _orderedTracks = collection?.OrderedTracks ?? [];
+            }
+
+            return _orderedTracks;
+        }
+    }
+
     public ITrack? GetTrackFromIndex(int index)
     {
         if (PlayingTrackCollection is null || index < 0)
@@ -111,9 +136,8 @@ internal class AudioPlayService : IAudioPlayService
             return null;
         }
 
-        return index < PlayingTrackCollection.OrderedTracks.Count
-            ? PlayingTrackCollection.OrderedTracks[index]
-            : null;
+        var tracks = OrderedTracks;
+        return index < tracks.Count ? tracks[index] : null;
     }
 
     public void Play()
@@ -149,7 +173,7 @@ internal class AudioPlayService : IAudioPlayService
 
         var currentIndex = PlayingTrackIndex; // single read — avoids a double-read race
         var newIndex = currentIndex == 0
-            ? PlayingTrackCollection.OrderedTracks.Count - 1
+            ? OrderedTracks.Count - 1
             : currentIndex - 1;
         _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, newIndex));
     }
@@ -162,7 +186,7 @@ internal class AudioPlayService : IAudioPlayService
         }
 
         var currentIndex = PlayingTrackIndex; // single read — avoids a double-read race
-        var newIndex = currentIndex == PlayingTrackCollection.OrderedTracks.Count - 1
+        var newIndex = currentIndex == OrderedTracks.Count - 1
             ? 0
             : currentIndex + 1;
         _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, newIndex));
@@ -207,7 +231,7 @@ internal class AudioPlayService : IAudioPlayService
         return TrackPlayMode switch
         {
             TrackPlayMode.Repeat => currentIndex,
-            _ => currentIndex == PlayingTrackCollection.OrderedTracks.Count - 1
+            _ => currentIndex == OrderedTracks.Count - 1
                 ? 0
                 : currentIndex + 1
         };
@@ -232,7 +256,7 @@ internal class AudioPlayService : IAudioPlayService
             return;
         }
 
-        var indices = Enumerable.Range(0, PlayingTrackCollection.OrderedTracks.Count)
+        var indices = Enumerable.Range(0, OrderedTracks.Count)
             .OrderBy(_ => _random.Next())
             .ToList();
 
@@ -277,7 +301,7 @@ internal class AudioPlayService : IAudioPlayService
     private void CommitAdvanceTo(ITrack track)
     {
         _playingTrack = track;
-        var idx = PlayingTrackCollection?.OrderedTracks.FindIndex(t => t.Id == track.Id) ?? -1;
+        var idx = IndexOf(OrderedTracks, track);
         if (idx >= 0)
         {
             _playingTrackIndex = idx;
@@ -285,6 +309,22 @@ internal class AudioPlayService : IAudioPlayService
 
         _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
         TrackAdvancedByProvider?.Invoke();
+    }
+
+    // Index of the track sharing target's id, or -1. A manual scan rather than List.FindIndex so
+    // there is no per-call closure allocation on the navigation hot path, and it works against the
+    // read-only ordered snapshot.
+    private static int IndexOf(IReadOnlyList<ITrack> tracks, ITrack target)
+    {
+        for (var i = 0; i < tracks.Count; i++)
+        {
+            if (tracks[i].Id == target.Id)
+            {
+                return i;
+            }
+        }
+
+        return -1;
     }
 
     // ─────────────────────────────────────────────────────────────────────────

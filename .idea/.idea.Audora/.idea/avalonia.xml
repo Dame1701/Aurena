@@ -150,6 +150,7 @@
         <entry key="Plugins/Album.Plugin/Albums/AlbumContextMenuButton.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/Albums/AlbumGridItemView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/Albums/AlbumsPluginView.axaml" value="Audora/Audora.csproj" />
+        <entry key="Plugins/Album.Plugin/Albums/DeleteAlbumDialog.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/MainView/AlbumGridItemView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/MainView/AlbumsPluginView.axaml" value="Audora/Audora.csproj" />
         <entry key="Plugins/Album.Plugin/MediaScan/MediaScanSettingsEditorView.axaml" value="Audora/Audora.csproj" />
