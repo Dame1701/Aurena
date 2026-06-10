@@ -12,7 +12,8 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Integrations.Subsonic;
 
-public class SubsonicAlbumService(IServiceScopeFactory scopeFactory, ITrackStore trackStore) : ISubsonicLibraryService
+public class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoolService mediaPoolService)
+    : ISubsonicLibraryService
 {
     public async Task<IReadOnlyList<SubsonicAlbumSummary>> GetAlbumListAsync(
         int size, int offset, string? musicFolderId = null)
@@ -71,7 +72,7 @@ public class SubsonicAlbumService(IServiceScopeFactory scopeFactory, ITrackStore
                 album.Artist,
                 album.Name,
                 album.Id.ToString(),
-                trackStore.ResolveTrackFilePath(t.Id) ?? t.FilePath,
+                mediaPoolService.ResolvePath(t),
                 album.Year,
                 (int)t.Duration.TotalSeconds))
             .ToList();
@@ -103,7 +104,7 @@ public class SubsonicAlbumService(IServiceScopeFactory scopeFactory, ITrackStore
                     a.Artist,
                     a.Name,
                     a.Id.ToString(),
-                    trackStore.ResolveTrackFilePath(t.Id) ?? t.FilePath,
+                    mediaPoolService.ResolvePath(t),
                     a.Year,
                     (int)t.Duration.TotalSeconds)))
             .Skip(offset)
@@ -145,7 +146,7 @@ public class SubsonicAlbumService(IServiceScopeFactory scopeFactory, ITrackStore
             album.Artist,
             album.Name,
             album.Id.ToString(),
-            trackStore.ResolveTrackFilePath(track.Id) ?? track.FilePath,
+            mediaPoolService.ResolvePath(track),
             album.Year,
             (int)track.Duration.TotalSeconds);
     }
