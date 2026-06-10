@@ -11,7 +11,10 @@ using System.Windows.Input;
 using Audora.Core.Enums;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
+using Audora.Core.Models;
+using Audora.Core.TypedIds;
 using Audora.UI;
+using Avalonia.Threading;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
@@ -89,6 +92,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
             .Subscribe(PerformSearch);
 
         messageBus.Subscribe<MediaBrowserViewChangedEvent>(AlbumViewChanged).BindToApplicationLifetime();
+        messageBus.Subscribe<OpenCollectionEvent>(OpenCollection).BindToApplicationLifetime();
         messageBus.Subscribe<RequestPluginTabChangeEvent>(RequestPluginTabChange).BindToApplicationLifetime();
         messageBus.Subscribe<NavigateToPlayingCollectionEvent>(NavigateToPlayingCollection).BindToApplicationLifetime();
     }
@@ -142,10 +146,46 @@ public class MediaPluginsHostViewModel : ReactiveObject
     }
 
     /// <summary>
-    ///     Handles the transport bar "back to album/playlist" navigation atomically:
-    ///     switches the plugin tab, sets the Tracks view, raises all dependent properties,
-    ///     then notifies the detail VM to load the collection — all within the single
-    ///     Task.Run that the message bus allocates for this event, so nothing can race.
+    ///     Opens a collection in its detail (Tracks) view as one sequenced, race-free operation:
+    ///     the collection is loaded into the owning plugin's detail view-model BEFORE the view is
+    ///     switched, so the detail is never shown holding the previously-opened collection. The
+    ///     in-app open path (grid click, search result) and the transport/remote paths all funnel
+    ///     through here.
+    /// </summary>
+    private void OpenCollection(OpenCollectionEvent e)
+    {
+        var plugin = e.PluginName is not null
+            ? AvailablePlugins.FirstOrDefault(p => p.PluginName == e.PluginName)
+            : AvailablePlugins.FirstOrDefault(p => p.OwnsCollection(e.Collection)) ?? SelectedMediaPlugin;
+
+        if (plugin is null)
+        {
+            return;
+        }
+
+        Dispatcher.UIThread.Post(() => OpenCollectionInDetail(plugin, e.Collection, e.FocusTrackId));
+    }
+
+    // Shared navigation core. Must run on the UI thread (it mutates the detail's bound collections).
+    // Loads the collection into the detail VM first, then switches the view, then publishes the
+    // collection-changed notification for non-navigation observers (web/SSE relay, selected-album
+    // tracking, and each detail VM's same-collection live-update path).
+    private void OpenCollectionInDetail(MediaPluginViewModel plugin, TrackCollection collection, TrackId? focusTrackId)
+    {
+        SelectPlugin(plugin);
+
+        if (plugin.DetailsViewModel is not null)
+        {
+            plugin.DetailsViewModel.ShowCollection(collection, focusTrackId);
+            SelectedMediaBrowserView = MediaBrowserViewType.Tracks;
+        }
+
+        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(collection, focusTrackId));
+    }
+
+    /// <summary>
+    ///     Transport bar "back to album/playlist" navigation. Exits any active search, then opens
+    ///     the playing collection through the shared, race-free navigation core.
     /// </summary>
     private void NavigateToPlayingCollection(NavigateToPlayingCollectionEvent e)
     {
@@ -160,35 +200,43 @@ public class MediaPluginsHostViewModel : ReactiveObject
             return;
         }
 
-        if (!string.IsNullOrEmpty(SearchText))
+        Dispatcher.UIThread.Post(() =>
         {
-            SearchText = string.Empty;
-        }
+            if (!string.IsNullOrEmpty(SearchText))
+            {
+                SearchText = string.Empty;
+            }
 
-        SelectPlugin(plugin);
-
-        // Only enter Tracks view when the plugin provides a DetailsViewModel.
-        // Plugins that manage their own navigation (e.g. Retro) stay in MediaPanels
-        // and handle the collection event themselves to avoid visual-parent conflicts
-        // that arise when both ContentControls resolve to the same VM instance.
-        if (plugin.DetailsViewModel != null)
-        {
-            SelectedMediaBrowserView = MediaBrowserViewType.Tracks;
-        }
-
-        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(e.Collection));
+            OpenCollectionInDetail(plugin, e.Collection, null);
+        });
     }
 
     private void AlbumViewChanged(MediaBrowserViewChangedEvent args)
     {
         // A view-change carrying a collection comes from a remote-control browse. Only navigate
         // the desktop into its Tracks view when the selected plugin owns that collection (the
-        // matching tab is open). Otherwise leave the current view untouched, but remember the
-        // owning tab so selecting it later opens straight into the now-playing track list. The
-        // collection itself already updates under the covers, so the playing track is highlighted.
-        if (args.Collection is not null && SelectedMediaPlugin?.OwnsCollection(args.Collection) != true)
+        // matching tab is open) — loading it through the same race-free core as in-app opens.
+        // Otherwise leave the current view untouched, but remember the owning tab so selecting it
+        // later opens straight into the now-playing track list.
+        if (args.Collection is not null)
         {
-            _pendingDetailViewPlugin = AvailablePlugins.FirstOrDefault(p => p.OwnsCollection(args.Collection));
+            if (SelectedMediaPlugin?.OwnsCollection(args.Collection) == true)
+            {
+                // Load + show inline (not via OpenCollectionInDetail): the remote publisher already
+                // emitted the collection-changed broadcast, so re-publishing it here would double it.
+                var plugin = SelectedMediaPlugin;
+                var collection = args.Collection;
+                Dispatcher.UIThread.Post(() =>
+                {
+                    plugin.DetailsViewModel?.ShowCollection(collection, null);
+                    SelectedMediaBrowserView = MediaBrowserViewType.Tracks;
+                });
+            }
+            else
+            {
+                _pendingDetailViewPlugin = AvailablePlugins.FirstOrDefault(p => p.OwnsCollection(args.Collection));
+            }
+
             return;
         }
 

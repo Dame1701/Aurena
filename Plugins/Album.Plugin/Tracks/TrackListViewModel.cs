@@ -274,12 +274,6 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public string? CollectionArtworkPath
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
     // Flat list of TrackViewModels — used for all editing / save logic.
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
     public IReadOnlyList<object> Items => _items;
@@ -977,60 +971,44 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         }
     }
 
-    private void TrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
+    // Navigation load: the host calls this directly (on the UI thread) to open a collection, so the
+    // load completes before the Tracks view is shown — the detail is never displayed holding the
+    // previously-opened album. Live in-place updates to the already-open collection are handled
+    // separately by TrackCollectionChanged.
+    public void ShowCollection(Audora.Core.Models.TrackCollection collection, TrackId? focusTrackId)
     {
-        if (e.TrackCollection is not null and not Models.Album)
+        if (collection is not Models.Album album)
         {
             return;
         }
 
-        if (e.TrackCollection is not null && e.TrackCollection.CollectionId == SelectedTrackCollection?.CollectionId)
+        // Re-opening the collection already shown (e.g. transport "back to playing"): the track VMs
+        // are unchanged and _selectedTrackIndex is already kept current by TrackChanged, so don't
+        // reload — just re-assert the selection so the ListBox reflects the playing track. Reloading
+        // here would reset the selection and race the freshly-realized ListBox.
+        if (album.CollectionId == SelectedTrackCollection?.CollectionId
+            && album.OrderedTracks.Count == Tracks.Count)
         {
-            if (e.TrackCollection.OrderedTracks.Count == Tracks.Count)
-            {
-                // Items unchanged — just re-sync selection in case the ListBox reset while hidden.
-                _dispatcher.Post(
-                    () => this.RaisePropertyChanged(nameof(SelectedItemIndex)),
-                    DispatcherPriority.Background);
-                return;
-            }
-
-            SelectedTrackCollection = e.TrackCollection;
-            SyncCollectionHeader();
-            UpdateCurrentAlbumViewModel();
-            _trackSubscriptions.Clear();
-            Tracks.Clear();
-            Tracks.AddRange(e.TrackCollection.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
-            RebuildItems();
-            // Restore selection after the ListBox has processed the new items.
+            var trackIndex = focusTrackId.HasValue
+                ? Tracks.Select((vm, i) => (vm, i)).FirstOrDefault(x => x.vm.Track.Id == focusTrackId.Value).i
+                : _audioPlayService.PlayingTrackIndex;
             _selectedTrackIndex = -1;
-            _dispatcher.Post(
-                () => SelectedTrackIndex = _audioPlayService.PlayingTrackIndex,
-                DispatcherPriority.Background);
+            _dispatcher.Post(() => SelectedTrackIndex = trackIndex, DispatcherPriority.Background);
             return;
         }
 
         // Exit edit mode when the collection changes.
         IsEditMode = false;
 
-        SelectedTrackCollection = e.TrackCollection;
+        SelectedTrackCollection = album;
         _trackSubscriptions.Clear();
         Tracks.Clear();
+        Tracks.AddRange(album.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
+        RebuildItems();
 
-        if (SelectedTrackCollection is not null)
+        if (focusTrackId.HasValue)
         {
-            Tracks.AddRange(
-                SelectedTrackCollection.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
-            RebuildItems();
-        }
-        else
-        {
-            RebuildItems();
-        }
-
-        if (e.InitialTrackId.HasValue)
-        {
-            var trackId = e.InitialTrackId.Value;
+            var trackId = focusTrackId.Value;
             _dispatcher.Post(() =>
             {
                 var trackIndex = Tracks
@@ -1058,12 +1036,45 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         UpdateCurrentAlbumViewModel();
     }
 
+    // Live in-place update of the collection already open (e.g. a remote edit changed its tracks
+    // under the covers). Navigation to a different collection goes through ShowCollection, so this
+    // only ever acts on the currently-selected collection.
+    private void TrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
+    {
+        if (e.TrackCollection is not Models.Album album
+            || album.CollectionId != SelectedTrackCollection?.CollectionId)
+        {
+            return;
+        }
+
+        if (album.OrderedTracks.Count == Tracks.Count)
+        {
+            // Items unchanged — just re-sync selection in case the ListBox reset while hidden.
+            _dispatcher.Post(
+                () => this.RaisePropertyChanged(nameof(SelectedItemIndex)),
+                DispatcherPriority.Background);
+            return;
+        }
+
+        SelectedTrackCollection = album;
+        SyncCollectionHeader();
+        UpdateCurrentAlbumViewModel();
+        _trackSubscriptions.Clear();
+        Tracks.Clear();
+        Tracks.AddRange(album.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
+        RebuildItems();
+        // Restore selection after the ListBox has processed the new items.
+        _selectedTrackIndex = -1;
+        _dispatcher.Post(
+            () => SelectedTrackIndex = _audioPlayService.PlayingTrackIndex,
+            DispatcherPriority.Background);
+    }
+
     private void SyncCollectionHeader()
     {
         CollectionName = SelectedTrackCollection?.Name ?? string.Empty;
         CollectionArtist = SelectedTrackCollection?.Artist ?? string.Empty;
         CollectionYear = SelectedTrackCollection?.Year ?? 0;
-        CollectionArtworkPath = SelectedTrackCollection?.ArtworkPath;
     }
 
     private void UpdateCurrentAlbumViewModel()

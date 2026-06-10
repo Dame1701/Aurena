@@ -178,8 +178,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
 
     private void SelectFeed(PodcastFeed feed)
     {
-        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(feed));
-        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
+        _messageBus.Publish(new OpenCollectionEvent(feed));
     }
 
     // Driven by the host's shared search box. The host throttles keystrokes, but a slow in-flight

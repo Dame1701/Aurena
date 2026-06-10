@@ -11,6 +11,7 @@ using Audora.Core.Abstractions;
 using Audora.Core.Events;
 using Audora.Core.Extensions;
 using Audora.Core.MessageBus;
+using Audora.Core.TypedIds;
 using Audora.UI;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
@@ -288,6 +289,63 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         return count;
     }
 
+    // Navigation load: the host calls this directly (on the UI thread) so the collection is loaded
+    // before the Tracks view is shown. Live re-sync of the already-open collection stays on the
+    // broadcast handler below.
+    public void ShowCollection(Audora.Core.Models.TrackCollection collection, TrackId? focusTrackId)
+    {
+        if (collection is not RetroTrackCollection retroTrackCollection)
+        {
+            return;
+        }
+
+        // Re-opening the collection already shown (e.g. transport "back to playing"): the items are
+        // unchanged and SelectedItemIndex is already kept current by TrackChanged, so don't reload —
+        // just re-assert the selection so the ListBox reflects the playing track.
+        if (_collection is { } current && retroTrackCollection.CollectionId == (Guid)current.Id)
+        {
+            this.RaisePropertyChanged(nameof(SelectedItemIndex));
+            return;
+        }
+
+        IsEditMode = false;
+        _collection = retroTrackCollection.SourceCollection;
+
+        _trackSubscriptions.Clear();
+        Items.Clear();
+        _orderedTracks = null;
+
+        if (_collection != null)
+        {
+            var groups = _collection.Tracks
+                .GroupBy(t => Path.GetFileNameWithoutExtension(t.FilePath))
+                .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
+                .ToList();
+
+            _orderedTracks = groups
+                .SelectMany(g => g.OrderBy(t => t.SubsongIndex))
+                .ToList();
+
+            foreach (var group in groups)
+            {
+                Items.Add(new RetroFileGroupHeaderViewModel(group.Key));
+                foreach (var track in group.OrderBy(t => t.SubsongIndex))
+                {
+                    Items.Add(CreateTrackItemViewModel(track));
+                }
+            }
+        }
+
+        EditCollectionName = _collection?.CustomName ?? _collection?.Name ?? string.Empty;
+        EditCollectionArtist = _collection?.CustomArtist ?? string.Empty;
+        EditCollectionYear = _collection?.CustomYear ?? string.Empty;
+
+        SyncCollectionHeader();
+        SelectedItemIndex = _audioPlayService.PlayingTrackIndex;
+    }
+
+    // Live re-sync when the already-open collection is re-broadcast (e.g. the playing track moved).
+    // Navigation to a different collection comes through ShowCollection.
     private void OnTrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
     {
         if (e.TrackCollection is not RetroTrackCollection retroTrackCollection)
@@ -300,43 +358,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
             if (_collection is { } current && retroTrackCollection.CollectionId == (Guid)current.Id)
             {
                 this.RaisePropertyChanged(nameof(SelectedItemIndex));
-                return;
             }
-
-            IsEditMode = false;
-            _collection = retroTrackCollection.SourceCollection;
-
-            _trackSubscriptions.Clear();
-            Items.Clear();
-            _orderedTracks = null;
-
-            if (_collection != null)
-            {
-                var groups = _collection.Tracks
-                    .GroupBy(t => Path.GetFileNameWithoutExtension(t.FilePath))
-                    .OrderBy(g => g.Key, StringComparer.OrdinalIgnoreCase)
-                    .ToList();
-
-                _orderedTracks = groups
-                    .SelectMany(g => g.OrderBy(t => t.SubsongIndex))
-                    .ToList();
-
-                foreach (var group in groups)
-                {
-                    Items.Add(new RetroFileGroupHeaderViewModel(group.Key));
-                    foreach (var track in group.OrderBy(t => t.SubsongIndex))
-                    {
-                        Items.Add(CreateTrackItemViewModel(track));
-                    }
-                }
-            }
-
-            EditCollectionName = _collection?.CustomName ?? _collection?.Name ?? string.Empty;
-            EditCollectionArtist = _collection?.CustomArtist ?? string.Empty;
-            EditCollectionYear = _collection?.CustomYear ?? string.Empty;
-
-            SyncCollectionHeader();
-            SelectedItemIndex = _audioPlayService.PlayingTrackIndex;
         });
     }
 
