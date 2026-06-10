@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Concurrent;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -15,10 +16,14 @@ namespace Audora.Infrastructure.Services;
 // Singleton in-memory cache + write-through over Aud_TrackRating. A rating of 0 is
 // "unrated" and is stored as the absence of a row, so clearing a rating deletes it.
 // Mutations publish a TrackRatingChangedEvent so open views refresh in place.
+//
+// The cache is a ConcurrentDictionary so the lock-free GetRating read path is safe against
+// the in-place mutations made under _gate. _gate still serialises the DB read-modify-write
+// and the one-time lazy load.
 internal sealed class RatingService(IServiceScopeFactory scopeFactory, IMemoryMessageBus messageBus) : IRatingService
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
-    private volatile Dictionary<(string SourceId, TrackId TrackId), int>? _cache;
+    private volatile ConcurrentDictionary<(string SourceId, TrackId TrackId), int>? _cache;
 
     public int GetRating(string sourceId, TrackId trackId)
     {
@@ -47,7 +52,7 @@ internal sealed class RatingService(IServiceScopeFactory scopeFactory, IMemoryMe
                     context.TrackRatings.Remove(existing);
                 }
 
-                cache.Remove((sourceId, trackId));
+                cache.TryRemove((sourceId, trackId), out _);
             }
             else if (existing is null)
             {
@@ -90,7 +95,7 @@ internal sealed class RatingService(IServiceScopeFactory scopeFactory, IMemoryMe
         }
     }
 
-    private Dictionary<(string SourceId, TrackId TrackId), int> EnsureLoaded()
+    private ConcurrentDictionary<(string SourceId, TrackId TrackId), int> EnsureLoaded()
     {
         if (_cache is not null)
         {
@@ -108,11 +113,12 @@ internal sealed class RatingService(IServiceScopeFactory scopeFactory, IMemoryMe
         }
     }
 
-    private async Task<Dictionary<(string SourceId, TrackId TrackId), int>> LoadFromDbAsync()
+    private async Task<ConcurrentDictionary<(string SourceId, TrackId TrackId), int>> LoadFromDbAsync()
     {
         using var scope = scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AudoraContext>();
         var ratings = await context.TrackRatings.AsNoTracking().ToListAsync().ConfigureAwait(false);
-        return ratings.ToDictionary(r => (r.SourceId, r.TrackId), r => r.Rating);
+        return new ConcurrentDictionary<(string SourceId, TrackId TrackId), int>(
+            ratings.Select(r => new KeyValuePair<(string, TrackId), int>((r.SourceId, r.TrackId), r.Rating)));
     }
 }

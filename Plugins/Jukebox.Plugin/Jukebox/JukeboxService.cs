@@ -13,10 +13,11 @@ using Jukebox.Plugin.Data.Repository;
 using Jukebox.Plugin.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Hosting;
 
 namespace Jukebox.Plugin.Jukebox;
 
-public sealed class JukeboxService : IJukeboxService
+public sealed class JukeboxService : IJukeboxService, IHostedService
 {
     private const int MaxTracksPerUser = 3;
     private const int UpNextWindow = 5;
@@ -61,7 +62,18 @@ public sealed class JukeboxService : IJukeboxService
         messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync).BindToApplicationLifetime();
         messageBus.SubscribeAsync<JukeboxSettingsChangedEvent>(OnSettingsChangedAsync).BindToApplicationLifetime();
         messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync).BindToApplicationLifetime();
-        _ = InitDbAsync();
+    }
+
+    public async Task StartAsync(CancellationToken cancellationToken)
+    {
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<JukeboxContext>();
+        await context.Database.MigrateAsync(cancellationToken);
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
     }
 
     public bool IsActive
@@ -336,13 +348,6 @@ public sealed class JukeboxService : IJukeboxService
         {
             _hydratedCollections.Remove(id);
         }
-    }
-
-    private async Task InitDbAsync()
-    {
-        await using var scope = _scopeFactory.CreateAsyncScope();
-        var context = scope.ServiceProvider.GetRequiredService<JukeboxContext>();
-        await context.Database.MigrateAsync();
     }
 
     private int FindInsertionIndex(string userId)

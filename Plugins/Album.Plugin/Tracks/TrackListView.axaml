@@ -16,7 +16,7 @@
     <Panel>
         <Grid
             ColumnDefinitions="*"
-            IsVisible="{CompiledBinding !HasActiveOverlay}"
+            IsVisible="{CompiledBinding !Editor.HasActiveOverlay}"
             Margin="0,0,0,0"
             RowDefinitions="Auto, *, Auto, Auto">
             <Grid ColumnDefinitions="Auto,*" Grid.Row="0">
@@ -58,8 +58,8 @@
                     Spacing="4"
                     VerticalAlignment="Top">
                     <Button
-                        Command="{CompiledBinding OpenAlbumSidecarEditorCommand}"
-                        IsEnabled="{CompiledBinding !IsFingerprintRunning}"
+                        Command="{CompiledBinding Editor.OpenAlbumSidecarEditorCommand}"
+                        IsEnabled="{CompiledBinding !Editor.IsFingerprintRunning}"
                         Padding="4">
                         <ToolTip.Tip>
                             <StackPanel>
@@ -70,20 +70,20 @@
                         <Panel>
                             <common:AppIcon
                                 Height="18"
-                                IsVisible="{CompiledBinding !EditSession.HasAlbumSidecarChanges}"
+                                IsVisible="{CompiledBinding !Editor.EditSession.HasAlbumSidecarChanges}"
                                 Kind="FileDocumentOutline"
                                 Width="18" />
                             <common:AppIcon
                                 Foreground="{DynamicResource AudoraWarningForegroundBrush}"
                                 Height="18"
-                                IsVisible="{CompiledBinding EditSession.HasAlbumSidecarChanges}"
+                                IsVisible="{CompiledBinding Editor.EditSession.HasAlbumSidecarChanges}"
                                 Kind="FileDocumentOutline"
                                 Width="18" />
                         </Panel>
                     </Button>
                     <Button
-                        Command="{CompiledBinding SyncFolderNameCommand}"
-                        IsVisible="{CompiledBinding FolderSyncRequired}"
+                        Command="{CompiledBinding Editor.SyncFolderNameCommand}"
+                        IsVisible="{CompiledBinding Editor.FolderSyncRequired}"
                         Padding="4">
                         <ToolTip.Tip>
                             <StackPanel>
@@ -99,8 +99,8 @@
                     </Button>
                     <common:SpinningIcon
                         Height="18"
-                        IsSpinning="{CompiledBinding IsFingerprintRunning}"
-                        IsVisible="{CompiledBinding IsFingerprintRunning}"
+                        IsSpinning="{CompiledBinding Editor.IsFingerprintRunning}"
+                        IsVisible="{CompiledBinding Editor.IsFingerprintRunning}"
                         Kind="Sync"
                         Opacity="0.5"
                         VerticalAlignment="Center"
@@ -129,7 +129,7 @@
                         Margin="0,0,0,4"
                         MinHeight="0"
                         Padding="8,5"
-                        Text="{CompiledBinding EditSession.EditCollectionName}" />
+                        Text="{CompiledBinding Editor.EditSession.EditCollectionName}" />
 
                     <!--  View mode: collection artist  -->
                     <Grid ColumnDefinitions="*,Auto" Grid.Row="1">
@@ -147,7 +147,7 @@
                             Margin="0"
                             MinHeight="0"
                             Padding="8,5"
-                            Text="{CompiledBinding EditSession.EditCollectionArtist}" />
+                            Text="{CompiledBinding Editor.EditSession.EditCollectionArtist}" />
 
                         <TextBlock
                             FontSize="20"
@@ -163,7 +163,7 @@
                             Margin="4,0,0,0"
                             MinHeight="0"
                             Padding="8,5"
-                            Text="{CompiledBinding EditSession.EditCollectionYear}" />
+                            Text="{CompiledBinding Editor.EditSession.EditCollectionYear}" />
                     </Grid>
                 </Grid>
             </Grid>
@@ -232,19 +232,19 @@
             <Grid
                 ColumnDefinitions="*, Auto"
                 Grid.Row="2"
-                IsVisible="{CompiledBinding IsFingerprintRunning}"
+                IsVisible="{CompiledBinding Editor.IsFingerprintRunning}"
                 Margin="0,8,0,0"
                 RowDefinitions="Auto, Auto">
                 <ProgressBar
                     Grid.Column="0"
                     Grid.Row="0"
-                    IsIndeterminate="{CompiledBinding IsFingerprintIndeterminate}"
-                    Maximum="{CompiledBinding FingerprintTotal}"
+                    IsIndeterminate="{CompiledBinding Editor.IsFingerprintIndeterminate}"
+                    Maximum="{CompiledBinding Editor.FingerprintTotal}"
                     Minimum="0"
-                    Value="{CompiledBinding FingerprintProgress}"
+                    Value="{CompiledBinding Editor.FingerprintProgress}"
                     VerticalAlignment="Center" />
                 <Button
-                    Command="{CompiledBinding CancelFingerprintCommand}"
+                    Command="{CompiledBinding Editor.CancelFingerprintCommand}"
                     Grid.Column="1"
                     Grid.Row="0"
                     Grid.RowSpan="2"
@@ -267,7 +267,7 @@
                     Grid.Row="1"
                     Margin="0,3,0,0"
                     Opacity="0.6"
-                    Text="{CompiledBinding FingerprintCurrentTrackName}"
+                    Text="{CompiledBinding Editor.FingerprintCurrentTrackName}"
                     TextAlignment="Center"
                     TextTrimming="CharacterEllipsis" />
             </Grid>
@@ -284,7 +284,7 @@
                     VerticalAlignment="Top">
                     <!--  Edit button (can edit, view mode)  -->
                     <Button
-                        Command="{CompiledBinding EditCommand}"
+                        Command="{CompiledBinding Editor.EnterCommand}"
                         Height="40"
                         IsVisible="{CompiledBinding ShowEditButton}"
                         Width="40">
@@ -335,9 +335,9 @@
                     </Button>
                     <!--  Fingerprint button (edit mode)  -->
                     <Button
-                        Command="{CompiledBinding FingerprintCommand}"
+                        Command="{CompiledBinding Editor.FingerprintCommand}"
                         Height="40"
-                        IsEnabled="{CompiledBinding !IsFingerprintRunning}"
+                        IsEnabled="{CompiledBinding !Editor.IsFingerprintRunning}"
                         IsVisible="{CompiledBinding IsEditMode}"
                         Width="40">
                         <ToolTip.Tip>
@@ -377,7 +377,7 @@
                     </Button>
                     <!--  Write tags from sidecars button (edit mode)  -->
                     <Button
-                        Command="{CompiledBinding WriteTagsFromSidecarsCommand}"
+                        Command="{CompiledBinding Editor.WriteTagsFromSidecarsCommand}"
                         Height="40"
                         IsVisible="{CompiledBinding IsEditMode}"
                         ToolTip.ShowOnDisabled="True"
@@ -385,8 +385,8 @@
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Write Tags from Sidecars" />
-                                <TextBlock IsVisible="{CompiledBinding !EditSession.HasPendingSidecarChanges}" Text="Overwrite file tags with the current sidecar metadata" />
-                                <TextBlock IsVisible="{CompiledBinding EditSession.HasPendingSidecarChanges}" Text="Review and save pending sidecar changes before writing tags" />
+                                <TextBlock IsVisible="{CompiledBinding !Editor.EditSession.HasPendingSidecarChanges}" Text="Overwrite file tags with the current sidecar metadata" />
+                                <TextBlock IsVisible="{CompiledBinding Editor.EditSession.HasPendingSidecarChanges}" Text="Review and save pending sidecar changes before writing tags" />
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
@@ -396,7 +396,7 @@
                     </Button>
                     <!--  Sync filenames button (edit mode) — applies saved metadata to disk, like Write Tags  -->
                     <Button
-                        Command="{CompiledBinding SyncFilenamesCommand}"
+                        Command="{CompiledBinding Editor.SyncFilenamesCommand}"
                         Height="40"
                         IsVisible="{CompiledBinding IsEditMode}"
                         ToolTip.ShowOnDisabled="True"
@@ -404,8 +404,8 @@
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Sync Filenames" />
-                                <TextBlock IsVisible="{CompiledBinding !EditSession.HasUnsavedChanges}" Text="Rename track files to match their index and name (e.g. 01 - Track Name.flac)" />
-                                <TextBlock IsVisible="{CompiledBinding EditSession.HasUnsavedChanges}" Text="Save pending changes before syncing filenames" />
+                                <TextBlock IsVisible="{CompiledBinding !Editor.EditSession.HasUnsavedChanges}" Text="Rename track files to match their index and name (e.g. 01 - Track Name.flac)" />
+                                <TextBlock IsVisible="{CompiledBinding Editor.EditSession.HasUnsavedChanges}" Text="Save pending changes before syncing filenames" />
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
@@ -415,7 +415,7 @@
                     </Button>
                     <!--  Save button (edit mode)  -->
                     <Button
-                        Command="{CompiledBinding SaveSidecarsCommand}"
+                        Command="{CompiledBinding Editor.SaveSidecarsCommand}"
                         Height="40"
                         IsVisible="{CompiledBinding IsEditMode}"
                         Width="40">
@@ -432,7 +432,7 @@
                     </Button>
                     <!--  Exit edit mode button  -->
                     <Button
-                        Command="{CompiledBinding ExitEditCommand}"
+                        Command="{CompiledBinding Editor.ExitEditCommand}"
                         Height="40"
                         IsVisible="{CompiledBinding IsEditMode}"
                         Margin="12,0,0,0"
@@ -453,7 +453,7 @@
         </Grid>
 
         <!--  Track sidecar editor overlay  -->
-        <ContentControl Content="{CompiledBinding ActiveTrackSidecarEditor}" IsVisible="{CompiledBinding ActiveTrackSidecarEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <ContentControl Content="{CompiledBinding Editor.ActiveTrackSidecarEditor}" IsVisible="{CompiledBinding Editor.ActiveTrackSidecarEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
             <ContentControl.DataTemplates>
                 <DataTemplate DataType="metadata:TrackSidecarEditorViewModel">
                     <metadata:TrackSidecarEditorView />
@@ -462,7 +462,7 @@
         </ContentControl>
 
         <!--  Album sidecar editor overlay  -->
-        <ContentControl Content="{CompiledBinding ActiveAlbumSidecarEditor}" IsVisible="{CompiledBinding ActiveAlbumSidecarEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
+        <ContentControl Content="{CompiledBinding Editor.ActiveAlbumSidecarEditor}" IsVisible="{CompiledBinding Editor.ActiveAlbumSidecarEditor, Converter={x:Static ObjectConverters.IsNotNull}}">
             <ContentControl.DataTemplates>
                 <DataTemplate DataType="metadata:AlbumSidecarEditorViewModel">
                     <metadata:AlbumSidecarEditorView />

@@ -18,6 +18,10 @@ public static class ServiceCollectionExtensions
             .AddSingleton<IAlbumReleaseMatcher, AlbumReleaseMatcher>()
             .AddSingleton<ITrackFingerprintCoordinator, TrackFingerprintCoordinator>()
             .AddSingleton<IAlbumSaveCoordinator, AlbumSaveCoordinator>()
+            // The editor needs its host (the track list) at construction, so it's built through a
+            // factory that supplies the host alongside its DI dependencies — avoids a ctor cycle.
+            .AddSingleton<Func<IAlbumEditorHost, AlbumMetadataEditorViewModel>>(sp =>
+                host => ActivatorUtilities.CreateInstance<AlbumMetadataEditorViewModel>(sp, host))
             .AddSingleton<TrackListViewModel>();
     }
 }
