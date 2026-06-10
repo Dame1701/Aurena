@@ -314,14 +314,14 @@ public sealed class RemoteApiService : IHostedService
             return Results.Ok();
         });
 
-        app.MapPost("/api/playback/play/collection/{id}", (string id) =>
+        app.MapPost("/api/playback/play/collection/{id}", async (string id) =>
         {
             if (!Guid.TryParse(id, out var guid))
             {
                 return Results.BadRequest("Invalid id format");
             }
 
-            var collection = ResolveCollection(guid, trackStores);
+            var collection = await ResolveCollectionAsync(guid, trackStores);
             if (collection is null)
             {
                 return Results.NotFound();
@@ -332,14 +332,14 @@ public sealed class RemoteApiService : IHostedService
             return Results.Ok();
         });
 
-        app.MapPost("/api/playback/play/collection/{id}/track/{trackId}", (string id, string trackId) =>
+        app.MapPost("/api/playback/play/collection/{id}/track/{trackId}", async (string id, string trackId) =>
         {
             if (!Guid.TryParse(id, out var collectionGuid))
             {
                 return Results.BadRequest("Invalid collection id format");
             }
 
-            var collection = ResolveCollection(collectionGuid, trackStores);
+            var collection = await ResolveCollectionAsync(collectionGuid, trackStores);
             if (collection is null)
             {
                 return Results.NotFound();
@@ -366,14 +366,14 @@ public sealed class RemoteApiService : IHostedService
             return Results.Ok();
         });
 
-        app.MapPost("/api/browse/collection/{id}", (string id) =>
+        app.MapPost("/api/browse/collection/{id}", async (string id) =>
         {
             if (!Guid.TryParse(id, out var guid))
             {
                 return Results.BadRequest("Invalid id format");
             }
 
-            var collection = ResolveCollection(guid, trackStores);
+            var collection = await ResolveCollectionAsync(guid, trackStores);
             if (collection is null)
             {
                 return Results.NotFound();
@@ -384,11 +384,13 @@ public sealed class RemoteApiService : IHostedService
         });
     }
 
-    private static TrackCollection? ResolveCollection(Guid id, List<ITrackStore> trackStores)
+    // Hydrates the collection (with its tracks) on demand — the resident store holds track-less
+    // summaries, so browse/play need the shared hydration seam to get a track-bearing collection.
+    private static async Task<TrackCollection?> ResolveCollectionAsync(Guid id, List<ITrackStore> trackStores)
     {
         foreach (var store in trackStores)
         {
-            var collection = store.GetItem(id);
+            var collection = await store.GetHydratedItemAsync(id);
             if (collection is not null)
             {
                 return collection;

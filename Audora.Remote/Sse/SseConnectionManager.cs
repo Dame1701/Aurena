@@ -77,7 +77,8 @@ public sealed class SseConnectionManager
         var stale = _audioService.PlayingTrackCollection;
         if (stale is not null)
         {
-            var dto = TrackCollectionMapper.ToTrackChangedDto(Refresh(stale), _audioService.PlayingTrackIndex);
+            var dto = TrackCollectionMapper.ToTrackChangedDto(
+                await RefreshAsync(stale), _audioService.PlayingTrackIndex);
             await sink.SendAsync(SseEvents.TrackChanged,
                 JsonSerializer.Serialize(dto, SseJsonContext.Default.TrackChangedDto));
         }
@@ -105,11 +106,13 @@ public sealed class SseConnectionManager
         }
     }
 
-    public TrackCollection Refresh(TrackCollection collection)
+    // Resolves the collection with its tracks hydrated, so the DTO pushed to web clients carries the
+    // track list even though the desktop now browses with a track-less summary.
+    public async Task<TrackCollection> RefreshAsync(TrackCollection collection)
     {
         foreach (var store in _trackStores)
         {
-            var fresh = store.GetItem(collection.CollectionId);
+            var fresh = await store.GetHydratedItemAsync(collection.CollectionId);
             if (fresh is not null)
             {
                 return fresh;
