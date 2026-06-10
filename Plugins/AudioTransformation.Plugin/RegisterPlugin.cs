@@ -7,6 +7,7 @@ using AudioTransformation.Plugin.CdRipper;
 using AudioTransformation.Plugin.CdRipper.Settings;
 using AudioTransformation.Plugin.Data.Repository;
 using AudioTransformation.Plugin.Encoding;
+using AudioTransformation.Plugin.Events;
 using AudioTransformation.Plugin.TrackSplitter;
 using AudioTransformation.Plugin.TrackSplitter.Actions;
 using AudioTransformation.Plugin.TrackSplitter.Services;
@@ -18,7 +19,6 @@ using Audora.UI.Editors;
 using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AudioTransformation.Plugin;
@@ -28,12 +28,11 @@ public class RegisterPlugin : IPluginRegistration
 {
     public void RegisterServices(ServiceCollection services)
     {
-        services.AddSingleton<ISettingsPersistenceContributor, CdRipperSettingsContributor>();
-        services.AddSingleton<CdRipperSettings>(sp =>
+        services.AddPluginSettings<CdRipperSettings>(CdRipperSettings.SectionName);
+        services.AddSettingsPersistence<CdRipperSettingsChangedEvent>(CdRipperSettings.SectionName, (e, s) =>
         {
-            var config = sp.GetRequiredService<IConfiguration>();
-            return config.GetSection(CdRipperSettings.SectionName).Get<CdRipperSettings>()
-                   ?? new CdRipperSettings();
+            s["Device"] = e.Device;
+            s["ParanoiaMode"] = e.ParanoiaMode.ToString();
         });
 
         services.AddHttpClient<IDiscService, LinuxDiscService>(client =>

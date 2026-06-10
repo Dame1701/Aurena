@@ -10,10 +10,10 @@ using Audora.UI.Editors;
 using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 using RetroFormats.Plugin.Data.Repository;
 using RetroFormats.Plugin.Engine;
+using RetroFormats.Plugin.Events;
 using RetroFormats.Plugin.Library;
 using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Scan;
@@ -26,11 +26,22 @@ public class RegisterPlugin : IPluginRegistration
 {
     public void RegisterServices(ServiceCollection services)
     {
-        services.AddSingleton<ISettingsPersistenceContributor, RetroPluginSettingsContributor>();
-        services.AddSingleton<RetroFormatsSettings>(sp =>
+        services.AddPluginSettings<RetroFormatsSettings>(RetroFormatsSettings.SectionName);
+        services.AddSettingsPersistence<RetroSettingsChangedEvent>(RetroFormatsSettings.SectionName, (e, s) =>
         {
-            var config = sp.GetRequiredService<IConfiguration>();
-            return config.GetSection(RetroFormatsSettings.SectionName).Get<RetroFormatsSettings>() ?? new RetroFormatsSettings();
+            s["CiaModel"] = e.CiaModel;
+            s["ClockSpeed"] = e.ClockSpeed;
+            s["ClockSpeedOption"] = e.ClockSpeedOption;
+            s["SidModel"] = e.SidModel;
+            s["SidModelOption"] = e.SidModelOption;
+            s["FilterEnabled"] = e.FilterEnabled;
+            s["DigiBoostEnabled"] = e.DigiBoostEnabled;
+            s["Mixer"] = e.Mixer;
+            s["StereoSeparation"] = e.StereoSeparation;
+            s["HvscPath"] = e.HvscPath;
+            s["StilEnabled"] = e.StilEnabled;
+            s["BugListEnabled"] = e.BugListEnabled;
+            s["SongLengthEnabled"] = e.SongLengthEnabled;
         });
 
         services.AddDbContext<RetroContext>();

@@ -11,7 +11,7 @@ using Audora.Core.Services;
 using Audora.Core.TypedIds;
 using Microsoft.Extensions.Logging;
 
-namespace Audora.Infrastructure.Services;
+namespace Audora.Audio;
 
 internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 {

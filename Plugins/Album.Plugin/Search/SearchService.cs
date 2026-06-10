@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core;
 using Audora.Core.TypedIds;
 using Lucene.Net.Analysis.Standard;
 using Lucene.Net.Documents;
@@ -21,14 +22,14 @@ internal sealed class SearchService : ISearchService
     private const int MaxSearchResults = 20;
 
     // Album index
-    private readonly RAMDirectory _albumDirectory;
+    private readonly FSDirectory _albumDirectory;
     private readonly string[] _albumSearchFields = ["Name", "Artist"];
     private readonly IndexWriter _albumWriter;
 
     private readonly Lock _sync = new();
 
     // Track index
-    private readonly RAMDirectory _trackDirectory;
+    private readonly FSDirectory _trackDirectory;
     private readonly string[] _trackSearchFields = ["Name", "Album", "Artist"];
     private readonly IndexWriter _trackWriter;
     private DirectoryReader _albumReader;
@@ -36,20 +37,91 @@ internal sealed class SearchService : ISearchService
     private DirectoryReader _trackReader;
     private IndexSearcher _trackSearcher;
 
-    public SearchService()
+    public SearchService() : this(AudoraPaths.SearchIndexDirectory)
     {
-        var analyzer = new StandardAnalyzer(AppLuceneVersion);
+    }
 
-        _albumDirectory = new RAMDirectory();
-        _albumWriter = new IndexWriter(_albumDirectory, new IndexWriterConfig(AppLuceneVersion, analyzer));
+    // The index-root overload exists so tests can point at a temp directory instead of the real
+    // persisted index. DI uses the parameterless constructor.
+    internal SearchService(string indexRoot)
+    {
+        _albumDirectory = OpenIndexDirectory(indexRoot, "albums");
+        _albumWriter = CreateWriter(_albumDirectory);
         _albumReader = DirectoryReader.Open(_albumWriter, true);
         _albumSearcher = new IndexSearcher(_albumReader);
 
-        _trackDirectory = new RAMDirectory();
-        _trackWriter = new IndexWriter(_trackDirectory,
-            new IndexWriterConfig(AppLuceneVersion, new StandardAnalyzer(AppLuceneVersion)));
+        _trackDirectory = OpenIndexDirectory(indexRoot, "tracks");
+        _trackWriter = CreateWriter(_trackDirectory);
         _trackReader = DirectoryReader.Open(_trackWriter, true);
         _trackSearcher = new IndexSearcher(_trackReader);
+    }
+
+    private static FSDirectory OpenIndexDirectory(string indexRoot, string name)
+    {
+        var path = Path.Combine(indexRoot, name);
+        var directory = System.IO.Directory.CreateDirectory(path);
+        return FSDirectory.Open(directory);
+    }
+
+    private static IndexWriter CreateWriter(FSDirectory directory)
+    {
+        // A hard crash can leave a stale write.lock behind; clearing it keeps search from being
+        // dead-on-arrival next launch. Safe because the app is single-instance.
+        if (IndexWriter.IsLocked(directory))
+        {
+            IndexWriter.Unlock(directory);
+        }
+
+        return new IndexWriter(directory,
+            new IndexWriterConfig(AppLuceneVersion, new StandardAnalyzer(AppLuceneVersion)));
+    }
+
+    // The set of album ids currently present in the persisted index. The index build diffs this
+    // against the DB to index only what's missing (resumable after a crash) and remove what's stale,
+    // rather than wiping and rebuilding from scratch.
+    //
+    // Returns which of the given album ids are already present (and live) in the index. The build
+    // calls this per chunk so it never has to scan the whole index up front — each id is a single
+    // term seek (fast even on a many-segment index), and a term whose only doc is deleted is treated
+    // as absent (so a deleted album's lingering term doesn't mask a needed re-index).
+    public IReadOnlySet<AlbumId> GetIndexedAlbumIds(IReadOnlyCollection<AlbumId> candidates)
+    {
+        var present = new HashSet<AlbumId>();
+        if (candidates.Count == 0)
+        {
+            return present;
+        }
+
+        lock (_sync)
+        {
+            RefreshAlbumSearcher();
+
+            var terms = MultiFields.GetTerms(_albumReader, "AlbumId");
+            if (terms is null)
+            {
+                return present;
+            }
+
+            var liveDocs = MultiFields.GetLiveDocs(_albumReader);
+            var termsEnum = terms.GetEnumerator();
+            DocsEnum? docs = null;
+
+            foreach (var id in candidates)
+            {
+                if (!termsEnum.SeekExact(new BytesRef(id.ToString())))
+                {
+                    continue;
+                }
+
+                docs = termsEnum.Docs(liveDocs, docs);
+                if (docs.NextDoc() != DocIdSetIterator.NO_MORE_DOCS)
+                {
+                    present.Add(id);
+                }
+            }
+        }
+
+        return present;
     }
 
     public List<AlbumId> SearchAlbums(string searchTerms)

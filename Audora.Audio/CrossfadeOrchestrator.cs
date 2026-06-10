@@ -6,7 +6,7 @@ using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Services;
 
-namespace Audora.Infrastructure.Services;
+namespace Audora.Audio;
 
 internal sealed class CrossfadeOrchestrator : IDisposable
 {

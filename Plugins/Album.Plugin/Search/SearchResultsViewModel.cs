@@ -52,8 +52,7 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
             {
                 if (_albumMap.TryGetValue(r!.Id, out var album))
                 {
-                    _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(album));
-                    _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
+                    _messageBus.Publish(new OpenAlbumRequestEvent(album.Id));
                 }
 
                 AlbumPicker.SelectedResult = null;

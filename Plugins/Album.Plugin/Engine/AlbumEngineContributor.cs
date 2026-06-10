@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Services;
-using Audora.Infrastructure.Services;
 using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Engine;
@@ -18,9 +17,9 @@ internal sealed class AlbumEngineContributor : IEngineContributor
 
     private readonly ILoggerFactory _loggerFactory;
 
-    private readonly GStreamerRuntime _runtime;
+    private readonly IAudioRuntime _runtime;
 
-    public AlbumEngineContributor(GStreamerRuntime runtime, ILoggerFactory loggerFactory)
+    public AlbumEngineContributor(IAudioRuntime runtime, ILoggerFactory loggerFactory)
     {
         _runtime = runtime;
         _loggerFactory = loggerFactory;

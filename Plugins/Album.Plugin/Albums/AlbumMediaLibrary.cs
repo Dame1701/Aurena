@@ -28,7 +28,11 @@ namespace Album.Plugin.Albums;
 
 internal sealed class AlbumMediaLibrary : IHostedService
 {
-    private const int BatchRetrieveCount = 10;
+    // Albums stream into the grid in batches; each batch is one UI-thread post + one ItemsRepeater
+    // update, so a tiny batch means thousands of posts at large library sizes. Kept large enough to
+    // slash that churn, small enough that the transient per-batch track set (cleared in FlushBatch)
+    // stays negligible.
+    private const int BatchRetrieveCount = 250;
     private readonly IArtworkService _artworkService;
     private readonly ILogger<AlbumMediaLibrary> _logger;
     private readonly IMediaPoolService _mediaPoolService;
@@ -70,10 +74,11 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _messageBus = messageBus;
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync).BindToApplicationLifetime();
         _messageBus.Subscribe<MediaLibraryScanItemsEvent>(ScanItems).BindToApplicationLifetime();
-        _messageBus.Subscribe<MediaLibrarySearchItemsEvent>(SearchItems).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<MediaLibrarySearchItemsEvent>(SearchItemsAsync).BindToApplicationLifetime();
 
         _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum).BindToApplicationLifetime();
         _messageBus.Subscribe<DeleteAlbumRequestEvent>(DeleteAlbum).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<OpenAlbumRequestEvent>(OnOpenAlbumRequestedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<AlbumMergeCompletedEvent>(OnAlbumMergeCompletedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync).BindToApplicationLifetime();
@@ -116,7 +121,59 @@ internal sealed class AlbumMediaLibrary : IHostedService
         // Prime the media-pool cache so later synchronous path resolution never blocks.
         await _mediaPoolService.GetAllAsync();
 
+        // Build the search index before the grid loads. This is awaited inside StartAsync so the
+        // startup splash stays up (and shows progress) until it finishes; it's a fast no-op when the
+        // persisted index is already current, and resumes mid-build after a crash.
+        await BuildIndexAsync(albumRepository, cancellationToken);
+
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(Id));
+    }
+
+    // Brings the persisted search index in line with the database. Walks the album ids in chunks and
+    // indexes only those not already present, so a crash or force-quit mid-build simply resumes next
+    // launch (per-batch commits are durable, index writes are idempotent per AlbumId). Progress is
+    // reported over the FULL album count from the first chunk — no slow whole-index scan up front —
+    // so the splash shows a moving percentage immediately; an already-complete index flies through
+    // (every chunk is a handful of fast term seeks) and reports 100% without re-indexing anything.
+    private async Task BuildIndexAsync(IAlbumRepository albumRepository, CancellationToken cancellationToken)
+    {
+        // Immediate feedback before the album-id query so the splash never looks frozen on the
+        // previous "Starting…" message. Total == 0 means "preparing".
+        _messageBus.Publish(new LibraryIndexingProgressEvent(0, 0));
+
+        var dbIds = await albumRepository.GetAllAlbumIdsAsync();
+        if (dbIds.Count == 0)
+        {
+            return;
+        }
+
+        const int indexChunkSize = 500;
+        var indexedCount = 0;
+        var processed = 0;
+        _messageBus.Publish(new LibraryIndexingProgressEvent(processed, dbIds.Count));
+
+        foreach (var chunk in dbIds.Chunk(indexChunkSize))
+        {
+            cancellationToken.ThrowIfCancellationRequested();
+
+            var alreadyIndexed = _searchService.GetIndexedAlbumIds(chunk);
+            var toIndex = chunk.Where(id => !alreadyIndexed.Contains(id)).ToList();
+
+            if (toIndex.Count > 0)
+            {
+                var albums = await albumRepository.GetAlbumsByIdsWithTracksAsync(toIndex);
+                IndexAlbums(albums);
+                indexedCount += albums.Count;
+            }
+
+            processed += chunk.Length;
+            _messageBus.Publish(new LibraryIndexingProgressEvent(processed, dbIds.Count));
+        }
+
+        if (indexedCount > 0)
+        {
+            _logger.LogInformation("Search index build complete — {Count} album(s) indexed", indexedCount);
+        }
     }
 
     public Task StopAsync(CancellationToken cancellationToken)
@@ -249,15 +306,15 @@ internal sealed class AlbumMediaLibrary : IHostedService
             var pools = (await _mediaPoolService.GetAllAsync())
                 .ToDictionary(p => p.Id);
 
-            await foreach (var album in albumRepository.GetAllAlbumsAsyncEnumerable(mode, descending))
+            // The search index is already built (BuildIndexAsync runs first, in StartAsync), so the
+            // grid load only ever streams track-less summaries — no indexing happens here.
+            await foreach (var album in albumRepository.GetAllAlbumSummariesAsyncEnumerable(mode, descending))
             {
                 AttachPool(album, pools);
 
                 if (counter > 0 && counter % BatchRetrieveCount == 0)
                 {
-                    AddAlbums(retrievedBatch);
-                    IndexAlbums(retrievedBatch);
-                    _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch, PreSorted: true, IsInitialBatch: firstBatch));
+                    FlushBatch(retrievedBatch, firstBatch);
                     firstBatch = false;
 
                     counter = 0;
@@ -270,9 +327,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
             if (retrievedBatch.Count > 0)
             {
-                AddAlbums(retrievedBatch);
-                IndexAlbums(retrievedBatch);
-                _messageBus.Publish(new AlbumsAddedEvent(retrievedBatch, PreSorted: true, IsInitialBatch: firstBatch));
+                FlushBatch(retrievedBatch, firstBatch);
             }
         }
         catch (Exception ex)
@@ -281,6 +336,35 @@ internal sealed class AlbumMediaLibrary : IHostedService
         }
 
         State = ScannerState.Idle;
+    }
+
+    // Caches the summaries and streams them into the grid. The stream is already track-less
+    // (GetAllAlbumSummariesAsyncEnumerable) and the index is built separately, so there is nothing
+    // to index or clear here.
+    private void FlushBatch(List<Models.Album> batch, bool isInitialBatch)
+    {
+        AddAlbums(batch);
+        _messageBus.Publish(new AlbumsAddedEvent(batch, PreSorted: true, IsInitialBatch: isInitialBatch));
+    }
+
+    // Hydrates the full album (with tracks) from the DB and browses to it. Album summaries are held
+    // track-less in memory, so this is the single seam that pulls a clicked album's tracks on demand.
+    private async Task OnOpenAlbumRequestedAsync(OpenAlbumRequestEvent e)
+    {
+        using var scope = _serviceScopeFactory.CreateScope();
+        var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+
+        var album = await albumRepository.GetAlbumByIdAsync(e.Id);
+        if (album is null)
+        {
+            _logger.LogWarning("OpenAlbum: album {Id} not found", e.Id);
+            return;
+        }
+
+        album.MediaPool = _mediaPoolService.GetById(album.MediaPoolId);
+
+        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(album, e.FocusTrackId));
+        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
     }
 
     // Seeded from config at startup, then kept current by OnSortChanged so empty-search ordering never
@@ -296,7 +380,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _sortPreferences = new SortPreferences(AlbumSortKey.ParseMode(e.SortMode), e.SortDescending);
     }
 
-    private void SearchItems(MediaLibrarySearchItemsEvent e)
+    private async Task SearchItemsAsync(MediaLibrarySearchItemsEvent e)
     {
         if (e.Id != Id)
         {
@@ -323,19 +407,25 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         _messageBus.Publish(new AlbumSearchResultsEvent(albumResults));
 
-        var trackPairs = _searchService.SearchTracks(e.SearchTerms);
-        var trackResults = new List<TrackSearchResult>();
-        foreach (var (trackId, albumId) in trackPairs)
-        {
-            if (!Albums.TryGetValue(albumId, out var album))
-            {
-                continue;
-            }
+        // Tracks are no longer resident, so the matched track rows are fetched from the DB (bounded
+        // by result count) and paired with their already-resident album summaries.
+        var trackPairs = _searchService.SearchTracks(e.SearchTerms).ToList();
+        var trackResults = new List<TrackSearchResult>(trackPairs.Count);
 
-            var track = album.Tracks.FirstOrDefault(t => t.Id == trackId);
-            if (track is not null)
+        if (trackPairs.Count > 0)
+        {
+            using var scope = _serviceScopeFactory.CreateScope();
+            var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+
+            var tracks = await albumRepository.GetTracksByIdsAsync(trackPairs.Select(p => p.Item1).ToList());
+            var trackById = tracks.ToDictionary(t => t.Id);
+
+            foreach (var (trackId, albumId) in trackPairs)
             {
-                trackResults.Add(new TrackSearchResult(track, album));
+                if (Albums.TryGetValue(albumId, out var album) && trackById.TryGetValue(trackId, out var track))
+                {
+                    trackResults.Add(new TrackSearchResult(track, album));
+                }
             }
         }
 
@@ -397,19 +487,15 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
     private async Task OnTrackFingerprintedAsync(TrackFingerprintedEvent e)
     {
-        var track = Albums.Values
-            .SelectMany(a => a.Tracks)
-            .FirstOrDefault(t => t.FilePath == e.FilePath);
+        using var scope = _serviceScopeFactory.CreateScope();
+        var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
 
+        var track = await albumRepository.FindTrackByFilePathAsync(e.FilePath);
         if (track is null)
         {
             return;
         }
 
-        track.MbRecordingId = e.MbRecordingId;
-
-        using var scope = _serviceScopeFactory.CreateScope();
-        var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
         await albumRepository.UpdateTrackMbRecordingIdAsync(track.Id, e.MbRecordingId);
     }
 
@@ -450,8 +536,15 @@ internal sealed class AlbumMediaLibrary : IHostedService
                 return;
             }
 
-            // TODO why are we doing this? We should have a media directory and mediapool Id in the albums table
-            var trackDirs = albumToRescan.Tracks
+            // Resident albums are track-less, so reload the full album to discover its track
+            // directories (a multi-disc album can span sub-directories under DirectoryPath).
+            var fullAlbum = await albumRepository.GetAlbumByIdAsync(albumToRescan.Id);
+            if (fullAlbum is null)
+            {
+                return;
+            }
+
+            var trackDirs = fullAlbum.Tracks
                 .Select(t => pool.ToAbsolute(Path.GetDirectoryName(t.FilePath)!))
                 .Distinct()
                 .ToList();
@@ -488,6 +581,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             var removedIds = await albumRepository.RemoveStaleTracksAsync(albumToRescan.Id, currentRelativePaths);
             if (removedIds.Count > 0)
             {
+                _searchService.RemoveTracksFromSearchIndex(removedIds);
                 _messageBus.Publish(new TracksRemovedEvent(removedIds.ToArray()));
             }
         });
@@ -508,8 +602,14 @@ internal sealed class AlbumMediaLibrary : IHostedService
             // than a ghost album row pointing at missing files.
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-            await albumRepository.DeleteAlbumAsync(albumToDelete.Id);
+            var removedTrackIds = await albumRepository.DeleteAlbumAsync(albumToDelete.Id);
             Albums.TryRemove(e.Id, out _);
+
+            // Keep the persisted index in step with the delete; otherwise the stale album doc would
+            // force a full re-index on the next launch (the album-count freshness check would fail).
+            _searchService.RemoveAlbumsFromSearchIndex(albumToDelete);
+            _searchService.RemoveTracksFromSearchIndex(removedTrackIds);
+
             _messageBus.Publish(new AlbumRemovedEvent(albumToDelete.Id));
 
             var albumDir = _mediaPoolService.Resolve(albumToDelete.MediaPoolId, albumToDelete.DirectoryPath);

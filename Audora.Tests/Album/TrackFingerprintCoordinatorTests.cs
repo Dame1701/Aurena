@@ -1,0 +1,124 @@
+using Album.Plugin.Data.Models;
+using Album.Plugin.MediaScan;
+using Album.Plugin.Metadata;
+using Album.Plugin.Tracks;
+using NSubstitute;
+
+namespace Audora.Tests.Album;
+
+public class TrackFingerprintCoordinatorTests
+{
+    private static readonly AcoustIdSettings Settings = new() { MinimumConfidence = 0.8 };
+
+    private static TrackFingerprintCoordinator Build(ITrackIdentificationService identification)
+    {
+        return new TrackFingerprintCoordinator(identification, new AlbumReleaseMatcher(), Settings);
+    }
+
+    private static MusicBrainzRecording Recording(
+        string id, string title, int trackNumber, double confidence = 0.95,
+        IReadOnlyList<ReleaseCandidate>? candidates = null, IReadOnlyList<string>? genres = null)
+    {
+        return new MusicBrainzRecording(id, title, "Artist", "Album", 1985, trackNumber, confidence,
+            candidates ?? [], genres ?? []);
+    }
+
+    private static ReleaseCandidate Candidate(string releaseId, string groupId = "rg1")
+    {
+        return new ReleaseCandidate(releaseId, "The Wall", "Pink Floyd", 1, 1, 26, "1979-11-30",
+            "Official", "GB", groupId, ReleaseGroupPrimaryType.Album, [], "1979");
+    }
+
+    [Theory]
+    [InlineData(FileScanStatus.NoMatch, "No match found in MusicBrainz")]
+    [InlineData(FileScanStatus.Failed, "Fingerprinting failed")]
+    public void BuildTooltip_UsesFallbackTextWhenNoRecording(FileScanStatus status, string expected)
+    {
+        // Arrange
+        var coordinator = Build(Substitute.For<ITrackIdentificationService>());
+        var result = new FileScanResult("f.flac", "t", "a", null, status);
+
+        // Act
+        var tooltip = coordinator.BuildTooltip(result);
+
+        // Assert
+        Assert.Equal(expected, tooltip);
+    }
+
+    [Fact]
+    public void BuildTooltip_Matched_ReportsConfidence()
+    {
+        // Arrange
+        var coordinator = Build(Substitute.For<ITrackIdentificationService>());
+        var result = new FileScanResult("f.flac", "t", "a", Recording("r1", "Song", 1, 0.97),
+            FileScanStatus.Matched);
+
+        // Act
+        var tooltip = coordinator.BuildTooltip(result);
+
+        // Assert
+        Assert.Contains("97", tooltip);
+    }
+
+    [Fact]
+    public async Task ResolveOutcomeAsync_NoWinner_LeavesAlbumMetadataAndShapesTrackSidecar()
+    {
+        // Arrange — recording carries its own genres and the edit index is non-numeric
+        var identification = Substitute.For<ITrackIdentificationService>();
+        var coordinator = Build(identification);
+        var rec = Recording("r1", "Comfortably Numb", trackNumber: 6, genres: ["Jazz"]);
+        var inputs = new List<FingerprintTrackInput> { new("k1", rec, EditIndex: "", DiscNumber: 2) };
+
+        // Act
+        var outcome = await coordinator.ResolveOutcomeAsync(winner: null, inputs, CancellationToken.None);
+
+        // Assert — no release chosen, so album fields stay null
+        Assert.Null(outcome.CollectionName);
+        Assert.Null(outcome.CollectionArtist);
+        Assert.Null(outcome.CollectionYear);
+        Assert.Null(outcome.AlbumSidecar);
+        await identification.DidNotReceive()
+            .GetFirstReleaseDateAsync(Arg.Any<string>(), Arg.Any<string>(), Arg.Any<CancellationToken>());
+
+        var track = Assert.Single(outcome.Tracks);
+        Assert.Null(track.ChosenRelease);
+        Assert.Equal("Comfortably Numb", track.Name);
+        Assert.Equal("Comfortably Numb", track.ProposedSidecar.Title);
+        Assert.Equal("r1", track.ProposedSidecar.MbRecordingId);
+        Assert.Equal(6u, track.ProposedSidecar.TrackNumber); // unparsable EditIndex falls back to recording
+        Assert.Equal(2u, track.ProposedSidecar.DiscNumber);
+        Assert.Equal(["Jazz"], track.ProposedSidecar.Genres);
+    }
+
+    [Fact]
+    public async Task ResolveOutcomeAsync_WithWinner_ResolvesAlbumMetadataAndAssignsRelease()
+    {
+        // Arrange
+        var identification = Substitute.For<ITrackIdentificationService>();
+        identification.GetFirstReleaseDateAsync("rg1", "rel1", Arg.Any<CancellationToken>())
+            .Returns("1985-03-01");
+        identification.GetCachedReleaseGroupGenres("rg1").Returns(["Rock"]);
+        var coordinator = Build(identification);
+
+        var winner = Candidate("rel1");
+        var rec = Recording("r1", "Hey You", trackNumber: 1, candidates: [Candidate("rel1")]);
+        var inputs = new List<FingerprintTrackInput> { new("k1", rec, EditIndex: "5", DiscNumber: 1) };
+
+        // Act
+        var outcome = await coordinator.ResolveOutcomeAsync(winner, inputs, CancellationToken.None);
+
+        // Assert — album metadata resolved from the winner + identification service
+        Assert.Equal("The Wall", outcome.CollectionName);
+        Assert.Equal("Pink Floyd", outcome.CollectionArtist);
+        Assert.Equal("1985", outcome.CollectionYear);
+        Assert.NotNull(outcome.AlbumSidecar);
+        Assert.Equal("1985-03-01", outcome.AlbumSidecar!.OriginalReleaseDate);
+        Assert.Equal(["Rock"], outcome.AlbumSidecar.Genres);
+
+        var track = Assert.Single(outcome.Tracks);
+        Assert.NotNull(track.ChosenRelease);
+        Assert.Equal("rel1", track.ChosenRelease!.MbReleaseId);
+        Assert.Equal(5u, track.ProposedSidecar.TrackNumber); // from EditIndex
+        Assert.Equal(["Rock"], track.ProposedSidecar.Genres); // recording had none, falls back to release group
+    }
+}

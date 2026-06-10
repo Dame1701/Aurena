@@ -349,23 +349,6 @@
                             Kind="Fingerprint"
                             Width="25" />
                     </Button>
-                    <!--  Sync filenames button (edit mode)  -->
-                    <Button
-                        Command="{CompiledBinding SyncFilenamesCommand}"
-                        Height="40"
-                        IsVisible="{CompiledBinding IsEditMode}"
-                        Width="40">
-                        <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Sync Filenames" />
-                                <TextBlock Text="Rename track files to match their index and name (e.g. 01 - Track Name.flac)" />
-                            </StackPanel>
-                        </ToolTip.Tip>
-                        <common:AppIcon
-                            Height="25"
-                            Kind="FolderSync"
-                            Width="25" />
-                    </Button>
                 </StackPanel>
                 <!--  Right-side buttons  -->
                 <StackPanel
@@ -407,6 +390,25 @@
                         <common:AppIcon
                             Height="25"
                             Kind="TagMultiple"
+                            Width="25" />
+                    </Button>
+                    <!--  Sync filenames button (edit mode) — applies saved metadata to disk, like Write Tags  -->
+                    <Button
+                        Command="{CompiledBinding SyncFilenamesCommand}"
+                        Height="40"
+                        IsVisible="{CompiledBinding IsEditMode}"
+                        ToolTip.ShowOnDisabled="True"
+                        Width="40">
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Sync Filenames" />
+                                <TextBlock IsVisible="{CompiledBinding !EditSession.HasUnsavedChanges}" Text="Rename track files to match their index and name (e.g. 01 - Track Name.flac)" />
+                                <TextBlock IsVisible="{CompiledBinding EditSession.HasUnsavedChanges}" Text="Save pending changes before syncing filenames" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                        <common:AppIcon
+                            Height="25"
+                            Kind="FolderSync"
                             Width="25" />
                     </Button>
                     <!--  Save button (edit mode)  -->

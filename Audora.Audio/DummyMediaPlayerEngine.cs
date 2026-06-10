@@ -7,7 +7,7 @@ using Audora.Core.Abstractions;
 using Audora.Core.Services;
 using Audora.Core.TypedIds;
 
-namespace Audora.Infrastructure.Services;
+namespace Audora.Audio;
 
 public sealed class DummyMediaPlayerEngine : IMediaPlayerEngine
 {

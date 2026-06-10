@@ -1,7 +1,7 @@
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Services;
-using Audora.Infrastructure.Services;
+using Audora.Audio;
 using NSubstitute;
 
 namespace Audora.Tests.Services;

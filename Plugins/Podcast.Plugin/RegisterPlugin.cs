@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Infrastructure.Services;
 using Audora.UI;
 using Audora.UI.Editors;
 using Audora.UI.Extensions;
@@ -36,7 +35,6 @@ public class RegisterPlugin : IPluginRegistration
             .AddFileServices()
             .AddArtworkServices()
             .AddSubscriptionServices()
-            .AddSingleton<ISettingsPersistenceContributor, PodcastSettingsContributor>()
             .AddSingleton<PodcastDetailsViewModel>()
             .AddSingleton<PodcastsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<PodcastsPluginViewModel>())

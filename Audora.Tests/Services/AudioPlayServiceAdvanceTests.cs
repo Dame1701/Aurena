@@ -4,7 +4,7 @@ using Audora.Core.Events;
 using Audora.Core.Models;
 using Audora.Core.Services;
 using Audora.Core.TypedIds;
-using Audora.Infrastructure.Services;
+using Audora.Audio;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 

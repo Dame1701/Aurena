@@ -10,10 +10,9 @@ using Audora.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Jukebox.Plugin.Data.Repository;
+using Jukebox.Plugin.Events;
 using Jukebox.Plugin.Jukebox;
 using Jukebox.Plugin.Remote;
-using Jukebox.Plugin.Settings;
-using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Jukebox.Plugin;
@@ -24,9 +23,12 @@ public class RegisterPlugin : IPluginRegistration
     public void RegisterServices(ServiceCollection services)
     {
         services
-            .AddSingleton<ISettingsPersistenceContributor, JukeboxPluginSettingsContributor>()
-            .AddSingleton(sp => sp.GetRequiredService<IConfiguration>()
-                .GetSection(JukeboxSettings.SectionName).Get<JukeboxSettings>() ?? new JukeboxSettings())
+            .AddPluginSettings<JukeboxSettings>(JukeboxSettings.SectionName)
+            .AddSettingsPersistence<JukeboxSettingsChangedEvent>(JukeboxSettings.SectionName, (e, s) =>
+            {
+                s["CooldownEnabled"] = e.CooldownEnabled;
+                s["CooldownDurationSeconds"] = e.CooldownDurationSeconds;
+            })
             .AddDbContext<JukeboxContext>()
             .AddSingleton<JukeboxService>()
             .AddSingleton<IJukeboxService>(sp => sp.GetRequiredService<JukeboxService>())

@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Microsoft.Extensions.Configuration;
+using Audora.Infrastructure.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin.Metadata;
@@ -11,11 +11,7 @@ public static class ServiceCollectionExtensions
 {
     public static void AddMetadataServices(this IServiceCollection services)
     {
-        services.AddSingleton<AcoustIdSettings>(sp =>
-        {
-            var config = sp.GetRequiredService<IConfiguration>();
-            return config.GetSection(AcoustIdSettings.SectionName).Get<AcoustIdSettings>() ?? new AcoustIdSettings();
-        });
+        services.AddPluginSettings<AcoustIdSettings>(AcoustIdSettings.SectionName);
 
         services.AddSingleton<IFpcalcService, FpcalcService>();
         services.AddSingleton<IAcoustIdClient, AcoustIdClient>();

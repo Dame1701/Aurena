@@ -46,7 +46,6 @@
     <ItemGroup>
         <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj" Private="false"/>
         <ProjectReference Include="..\..\Audora.Infrastructure\Audora.Infrastructure.csproj" Private="false"/>
-        <ProjectReference Include="..\..\Audora.Services\Audora.Services.csproj" Private="false"/>
         <ProjectReference Include="..\..\Audora.UI\Audora.UI.csproj" Private="false"/>
         <ProjectReference Include="..\..\Avalonia\Avalonia.Controls.ItemsRepeater\Avalonia.Controls.ItemsRepeater.csproj"/>
     </ItemGroup>
