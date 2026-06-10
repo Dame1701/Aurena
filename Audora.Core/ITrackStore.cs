@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Models;
-using Audora.Core.TypedIds;
 
 namespace Audora.Core;
 
@@ -23,9 +22,4 @@ public interface ITrackStore
     ///     not owned by this store.
     /// </summary>
     Task<TrackCollection?> GetHydratedItemAsync(Guid id);
-
-    /// <summary>
-    ///     Returns the resolved absolute file path for a track, or null if unknown.
-    /// </summary>
-    string? ResolveTrackFilePath(TrackId trackId);
 }

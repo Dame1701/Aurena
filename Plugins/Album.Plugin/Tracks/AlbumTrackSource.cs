@@ -14,13 +14,13 @@ namespace Album.Plugin.Tracks;
 
 public class AlbumTrackSource : ITrackSource
 {
+    private readonly IMediaPoolService _mediaPoolService;
     private readonly IServiceScopeFactory _scopeFactory;
-    private readonly ITrackStore _trackStore;
 
-    public AlbumTrackSource(IServiceScopeFactory scopeFactory, ITrackStore trackStore)
+    public AlbumTrackSource(IServiceScopeFactory scopeFactory, IMediaPoolService mediaPoolService)
     {
         _scopeFactory = scopeFactory;
-        _trackStore = trackStore;
+        _mediaPoolService = mediaPoolService;
     }
 
     public string SourceId => "album";
@@ -39,13 +39,12 @@ public class AlbumTrackSource : ITrackSource
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.Id == id);
 
+        // Resolve the pool-relative path to absolute via the track's own MediaPoolId. Works for any
+        // track regardless of whether its album has been hydrated/opened (the old route through
+        // ITrackStore only resolved albums already in the hydration index).
         if (track is not null && !Path.IsPathRooted(track.FilePath))
         {
-            var resolved = _trackStore.ResolveTrackFilePath(id);
-            if (resolved is not null)
-            {
-                track.FilePath = resolved;
-            }
+            track.FilePath = _mediaPoolService.ResolvePath(track);
         }
 
         return track;
