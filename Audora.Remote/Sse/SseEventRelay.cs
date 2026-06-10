@@ -68,10 +68,11 @@ public sealed class SseEventRelay : BackgroundService
                 SseJsonContext.Default.PlaybackStateChangedDto));
     }
 
-    private Task OnTrackChangedAsync(MediaEngineTrackChangedEvent e)
+    private async Task OnTrackChangedAsync(MediaEngineTrackChangedEvent e)
     {
-        var dto = TrackCollectionMapper.ToTrackChangedDto(_manager.Refresh(e.TrackCollection), e.TrackIndex);
-        return _manager.BroadcastAsync(SseEvents.TrackChanged,
+        var dto = TrackCollectionMapper.ToTrackChangedDto(
+            await _manager.RefreshAsync(e.TrackCollection), e.TrackIndex);
+        await _manager.BroadcastAsync(SseEvents.TrackChanged,
             JsonSerializer.Serialize(dto, SseJsonContext.Default.TrackChangedDto));
     }
 
@@ -89,15 +90,15 @@ public sealed class SseEventRelay : BackgroundService
                 SseJsonContext.Default.VolumeStateDto));
     }
 
-    private Task OnCollectionBrowsedAsync(MediaBrowserTrackCollectionChangedEvent e)
+    private async Task OnCollectionBrowsedAsync(MediaBrowserTrackCollectionChangedEvent e)
     {
         if (e.TrackCollection is null)
         {
-            return Task.CompletedTask;
+            return;
         }
 
-        var dto = TrackCollectionMapper.ToDto(_manager.Refresh(e.TrackCollection));
-        return _manager.BroadcastAsync(SseEvents.CollectionBrowsed,
+        var dto = TrackCollectionMapper.ToDto(await _manager.RefreshAsync(e.TrackCollection));
+        await _manager.BroadcastAsync(SseEvents.CollectionBrowsed,
             JsonSerializer.Serialize(dto, SseJsonContext.Default.TrackCollectionDto));
     }
 }
