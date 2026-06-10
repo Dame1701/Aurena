@@ -105,9 +105,9 @@ public class AlbumGridItemViewModel : ReactiveObject
 
     private void AlbumSelected()
     {
-        // The grid holds track-less album summaries; AlbumMediaLibrary hydrates the full album
-        // (with tracks) from the DB and raises the browse + view-change events on our behalf.
-        _messageBus.Publish(new OpenAlbumRequestEvent(Album.Id));
+        // Publish the (track-less) summary; the host opens it instantly and the detail hydrates the
+        // tracks on demand. One orchestrated navigation — no separate hydrate round-trip.
+        _messageBus.Publish(new OpenCollectionEvent(Album));
     }
 
     private async Task GetArtwork()

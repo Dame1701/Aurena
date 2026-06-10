@@ -78,7 +78,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         _messageBus.Subscribe<RescanAlbumRequestEvent>(RescanAlbum).BindToApplicationLifetime();
         _messageBus.Subscribe<DeleteAlbumRequestEvent>(DeleteAlbum).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<OpenAlbumRequestEvent>(OnOpenAlbumRequestedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<AlbumMergeCompletedEvent>(OnAlbumMergeCompletedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync).BindToApplicationLifetime();
@@ -347,26 +346,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _messageBus.Publish(new AlbumsAddedEvent(batch, PreSorted: true, IsInitialBatch: isInitialBatch));
     }
 
-    // Hydrates the full album (with tracks) from the DB and browses to it. Album summaries are held
-    // track-less in memory, so this is the single seam that pulls a clicked album's tracks on demand.
-    private async Task OnOpenAlbumRequestedAsync(OpenAlbumRequestEvent e)
-    {
-        using var scope = _serviceScopeFactory.CreateScope();
-        var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-
-        var album = await albumRepository.GetAlbumByIdAsync(e.Id);
-        if (album is null)
-        {
-            _logger.LogWarning("OpenAlbum: album {Id} not found", e.Id);
-            return;
-        }
-
-        album.MediaPool = _mediaPoolService.GetById(album.MediaPoolId);
-
-        // One orchestrated navigation: the host loads the album into the detail view and switches
-        // the view in sequence, so the tracks view never briefly shows the previously-opened album.
-        _messageBus.Publish(new OpenCollectionEvent(album, e.FocusTrackId));
-    }
 
     // Seeded from config at startup, then kept current by OnSortChanged so empty-search ordering never
     // depends on appsettings.json reload timing (which lags the in-VM sort change by the file watcher).

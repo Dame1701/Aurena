@@ -178,11 +178,17 @@
                 ItemsSource="{CompiledBinding Items}"
                 KeyboardNavigation.TabNavigation="Continue"
                 Margin="0,20,0,0"
+                Opacity="{CompiledBinding TracksOpacity}"
                 SelectedIndex="{CompiledBinding SelectedItemIndex,
                                                 Mode=TwoWay}"
                 behaviors:DoubleClickedBehavior.Command="{CompiledBinding ItemDoubleClickedCommand}"
                 behaviors:DoubleClickedBehavior.CommandParameter="{CompiledBinding SelectedTrackIndex}"
                 x:Name="TrackListBox">
+                <ListBox.Transitions>
+                    <Transitions>
+                        <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
+                    </Transitions>
+                </ListBox.Transitions>
                 <ListBox.Styles>
                     <Style Selector="ListBoxItem">
                         <Setter Property="IsTabStop" Value="False" />

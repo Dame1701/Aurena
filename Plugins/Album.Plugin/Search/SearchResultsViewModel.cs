@@ -52,7 +52,7 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
             {
                 if (_albumMap.TryGetValue(r!.Id, out var album))
                 {
-                    _messageBus.Publish(new OpenAlbumRequestEvent(album.Id));
+                    _messageBus.Publish(new OpenCollectionEvent(album));
                 }
 
                 AlbumPicker.SelectedResult = null;
