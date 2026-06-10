@@ -17,12 +17,14 @@
     </UserControl.Resources>
     <Grid MinWidth="200" RowDefinitions="Auto,*">
 
-        <!--  Header bar: always visible except when viewing a track list  -->
+        <!--  Header bar (tabs + search). Kept permanently in layout so entering the track view does
+              not collapse this row and shift the album grid up; in the track view the detail overlay
+              below covers it. Hidden from hit-testing while the detail is shown.  -->
         <Border
             Background="{DynamicResource IconBarBackgroundBrush}"
             CornerRadius="5,5,0,0"
             Grid.Row="0"
-            IsVisible="{CompiledBinding !ShowTracks}"
+            IsHitTestVisible="{CompiledBinding !ShowTracks}"
             Padding="5">
             <Grid ColumnDefinitions="Auto,1*,2*">
                 <ItemsControl Grid.Column="0" ItemsSource="{CompiledBinding AvailablePlugins}">
@@ -98,7 +100,7 @@
             </Grid>
         </Border>
 
-        <!--  Content area  -->
+        <!--  Content area (album grid / search results). Sits in Row 1 below the header.  -->
         <Grid Grid.Row="1">
             <!--  Opacity-driven (not IsVisible) so it cross-dissolves with the detail: as the track
                   list fades out the album grid fades in, and vice versa.  -->
@@ -114,26 +116,30 @@
                     </Transitions>
                 </ContentControl.Transitions>
             </ContentControl>
-            <!--  The detail (track list) fades in when the Tracks view is entered and fades out when
-                  returning. It stays in the visual tree (driven by Opacity, not IsVisible) and sits
-                  above the media panels in document order, so it dissolves over the still-alive grid
-                  — preserving the grid's scroll position. Hit-testing is gated so the grid beneath
-                  stays interactive while the detail is transparent. Applies to every plugin's detail;
-                  album→album navigation keeps the row-level fade.  -->
-            <Border
-                IsHitTestVisible="{CompiledBinding ShowTracks}"
-                Opacity="{CompiledBinding ShowTracks,
-                                          Converter={StaticResource BooleanToOpacityConverter}}">
-                <Border.Transitions>
-                    <Transitions>
-                        <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
-                    </Transitions>
-                </Border.Transitions>
-                <ContentControl Content="{CompiledBinding PluginDetailsViewModel}" Padding="10" />
-            </Border>
             <Border IsVisible="{CompiledBinding ShowSearchResults}">
                 <ContentControl Content="{CompiledBinding SearchResultsViewModel}" Padding="5" />
             </Border>
         </Grid>
+
+        <!--  The detail (track list) spans the full panel (over the header row too), so entering the
+              track view never reflows the album grid underneath — it just cross-dissolves. Driven by
+              Opacity (not IsVisible) and given the panel background so, once opaque, it cleanly covers
+              the header + grid. Hit-testing is gated so the grid/header stay interactive while the
+              detail is transparent. Applies to every plugin's detail; album→album keeps the row fade.  -->
+        <Border
+            Background="{DynamicResource AudoraPanelBackgroundBrush}"
+            CornerRadius="5"
+            Grid.Row="0"
+            Grid.RowSpan="2"
+            IsHitTestVisible="{CompiledBinding ShowTracks}"
+            Opacity="{CompiledBinding ShowTracks,
+                                      Converter={StaticResource BooleanToOpacityConverter}}">
+            <Border.Transitions>
+                <Transitions>
+                    <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
+                </Transitions>
+            </Border.Transitions>
+            <ContentControl Content="{CompiledBinding PluginDetailsViewModel}" Padding="10" />
+        </Border>
     </Grid>
 </UserControl>
