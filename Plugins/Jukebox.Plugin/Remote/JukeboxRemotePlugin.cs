@@ -109,7 +109,7 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
             TrackCollection? collection = null;
             foreach (var store in trackStores)
             {
-                collection = store.GetItem(collectionGuid);
+                collection = await store.GetHydratedItemAsync(collectionGuid);
                 if (collection is not null)
                 {
                     break;

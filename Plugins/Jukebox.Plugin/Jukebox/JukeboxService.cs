@@ -27,6 +27,12 @@ public sealed class JukeboxService : IJukeboxService
     private readonly IMemoryMessageBus _messageBus;
 
     private readonly List<JukeboxEntry> _queue = new();
+
+    // Track-bearing collections for the entries the jukebox holds (now-playing + queue). The resident
+    // store only keeps track-less summaries, and the play paths (PeekNextJukeboxTrack/PlayEntry) are
+    // synchronous, so each collection is hydrated up front in AddTrackAsync and kept here until it
+    // leaves the queue — guaranteed available without depending on the store's bounded cache.
+    private readonly Dictionary<Guid, TrackCollection> _hydratedCollections = new();
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly JukeboxSettings _settings;
 
@@ -91,11 +97,15 @@ public sealed class JukeboxService : IJukeboxService
         }
     }
 
-    public Task<AddTrackResult> AddTrackAsync(
+    public async Task<AddTrackResult> AddTrackAsync(
         string userId, string username,
         Guid collectionId, int trackIndex,
         string trackTitle, string? artist, string? collectionName, double? durationSeconds)
     {
+        // Hydrate the collection's tracks up front (outside the lock) so the synchronous play paths
+        // can resolve the queued track even though the resident store holds only a summary.
+        var hydrated = await HydrateAsync(collectionId);
+
         JukeboxEntry? addedEntry;
         int? cooldownSeconds = null;
         var refreshNextTrack = false;
@@ -104,10 +114,10 @@ public sealed class JukeboxService : IJukeboxService
             var userCount = _queue.Count(e => e.UserId == userId);
             if (userCount >= MaxTracksPerUser)
             {
-                return Task.FromResult(new AddTrackResult(
+                return new AddTrackResult(
                     false,
                     $"You've got {MaxTracksPerUser} tracks in the queue — more room opens once one plays",
-                    null));
+                    null);
             }
 
             if (_settings.CooldownEnabled && _cooldowns.TryGetValue(userId, out var lastAdd))
@@ -117,12 +127,17 @@ public sealed class JukeboxService : IJukeboxService
                 if (elapsed < cooldown)
                 {
                     var remaining = (int)Math.Ceiling((cooldown - elapsed).TotalSeconds);
-                    return Task.FromResult(new AddTrackResult(
+                    return new AddTrackResult(
                         false,
                         $"Next track unlocks in {remaining}s",
                         null,
-                        remaining));
+                        remaining);
                 }
+            }
+
+            if (hydrated is not null)
+            {
+                _hydratedCollections[collectionId] = hydrated;
             }
 
             var pos = FindInsertionIndex(userId);
@@ -143,7 +158,7 @@ public sealed class JukeboxService : IJukeboxService
                 if (_nowPlaying is null)
                 {
                     AdvanceInternal();
-                    return Task.FromResult(new AddTrackResult(true, null, addedEntry, cooldownSeconds));
+                    return new AddTrackResult(true, null, addedEntry, cooldownSeconds);
                 }
             }
 
@@ -159,7 +174,65 @@ public sealed class JukeboxService : IJukeboxService
         }
 
         PublishState();
-        return Task.FromResult(new AddTrackResult(true, null, addedEntry, cooldownSeconds));
+        return new AddTrackResult(true, null, addedEntry, cooldownSeconds);
+    }
+
+    // Resolves a collection with its tracks loaded, via the shared hydration seam.
+    private async Task<TrackCollection?> HydrateAsync(Guid collectionId)
+    {
+        foreach (var store in _trackStores)
+        {
+            var collection = await store.GetHydratedItemAsync(collectionId);
+            if (collection is not null)
+            {
+                return collection;
+            }
+        }
+
+        return null;
+    }
+
+    // Resolves a queued collection (with tracks) for the synchronous play paths. Caller holds _lock.
+    // Prefers the hydrated copy captured at enqueue; falls back to the store summary.
+    private TrackCollection? ResolveQueuedCollection(Guid collectionId)
+    {
+        if (_hydratedCollections.TryGetValue(collectionId, out var hydrated))
+        {
+            return hydrated;
+        }
+
+        foreach (var store in _trackStores)
+        {
+            var collection = store.GetItem(collectionId);
+            if (collection is not null)
+            {
+                return collection;
+            }
+        }
+
+        return null;
+    }
+
+    // Drops hydrated collections no longer referenced by the now-playing entry or the queue.
+    // Caller holds _lock.
+    private void PruneHydratedCollections()
+    {
+        var referenced = new HashSet<Guid>();
+        if (_nowPlaying is not null)
+        {
+            referenced.Add(_nowPlaying.CollectionId);
+        }
+
+        foreach (var entry in _queue)
+        {
+            referenced.Add(entry.CollectionId);
+        }
+
+        var stale = _hydratedCollections.Keys.Where(id => !referenced.Contains(id)).ToList();
+        foreach (var id in stale)
+        {
+            _hydratedCollections.Remove(id);
+        }
     }
 
     public bool RemoveEntry(Guid entryId, string userId)
@@ -177,6 +250,7 @@ public sealed class JukeboxService : IJukeboxService
             _queue.Remove(entry);
             // Entry was still queued (not playing) — cancelling it resets the cooldown
             _cooldowns.Remove(userId);
+            PruneHydratedCollections();
         }
 
         if (refreshNextTrack)
@@ -389,6 +463,7 @@ public sealed class JukeboxService : IJukeboxService
             _audioService.NextTrackProvider = null;
             _audioService.TrackAdvancedByProvider = null;
             _audioService.Stop();
+            PruneHydratedCollections();
             PublishState();
             return;
         }
@@ -398,6 +473,7 @@ public sealed class JukeboxService : IJukeboxService
         _audioService.NextTrackProvider = PeekNextJukeboxTrack;
         _audioService.TrackAdvancedByProvider = OnJukeboxTrackAdvanced;
         PlayEntry(_nowPlaying);
+        PruneHydratedCollections();
         PublishState();
     }
 
@@ -411,13 +487,10 @@ public sealed class JukeboxService : IJukeboxService
             }
 
             var entry = _queue[0];
-            foreach (var store in _trackStores)
+            var collection = ResolveQueuedCollection(entry.CollectionId);
+            if (collection is not null && entry.TrackIndex < collection.OrderedTracks.Count)
             {
-                var collection = store.GetItem(entry.CollectionId);
-                if (collection is not null && entry.TrackIndex < collection.OrderedTracks.Count)
-                {
-                    return collection.OrderedTracks[entry.TrackIndex];
-                }
+                return collection.OrderedTracks[entry.TrackIndex];
             }
 
             return null;
@@ -440,6 +513,8 @@ public sealed class JukeboxService : IJukeboxService
                 _audioService.NextTrackProvider = null;
                 _audioService.TrackAdvancedByProvider = null;
             }
+
+            PruneHydratedCollections();
         }
 
         PublishState();
@@ -447,15 +522,7 @@ public sealed class JukeboxService : IJukeboxService
 
     private void PlayEntry(JukeboxEntry entry)
     {
-        TrackCollection? collection = null;
-        foreach (var store in _trackStores)
-        {
-            collection = store.GetItem(entry.CollectionId);
-            if (collection is not null)
-            {
-                break;
-            }
-        }
+        var collection = ResolveQueuedCollection(entry.CollectionId);
 
         if (collection is null)
         {
