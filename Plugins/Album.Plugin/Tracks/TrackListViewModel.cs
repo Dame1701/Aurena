@@ -43,6 +43,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private readonly IAlbumSaveCoordinator _saveCoordinator;
     private readonly ISidecarService _sidecarService;
     private readonly ITrackIdentificationService _trackIdentificationService;
+    private readonly ITrackStore _trackStore;
     private readonly TrackReorderController _reorder;
     private AlbumGridItemViewModel? _currentAlbumViewModel;
     private CancellationTokenSource? _fingerprintCts;
@@ -67,6 +68,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         ITrackFingerprintCoordinator fingerprintCoordinator,
         IAlbumSaveCoordinator saveCoordinator,
         IRatingService ratingService,
+        ITrackStore trackStore,
         ILogger<TrackListViewModel> logger)
     {
         _contextActions = contextActions.ToList();
@@ -82,6 +84,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _folderSyncService = folderSyncService;
         _fingerprintCoordinator = fingerprintCoordinator;
         _saveCoordinator = saveCoordinator;
+        _trackStore = trackStore;
         EditSession = new TrackEditSession(Tracks);
         _reorder = new TrackReorderController(Tracks, GetEffectiveDiscNumber);
 
@@ -249,6 +252,15 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     }
 
     public TrackCollection? SelectedTrackCollection { get; private set; }
+
+    // Drives a fade-in of the track list: set to 0 when a new album opens (header shows instantly),
+    // then to 1 once its tracks have hydrated, so the rows ease in (matching the artwork fade)
+    // rather than popping. The view binds the list's Opacity to this with a 200ms transition.
+    public double TracksOpacity
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    } = 1;
 
     public AlbumGridItemViewModel? CurrentAlbumViewModel
     {
@@ -971,10 +983,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         }
     }
 
-    // Navigation load: the host calls this directly (on the UI thread) to open a collection, so the
-    // load completes before the Tracks view is shown — the detail is never displayed holding the
-    // previously-opened album. Live in-place updates to the already-open collection are handled
-    // separately by TrackCollectionChanged.
+    // Navigation entry (host calls this on the UI thread when an album is opened). The album passed
+    // is a track-less summary, so the header/artwork render instantly while the tracks hydrate
+    // asynchronously via the shared store and fade in — the view switches with no perceptible wait.
     public void ShowCollection(Audora.Core.Models.TrackCollection collection, TrackId? focusTrackId)
     {
         if (collection is not Models.Album album)
@@ -982,63 +993,80 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             return;
         }
 
-        // Re-opening the collection already shown (e.g. transport "back to playing"): the track VMs
-        // are unchanged and _selectedTrackIndex is already kept current by TrackChanged, so don't
-        // reload — just re-assert the selection so the ListBox reflects the playing track. Reloading
-        // here would reset the selection and race the freshly-realized ListBox.
-        if (album.CollectionId == SelectedTrackCollection?.CollectionId
-            && album.OrderedTracks.Count == Tracks.Count)
+        // Re-showing the album already open (transport "back to playing", or re-click): the tracks
+        // are present and current, so just re-assert the selection — no reload, no re-fade, no
+        // racing the realized ListBox.
+        if (album.CollectionId == SelectedTrackCollection?.CollectionId && Tracks.Count > 0)
         {
-            var trackIndex = focusTrackId.HasValue
-                ? Tracks.Select((vm, i) => (vm, i)).FirstOrDefault(x => x.vm.Track.Id == focusTrackId.Value).i
-                : _audioPlayService.PlayingTrackIndex;
-            _selectedTrackIndex = -1;
-            _dispatcher.Post(() => SelectedTrackIndex = trackIndex, DispatcherPriority.Background);
+            ReassertSelection(focusTrackId);
             return;
         }
 
-        // Exit edit mode when the collection changes.
+        // New album: show the header immediately and blank the track area (faded out); tracks arrive
+        // via LoadTracksAsync and fade in.
         IsEditMode = false;
-
         SelectedTrackCollection = album;
         _trackSubscriptions.Clear();
         Tracks.Clear();
-        Tracks.AddRange(album.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
         RebuildItems();
-
-        if (focusTrackId.HasValue)
-        {
-            var trackId = focusTrackId.Value;
-            _dispatcher.Post(() =>
-            {
-                var trackIndex = Tracks
-                    .Select((vm, i) => (vm, i))
-                    .FirstOrDefault(x => x.vm.Track.Id == trackId).i;
-                SelectedTrackIndex = trackIndex;
-            }, DispatcherPriority.Background);
-        }
-        else
-        {
-            // Reset the backing field so the setter always fires PropertyChanged even when the
-            // playing track index hasn't changed since the last visit (e.g. the user navigated
-            // to a playlist and back — Tracks.Clear() reset the ListBox to -1 but left
-            // _selectedTrackIndex at its old value, so a same-value set would be swallowed).
-            _selectedTrackIndex = -1;
-            _dispatcher.Post(
-                () => SelectedTrackIndex = _audioPlayService.PlayingTrackIndex,
-                DispatcherPriority.Background);
-        }
-
+        TracksOpacity = 0;
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
         this.RaisePropertyChanged(nameof(CanEdit));
         this.RaisePropertyChanged(nameof(ShowEditButton));
         SyncCollectionHeader();
         UpdateCurrentAlbumViewModel();
+
+        _ = LoadTracksAsync(album, focusTrackId);
     }
 
-    // Live in-place update of the collection already open (e.g. a remote edit changed its tracks
-    // under the covers). Navigation to a different collection goes through ShowCollection, so this
-    // only ever acts on the currently-selected collection.
+    // Hydrates the album's tracks on demand from the shared store and fades them in. Runs after the
+    // header is already shown; bails if the user navigated elsewhere while the load was in flight.
+    private async Task LoadTracksAsync(Models.Album album, TrackId? focusTrackId)
+    {
+        var hydrated = await _trackStore.GetHydratedItemAsync(album.CollectionId) as Models.Album;
+
+        _dispatcher.Post(() =>
+        {
+            if (SelectedTrackCollection?.CollectionId != album.CollectionId)
+            {
+                return;
+            }
+
+            if (hydrated is null)
+            {
+                TracksOpacity = 1;
+                return;
+            }
+
+            // Become the hydrated album so playback/path resolution use its tracks; carry over the
+            // summary's attached media pool if the hydrated copy lacks one.
+            hydrated.MediaPool ??= album.MediaPool;
+            SelectedTrackCollection = hydrated;
+            _trackSubscriptions.Clear();
+            Tracks.Clear();
+            Tracks.AddRange(hydrated.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
+            RebuildItems();
+            UpdateCurrentAlbumViewModel();
+            ReassertSelection(focusTrackId);
+            TracksOpacity = 1;
+        });
+    }
+
+    // Selects the focused track (search "go to track") or the playing track. Resets the backing
+    // field first so the setter always fires even when the index is unchanged, and defers to
+    // Background so the ListBox has realized the new items.
+    private void ReassertSelection(TrackId? focusTrackId)
+    {
+        var trackIndex = focusTrackId.HasValue
+            ? Tracks.Select((vm, i) => (vm, i)).FirstOrDefault(x => x.vm.Track.Id == focusTrackId.Value).i
+            : _audioPlayService.PlayingTrackIndex;
+        _selectedTrackIndex = -1;
+        _dispatcher.Post(() => SelectedTrackIndex = trackIndex, DispatcherPriority.Background);
+    }
+
+    // Live reload of the collection already open when a HYDRATED copy is broadcast with a changed
+    // track set (e.g. remote browse). Track-less summary payloads (the host's open notification) are
+    // ignored here — they carry no tracks to apply. Navigation goes through ShowCollection.
     private void TrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
     {
         if (e.TrackCollection is not Models.Album album
@@ -1047,9 +1075,9 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             return;
         }
 
-        if (album.OrderedTracks.Count == Tracks.Count)
+        if (album.OrderedTracks.Count == 0 || album.OrderedTracks.Count == Tracks.Count)
         {
-            // Items unchanged — just re-sync selection in case the ListBox reset while hidden.
+            // No tracks to apply, or unchanged — just re-sync selection in case the ListBox reset.
             _dispatcher.Post(
                 () => this.RaisePropertyChanged(nameof(SelectedItemIndex)),
                 DispatcherPriority.Background);

@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Album.Plugin.Events;
+using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using ReactiveUI;
 using Models = Album.Plugin.Data.Models;
@@ -44,8 +44,8 @@ public class TrackSearchResultViewModel : ReactiveObject
 
     private void NavigateToAlbum()
     {
-        // Album summaries are track-less; AlbumMediaLibrary hydrates the full album from the DB and
-        // raises the browse (focused on this track) + view-change events.
-        _messageBus.Publish(new OpenAlbumRequestEvent(Album.Id, Track.Id));
+        // Open the (track-less) summary focused on this track; the host opens it instantly and the
+        // detail hydrates the tracks on demand, then selects the focused one.
+        _messageBus.Publish(new OpenCollectionEvent(Album, Track.Id));
     }
 }

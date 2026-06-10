@@ -10,7 +10,11 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ui="using:Audora.UI"
+    xmlns:valueConverters="using:Audora.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <valueConverters:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
+    </UserControl.Resources>
     <Grid MinWidth="200" RowDefinitions="Auto,*">
 
         <!--  Header bar: always visible except when viewing a track list  -->
@@ -96,11 +100,35 @@
 
         <!--  Content area  -->
         <Grid Grid.Row="1">
+            <!--  Opacity-driven (not IsVisible) so it cross-dissolves with the detail: as the track
+                  list fades out the album grid fades in, and vice versa.  -->
             <ContentControl
                 Content="{CompiledBinding SelectedMediaPlugin}"
-                IsVisible="{CompiledBinding ShowMediaPanels}"
-                Padding="10" />
-            <Border IsVisible="{CompiledBinding ShowTracks}">
+                IsHitTestVisible="{CompiledBinding ShowMediaPanels}"
+                Opacity="{CompiledBinding ShowMediaPanels,
+                                          Converter={StaticResource BooleanToOpacityConverter}}"
+                Padding="10">
+                <ContentControl.Transitions>
+                    <Transitions>
+                        <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
+                    </Transitions>
+                </ContentControl.Transitions>
+            </ContentControl>
+            <!--  The detail (track list) fades in when the Tracks view is entered and fades out when
+                  returning. It stays in the visual tree (driven by Opacity, not IsVisible) and sits
+                  above the media panels in document order, so it dissolves over the still-alive grid
+                  — preserving the grid's scroll position. Hit-testing is gated so the grid beneath
+                  stays interactive while the detail is transparent. Applies to every plugin's detail;
+                  album→album navigation keeps the row-level fade.  -->
+            <Border
+                IsHitTestVisible="{CompiledBinding ShowTracks}"
+                Opacity="{CompiledBinding ShowTracks,
+                                          Converter={StaticResource BooleanToOpacityConverter}}">
+                <Border.Transitions>
+                    <Transitions>
+                        <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
+                    </Transitions>
+                </Border.Transitions>
                 <ContentControl Content="{CompiledBinding PluginDetailsViewModel}" Padding="10" />
             </Border>
             <Border IsVisible="{CompiledBinding ShowSearchResults}">

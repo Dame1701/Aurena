@@ -45,7 +45,6 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private Action _currentSort;
     private string _currentSortMode;
     private bool _initialized;
-    private AlbumId? _selectedAlbumId;
 
     public AlbumsPluginViewModel(
         IMemoryMessageBus messageBus,
@@ -137,8 +136,6 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Subscribe<AlbumDeleteFailedEvent>(OnAlbumDeleteFailed).BindToApplicationLifetime();
 
         _messageBus.Subscribe<MediaEngineFileScannedEvent>(MediaFileScanned).BindToApplicationLifetime();
-        _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged)
-            .BindToApplicationLifetime();
         _messageBus.Subscribe<MediaLibraryScanCompletedEvent>(OnLibraryScanCompleted).BindToApplicationLifetime();
 
         ScanArtworkCommand = ReactiveCommand.Create(StartArtworkScan,
@@ -313,18 +310,12 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             }
 
             // Refresh artwork only if the VM is currently materialized; an unrealized album picks up
-            // the new artwork when it is next realized from the updated model.
+            // the new artwork when it is next realized from the updated model. The open track list
+            // refreshes itself — TrackListViewModel.OnAlbumUpdated handles the selected album.
             var cached = _albums.TryGetCachedViewModel(e.Album.Id);
             if (cached?.ArtworkPath is not null)
             {
                 cached.ArtworkUpdated();
-            }
-
-            if (_selectedAlbumId == e.Album.Id)
-            {
-                // Re-hydrate from the DB rather than trusting e.Album to carry tracks — the open
-                // track list must reflect the saved track set.
-                _messageBus.Publish(new OpenAlbumRequestEvent(e.Album.Id));
             }
         });
     }
@@ -337,11 +328,6 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private void OnAlbumDeleteFailed(AlbumDeleteFailedEvent e)
     {
         _dispatcher.Post(() => ShowErrorInteraction.Handle(e.Message).Subscribe());
-    }
-
-    private void OnTrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
-    {
-        _selectedAlbumId = e.TrackCollection is Models.Album album ? album.Id : null;
     }
 
     private void MediaFileScanned(MediaEngineFileScannedEvent e)
