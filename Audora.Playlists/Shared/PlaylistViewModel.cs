@@ -77,12 +77,9 @@ public class PlaylistViewModel : ReactiveObject
 
     private void PlaylistSelected()
     {
-        // These two publishes are safe as sequential fire-and-forget because their handlers
-        // touch independent state (track data vs. view type). If a future subscriber to
-        // MediaBrowserTrackCollectionChangedEvent also mutates _selectedMediaBrowserView,
-        // consolidate both into a single event (see NavigateToPlayingCollectionEvent pattern).
-        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(Playlist));
-        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
+        // One orchestrated navigation: the host loads the playlist into the detail view and switches
+        // the view in sequence, so the tracks view never briefly shows the previously-opened playlist.
+        _messageBus.Publish(new OpenCollectionEvent(Playlist));
     }
 
     private void BeginRename()

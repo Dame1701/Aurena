@@ -49,8 +49,8 @@ public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsView
         _downloadService = downloadService;
         _logger = logger;
 
-        _messageBus.SubscribeAsync<MediaBrowserTrackCollectionChangedEvent>(OnCollectionChangedAsync)
-            .BindToApplicationLifetime();
+        // Navigation comes through ShowCollection (called directly by the host); this VM no longer
+        // observes the collection-change broadcast.
         _messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(OnPositionChanged)
             .BindToApplicationLifetime();
 
@@ -82,13 +82,19 @@ public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsView
         private set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
 
-    private async Task OnCollectionChangedAsync(MediaBrowserTrackCollectionChangedEvent e)
+    // Navigation load: the host calls this directly when a podcast feed is opened. The episode load
+    // is async (DB + listen state); it marshals its own UI writes, so a fire-and-forget launch here
+    // is fine — the host has already switched to the Tracks view.
+    public void ShowCollection(Audora.Core.Models.TrackCollection collection, TrackId? focusTrackId)
     {
-        if (e.TrackCollection is not PodcastFeed feedHeader)
+        if (collection is PodcastFeed feed)
         {
-            return;
+            _ = LoadFeedAsync(feed);
         }
+    }
 
+    private async Task LoadFeedAsync(PodcastFeed feedHeader)
+    {
         try
         {
             await using var scope = _scopeFactory.CreateAsyncScope();

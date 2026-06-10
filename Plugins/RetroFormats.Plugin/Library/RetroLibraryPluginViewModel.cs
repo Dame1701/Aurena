@@ -98,8 +98,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
             OrderedTracks = collection.Tracks.Cast<ITrack>().ToList(),
             SourceCollection = collection
         };
-        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(trackCollection));
-        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
+        _messageBus.Publish(new OpenCollectionEvent(trackCollection));
     }
 
     private void OnSettingsChanged(RetroSettingsChangedEvent e)

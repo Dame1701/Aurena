@@ -8,6 +8,7 @@ using Audora.Core.Abstractions;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
+using Audora.Core.TypedIds;
 using Audora.Playlists.Events;
 using Audora.Playlists.Models;
 using Audora.UI;
@@ -34,8 +35,9 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         _messageBus = messageBus;
         _audioPlayService = audioPlayService;
 
-        _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged)
-            .BindToApplicationLifetime();
+        // Navigation comes through ShowCollection (called directly by the host); live edits to the
+        // open playlist arrive via PlaylistUpdatedEvent. So this VM no longer needs to observe the
+        // collection-change broadcast.
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated).BindToApplicationLifetime();
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged).BindToApplicationLifetime();
 
@@ -122,21 +124,31 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         _messageBus.Publish(new MediaEngineTrackChangedEvent(SelectedTrackCollection, selectedTrackIndex));
     }
 
-    private void TrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
+    // Navigation load: the host calls this directly (on the UI thread) so the playlist is loaded
+    // before the Tracks view is shown.
+    public void ShowCollection(TrackCollection collection, TrackId? focusTrackId)
     {
-        if (e.TrackCollection is not Playlist playlist)
+        if (collection is not Playlist playlist)
         {
             return;
         }
 
-        SelectedTrackCollection = playlist;
-        SelectedPlaylistName = playlist.Name;
-        SetItems(playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
+        // Re-opening the playlist already shown (e.g. transport "back to playing"): don't rebuild —
+        // just re-assert the selection so the ListBox reflects the playing track.
+        var sameCollection = playlist.CollectionId == SelectedTrackCollection?.CollectionId
+                             && playlist.OrderedTracks.Count == _items.Count;
+        if (!sameCollection)
+        {
+            SelectedTrackCollection = playlist;
+            SelectedPlaylistName = playlist.Name;
+            SetItems(playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
+        }
 
+        var targetIndex = focusTrackId.HasValue
+            ? _items.Select((vm, i) => (vm, i)).FirstOrDefault(x => x.vm.Track.Id == focusTrackId.Value).i
+            : _audioPlayService.PlayingTrackIndex;
         _selectedTrackIndex = -1;
-        Dispatcher.UIThread.Post(
-            () => SelectedTrackIndex = _audioPlayService.PlayingTrackIndex,
-            DispatcherPriority.Background);
+        Dispatcher.UIThread.Post(() => SelectedTrackIndex = targetIndex, DispatcherPriority.Background);
 
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
     }

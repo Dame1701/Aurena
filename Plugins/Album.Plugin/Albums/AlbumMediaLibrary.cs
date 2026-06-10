@@ -363,8 +363,9 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         album.MediaPool = _mediaPoolService.GetById(album.MediaPoolId);
 
-        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(album, e.FocusTrackId));
-        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
+        // One orchestrated navigation: the host loads the album into the detail view and switches
+        // the view in sequence, so the tracks view never briefly shows the previously-opened album.
+        _messageBus.Publish(new OpenCollectionEvent(album, e.FocusTrackId));
     }
 
     // Seeded from config at startup, then kept current by OnSortChanged so empty-search ordering never
@@ -481,8 +482,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         await _artworkService.GetArtwork(finalAlbum);
 
-        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(finalAlbum));
-        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
+        _messageBus.Publish(new OpenCollectionEvent(finalAlbum));
     }
 
     private async Task OnTrackFingerprintedAsync(TrackFingerprintedEvent e)
