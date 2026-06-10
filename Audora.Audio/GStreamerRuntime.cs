@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Runtime.InteropServices;
 using Audora.Core.Services;
 using GLib;
 using Microsoft.Extensions.Logging;
@@ -17,6 +18,7 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
     public GStreamerRuntime(ILogger<GStreamerRuntime> logger)
     {
         PrependBundledRuntimeToPath(logger);
+        ConfigureProxyResolver(logger);
         LogPreflightDiagnostics(logger);
 
         logger.LogDebug("GStreamer: calling Application.Init()");
@@ -35,6 +37,53 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
     {
         _glibLoop?.Quit();
         _glibLoop = null;
+    }
+
+    // GLib reads environment via g_getenv, which does NOT see values set by .NET's
+    // Environment.SetEnvironmentVariable on Linux — so the var must be set through GLib's own
+    // g_setenv to be visible to GIO/GStreamer.
+    [DllImport("libglib-2.0.so.0")]
+    private static extern int g_setenv(
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string variable,
+        [MarshalAs(UnmanagedType.LPUTF8Str)] string value,
+        int overwrite);
+
+    // When streaming over http(s) (e.g. podcasts), souphttpsrc asks GIO for the default proxy
+    // resolver. On Linux that resolver probes the desktop proxy portal via libproxy, and on some
+    // systems that call is denied/unavailable ("pxbackend ... NotAllowed: not available inside the
+    // sandbox") and then crashes the whole process. Forcing GIO's dummy (direct-connection) resolver
+    // sidesteps that path entirely. Only applied when the user has NOT configured a proxy — an
+    // explicit proxy env var, or a pre-set GIO_USE_PROXY_RESOLVER, is left untouched.
+    private static void ConfigureProxyResolver(ILogger logger)
+    {
+        if (!OperatingSystem.IsLinux())
+        {
+            return;
+        }
+
+        if (!string.IsNullOrEmpty(Environment.GetEnvironmentVariable("GIO_USE_PROXY_RESOLVER")))
+        {
+            return;
+        }
+
+        string[] proxyVars = ["http_proxy", "https_proxy", "HTTP_PROXY", "HTTPS_PROXY", "all_proxy", "ALL_PROXY"];
+        if (proxyVars.Any(v => !string.IsNullOrEmpty(Environment.GetEnvironmentVariable(v))))
+        {
+            return;
+        }
+
+        try
+        {
+            // Set via GLib (overwrite=1) so g_getenv/GIO actually see it; .NET's SetEnvironmentVariable
+            // does not propagate to glibc on Linux.
+            g_setenv("GIO_USE_PROXY_RESOLVER", "dummy", 1);
+            logger.LogDebug(
+                "GStreamer: set GIO_USE_PROXY_RESOLVER=dummy via g_setenv to bypass the proxy portal resolver");
+        }
+        catch (DllNotFoundException ex)
+        {
+            logger.LogWarning(ex, "GStreamer: could not load libglib to set GIO_USE_PROXY_RESOLVER");
+        }
     }
 
     private static void PrependBundledRuntimeToPath(ILogger logger)
