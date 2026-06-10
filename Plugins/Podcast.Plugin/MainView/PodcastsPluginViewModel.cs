@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
-using System.Reactive.Disposables.Fluent;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -29,15 +28,15 @@ namespace Podcast.Plugin;
 
 public class PodcastsPluginViewModel : MediaPluginViewModel
 {
-    private readonly IServiceScopeFactory _scopeFactory;
-    private readonly IMemoryMessageBus _messageBus;
-    private readonly IPodcastSearch _search;
     private readonly IPodcastArtworkCache _artworkCache;
-    private readonly IMediaPoolService _mediaPoolService;
-    private readonly PodcastSettings _settings;
     private readonly PodcastDetailsViewModel _detailsViewModel;
     private readonly ILogger<PodcastsPluginViewModel> _logger;
+    private readonly IMediaPoolService _mediaPoolService;
+    private readonly IMemoryMessageBus _messageBus;
+    private readonly IServiceScopeFactory _scopeFactory;
+    private readonly IPodcastSearch _search;
     private readonly PodcastSearchResultsViewModel _searchResults = new();
+    private readonly PodcastSettings _settings;
     private CancellationTokenSource? _searchCts;
 
     public PodcastsPluginViewModel(
@@ -213,7 +212,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
                 {
                     _searchResults.Results.Add(new PodcastSearchResultViewModel(result, SubscribeToResultAsync)
                     {
-                        IsSubscribed = subscribedUrls.Contains(result.FeedUrl),
+                        IsSubscribed = subscribedUrls.Contains(result.FeedUrl)
                     });
                 }
             });
@@ -323,7 +322,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
                 Id = p.Id,
                 Name = p.Name,
                 RootPath = p.RootPath,
-                IsDefault = p.IsDefault,
+                IsDefault = p.IsDefault
             })
             .ToList();
     }

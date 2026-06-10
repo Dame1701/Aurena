@@ -22,17 +22,17 @@ public sealed class JukeboxService : IJukeboxService
     private const int UpNextWindow = 5;
     private readonly IAudioPlayService _audioService;
     private readonly Dictionary<string, DateTime> _cooldowns = new();
-    private readonly object _lock = new();
-
-    private readonly IMemoryMessageBus _messageBus;
-
-    private readonly List<JukeboxEntry> _queue = new();
 
     // Track-bearing collections for the entries the jukebox holds (now-playing + queue). The resident
     // store only keeps track-less summaries, and the play paths (PeekNextJukeboxTrack/PlayEntry) are
     // synchronous, so each collection is hydrated up front in AddTrackAsync and kept here until it
     // leaves the queue — guaranteed available without depending on the store's bounded cache.
     private readonly Dictionary<Guid, TrackCollection> _hydratedCollections = new();
+    private readonly object _lock = new();
+
+    private readonly IMemoryMessageBus _messageBus;
+
+    private readonly List<JukeboxEntry> _queue = new();
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly JukeboxSettings _settings;
 
@@ -177,64 +177,6 @@ public sealed class JukeboxService : IJukeboxService
         return new AddTrackResult(true, null, addedEntry, cooldownSeconds);
     }
 
-    // Resolves a collection with its tracks loaded, via the shared hydration seam.
-    private async Task<TrackCollection?> HydrateAsync(Guid collectionId)
-    {
-        foreach (var store in _trackStores)
-        {
-            var collection = await store.GetHydratedItemAsync(collectionId);
-            if (collection is not null)
-            {
-                return collection;
-            }
-        }
-
-        return null;
-    }
-
-    // Resolves a queued collection (with tracks) for the synchronous play paths. Caller holds _lock.
-    // Prefers the hydrated copy captured at enqueue; falls back to the store summary.
-    private TrackCollection? ResolveQueuedCollection(Guid collectionId)
-    {
-        if (_hydratedCollections.TryGetValue(collectionId, out var hydrated))
-        {
-            return hydrated;
-        }
-
-        foreach (var store in _trackStores)
-        {
-            var collection = store.GetItem(collectionId);
-            if (collection is not null)
-            {
-                return collection;
-            }
-        }
-
-        return null;
-    }
-
-    // Drops hydrated collections no longer referenced by the now-playing entry or the queue.
-    // Caller holds _lock.
-    private void PruneHydratedCollections()
-    {
-        var referenced = new HashSet<Guid>();
-        if (_nowPlaying is not null)
-        {
-            referenced.Add(_nowPlaying.CollectionId);
-        }
-
-        foreach (var entry in _queue)
-        {
-            referenced.Add(entry.CollectionId);
-        }
-
-        var stale = _hydratedCollections.Keys.Where(id => !referenced.Contains(id)).ToList();
-        foreach (var id in stale)
-        {
-            _hydratedCollections.Remove(id);
-        }
-    }
-
     public bool RemoveEntry(Guid entryId, string userId)
     {
         var refreshNextTrack = false;
@@ -335,6 +277,64 @@ public sealed class JukeboxService : IJukeboxService
             }
 
             AdvanceInternal();
+        }
+    }
+
+    // Resolves a collection with its tracks loaded, via the shared hydration seam.
+    private async Task<TrackCollection?> HydrateAsync(Guid collectionId)
+    {
+        foreach (var store in _trackStores)
+        {
+            var collection = await store.GetHydratedItemAsync(collectionId);
+            if (collection is not null)
+            {
+                return collection;
+            }
+        }
+
+        return null;
+    }
+
+    // Resolves a queued collection (with tracks) for the synchronous play paths. Caller holds _lock.
+    // Prefers the hydrated copy captured at enqueue; falls back to the store summary.
+    private TrackCollection? ResolveQueuedCollection(Guid collectionId)
+    {
+        if (_hydratedCollections.TryGetValue(collectionId, out var hydrated))
+        {
+            return hydrated;
+        }
+
+        foreach (var store in _trackStores)
+        {
+            var collection = store.GetItem(collectionId);
+            if (collection is not null)
+            {
+                return collection;
+            }
+        }
+
+        return null;
+    }
+
+    // Drops hydrated collections no longer referenced by the now-playing entry or the queue.
+    // Caller holds _lock.
+    private void PruneHydratedCollections()
+    {
+        var referenced = new HashSet<Guid>();
+        if (_nowPlaying is not null)
+        {
+            referenced.Add(_nowPlaying.CollectionId);
+        }
+
+        foreach (var entry in _queue)
+        {
+            referenced.Add(entry.CollectionId);
+        }
+
+        var stale = _hydratedCollections.Keys.Where(id => !referenced.Contains(id)).ToList();
+        foreach (var id in stale)
+        {
+            _hydratedCollections.Remove(id);
         }
     }
 

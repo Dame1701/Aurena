@@ -10,7 +10,8 @@ namespace Podcast.Plugin;
 
 public sealed class PodcastSearchResultViewModel : ReactiveObject
 {
-    public PodcastSearchResultViewModel(PodcastSearchResult result, Func<PodcastSearchResultViewModel, Task> onSubscribe)
+    public PodcastSearchResultViewModel(PodcastSearchResult result,
+        Func<PodcastSearchResultViewModel, Task> onSubscribe)
     {
         Result = result;
         SubscribeCommand = ReactiveCommand.CreateFromTask(() => onSubscribe(this));

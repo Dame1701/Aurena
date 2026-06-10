@@ -72,9 +72,11 @@ public class TrackInfoViewModel : ReactiveObject
 
     public string FileContainer => FileInfo?.Container is { Length: > 0 } c ? c : "—";
     public string FileCodec => FileInfo?.Codec is { Length: > 0 } c ? c : "—";
+
     public string FileBitrate => FileInfo?.BitrateKbps > 0
         ? $"{(FileInfo.BitrateIsApproximate ? "~" : "")}{FileInfo.BitrateKbps} kbps"
         : "—";
+
     public string FileSampleRate => FileInfo?.SampleRateHz > 0 ? $"{FileInfo.SampleRateHz:N0} Hz" : "—";
     public string FileBitDepth => FileInfo?.BitDepth > 0 ? $"{FileInfo.BitDepth}-bit" : "—";
 

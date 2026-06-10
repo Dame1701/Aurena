@@ -39,9 +39,7 @@
                         CornerRadius="5"
                         HorizontalAlignment="Stretch"
                         VerticalAlignment="Stretch">
-                        <common:ArtworkImage
-                            AlbumIdAndService="{CompiledBinding CurrentAlbumViewModel.AlbumIdAndService}"
-                            Stretch="UniformToFill" />
+                        <common:ArtworkImage AlbumIdAndService="{CompiledBinding CurrentAlbumViewModel.AlbumIdAndService}" Stretch="UniformToFill" />
                     </Border>
                     <albums:AlbumContextMenuButton
                         DataContext="{CompiledBinding CurrentAlbumViewModel}"

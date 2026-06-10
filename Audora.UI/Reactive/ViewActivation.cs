@@ -5,6 +5,7 @@
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
 using Avalonia;
+using Avalonia.Controls;
 using Avalonia.Interactivity;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
@@ -12,15 +13,15 @@ using ReactiveUI.Avalonia;
 namespace Audora.UI.Reactive;
 
 /// <summary>
-/// AOT-safe replacement for ReactiveUI's view-side <c>WhenActivated</c>. ReactiveUI's overload is
-/// annotated <c>[RequiresUnreferencedCode]</c> because it resolves the activation signal through a
-/// reflection-based <c>IActivationForViewFetcher</c> and observes the view model via a string-keyed
-/// <c>WhenAnyValue("ViewModel")</c>. This drives activation directly from Avalonia's strongly-typed
-/// <see cref="Avalonia.Controls.Control.Loaded"/>/<see cref="Avalonia.Controls.Control.Unloaded"/>
-/// events and the typed <c>ViewModelProperty</c> observable, so it carries no trim/AOT warnings while
-/// preserving identical behaviour (including pumping an <see cref="IActivatableViewModel"/>'s activator).
-/// Defined on <see cref="ReactiveUserControl{TViewModel}"/> so it wins overload resolution over
-/// ReactiveUI's <c>IActivatableView</c> extension when both namespaces are imported.
+///     AOT-safe replacement for ReactiveUI's view-side <c>WhenActivated</c>. ReactiveUI's overload is
+///     annotated <c>[RequiresUnreferencedCode]</c> because it resolves the activation signal through a
+///     reflection-based <c>IActivationForViewFetcher</c> and observes the view model via a string-keyed
+///     <c>WhenAnyValue("ViewModel")</c>. This drives activation directly from Avalonia's strongly-typed
+///     <see cref="Avalonia.Controls.Control.Loaded" />/<see cref="Avalonia.Controls.Control.Unloaded" />
+///     events and the typed <c>ViewModelProperty</c> observable, so it carries no trim/AOT warnings while
+///     preserving identical behaviour (including pumping an <see cref="IActivatableViewModel" />'s activator).
+///     Defined on <see cref="ReactiveUserControl{TViewModel}" /> so it wins overload resolution over
+///     ReactiveUI's <c>IActivatableView</c> extension when both namespaces are imported.
 /// </summary>
 public static class ViewActivation
 {
@@ -39,7 +40,7 @@ public static class ViewActivation
             HandleViewActivation(block, activation));
     }
 
-    private static IObservable<bool> GetActivationForControl(Avalonia.Controls.Control control)
+    private static IObservable<bool> GetActivationForControl(Control control)
     {
         var loaded = Observable
             .FromEventPattern<RoutedEventArgs>(h => control.Loaded += h, h => control.Loaded -= h)

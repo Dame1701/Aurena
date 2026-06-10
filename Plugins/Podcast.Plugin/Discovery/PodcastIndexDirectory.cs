@@ -15,8 +15,8 @@ internal sealed class PodcastIndexDirectory : IPodcastDirectory
     private const string BaseUrl = "https://api.podcastindex.org/api/1.0";
 
     private readonly IHttpClientFactory _httpClientFactory;
-    private readonly PodcastSettings _settings;
     private readonly ILogger<PodcastIndexDirectory> _logger;
+    private readonly PodcastSettings _settings;
 
     public PodcastIndexDirectory(
         IHttpClientFactory httpClientFactory, PodcastSettings settings, ILogger<PodcastIndexDirectory> logger)

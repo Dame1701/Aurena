@@ -19,6 +19,9 @@ namespace Audora.Tests.MediaScan;
 // each test controls whether a sidecar exists (sidecar is authoritative; tags are the fallback).
 public sealed class TrackScanServiceTests : IDisposable
 {
+    // Mirrors production: EnsureAlbumSidecarAsync writes a sidecar (tag-majority-voted) and
+    // ResolveAlbumAsync reads it back. The substitute persists writes so that round-trip works.
+    private readonly Dictionary<string, AlbumSidecar> _albumSidecars = [];
     private readonly SyncBus _bus = new();
     private readonly SqliteConnection _connection;
     private readonly List<string> _errors = [];
@@ -27,10 +30,6 @@ public sealed class TrackScanServiceTests : IDisposable
     private readonly MediaPool _pool;
     private readonly string _root;
     private readonly ISidecarService _sidecars = Substitute.For<ISidecarService>();
-
-    // Mirrors production: EnsureAlbumSidecarAsync writes a sidecar (tag-majority-voted) and
-    // ResolveAlbumAsync reads it back. The substitute persists writes so that round-trip works.
-    private readonly Dictionary<string, AlbumSidecar> _albumSidecars = [];
 
     public TrackScanServiceTests()
     {

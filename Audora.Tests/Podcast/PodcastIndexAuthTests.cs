@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using Podcast.Plugin.Discovery;
-using Xunit;
 
 namespace Audora.Tests.Podcast;
 

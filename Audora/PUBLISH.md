@@ -29,12 +29,12 @@ dotnet publish Audora/Audora.csproj -p:PublishProfile=Windows
 
 ## Profiles
 
-| Profile       | RID         | ReadyToRun | Plugins      | Output dir (relative to `Audora/`)            |
-|---------------|-------------|------------|--------------|-----------------------------------------------|
-| `Linux-R2R`   | `linux-x64` | yes        | crossgen'd   | `bin/Release/net10.0/linux-x64/publish-r2r/`  |
-| `Linux`       | `linux-x64` | no         | plain IL     | `bin/Release/net10.0/linux-x64/publish/`      |
-| `Windows-R2R` | `win-x64`   | yes        | crossgen'd   | `bin/Release/net10.0/win-x64/publish-r2r/`    |
-| `Windows`     | `win-x64`   | no         | plain IL     | `bin/Release/net10.0/win-x64/publish/`        |
+| Profile       | RID         | ReadyToRun | Plugins    | Output dir (relative to `Audora/`)           |
+|---------------|-------------|------------|------------|----------------------------------------------|
+| `Linux-R2R`   | `linux-x64` | yes        | crossgen'd | `bin/Release/net10.0/linux-x64/publish-r2r/` |
+| `Linux`       | `linux-x64` | no         | plain IL   | `bin/Release/net10.0/linux-x64/publish/`     |
+| `Windows-R2R` | `win-x64`   | yes        | crossgen'd | `bin/Release/net10.0/win-x64/publish-r2r/`   |
+| `Windows`     | `win-x64`   | no         | plain IL   | `bin/Release/net10.0/win-x64/publish/`       |
 
 ## Notes
 

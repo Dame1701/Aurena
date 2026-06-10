@@ -15,10 +15,12 @@ namespace Audora.Appliance;
 // flow is coherent: scan finds speakers, connecting one adds it as an output and makes it the default.
 public sealed class FakeAudioStack : IAudioOutputService, IBluetoothService
 {
+    private readonly HashSet<string> _connected = [];
+
     private readonly List<AudioOutput> _outputs =
     [
-        new("alsa_output.hdmi", "HDMI Output", IsDefault: true, AudioOutputKind.Hdmi),
-        new("alsa_output.usb-dac", "USB DAC", IsDefault: false, AudioOutputKind.Usb)
+        new("alsa_output.hdmi", "HDMI Output", true, AudioOutputKind.Hdmi),
+        new("alsa_output.usb-dac", "USB DAC", false, AudioOutputKind.Usb)
     ];
 
     private readonly Dictionary<string, string> _pairable = new()
@@ -28,9 +30,8 @@ public sealed class FakeAudioStack : IAudioOutputService, IBluetoothService
         ["AA:BB:CC:00:00:03"] = "Sony SRS-XB23"
     };
 
-    private readonly HashSet<string> _connected = [];
-    private int _volume = 60;
     private bool _muted;
+    private int _volume = 60;
 
     public async Task<IReadOnlyList<AudioOutput>> GetOutputsAsync(CancellationToken cancellationToken = default)
     {
@@ -47,7 +48,10 @@ public sealed class FakeAudioStack : IAudioOutputService, IBluetoothService
         }
     }
 
-    public Task<int> GetVolumeAsync(CancellationToken cancellationToken = default) => Task.FromResult(_volume);
+    public Task<int> GetVolumeAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(_volume);
+    }
 
     public async Task SetVolumeAsync(int percent, CancellationToken cancellationToken = default)
     {
@@ -55,7 +59,10 @@ public sealed class FakeAudioStack : IAudioOutputService, IBluetoothService
         _volume = Math.Clamp(percent, 0, 100);
     }
 
-    public Task<bool> GetMuteAsync(CancellationToken cancellationToken = default) => Task.FromResult(_muted);
+    public Task<bool> GetMuteAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(_muted);
+    }
 
     public async Task SetMuteAsync(bool muted, CancellationToken cancellationToken = default)
     {
@@ -63,7 +70,10 @@ public sealed class FakeAudioStack : IAudioOutputService, IBluetoothService
         _muted = muted;
     }
 
-    public Task<bool> IsSupportedAsync(CancellationToken cancellationToken = default) => Task.FromResult(true);
+    public Task<bool> IsSupportedAsync(CancellationToken cancellationToken = default)
+    {
+        return Task.FromResult(true);
+    }
 
     public async Task<IReadOnlyList<BluetoothDevice>> ScanAsync(CancellationToken cancellationToken = default)
     {
@@ -85,7 +95,7 @@ public sealed class FakeAudioStack : IAudioOutputService, IBluetoothService
         var id = $"bluez_output.{mac.Replace(':', '_')}";
         if (_outputs.All(o => o.Id != id))
         {
-            _outputs.Add(new AudioOutput(id, name, IsDefault: false, AudioOutputKind.Bluetooth));
+            _outputs.Add(new AudioOutput(id, name, false, AudioOutputKind.Bluetooth));
         }
 
         await SetDefaultAsync(id, cancellationToken);

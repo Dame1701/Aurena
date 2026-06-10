@@ -40,9 +40,6 @@ internal sealed class VirtualizingAlbumCollection : IList, INotifyCollectionChan
     // The ordered models, exposed so callers can sort/inspect without materializing any VMs.
     public IReadOnlyList<Models.Album> Items => _order;
 
-    public event NotifyCollectionChangedEventHandler? CollectionChanged;
-    public event PropertyChangedEventHandler? PropertyChanged;
-
     public int Count => _order.Count;
     public bool IsReadOnly => true;
     public bool IsFixedSize => false;
@@ -62,7 +59,10 @@ internal sealed class VirtualizingAlbumCollection : IList, INotifyCollectionChan
             : -1;
     }
 
-    public bool Contains(object? value) => IndexOf(value) >= 0;
+    public bool Contains(object? value)
+    {
+        return IndexOf(value) >= 0;
+    }
 
     public IEnumerator GetEnumerator()
     {
@@ -83,11 +83,33 @@ internal sealed class VirtualizingAlbumCollection : IList, INotifyCollectionChan
     }
 
     // Mutating IList surface is unused: the collection is driven through the typed methods below.
-    public int Add(object? value) => throw new NotSupportedException();
-    public void Insert(int index, object? value) => throw new NotSupportedException();
-    public void Remove(object? value) => throw new NotSupportedException();
-    public void RemoveAt(int index) => throw new NotSupportedException();
-    public void Clear() => throw new NotSupportedException();
+    public int Add(object? value)
+    {
+        throw new NotSupportedException();
+    }
+
+    public void Insert(int index, object? value)
+    {
+        throw new NotSupportedException();
+    }
+
+    public void Remove(object? value)
+    {
+        throw new NotSupportedException();
+    }
+
+    public void RemoveAt(int index)
+    {
+        throw new NotSupportedException();
+    }
+
+    public void Clear()
+    {
+        throw new NotSupportedException();
+    }
+
+    public event NotifyCollectionChangedEventHandler? CollectionChanged;
+    public event PropertyChangedEventHandler? PropertyChanged;
 
     // Replaces the whole list (initial load's first batch, or a search result set). Drops the VM
     // cache so stale VMs don't linger; visible items are cheaply re-realized.

@@ -4,7 +4,6 @@
 
 using Audora.Core.Abstractions;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Hosting;
 
 namespace Podcast.Plugin.Subscriptions;
 

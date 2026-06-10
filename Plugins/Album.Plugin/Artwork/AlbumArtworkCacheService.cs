@@ -24,11 +24,11 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
     // Only unreferenced (off-screen) entries are evicted, so on-screen art is never dropped.
     private const int MaxCacheEntries = 400;
 
+    private readonly Dictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
+
     // Sample (not Throttle) so the sweep fires once per period even during a continuous scroll;
     // Throttle only fires after a quiet gap, which a steady stream of decodes starves indefinitely.
     private readonly TimeSpan _evictionPeriod = TimeSpan.FromMinutes(1);
-
-    private readonly Dictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
     private readonly Subject<Unit> _evictionTrigger = new();
     private readonly ILogger<AlbumArtworkCacheService> _logger;
     private readonly Lock _sync = new();

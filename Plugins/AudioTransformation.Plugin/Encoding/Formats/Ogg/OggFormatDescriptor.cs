@@ -25,7 +25,8 @@ public class OggFormatDescriptor : IEncodingFormatDescriptor
     {
         var settings = string.IsNullOrEmpty(data)
             ? new OggProfileSettings()
-            : JsonSerializer.Deserialize(data, EncodingJsonContext.Default.OggProfileSettings) ?? new OggProfileSettings();
+            : JsonSerializer.Deserialize(data, EncodingJsonContext.Default.OggProfileSettings) ??
+              new OggProfileSettings();
         var o = (OggSettingsViewModel)vm;
         o.Mode = settings.Mode;
         o.Quality = settings.Quality;
@@ -54,7 +55,8 @@ public class OggFormatDescriptor : IEncodingFormatDescriptor
 
     public Element BuildGStreamerEncoder(string data)
     {
-        var settings = JsonSerializer.Deserialize(data, EncodingJsonContext.Default.OggProfileSettings) ?? new OggProfileSettings();
+        var settings = JsonSerializer.Deserialize(data, EncodingJsonContext.Default.OggProfileSettings) ??
+                       new OggProfileSettings();
 
         var vorbisenc = ElementFactory.Make("vorbisenc", "vorbisenc")
                         ?? throw new InvalidOperationException(

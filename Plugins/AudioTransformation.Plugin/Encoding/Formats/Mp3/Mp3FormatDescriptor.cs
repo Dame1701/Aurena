@@ -25,7 +25,8 @@ public class Mp3FormatDescriptor : IEncodingFormatDescriptor
     {
         var settings = string.IsNullOrEmpty(data)
             ? new Mp3ProfileSettings()
-            : JsonSerializer.Deserialize(data, EncodingJsonContext.Default.Mp3ProfileSettings) ?? new Mp3ProfileSettings();
+            : JsonSerializer.Deserialize(data, EncodingJsonContext.Default.Mp3ProfileSettings) ??
+              new Mp3ProfileSettings();
         var m = (Mp3SettingsViewModel)vm;
         m.Mode = settings.Mode;
         m.CbrBitrate = settings.CbrBitrate;
@@ -60,7 +61,8 @@ public class Mp3FormatDescriptor : IEncodingFormatDescriptor
 
     public Element BuildGStreamerEncoder(string data)
     {
-        var settings = JsonSerializer.Deserialize(data, EncodingJsonContext.Default.Mp3ProfileSettings) ?? new Mp3ProfileSettings();
+        var settings = JsonSerializer.Deserialize(data, EncodingJsonContext.Default.Mp3ProfileSettings) ??
+                       new Mp3ProfileSettings();
         var encoder = ElementFactory.Make("lamemp3enc", "encoder")
                       ?? throw new InvalidOperationException(
                           "GStreamer element 'lamemp3enc' not found. " +

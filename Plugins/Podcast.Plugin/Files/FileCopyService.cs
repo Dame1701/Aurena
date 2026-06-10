@@ -14,7 +14,7 @@ public enum FileConflictPolicy
 {
     Overwrite,
     Skip,
-    Fail,
+    Fail
 }
 
 public sealed record FileCopyOptions
@@ -128,7 +128,7 @@ internal sealed class FileCopyService(ILogger<FileCopyService> logger) : IFileCo
 
     private static void CopyAndVerify(string source, string dest)
     {
-        File.Copy(source, dest, overwrite: true);
+        File.Copy(source, dest, true);
 
         var sourceLength = new FileInfo(source).Length;
         var destLength = new FileInfo(dest).Length;
@@ -149,7 +149,7 @@ internal sealed class FileCopyService(ILogger<FileCopyService> logger) : IFileCo
             {
                 if (Directory.Exists(destDir))
                 {
-                    Directory.Delete(destDir, recursive: true);
+                    Directory.Delete(destDir, true);
                 }
 
                 return;
@@ -174,7 +174,7 @@ internal sealed class FileCopyService(ILogger<FileCopyService> logger) : IFileCo
     {
         try
         {
-            Directory.Delete(sourceDir, recursive: true);
+            Directory.Delete(sourceDir, true);
         }
         catch (Exception ex)
         {

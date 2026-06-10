@@ -23,7 +23,10 @@ internal static class AudioOutputPreference
         Write(token);
     }
 
-    public static void SaveBluetooth(string mac) => Write($"bt:{mac}");
+    public static void SaveBluetooth(string mac)
+    {
+        Write($"bt:{mac}");
+    }
 
     private static void Write(string token)
     {

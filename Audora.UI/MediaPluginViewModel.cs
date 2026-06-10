@@ -55,12 +55,6 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
     /// </summary>
     public virtual ISearchResultsViewModel? SearchResultsViewModel => null;
 
-    /// <summary>
-    ///     Whether this plugin owns the given collection (its tracks belong to this plugin's library).
-    ///     Used by the host to decide if a remote-control browse should navigate into this tab.
-    /// </summary>
-    public virtual bool OwnsCollection(TrackCollection collection) => false;
-
     public virtual bool SupportsSearch => false;
 
     public virtual bool TriggersJukeboxMode => false;
@@ -116,6 +110,15 @@ public abstract class MediaPluginViewModel : ReactiveObject, IActivatableViewMod
     public ICommand ScanForMediaCommand { get; }
 
     public ViewModelActivator Activator { get; } = new();
+
+    /// <summary>
+    ///     Whether this plugin owns the given collection (its tracks belong to this plugin's library).
+    ///     Used by the host to decide if a remote-control browse should navigate into this tab.
+    /// </summary>
+    public virtual bool OwnsCollection(TrackCollection collection)
+    {
+        return false;
+    }
 
     protected virtual void OnSortDirectionChanged()
     {

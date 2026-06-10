@@ -53,7 +53,8 @@ public sealed class PactlAudioOutputService(ILogger<PactlAudioOutputService> log
 
     public async Task<int> GetVolumeAsync(CancellationToken cancellationToken = default)
     {
-        var (exitCode, stdout, _) = await ProcessRunner.RunAsync("pactl", cancellationToken, "get-sink-volume", "@DEFAULT_SINK@");
+        var (exitCode, stdout, _) =
+            await ProcessRunner.RunAsync("pactl", cancellationToken, "get-sink-volume", "@DEFAULT_SINK@");
         if (exitCode != 0)
         {
             return 0;
@@ -83,7 +84,8 @@ public sealed class PactlAudioOutputService(ILogger<PactlAudioOutputService> log
 
     public async Task<bool> GetMuteAsync(CancellationToken cancellationToken = default)
     {
-        var (exitCode, stdout, _) = await ProcessRunner.RunAsync("pactl", cancellationToken, "get-sink-mute", "@DEFAULT_SINK@");
+        var (exitCode, stdout, _) =
+            await ProcessRunner.RunAsync("pactl", cancellationToken, "get-sink-mute", "@DEFAULT_SINK@");
         // "Mute: yes" / "Mute: no".
         return exitCode == 0 && stdout.Contains("yes", StringComparison.OrdinalIgnoreCase);
     }
@@ -105,7 +107,8 @@ public sealed class PactlAudioOutputService(ILogger<PactlAudioOutputService> log
             return AudioOutputKind.Hdmi;
         }
 
-        if (bus.Equals("usb", StringComparison.OrdinalIgnoreCase) || name.Contains("usb", StringComparison.OrdinalIgnoreCase))
+        if (bus.Equals("usb", StringComparison.OrdinalIgnoreCase) ||
+            name.Contains("usb", StringComparison.OrdinalIgnoreCase))
         {
             return AudioOutputKind.Usb;
         }

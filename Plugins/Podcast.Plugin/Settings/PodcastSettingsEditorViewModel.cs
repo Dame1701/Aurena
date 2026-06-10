@@ -16,8 +16,8 @@ namespace Podcast.Plugin.Settings;
 
 public class PodcastSettingsEditorViewModel : EditorViewModel
 {
-    private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaPoolService _mediaPoolService;
+    private readonly IMemoryMessageBus _messageBus;
     private readonly PodcastSettings _settings;
 
     public PodcastSettingsEditorViewModel(
@@ -89,7 +89,7 @@ public class PodcastSettingsEditorViewModel : EditorViewModel
                 Id = pool.Id,
                 Name = pool.Name,
                 RootPath = pool.RootPath,
-                IsDefault = pool.IsDefault,
+                IsDefault = pool.IsDefault
             });
         }
 

@@ -34,7 +34,7 @@ public partial class PodcastGridItemView : ReactiveUserControl<PodcastFeedViewMo
         if (Parent is ItemsRepeater repeater)
         {
             _repeaterBoundsSubscription = repeater
-                .GetObservable(Visual.BoundsProperty)
+                .GetObservable(BoundsProperty)
                 .Subscribe(_ => PrecomputeHeight());
         }
     }

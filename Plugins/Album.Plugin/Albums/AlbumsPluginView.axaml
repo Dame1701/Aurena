@@ -175,8 +175,8 @@
                                 Grid.Column="0"
                                 Maximum="{CompiledBinding ArtworkTotal}"
                                 Minimum="0"
-                                VerticalAlignment="Center"
-                                Value="{CompiledBinding ArtworkCurrent}" />
+                                Value="{CompiledBinding ArtworkCurrent}"
+                                VerticalAlignment="Center" />
                             <Button
                                 Background="Transparent"
                                 Command="{CompiledBinding CancelArtworkScanCommand}"

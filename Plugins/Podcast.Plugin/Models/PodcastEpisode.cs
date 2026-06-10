@@ -9,18 +9,10 @@ namespace Podcast.Plugin.Models;
 
 public sealed class PodcastEpisode : ITrack
 {
-    public TrackId Id { get; init; } = TrackId.Generate();
-
     public Guid FeedId { get; set; }
 
     // This is not actually a Guid, it's a string which comes from the RSS spec
     public string EpisodeGuid { get; set; } = string.Empty;
-
-    public string Name { get; set; } = "Unknown";
-
-    public int Index { get; set; }
-
-    public TimeSpan Duration { get; set; }
 
     public string EnclosureUrl { get; set; } = string.Empty;
 
@@ -29,6 +21,13 @@ public sealed class PodcastEpisode : ITrack
     public DateTimeOffset PublishedAt { get; set; }
 
     public string? Description { get; set; }
+    public TrackId Id { get; init; } = TrackId.Generate();
+
+    public string Name { get; set; } = "Unknown";
+
+    public int Index { get; set; }
+
+    public TimeSpan Duration { get; set; }
 
     public string SourceId => "podcast";
 

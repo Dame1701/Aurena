@@ -25,7 +25,8 @@ public class AacFormatDescriptor : IEncodingFormatDescriptor
     {
         var settings = string.IsNullOrEmpty(data)
             ? new AacProfileSettings()
-            : JsonSerializer.Deserialize(data, EncodingJsonContext.Default.AacProfileSettings) ?? new AacProfileSettings();
+            : JsonSerializer.Deserialize(data, EncodingJsonContext.Default.AacProfileSettings) ??
+              new AacProfileSettings();
         var a = (AacSettingsViewModel)vm;
         a.RateControl = settings.RateControl;
         a.Bitrate = settings.Bitrate;
@@ -52,7 +53,8 @@ public class AacFormatDescriptor : IEncodingFormatDescriptor
 
     public Element BuildGStreamerEncoder(string data)
     {
-        var settings = JsonSerializer.Deserialize(data, EncodingJsonContext.Default.AacProfileSettings) ?? new AacProfileSettings();
+        var settings = JsonSerializer.Deserialize(data, EncodingJsonContext.Default.AacProfileSettings) ??
+                       new AacProfileSettings();
 
         // Prefer fdkaacenc — supports full CBR/VBR control.
         Element encoder;

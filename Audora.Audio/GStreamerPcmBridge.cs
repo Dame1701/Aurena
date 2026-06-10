@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Diagnostics;
 using Audora.Core;
 using Gst;
 using Gst.App;
@@ -27,7 +28,9 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     private readonly ILogger<GStreamerPcmBridge> _logger;
     private readonly Pipeline _pipeline;
     private readonly int _sampleRate;
+    private readonly Element _sinkSource = null!;
     private readonly GStreamerSpectrumProcessor _spectrumProcessor;
+    private Element _audioSink = null!;
     private volatile bool _discont;
     private float _fadeFactor;
     private IPcmSampleProvider? _fadeProvider;
@@ -35,13 +38,11 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     private bool _isMuted;
     private DateTime _lastDiag = DateTime.MinValue;
     private DateTime _lastRecoveryAttempt = DateTime.MinValue;
+    private string? _outputDevice;
     private float _primaryFactor = 1f;
 
     private IPcmSampleProvider? _primaryProvider;
     private bool _recovering;
-    private Element _audioSink = null!;
-    private Element _sinkSource = null!;
-    private string? _outputDevice;
     private Timer? _recoveryRetryTimer;
     private bool _retryPending;
     private long _samplesWritten;
@@ -113,6 +114,26 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         _pipeline.SetState(GstState.Paused);
     }
 
+    public void Dispose()
+    {
+        if (_isDisposed)
+        {
+            return;
+        }
+
+        _isDisposed = true;
+
+        _recoveryRetryTimer?.Dispose();
+
+        _appSrc.NeedData -= OnNeedData;
+        _bus.Message -= OnBusMessage;
+        _bus.RemoveSignalWatch();
+
+        _equalizerController.Unregister(_equalizer);
+        _pipeline.SetState(GstState.Null);
+        _pipeline.Dispose();
+    }
+
     public float Volume
     {
         get
@@ -139,26 +160,6 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
                 }
             }
         }
-    }
-
-    public void Dispose()
-    {
-        if (_isDisposed)
-        {
-            return;
-        }
-
-        _isDisposed = true;
-
-        _recoveryRetryTimer?.Dispose();
-
-        _appSrc.NeedData -= OnNeedData;
-        _bus.Message -= OnBusMessage;
-        _bus.RemoveSignalWatch();
-
-        _equalizerController.Unregister(_equalizer);
-        _pipeline.SetState(GstState.Null);
-        _pipeline.Dispose();
     }
 
     public void SetFactors(float primary, float fade)
@@ -205,8 +206,6 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         _logger.LogInformation("PCM bridge: routing audio output to {Device}", normalized ?? "default");
         RebuildPipeline();
     }
-
-    public event EventHandler? EndOfStreamReached;
 
     public void SetPrimary(IPcmSampleProvider? provider)
     {
@@ -272,6 +271,8 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         _seekPending = false;
     }
 
+    public event EventHandler? EndOfStreamReached;
+
     private void OnNeedData(object? sender, NeedDataArgs e)
     {
         IPcmSampleProvider? primary, fade;
@@ -336,7 +337,8 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             _samplesWritten += samples;
             var flow = _appSrc.PushBuffer(buffer);
             WarnOnFlow(flow);
-            LogDiag(primary, fade, output.Length, primaryPeak, fadePeak, primaryFactor, fadeFactor, volume, muted, flow);
+            LogDiag(primary, fade, output.Length, primaryPeak, fadePeak, primaryFactor, fadeFactor, volume, muted,
+                flow);
         }
         else if (!primaryEnded)
         {
@@ -397,7 +399,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     // [Conditional("DEBUG")] strips every call site (and its argument evaluation) in Release builds —
     // all arguments are pre-computed locals with no side effects, so stripping is safe. The method
     // body stays compiled (that is how Conditional works); only the calls disappear.
-    [System.Diagnostics.Conditional("DEBUG")]
+    [Conditional("DEBUG")]
     private void LogDiag(IPcmSampleProvider? primary, IPcmSampleProvider? fade, int outputBytes,
         int primaryPeak, int fadePeak, float primaryFactor, float fadeFactor, float volume, bool muted,
         FlowReturn flow)

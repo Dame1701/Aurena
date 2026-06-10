@@ -21,9 +21,9 @@ public sealed class ApplianceControlsViewModel : ReactiveObject
     private readonly IDisplayService _displayService;
     private readonly IPowerService _powerService;
     private bool _hasResolutionControls;
+    private bool _isConfirmingRestart;
     private bool _isMenuOpen;
     private bool _isRestarting;
-    private bool _isConfirmingRestart;
     private bool _isWifiOpen;
     private string _pendingResolutionLabel = string.Empty;
     private ResolutionTier? _pendingTier;
@@ -183,7 +183,7 @@ public sealed class ApplianceControlsViewModel : ReactiveObject
         IsMenuOpen = false;
         IsRestarting = true;
         await Task.Delay(TimeSpan.FromSeconds(1));
-        (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown(0);
+        (Application.Current?.ApplicationLifetime as IClassicDesktopStyleApplicationLifetime)?.Shutdown();
     }
 
     private string LabelFor(ResolutionTier tier)

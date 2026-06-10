@@ -8,8 +8,8 @@ namespace Podcast.Plugin.Discovery;
 
 internal sealed class PodcastSearch : IPodcastSearch
 {
-    private readonly IReadOnlyList<IPodcastDirectory> _providers;
     private readonly ILogger<PodcastSearch> _logger;
+    private readonly IReadOnlyList<IPodcastDirectory> _providers;
 
     public PodcastSearch(IEnumerable<IPodcastDirectory> providers, ILogger<PodcastSearch> logger)
     {
@@ -33,7 +33,8 @@ internal sealed class PodcastSearch : IPodcastSearch
                 return results;
             }
 
-            _logger.LogInformation("[Podcast] {Provider} returned no results for '{Term}', trying next", provider.Name, term);
+            _logger.LogInformation("[Podcast] {Provider} returned no results for '{Term}', trying next", provider.Name,
+                term);
         }
 
         return [];

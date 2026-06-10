@@ -9,7 +9,9 @@ namespace Audora.Tests.Album;
 // a temp folder.
 public sealed class SearchIndexResumeTests : IDisposable
 {
-    private readonly string _indexRoot = Path.Combine(Path.GetTempPath(), "AudoraSearchTest_" + Guid.NewGuid().ToString("N"));
+    private readonly string _indexRoot =
+        Path.Combine(Path.GetTempPath(), "AudoraSearchTest_" + Guid.NewGuid().ToString("N"));
+
     private readonly SearchService _searchService;
 
     public SearchIndexResumeTests()

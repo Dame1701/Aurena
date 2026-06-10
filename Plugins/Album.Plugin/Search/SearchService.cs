@@ -11,6 +11,7 @@ using Lucene.Net.QueryParsers.Classic;
 using Lucene.Net.Search;
 using Lucene.Net.Store;
 using Lucene.Net.Util;
+using Directory = System.IO.Directory;
 using Models = Album.Plugin.Data.Models;
 using Lock = System.Threading.Lock;
 
@@ -54,26 +55,6 @@ internal sealed class SearchService : ISearchService
         _trackWriter = CreateWriter(_trackDirectory);
         _trackReader = DirectoryReader.Open(_trackWriter, true);
         _trackSearcher = new IndexSearcher(_trackReader);
-    }
-
-    private static FSDirectory OpenIndexDirectory(string indexRoot, string name)
-    {
-        var path = Path.Combine(indexRoot, name);
-        var directory = System.IO.Directory.CreateDirectory(path);
-        return FSDirectory.Open(directory);
-    }
-
-    private static IndexWriter CreateWriter(FSDirectory directory)
-    {
-        // A hard crash can leave a stale write.lock behind; clearing it keeps search from being
-        // dead-on-arrival next launch. Safe because the app is single-instance.
-        if (IndexWriter.IsLocked(directory))
-        {
-            IndexWriter.Unlock(directory);
-        }
-
-        return new IndexWriter(directory,
-            new IndexWriterConfig(AppLuceneVersion, new StandardAnalyzer(AppLuceneVersion)));
     }
 
     // The set of album ids currently present in the persisted index. The index build diffs this
@@ -314,6 +295,26 @@ internal sealed class SearchService : ISearchService
         _trackWriter.Dispose();
         _trackReader.Dispose();
         _trackDirectory.Dispose();
+    }
+
+    private static FSDirectory OpenIndexDirectory(string indexRoot, string name)
+    {
+        var path = Path.Combine(indexRoot, name);
+        var directory = Directory.CreateDirectory(path);
+        return FSDirectory.Open(directory);
+    }
+
+    private static IndexWriter CreateWriter(FSDirectory directory)
+    {
+        // A hard crash can leave a stale write.lock behind; clearing it keeps search from being
+        // dead-on-arrival next launch. Safe because the app is single-instance.
+        if (IndexWriter.IsLocked(directory))
+        {
+            IndexWriter.Unlock(directory);
+        }
+
+        return new IndexWriter(directory,
+            new IndexWriterConfig(AppLuceneVersion, new StandardAnalyzer(AppLuceneVersion)));
     }
 
     private void RefreshAlbumSearcher()

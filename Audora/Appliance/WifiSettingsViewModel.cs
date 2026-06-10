@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
 using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Threading.Tasks;
@@ -16,15 +15,15 @@ namespace Audora.Appliance;
 public sealed class WifiSettingsViewModel : ReactiveObject
 {
     private readonly IWifiService _wifiService;
-    private WifiNetworkViewModel? _selected;
-    private bool _isSupported;
-    private bool _isScanning;
-    private bool _isConnecting;
+    private string _connectTargetSsid = string.Empty;
     private bool _isConnectFormVisible;
+    private bool _isConnecting;
     private bool _isManualEntry;
+    private bool _isScanning;
+    private bool _isSupported;
     private string _manualSsid = string.Empty;
     private string _password = string.Empty;
-    private string _connectTargetSsid = string.Empty;
+    private WifiNetworkViewModel? _selected;
     private string _statusMessage = string.Empty;
 
     public WifiSettingsViewModel(IWifiService wifiService)
@@ -32,7 +31,7 @@ public sealed class WifiSettingsViewModel : ReactiveObject
         _wifiService = wifiService;
 
         ScanCommand = ReactiveCommand.CreateFromTask(ScanAsync);
-        OpenManualCommand = ReactiveCommand.Create(() => OpenConnectForm(manual: true, network: null));
+        OpenManualCommand = ReactiveCommand.Create(() => OpenConnectForm(true, null));
         ConfirmConnectCommand = ReactiveCommand.CreateFromTask(ConfirmConnectAsync);
         CancelConnectCommand = ReactiveCommand.Create(CancelConnect);
     }
@@ -154,11 +153,11 @@ public sealed class WifiSettingsViewModel : ReactiveObject
 
         if (network.Secured && !network.IsSaved)
         {
-            OpenConnectForm(manual: false, network);
+            OpenConnectForm(false, network);
             return;
         }
 
-        await ConnectAsync(network.Ssid, password: null, hidden: false);
+        await ConnectAsync(network.Ssid, null, false);
     }
 
     private async Task OnForgetAsync(WifiNetworkViewModel network)
@@ -197,7 +196,7 @@ public sealed class WifiSettingsViewModel : ReactiveObject
             return;
         }
 
-        await ConnectAsync(ssid, Password, hidden: IsManualEntry);
+        await ConnectAsync(ssid, Password, IsManualEntry);
     }
 
     private void CancelConnect()

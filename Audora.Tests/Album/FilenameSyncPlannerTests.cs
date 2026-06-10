@@ -9,7 +9,8 @@ public class FilenameSyncPlannerTests
     private static readonly MediaPoolId Pool = MediaPoolId.Generate();
     private static readonly string Root = Path.Combine("music", "pool");
 
-    private static IReadOnlyDictionary<MediaPoolId, string> Lookup => new Dictionary<MediaPoolId, string> { [Pool] = Root };
+    private static IReadOnlyDictionary<MediaPoolId, string> Lookup =>
+        new Dictionary<MediaPoolId, string> { [Pool] = Root };
 
     private static AlbumTrack Track(string relativePath, int index, string name)
     {

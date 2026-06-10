@@ -1,6 +1,3 @@
-using System.Collections.Generic;
-using System.Threading;
-using System.Threading.Tasks;
 using Audora.Appliance;
 using Audora.Core.Events;
 using NSubstitute;
@@ -34,7 +31,7 @@ public class AudioOutputViewModelTests
     {
         // Arrange
         var bus = new SyncBus();
-        var vm = CreateViewModel(bus, isKiosk: true);
+        var vm = CreateViewModel(bus, true);
 
         // Act
         await vm.RefreshAsync();
@@ -48,7 +45,7 @@ public class AudioOutputViewModelTests
     {
         // Arrange
         var bus = new SyncBus();
-        var vm = CreateViewModel(bus, isKiosk: false);
+        var vm = CreateViewModel(bus, false);
 
         // Act
         await vm.RefreshAsync();

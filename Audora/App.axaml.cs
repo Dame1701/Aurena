@@ -25,8 +25,8 @@ using Audora.Plugins;
 using Audora.Remote;
 using Audora.Subsonic;
 using Audora.Themes;
-using Audora.UI.Common;
 using Audora.UI;
+using Audora.UI.Common;
 using Audora.UI.Editors;
 using Avalonia;
 using Avalonia.Controls;
@@ -52,14 +52,14 @@ public class App : Application
     // would be collected and their event handlers would silently stop firing.
     private readonly List<IHostedService> _hostedServices = [];
 
+    // The message bus holds subscribers by weak reference, so this field keeps the splash
+    // indexing-progress handler alive for the duration of startup.
+    private Action<LibraryIndexingProgressEvent>? _indexingProgressHandler;
+
     // Keeps the ServiceProvider alive for the application lifetime so that
     // singletons not reachable via the UI object graph (e.g. SettingsPersistenceService)
     // are not collected and lose their bus subscriptions.
     private IServiceProvider? _services;
-
-    // The message bus holds subscribers by weak reference, so this field keeps the splash
-    // indexing-progress handler alive for the duration of startup.
-    private Action<LibraryIndexingProgressEvent>? _indexingProgressHandler;
 
     public override void Initialize()
     {
@@ -108,7 +108,8 @@ public class App : Application
                 try
                 {
                     using var displayLoggerFactory = new SerilogLoggerFactory(Log.Logger);
-                    new KscreenDisplayService(displayLoggerFactory.CreateLogger<KscreenDisplayService>()).ApplyPersisted();
+                    new KscreenDisplayService(displayLoggerFactory.CreateLogger<KscreenDisplayService>())
+                        .ApplyPersisted();
                 }
                 catch (Exception ex)
                 {
@@ -305,6 +306,7 @@ public class App : Application
                             {
                                 mainWindow.WindowDecorations = WindowDecorations.Full;
                             }
+
                             await Dispatcher.UIThread.InvokeAsync(() => { }, DispatcherPriority.Background);
 
                             await Task.WhenAll(splash.FadeOutAsync(), mainWindow.FadeInAsync());
@@ -394,15 +396,19 @@ public class App : Application
         }
     }
 
-    private static bool IsKioskMode(string[]? args) =>
-        (args?.Any(arg => string.Equals(arg, "--kiosk", StringComparison.OrdinalIgnoreCase)) ?? false)
-        || string.Equals(Environment.GetEnvironmentVariable("AUDORA_KIOSK"), "1", StringComparison.Ordinal);
+    private static bool IsKioskMode(string[]? args)
+    {
+        return (args?.Any(arg => string.Equals(arg, "--kiosk", StringComparison.OrdinalIgnoreCase)) ?? false)
+               || string.Equals(Environment.GetEnvironmentVariable("AUDORA_KIOSK"), "1", StringComparison.Ordinal);
+    }
 
     // Test mode swaps real appliance services (currently just Wi-Fi) for in-memory fakes so the kiosk
     // controls can be exercised on a dev box without the underlying hardware.
-    private static bool IsTestMode(string[]? args) =>
-        (args?.Any(arg => string.Equals(arg, "--testmode", StringComparison.OrdinalIgnoreCase)) ?? false)
-        || string.Equals(Environment.GetEnvironmentVariable("AUDORA_TESTMODE"), "1", StringComparison.Ordinal);
+    private static bool IsTestMode(string[]? args)
+    {
+        return (args?.Any(arg => string.Equals(arg, "--testmode", StringComparison.OrdinalIgnoreCase)) ?? false)
+               || string.Equals(Environment.GetEnvironmentVariable("AUDORA_TESTMODE"), "1", StringComparison.Ordinal);
+    }
 
     private static string ToDisplayName(string typeName)
     {

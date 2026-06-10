@@ -103,27 +103,6 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
     public TrackCollection? SelectedTrackCollection { get; private set; }
     public IReadOnlyList<PlaylistTrackItemViewModel> Items => _items;
 
-    private void SetItems(IEnumerable<PlaylistTrackItemViewModel> items)
-    {
-        _items = items.ToList();
-        this.RaisePropertyChanged(nameof(Items));
-    }
-
-    private void BackToPlaylists()
-    {
-        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
-    }
-
-    private void ItemDoubleClicked(int selectedTrackIndex)
-    {
-        if (SelectedTrackCollection is null)
-        {
-            return;
-        }
-
-        _messageBus.Publish(new MediaEngineTrackChangedEvent(SelectedTrackCollection, selectedTrackIndex));
-    }
-
     // Navigation load: the host calls this directly (on the UI thread) so the playlist is loaded
     // before the Tracks view is shown.
     public void ShowCollection(TrackCollection collection, TrackId? focusTrackId)
@@ -151,6 +130,27 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         Dispatcher.UIThread.Post(() => SelectedTrackIndex = targetIndex, DispatcherPriority.Background);
 
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
+    }
+
+    private void SetItems(IEnumerable<PlaylistTrackItemViewModel> items)
+    {
+        _items = items.ToList();
+        this.RaisePropertyChanged(nameof(Items));
+    }
+
+    private void BackToPlaylists()
+    {
+        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.MediaPanels));
+    }
+
+    private void ItemDoubleClicked(int selectedTrackIndex)
+    {
+        if (SelectedTrackCollection is null)
+        {
+            return;
+        }
+
+        _messageBus.Publish(new MediaEngineTrackChangedEvent(SelectedTrackCollection, selectedTrackIndex));
     }
 
     public void AddTrack(ITrack track)

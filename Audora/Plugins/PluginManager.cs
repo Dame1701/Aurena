@@ -94,7 +94,8 @@ internal static class PluginManager
 
                 if (Activator.CreateInstance(implementingType) is not IPluginRegistration registration)
                 {
-                    logger.LogWarning("'{Type}' in '{Plugin}' could not be instantiated as IPluginRegistration — skipping",
+                    logger.LogWarning(
+                        "'{Type}' in '{Plugin}' could not be instantiated as IPluginRegistration — skipping",
                         implementingType.FullName, pluginAssemblyFile.Name);
                     continue;
                 }

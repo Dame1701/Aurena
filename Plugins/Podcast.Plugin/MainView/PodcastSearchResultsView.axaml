@@ -5,7 +5,6 @@
     x:Class="Podcast.Plugin.PodcastSearchResultsView"
     x:DataType="plugin:PodcastSearchResultsViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="using:Audora.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:plugin="using:Podcast.Plugin"

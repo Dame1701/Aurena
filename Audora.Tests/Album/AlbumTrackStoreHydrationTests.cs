@@ -1,8 +1,6 @@
 using Album.Plugin.Events;
 using Album.Plugin.Tracks;
 using Audora.Core;
-using Audora.Core.Abstractions;
-using Audora.Core.TypedIds;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -20,8 +18,8 @@ namespace Audora.Tests.Album;
 // jukebox, Subsonic) must hydrate from the DB on demand and cache the result.
 public sealed class AlbumTrackStoreHydrationTests : IDisposable
 {
-    private readonly SqliteConnection _connection;
     private readonly SyncBus _bus = new();
+    private readonly SqliteConnection _connection;
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
     private readonly ServiceProvider _provider;
 
@@ -78,7 +76,7 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
         // Arrange
         var summary = await SeedAlbumAndGetSummaryAsync(10);
         var store = CreateStore();
-        _bus.Publish(new AlbumsAddedEvent([summary], PreSorted: true, IsInitialBatch: true));
+        _bus.Publish(new AlbumsAddedEvent([summary], true, true));
 
         // Sanity: the resident summary has no tracks.
         Assert.Empty(store.GetItem(summary.CollectionId)!.OrderedTracks);
@@ -105,7 +103,7 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
         // Arrange
         var summary = await SeedAlbumAndGetSummaryAsync(5);
         var store = CreateStore();
-        _bus.Publish(new AlbumsAddedEvent([summary], PreSorted: true, IsInitialBatch: true));
+        _bus.Publish(new AlbumsAddedEvent([summary], true, true));
 
         // Act
         var first = await store.GetHydratedItemAsync(summary.CollectionId);
@@ -121,7 +119,7 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
         // Arrange
         var summary = await SeedAlbumAndGetSummaryAsync(5);
         var store = CreateStore();
-        _bus.Publish(new AlbumsAddedEvent([summary], PreSorted: true, IsInitialBatch: true));
+        _bus.Publish(new AlbumsAddedEvent([summary], true, true));
         var first = await store.GetHydratedItemAsync(summary.CollectionId);
 
         // Act: an update drops the stale hydrated copy.
