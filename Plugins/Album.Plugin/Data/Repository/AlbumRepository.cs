@@ -14,6 +14,7 @@ internal interface IAlbumRepository
     Task<Artist> FindOrCreateArtistAsync(string name);
     Task<IReadOnlyList<TrackId>> AddOrUpdateAsync(Models.Album album);
     Task<Models.Album?> GetAlbumByIdAsync(AlbumId id);
+    Task<Models.Album?> GetAlbumByIdReadOnlyAsync(AlbumId id);
     Task<List<AlbumId>> GetAllAlbumIdsAsync();
     Task<List<Models.Album>> GetAlbumsByIdsWithTracksAsync(IReadOnlyCollection<AlbumId> ids);
     Task<List<Models.AlbumTrack>> GetTracksByIdsAsync(IReadOnlyCollection<TrackId> ids);
@@ -117,6 +118,24 @@ internal class AlbumRepository : IAlbumRepository
     public Task<Models.Album?> GetAlbumByIdAsync(AlbumId id)
     {
         return FindAlbumAsync(a => a.Id == id);
+    }
+
+    // Read-only (AsNoTracking) album-with-tracks load for the display/hydration path — opening an
+    // album, web browse, jukebox, etc. Skips change-tracking setup for the album and all its tracks
+    // (wasted when the result is only read and the scope is disposed straight after). Distinct from
+    // GetAlbumByIdAsync, which is shared with mutate-and-save callers that need tracking.
+    public async Task<Models.Album?> GetAlbumByIdReadOnlyAsync(AlbumId id)
+    {
+        var album = await AlbumsWithIncludes()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(a => a.Id == id);
+
+        if (album is not null)
+        {
+            SyncArtistName(album);
+        }
+
+        return album;
     }
 
     public Task<List<AlbumId>> GetAllAlbumIdsAsync()
