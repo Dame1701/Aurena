@@ -32,6 +32,7 @@ public class RegisterPlugin : IPluginRegistration
             .AddDbContext<JukeboxContext>()
             .AddSingleton<JukeboxService>()
             .AddSingleton<IJukeboxService>(sp => sp.GetRequiredService<JukeboxService>())
+            .AddHostedService(sp => sp.GetRequiredService<JukeboxService>())
             .AddSingleton<IRemoteApiPlugin, JukeboxRemotePlugin>()
             .AddSingleton<JukeboxPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<JukeboxPluginViewModel>())
