@@ -9,7 +9,10 @@ namespace Audora.Remote;
 
 internal record SeekRequest(float Position);
 
-internal record SetVolumeRequest(int Volume);
+// Volume is a float (0-100) like SeekRequest.Position: the web volume bar reports a fractional
+// position, and System.Text.Json (source-gen) rejects a fractional number into an int — which
+// silently 400'd every volume change. The engine volume is a float anyway.
+internal record SetVolumeRequest(float Volume);
 
 internal record SetMuteRequest(bool Muted);
 

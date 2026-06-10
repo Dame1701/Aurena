@@ -468,7 +468,7 @@ public sealed class RemoteApiService : IHostedService
         // so publishing on the bus is the single path that reaches connected clients.
         app.MapPost("/api/playback/volume", (SetVolumeRequest body) =>
         {
-            audioService.Volume = Math.Clamp(body.Volume, 0, 100) / 100f;
+            audioService.Volume = Math.Clamp(body.Volume, 0f, 100f) / 100f;
             messageBus.Publish(new VolumeChangedEvent(audioService.Volume, audioService.IsMuted));
             return Results.Ok();
         });
