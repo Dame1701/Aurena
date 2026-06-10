@@ -105,12 +105,9 @@ public class AlbumGridItemViewModel : ReactiveObject
 
     private void AlbumSelected()
     {
-        // These two publishes are safe as sequential fire-and-forget because their handlers
-        // touch independent state (track data vs. view type). If a future subscriber to
-        // MediaBrowserTrackCollectionChangedEvent also mutates _selectedMediaBrowserView,
-        // consolidate both into a single event (see NavigateToPlayingCollectionEvent pattern).
-        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(Album));
-        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
+        // The grid holds track-less album summaries; AlbumMediaLibrary hydrates the full album
+        // (with tracks) from the DB and raises the browse + view-change events on our behalf.
+        _messageBus.Publish(new OpenAlbumRequestEvent(Album.Id));
     }
 
     private async Task GetArtwork()

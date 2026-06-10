@@ -39,11 +39,11 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
     private readonly IRatingService _ratingService;
     private readonly ILogger<TrackListViewModel> _logger;
     private readonly CompositeDisposable _trackSubscriptions = new();
-    private readonly IAlbumReleaseMatcher _releaseMatcher;
+    private readonly ITrackFingerprintCoordinator _fingerprintCoordinator;
     private readonly IAlbumSaveCoordinator _saveCoordinator;
-    private readonly AcoustIdSettings _settings;
     private readonly ISidecarService _sidecarService;
     private readonly ITrackIdentificationService _trackIdentificationService;
+    private readonly TrackReorderController _reorder;
     private AlbumGridItemViewModel? _currentAlbumViewModel;
     private CancellationTokenSource? _fingerprintCts;
 
@@ -64,11 +64,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         ISidecarService sidecarService,
         ISidecarTagWriter albumTagWriter,
         IAlbumFolderSyncService folderSyncService,
-        IAlbumReleaseMatcher releaseMatcher,
+        ITrackFingerprintCoordinator fingerprintCoordinator,
         IAlbumSaveCoordinator saveCoordinator,
         IRatingService ratingService,
-        ILogger<TrackListViewModel> logger,
-        AcoustIdSettings settings)
+        ILogger<TrackListViewModel> logger)
     {
         _contextActions = contextActions.ToList();
         _ratingService = ratingService;
@@ -78,13 +77,13 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         _messageBus = messageBus;
         _trackIdentificationService = trackIdentificationService;
         _mediaPoolService = mediaPoolService;
-        _settings = settings;
         _sidecarService = sidecarService;
         _albumTagWriter = albumTagWriter;
         _folderSyncService = folderSyncService;
-        _releaseMatcher = releaseMatcher;
+        _fingerprintCoordinator = fingerprintCoordinator;
         _saveCoordinator = saveCoordinator;
         EditSession = new TrackEditSession(Tracks);
+        _reorder = new TrackReorderController(Tracks, GetEffectiveDiscNumber);
 
         _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged)
             .BindToApplicationLifetime();
@@ -101,7 +100,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         ExitEditCommand = ReactiveCommand.CreateFromTask(ExitEditAsync);
         var canSave = this.WhenAnyValue(x => x.EditSession.HasUnsavedChanges);
         SaveSidecarsCommand = ReactiveCommand.CreateFromTask(SaveSidecarsAsync, canSave);
-        RenumberCommand = ReactiveCommand.Create(RenumberAndUpdateMoveability);
+        RenumberCommand = ReactiveCommand.Create(RenumberTracks);
         ResortTracksCommand = ReactiveCommand.Create(ResortTracks, this.WhenAnyValue(x => x.IsEditMode));
         var notRunning = this.WhenAnyValue(x => x.IsFingerprintRunning, r => !r);
         FingerprintCommand = ReactiveCommand.CreateFromTask(RunFingerprintAsync, notRunning);
@@ -117,9 +116,14 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 x => x.IsEditMode,
                 x => x.EditSession.HasPendingSidecarChanges,
                 (editMode, pending) => editMode && !pending));
+        // Renames files to match the saved track metadata, so it must wait until pending edits are
+        // committed — otherwise it would rename to the old names (or appear to do nothing).
         SyncFilenamesCommand = ReactiveCommand.CreateFromTask(
             SyncFilenamesAsync,
-            this.WhenAnyValue(x => x.IsEditMode));
+            this.WhenAnyValue(
+                x => x.IsEditMode,
+                x => x.EditSession.HasUnsavedChanges,
+                (editMode, unsaved) => editMode && !unsaved));
         SyncFolderNameCommand = ReactiveCommand.Create(SyncFolderName);
     }
 
@@ -298,8 +302,6 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     public bool ShowEditButton => CanEdit && !_isEditMode;
 
-    private bool IsMultiDisc => TrackItemsBuilder.IsMultiDisc(Tracks, GetEffectiveDiscNumber);
-
     private int GetEffectiveDiscNumber(TrackViewModel vm)
     {
         return _isEditMode && int.TryParse(vm.EditDiscNumber, out var d) && d >= 1 ? d : vm.Track.DiscNumber;
@@ -371,86 +373,33 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 
     private void MoveTrackUp(TrackViewModel vm)
     {
-        var index = Tracks.IndexOf(vm);
-        if (index <= 0)
+        if (_reorder.MoveUp(vm))
         {
-            return;
+            RebuildItems();
+            EditSession.RaiseDirtyChanged();
         }
-
-        Tracks.Move(index, index - 1);
-        UpdateMoveability();
-        RebuildItems();
-        EditSession.RaiseDirtyChanged();
     }
 
     private void MoveTrackDown(TrackViewModel vm)
     {
-        var index = Tracks.IndexOf(vm);
-        if (index < 0 || index >= Tracks.Count - 1)
+        if (_reorder.MoveDown(vm))
         {
-            return;
-        }
-
-        Tracks.Move(index, index + 1);
-        UpdateMoveability();
-        RebuildItems();
-        EditSession.RaiseDirtyChanged();
-    }
-
-    private void UpdateMoveability()
-    {
-        for (var i = 0; i < Tracks.Count; i++)
-        {
-            Tracks[i].CanMoveUp = i > 0;
-            Tracks[i].CanMoveDown = i < Tracks.Count - 1;
+            RebuildItems();
+            EditSession.RaiseDirtyChanged();
         }
     }
 
     private void ResortTracks()
     {
-        var sorted = Tracks
-            .OrderBy(GetEffectiveDiscNumber)
-            .ThenBy(vm => int.TryParse(vm.EditIndex, out var n) ? n : int.MaxValue)
-            .ToList();
-
-        for (var i = 0; i < sorted.Count; i++)
-        {
-            var currentIndex = Tracks.IndexOf(sorted[i]);
-            if (currentIndex != i)
-            {
-                Tracks.Move(currentIndex, i);
-            }
-        }
-
-        UpdateMoveability();
+        _reorder.Resort();
         RebuildItems();
     }
 
-    private void RenumberAndUpdateMoveability()
+    private void RenumberTracks()
     {
-        var multiDisc = IsMultiDisc;
-        var currentDisc = -1;
-        var discTrackNumber = 0;
-
-        for (var i = 0; i < Tracks.Count; i++)
-        {
-            var vm = Tracks[i];
-
-            if (multiDisc && vm.Track.DiscNumber != currentDisc)
-            {
-                currentDisc = vm.Track.DiscNumber;
-                discTrackNumber = 0;
-            }
-
-            discTrackNumber++;
-            vm.EditIndex = discTrackNumber.ToString();
-            vm.CanMoveUp = i > 0;
-            vm.CanMoveDown = i < Tracks.Count - 1;
-        }
-
+        _reorder.Renumber();
         EditSession.RaiseDirtyChanged();
     }
-
 
     private void BackToAlbums()
     {
@@ -598,7 +547,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         EditSession.ResetSubscriptions();
         EditSession.SubscribeAll();
 
-        UpdateMoveability();
+        _reorder.UpdateMoveability();
         IsEditMode = true;
 
         // Load sidecars in the background — edit mode is already active so the UI is responsive.
@@ -740,7 +689,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             vm.IsEditMode = true;
         }
 
-        UpdateMoveability();
+        _reorder.UpdateMoveability();
 
         var preSaveOriginalName = EditSession.OriginalName;
         var preSaveOriginalArtist = EditSession.OriginalArtist;
@@ -821,21 +770,8 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
         var pools = await _mediaPoolService.GetAllAsync();
         var poolLookup = pools.ToDictionary(p => p.Id, p => p.RootPath);
 
-        var toRename = Tracks
-            .Where(vm => poolLookup.ContainsKey(vm.Track.MediaPoolId))
-            .Select(vm =>
-            {
-                var root = poolLookup[vm.Track.MediaPoolId];
-                var absPath = FileUtilities.ToAbsolutePath(root, vm.Track.FilePath);
-                var ext = Path.GetExtension(vm.Track.FilePath);
-                var expectedName = FileUtilities.FormatTrackFileName(vm.Track.Index, vm.Track.Name, ext);
-                var expectedPath = Path.Combine(Path.GetDirectoryName(absPath)!, expectedName);
-                return (vm, absPath, expectedPath, expectedName);
-            })
-            .Where(x => !string.Equals(x.absPath, x.expectedPath, StringComparison.OrdinalIgnoreCase))
-            .ToList();
-
-        if (toRename.Count == 0)
+        var plan = _folderSyncService.PlanFilenameSync(Tracks.Select(vm => vm.Track).ToList(), poolLookup);
+        if (plan.Renames.Count == 0)
         {
             return;
         }
@@ -845,23 +781,10 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             _audioPlayService.Stop();
         }
 
-        var locked = new List<string>();
-        foreach (var (_, absPath, _, _) in toRename)
-        {
-            try
-            {
-                await using var fs = File.Open(absPath, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
-            }
-            catch
-            {
-                locked.Add(Path.GetFileName(absPath));
-            }
-        }
-
-        if (locked.Count > 0)
+        if (plan.LockedFileNames.Count > 0)
         {
             var message =
-                $"The following files are in use and cannot be renamed:\n{string.Join("\n", locked)}\n\nRename the remaining files?";
+                $"The following files are in use and cannot be renamed:\n{string.Join("\n", plan.LockedFileNames)}\n\nRename the remaining files?";
             var proceed = await ConfirmDialog.ShowAsync("Files In Use", message, "Rename Others");
             if (!proceed)
             {
@@ -869,60 +792,30 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
             }
         }
 
-        var newRelativePaths = new Dictionary<TrackId, string>();
+        var result = _folderSyncService.ExecuteFilenameSync(plan);
 
-        foreach (var (vm, absPath, expectedPath, _) in toRename)
+        foreach (var (fileName, error) in result.Failures)
         {
-            if (locked.Contains(Path.GetFileName(absPath)))
+            await ConfirmDialog.ShowAsync("Rename Failed", $"Could not rename '{fileName}': {error}", "OK");
+        }
+
+        if (result.NewRelativePaths.Count == 0)
+        {
+            return;
+        }
+
+        var tracksById = Tracks.ToDictionary(vm => vm.Track.Id);
+        foreach (var (trackId, absPath) in result.NewAbsolutePaths)
+        {
+            if (tracksById.TryGetValue(trackId, out var vm))
             {
-                continue;
-            }
-
-            try
-            {
-                File.Move(absPath, expectedPath);
-            }
-            catch (Exception ex)
-            {
-                await ConfirmDialog.ShowAsync("Rename Failed",
-                    $"Could not rename '{Path.GetFileName(absPath)}': {ex.Message}", "OK");
-                continue;
-            }
-
-            var poolRoot = poolLookup[vm.Track.MediaPoolId];
-            var newRelative = FileUtilities.ToRelativePath(poolRoot, expectedPath);
-            newRelativePaths[vm.Track.Id] = newRelative;
-            vm.Track.FilePath = expectedPath;
-
-            var oldSidecarPath = Path.Combine(
-                Path.GetDirectoryName(absPath)!,
-                FileTypes.MetadataStoreName,
-                $"{Path.GetFileName(absPath)}.json");
-
-            var newSidecarPath = Path.Combine(
-                Path.GetDirectoryName(expectedPath)!,
-                FileTypes.MetadataStoreName,
-                $"{Path.GetFileName(expectedPath)}.json");
-
-            if (File.Exists(oldSidecarPath))
-            {
-                try
-                {
-                    File.Move(oldSidecarPath, newSidecarPath);
-                }
-                catch
-                {
-                    // sidecar rename is non-fatal — audio file and DB are already correct
-                }
+                vm.Track.FilePath = absPath;
             }
         }
 
-        if (newRelativePaths.Count > 0)
-        {
-            await _trackIdentificationService.UpdateTrackFilePathsAsync(newRelativePaths);
-            EditSession.RecaptureTrackState();
-            _messageBus.Publish(new AlbumUpdatedEvent(album));
-        }
+        await _trackIdentificationService.UpdateTrackFilePathsAsync(result.NewRelativePaths);
+        EditSession.RecaptureTrackState();
+        _messageBus.Publish(new AlbumUpdatedEvent(album));
     }
 
     private async Task RunFingerprintAsync()
@@ -995,7 +888,7 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                             FileScanStatus.NoMatch => TrackFingerprintStatus.NoMatch,
                             _ => TrackFingerprintStatus.Failed
                         };
-                        vm.FingerprintTooltip = BuildFingerprintTooltip(result);
+                        vm.FingerprintTooltip = _fingerprintCoordinator.BuildTooltip(result);
                         FingerprintCurrentTrackName =
                             $"Currently scanning: {vm.Track.Name}";
                         FingerprintProgress++;
@@ -1013,111 +906,56 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 .Select(r => r!)
                 .ToList();
 
-            var topReleases = _releaseMatcher.FindCandidateReleases(recordings, totalTracks);
+            var topReleases = _fingerprintCoordinator.FindCandidates(recordings, totalTracks);
 
-            Models.ReleaseCandidate? winner;
-            if (topReleases.Count == 0)
-            {
-                winner = null;
-            }
-            else
-            {
-                winner = await AlbumPickerDialog.ShowAsync(
+            var winner = topReleases.Count == 0
+                ? null
+                : await AlbumPickerDialog.ShowAsync(
                     topReleases,
                     EditSession.EditCollectionName,
                     EditSession.EditCollectionArtist,
                     EditSession.EditCollectionYear);
+
+            // Build inputs from the results dictionary (populated synchronously) rather than
+            // vm.FingerprintRecording, which is set via dispatcher.Post and may not have run yet.
+            var inputs = trackPaths
+                .Where(tp => results.TryGetValue(tp.AbsPath, out var r) && r.Recording is not null)
+                .Select(tp => new FingerprintTrackInput(
+                    tp.AbsPath, results[tp.AbsPath].Recording!, tp.Vm.EditIndex, tp.Vm.Track.DiscNumber))
+                .ToList();
+
+            var outcome = await _fingerprintCoordinator.ResolveOutcomeAsync(winner, inputs, ct);
+
+            if (outcome.CollectionName is not null)
+            {
+                EditSession.EditCollectionName = outcome.CollectionName;
             }
 
-            // Phase 2: assign every track to the winner where it appears in their candidate list.
-            if (winner is not null)
+            if (outcome.CollectionArtist is not null)
             {
-                foreach (var (vm, absPath) in trackPaths)
-                {
-                    if (!results.TryGetValue(absPath, out var r) || r.Recording is null)
-                    {
-                        continue;
-                    }
-
-                    var match = _releaseMatcher.FindAssignedRelease(r.Recording, winner);
-                    if (match is not null)
-                    {
-                        vm.ChosenRelease = match;
-                    }
-                }
+                EditSession.EditCollectionArtist = outcome.CollectionArtist;
             }
 
-            // Update track names from fingerprint results.
-            foreach (var (vm, absPath) in trackPaths)
+            if (outcome.CollectionYear is not null)
             {
-                if (!results.TryGetValue(absPath, out var r) || r.Recording is null)
+                EditSession.EditCollectionYear = outcome.CollectionYear;
+            }
+
+            if (outcome.AlbumSidecar is not null)
+            {
+                EditSession.ProposedAlbumSidecar = outcome.AlbumSidecar;
+            }
+
+            foreach (var trackOutcome in outcome.Tracks)
+            {
+                if (!pathToVm.TryGetValue(trackOutcome.Key, out var vm))
                 {
                     continue;
                 }
 
-                if (vm.FingerprintStatus is TrackFingerprintStatus.Matched or TrackFingerprintStatus.LowConfidence)
-                {
-                    vm.EditName = r.Recording.Title;
-                }
-            }
-
-            IReadOnlyList<string> releaseGroupGenres = [];
-            if (winner is not null)
-            {
-                EditSession.EditCollectionName = winner.ReleaseName;
-                EditSession.EditCollectionArtist = winner.ArtistName;
-
-                var yearStr = await _trackIdentificationService
-                    .GetFirstReleaseDateAsync(winner.MbReleaseGroupId, winner.MbReleaseId, ct);
-
-                // GetFirstReleaseDateAsync fetches the release-group and caches genres there.
-                releaseGroupGenres = _trackIdentificationService
-                    .GetCachedReleaseGroupGenres(winner.MbReleaseGroupId);
-
-                yearStr = _releaseMatcher.ResolveYear(yearStr, winner, recordings);
-
-                if (yearStr.Length >= 4 && uint.TryParse(yearStr[..4], out var year))
-                {
-                    EditSession.EditCollectionYear = year.ToString();
-                }
-
-                EditSession.ProposedAlbumSidecar = new Models.AlbumSidecar
-                {
-                    MbReleaseGroupId = winner.MbReleaseGroupId,
-                    MbReleaseId = winner.MbReleaseId,
-                    ReleaseName = winner.ReleaseName,
-                    ArtistName = winner.ArtistName,
-                    ReleaseDate = winner.ReleaseDate,
-                    OriginalReleaseDate = yearStr,
-                    TotalTracks = winner.TotalTracks,
-                    Genres = [..releaseGroupGenres]
-                };
-            }
-
-            // Build ProposedSidecar for each identified track now that names and year are resolved.
-            // Use the results dictionary (populated synchronously) rather than vm.FingerprintRecording
-            // which is set via dispatcher.Post and may not have run yet.
-            _ = uint.TryParse(EditSession.EditCollectionYear, out var ey) ? ey : 0u;
-            foreach (var (vm, absPath) in trackPaths)
-            {
-                if (!results.TryGetValue(absPath, out var scanResult) || scanResult.Recording is null)
-                {
-                    continue;
-                }
-
-                var rec = scanResult.Recording;
-                var resolvedGenres = _releaseMatcher.ResolveGenres(rec, releaseGroupGenres);
-
-                vm.ProposedSidecar = new Models.TrackSidecar
-                {
-                    MbRecordingId = rec.MbRecordingId,
-                    Title = vm.EditName,
-                    TrackNumber = uint.TryParse(vm.EditIndex, out var tn) ? tn : (uint)rec.TrackNumber,
-                    DiscNumber = vm.Track.DiscNumber > 0 ? (uint)vm.Track.DiscNumber : 1u,
-                    Confidence = rec.Confidence,
-                    FingerprintedAt = DateTimeOffset.UtcNow,
-                    Genres = [..resolvedGenres]
-                };
+                vm.ChosenRelease = trackOutcome.ChosenRelease;
+                vm.EditName = trackOutcome.Name;
+                vm.ProposedSidecar = trackOutcome.ProposedSidecar;
             }
         }
         catch (OperationCanceledException)
@@ -1137,22 +975,6 @@ public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel
                 vm.IsScanRunning = false;
             }
         }
-    }
-
-    private string BuildFingerprintTooltip(FileScanResult result)
-    {
-        return result.Status switch
-        {
-            FileScanStatus.Matched =>
-                $"Identified with {result.Recording!.Confidence:P0} confidence",
-            FileScanStatus.LowConfidence =>
-                $"Matched with low confidence ({result.Recording!.Confidence:P0}, threshold is {_settings.MinimumConfidence:P0})",
-            FileScanStatus.NoMatch =>
-                result.FailureReason ?? "No match found in MusicBrainz",
-            FileScanStatus.Failed =>
-                result.FailureReason ?? "Fingerprinting failed",
-            _ => string.Empty
-        };
     }
 
     private void TrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)

@@ -18,6 +18,16 @@ public interface IAlbumFolderSyncService
         IProgress<(int Current, string FileName)> progress,
         CancellationToken ct = default);
 
+    // Work out which track files need renaming to match their index + title, and which of those
+    // are currently locked (in use). The caller decides — via the locked list — whether to proceed
+    // before calling ExecuteFilenameSync.
+    FilenameSyncPlan PlanFilenameSync(
+        IReadOnlyList<Models.AlbumTrack> tracks, IReadOnlyDictionary<MediaPoolId, string> poolLookup);
+
+    // Carry out the plan's renames (skipping locked files), moving each audio file and its sidecar.
+    // Returns the new paths for the tracks that moved and any per-file failures to surface.
+    FilenameSyncResult ExecuteFilenameSync(FilenameSyncPlan plan);
+
     Task QueueFolderDeletionAsync(string path);
 }
 
@@ -27,6 +37,17 @@ public sealed record AlbumFolderSyncResult(
     IReadOnlyDictionary<TrackId, string>? NewRelativePaths,
     string? OldDirectory = null,
     string? Error = null);
+
+public sealed record FilenameRename(
+    TrackId TrackId, string CurrentAbsolutePath, string TargetAbsolutePath, string PoolRoot);
+
+public sealed record FilenameSyncPlan(
+    IReadOnlyList<FilenameRename> Renames, IReadOnlyList<string> LockedFileNames);
+
+public sealed record FilenameSyncResult(
+    IReadOnlyDictionary<TrackId, string> NewRelativePaths,
+    IReadOnlyDictionary<TrackId, string> NewAbsolutePaths,
+    IReadOnlyList<(string FileName, string Error)> Failures);
 
 internal sealed class AlbumFolderSyncService(
     IPendingDeletesService pendingDeletes,
@@ -109,6 +130,110 @@ internal sealed class AlbumFolderSyncService(
             });
 
         return new AlbumFolderSyncResult(true, newDir, newRelativePaths, oldDir);
+    }
+
+    public FilenameSyncPlan PlanFilenameSync(
+        IReadOnlyList<Models.AlbumTrack> tracks, IReadOnlyDictionary<MediaPoolId, string> poolLookup)
+    {
+        var renames = ComputeRenames(tracks, poolLookup);
+        var locked = renames
+            .Where(r => IsFileLocked(r.CurrentAbsolutePath))
+            .Select(r => Path.GetFileName(r.CurrentAbsolutePath))
+            .ToList();
+
+        return new FilenameSyncPlan(renames, locked);
+    }
+
+    public FilenameSyncResult ExecuteFilenameSync(FilenameSyncPlan plan)
+    {
+        var lockedNames = plan.LockedFileNames.ToHashSet();
+        var newRelativePaths = new Dictionary<TrackId, string>();
+        var newAbsolutePaths = new Dictionary<TrackId, string>();
+        var failures = new List<(string FileName, string Error)>();
+
+        foreach (var rename in plan.Renames)
+        {
+            if (lockedNames.Contains(Path.GetFileName(rename.CurrentAbsolutePath)))
+            {
+                continue;
+            }
+
+            try
+            {
+                File.Move(rename.CurrentAbsolutePath, rename.TargetAbsolutePath);
+            }
+            catch (Exception ex)
+            {
+                failures.Add((Path.GetFileName(rename.CurrentAbsolutePath), ex.Message));
+                continue;
+            }
+
+            newRelativePaths[rename.TrackId] = FileUtilities.ToRelativePath(rename.PoolRoot, rename.TargetAbsolutePath);
+            newAbsolutePaths[rename.TrackId] = rename.TargetAbsolutePath;
+            MoveSidecar(rename.CurrentAbsolutePath, rename.TargetAbsolutePath);
+        }
+
+        return new FilenameSyncResult(newRelativePaths, newAbsolutePaths, failures);
+    }
+
+    // Pure: which tracks have a current filename that differs from "{index} {title}.{ext}".
+    internal static IReadOnlyList<FilenameRename> ComputeRenames(
+        IReadOnlyList<Models.AlbumTrack> tracks, IReadOnlyDictionary<MediaPoolId, string> poolLookup)
+    {
+        return tracks
+            .Where(t => poolLookup.ContainsKey(t.MediaPoolId))
+            .Select(t =>
+            {
+                var root = poolLookup[t.MediaPoolId];
+                var absPath = FileUtilities.ToAbsolutePath(root, t.FilePath);
+                var ext = Path.GetExtension(t.FilePath);
+                var expectedName = FileUtilities.FormatTrackFileName(t.Index, t.Name, ext);
+                var expectedPath = Path.Combine(Path.GetDirectoryName(absPath)!, expectedName);
+                return new FilenameRename(t.Id, absPath, expectedPath, root);
+            })
+            .Where(r => !string.Equals(
+                r.CurrentAbsolutePath, r.TargetAbsolutePath, StringComparison.OrdinalIgnoreCase))
+            .ToList();
+    }
+
+    private static bool IsFileLocked(string path)
+    {
+        try
+        {
+            using var fs = File.Open(path, FileMode.Open, FileAccess.ReadWrite, FileShare.None);
+            return false;
+        }
+        catch
+        {
+            return true;
+        }
+    }
+
+    private static void MoveSidecar(string oldAudioPath, string newAudioPath)
+    {
+        var oldSidecarPath = Path.Combine(
+            Path.GetDirectoryName(oldAudioPath)!,
+            FileTypes.MetadataStoreName,
+            $"{Path.GetFileName(oldAudioPath)}.json");
+
+        if (!File.Exists(oldSidecarPath))
+        {
+            return;
+        }
+
+        var newSidecarPath = Path.Combine(
+            Path.GetDirectoryName(newAudioPath)!,
+            FileTypes.MetadataStoreName,
+            $"{Path.GetFileName(newAudioPath)}.json");
+
+        try
+        {
+            File.Move(oldSidecarPath, newSidecarPath);
+        }
+        catch
+        {
+            // sidecar rename is non-fatal — audio file and DB are already correct
+        }
     }
 
     public Task QueueFolderDeletionAsync(string path)

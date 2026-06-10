@@ -14,8 +14,12 @@ internal interface IAlbumRepository
     Task<Artist> FindOrCreateArtistAsync(string name);
     Task<IReadOnlyList<TrackId>> AddOrUpdateAsync(Models.Album album);
     Task<Models.Album?> GetAlbumByIdAsync(AlbumId id);
+    Task<List<AlbumId>> GetAllAlbumIdsAsync();
+    Task<List<Models.Album>> GetAlbumsByIdsWithTracksAsync(IReadOnlyCollection<AlbumId> ids);
+    Task<List<Models.AlbumTrack>> GetTracksByIdsAsync(IReadOnlyCollection<TrackId> ids);
+    Task<Models.AlbumTrack?> FindTrackByFilePathAsync(string filePath);
     Task<List<Models.Album>> GetAllAlbumsAsync();
-    IAsyncEnumerable<Models.Album> GetAllAlbumsAsyncEnumerable(AlbumSortMode mode, bool descending);
+    IAsyncEnumerable<Models.Album> GetAllAlbumSummariesAsyncEnumerable(AlbumSortMode mode, bool descending);
     Task BackfillSortKeysAsync();
     Task<Models.Album?> FindAlbumByLocationAsync(MediaPoolId poolId, string directoryPath);
     void Detach(Models.Album album);
@@ -115,6 +119,48 @@ internal class AlbumRepository : IAlbumRepository
         return FindAlbumAsync(a => a.Id == id);
     }
 
+    public Task<List<AlbumId>> GetAllAlbumIdsAsync()
+    {
+        return _dbSet.AsNoTracking().Select(a => a.Id).ToListAsync();
+    }
+
+    public async Task<List<Models.Album>> GetAlbumsByIdsWithTracksAsync(IReadOnlyCollection<AlbumId> ids)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        var idList = ids.ToList();
+        var albums = await AlbumsWithIncludes()
+            .AsNoTracking()
+            .Where(a => idList.Contains(a.Id))
+            .ToListAsync();
+
+        albums.ForEach(SyncArtistName);
+        return albums;
+    }
+
+    public Task<List<Models.AlbumTrack>> GetTracksByIdsAsync(IReadOnlyCollection<TrackId> ids)
+    {
+        if (ids.Count == 0)
+        {
+            return Task.FromResult(new List<Models.AlbumTrack>());
+        }
+
+        return _context.Set<Models.AlbumTrack>()
+            .AsNoTracking()
+            .Where(t => ids.Contains(t.Id))
+            .ToListAsync();
+    }
+
+    public Task<Models.AlbumTrack?> FindTrackByFilePathAsync(string filePath)
+    {
+        return _context.Set<Models.AlbumTrack>()
+            .AsNoTracking()
+            .FirstOrDefaultAsync(t => t.FilePath == filePath);
+    }
+
     public async Task<List<Models.Album>> GetAllAlbumsAsync()
     {
         var albums = await AlbumsWithIncludes().ToListAsync();
@@ -122,9 +168,13 @@ internal class AlbumRepository : IAlbumRepository
         return albums;
     }
 
-    public async IAsyncEnumerable<Models.Album> GetAllAlbumsAsyncEnumerable(AlbumSortMode mode, bool descending)
+    // Track-less projection for the grid: the artist is included (sort + display) but tracks are
+    // not, so the streamed albums never materialise the library's whole track set. Tracks are loaded
+    // on demand per album open; the search index is built separately from album/track summaries.
+    public async IAsyncEnumerable<Models.Album> GetAllAlbumSummariesAsyncEnumerable(
+        AlbumSortMode mode, bool descending)
     {
-        await foreach (var album in OrderAlbums(AlbumsWithIncludes(), mode, descending)
+        await foreach (var album in OrderAlbums(_dbSet.Include(a => a.ArtistRef), mode, descending)
                            .AsNoTracking()
                            .AsAsyncEnumerable())
         {

@@ -6,7 +6,7 @@ using Audora.Core.Abstractions;
 using Audora.Core.TypedIds;
 using Audora.Playlists.Models;
 using Audora.Playlists.Repository;
-using Audora.Services.Subsonic;
+using Audora.Core.Subsonic;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Audora.Playlists.Subsonic;

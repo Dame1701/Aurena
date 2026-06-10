@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Microsoft.Extensions.Configuration;
+using Audora.Infrastructure.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Podcast.Plugin.Settings;
@@ -11,10 +11,15 @@ public static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddPodcastSettings(this IServiceCollection services)
     {
-        return services.AddSingleton<PodcastSettings>(sp =>
-        {
-            var configuration = sp.GetRequiredService<IConfiguration>();
-            return configuration.GetSection(PodcastSettings.SectionName).Get<PodcastSettings>() ?? new PodcastSettings();
-        });
+        return services
+            .AddPluginSettings<PodcastSettings>(PodcastSettings.SectionName)
+            .AddSettingsPersistence<PodcastSettingsChangedEvent>(PodcastSettings.SectionName, (e, s) =>
+            {
+                s["ApiKey"] = e.ApiKey;
+                s["ApiSecret"] = e.ApiSecret;
+                s["RefreshIntervalMinutes"] = e.RefreshIntervalMinutes;
+                s["DefaultMediaPoolId"] = e.DefaultMediaPoolId;
+                s["AutoDownload"] = e.AutoDownload;
+            });
     }
 }

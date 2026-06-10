@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Audora.Core.Events;
+using Album.Plugin.Events;
 using Audora.Core.MessageBus;
 using ReactiveUI;
 using Models = Album.Plugin.Data.Models;
@@ -44,11 +44,8 @@ public class TrackSearchResultViewModel : ReactiveObject
 
     private void NavigateToAlbum()
     {
-        // These two publishes are safe as sequential fire-and-forget because their handlers
-        // touch independent state (track data vs. view type). If a future subscriber to
-        // MediaBrowserTrackCollectionChangedEvent also mutates _selectedMediaBrowserView,
-        // consolidate both into a single event (see NavigateToPlayingCollectionEvent pattern).
-        _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(Album, Track.Id));
-        _messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks));
+        // Album summaries are track-less; AlbumMediaLibrary hydrates the full album from the DB and
+        // raises the browse (focused on this track) + view-change events.
+        _messageBus.Publish(new OpenAlbumRequestEvent(Album.Id, Track.Id));
     }
 }

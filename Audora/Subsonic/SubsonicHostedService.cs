@@ -12,7 +12,7 @@ using System.Threading.Tasks;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
-using Audora.Services.Subsonic;
+using Audora.Core.Subsonic;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;

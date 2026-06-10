@@ -5,7 +5,7 @@
 using Album.Plugin.Data.Repository;
 using Audora.Core;
 using Audora.Core.TypedIds;
-using Audora.Services.Subsonic;
+using Audora.Core.Subsonic;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Models = Album.Plugin.Data.Models;

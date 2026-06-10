@@ -10,7 +10,7 @@ using Audora.Playlists.Repository;
 using Audora.Playlists.Services;
 using Audora.Playlists.Subsonic;
 using Audora.Playlists.TrackList;
-using Audora.Services.Subsonic;
+using Audora.Core.Subsonic;
 using Audora.UI;
 using Audora.UI.Editors;
 using Audora.UI.Extensions;

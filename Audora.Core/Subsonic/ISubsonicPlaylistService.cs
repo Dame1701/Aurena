@@ -1,8 +1,8 @@
 // --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Audora.Services.Subsonic;
+namespace Audora.Core.Subsonic;
 
 /// <summary>Playlist summary used in Subsonic API responses.</summary>
 public sealed record SubsonicPlaylistSummary(string Id, string Name, int SongCount);

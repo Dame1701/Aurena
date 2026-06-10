@@ -1,38 +1,21 @@
 // --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
 using System;
-using System.Collections.Generic;
 using System.IO;
 using System.Linq;
 using System.Reflection;
 using System.Threading.Tasks;
-using Audora.Core.Extensions;
 using Audora.UI;
 using Avalonia.Controls.Templates;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
-using TypeExtensions = Audora.Core.Extensions.TypeExtensions;
 
 namespace Audora.Plugins;
 
 internal static class PluginManager
 {
-    private static readonly List<TypeExtensions.RegistrationMethodInfo> RegistrationMethods =
-    [
-        new(
-            nameof(IPluginRegistration.RegisterServices),
-            null,
-            [typeof(ServiceCollection)],
-            null),
-        new(
-            nameof(IPluginRegistration.RegisterDataTemplates),
-            null,
-            [typeof(DataTemplates)],
-            null)
-    ];
-
     public static async Task ScanAndRegister(
         string pluginsDirectoryPath,
         Func<string, Task> pluginStatus,
@@ -109,23 +92,15 @@ internal static class PluginManager
             {
                 await pluginStatus(pluginAssemblyFile.Name);
 
-                var pluginRegistrationInstance = Activator.CreateInstance(implementingType);
-                foreach (var registrationMethod in RegistrationMethods)
+                if (Activator.CreateInstance(implementingType) is not IPluginRegistration registration)
                 {
-                    var method = implementingType.GetMethodFromRegistrationInfo(registrationMethod);
-                    if (method != null)
-                    {
-                        logger.LogDebug("Invoking '{Method}' on '{Plugin}'",
-                            registrationMethod.Name, pluginAssemblyFile.Name);
-                        method.Invoke(pluginRegistrationInstance,
-                            MapTypesToInstances(registrationMethod, [services, dataTemplates]));
-                    }
-                    else
-                    {
-                        logger.LogWarning("Registration method '{Method}' not found on '{Plugin}'",
-                            registrationMethod.Name, pluginAssemblyFile.Name);
-                    }
+                    logger.LogWarning("'{Type}' in '{Plugin}' could not be instantiated as IPluginRegistration — skipping",
+                        implementingType.FullName, pluginAssemblyFile.Name);
+                    continue;
                 }
+
+                registration.RegisterServices(services);
+                registration.RegisterDataTemplates(dataTemplates);
 
                 logger.LogInformation("Plugin registered: {Plugin}", pluginAssemblyFile.Name);
             }
@@ -134,20 +109,5 @@ internal static class PluginManager
                 logger.LogError(ex, "Plugin '{Plugin}' threw during registration — skipping", pluginAssemblyFile.Name);
             }
         }
-    }
-
-    private static object[] MapTypesToInstances(
-        TypeExtensions.RegistrationMethodInfo registrationMethod, object[] instances)
-    {
-        var inputPropertyTypes = registrationMethod.Types;
-        var mappedInstances = new List<object>();
-
-        foreach (var inputPropertyType in inputPropertyTypes)
-        {
-            var matchingInstance = instances.Single(x => x.GetType() == inputPropertyType);
-            mappedInstances.Add(matchingInstance);
-        }
-
-        return mappedInstances.ToArray();
     }
 }

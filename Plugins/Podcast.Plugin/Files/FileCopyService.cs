@@ -7,9 +7,8 @@ using Microsoft.Extensions.Logging;
 namespace Podcast.Plugin.Files;
 
 // NOTE: deliberately podcast-agnostic. This is destined to be lifted into Audora.Core
-// (or Audora.Services) as the single robust file-relocation primitive shared by album
-// merge/rename and future export tools. Keep it free of podcast types so the extraction
-// is a file move + namespace change.
+// as the single robust file-relocation primitive shared by album merge/rename and future
+// export tools. Keep it free of podcast types so the extraction is a file move + namespace change.
 
 public enum FileConflictPolicy
 {

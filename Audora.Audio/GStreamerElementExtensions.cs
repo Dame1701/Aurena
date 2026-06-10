@@ -4,7 +4,7 @@
 
 using Gst;
 
-namespace Audora.Infrastructure.Services;
+namespace Audora.Audio;
 
 internal static class GStreamerElementExtensions
 {

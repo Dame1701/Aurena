@@ -2,14 +2,15 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Core.Services;
 using GLib;
 using Microsoft.Extensions.Logging;
 using Application = Gst.Application;
 using Thread = System.Threading.Thread;
 
-namespace Audora.Infrastructure.Services;
+namespace Audora.Audio;
 
-public sealed class GStreamerRuntime : IDisposable
+public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
 {
     private MainLoop? _glibLoop;
 

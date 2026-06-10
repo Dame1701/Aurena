@@ -6,11 +6,11 @@ using Album.Plugin.Albums;
 using Album.Plugin.Artwork;
 using Album.Plugin.Data;
 using Album.Plugin.Engine;
+using Album.Plugin.Events;
 using Album.Plugin.Integrations.Subsonic;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
 using Album.Plugin.Search;
-using Album.Plugin.Settings;
 using Album.Plugin.Tools.DurationFix;
 using Album.Plugin.Tools.MergeAlbum;
 using Album.Plugin.Tracks;
@@ -28,7 +28,20 @@ public class RegisterPlugin : IPluginRegistration
 {
     public void RegisterServices(ServiceCollection services)
     {
-        services.AddSingleton<ISettingsPersistenceContributor, AlbumPluginSettingsContributor>();
+        services.AddSettingsPersistence(persistence =>
+        {
+            persistence.Register<AlbumSortChangedEvent>("Album.Plugin", (e, s) =>
+            {
+                s["SortMode"] = e.SortMode;
+                s["SortDescending"] = e.SortDescending;
+            });
+
+            persistence.Register<MediaScanSettingsChangedEvent>("Album.Plugin:AcoustId", (e, s) =>
+            {
+                s["ApiKey"] = e.ApiKey;
+                s["MinimumConfidence"] = e.MinimumConfidence;
+            });
+        });
         services.AddEngineServices();
         services.AddMetadataServices();
         services.AddDataServices();

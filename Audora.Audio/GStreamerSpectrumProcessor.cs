@@ -7,7 +7,7 @@ using System.Text.RegularExpressions;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 
-namespace Audora.Infrastructure.Services;
+namespace Audora.Audio;
 
 internal sealed partial class GStreamerSpectrumProcessor
 {

@@ -7,7 +7,7 @@ using Audora.Core.MessageBus;
 using Gst;
 using Microsoft.Extensions.Logging;
 
-namespace Audora.Infrastructure.Services;
+namespace Audora.Audio;
 
 internal sealed class GStreamerEqualizerController
 {

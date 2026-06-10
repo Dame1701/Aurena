@@ -4,7 +4,7 @@
 
 using Audora.Core;
 
-namespace Audora.Infrastructure.Services;
+namespace Audora.Audio;
 
 // The slice of GStreamerPcmBridge the routing engine and crossfade orchestrator drive.
 // Extracted so their state machines can be tested without a live GStreamer pipeline.

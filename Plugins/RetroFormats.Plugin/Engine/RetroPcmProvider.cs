@@ -51,10 +51,12 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     private readonly ChannelParser[]? _npChannels;
     private readonly Queue<byte[]> _preBuffer = new();
     private readonly int _subsongIndex;
+    private long _bytesConsumed;
     private bool _endReachedFired;
     private volatile bool _isDisposed;
     private volatile bool _isFastForwarding;
     private TimeSpan _pendingFastForward = TimeSpan.MinValue;
+    private long _pendingFastForwardFrames;
     private volatile bool _renderRunning;
     private Thread? _renderThread;
     private volatile bool _streamEnded;
@@ -212,6 +214,11 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         lock (_bufferLock)
         {
             _preBuffer.TryDequeue(out data);
+
+            // Position is derived from bytes actually pulled for playback, so it tracks the audio
+            // the engine consumes (and freezes when the engine stops pulling) rather than wall-clock.
+            _bytesConsumed += data?.Length ?? 0;
+
             hasEnded = _streamEnded && _preBuffer.Count == 0;
             shouldFireEnd = hasEnded && !_endReachedFired;
             if (shouldFireEnd)
@@ -226,6 +233,25 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
         }
 
         return (data ?? [], hasEnded);
+    }
+
+    public bool TryGetPosition(out TimeSpan position, out TimeSpan duration)
+    {
+        duration = Duration;
+
+        long bytes;
+        lock (_bufferLock)
+        {
+            bytes = _bytesConsumed;
+        }
+
+        position = PcmTiming.TimeForBytes(bytes, SampleRate, ChannelCount);
+        if (duration > TimeSpan.Zero && position > duration)
+        {
+            position = duration;
+        }
+
+        return duration > TimeSpan.Zero;
     }
 
     public void StartRendering()
@@ -277,12 +303,13 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             _preBuffer.Clear();
             _streamEnded = false;
             _endReachedFired = false;
+            _bytesConsumed = 0;
         }
 
         StartRendering();
     }
 
-    public TimeSpan Seek(TimeSpan targetTime)
+    public void Seek(TimeSpan targetTime)
     {
         StopRendering();
 
@@ -346,7 +373,12 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
 
                     _agent.HasEndReached = false;
                     _mixer?.ClearVoices();
-                    actualTime = nearest.Time;
+
+                    // The position grid is coarse, so land on the snapshot at-or-before the click
+                    // then render-and-discard the remainder up to the exact target (see RenderLoop)
+                    // — the seek ends up sample-accurate rather than on the grid.
+                    _pendingFastForwardFrames = PcmTiming.FramesBetween(nearest.Time, targetTime, SampleRate);
+                    actualTime = targetTime;
                 }
             }
         }
@@ -356,10 +388,10 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             _preBuffer.Clear();
             _streamEnded = false;
             _endReachedFired = false;
+            _bytesConsumed = PcmTiming.BytesForTime(actualTime, SampleRate, ChannelCount);
         }
 
         StartRendering();
-        return actualTime;
     }
 
     private void RenderLoop()
@@ -400,6 +432,44 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             if (_agent.HasEndReached)
             {
                 _agent.HasEndReached = false;
+            }
+
+            _isFastForwarding = false;
+        }
+        else if (!_isBufferDirect && _pendingFastForwardFrames > 0)
+        {
+            // Mixer agents only seek to the coarse position grid, so render-and-discard from the
+            // landed snapshot up to the exact click — the mixer-path counterpart of the direct
+            // fast-forward above. Position is held steady (IsFastForwarding) while it runs.
+            var budget = _pendingFastForwardFrames;
+            _pendingFastForwardFrames = 0;
+            _isFastForwarding = true;
+
+            long rendered = 0;
+            while (rendered < budget && _renderRunning && !_isDisposed)
+            {
+                byte[] data;
+                bool ended;
+                lock (_lock)
+                {
+                    if (!_renderRunning || _isDisposed)
+                    {
+                        break;
+                    }
+
+                    (data, ended) = FillNpMixerBatched();
+                }
+
+                if (data.Length == 0)
+                {
+                    break;
+                }
+
+                rendered += data.Length / (ChannelCount * sizeof(short));
+                if (ended)
+                {
+                    break;
+                }
             }
 
             _isFastForwarding = false;

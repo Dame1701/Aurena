@@ -13,7 +13,6 @@ using Audora.Infrastructure.Repository;
 using Audora.Infrastructure.Services;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging;
 
 namespace Audora.Infrastructure;
 
@@ -84,22 +83,7 @@ public static class ServiceCollectionExtensions
             services.AddSingleton(audioMuseSettings);
             services.AddSingleton(smtpSettings);
 
-            services.AddSingleton<GStreamerRuntime>();
-            services.AddSingleton<GStreamerSpectrumProcessor>();
-            services.AddSingleton<GStreamerEqualizerController>();
-            services.AddSingleton(sp => new GStreamerPcmBridgeFactory(
-                sp.GetRequiredService<GStreamerRuntime>(),
-                sp.GetRequiredService<GStreamerEqualizerController>(),
-                sp.GetRequiredService<GStreamerSpectrumProcessor>(),
-                sp.GetRequiredService<ILogger<GStreamerPcmBridge>>()));
-            services.AddSingleton(sp =>
-                sp.GetRequiredService<GStreamerPcmBridgeFactory>().Create(44100, 2));
-            services.AddSingleton<IPcmBridge>(sp => sp.GetRequiredService<GStreamerPcmBridge>());
-            services.AddSingleton<CrossfadeOrchestrator>();
-
-            services.AddSingleton<IMediaPlayerEngine, RoutingMediaPlayerEngine>();
-
-            services.AddSingleton<IAudioPlayService, AudioPlayService>();
+            // The audio engine itself lives in Audora.Audio; the host wires it via AddAudioEngine().
         }
     }
 }

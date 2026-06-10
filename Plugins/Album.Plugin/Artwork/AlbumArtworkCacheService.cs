@@ -18,12 +18,24 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
     // full resolution — keeps grid scrolling smooth on low-power GPUs and caps memory use.
     private const int ArtworkDecodeWidth = 512;
 
-    private readonly Dictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
+    // Hard ceiling on resident decoded bitmaps. At ~512px each (~1MB) this caps the cache near
+    // ~400MB worst case, which matters at very large libraries: a fast scroll would otherwise
+    // decode and retain an image per album passed (the periodic sweep alone can't keep up).
+    // Only unreferenced (off-screen) entries are evicted, so on-screen art is never dropped.
+    private const int MaxCacheEntries = 400;
+
+    // Sample (not Throttle) so the sweep fires once per period even during a continuous scroll;
+    // Throttle only fires after a quiet gap, which a steady stream of decodes starves indefinitely.
     private readonly TimeSpan _evictionPeriod = TimeSpan.FromMinutes(1);
+
+    private readonly Dictionary<AlbumId, AlbumArtworkImage> _artworkCacheStore = new();
     private readonly Subject<Unit> _evictionTrigger = new();
     private readonly ILogger<AlbumArtworkCacheService> _logger;
     private readonly Lock _sync = new();
     private readonly ITrackStore _trackStore;
+
+    // Monotonic access stamp for LRU ordering; only ever touched under _sync.
+    private long _accessSeq;
 
     public AlbumArtworkCacheService(ITrackStore albumsVm, ILogger<AlbumArtworkCacheService> logger)
     {
@@ -31,7 +43,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
         _trackStore = albumsVm;
 
         _evictionTrigger
-            .Throttle(_evictionPeriod)
+            .Sample(_evictionPeriod)
             .ObserveOn(AvaloniaScheduler.Instance)
             .Subscribe(_ => RemoveUnusedEntries());
     }
@@ -43,6 +55,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
             if (_artworkCacheStore.TryGetValue(albumId, out var cached))
             {
                 cached.IncrementReferences();
+                Touch(cached);
                 return cached.Image;
             }
         }
@@ -61,6 +74,7 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
             if (_artworkCacheStore.TryGetValue(albumId, out var cached))
             {
                 cached.IncrementReferences();
+                Touch(cached);
                 _evictionTrigger.OnNext(Unit.Default);
                 return cached.Image;
             }
@@ -85,21 +99,29 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
 
         // Re-acquire to insert — another thread may have decoded the same image
         // concurrently, in which case we discard our copy and use theirs.
+        AlbumArtworkImage newArtwork;
+        List<AlbumArtworkImage> evicted;
         lock (_sync)
         {
             if (_artworkCacheStore.TryGetValue(albumId, out var raceWinner))
             {
                 bitmap.Dispose();
                 raceWinner.IncrementReferences();
+                Touch(raceWinner);
                 _evictionTrigger.OnNext(Unit.Default);
                 return raceWinner.Image;
             }
 
-            var newArtwork = new AlbumArtworkImage(bitmap);
+            newArtwork = new AlbumArtworkImage(bitmap);
+            Touch(newArtwork);
             _artworkCacheStore.Add(albumId, newArtwork);
+            evicted = EvictLruZeroRefToCapacity();
             _evictionTrigger.OnNext(Unit.Default);
-            return newArtwork.Image;
         }
+
+        // Dispose evicted bitmaps outside the lock — Bitmap.Dispose can be slow.
+        DisposeAll(evicted);
+        return newArtwork.Image;
     }
 
     public void ReleaseImage(AlbumId albumId)
@@ -126,18 +148,76 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
             return;
         }
 
-        AlbumArtworkImage? evict = null;
+        AlbumArtworkImage? replaced = null;
+        List<AlbumArtworkImage> evicted;
         lock (_sync)
         {
             if (_artworkCacheStore.Remove(albumId, out var old))
             {
-                evict = old;
+                replaced = old;
             }
 
-            _artworkCacheStore[albumId] = new AlbumArtworkImage(bitmap);
+            var image = new AlbumArtworkImage(bitmap);
+            Touch(image);
+            _artworkCacheStore[albumId] = image;
+            evicted = EvictLruZeroRefToCapacity();
         }
 
-        evict?.Dispose();
+        replaced?.Dispose();
+        DisposeAll(evicted);
+    }
+
+    // Stamps an entry as most-recently-used for LRU ordering. Caller must hold _sync.
+    private void Touch(AlbumArtworkImage image)
+    {
+        image.LastAccess = ++_accessSeq;
+    }
+
+    // Trims the cache back to MaxCacheEntries by evicting the least-recently-used unreferenced
+    // entries. Referenced (on-screen) entries are never touched, so the cache may briefly sit
+    // above the cap if everything resident is in use. Caller must hold _sync; returns the removed
+    // images for the caller to dispose outside the lock.
+    private List<AlbumArtworkImage> EvictLruZeroRefToCapacity()
+    {
+        var evicted = new List<AlbumArtworkImage>();
+
+        while (_artworkCacheStore.Count > MaxCacheEntries)
+        {
+            AlbumId oldestKey = default;
+            AlbumArtworkImage? oldest = null;
+
+            foreach (var (key, value) in _artworkCacheStore)
+            {
+                if (value.ReferenceCount != 0)
+                {
+                    continue;
+                }
+
+                if (oldest is null || value.LastAccess < oldest.LastAccess)
+                {
+                    oldest = value;
+                    oldestKey = key;
+                }
+            }
+
+            if (oldest is null)
+            {
+                break;
+            }
+
+            _artworkCacheStore.Remove(oldestKey);
+            evicted.Add(oldest);
+        }
+
+        return evicted;
+    }
+
+    private static void DisposeAll(List<AlbumArtworkImage> images)
+    {
+        foreach (var image in images)
+        {
+            image.Dispose();
+        }
     }
 
     private void RemoveUnusedEntries()
@@ -183,6 +263,8 @@ public class AlbumArtworkCacheService : IAlbumArtworkCacheService
         public IImage Image { get; } = artworkImage ?? throw new ArgumentNullException(nameof(artworkImage));
 
         public int ReferenceCount { get; private set; } = 1;
+
+        public long LastAccess { get; set; }
 
         public void Dispose()
         {

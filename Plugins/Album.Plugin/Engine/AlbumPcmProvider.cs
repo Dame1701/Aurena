@@ -22,14 +22,20 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
 
     private readonly AppSink _appsink;
     private readonly Bus _bus;
+    private readonly TimeSpan _estimatedDuration;
     private readonly Lock _lock = new();
     private readonly Element _playbin;
     private readonly Queue<byte[]> _samples = new();
+    private TimeSpan _effectiveDuration;
     private volatile bool _hasEnded;
     private bool _isDisposed;
 
-    public AlbumPcmProvider(string filePath)
+    // estimatedDuration is the scan-time estimate from track metadata — used as the timeline
+    // ruler only until the decoder prerolls and reports a real, queryable duration.
+    public AlbumPcmProvider(string filePath, TimeSpan estimatedDuration)
     {
+        _estimatedDuration = estimatedDuration;
+
         _playbin = ElementFactory.Make("playbin", null)
                    ?? throw new InvalidOperationException("Failed to create GStreamer playbin element");
 
@@ -111,18 +117,30 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
         _playbin.SetState(GstState.Paused);
     }
 
-    public void Seek(float positionPercent, TimeSpan duration)
+    public bool TryGetPosition(out TimeSpan position, out TimeSpan duration)
+    {
+        duration = ResolveEffectiveDuration();
+        if (duration <= TimeSpan.Zero || !_playbin.QueryPosition(Format.Time, out var ns))
+        {
+            position = TimeSpan.Zero;
+            return false;
+        }
+
+        position = TimeSpan.FromTicks(ns / 100);
+        return true;
+    }
+
+    public void Seek(TimeSpan target)
     {
         lock (_lock)
         {
             _samples.Clear();
         }
 
-        // The engine passes the decoder's real duration (the same ruler the trackbar uses), so
-        // the percent maps to the right spot. Stop a hair shy of the end so a 100% seek can't
-        // land on end-of-stream and fire a spurious EOS.
-        var fraction = Math.Clamp(positionPercent / 100.0, 0.0, 1.0);
-        var targetSeconds = Math.Min(duration.TotalSeconds * fraction,
+        // Stop a hair shy of the end so a 100% seek can't land on end-of-stream and fire a
+        // spurious EOS.
+        var duration = ResolveEffectiveDuration();
+        var targetSeconds = Math.Min(Math.Max(target.TotalSeconds, 0.0),
             Math.Max(duration.TotalSeconds - SeekEndGuardSeconds, 0.0));
         var nanoseconds = (long)(targetSeconds * GstConstants.SECOND);
 
@@ -134,28 +152,28 @@ internal sealed class AlbumPcmProvider : IPcmSampleProvider, IDisposable
             SeekType.None, -1);
     }
 
-    public bool QueryPosition(out TimeSpan position)
+    // The decoder-queried duration is the single source of truth for the timeline once the
+    // stream has prerolled; cache it and fall back to the scan estimate until then.
+    private TimeSpan ResolveEffectiveDuration()
     {
-        if (_playbin.QueryPosition(Format.Time, out var ns))
+        lock (_lock)
         {
-            position = TimeSpan.FromTicks(ns / 100);
-            return true;
+            if (_effectiveDuration > TimeSpan.Zero)
+            {
+                return _effectiveDuration;
+            }
         }
 
-        position = TimeSpan.Zero;
-        return false;
-    }
-
-    public bool QueryDuration(out TimeSpan duration)
-    {
-        if (_playbin.QueryDuration(Format.Time, out var ns))
+        if (_playbin.QueryDuration(Format.Time, out var ns) && ns > 0)
         {
-            duration = TimeSpan.FromTicks(ns / 100);
-            return true;
+            lock (_lock)
+            {
+                _effectiveDuration = TimeSpan.FromTicks(ns / 100);
+                return _effectiveDuration;
+            }
         }
 
-        duration = TimeSpan.Zero;
-        return false;
+        return _estimatedDuration;
     }
 
     private void OnNewSample(object? sender, SignalArgs e)

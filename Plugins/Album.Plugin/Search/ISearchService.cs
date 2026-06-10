@@ -20,4 +20,6 @@ public interface ISearchService : IDisposable
     void RemoveTracksFromSearchIndex(IEnumerable<TrackId> trackIds);
 
     List<(TrackId TrackId, AlbumId AlbumId)> SearchTracks(string searchTerms);
+
+    IReadOnlySet<AlbumId> GetIndexedAlbumIds(IReadOnlyCollection<AlbumId> candidates);
 }

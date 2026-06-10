@@ -4,7 +4,7 @@
 
 using Microsoft.Extensions.Logging;
 
-namespace Audora.Infrastructure.Services;
+namespace Audora.Audio;
 
 public sealed class GStreamerPcmBridgeFactory
 {

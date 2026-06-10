@@ -1,8 +1,8 @@
 // --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-namespace Audora.Services.Subsonic;
+namespace Audora.Core.Subsonic;
 
 /// <summary>
 ///     Song DTO used in Subsonic API responses. Keeps the server layer decoupled

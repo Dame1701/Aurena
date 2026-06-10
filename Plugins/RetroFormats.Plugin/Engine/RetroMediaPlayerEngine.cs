@@ -4,29 +4,17 @@
 
 using Audora.Core;
 using Audora.Core.Abstractions;
-using Audora.Core.TypedIds;
 using Microsoft.Extensions.Logging;
 using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin.Engine;
 
-internal sealed class RetroMediaPlayerEngine : IPcmProviderEngine, IDisposable
+internal sealed class RetroMediaPlayerEngine : PcmProviderEngineBase
 {
-    private const int SampleRate = 44100;
-    private const int ChannelCount = 2;
-
-    private readonly Lock _lock = new();
     private readonly ILogger<RetroMediaPlayerEngine> _logger;
     private readonly RetroAgentRegistry _registry;
     private readonly RetroFormatsSettings _settings;
-    private ITrack? _currentTrack;
-    private long _elapsedMs;
-
-    private RetroPcmProvider? _host;
-    private Timer? _positionTimer;
-    private PlayerState _state = PlayerState.NoMedia;
-    private TimeSpan _totalDuration;
 
     public RetroMediaPlayerEngine(
         ILogger<RetroMediaPlayerEngine> logger,
@@ -40,265 +28,91 @@ internal sealed class RetroMediaPlayerEngine : IPcmProviderEngine, IDisposable
 
     public IReadOnlySet<string> Extensions => _registry.Extensions;
 
-    public void Dispose()
+    public override bool IsSeeking => (Provider as RetroPcmProvider)?.IsFastForwarding == true;
+
+    public override void Load(ITrack track)
     {
-        lock (_lock)
+        DisposeProvider(SetActiveProvider(null, null));
+
+        var agent = _registry.CreateAgent(track.FilePath);
+        if (agent is null)
         {
-            TearDown();
+            _logger.LogWarning("No retro agent found for '{Path}'", track.FilePath);
+            UpdateState(PlayerState.NoMedia);
+            return;
         }
+
+        RetroPcmProvider host;
+        try
+        {
+            host = new RetroPcmProvider(agent, track.FilePath, track.SubsongIndex,
+                stereoSeparation: _settings.StereoSeparation);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to load retro track '{Path}'", track.FilePath);
+            UpdateState(PlayerState.NoMedia);
+            return;
+        }
+
+        SetActiveProvider(host, track);
+        UpdateState(PlayerState.Paused);
+        host.StartRendering();
     }
 
-    public event EventHandler<TrackId>? PlaybackFinished;
-    public event EventHandler<PlayerState>? StateChanged;
-    public event EventHandler<(float Position, TimeSpan Duration)>? PositionChanged;
-
-    public IPcmSampleProvider? Provider
+    public override void Play()
     {
-        get
+        if (Provider is not RetroPcmProvider host)
         {
-            lock (_lock)
-            {
-                return _host;
-            }
-        }
-    }
-
-    public PlayerState State
-    {
-        get
-        {
-            lock (_lock)
-            {
-                return _state;
-            }
-        }
-    }
-
-    public float Position
-    {
-        get
-        {
-            lock (_lock)
-            {
-                var total = _totalDuration.TotalSeconds;
-                if (total <= 0)
-                {
-                    return 0f;
-                }
-
-                return (float)Math.Clamp(_elapsedMs / 1000.0 / total * 100.0, 0.0, 100.0);
-            }
-        }
-        set
-        {
-            if (value == 0f)
-            {
-                RestartCurrentSound();
-                return;
-            }
-
-            lock (_lock)
-            {
-                if (_host == null || _totalDuration == TimeSpan.Zero)
-                {
-                    return;
-                }
-
-                var targetTime = TimeSpan.FromSeconds(value / 100.0 * _totalDuration.TotalSeconds);
-                _host.Seek(targetTime);
-                _elapsedMs = (long)targetTime.TotalMilliseconds;
-            }
-        }
-    }
-
-    public float Volume { get; set; } = 1f;
-
-    public bool IsMuted { get; set; }
-
-    public bool IsSeeking
-    {
-        get
-        {
-            lock (_lock)
-            {
-                return _host?.IsFastForwarding == true;
-            }
-        }
-    }
-
-    public TimeSpan Duration
-    {
-        get
-        {
-            lock (_lock)
-            {
-                return _totalDuration;
-            }
-        }
-    }
-
-    public void Load(ITrack track)
-    {
-        RetroPcmProvider? newHost = null;
-        lock (_lock)
-        {
-            TearDown();
-
-            var agent = _registry.CreateAgent(track.FilePath);
-            if (agent is null)
-            {
-                _logger.LogWarning("No retro agent found for '{Path}'", track.FilePath);
-                return;
-            }
-
-            try
-            {
-                _host = new RetroPcmProvider(agent, track.FilePath, track.SubsongIndex,
-                    stereoSeparation: _settings.StereoSeparation);
-                _host.EndReached += OnProviderEndReached;
-                _currentTrack = track;
-                _totalDuration = _host.Duration;
-                _state = PlayerState.Paused;
-                _elapsedMs = 0;
-                newHost = _host;
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to load retro track '{Path}'", track.FilePath);
-                TearDown();
-            }
-        }
-
-        newHost?.StartRendering();
-    }
-
-    public void Play()
-    {
-        RetroPcmProvider? host;
-        lock (_lock)
-        {
-            if (_host is null)
-            {
-                return;
-            }
-
-            _state = PlayerState.Playing;
-            _positionTimer?.Dispose();
-            _positionTimer = new Timer(_ => TickPosition(), null, TimeSpan.FromMilliseconds(250),
-                TimeSpan.FromMilliseconds(250));
-            host = _host;
+            return;
         }
 
         host.StartRendering();
-        StateChanged?.Invoke(this, PlayerState.Playing);
+        UpdateState(PlayerState.Playing);
     }
 
-    public void Pause()
+    public override void Pause()
     {
-        RetroPcmProvider? host;
-        lock (_lock)
+        if (Provider is not RetroPcmProvider host)
         {
-            if (_host is null)
-            {
-                return;
-            }
-
-            _state = PlayerState.Paused;
-            _positionTimer?.Dispose();
-            _positionTimer = null;
-            host = _host;
+            return;
         }
 
         host.StopRendering();
-        StateChanged?.Invoke(this, PlayerState.Paused);
+        UpdateState(PlayerState.Paused);
     }
 
-    public void Stop()
+    public override void Stop()
     {
-        lock (_lock)
-        {
-            TearDown();
-        }
-
-        StateChanged?.Invoke(this, PlayerState.NoMedia);
+        DisposeProvider(SetActiveProvider(null, null));
+        UpdateState(PlayerState.NoMedia);
     }
 
-    public void PreloadNextTrack(ITrack? track)
+    protected override void DisposeProvider(IPcmSampleProvider? provider)
     {
+        (provider as RetroPcmProvider)?.Dispose();
     }
 
-    public void CommitCrossfade()
+    // Seeking to the very start restarts the sound from scratch rather than seeking the grid.
+    protected override bool OnSeekRequested(float positionPercent)
     {
+        if (positionPercent != 0f)
+        {
+            return false;
+        }
+
+        (Provider as RetroPcmProvider)?.RestartSound(ActiveTrack?.SubsongIndex ?? 0);
+        return true;
     }
 
-    private void RestartCurrentSound()
+    protected override bool CanReportPosition()
     {
-        lock (_lock)
-        {
-            _host?.RestartSound(_currentTrack?.SubsongIndex ?? 0);
-            _elapsedMs = 0;
-        }
+        return (Provider as RetroPcmProvider)?.IsFastForwarding != true;
     }
 
-    private void OnProviderEndReached(object? sender, EventArgs e)
+    protected override void OnProviderEndReached()
     {
-        ITrack? track;
-        lock (_lock)
-        {
-            track = _currentTrack;
-            _state = PlayerState.NoMedia;
-            _positionTimer?.Dispose();
-            _positionTimer = null;
-        }
-
-        StateChanged?.Invoke(this, PlayerState.NoMedia);
-
-        if (track is not null)
-        {
-            PlaybackFinished?.Invoke(this, track.Id);
-        }
-    }
-
-    private void TearDown()
-    {
-        _positionTimer?.Dispose();
-        _positionTimer = null;
-
-        if (_host is not null)
-        {
-            _host.EndReached -= OnProviderEndReached;
-        }
-
-        _host?.Dispose();
-        _host = null;
-        _currentTrack = null;
-        _totalDuration = TimeSpan.Zero;
-        _state = PlayerState.NoMedia;
-        _elapsedMs = 0;
-    }
-
-    private void TickPosition()
-    {
-        ITrack? track;
-        float pos;
-        TimeSpan duration;
-        lock (_lock)
-        {
-            if (_state != PlayerState.Playing || _host?.IsFastForwarding == true)
-            {
-                return;
-            }
-
-            _elapsedMs += 250;
-            track = _currentTrack;
-            duration = _totalDuration;
-            var total = duration.TotalSeconds;
-            pos = total > 0 ? (float)Math.Clamp(_elapsedMs / 1000.0 / total * 100.0, 0.0, 100.0) : 0f;
-        }
-
-        if (track is not null)
-        {
-            PositionChanged?.Invoke(this, (pos, duration));
-        }
+        UpdateState(PlayerState.NoMedia);
+        base.OnProviderEndReached();
     }
 }

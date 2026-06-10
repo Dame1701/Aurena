@@ -12,6 +12,7 @@ using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Audora.Appliance;
+using Audora.Audio;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
@@ -55,6 +56,10 @@ public class App : Application
     // singletons not reachable via the UI object graph (e.g. SettingsPersistenceService)
     // are not collected and lose their bus subscriptions.
     private IServiceProvider? _services;
+
+    // The message bus holds subscribers by weak reference, so this field keeps the splash
+    // indexing-progress handler alive for the duration of startup.
+    private Action<LibraryIndexingProgressEvent>? _indexingProgressHandler;
 
     public override void Initialize()
     {
@@ -137,6 +142,7 @@ public class App : Application
 
             collection.AddInfrastructure();
             collection.AddServices(configuration);
+            collection.AddAudioEngine();
             collection.AddUiServices(testMode);
             collection.AddViewModels();
             collection.AddEditors();
@@ -186,6 +192,30 @@ public class App : Application
                     Log.Logger.Debug("Building service provider");
                     _services = collection.BuildServiceProvider();
                     var services = _services;
+
+                    // Show search-index build progress on the splash. The index is built inside a
+                    // hosted service's StartAsync (below), which is awaited, so the splash stays up
+                    // until indexing finishes. Subscribe before starting hosted services; the bus
+                    // holds subscribers weakly, hence the field to keep the handler alive.
+                    _indexingProgressHandler = progress => Dispatcher.UIThread.Post(() =>
+                    {
+                        if (dataContext is null)
+                        {
+                            return;
+                        }
+
+                        if (progress.Total == 0)
+                        {
+                            dataContext.Status = "Preparing search index...";
+                        }
+                        else
+                        {
+                            var percent = progress.Current * 100 / progress.Total;
+                            dataContext.Status =
+                                $"Indexing albums {percent}% ({progress.Current:N0} of {progress.Total:N0})";
+                        }
+                    });
+                    services.GetRequiredService<IMemoryMessageBus>().Subscribe(_indexingProgressHandler);
 
                     var hostedServices = services.GetServices<IHostedService>().ToList();
 

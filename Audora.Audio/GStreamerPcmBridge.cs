@@ -12,7 +12,7 @@ using DateTime = System.DateTime;
 using GstState = Gst.State;
 using Timer = System.Threading.Timer;
 
-namespace Audora.Infrastructure.Services;
+namespace Audora.Audio;
 
 public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
 {
@@ -295,7 +295,9 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
 
         if (primary is null && fade is null)
         {
-            LogDiag(primary, fade, 0, 0, 0, primaryFactor, fadeFactor, volume, muted, PushSilence(isDiscont));
+            var silenceFlow = PushSilence(isDiscont);
+            WarnOnFlow(silenceFlow);
+            LogDiag(primary, fade, 0, 0, 0, primaryFactor, fadeFactor, volume, muted, silenceFlow);
             return;
         }
 
@@ -333,12 +335,14 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
 
             _samplesWritten += samples;
             var flow = _appSrc.PushBuffer(buffer);
+            WarnOnFlow(flow);
             LogDiag(primary, fade, output.Length, primaryPeak, fadePeak, primaryFactor, fadeFactor, volume, muted, flow);
         }
         else if (!primaryEnded)
         {
-            LogDiag(primary, fade, 0, primaryPeak, fadePeak, primaryFactor, fadeFactor, volume, muted,
-                PushSilence(isDiscont));
+            var silenceFlow = PushSilence(isDiscont);
+            WarnOnFlow(silenceFlow);
+            LogDiag(primary, fade, 0, primaryPeak, fadePeak, primaryFactor, fadeFactor, volume, muted, silenceFlow);
         }
 
         if (primaryEnded && !_seekPending)
@@ -376,19 +380,28 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         return (ulong)(samples * 1_000_000_000L / _sampleRate);
     }
 
-    // Temporary diagnostics for the cross-plugin switch wedge. Logs the data path once per second:
-    // whether OnNeedData still fires, what the providers are, the PushBuffer flow return, and the
-    // gap between the PTS we're stamping and the sink's actual running time (a growing gap means
-    // the autoaudiosink is blocked waiting on the clock for a future buffer).
-    private void LogDiag(IPcmSampleProvider? primary, IPcmSampleProvider? fade, int outputBytes,
-        int primaryPeak, int fadePeak, float primaryFactor, float fadeFactor, float volume, bool muted,
-        FlowReturn flow)
+    // A non-OK flow return from appsrc is a genuine runtime problem (downstream wedged, EOS, etc.)
+    // worth surfacing in Release as well, so this stays unconditional.
+    private void WarnOnFlow(FlowReturn flow)
     {
         if (flow != FlowReturn.Ok)
         {
             _logger.LogWarning("PCM bridge: appsrc PushBuffer returned {Flow}", flow);
         }
+    }
 
+    // Diagnostics for the cross-plugin switch wedge (DEBUG only). Logs the data path once per second:
+    // whether OnNeedData still fires, what the providers are, the PushBuffer flow return, and the
+    // gap between the PTS we're stamping and the sink's actual running time (a growing gap means
+    // the autoaudiosink is blocked waiting on the clock for a future buffer).
+    // [Conditional("DEBUG")] strips every call site (and its argument evaluation) in Release builds —
+    // all arguments are pre-computed locals with no side effects, so stripping is safe. The method
+    // body stays compiled (that is how Conditional works); only the calls disappear.
+    [System.Diagnostics.Conditional("DEBUG")]
+    private void LogDiag(IPcmSampleProvider? primary, IPcmSampleProvider? fade, int outputBytes,
+        int primaryPeak, int fadePeak, float primaryFactor, float fadeFactor, float volume, bool muted,
+        FlowReturn flow)
+    {
         var now = DateTime.UtcNow;
         if (now - _lastDiag < TimeSpan.FromSeconds(1))
         {

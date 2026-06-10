@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Collections.ObjectModel;
+using System.Collections;
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
@@ -21,7 +21,6 @@ using Audora.UI;
 using Audora.UI.Common;
 using Audora.UI.Icons;
 using Avalonia.Threading;
-using DynamicData;
 using Material.Icons;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
@@ -33,8 +32,7 @@ namespace Album.Plugin.Albums;
 
 public class AlbumsPluginViewModel : MediaPluginViewModel
 {
-    private readonly Func<Models.Album, AlbumGridItemViewModel> _albumGridItemFactory;
-    private readonly Dictionary<AlbumId, AlbumGridItemViewModel> _albumLookup = new();
+    private readonly VirtualizingAlbumCollection _albums;
     private readonly IArtworkService _artworkService;
     private readonly IDispatcher _dispatcher;
     private readonly ILogger<AlbumsPluginViewModel> _logger;
@@ -66,7 +64,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _dispatcher = dispatcher;
         _messageBus = messageBus;
         _artworkService = artworkService;
-        _albumGridItemFactory = albumGridItemFactory;
+        _albums = new VirtualizingAlbumCollection(albumGridItemFactory);
         _trackListViewModel = trackListViewModel;
         ScanViewModel = mediaScanViewModel;
         ScanActions = libraryScanActions.Select(a => new LibraryScanActionViewModel(a)).ToList();
@@ -148,7 +146,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         CancelArtworkScanCommand = ReactiveCommand.Create(CancelArtworkScan,
             this.WhenAnyValue(x => x.IsArtworkScanning));
 
-        Albums.CollectionChanged += (_, _) =>
+        _albums.CollectionChanged += (_, _) =>
         {
             this.RaisePropertyChanged(nameof(AlbumCount));
             this.RaisePropertyChanged(nameof(ShowAlbumCount));
@@ -231,9 +229,11 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     public override IReadOnlyList<SortOption> SortOptions => _sortOptions;
 
-    public ObservableCollection<AlbumGridItemViewModel> Albums { get; } = [];
+    // Exposed as IList for the grid's ItemsSource binding; the concrete virtualizing collection is
+    // held in _albums for the typed mutator calls.
+    public IList Albums => _albums;
 
-    public int AlbumCount => Albums.Count;
+    public int AlbumCount => _albums.Count;
 
     protected override Task InitialiseAsync()
     {
@@ -249,8 +249,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
 
     public override void PerformSearch(string searchterms)
     {
-        Albums.Clear();
-        _albumLookup.Clear();
+        _albums.ResetTo([]);
         _messageBus.Publish(new MediaLibrarySearchItemsEvent(MediaLibraryIds.AlbumMediaLibraryId, searchterms));
     }
 
@@ -273,28 +272,17 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     {
         PostSafe("add albums batch", () =>
         {
-            // A fresh full load starts here; drop any partial state from an overlapping earlier load
-            // so streamed batches rebuild the grid in order instead of appending out of place.
+            // A fresh full load starts here (ResetTo drops any partial state from an overlapping
+            // earlier load); subsequent streamed batches append in order. No VMs are created here —
+            // the collection materializes them lazily as the grid realizes visible items.
             if (e.IsInitialBatch)
             {
-                Albums.Clear();
-                _albumLookup.Clear();
+                _albums.ResetTo(e.Albums);
             }
-
-            var newItems = new List<AlbumGridItemViewModel>();
-            foreach (var album in e.Albums)
+            else
             {
-                if (_albumLookup.ContainsKey(album.Id))
-                {
-                    continue;
-                }
-
-                var item = _albumGridItemFactory(album);
-                _albumLookup[album.Id] = item;
-                newItems.Add(item);
+                _albums.AppendRange(e.Albums);
             }
-
-            Albums.AddRange(newItems);
 
             if (!e.PreSorted)
             {
@@ -307,13 +295,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     {
         PostSafe("add album", () =>
         {
-            if (!_albumLookup.ContainsKey(e.Album.Id))
-            {
-                var item = _albumGridItemFactory(e.Album);
-                _albumLookup[e.Album.Id] = item;
-                Albums.Add(item);
-            }
-
+            _albums.Upsert(e.Album);
             _sortTrigger.OnNext(Unit.Default);
         });
     }
@@ -322,38 +304,34 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     {
         PostSafe("update album", () =>
         {
-            if (!_albumLookup.TryGetValue(e.Album.Id, out var existingAlbum))
+            // Upsert updates the model and any cached VM in place (VM.Album setter raises the bound
+            // property changes); a brand-new album is appended and needs a re-sort.
+            if (_albums.Upsert(e.Album))
             {
-                var item = _albumGridItemFactory(e.Album);
-                _albumLookup[e.Album.Id] = item;
-                Albums.Add(item);
                 _sortTrigger.OnNext(Unit.Default);
                 return;
             }
 
-            existingAlbum.Album = e.Album;
-
-            if (existingAlbum.ArtworkPath is not null)
+            // Refresh artwork only if the VM is currently materialized; an unrealized album picks up
+            // the new artwork when it is next realized from the updated model.
+            var cached = _albums.TryGetCachedViewModel(e.Album.Id);
+            if (cached?.ArtworkPath is not null)
             {
-                existingAlbum.ArtworkUpdated();
+                cached.ArtworkUpdated();
             }
 
             if (_selectedAlbumId == e.Album.Id)
             {
-                _messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(e.Album));
+                // Re-hydrate from the DB rather than trusting e.Album to carry tracks — the open
+                // track list must reflect the saved track set.
+                _messageBus.Publish(new OpenAlbumRequestEvent(e.Album.Id));
             }
         });
     }
 
     private void AlbumRemoved(AlbumRemovedEvent e)
     {
-        PostSafe("remove album", () =>
-        {
-            if (_albumLookup.Remove(e.Id, out var existingAlbum))
-            {
-                Albums.Remove(existingAlbum);
-            }
-        });
+        PostSafe("remove album", () => _albums.Remove(e.Id));
     }
 
     private void OnAlbumDeleteFailed(AlbumDeleteFailedEvent e)
@@ -380,37 +358,39 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Publish(new AlbumSortChangedEvent(_currentSortMode, SortDescending));
     }
 
+    // Sorting orders the Album models (not the VMs) and reorders the virtualized collection, so a
+    // full sort never materializes a view model for an off-screen album.
     private void SortByAlbum()
     {
-        var sortedAlbums = Albums
-            .OrderByDirection(SortDescending, a => a.Album.SortName, StringComparer.Ordinal)
-            .ThenBy(a => a.Album.Year)
+        var sorted = _albums.Items
+            .OrderByDirection(SortDescending, a => a.SortName, StringComparer.Ordinal)
+            .ThenBy(a => a.Year)
             .ToList();
 
-        UpdateAlbumList(sortedAlbums);
+        _albums.Reorder(sorted);
     }
 
     private void SortByArtist()
     {
-        var sortedAlbums = Albums
-            .OrderByDirection(SortDescending, a => a.Album.ArtistRef?.SortName ?? string.Empty, StringComparer.Ordinal)
-            .ThenBy(a => a.Album.Year)
-            .ThenBy(a => a.Album.SortName)
+        var sorted = _albums.Items
+            .OrderByDirection(SortDescending, a => a.ArtistRef?.SortName ?? string.Empty, StringComparer.Ordinal)
+            .ThenBy(a => a.Year)
+            .ThenBy(a => a.SortName)
             .ToList();
 
-        UpdateAlbumList(sortedAlbums);
+        _albums.Reorder(sorted);
     }
 
     private void SortByDateAdded()
     {
-        var sortedAlbums = Albums.OrderByDirection(SortDescending, a => a.Album.DateAdded).ToList();
-        UpdateAlbumList(sortedAlbums);
+        var sorted = _albums.Items.OrderByDirection(SortDescending, a => a.DateAdded).ToList();
+        _albums.Reorder(sorted);
     }
 
     private void SortByYear()
     {
-        var sortedAlbums = Albums.OrderByDirection(SortDescending, a => a.Album.Year).ToList();
-        UpdateAlbumList(sortedAlbums);
+        var sorted = _albums.Items.OrderByDirection(SortDescending, a => a.Year).ToList();
+        _albums.Reorder(sorted);
     }
 
     protected override void ScanForMedia()
@@ -480,12 +460,5 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
             });
             _artworkCts = null;
         }
-    }
-
-    private void UpdateAlbumList(List<AlbumGridItemViewModel> albums)
-    {
-        Albums.Clear();
-        Albums.AddRange(albums);
-        this.RaisePropertyChanged(nameof(Albums));
     }
 }
