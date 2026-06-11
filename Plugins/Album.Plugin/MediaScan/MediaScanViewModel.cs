@@ -11,6 +11,7 @@ using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.UI;
 using Audora.UI.Icons;
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using Material.Icons;
 using ReactiveUI;
@@ -29,13 +30,16 @@ public class MediaScanViewModel : MediaPluginViewModel
 {
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IDispatcher _dispatcher;
 
     public MediaScanViewModel(
         IMediaPoolService mediaPoolService,
-        IMemoryMessageBus messageBus)
+        IMemoryMessageBus messageBus,
+        IDispatcher dispatcher)
     {
         _mediaPoolService = mediaPoolService;
         _messageBus = messageBus;
+        _dispatcher = dispatcher;
 
         CancelScanCommand = ReactiveCommand.Create(CancelScan,
             this.WhenAnyValue(x => x.IsScanning, x => x.IsCancelling,
@@ -117,7 +121,7 @@ public class MediaScanViewModel : MediaPluginViewModel
 
             if (pools.Count == 0)
             {
-                Dispatcher.UIThread.Post(() =>
+                _dispatcher.Post(() =>
                     ErrorMessage = "No media pools configured. Add one in Settings → Media Pools.");
                 return;
             }
@@ -126,7 +130,7 @@ public class MediaScanViewModel : MediaPluginViewModel
 
             if (validPools.Count == 0)
             {
-                Dispatcher.UIThread.Post(() =>
+                _dispatcher.Post(() =>
                     ErrorMessage =
                         "No media pool directories are accessible. Check the paths in Settings → Media Pools.");
                 return;
@@ -134,7 +138,7 @@ public class MediaScanViewModel : MediaPluginViewModel
 
             var total = validPools.Sum(p => CollectAudioFiles(p.RootPath).Count());
 
-            Dispatcher.UIThread.Post(() =>
+            _dispatcher.Post(() =>
             {
                 ErrorMessage = string.Empty;
                 Total = total;
@@ -164,7 +168,7 @@ public class MediaScanViewModel : MediaPluginViewModel
             relativePath,
             false);
 
-        Dispatcher.UIThread.Post(() =>
+        _dispatcher.Post(() =>
         {
             var isAlternate = ScannedAlbums.Count % 2 != 0;
             AlbumsFound++;
@@ -176,7 +180,7 @@ public class MediaScanViewModel : MediaPluginViewModel
     {
         if (e.FilePath is null)
         {
-            Dispatcher.UIThread.Post(() =>
+            _dispatcher.Post(() =>
             {
                 IsScanning = false;
                 IsCancelling = false;
@@ -184,7 +188,7 @@ public class MediaScanViewModel : MediaPluginViewModel
         }
         else
         {
-            Dispatcher.UIThread.Post(() => Processed++);
+            _dispatcher.Post(() => Processed++);
         }
     }
 

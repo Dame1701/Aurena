@@ -10,6 +10,7 @@ using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
 using Audora.UI;
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using DynamicData;
 using Microsoft.Extensions.Logging;
@@ -22,14 +23,17 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 {
     private readonly ILogger<SearchResultsViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IDispatcher _dispatcher;
     private Dictionary<AlbumId, Models.Album> _albumMap = new();
 
     public SearchResultsViewModel(
         IMemoryMessageBus messageBus,
         IAlbumArtworkCacheService artworkCache,
+        IDispatcher dispatcher,
         ILogger<SearchResultsViewModel> logger)
     {
         _messageBus = messageBus;
+        _dispatcher = dispatcher;
         _logger = logger;
 
         AlbumPicker = new AlbumPickerViewModel(artworkCache);
@@ -73,7 +77,7 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 
     public void Clear()
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             AlbumPicker.ClearResults();
             TrackResults.Clear();
@@ -83,7 +87,7 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 
     private void OnAlbumSearchResults(AlbumSearchResultsEvent e)
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             try
             {
@@ -99,7 +103,7 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 
     private void OnTrackSearchResults(TrackSearchResultsEvent e)
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             try
             {
@@ -116,7 +120,7 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 
     private void OnAlbumDeleted(DeleteAlbumRequestEvent e)
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             _albumMap.Remove(e.Id);
             AlbumPicker.RemoveResult(e.Id);
@@ -131,7 +135,7 @@ public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 
     private void OnAlbumUpdated(AlbumUpdatedEvent e)
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             if (!_albumMap.ContainsKey(e.Album.Id))
             {
