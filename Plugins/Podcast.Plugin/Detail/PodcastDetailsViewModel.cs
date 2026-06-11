@@ -10,6 +10,7 @@ using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Audora.UI;
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -31,6 +32,7 @@ public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsView
     private readonly Dictionary<TrackId, DateTime> _lastSaved = new();
     private readonly ILogger<PodcastDetailsViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IDispatcher _dispatcher;
 
     private readonly IServiceScopeFactory _scopeFactory;
 
@@ -42,12 +44,14 @@ public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsView
         IMemoryMessageBus messageBus,
         IAudioPlayService audioPlayService,
         IEpisodeDownloadService downloadService,
+        IDispatcher dispatcher,
         ILogger<PodcastDetailsViewModel> logger)
     {
         _scopeFactory = scopeFactory;
         _messageBus = messageBus;
         _audioPlayService = audioPlayService;
         _downloadService = downloadService;
+        _dispatcher = dispatcher;
         _logger = logger;
 
         // Navigation comes through ShowCollection (called directly by the host); this VM no longer
@@ -94,7 +98,7 @@ public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsView
         }
     }
 
-    private async Task LoadFeedAsync(PodcastFeed feedHeader)
+    internal async Task LoadFeedAsync(PodcastFeed feedHeader)
     {
         try
         {
@@ -114,7 +118,7 @@ public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsView
                 rows.Add(BuildRow(episode, listenState));
             }
 
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await _dispatcher.InvokeAsync(() =>
             {
                 _feed = feed;
                 FeedName = feed.Name;

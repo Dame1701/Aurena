@@ -15,6 +15,7 @@ using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.UI;
 using Audora.UI.Icons;
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
@@ -44,6 +45,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly CdRipperSettings _settings;
+    private readonly IDispatcher _dispatcher;
     private readonly SerialDisposable _trackSubscriptions = new();
 
     private bool? _allTracksSelected;
@@ -59,7 +61,8 @@ public class RipperPluginViewModel : MediaPluginViewModel
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
         CdRipperSettings settings,
-        IEnumerable<IEncodingFormatDescriptor> formatDescriptors)
+        IEnumerable<IEncodingFormatDescriptor> formatDescriptors,
+        IDispatcher dispatcher)
     {
         _discService = discService;
         _messageBus = messageBus;
@@ -67,6 +70,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
         _mediaPoolService = mediaPoolService;
         _settings = settings;
         _formatDescriptors = formatDescriptors.ToList();
+        _dispatcher = dispatcher;
 
         AvailableProfiles = [];
         AvailablePools = [];
@@ -256,7 +260,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
         var profiles = await encodingProfileService.GetAllAsync();
         var currentId = SelectedProfile?.Id;
 
-        await Dispatcher.UIThread.InvokeAsync(() =>
+        await _dispatcher.InvokeAsync(() =>
         {
             AvailableProfiles.Clear();
             foreach (var p in profiles)
@@ -394,14 +398,14 @@ public class RipperPluginViewModel : MediaPluginViewModel
             StatusMessage = $"Ripping track {trackVm.Number}: {trackVm.Title}…";
 
             var reporter = new Progress<double>(pct =>
-                Dispatcher.UIThread.Post(() => trackVm.Progress = pct * 100));
+                _dispatcher.Post(() => trackVm.Progress = pct * 100));
 
             try
             {
                 await _discService.RipTrackAsync(
                     trackVm.Track, _settings.Device, outputPath, SelectedProfile, reporter, _ripCts.Token);
 
-                await Dispatcher.UIThread.InvokeAsync(() =>
+                await _dispatcher.InvokeAsync(() =>
                 {
                     trackVm.IsRipping = false;
                     trackVm.IsComplete = true;
@@ -413,13 +417,13 @@ public class RipperPluginViewModel : MediaPluginViewModel
             }
             catch (OperationCanceledException)
             {
-                await Dispatcher.UIThread.InvokeAsync(() => trackVm.IsRipping = false);
+                await _dispatcher.InvokeAsync(() => trackVm.IsRipping = false);
                 cancelled = true;
                 break;
             }
             catch (Exception ex)
             {
-                await Dispatcher.UIThread.InvokeAsync(() =>
+                await _dispatcher.InvokeAsync(() =>
                 {
                     trackVm.IsRipping = false;
                     trackVm.HasError = true;

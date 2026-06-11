@@ -143,7 +143,7 @@ public class FileExplorerViewModel : ReactiveObject
             files = Directory.GetFiles(path)
                 .Where(f => AudioExtensions.Contains(Path.GetExtension(f).ToLowerInvariant()))
                 .OrderBy(Path.GetFileName)
-                .Select(f => new FileItemViewModel(f))
+                .Select(f => new FileItemViewModel(f, _dispatcher))
                 .ToList();
         }
         catch

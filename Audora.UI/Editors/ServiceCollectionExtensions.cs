@@ -20,7 +20,8 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<IMemoryMessageBus>(),
                 sp.GetRequiredService<CrossfadeSettings>(),
                 sp.GetRequiredService<VuMeterSettings>(),
-                sp.GetRequiredService<VuMeterViewModel>()));
+                sp.GetRequiredService<VuMeterViewModel>(),
+                sp.GetRequiredService<Avalonia.Threading.IDispatcher>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<AudioProcessingEditorViewModel>());
 
         services.AddSingleton<MediaPoolsEditorViewModel>(sp =>
@@ -35,7 +36,8 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<AudioMuseSettingsViewModel>(sp =>
             new AudioMuseSettingsViewModel(
                 sp.GetRequiredService<IMemoryMessageBus>(),
-                sp.GetRequiredService<AudioMuseSettings>()));
+                sp.GetRequiredService<AudioMuseSettings>(),
+                sp.GetRequiredService<Avalonia.Threading.IDispatcher>()));
         services.AddSingleton<RemoteApiSettingsViewModel>(sp =>
             new RemoteApiSettingsViewModel(
                 sp.GetRequiredService<IMemoryMessageBus>(),

@@ -15,6 +15,7 @@ using Audora.Playlists.Events;
 using Audora.Playlists.Models;
 using Audora.UI.Editors;
 using Audora.UI.Icons;
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using DynamicData;
 using Material.Icons;
@@ -29,6 +30,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private readonly ILogger<PlaylistsEditorViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly Dictionary<string, ITrackSource> _trackSources;
+    private readonly IDispatcher _dispatcher;
     private CancellationTokenSource? _generateCts;
     private bool _isAiPanelOpen;
 
@@ -38,7 +40,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
         IMemoryMessageBus messageBus,
         ILogger<PlaylistsEditorViewModel> logger,
         AudioMuseClient audioMuseClient,
-        IEnumerable<ITrackSource> trackSources)
+        IEnumerable<ITrackSource> trackSources,
+        IDispatcher dispatcher)
     {
         PlaylistTracks = new ReadOnlyObservableCollection<TrackItemViewModel>(_playlistTracks);
 
@@ -46,6 +49,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         _messageBus = messageBus;
         _audioMuseClient = audioMuseClient;
         _trackSources = trackSources.ToDictionary(ts => ts.SourceId);
+        _dispatcher = dispatcher;
 
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
         CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
@@ -406,7 +410,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     private void PlaylistsAdded(PlaylistsAddedEvent e)
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             try
             {
@@ -428,7 +432,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     private void PlaylistAdded(PlaylistAddedEvent e)
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             var playlistVm = new PlaylistViewModel(_messageBus, e.Playlist);
             Playlists.Add(playlistVm);
@@ -446,7 +450,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
             return;
         }
 
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             _playlistTracks.Clear();
             _playlistTracks.AddRange(
@@ -459,7 +463,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     private void PlaylistRemoved(PlaylistRemovedEvent e)
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             var playlist = Playlists.FirstOrDefault(p => p.Playlist.Id == e.Id);
             if (playlist is null)

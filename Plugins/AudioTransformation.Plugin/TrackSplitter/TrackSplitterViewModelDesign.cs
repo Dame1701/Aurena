@@ -4,6 +4,7 @@
 
 using AudioTransformation.Plugin.TrackSplitter.Services;
 using Audora.UI;
+using Avalonia.Threading;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 
@@ -12,7 +13,7 @@ public class TrackSplitterViewModelDesign : TrackSplitterViewModel
 {
     public TrackSplitterViewModelDesign()
         : base(new SilenceDetectionService(), new TrackExtractionService(), new TrackPreviewService(),
-            new NullEncodingProfileService())
+            new NullEncodingProfileService(), Dispatcher.UIThread)
     {
         VisibleTrackSegments =
         [

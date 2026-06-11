@@ -13,6 +13,7 @@ using Audora.Core.Extensions;
 using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
 using Audora.UI;
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -29,6 +30,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
     private readonly IMemoryMessageBus _messageBus;
     private readonly IRatingService _ratingService;
     private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly IDispatcher _dispatcher;
     private readonly CompositeDisposable _trackSubscriptions = new();
     private RetroCollection? _collection;
     private bool _isEditMode;
@@ -39,19 +41,21 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         IAudioPlayService audioPlayService,
         IRatingService ratingService,
         IServiceScopeFactory serviceScopeFactory,
-        ILogger<RetroTrackListViewModel> logger)
+        ILogger<RetroTrackListViewModel> logger,
+        IDispatcher dispatcher)
     {
         _messageBus = messageBus;
         _audioPlayService = audioPlayService;
         _ratingService = ratingService;
         _serviceScopeFactory = serviceScopeFactory;
         _logger = logger;
+        _dispatcher = dispatcher;
 
         messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(OnTrackCollectionChanged)
             .BindToApplicationLifetime();
 
         messageBus.Subscribe<TrackChangedEvent>(e =>
-                Dispatcher.UIThread.Post(() => SelectedItemIndex = TrackIndexToListIndex(e.TrackIndex)))
+                _dispatcher.Post(() => SelectedItemIndex = TrackIndexToListIndex(e.TrackIndex)))
             .BindToApplicationLifetime();
 
         messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged).BindToApplicationLifetime();
@@ -353,7 +357,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
             return;
         }
 
-        Dispatcher.UIThread.Post(() =>
+        _dispatcher.Post(() =>
         {
             if (_collection is { } current && retroTrackCollection.CollectionId == (Guid)current.Id)
             {
@@ -390,7 +394,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
             return;
         }
 
-        Dispatcher.UIThread.Post(() =>
+        _dispatcher.Post(() =>
         {
             foreach (var item in Items.OfType<RetroTrackItemViewModel>())
             {

@@ -4,6 +4,7 @@
 
 using System.Collections.ObjectModel;
 using Audora.UI;
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using ReactiveUI;
 
@@ -15,6 +16,13 @@ namespace Podcast.Plugin;
 /// </summary>
 public sealed class PodcastSearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 {
+    private readonly IDispatcher _dispatcher;
+
+    public PodcastSearchResultsViewModel(IDispatcher dispatcher)
+    {
+        _dispatcher = dispatcher;
+    }
+
     public ObservableCollection<PodcastSearchResultViewModel> Results { get; } = [];
 
     public bool IsSearching
@@ -25,7 +33,7 @@ public sealed class PodcastSearchResultsViewModel : ReactiveObject, ISearchResul
 
     public void Clear()
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             Results.Clear();
             IsSearching = false;

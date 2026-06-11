@@ -1,0 +1,135 @@
+using Audora.Core;
+using Audora.Testing;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+using Podcast.Plugin.Data.Repository;
+using Podcast.Plugin.Detail;
+using Podcast.Plugin.Download;
+using Podcast.Plugin.Models;
+
+namespace Podcast.Plugin.Tests;
+
+// PodcastDetailsViewModel loads a feed's episodes (with listen state) from the DB and populates its
+// Episodes collection, marshalled onto the UI thread via IDispatcher. LoadFeedAsync is the awaitable
+// worker behind the fire-and-forget ShowCollection; driven with an ImmediateDispatcher its UI writes
+// run inline, so after awaiting it the Episodes are observable against an in-memory PodcastContext.
+public sealed class PodcastDetailsViewModelTests : IDisposable
+{
+    private readonly SqliteConnection _connection;
+    private readonly ServiceProvider _provider;
+    private readonly SyncBus _bus = new();
+
+    public PodcastDetailsViewModelTests()
+    {
+        _connection = new SqliteConnection("DataSource=:memory:;Foreign Keys=False");
+        _connection.Open();
+        var services = new ServiceCollection();
+        services.AddDbContext<PodcastContext>(o => o.UseSqlite(_connection));
+        services.AddScoped<IPodcastRepository, PodcastRepository>();
+        _provider = services.BuildServiceProvider();
+        using var scope = _provider.CreateScope();
+        scope.ServiceProvider.GetRequiredService<PodcastContext>().Database.EnsureCreated();
+    }
+
+    public void Dispose()
+    {
+        _provider.Dispose();
+        _connection.Dispose();
+    }
+
+    private PodcastDetailsViewModel CreateViewModel()
+    {
+        return new PodcastDetailsViewModel(
+            _provider.GetRequiredService<IServiceScopeFactory>(), _bus,
+            Substitute.For<IAudioPlayService>(), Substitute.For<IEpisodeDownloadService>(),
+            new ImmediateDispatcher(), NullLogger<PodcastDetailsViewModel>.Instance);
+    }
+
+    private async Task<PodcastFeed> SubscribeFeedAsync(string name, string author, int episodeCount)
+    {
+        var feed = new PodcastFeed { Name = name, Artist = author, FeedUrl = "https://feed" };
+        for (var i = 0; i < episodeCount; i++)
+        {
+            feed.Episodes.Add(new PodcastEpisode
+            {
+                EpisodeGuid = $"ep-{i}", Index = i, Name = $"Episode {i}",
+                EnclosureUrl = $"https://cdn/{i}.mp3"
+            });
+        }
+
+        using var scope = _provider.CreateScope();
+        return await scope.ServiceProvider.GetRequiredService<IPodcastRepository>().SubscribeAsync(feed);
+    }
+
+    [Fact]
+    public async Task LoadFeed_PopulatesEpisodesAndHeaderFromTheDatabase()
+    {
+        // Arrange
+        var feed = await SubscribeFeedAsync("The Show", "The Host", episodeCount: 3);
+        var vm = CreateViewModel();
+
+        // Act
+        await vm.LoadFeedAsync(feed);
+
+        // Assert
+        Assert.Equal(3, vm.Episodes.Count);
+        Assert.Equal("The Show", vm.FeedName);
+        Assert.Equal("The Host", vm.FeedAuthor);
+    }
+
+    [Fact]
+    public async Task LoadFeed_AppliesPersistedListenState_ToEpisodeRows()
+    {
+        // Arrange — a feed whose first episode has a saved "played" listen state.
+        var feed = await SubscribeFeedAsync("Show", "Host", episodeCount: 2);
+        using (var scope = _provider.CreateScope())
+        {
+            await scope.ServiceProvider.GetRequiredService<IPodcastRepository>()
+                .SaveListenStateAsync(new ListenState { EpisodeGuid = "ep-0", Played = true, PositionSeconds = 0 });
+        }
+
+        var vm = CreateViewModel();
+
+        // Act
+        await vm.LoadFeedAsync(feed);
+
+        // Assert — the row for the played episode reflects the persisted state.
+        Assert.True(vm.Episodes[0].Played);
+        Assert.False(vm.Episodes[1].Played);
+    }
+
+    [Fact]
+    public async Task LoadFeed_UnknownFeed_LeavesEpisodesEmpty()
+    {
+        // Arrange — a feed header that was never persisted.
+        var ghost = new PodcastFeed { Name = "Ghost", FeedUrl = "https://ghost" };
+        ghost.CollectionId = Guid.NewGuid();
+        var vm = CreateViewModel();
+
+        // Act
+        await vm.LoadFeedAsync(ghost);
+
+        // Assert
+        Assert.Empty(vm.Episodes);
+    }
+
+    [Fact]
+    public async Task LoadFeed_CalledAgain_ReplacesPreviousEpisodes()
+    {
+        // Arrange
+        var first = await SubscribeFeedAsync("First", "A", episodeCount: 2);
+        var second = await SubscribeFeedAsync("Second", "B", episodeCount: 1);
+        var vm = CreateViewModel();
+        await vm.LoadFeedAsync(first);
+
+        // Act — opening another feed rebuilds the list.
+        await vm.LoadFeedAsync(second);
+
+        // Assert
+        Assert.Single(vm.Episodes);
+        Assert.Equal("Second", vm.FeedName);
+    }
+}

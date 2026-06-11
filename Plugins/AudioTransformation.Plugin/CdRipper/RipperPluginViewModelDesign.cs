@@ -11,6 +11,7 @@ using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Audora.UI;
+using Avalonia.Threading;
 
 namespace AudioTransformation.Plugin.CdRipper;
 
@@ -19,7 +20,7 @@ public class RipperPluginViewModelDesign : RipperPluginViewModel
 {
     public RipperPluginViewModelDesign()
         : base(new NullDiscService(), new NullEncodingProfileService(), new NullMediaPoolService(),
-            new NullMessageBus(), new CdRipperSettings(), [])
+            new NullMessageBus(), new CdRipperSettings(), [], Dispatcher.UIThread)
     {
         DiscTitle = "Nevermind";
         DiscArtist = "Nirvana";

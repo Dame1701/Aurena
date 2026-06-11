@@ -11,6 +11,7 @@ using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.UI;
 using Audora.UI.Icons;
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using Material.Icons;
 using ReactiveUI;
@@ -27,6 +28,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
     private readonly RetroScanService _scanService;
     private readonly RetroFormatsSettings _settings;
     private readonly RetroTrackListViewModel _trackListViewModel;
+    private readonly IDispatcher _dispatcher;
 
     public RetroLibraryPluginViewModel(
         IMemoryMessageBus messageBus,
@@ -34,13 +36,15 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         RetroScanViewModel scanViewModel,
         RetroTrackListViewModel trackListViewModel,
         IMediaPoolService mediaPoolService,
-        RetroFormatsSettings settings)
+        RetroFormatsSettings settings,
+        IDispatcher dispatcher)
     {
         _messageBus = messageBus;
         _scanService = scanService;
         _mediaPoolService = mediaPoolService;
         _settings = settings;
         _trackListViewModel = trackListViewModel;
+        _dispatcher = dispatcher;
         ScanViewModel = scanViewModel;
 
         _messageBus.Subscribe<RetroLibraryLoadedEvent>(_ => ReloadCollectionsAsync().ConfigureAwait(false))
@@ -114,7 +118,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
             var pools = (await _mediaPoolService.GetAllAsync()).ToDictionary(p => p.Id);
             var collections = await _scanService.LoadAllCollectionsAsync(pools, _settings.MinSubsongDurationSeconds);
 
-            Dispatcher.UIThread.Post(() =>
+            _dispatcher.Post(() =>
             {
                 Collections.Clear();
 
@@ -131,7 +135,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
         }
         catch (Exception ex)
         {
-            Dispatcher.UIThread.Post(() =>
+            _dispatcher.Post(() =>
                 OperationInfo = $"Failed to load library: {ex.Message}");
         }
     }
