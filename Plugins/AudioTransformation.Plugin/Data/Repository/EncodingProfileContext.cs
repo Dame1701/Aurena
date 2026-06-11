@@ -11,6 +11,15 @@ namespace AudioTransformation.Plugin.Data.Repository;
 
 public class EncodingProfileContext : DbContext
 {
+    public EncodingProfileContext()
+    {
+    }
+
+    // Lets tests inject a SQLite in-memory connection; the app keeps using the default path below.
+    public EncodingProfileContext(DbContextOptions<EncodingProfileContext> options) : base(options)
+    {
+    }
+
     public DbSet<EncodingProfile> EncodingProfiles => Set<EncodingProfile>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)

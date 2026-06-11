@@ -1,0 +1,31 @@
+<Project>
+
+    <!-- Shared configuration for every project under tests/. Source projects at the repo root are
+         unaffected (MSBuild only applies the nearest Directory.Build.props). Package versions still
+         resolve from the root Directory.Packages.props (central package management). -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsPackable>false</IsPackable>
+    </PropertyGroup>
+
+    <!-- Test-only packages + the shared support library. Applied only to projects that opt in with
+         <IsTestProject>true</IsTestProject>, so Audora.TestSupport itself stays a plain library. -->
+    <ItemGroup Condition="'$(IsTestProject)' == 'true'">
+        <Using Include="Xunit"/>
+        <PackageReference Include="Microsoft.NET.Test.Sdk"/>
+        <PackageReference Include="NSubstitute"/>
+        <PackageReference Include="xunit"/>
+        <PackageReference Include="xunit.runner.visualstudio">
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="coverlet.collector">
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+            <PrivateAssets>all</PrivateAssets>
+        </PackageReference>
+        <ProjectReference Include="$(MSBuildThisFileDirectory)Audora.TestSupport/Audora.TestSupport.csproj"/>
+    </ItemGroup>
+
+</Project>

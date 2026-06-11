@@ -10,6 +10,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <InternalsVisibleTo Include="Audora.RetroFormats.Tests"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <PackageReference Include="SimpleInjector"/>
         <PackageReference Include="System.Drawing.Common"/>
         <PackageReference Include="Avalonia">

@@ -1,0 +1,373 @@
+using Album.Plugin.Data;
+using Microsoft.Data.Sqlite;
+using Microsoft.EntityFrameworkCore;
+using AlbumContext = Album.Plugin.Data.Repository.AlbumContext;
+using AlbumRepository = Album.Plugin.Data.Repository.AlbumRepository;
+using AlbumEntity = Album.Plugin.Data.Models.Album;
+using ArtistEntity = Album.Plugin.Data.Models.Artist;
+using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
+
+namespace Audora.Tests.Album;
+
+// Exercises AlbumRepository against a real (in-memory) SQLite database. The heart of these tests is
+// OrderAlbums, the grid sort that runs in the DB query — the area with a documented history of
+// regressions (article stripping, collation, sort-mode handling). SortName is derived by
+// AlbumSortKey.For (strip leading article, lowercase, alphanumeric only), so the DB's BINARY
+// collation orders the lowercased keys predictably.
+public sealed class AlbumRepositoryTests : IDisposable
+{
+    private readonly SqliteConnection _connection;
+    private readonly DbContextOptions<AlbumContext> _options;
+
+    public AlbumRepositoryTests()
+    {
+        _connection = new SqliteConnection("DataSource=:memory:;Foreign Keys=False");
+        _connection.Open();
+        _options = new DbContextOptionsBuilder<AlbumContext>()
+            .UseSqlite(_connection)
+            .Options;
+
+        using var context = new AlbumContext(_options);
+        context.Database.EnsureCreated();
+    }
+
+    public void Dispose()
+    {
+        _connection.Dispose();
+    }
+
+    private AlbumContext NewContext()
+    {
+        return new AlbumContext(_options);
+    }
+
+    private async Task SeedAsync(params AlbumEntity[] albums)
+    {
+        await using var context = NewContext();
+        var repo = new AlbumRepository(context);
+        foreach (var album in albums)
+        {
+            await repo.AddOrUpdateAsync(album);
+        }
+    }
+
+    private static AlbumEntity Album(string name, string artist = "Various", uint year = 2000,
+        DateTime dateAdded = default)
+    {
+        return new AlbumEntity(name, artist, year) { DateAdded = dateAdded };
+    }
+
+    private async Task<List<string>> SortedNamesAsync(AlbumSortMode mode, bool descending)
+    {
+        await using var context = NewContext();
+        var repo = new AlbumRepository(context);
+        var names = new List<string>();
+        await foreach (var album in repo.GetAllAlbumSummariesAsyncEnumerable(mode, descending))
+        {
+            names.Add(album.Name);
+        }
+
+        return names;
+    }
+
+    // ── Album-name sort (default mode) ───────────────────────────────────────────
+
+    [Fact]
+    public async Task Sort_ByAlbum_Ascending_StripsLeadingArticles()
+    {
+        // Arrange — "The Abbey" sorts under "abbey", so it leads (the article is stripped, not sorted on).
+        await SeedAsync(Album("Zoo"), Album("The Abbey"), Album("Berlin"));
+
+        // Act / Assert
+        Assert.Equal(["The Abbey", "Berlin", "Zoo"], await SortedNamesAsync(AlbumSortMode.Album, false));
+    }
+
+    [Fact]
+    public async Task Sort_ByAlbum_Descending_ReversesOrder()
+    {
+        // Arrange
+        await SeedAsync(Album("Zoo"), Album("The Abbey"), Album("Berlin"));
+
+        // Act / Assert
+        Assert.Equal(["Zoo", "Berlin", "The Abbey"], await SortedNamesAsync(AlbumSortMode.Album, true));
+    }
+
+    // ── Artist sort ──────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Sort_ByArtist_Ascending_UsesArtistSortNameWithArticleStripped()
+    {
+        // Arrange
+        await SeedAsync(
+            Album("Album Q", "Queen"),
+            Album("Album A", "ABBA"),
+            Album("Album B", "The Beatles")); // sorts under "beatles"
+
+        // Act / Assert — abba < beatles < queen.
+        Assert.Equal(["Album A", "Album B", "Album Q"],
+            await SortedNamesAsync(AlbumSortMode.Artist, false));
+    }
+
+    [Fact]
+    public async Task Sort_ByArtist_TieBrokenByYearThenAlbum()
+    {
+        // Arrange
+        await SeedAsync(
+            Album("Later", "Queen", 1980),
+            Album("Earlier", "Queen", 1975));
+
+        // Act / Assert — same artist, so ordered by ascending year.
+        Assert.Equal(["Earlier", "Later"], await SortedNamesAsync(AlbumSortMode.Artist, false));
+    }
+
+    // ── Year sort ────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Sort_ByYear_OrdersNumerically()
+    {
+        // Arrange
+        await SeedAsync(
+            Album("Mid", year: 2005),
+            Album("Old", year: 1999),
+            Album("New", year: 2012));
+
+        // Act / Assert
+        Assert.Equal(["Old", "Mid", "New"], await SortedNamesAsync(AlbumSortMode.Year, false));
+        Assert.Equal(["New", "Mid", "Old"], await SortedNamesAsync(AlbumSortMode.Year, true));
+    }
+
+    // ── Date-added sort ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Sort_ByDateAdded_OrdersChronologically()
+    {
+        // Arrange
+        await SeedAsync(
+            Album("Second", dateAdded: new DateTime(2024, 6, 1, 0, 0, 0, DateTimeKind.Utc)),
+            Album("First", dateAdded: new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc)),
+            Album("Third", dateAdded: new DateTime(2024, 12, 1, 0, 0, 0, DateTimeKind.Utc)));
+
+        // Act / Assert
+        Assert.Equal(["First", "Second", "Third"], await SortedNamesAsync(AlbumSortMode.DateAdded, false));
+    }
+
+    // ── Insert / retrieve ────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task AddOrUpdate_InsertsNewAlbumWithTracks_AndReturnsNoRemovals()
+    {
+        // Arrange
+        var album = Album("Debut", "Newcomer");
+        album.Tracks.Add(new TrackEntity("Newcomer/Debut/01.flac") { Name = "Opener", Index = 1 });
+
+        // Act
+        await using (var context = NewContext())
+        {
+            var removed = await new AlbumRepository(context).AddOrUpdateAsync(album);
+            Assert.Empty(removed);
+        }
+
+        // Assert
+        await using var read = NewContext();
+        var loaded = await new AlbumRepository(read).GetAlbumByIdReadOnlyAsync(album.Id);
+        Assert.NotNull(loaded);
+        Assert.Equal("Newcomer", loaded!.Artist); // SyncArtistName hydrated the FK name
+        Assert.Single(loaded.Tracks);
+    }
+
+    [Fact]
+    public async Task AddOrUpdate_SetsSortNameFromAlbumName()
+    {
+        // Arrange
+        var album = Album("The Wall");
+        await SeedAsync(album);
+
+        // Act
+        await using var context = NewContext();
+        var loaded = await new AlbumRepository(context).GetAlbumByIdAsync(album.Id);
+
+        // Assert
+        Assert.Equal("wall", loaded!.SortName);
+    }
+
+    // ── Track reconciliation on update ───────────────────────────────────────────
+
+    [Fact]
+    public async Task AddOrUpdate_ExistingAlbum_AddsUpdatesAndRemovesTracks()
+    {
+        // Arrange
+        var album = Album("Mix");
+        var keep = new TrackEntity("Mix/keep.flac") { Name = "Keep", Index = 1 };
+        var drop = new TrackEntity("Mix/drop.flac") { Name = "Drop", Index = 2 };
+        album.Tracks.Add(keep);
+        album.Tracks.Add(drop);
+        await SeedAsync(album);
+
+        // Build a DETACHED revised album with the same id (as the app does on save): keep the first
+        // track (same id, renamed), omit the dropped one, add a new one. The repository diffs this
+        // against the persisted state, so it must add/update/remove accordingly.
+        var revised = new AlbumEntity("Mix", "Various", 2000) { Id = album.Id };
+        revised.Tracks.Add(new TrackEntity("Mix/keep.flac") { Id = keep.Id, Name = "Renamed", Index = 1 });
+        revised.Tracks.Add(new TrackEntity("Mix/new.flac") { Name = "New", Index = 3 });
+
+        // Act
+        await using (var context = NewContext())
+        {
+            var removed = await new AlbumRepository(context).AddOrUpdateAsync(revised);
+            Assert.Contains(drop.Id, removed);
+        }
+
+        // Assert
+        await using var verify = NewContext();
+        var loaded = await new AlbumRepository(verify).GetAlbumByIdReadOnlyAsync(album.Id);
+        var names = loaded!.Tracks.Select(t => t.Name).OrderBy(n => n).ToList();
+        Assert.Equal(["New", "Renamed"], names);
+    }
+
+    // ── Artist de-duplication ────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task AddOrUpdate_SameArtistTwice_ReusesOneArtistRow()
+    {
+        // Arrange
+        await SeedAsync(Album("First", "Shared Artist"), Album("Second", "Shared Artist"));
+
+        // Act
+        await using var context = NewContext();
+        var artists = await context.Set<ArtistEntity>()
+            .Where(a => a.Name == "Shared Artist")
+            .ToListAsync();
+
+        // Assert
+        Assert.Single(artists);
+    }
+
+    // ── Lookups ──────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task FindByReleaseGroupId_ReturnsMatch()
+    {
+        // Arrange
+        var album = Album("Tagged");
+        album.MbReleaseGroupId = "rg-123";
+        await SeedAsync(album, Album("Untagged"));
+
+        // Act
+        await using var context = NewContext();
+        var found = await new AlbumRepository(context).FindByReleaseGroupIdAsync("rg-123");
+
+        // Assert
+        Assert.Equal(album.Id, found!.Id);
+    }
+
+    [Fact]
+    public async Task GetAlbumsByIds_EmptyInput_ReturnsEmptyWithoutQuerying()
+    {
+        // Arrange / Act
+        await using var context = NewContext();
+        var result = await new AlbumRepository(context).GetAlbumsByIdsWithTracksAsync([]);
+
+        // Assert
+        Assert.Empty(result);
+    }
+
+    // ── Stale-track removal ──────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task RemoveStaleTracks_DropsTracksNotInCurrentPaths()
+    {
+        // Arrange
+        var album = Album("Folder");
+        album.Tracks.Add(new TrackEntity("Folder/a.flac") { Name = "A", Index = 1 });
+        var stale = new TrackEntity("Folder/gone.flac") { Name = "Gone", Index = 2 };
+        album.Tracks.Add(stale);
+        await SeedAsync(album);
+
+        // Act
+        await using (var context = NewContext())
+        {
+            var removed = await new AlbumRepository(context)
+                .RemoveStaleTracksAsync(album.Id, ["Folder/a.flac"]);
+            Assert.Contains(stale.Id, removed);
+        }
+
+        // Assert
+        await using var verify = NewContext();
+        var loaded = await new AlbumRepository(verify).GetAlbumByIdReadOnlyAsync(album.Id);
+        Assert.Single(loaded!.Tracks);
+        Assert.Equal("A", loaded.Tracks[0].Name);
+    }
+
+    // ── Single-track updates ─────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task UpdateTrackDuration_PersistsNewDuration()
+    {
+        // Arrange
+        var album = Album("Durations");
+        var track = new TrackEntity("Durations/t.flac") { Name = "T", Index = 1 };
+        album.Tracks.Add(track);
+        await SeedAsync(album);
+
+        // Act
+        await using (var context = NewContext())
+        {
+            await new AlbumRepository(context).UpdateTrackDurationAsync(track.Id, TimeSpan.FromSeconds(212));
+        }
+
+        // Assert
+        await using var verify = NewContext();
+        var loaded = await new AlbumRepository(verify).GetAlbumByIdReadOnlyAsync(album.Id);
+        Assert.Equal(TimeSpan.FromSeconds(212), loaded!.Tracks[0].Duration);
+    }
+
+    // ── Delete ───────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task DeleteAlbum_RemovesAlbumAndReturnsItsTrackIds()
+    {
+        // Arrange
+        var album = Album("Doomed");
+        var track = new TrackEntity("Doomed/t.flac") { Name = "T", Index = 1 };
+        album.Tracks.Add(track);
+        await SeedAsync(album);
+
+        // Act
+        await using (var context = NewContext())
+        {
+            var removed = await new AlbumRepository(context).DeleteAlbumAsync(album.Id);
+            Assert.Contains(track.Id, removed);
+        }
+
+        // Assert
+        await using var verify = NewContext();
+        Assert.Null(await new AlbumRepository(verify).GetAlbumByIdAsync(album.Id));
+    }
+
+    // ── Backfill ─────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task BackfillSortKeys_PopulatesEmptySortNames()
+    {
+        // Arrange — force an empty SortName behind the repository's back to simulate pre-sort-key rows.
+        var album = Album("The Backfill");
+        await SeedAsync(album);
+        await using (var context = NewContext())
+        {
+            var row = await context.Set<AlbumEntity>().FirstAsync(a => a.Id == album.Id);
+            row.SortName = string.Empty;
+            await context.SaveChangesAsync();
+        }
+
+        // Act
+        await using (var context = NewContext())
+        {
+            await new AlbumRepository(context).BackfillSortKeysAsync();
+        }
+
+        // Assert
+        await using var verify = NewContext();
+        var loaded = await new AlbumRepository(verify).GetAlbumByIdAsync(album.Id);
+        Assert.Equal("backfill", loaded!.SortName);
+    }
+}
