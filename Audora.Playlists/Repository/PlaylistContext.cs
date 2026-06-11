@@ -11,6 +11,15 @@ namespace Audora.Playlists.Repository;
 
 public class PlaylistContext : DbContext
 {
+    public PlaylistContext()
+    {
+    }
+
+    // Lets tests inject a SQLite in-memory connection; the app keeps using the default path below.
+    public PlaylistContext(DbContextOptions<PlaylistContext> options) : base(options)
+    {
+    }
+
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
         if (options.IsConfigured)

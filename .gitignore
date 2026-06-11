@@ -158,6 +158,9 @@ _TeamCity*
 *.coverage
 *.coveragexml
 
+# Audora coverage.sh output
+/coverage/
+
 # NCrunch
 _NCrunch_*
 .*crunch*.local.xml

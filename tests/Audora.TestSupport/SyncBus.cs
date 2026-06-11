@@ -1,11 +1,11 @@
 using Audora.Core.MessageBus;
 
-namespace Audora.Tests;
+namespace Audora.TestSupport;
 
 // A synchronous IMemoryMessageBus for tests: dispatches inline + re-entrant on the test thread,
 // so event chains are deterministic (the production WeakMemoryMessageBus is async per-subscriber).
 // Records every published event in Published. Reuse for any message-bus-driven service test.
-internal sealed class SyncBus : IMemoryMessageBus
+public sealed class SyncBus : IMemoryMessageBus
 {
     private readonly Dictionary<Type, List<Delegate>> _handlers = new();
     public List<object> Published { get; } = [];
