@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Reactive;
 using Audora.Core;
 using Audora.Core.Models;
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using ReactiveUI;
 
@@ -17,10 +18,12 @@ public class FileExplorerViewModel : ReactiveObject
         [".mp3", ".flac", ".ogg", ".m4a", ".aac", ".wav", ".wma", ".opus"];
 
     private readonly IMediaPoolService _mediaPoolService;
+    private readonly IDispatcher _dispatcher;
 
-    public FileExplorerViewModel(IMediaPoolService mediaPoolService)
+    public FileExplorerViewModel(IMediaPoolService mediaPoolService, IDispatcher dispatcher)
     {
         _mediaPoolService = mediaPoolService;
+        _dispatcher = dispatcher;
 
         NavigateIntoCommand = ReactiveCommand.Create<FolderItemViewModel>(NavigateInto);
         NavigateUpCommand = ReactiveCommand.Create(NavigateUp,
@@ -56,7 +59,7 @@ public class FileExplorerViewModel : ReactiveObject
     {
         var pools = await _mediaPoolService.GetAllAsync();
 
-        await Dispatcher.UIThread.InvokeAsync(() =>
+        await _dispatcher.InvokeAsync(() =>
         {
             CurrentFolders.Clear();
             CurrentFiles.Clear();
@@ -149,7 +152,7 @@ public class FileExplorerViewModel : ReactiveObject
             files = [];
         }
 
-        await Dispatcher.UIThread.InvokeAsync(() =>
+        await _dispatcher.InvokeAsync(() =>
         {
             CurrentFolders.Clear();
             foreach (var dir in folders)
