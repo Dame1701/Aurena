@@ -7,7 +7,7 @@ using Audora.Core.Remote;
 using Audora.Core.Services;
 using Audora.Remote.Dtos;
 using Audora.Remote.Sse;
-using Audora.TestSupport;
+using Audora.Testing;
 using NSubstitute;
 
 namespace Audora.Remote.Tests;

@@ -10,7 +10,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="Audora.RetroFormats.Tests"/>
+        <InternalsVisibleTo Include="RetroFormats.Plugin.Tests"/>
     </ItemGroup>
 
     <ItemGroup>

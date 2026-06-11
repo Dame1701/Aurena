@@ -1,12 +1,12 @@
 using Audora.Core;
 using Audora.Core.Jukebox;
 using Audora.Core.Services;
-using Audora.TestSupport;
+using Audora.Testing;
 using Jukebox.Plugin.Jukebox;
 using Microsoft.Extensions.DependencyInjection;
 using NSubstitute;
 
-namespace Audora.Jukebox.Tests;
+namespace Jukebox.Plugin.Tests;
 
 // Pins the jukebox fairness algorithm: per-user queue limits, the add cooldown, and the
 // interleaving rules in FindInsertionIndex/FirstNonAdjacentSlotFrom that stop one user from

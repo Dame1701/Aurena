@@ -5,7 +5,7 @@ using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 
-namespace Audora.AudioTransformation.Tests;
+namespace AudioTransformation.Plugin.Tests;
 
 // EncodingProfileService maps between the EncodingProfile entity and the UI-facing EncodingProfileItem
 // over the real (in-memory) EncodingProfileRepository. These tests pin that mapping and the CRUD

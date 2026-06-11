@@ -1,6 +1,6 @@
 using Audora.Core.MessageBus;
 
-namespace Audora.TestSupport;
+namespace Audora.Testing;
 
 // A synchronous IMemoryMessageBus for tests: dispatches inline + re-entrant on the test thread,
 // so event chains are deterministic (the production WeakMemoryMessageBus is async per-subscriber).

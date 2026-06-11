@@ -1,6 +1,6 @@
 using RetroFormats.Plugin.Engine.Mixer;
 
-namespace Audora.RetroFormats.Tests;
+namespace RetroFormats.Plugin.Tests;
 
 // Pins the pure value conversions on the software mixer's Channel — the Amiga period→frequency and
 // volume scaling formulas plus the input-range guards. These are deterministic arithmetic with no

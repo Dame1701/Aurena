@@ -31,7 +31,7 @@
         <ProjectReference Include="..\Audora\Audora.csproj"/>
         <ProjectReference Include="..\Plugins\Album.Plugin\Album.Plugin.csproj"/>
         <ProjectReference Include="..\Plugins\Podcast.Plugin\Podcast.Plugin.csproj"/>
-        <ProjectReference Include="..\tests\Audora.TestSupport\Audora.TestSupport.csproj"/>
+        <ProjectReference Include="..\Audora.Testing\Audora.Testing.csproj"/>
     </ItemGroup>
 
 </Project>
