@@ -12,6 +12,15 @@ namespace RetroFormats.Plugin.Data.Repository;
 
 public class RetroContext : DbContext
 {
+    public RetroContext()
+    {
+    }
+
+    // Lets tests inject a SQLite in-memory connection; the app keeps using the default path below.
+    public RetroContext(DbContextOptions<RetroContext> options) : base(options)
+    {
+    }
+
     public DbSet<RetroTrack> Tracks => Set<RetroTrack>();
     public DbSet<RetroCollection> Collections => Set<RetroCollection>();
 

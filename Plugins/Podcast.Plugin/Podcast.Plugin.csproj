@@ -10,6 +10,9 @@
 
     <ItemGroup>
         <InternalsVisibleTo Include="Audora.Tests"/>
+        <InternalsVisibleTo Include="Podcast.Plugin.Tests"/>
+        <!-- Lets NSubstitute (Castle DynamicProxy) mock internal interfaces in tests. -->
+        <InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
     </ItemGroup>
 
     <ItemGroup>

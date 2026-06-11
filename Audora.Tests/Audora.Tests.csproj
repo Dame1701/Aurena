@@ -29,7 +29,6 @@
         <ProjectReference Include="..\Audora.Core\Audora.Core.csproj"/>
         <ProjectReference Include="..\Audora.Infrastructure\Audora.Infrastructure.csproj"/>
         <ProjectReference Include="..\Audora\Audora.csproj"/>
-        <ProjectReference Include="..\Plugins\Podcast.Plugin\Podcast.Plugin.csproj"/>
         <ProjectReference Include="..\Audora.Testing\Audora.Testing.csproj"/>
     </ItemGroup>
 

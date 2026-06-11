@@ -3,7 +3,7 @@ using Microsoft.EntityFrameworkCore;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Models;
 
-namespace Audora.Tests.Podcast;
+namespace Podcast.Plugin.Tests;
 
 // Exercises PodcastRepository against in-memory SQLite. Focus areas: subscribe stamps ids/timestamps
 // and links episodes, unsubscribe also clears orphaned listen states, and SyncEpisodes diffs a fresh

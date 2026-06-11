@@ -5,7 +5,7 @@
 using System.Xml.Linq;
 using Podcast.Plugin.Feeds;
 
-namespace Audora.Tests.Podcast;
+namespace Podcast.Plugin.Tests;
 
 public class RssPodcastFeedReaderTests
 {
