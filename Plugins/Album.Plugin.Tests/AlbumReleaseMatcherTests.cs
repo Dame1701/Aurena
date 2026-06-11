@@ -2,7 +2,7 @@ using Album.Plugin.Data.Models;
 using Album.Plugin.Metadata;
 using Album.Plugin.Tracks;
 
-namespace Audora.Tests.Album;
+namespace Album.Plugin.Tests;
 
 public class AlbumReleaseMatcherTests
 {

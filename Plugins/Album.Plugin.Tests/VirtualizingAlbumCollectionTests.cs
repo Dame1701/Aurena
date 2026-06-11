@@ -8,7 +8,7 @@ using Audora.UI;
 using NSubstitute;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
 
-namespace Audora.Tests.Album;
+namespace Album.Plugin.Tests;
 
 // VirtualizingAlbumCollection is the data-virtualizing ItemsSource for the album grid: it must
 // expose the full count + change notifications while creating an AlbumGridItemViewModel only when

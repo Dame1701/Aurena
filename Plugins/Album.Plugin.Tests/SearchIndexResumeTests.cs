@@ -1,7 +1,7 @@
 using Album.Plugin.Search;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
 
-namespace Audora.Tests.Album;
+namespace Album.Plugin.Tests;
 
 // GetIndexedAlbumIds(candidates) is the primitive the resumable index build relies on: given a chunk
 // of album ids it must accurately report which are already (live) in the persisted index, so the

@@ -1,6 +1,6 @@
 using TagLibFile = TagLib.File;
 
-namespace Audora.Tests.MediaScan;
+namespace Album.Plugin.Tests;
 
 // Writes minimal valid PCM WAV files that TagLib can open, and optionally stamps tags onto them
 // via TagLib itself — so the scan-pipeline integration tests run against real files + a real tag

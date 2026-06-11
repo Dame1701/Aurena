@@ -1,6 +1,7 @@
 using Album.Plugin.Events;
 using Album.Plugin.Tracks;
 using Audora.Core;
+using Audora.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -11,7 +12,7 @@ using IAlbumRepository = Album.Plugin.Data.Repository.IAlbumRepository;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
 using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
 
-namespace Audora.Tests.Album;
+namespace Album.Plugin.Tests;
 
 // AlbumTrackStore.GetHydratedItemAsync is the shared on-demand track hydration: the resident store
 // holds track-less summaries (post D-Phase 1), so anything needing tracks (album open, web browse,

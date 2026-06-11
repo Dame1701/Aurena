@@ -2,7 +2,7 @@ using Album.Plugin.Data.Models;
 using Album.Plugin.Metadata;
 using Audora.Core;
 
-namespace Audora.Tests.Album;
+namespace Album.Plugin.Tests;
 
 // SidecarService persists per-track and per-album metadata as JSON sidecars under a .metadata folder
 // next to the media. It is pure file IO on plain paths, so these tests drive it against a throwaway

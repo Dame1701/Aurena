@@ -3,7 +3,7 @@ using Album.Plugin.Metadata;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
-namespace Audora.Tests.Album;
+namespace Album.Plugin.Tests;
 
 // MetadataManagementService orchestrates fingerprint (fpcalc → AcoustID → MusicBrainz) and tag-based
 // track identification. Every dependency is an interface, so these tests drive the branching purely
