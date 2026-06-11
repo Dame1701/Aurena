@@ -36,40 +36,7 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
         using var scope = _provider.CreateScope();
         scope.ServiceProvider.GetRequiredService<AlbumContext>().Database.EnsureCreated();
     }
-
-    public void Dispose()
-    {
-        _provider.Dispose();
-        _connection.Dispose();
-    }
-
-    private AlbumTrackStore CreateStore()
-    {
-        return new AlbumTrackStore(_bus, _mediaPool, _provider.GetRequiredService<IServiceScopeFactory>());
-    }
-
-    // Seeds a full album (with tracks) into the DB and returns a TRACK-LESS summary with the same id,
-    // mirroring what the resident store actually holds.
-    private async Task<AlbumEntity> SeedAlbumAndGetSummaryAsync(int trackCount)
-    {
-        var album = new AlbumEntity("Test Album", "Test Artist", 2020);
-        for (var i = 1; i <= trackCount; i++)
-        {
-            album.Tracks.Add(new TrackEntity($"Test Artist/Test Album/{i:D2}.flac")
-            {
-                AlbumId = album.Id,
-                Name = $"Track {i}",
-                Index = i,
-                DiscNumber = 1
-            });
-        }
-
-        using var scope = _provider.CreateScope();
-        await scope.ServiceProvider.GetRequiredService<IAlbumRepository>().AddOrUpdateAsync(album);
-
-        return new AlbumEntity(album.Id, album.Name);
-    }
-
+    
     [Fact]
     public async Task GetHydratedItemAsync_LoadsTracksFromDb_WhenSummaryIsTrackLess()
     {
@@ -129,5 +96,38 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
         // Assert: a fresh instance was hydrated (cache was invalidated), still with the tracks.
         Assert.NotSame(first, second);
         Assert.Equal(5, second!.OrderedTracks.Count);
+    }
+    
+    public void Dispose()
+    {
+        _provider.Dispose();
+        _connection.Dispose();
+    }
+
+    private AlbumTrackStore CreateStore()
+    {
+        return new AlbumTrackStore(_bus, _mediaPool, _provider.GetRequiredService<IServiceScopeFactory>());
+    }
+
+    // Seeds a full album (with tracks) into the DB and returns a TRACK-LESS summary with the same id,
+    // mirroring what the resident store actually holds.
+    private async Task<AlbumEntity> SeedAlbumAndGetSummaryAsync(int trackCount)
+    {
+        var album = new AlbumEntity("Test Album", "Test Artist", 2020);
+        for (var i = 1; i <= trackCount; i++)
+        {
+            album.Tracks.Add(new TrackEntity($"Test Artist/Test Album/{i:D2}.flac")
+            {
+                AlbumId = album.Id,
+                Name = $"Track {i}",
+                Index = i,
+                DiscNumber = 1
+            });
+        }
+
+        using var scope = _provider.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IAlbumRepository>().AddOrUpdateAsync(album);
+
+        return new AlbumEntity(album.Id, album.Name);
     }
 }

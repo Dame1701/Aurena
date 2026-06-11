@@ -30,46 +30,7 @@ public sealed class AlbumRepositoryTests : IDisposable
         using var context = new AlbumContext(_options);
         context.Database.EnsureCreated();
     }
-
-    public void Dispose()
-    {
-        _connection.Dispose();
-    }
-
-    private AlbumContext NewContext()
-    {
-        return new AlbumContext(_options);
-    }
-
-    private async Task SeedAsync(params AlbumEntity[] albums)
-    {
-        await using var context = NewContext();
-        var repo = new AlbumRepository(context);
-        foreach (var album in albums)
-        {
-            await repo.AddOrUpdateAsync(album);
-        }
-    }
-
-    private static AlbumEntity Album(string name, string artist = "Various", uint year = 2000,
-        DateTime dateAdded = default)
-    {
-        return new AlbumEntity(name, artist, year) { DateAdded = dateAdded };
-    }
-
-    private async Task<List<string>> SortedNamesAsync(AlbumSortMode mode, bool descending)
-    {
-        await using var context = NewContext();
-        var repo = new AlbumRepository(context);
-        var names = new List<string>();
-        await foreach (var album in repo.GetAllAlbumSummariesAsyncEnumerable(mode, descending))
-        {
-            names.Add(album.Name);
-        }
-
-        return names;
-    }
-
+    
     // ── Album-name sort (default mode) ───────────────────────────────────────────
 
     [Fact]
@@ -369,5 +330,44 @@ public sealed class AlbumRepositoryTests : IDisposable
         await using var verify = NewContext();
         var loaded = await new AlbumRepository(verify).GetAlbumByIdAsync(album.Id);
         Assert.Equal("backfill", loaded!.SortName);
+    }
+    
+    public void Dispose()
+    {
+        _connection.Dispose();
+    }
+
+    private AlbumContext NewContext()
+    {
+        return new AlbumContext(_options);
+    }
+
+    private async Task SeedAsync(params AlbumEntity[] albums)
+    {
+        await using var context = NewContext();
+        var repo = new AlbumRepository(context);
+        foreach (var album in albums)
+        {
+            await repo.AddOrUpdateAsync(album);
+        }
+    }
+
+    private static AlbumEntity Album(string name, string artist = "Various", uint year = 2000,
+        DateTime dateAdded = default)
+    {
+        return new AlbumEntity(name, artist, year) { DateAdded = dateAdded };
+    }
+
+    private async Task<List<string>> SortedNamesAsync(AlbumSortMode mode, bool descending)
+    {
+        await using var context = NewContext();
+        var repo = new AlbumRepository(context);
+        var names = new List<string>();
+        await foreach (var album in repo.GetAllAlbumSummariesAsyncEnumerable(mode, descending))
+        {
+            names.Add(album.Name);
+        }
+
+        return names;
     }
 }

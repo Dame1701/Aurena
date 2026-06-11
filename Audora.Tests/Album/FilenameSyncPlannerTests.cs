@@ -9,14 +9,6 @@ public class FilenameSyncPlannerTests
     private static readonly MediaPoolId Pool = MediaPoolId.Generate();
     private static readonly string Root = Path.Combine("music", "pool");
 
-    private static IReadOnlyDictionary<MediaPoolId, string> Lookup =>
-        new Dictionary<MediaPoolId, string> { [Pool] = Root };
-
-    private static AlbumTrack Track(string relativePath, int index, string name)
-    {
-        return new AlbumTrack(relativePath) { MediaPoolId = Pool, Index = index, Name = name };
-    }
-
     [Fact]
     public void ComputeRenames_AlreadyCorrectName_IsExcluded()
     {
@@ -78,5 +70,13 @@ public class FilenameSyncPlannerTests
         // Assert — target stays in the album directory, slash sanitized out of the filename
         Assert.Equal(Path.Combine(Root, "Artist", "Album"), Path.GetDirectoryName(rename.TargetAbsolutePath));
         Assert.DoesNotContain("AC/DC", Path.GetFileName(rename.TargetAbsolutePath));
+    }
+    
+    private static IReadOnlyDictionary<MediaPoolId, string> Lookup =>
+        new Dictionary<MediaPoolId, string> { [Pool] = Root };
+
+    private static AlbumTrack Track(string relativePath, int index, string name)
+    {
+        return new AlbumTrack(relativePath) { MediaPoolId = Pool, Index = index, Name = name };
     }
 }

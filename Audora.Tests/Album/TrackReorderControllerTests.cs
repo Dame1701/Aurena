@@ -6,18 +6,6 @@ namespace Audora.Tests.Album;
 
 public class TrackReorderControllerTests
 {
-    private static TrackViewModel Track(int disc, int index)
-    {
-        return new TrackViewModel(new AlbumTrack($"d{disc}t{index}.flac") { DiscNumber = disc, Index = index });
-    }
-
-    private static (ObservableCollection<TrackViewModel> tracks, TrackReorderController reorder) Build(
-        params TrackViewModel[] items)
-    {
-        var tracks = new ObservableCollection<TrackViewModel>(items);
-        return (tracks, new TrackReorderController(tracks, vm => vm.Track.DiscNumber));
-    }
-
     [Fact]
     public void MoveUp_SwapsWithPrevious_AndReportsMoved()
     {
@@ -137,5 +125,17 @@ public class TrackReorderControllerTests
         Assert.Equal("1", d1a.EditIndex);
         Assert.Equal("2", d1b.EditIndex);
         Assert.Equal("1", d2a.EditIndex);
+    }
+    
+    private static TrackViewModel Track(int disc, int index)
+    {
+        return new TrackViewModel(new AlbumTrack($"d{disc}t{index}.flac") { DiscNumber = disc, Index = index });
+    }
+
+    private static (ObservableCollection<TrackViewModel> tracks, TrackReorderController reorder) Build(
+        params TrackViewModel[] items)
+    {
+        var tracks = new ObservableCollection<TrackViewModel>(items);
+        return (tracks, new TrackReorderController(tracks, vm => vm.Track.DiscNumber));
     }
 }

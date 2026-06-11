@@ -9,33 +9,10 @@ namespace Audora.Tests.Album;
 // a temp folder.
 public sealed class SearchIndexResumeTests : IDisposable
 {
-    private readonly string _indexRoot =
-        Path.Combine(Path.GetTempPath(), "AudoraSearchTest_" + Guid.NewGuid().ToString("N"));
-
-    private readonly SearchService _searchService;
-
-    public SearchIndexResumeTests()
-    {
-        _searchService = new SearchService(_indexRoot);
-    }
-
-    public void Dispose()
-    {
-        _searchService.Dispose();
-        if (Directory.Exists(_indexRoot))
-        {
-            Directory.Delete(_indexRoot, true);
-        }
-    }
-
-    private static AlbumEntity MakeAlbum(string name)
-    {
-        return new AlbumEntity(name, "Artist", 2020);
-    }
-
     [Fact]
     public void GetIndexedAlbumIds_EmptyIndex_ReturnsNonePresent()
     {
+        // Arrange / Act
         var candidates = new[] { MakeAlbum("A").Id, MakeAlbum("B").Id };
 
         Assert.Empty(_searchService.GetIndexedAlbumIds(candidates));
@@ -105,5 +82,29 @@ public sealed class SearchIndexResumeTests : IDisposable
         Assert.Equal(
             albums.Select(a => a.Id).ToHashSet(),
             reopened.GetIndexedAlbumIds(albums.Select(a => a.Id).ToList()));
+    }
+    
+    private readonly string _indexRoot =
+        Path.Combine(Path.GetTempPath(), "AudoraSearchTest_" + Guid.NewGuid().ToString("N"));
+
+    private readonly SearchService _searchService;
+
+    public SearchIndexResumeTests()
+    {
+        _searchService = new SearchService(_indexRoot);
+    }
+
+    public void Dispose()
+    {
+        _searchService.Dispose();
+        if (Directory.Exists(_indexRoot))
+        {
+            Directory.Delete(_indexRoot, true);
+        }
+    }
+
+    private static AlbumEntity MakeAlbum(string name)
+    {
+        return new AlbumEntity(name, "Artist", 2020);
     }
 }

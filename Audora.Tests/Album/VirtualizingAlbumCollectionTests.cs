@@ -19,23 +19,7 @@ public sealed class VirtualizingAlbumCollectionTests
     private readonly IMemoryMessageBus _bus = Substitute.For<IMemoryMessageBus>();
     private readonly List<AlbumId> _created = [];
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
-
-    private VirtualizingAlbumCollection CreateSut()
-    {
-        return new VirtualizingAlbumCollection(album =>
-        {
-            _created.Add(album.Id);
-            return new AlbumGridItemViewModel(_artwork, _mediaPool, _bus, [], album);
-        });
-    }
-
-    private static List<AlbumEntity> MakeAlbums(int count)
-    {
-        return Enumerable.Range(0, count)
-            .Select(i => new AlbumEntity($"Album {i}", $"Artist {i}", (uint)(2000 + i)))
-            .ToList();
-    }
-
+    
     [Fact]
     public void ResetTo_ExposesCountWithoutMaterializingAnyViewModel()
     {
@@ -225,5 +209,21 @@ public sealed class VirtualizingAlbumCollectionTests
         var events = new List<NotifyCollectionChangedEventArgs>();
         sut.CollectionChanged += (_, e) => events.Add(e);
         return events;
+    }
+    
+    private VirtualizingAlbumCollection CreateSut()
+    {
+        return new VirtualizingAlbumCollection(album =>
+        {
+            _created.Add(album.Id);
+            return new AlbumGridItemViewModel(_artwork, _mediaPool, _bus, [], album);
+        });
+    }
+
+    private static List<AlbumEntity> MakeAlbums(int count)
+    {
+        return Enumerable.Range(0, count)
+            .Select(i => new AlbumEntity($"Album {i}", $"Artist {i}", (uint)(2000 + i)))
+            .ToList();
     }
 }
