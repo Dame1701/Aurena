@@ -37,12 +37,14 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
     private List<TrackSegmentViewModel> _allSegments = [];
 
     private CancellationTokenSource? _cts;
+    private const int NoTrackPlaying = -1;
+
     private string _filePath = string.Empty;
     private TimeSpan? _pendingSeekOffset; // position to start from on next play (nothing-playing case)
-    private int _pendingSeekTrackNumber = -1; // which track the pending seek belongs to
+    private int _pendingSeekTrackNumber = NoTrackPlaying;
 
     // ─── Playback ─────────────────────────────────────────────────────────────
-    private int _playingTrackNumber = -1;
+    private int _playingTrackNumber = NoTrackPlaying;
     private TrackSegmentViewModel? _selectedSegment;
     private int _selectedSplitHandleIndex = -1;
     private SplitterState _state = SplitterState.Idle;
@@ -585,17 +587,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
             return;
         }
 
-        // Build sorted boundary list and find which track slot clickedTime falls in.
-        var ordered = SplitPoints.OrderBy(t => t).ToList();
-        var boundaries = new List<TimeSpan>(ordered.Count + 2) { TimeSpan.Zero };
-        boundaries.AddRange(ordered);
-        boundaries.Add(Duration);
-
-        // Count how many boundaries are ≤ clickedTime; that index is the track number.
-        // Clamped to the last track for clicks exactly at Duration.
-        var trackNumber = Math.Min(
-            boundaries.TakeWhile(b => b <= clickedTime).Count(),
-            boundaries.Count - 1);
+        var trackNumber = TrackSlotAt(clickedTime);
 
         _syncingSelection = true;
         try
@@ -611,6 +603,18 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
         {
             _syncingSelection = false;
         }
+    }
+
+    private int TrackSlotAt(TimeSpan clickedTime)
+    {
+        var ordered = SplitPoints.OrderBy(t => t).ToList();
+        var boundaries = new List<TimeSpan>(ordered.Count + 2) { TimeSpan.Zero };
+        boundaries.AddRange(ordered);
+        boundaries.Add(Duration);
+
+        var boundariesAtOrBeforeClick = boundaries.TakeWhile(b => b <= clickedTime).Count();
+        var lastTrackSlot = boundaries.Count - 1; // clamp a click exactly at Duration into the final track
+        return Math.Min(boundariesAtOrBeforeClick, lastTrackSlot);
     }
 
     private void OnSplitPointsChanged(object? sender, NotifyCollectionChangedEventArgs e)
@@ -656,8 +660,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
             return;
         }
 
-        // Carry forward names the user has edited
-        var oldNames = _allSegments.ToDictionary(s => s.TrackNumber, s => s.TrackName);
+        var editedTrackNames = _allSegments.ToDictionary(s => s.TrackNumber, s => s.TrackName);
         var baseName = Path.GetFileNameWithoutExtension(_filePath);
 
         // Strip split points at or within one audio frame (23 ms) of the file boundaries.
@@ -688,7 +691,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
                     TrackNumber = trackNumber,
                     Start = seg.Start,
                     End = seg.End,
-                    TrackName = oldNames.TryGetValue(trackNumber, out var n) ? n : defaultName,
+                    TrackName = editedTrackNames.TryGetValue(trackNumber, out var n) ? n : defaultName,
                     IsPlaying = trackNumber == _playingTrackNumber,
                     IsPaused = trackNumber == _pendingSeekTrackNumber && _pendingSeekOffset.HasValue
                 };
@@ -736,7 +739,6 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
         var viewStart = _viewStart;
         var viewEnd = _viewEnd > TimeSpan.Zero ? _viewEnd : Duration;
 
-        // Update flags on all segments (not just visible ones)
         RefreshSegmentFlags();
 
         _syncingSelection = true;
@@ -834,20 +836,21 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
             return;
         }
 
-        if (_playingTrackNumber == segment.TrackNumber)
+        var clickedSegmentIsPlaying = _playingTrackNumber == segment.TrackNumber;
+        var anotherSegmentIsPlaying = _playingTrackNumber != NoTrackPlaying;
+
+        if (clickedSegmentIsPlaying)
         {
-            // Same track is playing — seek within it
             PlaybackPosition = clickedTime;
             _previewService.SeekTo(clickedTime, segment.End);
         }
-        else if (_playingTrackNumber != -1)
+        else if (anotherSegmentIsPlaying)
         {
-            // A different track is playing — stop it and start the clicked one from this position
             PlaySegmentFrom(segment, clickedTime);
         }
         else
         {
-            // Nothing is playing — reposition the playback marker; pressing play will use this offset
+            // Pressing play later starts from here rather than the segment start.
             PlaybackPosition = clickedTime;
             _pendingSeekOffset = clickedTime;
             _pendingSeekTrackNumber = segment.TrackNumber;
@@ -856,15 +859,15 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
 
     private void TogglePlaySegment(TrackSegmentViewModel segment)
     {
-        if (_playingTrackNumber == segment.TrackNumber)
+        var clickedSegmentIsPlaying = _playingTrackNumber == segment.TrackNumber;
+        if (clickedSegmentIsPlaying)
         {
-            // Same track is playing → pause (keeps position)
             PausePlayback();
             return;
         }
 
-        // Use a pending seek offset if one was set for this specific segment
-        var startFrom = _pendingSeekTrackNumber == segment.TrackNumber && _pendingSeekOffset.HasValue
+        var hasPendingSeekForSegment = _pendingSeekTrackNumber == segment.TrackNumber && _pendingSeekOffset.HasValue;
+        var startFrom = hasPendingSeekForSegment
             ? _pendingSeekOffset.Value
             : segment.Start;
 
@@ -907,14 +910,14 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
             _pendingSeekTrackNumber = _playingTrackNumber;
         }
 
-        _playingTrackNumber = -1;
+        _playingTrackNumber = NoTrackPlaying;
         RefreshSegmentFlags();
     }
 
     private void StopPlayback()
     {
         _previewService.Stop();
-        _playingTrackNumber = -1;
+        _playingTrackNumber = NoTrackPlaying;
         PlaybackPosition = null;
         ClearPendingSeek();
         RefreshSegmentFlags();
@@ -923,19 +926,19 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
     private void ClearPendingSeek()
     {
         _pendingSeekOffset = null;
-        _pendingSeekTrackNumber = -1;
+        _pendingSeekTrackNumber = NoTrackPlaying;
     }
 
     private void RefreshSegmentFlags()
     {
-        var isPlaying = _playingTrackNumber;
-        var isPausedTrack = _pendingSeekTrackNumber;
+        var playingTrackNumber = _playingTrackNumber;
+        var pausedTrackNumber = _pendingSeekTrackNumber;
         var hasPendingSeek = _pendingSeekOffset.HasValue;
 
         foreach (var seg in _allSegments)
         {
-            seg.IsPlaying = seg.TrackNumber == isPlaying;
-            seg.IsPaused = !seg.IsPlaying && seg.TrackNumber == isPausedTrack && hasPendingSeek;
+            seg.IsPlaying = seg.TrackNumber == playingTrackNumber;
+            seg.IsPaused = !seg.IsPlaying && seg.TrackNumber == pausedTrackNumber && hasPendingSeek;
         }
     }
 

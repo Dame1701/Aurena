@@ -29,8 +29,8 @@ public class Mp3SettingsViewModel : ReactiveObject, IFormatSettingsViewModel
         EngineQualityItems = Qualities.Select((q, i) =>
                 new SegmentedButtonItem(q.Label, () => EngineQuality = q.Quality, i == 0, i == qualityCount - 1))
             .ToList();
-        // Default is Standard (index 1)
-        EngineQualityItems[1].IsSelected = true;
+        var defaultQualityIndex = Array.FindIndex(Qualities, q => q.Quality == Mp3EncodingEngineQuality.Standard);
+        EngineQualityItems[defaultQualityIndex].IsSelected = true;
     }
 
     public IReadOnlyList<SegmentedButtonItem> ModeItems { get; }

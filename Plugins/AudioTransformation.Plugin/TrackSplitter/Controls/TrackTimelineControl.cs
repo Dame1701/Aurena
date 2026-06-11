@@ -447,16 +447,13 @@ public class TrackTimelineControl : Control
         }
 
         var cursorX = e.GetPosition(this).X;
+        var cursorTimelinePosition = _viewOffset + cursorX / (Bounds.Width * _zoom);
 
-        // Normalised timeline position under the cursor
-        var cursorNorm = _viewOffset + cursorX / (Bounds.Width * _zoom);
+        var zoomFactor = e.Delta.Y > 0 ? 1.25 : 1.0 / 1.25;
+        _zoom = Math.Clamp(_zoom * zoomFactor, 1.0, MaxZoom);
 
-        // Apply zoom factor
-        var factor = e.Delta.Y > 0 ? 1.25 : 1.0 / 1.25;
-        _zoom = Math.Clamp(_zoom * factor, 1.0, MaxZoom);
-
-        // Reset offset if fully zoomed out
-        if (_zoom <= 1.0)
+        var isFullyZoomedOut = _zoom <= 1.0;
+        if (isFullyZoomedOut)
         {
             _zoom = 1.0;
             _viewOffset = 0.0;
@@ -464,7 +461,7 @@ public class TrackTimelineControl : Control
         else
         {
             // Keep the time under the cursor at the same screen X
-            _viewOffset = cursorNorm - cursorX / (Bounds.Width * _zoom);
+            _viewOffset = cursorTimelinePosition - cursorX / (Bounds.Width * _zoom);
             ClampViewOffset();
         }
 
@@ -501,10 +498,7 @@ public class TrackTimelineControl : Control
             {
                 var clickedTime = XToTime(pos.X);
 
-                // Select the track region at the clicked position
                 RegionSelectedCommand?.Execute(clickedTime);
-
-                // Seek preview playback to the clicked position
                 SeekToPositionCommand?.Execute(clickedTime);
 
                 if (_zoom > 1.0)

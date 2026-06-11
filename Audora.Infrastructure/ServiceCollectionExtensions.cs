@@ -38,52 +38,59 @@ public static class ServiceCollectionExtensions
 
         public void AddServices(IConfiguration configuration)
         {
-            // Register message bus and serializer
-            services
-                .AddSingleton<IMemoryMessageBus, WeakMemoryMessageBus>()
-                .AddSingleton<IMessageSerializer<byte[]>, MessagePackSerializer>()
-                .AddSingleton<SettingsPersistenceService>()
-                .AddSingleton<ISettingsPersistenceService>(sp => sp.GetRequiredService<SettingsPersistenceService>())
-                .AddSingleton<IEmailService, SmtpEmailService>();
-
-            // Register media engine based on configuration
-            var mediaEngineSettings = configuration
-                .GetSection(MediaEngineSettings.SectionName)
-                .Get<MediaEngineSettings>() ?? new MediaEngineSettings();
-
-            var crossfadeSettings = configuration
-                .GetSection(CrossfadeSettings.SectionName)
-                .Get<CrossfadeSettings>() ?? new CrossfadeSettings();
-
-            var themeSettings = configuration
-                .GetSection(ThemeSettings.SectionName)
-                .Get<ThemeSettings>() ?? new ThemeSettings();
-
-            var vuMeterSettings = configuration
-                .GetSection(VuMeterSettings.SectionName)
-                .Get<VuMeterSettings>() ?? new VuMeterSettings();
-
-            var subsonicSettings = configuration
-                .GetSection(SubsonicSettings.SectionName)
-                .Get<SubsonicSettings>() ?? new SubsonicSettings();
-
-            var audioMuseSettings = configuration
-                .GetSection(AudioMuseSettings.SectionName)
-                .Get<AudioMuseSettings>() ?? new AudioMuseSettings();
-
-            var smtpSettings = configuration
-                .GetSection(SmtpSettings.SectionName)
-                .Get<SmtpSettings>() ?? new SmtpSettings();
-
-            services.AddSingleton(mediaEngineSettings);
-            services.AddSingleton(crossfadeSettings);
-            services.AddSingleton(themeSettings);
-            services.AddSingleton(vuMeterSettings);
-            services.AddSingleton(subsonicSettings);
-            services.AddSingleton(audioMuseSettings);
-            services.AddSingleton(smtpSettings);
+            RegisterMessagingAndSettingsServices(services);
+            RegisterConfiguredSettings(services, configuration);
 
             // The audio engine itself lives in Audora.Audio; the host wires it via AddAudioEngine().
         }
+    }
+
+    private static void RegisterMessagingAndSettingsServices(IServiceCollection services)
+    {
+        services
+            .AddSingleton<IMemoryMessageBus, WeakMemoryMessageBus>()
+            .AddSingleton<IMessageSerializer<byte[]>, MessagePackSerializer>()
+            .AddSingleton<SettingsPersistenceService>()
+            .AddSingleton<ISettingsPersistenceService>(sp => sp.GetRequiredService<SettingsPersistenceService>())
+            .AddSingleton<IEmailService, SmtpEmailService>();
+    }
+
+    private static void RegisterConfiguredSettings(IServiceCollection services, IConfiguration configuration)
+    {
+        var mediaEngineSettings = configuration
+            .GetSection(MediaEngineSettings.SectionName)
+            .Get<MediaEngineSettings>() ?? new MediaEngineSettings();
+
+        var crossfadeSettings = configuration
+            .GetSection(CrossfadeSettings.SectionName)
+            .Get<CrossfadeSettings>() ?? new CrossfadeSettings();
+
+        var themeSettings = configuration
+            .GetSection(ThemeSettings.SectionName)
+            .Get<ThemeSettings>() ?? new ThemeSettings();
+
+        var vuMeterSettings = configuration
+            .GetSection(VuMeterSettings.SectionName)
+            .Get<VuMeterSettings>() ?? new VuMeterSettings();
+
+        var subsonicSettings = configuration
+            .GetSection(SubsonicSettings.SectionName)
+            .Get<SubsonicSettings>() ?? new SubsonicSettings();
+
+        var audioMuseSettings = configuration
+            .GetSection(AudioMuseSettings.SectionName)
+            .Get<AudioMuseSettings>() ?? new AudioMuseSettings();
+
+        var smtpSettings = configuration
+            .GetSection(SmtpSettings.SectionName)
+            .Get<SmtpSettings>() ?? new SmtpSettings();
+
+        services.AddSingleton(mediaEngineSettings);
+        services.AddSingleton(crossfadeSettings);
+        services.AddSingleton(themeSettings);
+        services.AddSingleton(vuMeterSettings);
+        services.AddSingleton(subsonicSettings);
+        services.AddSingleton(audioMuseSettings);
+        services.AddSingleton(smtpSettings);
     }
 }
