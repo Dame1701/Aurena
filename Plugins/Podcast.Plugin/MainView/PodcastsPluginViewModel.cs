@@ -9,6 +9,7 @@ using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
 using Audora.UI;
 using Audora.UI.Icons;
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
@@ -35,8 +36,9 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly IPodcastSearch _search;
-    private readonly PodcastSearchResultsViewModel _searchResults = new();
+    private readonly PodcastSearchResultsViewModel _searchResults;
     private readonly PodcastSettings _settings;
+    private readonly IDispatcher _dispatcher;
     private CancellationTokenSource? _searchCts;
 
     public PodcastsPluginViewModel(
@@ -47,6 +49,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
         IMediaPoolService mediaPoolService,
         PodcastSettings settings,
         PodcastDetailsViewModel detailsViewModel,
+        IDispatcher dispatcher,
         ILogger<PodcastsPluginViewModel> logger)
     {
         _scopeFactory = scopeFactory;
@@ -56,7 +59,9 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
         _mediaPoolService = mediaPoolService;
         _settings = settings;
         _detailsViewModel = detailsViewModel;
+        _dispatcher = dispatcher;
         _logger = logger;
+        _searchResults = new PodcastSearchResultsViewModel(dispatcher);
 
         _messageBus.Subscribe<PodcastLibraryUpdatedEvent>(_ => ReloadSubscriptions())
             .BindToApplicationLifetime();
@@ -144,7 +149,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
     private async Task RefreshHasMediaPoolAsync()
     {
         var pools = await _mediaPoolService.GetAllAsync();
-        await Dispatcher.UIThread.InvokeAsync(() => HasMediaPool = pools.Count > 0);
+        await _dispatcher.InvokeAsync(() => HasMediaPool = pools.Count > 0);
     }
 
     // The pool new subscriptions adopt: the configured default, else the app default pool,
@@ -195,7 +200,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
         var cts = new CancellationTokenSource();
         _searchCts = cts;
 
-        await Dispatcher.UIThread.InvokeAsync(() => _searchResults.IsSearching = true);
+        await _dispatcher.InvokeAsync(() => _searchResults.IsSearching = true);
         try
         {
             var results = await _search.SearchAsync(query, cts.Token);
@@ -205,7 +210,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
                 return;
             }
 
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await _dispatcher.InvokeAsync(() =>
             {
                 _searchResults.Results.Clear();
                 foreach (var result in results)
@@ -228,7 +233,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
         {
             if (_searchCts == cts)
             {
-                await Dispatcher.UIThread.InvokeAsync(() => _searchResults.IsSearching = false);
+                await _dispatcher.InvokeAsync(() => _searchResults.IsSearching = false);
                 _searchCts = null;
             }
         }
@@ -334,7 +339,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
 
     private void OnRefreshStarted(PodcastRefreshStartedEvent e)
     {
-        Dispatcher.UIThread.Post(() =>
+        _dispatcher.Post(() =>
         {
             IsRefreshing = true;
             RefreshProgress = 0;
@@ -345,7 +350,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
 
     private void OnRefreshProgress(PodcastRefreshProgressEvent e)
     {
-        Dispatcher.UIThread.Post(() =>
+        _dispatcher.Post(() =>
         {
             RefreshStatusLabel = $"Checking {e.FeedTitle}";
             RefreshProgressText = $"{e.Current} of {e.Total}";
@@ -355,7 +360,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
 
     private void OnRefreshCompleted()
     {
-        Dispatcher.UIThread.Post(() =>
+        _dispatcher.Post(() =>
         {
             IsRefreshing = false;
             RefreshProgress = 0;
@@ -372,7 +377,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
             var repository = scope.ServiceProvider.GetRequiredService<IPodcastRepository>();
             var feeds = await repository.GetSubscriptionsAsync();
 
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await _dispatcher.InvokeAsync(() =>
             {
                 Subscriptions.Clear();
                 foreach (var feed in feeds)

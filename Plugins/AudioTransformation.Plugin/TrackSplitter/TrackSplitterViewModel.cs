@@ -11,6 +11,7 @@ using System.Windows.Input;
 using AudioTransformation.Plugin.TrackSplitter.Services;
 using Audora.Core;
 using Audora.UI;
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using ReactiveUI;
 using Serilog;
@@ -34,6 +35,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
     private readonly TrackPreviewService _previewService;
     private readonly SilenceDetectionService _silenceDetection;
     private readonly TrackExtractionService _trackExtraction;
+    private readonly IDispatcher _dispatcher;
     private List<TrackSegmentViewModel> _allSegments = [];
 
     private CancellationTokenSource? _cts;
@@ -57,12 +59,14 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
         SilenceDetectionService silenceDetection,
         TrackExtractionService trackExtraction,
         TrackPreviewService previewService,
-        IEncodingProfileService encodingProfileService)
+        IEncodingProfileService encodingProfileService,
+        IDispatcher dispatcher)
     {
         _silenceDetection = silenceDetection;
         _trackExtraction = trackExtraction;
         _previewService = previewService;
         _encodingProfileService = encodingProfileService;
+        _dispatcher = dispatcher;
 
         AvailableProfiles = [];
         SplitPoints = [];
@@ -414,7 +418,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
         SplitPoints.Clear();
 
         var reporter = new Progress<double>(pct =>
-            Dispatcher.UIThread.Post(() =>
+            _dispatcher.Post(() =>
             {
                 Progress = pct * 100;
                 StatusMessage = $"Detecting silence breaks… {pct:P0}";
@@ -431,7 +435,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
                 reporter,
                 _cts.Token);
 
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await _dispatcher.InvokeAsync(() =>
             {
                 if (actualDuration > TimeSpan.Zero)
                 {
@@ -458,7 +462,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
         }
         catch (OperationCanceledException)
         {
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await _dispatcher.InvokeAsync(() =>
             {
                 StatusMessage = "Analysis cancelled.";
                 State = SplitterState.Idle;
@@ -466,7 +470,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
         }
         catch (Exception ex)
         {
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await _dispatcher.InvokeAsync(() =>
             {
                 StatusMessage = $"Analysis failed: {ex.Message}";
                 State = SplitterState.Idle;
@@ -497,7 +501,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
         Progress = 0;
 
         var reporter = new Progress<double>(pct =>
-            Dispatcher.UIThread.Post(() =>
+            _dispatcher.Post(() =>
             {
                 Progress = pct * 100;
                 StatusMessage = $"Extracting tracks… {pct:P0}";
@@ -523,7 +527,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
                 Path.GetFullPath(outputDir), sourceDir,
                 StringComparison.OrdinalIgnoreCase);
 
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await _dispatcher.InvokeAsync(() =>
             {
                 StatusMessage =
                     $"Done — {outputPaths.Count} track{(outputPaths.Count != 1 ? "s" : "")} written to {outputDir}";
@@ -538,7 +542,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
         }
         catch (OperationCanceledException)
         {
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await _dispatcher.InvokeAsync(() =>
             {
                 StatusMessage = "Extraction cancelled.";
                 State = SplitterState.Review;
@@ -546,7 +550,7 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
         }
         catch (Exception ex)
         {
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await _dispatcher.InvokeAsync(() =>
             {
                 StatusMessage = $"Extraction failed: {ex.Message}";
                 State = SplitterState.Review;
@@ -883,14 +887,14 @@ public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
 
         _previewService.PlaySegment(
             FilePath, startFrom, segment.End,
-            pos => Dispatcher.UIThread.Post(() =>
+            pos => _dispatcher.Post(() =>
             {
                 if (_playingTrackNumber == segment.TrackNumber)
                 {
                     PlaybackPosition = pos;
                 }
             }, DispatcherPriority.Background),
-            () => Dispatcher.UIThread.Post(() =>
+            () => _dispatcher.Post(() =>
             {
                 if (_playingTrackNumber == segment.TrackNumber)
                 {

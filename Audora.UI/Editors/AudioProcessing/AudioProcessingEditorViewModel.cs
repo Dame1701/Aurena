@@ -43,7 +43,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
     // Parameterless constructor for the Avalonia designer
     public AudioProcessingEditorViewModel() : this(new NullMessageBus(), new CrossfadeSettings(), new VuMeterSettings(),
-        null)
+        null, Dispatcher.UIThread)
     {
     }
 
@@ -51,7 +51,8 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         IMemoryMessageBus messageBus,
         CrossfadeSettings crossfadeSettings,
         VuMeterSettings vuMeterSettings,
-        VuMeterViewModel? vuMeterViewModel)
+        VuMeterViewModel? vuMeterViewModel,
+        IDispatcher dispatcher)
     {
         _messageBus = messageBus;
         _vuMeterSettings = vuMeterSettings;
@@ -60,7 +61,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         _pinkNoiseCorrection = vuMeterSettings.PinkNoiseCorrection;
         _showVuMeter = vuMeterSettings.ShowEqVuMeter;
 
-        VuMeter = vuMeterViewModel ?? new VuMeterViewModel(messageBus, Dispatcher.UIThread, new VuMeterSettings());
+        VuMeter = vuMeterViewModel ?? new VuMeterViewModel(messageBus, dispatcher, new VuMeterSettings());
 
         Bands = BandDefinitions
             .Select((band, i) => new EqualizerBand(i, band.Label, band.Description, OnBandGainChanged))

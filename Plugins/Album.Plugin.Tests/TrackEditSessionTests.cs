@@ -191,7 +191,7 @@ public class TrackEditSessionTests
         // Arrange
         var track = Track("a");
         track.OriginalSidecar = new TrackSidecar { Title = "a", TrackNumber = 1 };
-        var sess1ion = ActiveSession(track);
+        var sess111ion = ActiveSession(track);
 
         // Act
         track.EditName = "renamed";

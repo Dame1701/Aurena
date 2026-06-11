@@ -19,6 +19,7 @@ using Audora.Core.Models;
 using Audora.UI;
 using Audora.UI.Common;
 using Audora.UI.Icons;
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using Material.Icons;
 using Microsoft.Extensions.Configuration;
@@ -412,7 +413,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
     private async Task RunArtworkScanAsync()
     {
         _artworkCts = new CancellationTokenSource();
-        await Dispatcher.UIThread.InvokeAsync(() => IsArtworkScanning = true);
+        await _dispatcher.InvokeAsync(() => IsArtworkScanning = true);
 
         var progress = new Progress<ArtworkScanProgress>(p =>
         {
@@ -438,7 +439,7 @@ public class AlbumsPluginViewModel : MediaPluginViewModel
         }
         finally
         {
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await _dispatcher.InvokeAsync(() =>
             {
                 IsArtworkScanning = false;
                 ArtworkCurrentLabel = string.Empty;

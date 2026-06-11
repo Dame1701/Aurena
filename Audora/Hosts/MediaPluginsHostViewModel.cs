@@ -14,6 +14,7 @@ using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Audora.UI;
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
@@ -24,6 +25,7 @@ namespace Audora;
 public class MediaPluginsHostViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IDispatcher _dispatcher;
     private readonly ObservableAsPropertyHelper<string> _selectedPluginFriendlyName;
 
     private readonly ObservableAsPropertyHelper<bool> _showMediaPanels;
@@ -39,9 +41,11 @@ public class MediaPluginsHostViewModel : ReactiveObject
     public MediaPluginsHostViewModel(
         IConfiguration configuration,
         IMemoryMessageBus messageBus,
-        IEnumerable<MediaPluginViewModel> mediaPlugins)
+        IEnumerable<MediaPluginViewModel> mediaPlugins,
+        IDispatcher dispatcher)
     {
         _messageBus = messageBus;
+        _dispatcher = dispatcher;
 
         ClearSearchCommand = ReactiveCommand.Create(() => SearchText = string.Empty);
 
@@ -163,7 +167,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
             return;
         }
 
-        Dispatcher.UIThread.Post(() => OpenCollectionInDetail(plugin, e.Collection, e.FocusTrackId));
+        _dispatcher.Post(() => OpenCollectionInDetail(plugin, e.Collection, e.FocusTrackId));
     }
 
     // Shared navigation core. Must run on the UI thread (it mutates the detail's bound collections).
@@ -200,7 +204,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
             return;
         }
 
-        Dispatcher.UIThread.Post(() =>
+        _dispatcher.Post(() =>
         {
             if (!string.IsNullOrEmpty(SearchText))
             {
@@ -226,7 +230,7 @@ public class MediaPluginsHostViewModel : ReactiveObject
                 // emitted the collection-changed broadcast, so re-publishing it here would double it.
                 var plugin = SelectedMediaPlugin;
                 var collection = args.Collection;
-                Dispatcher.UIThread.Post(() =>
+                _dispatcher.Post(() =>
                 {
                     plugin.DetailsViewModel?.ShowCollection(collection, null);
                     SelectedMediaBrowserView = MediaBrowserViewType.Tracks;

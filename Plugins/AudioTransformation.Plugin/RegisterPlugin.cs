@@ -49,7 +49,8 @@ public class RegisterPlugin : IPluginRegistration
                 sp.GetRequiredService<IMediaPoolService>(),
                 sp.GetRequiredService<IMemoryMessageBus>(),
                 sp.GetRequiredService<CdRipperSettings>(),
-                sp.GetRequiredService<IEnumerable<IEncodingFormatDescriptor>>()))
+                sp.GetRequiredService<IEnumerable<IEncodingFormatDescriptor>>(),
+                sp.GetRequiredService<Avalonia.Threading.IDispatcher>()))
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<RipperPluginViewModel>());
 
         services

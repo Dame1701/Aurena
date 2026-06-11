@@ -8,6 +8,7 @@ using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.UI.Icons;
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using Material.Icons;
 using ReactiveUI;
@@ -17,6 +18,7 @@ namespace Audora.UI.Editors;
 public class AudioMuseSettingsViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IDispatcher _dispatcher;
     private readonly HttpClient _verifyHttp = new() { Timeout = TimeSpan.FromSeconds(10) };
     private string _audioMuseAiModel;
     private string _audioMuseAiProvider;
@@ -26,13 +28,14 @@ public class AudioMuseSettingsViewModel : ReactiveObject
     private bool _isApiTokenVisible;
     private bool _isVerifying;
 
-    public AudioMuseSettingsViewModel() : this(DesignStubs.MessageBus, new AudioMuseSettings())
+    public AudioMuseSettingsViewModel() : this(DesignStubs.MessageBus, new AudioMuseSettings(), Dispatcher.UIThread)
     {
     }
 
-    public AudioMuseSettingsViewModel(IMemoryMessageBus messageBus, AudioMuseSettings settings)
+    public AudioMuseSettingsViewModel(IMemoryMessageBus messageBus, AudioMuseSettings settings, IDispatcher dispatcher)
     {
         _messageBus = messageBus;
+        _dispatcher = dispatcher;
         _audioMuseUrl = settings.Url;
         _audioMuseApiToken = settings.ApiToken;
         _audioMuseAiProvider = settings.AiProvider;
@@ -121,7 +124,7 @@ public class AudioMuseSettingsViewModel : ReactiveObject
 
     private async Task VerifyAudioMuseAsync()
     {
-        Dispatcher.UIThread.Invoke(() => VerificationChecks.Clear());
+        await _dispatcher.InvokeAsync(() => VerificationChecks.Clear());
         IsVerifying = true;
 
         try
@@ -186,6 +189,6 @@ public class AudioMuseSettingsViewModel : ReactiveObject
 
     private void AddCheck(string label, bool passed, string detail)
     {
-        Dispatcher.UIThread.InvokeAsync(() => VerificationChecks.Add(new VerificationCheck(label, passed, detail)));
+        _dispatcher.InvokeAsync(() => VerificationChecks.Add(new VerificationCheck(label, passed, detail)));
     }
 }

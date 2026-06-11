@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using ReactiveUI;
 using File = TagLib.File;
@@ -10,13 +11,15 @@ namespace Audora.FileManager.FileExplorer;
 
 public class FileItemViewModel : ReactiveObject
 {
+    private readonly IDispatcher _dispatcher;
     private string? _artist;
     private TimeSpan _duration;
     private bool _tagsLoaded;
     private string? _title;
 
-    public FileItemViewModel(string fullPath)
+    public FileItemViewModel(string fullPath, IDispatcher dispatcher)
     {
+        _dispatcher = dispatcher;
         FullPath = fullPath;
         FileName = Path.GetFileName(fullPath);
         Extension = Path.GetExtension(fullPath).TrimStart('.').ToUpperInvariant();
@@ -82,7 +85,7 @@ public class FileItemViewModel : ReactiveObject
                 : tf.Tag.FirstPerformer;
             var duration = tf.Properties.Duration;
 
-            await Dispatcher.UIThread.InvokeAsync(() =>
+            await _dispatcher.InvokeAsync(() =>
             {
                 Title = title;
                 Artist = artist;
@@ -92,7 +95,7 @@ public class FileItemViewModel : ReactiveObject
         }
         catch
         {
-            await Dispatcher.UIThread.InvokeAsync(() => TagsLoaded = true);
+            await _dispatcher.InvokeAsync(() => TagsLoaded = true);
         }
     }
 }
