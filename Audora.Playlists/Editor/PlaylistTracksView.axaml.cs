@@ -89,9 +89,9 @@ public partial class PlaylistTracksView : ReactiveUserControl<PlaylistsEditorVie
 
         var source = e.DataTransfer.TryGetValue(DragFormats.Source);
 
-        if (source == target)
+        var isInternalReorder = source == target;
+        if (isInternalReorder)
         {
-            // Internal reorder
             if (e.DataTransfer.TryGetValue(PlaylistDragFormats.TrackItem) is not TrackItemViewModel oldTrackPosition)
             {
                 return;
@@ -104,7 +104,7 @@ public partial class PlaylistTracksView : ReactiveUserControl<PlaylistsEditorVie
         }
         else
         {
-            // External drop (album track list, search results, etc.)
+            // Dropped from the album track list, search results, etc.
             if (e.DataTransfer.TryGetValue(DragFormats.AlbumTrack) is not ITrack track)
             {
                 return;

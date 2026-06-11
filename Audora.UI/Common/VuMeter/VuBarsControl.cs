@@ -133,51 +133,67 @@ public class VuBarsControl : Control
         {
             var x = i * (barW + BarGap);
 
-            // ── Background track ─────────────────────────────────────────────
             if (showBarBackground)
             {
-                context.DrawRectangle(bgBrush, null,
-                    new RoundedRect(new Rect(x, 0, barW, barAreaH), BarRadius));
+                DrawBackgroundTrack(context, bgBrush, x, barW, barAreaH);
             }
 
-            // ── Fill bar (grows from bottom) ─────────────────────────────────
-            var fillH = barAreaH * Math.Clamp(levels[i], 0f, 1f);
-            if (fillH >= 1.0) // skip sub-pixel heights — they produce AA smear artifacts
-            {
-                var fillRadius = Math.Min(BarRadius, fillH / 2.0);
-                context.DrawRectangle(fillBrush, null,
-                    new RoundedRect(new Rect(x, barAreaH - fillH, barW, fillH), fillRadius));
-            }
+            DrawFillBar(context, fillBrush, x, barW, barAreaH, levels[i]);
+            DrawPeakMarker(context, peakBrush, x, barW, barAreaH, peaks[i]);
 
-            // ── Peak marker ──────────────────────────────────────────────────
-            // Only draw when the peak is high enough that the marker won't appear
-            // at the very bottom edge of the bar (where it reads as a border artifact).
-            var peakFrac = Math.Clamp(peaks[i], 0f, 1f);
-            if (peakFrac > 0f)
-            {
-                var peakY = barAreaH - barAreaH * peakFrac - PeakMarkerHeight;
-                // Require at least one full marker-height of clearance from the bottom.
-                if (peakY >= PeakMarkerHeight)
-                {
-                    context.DrawRectangle(peakBrush, null,
-                        new Rect(x, peakY, barW, PeakMarkerHeight));
-                }
-            }
-
-            // ── Frequency label (only when not resampled and labels enabled) ─
             if (showLabels && n == bands.Count)
             {
-                var ft = new FormattedText(
-                    bands[i].FrequencyLabel,
-                    CultureInfo.CurrentUICulture,
-                    FlowDirection.LeftToRight,
-                    typeface,
-                    LabelFontSize,
-                    labelBrush);
-
-                context.DrawText(ft, new Point(x + (barW - ft.Width) / 2.0, barAreaH + 2));
+                DrawFrequencyLabel(context, labelBrush, typeface, bands[i].FrequencyLabel, x, barW, barAreaH);
             }
         }
+    }
+
+    private static void DrawBackgroundTrack(DrawingContext context, IBrush brush, double x, double barW, double barAreaH)
+    {
+        context.DrawRectangle(brush, null, new RoundedRect(new Rect(x, 0, barW, barAreaH), BarRadius));
+    }
+
+    private static void DrawFillBar(DrawingContext context, IBrush brush, double x, double barW, double barAreaH, float level)
+    {
+        var fillH = barAreaH * Math.Clamp(level, 0f, 1f);
+        if (fillH < 1.0) // skip sub-pixel heights — they produce AA smear artifacts
+        {
+            return;
+        }
+
+        var fillRadius = Math.Min(BarRadius, fillH / 2.0);
+        context.DrawRectangle(brush, null, new RoundedRect(new Rect(x, barAreaH - fillH, barW, fillH), fillRadius));
+    }
+
+    private static void DrawPeakMarker(DrawingContext context, IBrush brush, double x, double barW, double barAreaH, float peak)
+    {
+        var peakFrac = Math.Clamp(peak, 0f, 1f);
+        if (peakFrac <= 0f)
+        {
+            return;
+        }
+
+        // Draw only with a full marker-height of clearance from the bottom; lower than that and the
+        // marker reads as a border artifact along the bar's bottom edge.
+        var peakY = barAreaH - barAreaH * peakFrac - PeakMarkerHeight;
+        if (peakY >= PeakMarkerHeight)
+        {
+            context.DrawRectangle(brush, null, new Rect(x, peakY, barW, PeakMarkerHeight));
+        }
+    }
+
+    private static void DrawFrequencyLabel(DrawingContext context, IBrush brush, Typeface typeface, string label,
+        double x, double barW, double barAreaH)
+    {
+        var ft = new FormattedText(
+            label,
+            CultureInfo.CurrentUICulture,
+            FlowDirection.LeftToRight,
+            typeface,
+            LabelFontSize,
+            brush);
+
+        context.DrawText(ft, new Point(x + (barW - ft.Width) / 2.0, barAreaH + 2));
     }
 
     /// <summary>

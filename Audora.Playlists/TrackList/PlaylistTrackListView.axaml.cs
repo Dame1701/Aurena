@@ -114,14 +114,27 @@ public partial class PlaylistTrackListView : ReactiveUserControl<PlaylistTrackLi
             return;
         }
 
-        // Drop from search results or album track list → add to end of playlist
-        if (e.DataTransfer.TryGetValue(DragFormats.AlbumTrack) is ITrack droppedTrack)
+        if (TryAppendExternalTrack(vm, e))
         {
-            vm.AddTrack(droppedTrack);
             return;
         }
 
-        // Internal reorder drop
+        ReorderWithinPlaylist(target, vm, e);
+    }
+
+    private static bool TryAppendExternalTrack(PlaylistTrackListViewModel vm, DragEventArgs e)
+    {
+        if (e.DataTransfer.TryGetValue(DragFormats.AlbumTrack) is not ITrack droppedTrack)
+        {
+            return false;
+        }
+
+        vm.AddTrack(droppedTrack);
+        return true;
+    }
+
+    private static void ReorderWithinPlaylist(ListBox target, PlaylistTrackListViewModel vm, DragEventArgs e)
+    {
         if (e.DataTransfer.TryGetValue(DragFormats.Source) is not ListBox source || source != target)
         {
             return;

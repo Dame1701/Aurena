@@ -352,46 +352,37 @@ public sealed class JukeboxService : IJukeboxService, IHostedService
 
     private int FindInsertionIndex(string userId)
     {
-        // If user already has a track in the Up Next window, push past it and find
-        // the earliest non-adjacent slot from there.
-        if (_queue.Take(UpNextWindow).Any(e => e.UserId == userId))
+        var userIsInUpNextWindow = _queue.Take(UpNextWindow).Any(e => e.UserId == userId);
+        if (userIsInUpNextWindow)
         {
-            for (var pos = UpNextWindow; pos <= _queue.Count; pos++)
-            {
-                var prev = pos > 0 ? _queue[pos - 1].UserId : null;
-                var next = pos < _queue.Count ? _queue[pos].UserId : null;
-                if (prev != userId && next != userId)
-                {
-                    return pos;
-                }
-            }
-
-            return _queue.Count;
+            // Push past the protected window so they can't keep stacking the top of the queue.
+            return FirstNonAdjacentSlotFrom(UpNextWindow, userId);
         }
 
-        // User is not in the up-next window. Find their last track and insert after it,
-        // so new users always append at the end rather than jumping to the front.
+        // Returning user: insert after their last queued track so they append rather than jump ahead.
         for (var i = _queue.Count - 1; i >= 0; i--)
         {
-            if (_queue[i].UserId != userId)
+            if (_queue[i].UserId == userId)
             {
-                continue;
+                return FirstNonAdjacentSlotFrom(i + 1, userId);
             }
-
-            for (var pos = i + 1; pos <= _queue.Count; pos++)
-            {
-                var prev = pos > 0 ? _queue[pos - 1].UserId : null;
-                var next = pos < _queue.Count ? _queue[pos].UserId : null;
-                if (prev != userId && next != userId)
-                {
-                    return pos;
-                }
-            }
-
-            return _queue.Count;
         }
 
-        // User has no tracks in the queue — append at the end.
+        return _queue.Count;
+    }
+
+    private int FirstNonAdjacentSlotFrom(int start, string userId)
+    {
+        for (var pos = start; pos <= _queue.Count; pos++)
+        {
+            var prev = pos > 0 ? _queue[pos - 1].UserId : null;
+            var next = pos < _queue.Count ? _queue[pos].UserId : null;
+            if (prev != userId && next != userId)
+            {
+                return pos;
+            }
+        }
+
         return _queue.Count;
     }
 

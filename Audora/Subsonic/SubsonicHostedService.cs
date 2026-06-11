@@ -138,7 +138,14 @@ public class SubsonicHostedService : IHostedService
 
         var app = builder.Build();
 
-        // ── Auth middleware ────────────────────────────────────────────────────
+        UseSubsonicAuth(app, username, password);
+        MapSubsonicEndpoints(app);
+
+        return app;
+    }
+
+    private void UseSubsonicAuth(WebApplication app, string username, string password)
+    {
         app.Use(async (ctx, next) =>
         {
             // Subsonic auth can be:
@@ -177,9 +184,10 @@ public class SubsonicHostedService : IHostedService
 
             await next(ctx);
         });
+    }
 
-        // ── Endpoints ─────────────────────────────────────────────────────────
-
+    private void MapSubsonicEndpoints(WebApplication app)
+    {
         app.Map("/rest/ping", ctx => WriteOkAsync(ctx));
         app.Map("/rest/ping.view", ctx => WriteOkAsync(ctx));
 
@@ -212,8 +220,6 @@ public class SubsonicHostedService : IHostedService
 
         app.Map("/rest/deletePlaylist", DeletePlaylistAsync);
         app.Map("/rest/deletePlaylist.view", DeletePlaylistAsync);
-
-        return app;
     }
 
     // ── Handlers ──────────────────────────────────────────────────────────────

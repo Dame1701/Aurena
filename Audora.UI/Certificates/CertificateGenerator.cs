@@ -18,7 +18,6 @@ public static class CertificateGenerator
         var hostname = Dns.GetHostName();
         var localIp = GetLocalIpAddress();
 
-        // CA
         using var caKey = RSA.Create(4096);
         var caReq = new CertificateRequest(
             "CN=Audora Local CA, O=Audora",
@@ -33,7 +32,6 @@ public static class CertificateGenerator
         var caCertPath = Path.Combine(outputFolder, "audora-ca.crt");
         File.WriteAllBytes(caCertPath, caCert.Export(X509ContentType.Cert));
 
-        // Server cert
         using var serverKey = RSA.Create(2048);
         var serverReq = new CertificateRequest(
             $"CN={hostname}",

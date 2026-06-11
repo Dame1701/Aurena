@@ -365,13 +365,7 @@ public class RipperPluginViewModel : MediaPluginViewModel
         var ext = _formatDescriptors.FirstOrDefault(d => d.Format == SelectedProfile.Format)?.FileExtension
                   ?? SelectedProfile.Format.ToString().ToLowerInvariant();
 
-        // Stop any in-progress preview before ripping
-        if (_currentlyPlayingTrack is { } playing)
-        {
-            await _discService.StopPlaybackAsync();
-            playing.IsPlaying = false;
-            _currentlyPlayingTrack = null;
-        }
+        await StopCurrentPreviewAsync();
 
         _ripCts = new CancellationTokenSource();
         SetTrackEditability(false);
@@ -455,23 +449,25 @@ public class RipperPluginViewModel : MediaPluginViewModel
                 : $"Done — {ripped} track{(ripped != 1 ? "s" : "")} saved to {outputDir}";
     }
 
+    private async Task StopCurrentPreviewAsync()
+    {
+        if (_currentlyPlayingTrack is { } current)
+        {
+            await _discService.StopPlaybackAsync();
+            current.IsPlaying = false;
+            _currentlyPlayingTrack = null;
+        }
+    }
+
     private async Task ToggleTrackPreviewAsync(DiscTrackViewModel trackVm)
     {
         if (trackVm.IsPlaying)
         {
-            await _discService.StopPlaybackAsync();
-            trackVm.IsPlaying = false;
-            _currentlyPlayingTrack = null;
+            await StopCurrentPreviewAsync();
         }
         else
         {
-            // Stop any currently playing track first
-            if (_currentlyPlayingTrack is { } current)
-            {
-                await _discService.StopPlaybackAsync();
-                current.IsPlaying = false;
-                _currentlyPlayingTrack = null;
-            }
+            await StopCurrentPreviewAsync();
 
             trackVm.IsPlaying = true;
             _currentlyPlayingTrack = trackVm;

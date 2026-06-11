@@ -32,15 +32,26 @@ public class ThemesEditorViewModel : EditorViewModel
         _messageBus = messageBus;
         _accentService = accentService;
 
-        // ── Restore persisted theme mode ─────────────────────────────────
+        RestorePersistedThemeMode(themeSettings);
+        RestorePersistedAccent(themeSettings);
+
+        _customAccentBrush = this.WhenAnyValue(x => x.CustomAccentColor)
+            .Select(c => (IBrush)new SolidColorBrush(c))
+            .ToProperty(this, x => x.CustomAccentBrush);
+    }
+
+    private void RestorePersistedThemeMode(ThemeSettings themeSettings)
+    {
         _selectedMode = Enum.TryParse<ThemeMode>(themeSettings.Mode, out var mode)
             ? mode
             : ThemeMode.Dark;
 
         // Apply at Application level so it works before the main window exists
         ApplyThemeVariant(_selectedMode);
+    }
 
-        // ── Restore persisted accent ─────────────────────────────────────
+    private void RestorePersistedAccent(ThemeSettings themeSettings)
+    {
         _selectedAccentMode = themeSettings.AccentSource == "Custom"
             ? AccentMode.Custom
             : AccentMode.System;
@@ -54,13 +65,9 @@ public class ThemesEditorViewModel : EditorViewModel
         }
         else
         {
-            _customAccentColor = accentService.TryReadSystemAccent() ?? Colors.CornflowerBlue;
+            _customAccentColor = _accentService.TryReadSystemAccent() ?? Colors.CornflowerBlue;
             _selectedAccentMode = AccentMode.System;
         }
-
-        _customAccentBrush = this.WhenAnyValue(x => x.CustomAccentColor)
-            .Select(c => (IBrush)new SolidColorBrush(c))
-            .ToProperty(this, x => x.CustomAccentBrush);
     }
 
     public override IconDescriptor Icon => MaterialIconKind.ThemeLightDark;
