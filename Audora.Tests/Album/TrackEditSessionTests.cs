@@ -7,30 +7,6 @@ namespace Audora.Tests.Album;
 
 public class TrackEditSessionTests
 {
-    private static TrackViewModel Track(string name, int index = 1, int disc = 1, string path = "/pool/song.flac")
-    {
-        return new TrackViewModel(new AlbumTrack(path) { Name = name, Index = index, DiscNumber = disc });
-    }
-
-    private static (TrackEditSession Session, ObservableCollection<TrackViewModel> Tracks) NewSession(
-        params TrackViewModel[] tracks)
-    {
-        var collection = new ObservableCollection<TrackViewModel>(tracks);
-        return (new TrackEditSession(collection), collection);
-    }
-
-    private static TrackEditSession ActiveSession(params TrackViewModel[] tracks)
-    {
-        var (session, _) = NewSession(tracks);
-        session.EditCollectionName = "Album";
-        session.EditCollectionArtist = "Artist";
-        session.EditCollectionYear = "2000";
-        session.CaptureOriginals("Album", "Artist", "2000");
-        session.IsActive = true;
-        session.SubscribeAll();
-        return session;
-    }
-
     [Fact]
     public void HasUnsavedChanges_FalseWhenNotActive()
     {
@@ -395,5 +371,29 @@ public class TrackEditSessionTests
         // Assert
         Assert.NotNull(track.ProposedSidecar);
         Assert.Equal("renamed", track.ProposedSidecar.Title);
+    }
+    
+    private static TrackViewModel Track(string name, int index = 1, int disc = 1, string path = "/pool/song.flac")
+    {
+        return new TrackViewModel(new AlbumTrack(path) { Name = name, Index = index, DiscNumber = disc });
+    }
+
+    private static (TrackEditSession Session, ObservableCollection<TrackViewModel> Tracks) NewSession(
+        params TrackViewModel[] tracks)
+    {
+        var collection = new ObservableCollection<TrackViewModel>(tracks);
+        return (new TrackEditSession(collection), collection);
+    }
+
+    private static TrackEditSession ActiveSession(params TrackViewModel[] tracks)
+    {
+        var (session, _) = NewSession(tracks);
+        session.EditCollectionName = "Album";
+        session.EditCollectionArtist = "Artist";
+        session.EditCollectionYear = "2000";
+        session.CaptureOriginals("Album", "Artist", "2000");
+        session.IsActive = true;
+        session.SubscribeAll();
+        return session;
     }
 }
