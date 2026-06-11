@@ -122,7 +122,9 @@ internal sealed class SearchService : ISearchService
             var booleanQuery = new BooleanQuery();
             foreach (var term in terms)
             {
-                var escapedTerm = QueryParserBase.Escape(term);
+                // Lower-case to match the StandardAnalyzer-lowercased index; PrefixQuery/FuzzyQuery are
+                // not analyzed, so a capitalised term would otherwise miss (case-sensitive search).
+                var escapedTerm = QueryParserBase.Escape(term.ToLowerInvariant());
 
                 foreach (var field in _albumSearchFields)
                 {
@@ -167,7 +169,9 @@ internal sealed class SearchService : ISearchService
             var booleanQuery = new BooleanQuery();
             foreach (var term in terms)
             {
-                var escapedTerm = QueryParserBase.Escape(term);
+                // Lower-case to match the StandardAnalyzer-lowercased index; PrefixQuery/FuzzyQuery are
+                // not analyzed, so a capitalised term would otherwise miss (case-sensitive search).
+                var escapedTerm = QueryParserBase.Escape(term.ToLowerInvariant());
 
                 foreach (var field in _trackSearchFields)
                 {

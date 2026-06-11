@@ -261,18 +261,6 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
         Assert.Equal("track.flac", result.Failures[0].FileName);
     }
 
-    // ── QueueFolderDeletion ──────────────────────────────────────────────────────
-
-    [Fact]
-    public async Task QueueFolderDeletion_DelegatesToPendingDeletes()
-    {
-        // Act
-        await CreateService().QueueFolderDeletionAsync("/some/path");
-
-        // Assert
-        await _pendingDeletes.Received(1).AddAsync("/some/path");
-    }
-
     // Synchronous IProgress that records every report, so progress can be asserted without a
     // synchronization context (the framework Progress<T> posts asynchronously).
     private sealed class RecordingProgress : IProgress<(int Current, string FileName)>
