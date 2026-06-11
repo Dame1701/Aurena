@@ -12,6 +12,7 @@ using Audora.Core.TypedIds;
 using Audora.Playlists.Events;
 using Audora.Playlists.Models;
 using Audora.UI;
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using ReactiveUI;
 
@@ -21,6 +22,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
 {
     private readonly IAudioPlayService _audioPlayService;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IDispatcher _dispatcher;
     private string _editingPlaylistName = string.Empty;
     private bool _isRenamingPlaylist;
 
@@ -30,10 +32,12 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
 
     public PlaylistTrackListViewModel(
         IMemoryMessageBus messageBus,
-        IAudioPlayService audioPlayService)
+        IAudioPlayService audioPlayService,
+        IDispatcher dispatcher)
     {
         _messageBus = messageBus;
         _audioPlayService = audioPlayService;
+        _dispatcher = dispatcher;
 
         // Navigation comes through ShowCollection (called directly by the host); live edits to the
         // open playlist arrive via PlaylistUpdatedEvent. So this VM no longer needs to observe the
@@ -127,7 +131,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             ? _items.Select((vm, i) => (vm, i)).FirstOrDefault(x => x.vm.Track.Id == focusTrackId.Value).i
             : _audioPlayService.PlayingTrackIndex;
         _selectedTrackIndex = -1;
-        Dispatcher.UIThread.Post(() => SelectedTrackIndex = targetIndex, DispatcherPriority.Background);
+        _dispatcher.Post(() => SelectedTrackIndex = targetIndex, DispatcherPriority.Background);
 
         this.RaisePropertyChanged(nameof(SelectedTrackCollection));
     }
@@ -240,7 +244,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
 
         var playlist = e.Playlist;
 
-        Dispatcher.UIThread.Post(() =>
+        _dispatcher.Post(() =>
         {
             SelectedTrackCollection = playlist;
             SelectedPlaylistName = playlist.Name;

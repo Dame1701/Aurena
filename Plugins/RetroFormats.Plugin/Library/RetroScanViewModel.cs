@@ -6,6 +6,7 @@ using System.Reactive;
 using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using ReactiveUI;
 
@@ -14,17 +15,19 @@ namespace RetroFormats.Plugin.Library;
 internal sealed class RetroScanViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IDispatcher _dispatcher;
 
-    public RetroScanViewModel(IMemoryMessageBus messageBus)
+    public RetroScanViewModel(IMemoryMessageBus messageBus, IDispatcher dispatcher)
     {
         _messageBus = messageBus;
+        _dispatcher = dispatcher;
 
         StartScanCommand = ReactiveCommand.Create(StartScan,
             this.WhenAnyValue(x => x.IsScanning, s => !s));
         CancelScanCommand = ReactiveCommand.Create(CancelScan,
             this.WhenAnyValue(x => x.IsScanning));
 
-        _messageBus.Subscribe<RetroScanStartedEvent>(e => Dispatcher.UIThread.Post(() =>
+        _messageBus.Subscribe<RetroScanStartedEvent>(e => _dispatcher.Post(() =>
         {
             Total = e.Total;
             Processed = 0;
@@ -32,13 +35,13 @@ internal sealed class RetroScanViewModel : ReactiveObject
         })).BindToApplicationLifetime();
 
         _messageBus.Subscribe<RetroFileScannedEvent>(_ =>
-            Dispatcher.UIThread.Post(() => Processed++)).BindToApplicationLifetime();
+            _dispatcher.Post(() => Processed++)).BindToApplicationLifetime();
 
         _messageBus.Subscribe<RetroCollectionFoundEvent>(_ =>
-            Dispatcher.UIThread.Post(() => CollectionsFound++)).BindToApplicationLifetime();
+            _dispatcher.Post(() => CollectionsFound++)).BindToApplicationLifetime();
 
         _messageBus.Subscribe<RetroLibraryScanCompletedEvent>(e =>
-            Dispatcher.UIThread.Post(() => IsScanning = e.IsScanning)).BindToApplicationLifetime();
+            _dispatcher.Post(() => IsScanning = e.IsScanning)).BindToApplicationLifetime();
     }
 
     public bool IsScanning
