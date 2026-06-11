@@ -13,4 +13,12 @@
         <ProjectReference Include="..\Audora.Core\Audora.Core.csproj"/>
     </ItemGroup>
 
+    <ItemGroup>
+        <!-- For ImmediateDispatcher : Avalonia.Threading.IDispatcher. Runtime asset excluded — the
+             consuming test projects supply Avalonia's runtime via CopyLocalLockFileAssemblies. -->
+        <PackageReference Include="Avalonia">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
 </Project>

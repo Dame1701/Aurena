@@ -88,6 +88,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Album.Plugin.Tests", "Plugi
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Podcast.Plugin.Tests", "Plugins\Podcast.Plugin.Tests\Podcast.Plugin.Tests.csproj", "{18BB4EFA-FD9E-4936-92C9-55AA478335E7}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Audora.FileManager.Tests", "Audora.FileManager.Tests\Audora.FileManager.Tests.csproj", "{57AA9BA9-AA77-4403-A182-581B2F75F20A}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -578,6 +580,18 @@ Global
 		{18BB4EFA-FD9E-4936-92C9-55AA478335E7}.Release|x64.Build.0 = Release|Any CPU
 		{18BB4EFA-FD9E-4936-92C9-55AA478335E7}.Release|x86.ActiveCfg = Release|Any CPU
 		{18BB4EFA-FD9E-4936-92C9-55AA478335E7}.Release|x86.Build.0 = Release|Any CPU
+		{57AA9BA9-AA77-4403-A182-581B2F75F20A}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{57AA9BA9-AA77-4403-A182-581B2F75F20A}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{57AA9BA9-AA77-4403-A182-581B2F75F20A}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{57AA9BA9-AA77-4403-A182-581B2F75F20A}.Debug|x64.Build.0 = Debug|Any CPU
+		{57AA9BA9-AA77-4403-A182-581B2F75F20A}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{57AA9BA9-AA77-4403-A182-581B2F75F20A}.Debug|x86.Build.0 = Debug|Any CPU
+		{57AA9BA9-AA77-4403-A182-581B2F75F20A}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{57AA9BA9-AA77-4403-A182-581B2F75F20A}.Release|Any CPU.Build.0 = Release|Any CPU
+		{57AA9BA9-AA77-4403-A182-581B2F75F20A}.Release|x64.ActiveCfg = Release|Any CPU
+		{57AA9BA9-AA77-4403-A182-581B2F75F20A}.Release|x64.Build.0 = Release|Any CPU
+		{57AA9BA9-AA77-4403-A182-581B2F75F20A}.Release|x86.ActiveCfg = Release|Any CPU
+		{57AA9BA9-AA77-4403-A182-581B2F75F20A}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
