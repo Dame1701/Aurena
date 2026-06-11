@@ -1,6 +1,6 @@
 using RetroFormats.Plugin.Engine.Mixer;
 
-namespace Audora.RetroFormats.Tests;
+namespace RetroFormats.Plugin.Tests;
 
 // SampleHelper reinterprets a sample buffer as 8- or 16-bit and slices from an offset. These tests
 // pin the same-type (no reinterpret) paths, where the semantics are unambiguous: the returned span

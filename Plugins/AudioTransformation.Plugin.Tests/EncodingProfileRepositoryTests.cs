@@ -4,7 +4,7 @@ using Audora.UI;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 
-namespace Audora.AudioTransformation.Tests;
+namespace AudioTransformation.Plugin.Tests;
 
 // CRUD coverage for EncodingProfileRepository against in-memory SQLite. The notable behaviour is
 // AddAsync assigning a fresh Guid, and DeleteAsync being a no-op for an unknown id.
