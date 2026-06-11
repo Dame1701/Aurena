@@ -23,10 +23,21 @@ public class SettingsPersistenceService : ISettingsPersistenceService
         IMemoryMessageBus messageBus,
         ILogger<SettingsPersistenceService> logger,
         IEnumerable<ISettingsPersistenceContributor> contributors)
+        : this(messageBus, logger, contributors, Path.Combine(AudoraPaths.DataDirectory, "appsettings.json"))
+    {
+    }
+
+    // The settings-path overload exists so tests can point at a temp file instead of the real
+    // appsettings.json. DI uses the public constructor above.
+    internal SettingsPersistenceService(
+        IMemoryMessageBus messageBus,
+        ILogger<SettingsPersistenceService> logger,
+        IEnumerable<ISettingsPersistenceContributor> contributors,
+        string settingsPath)
     {
         _messageBus = messageBus;
         _logger = logger;
-        _settingsPath = Path.Combine(AudoraPaths.DataDirectory, "appsettings.json");
+        _settingsPath = settingsPath;
 
         var tempPath = _settingsPath + ".tmp";
         if (File.Exists(tempPath))

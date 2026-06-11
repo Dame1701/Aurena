@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Runtime.InteropServices;
 using Gst;
 using Gst.App;
 using Constants = Gst.Constants;
@@ -18,11 +19,9 @@ namespace AudioTransformation.Plugin.TrackSplitter.Services;
 /// </summary>
 public class SilenceDetectionService
 {
-    // 100 ms window at 44100 Hz, mono F32LE → 4410 samples (silence detection)
-    //  10 ms window → 441 samples (waveform display — 10× finer for zoom detail)
+    // The capsfilter forces decoded audio to mono F32LE at this rate; SilenceAnalyzer derives its
+    // 100 ms (silence) and 10 ms (waveform) window sizes from it.
     private const int SampleRate = 44100;
-    private const int WindowSamples = SampleRate / 10; // 100 ms
-    private const int WaveformWindowSamples = SampleRate / 100; // 10 ms
 
     public async Task<(List<TimeSpan> SplitPoints, TimeSpan ActualDuration, float[] WaveformPeaks)>
         DetectSplitPointsAsync(
@@ -46,7 +45,7 @@ public class SilenceDetectionService
             var result = await DetectSilenceAsync(
                 workingFile, thresholdDb, minimumSilenceDuration, progress, cancellationToken);
 
-            var filteredSplits = ApplyMinTrackDuration(
+            var filteredSplits = SilenceAnalyzer.ApplyMinTrackDuration(
                 result.SplitPoints, result.ActualDuration, minimumTrackDuration);
 
             return (filteredSplits, result.ActualDuration, result.WaveformPeaks);
@@ -139,9 +138,7 @@ public class SilenceDetectionService
 
         return await Task.Run(() =>
         {
-            var silenceRegions = new List<(TimeSpan Start, TimeSpan End)>();
-            var peaks = new List<float>();
-            TimeSpan? silenceStart = null;
+            var analyzer = new SilenceAnalyzer(SampleRate, thresholdDb, minimumSilenceDuration);
             var totalDuration = TimeSpan.Zero;
 
             var bus = pipeline.Bus;
@@ -157,12 +154,6 @@ public class SilenceDetectionService
                 }
             }
 
-            var sampleBuffer = new float[WindowSamples];
-            var waveformBuffer = new float[WaveformWindowSamples];
-            var accumulated = 0;
-            var waveformAccumulated = 0;
-            var samplePosition = TimeSpan.Zero;
-
             try
             {
                 while (!cancellationToken.IsCancellationRequested)
@@ -173,22 +164,7 @@ public class SilenceDetectionService
                     {
                         if (msg.Type == MessageType.Eos)
                         {
-                            if (waveformAccumulated > 0)
-                            {
-                                peaks.Add(ComputePeak(waveformBuffer, waveformAccumulated));
-                            }
-
-                            if (accumulated > 0)
-                            {
-                                FlushWindow(sampleBuffer, accumulated, thresholdDb, ref silenceStart,
-                                    minimumSilenceDuration, samplePosition, silenceRegions);
-                            }
-
-                            if (silenceStart.HasValue && totalDuration > TimeSpan.Zero)
-                            {
-                                silenceRegions.Add((silenceStart.Value, totalDuration));
-                            }
-
+                            analyzer.OnEndOfStream(totalDuration);
                             break;
                         }
 
@@ -223,34 +199,12 @@ public class SilenceDetectionService
                         {
                             var bytes = mapInfo.Data;
                             var floatCount = bytes.Length / 4;
-
-                            for (var i = 0; i < floatCount && !cancellationToken.IsCancellationRequested; i++)
-                            {
-                                var pcm = BitConverter.ToSingle(bytes, i * 4);
-
-                                // Waveform peak window (10 ms)
-                                waveformBuffer[waveformAccumulated++] = pcm;
-                                if (waveformAccumulated >= WaveformWindowSamples)
-                                {
-                                    peaks.Add(ComputePeak(waveformBuffer, waveformAccumulated));
-                                    waveformAccumulated = 0;
-                                }
-
-                                // Silence detection window (100 ms)
-                                sampleBuffer[accumulated++] = pcm;
-                                if (accumulated >= WindowSamples)
-                                {
-                                    FlushWindow(sampleBuffer, accumulated, thresholdDb, ref silenceStart,
-                                        minimumSilenceDuration, samplePosition, silenceRegions);
-                                    accumulated = 0;
-                                    samplePosition += TimeSpan.FromSeconds(WindowSamples / (double)SampleRate);
-                                }
-                            }
+                            analyzer.Process(MemoryMarshal.Cast<byte, float>(bytes.AsSpan(0, floatCount * 4)));
 
                             if (totalDuration > TimeSpan.Zero)
                             {
                                 progress?.Report(Math.Min(
-                                    samplePosition.TotalSeconds / totalDuration.TotalSeconds, 1.0));
+                                    analyzer.Position.TotalSeconds / totalDuration.TotalSeconds, 1.0));
                             }
                         }
                         finally
@@ -276,117 +230,8 @@ public class SilenceDetectionService
                 pipeline.Dispose();
             }
 
-            var splitPoints = silenceRegions
-                .Select(r => r.Start + TimeSpan.FromTicks((r.End - r.Start).Ticks / 2))
-                .OrderBy(t => t)
-                .ToList();
-
-            return (splitPoints, totalDuration, peaks.ToArray());
+            return (analyzer.SplitPoints.ToList(), totalDuration, analyzer.WaveformPeaks);
         }, cancellationToken);
-    }
-
-    // ─── Min-track-duration filter ───────────────────────────────────────────
-
-    /// <summary>
-    ///     Removes split points that would produce a track shorter than
-    ///     <paramref name="minTrackDuration" />.  Uses a greedy forward pass: walk the
-    ///     segments left-to-right, accumulating duration until the threshold is met before
-    ///     accepting the next split.  The final segment (trailing the last kept split) is
-    ///     also checked; if it is too short the last split point is dropped so the short
-    ///     tail is merged into the previous track.
-    /// </summary>
-    private static List<TimeSpan> ApplyMinTrackDuration(
-        List<TimeSpan> splitPoints,
-        TimeSpan totalDuration,
-        TimeSpan minTrackDuration)
-    {
-        if (minTrackDuration <= TimeSpan.Zero || splitPoints.Count == 0)
-        {
-            return splitPoints;
-        }
-
-        var result = new List<TimeSpan>(splitPoints.Count);
-        var segmentStart = TimeSpan.Zero;
-
-        foreach (var split in splitPoints.OrderBy(t => t))
-        {
-            if (split - segmentStart >= minTrackDuration)
-            {
-                result.Add(split);
-                segmentStart = split;
-            }
-            // Otherwise this split would create a segment that's too short — skip it
-        }
-
-        // If the tail after the last kept split is shorter than the threshold, drop that
-        // split point so the tail merges back into the preceding track
-        while (result.Count > 0 && totalDuration - result[^1] < minTrackDuration)
-        {
-            result.RemoveAt(result.Count - 1);
-        }
-
-        return result;
-    }
-
-    // ─── RMS helpers ─────────────────────────────────────────────────────────
-
-    private static void FlushWindow(
-        float[] samples,
-        int count,
-        double thresholdDb,
-        ref TimeSpan? silenceStart,
-        TimeSpan minimumSilenceDuration,
-        TimeSpan windowPosition,
-        List<(TimeSpan Start, TimeSpan End)> silenceRegions)
-    {
-        var rms = ComputeRmsDb(samples, count);
-        var isSilent = rms <= thresholdDb;
-
-        if (isSilent && silenceStart is null)
-        {
-            silenceStart = windowPosition;
-        }
-        else if (!isSilent && silenceStart is not null)
-        {
-            if (windowPosition - silenceStart.Value >= minimumSilenceDuration)
-            {
-                silenceRegions.Add((silenceStart.Value, windowPosition));
-            }
-
-            silenceStart = null;
-        }
-    }
-
-    private static float ComputePeak(float[] samples, int count)
-    {
-        var peak = 0f;
-        for (var i = 0; i < count; i++)
-        {
-            var abs = Math.Abs(samples[i]);
-            if (abs > peak)
-            {
-                peak = abs;
-            }
-        }
-
-        return peak;
-    }
-
-    private static double ComputeRmsDb(float[] samples, int count)
-    {
-        if (count == 0)
-        {
-            return double.MinValue;
-        }
-
-        var sumSq = 0.0;
-        for (var i = 0; i < count; i++)
-        {
-            sumSq += (double)samples[i] * samples[i];
-        }
-
-        var rms = Math.Sqrt(sumSq / count);
-        return rms > 0 ? 20.0 * Math.Log10(rms) : double.MinValue;
     }
 
     // ─── Shared pipeline helpers ──────────────────────────────────────────────
