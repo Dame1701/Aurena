@@ -11,6 +11,7 @@ using Audora.Playlists.Events;
 using Audora.Playlists.TrackList;
 using Audora.UI;
 using Audora.UI.Icons;
+using Audora.UI.Threading;
 using Avalonia.Threading;
 using DynamicData;
 using Material.Icons;
@@ -24,15 +25,18 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
     private readonly ILogger<PlaylistsPluginViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly PlaylistTrackListViewModel _trackListViewModel;
+    private readonly IDispatcher _dispatcher;
 
     public PlaylistsPluginViewModel(
         IMemoryMessageBus messageBus,
         PlaylistTrackListViewModel trackListViewModel,
+        IDispatcher dispatcher,
         ILogger<PlaylistsPluginViewModel> logger)
     {
         _logger = logger;
         _messageBus = messageBus;
         _trackListViewModel = trackListViewModel;
+        _dispatcher = dispatcher;
         _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded).BindToApplicationLifetime();
         _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded).BindToApplicationLifetime();
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated).BindToApplicationLifetime();
@@ -71,7 +75,7 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
 
     private void PlaylistsAdded(PlaylistsAddedEvent e)
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             try
             {
@@ -88,7 +92,7 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
 
     private void PlaylistAdded(PlaylistAddedEvent e)
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             try
             {
@@ -103,7 +107,7 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
 
     private void PlaylistUpdated(PlaylistUpdatedEvent e)
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             try
             {
@@ -119,7 +123,7 @@ public class PlaylistsPluginViewModel : MediaPluginViewModel
 
     private void PlaylistRemoved(PlaylistRemovedEvent e)
     {
-        Dispatcher.UIThread.InvokeAsync(() =>
+        _dispatcher.InvokeAsync(() =>
         {
             try
             {
