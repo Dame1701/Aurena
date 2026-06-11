@@ -8,7 +8,7 @@ using AlbumEntity = Album.Plugin.Data.Models.Album;
 using ArtistEntity = Album.Plugin.Data.Models.Artist;
 using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
 
-namespace Audora.Tests.Album;
+namespace Album.Plugin.Tests;
 
 // Manual dev utility (NOT a normal test): seeds a large synthetic album library into a SQLite DB so
 // the grid/startup scaling work can be measured against realistic data. Inert unless AUDORA_SEED_COUNT

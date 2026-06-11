@@ -2,7 +2,7 @@ using Album.Plugin.Albums;
 using Album.Plugin.Data.Models;
 using Audora.Core.TypedIds;
 
-namespace Audora.Tests.Album;
+namespace Album.Plugin.Tests;
 
 public class FilenameSyncPlannerTests
 {

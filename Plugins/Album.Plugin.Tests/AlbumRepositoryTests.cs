@@ -7,7 +7,7 @@ using AlbumEntity = Album.Plugin.Data.Models.Album;
 using ArtistEntity = Album.Plugin.Data.Models.Artist;
 using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
 
-namespace Audora.Tests.Album;
+namespace Album.Plugin.Tests;
 
 // Exercises AlbumRepository against a real (in-memory) SQLite database. The heart of these tests is
 // OrderAlbums, the grid sort that runs in the DB query — the area with a documented history of

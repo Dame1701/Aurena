@@ -11,7 +11,7 @@ using IAlbumRepository = Album.Plugin.Data.Repository.IAlbumRepository;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
 using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
 
-namespace Audora.Tests.Album;
+namespace Album.Plugin.Tests;
 
 // SubsonicAlbumService is the protocol-compatibility surface the embedded Subsonic server exposes to
 // clients like AudioMuse-AI. It maps the album library into Subsonic DTOs over the real (in-memory)

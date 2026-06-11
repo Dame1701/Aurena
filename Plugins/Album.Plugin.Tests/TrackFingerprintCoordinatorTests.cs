@@ -4,7 +4,7 @@ using Album.Plugin.Metadata;
 using Album.Plugin.Tracks;
 using NSubstitute;
 
-namespace Audora.Tests.Album;
+namespace Album.Plugin.Tests;
 
 public class TrackFingerprintCoordinatorTests
 {

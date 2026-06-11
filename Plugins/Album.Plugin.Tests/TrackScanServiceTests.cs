@@ -1,6 +1,7 @@
 using Album.Plugin.Events;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
+using Audora.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -12,7 +13,7 @@ using AlbumSidecar = Album.Plugin.Data.Models.AlbumSidecar;
 using ISidecarService = Album.Plugin.Metadata.ISidecarService;
 using TrackScanService = Album.Plugin.MediaScan.TrackScanService;
 
-namespace Audora.Tests.MediaScan;
+namespace Album.Plugin.Tests;
 
 // Integration harness for the directory-walking scan pipeline (TrackScanService): real WAV files
 // on disk + a real TagLib reader + a real SQLite AlbumRepository. ISidecarService is substituted so
