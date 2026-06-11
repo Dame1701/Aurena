@@ -89,9 +89,16 @@ public class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoolS
 
         var matches = await context.Set<Models.Album>()
             .Include(a => a.Tracks)
+            .Include(a => a.ArtistRef)
             .Where(a => a.Tracks.Any(t => t.Name.ToLower().Contains(lower)))
             .AsNoTracking()
             .ToListAsync();
+
+        // Artist is [NotMapped] and lives on the ArtistRef FK, so hydrate it before mapping.
+        foreach (var match in matches)
+        {
+            match.Artist = match.ArtistRef?.Name ?? string.Empty;
+        }
 
         return matches
             .SelectMany(a => a.Tracks
@@ -124,6 +131,7 @@ public class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoolS
 
         var album = await context.Set<Models.Album>()
             .Include(a => a.Tracks)
+            .Include(a => a.ArtistRef)
             .AsNoTracking()
             .FirstOrDefaultAsync(a => a.Tracks.Any(t => t.Id == trackId));
 
@@ -137,6 +145,9 @@ public class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoolS
         {
             return null;
         }
+
+        // Artist is [NotMapped] and lives on the ArtistRef FK, so hydrate it before mapping.
+        album.Artist = album.ArtistRef?.Name ?? string.Empty;
 
         return new SubsonicSong(
             track.Id.ToString(),
