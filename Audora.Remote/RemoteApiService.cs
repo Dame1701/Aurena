@@ -7,10 +7,7 @@ using Audora.Core;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
-using Audora.Core.Models;
 using Audora.Core.Remote;
-using Audora.Core.TypedIds;
-using Audora.Remote.Dtos;
 using Audora.Remote.Sse;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Hosting;
@@ -20,8 +17,6 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.FileProviders;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
-using SixLabors.ImageSharp;
-using SixLabors.ImageSharp.Processing;
 
 namespace Audora.Remote;
 
@@ -244,216 +239,39 @@ public sealed class RemoteApiService : IHostedService
         }
     }
 
+    // The Map*Endpoints methods register routes that delegate to RemoteApiHandlers, where the actual
+    // request logic lives (unit-tested without Kestrel). Parameter binding stays on the lambdas.
     private static void MapPlaybackEndpoints(
         WebApplication app,
         IAudioPlayService audioService,
         IMemoryMessageBus messageBus,
         List<ITrackStore> trackStores)
     {
-        app.MapGet("/api/playback/state", () =>
-        {
-            var track = audioService.GetTrackFromIndex(audioService.PlayingTrackIndex);
-            return Results.Ok(new PlaybackStateDto(
-                audioService.State.ToString(),
-                audioService.PlayingTrackIndex,
-                track?.Name,
-                audioService.PlayingTrackCollection?.Name,
-                audioService.PlayingTrackCollection?.Artist,
-                audioService.Position,
-                track?.Duration.TotalSeconds));
-        });
-
-        app.MapGet("/api/playback/collection", () =>
-        {
-            var collection = audioService.PlayingTrackCollection;
-            if (collection is null)
-            {
-                return Results.NoContent();
-            }
-
-            var artworkUrl = $"/api/artwork/{collection.CollectionId}";
-
-            return Results.Ok(new TrackCollectionDto(
-                collection.CollectionId.ToString(),
-                collection.Name,
-                collection.Artist,
-                collection.Year,
-                artworkUrl,
-                collection.OrderedTracks
-                    .Select(t => new TrackDto(t.Id.ToString(), t.Name, t.Index, t.DiscNumber, t.Duration.TotalSeconds))
-                    .ToArray()));
-        });
-
-        app.MapPost("/api/playback/play", () =>
-        {
-            audioService.Play();
-            return Results.Ok();
-        });
-
-        app.MapPost("/api/playback/pause", () =>
-        {
-            audioService.Pause();
-            return Results.Ok();
-        });
-
-        app.MapPost("/api/playback/next", () =>
-        {
-            audioService.SkipNextTrack();
-            return Results.Ok();
-        });
-
-        app.MapPost("/api/playback/previous", () =>
-        {
-            audioService.SkipPreviousTrack();
-            return Results.Ok();
-        });
-
-        app.MapPost("/api/playback/seek", (SeekRequest body) =>
-        {
-            audioService.Position = Math.Clamp(body.Position, 0f, 100f);
-            return Results.Ok();
-        });
-
-        app.MapPost("/api/playback/play/collection/{id}", async (string id) =>
-        {
-            if (!Guid.TryParse(id, out var guid))
-            {
-                return Results.BadRequest("Invalid id format");
-            }
-
-            var collection = await ResolveCollectionAsync(guid, trackStores);
-            if (collection is null)
-            {
-                return Results.NotFound();
-            }
-
-            PublishBrowse(messageBus, collection);
-            messageBus.Publish(new MediaEngineTrackChangedEvent(collection, 0));
-            return Results.Ok();
-        });
-
-        app.MapPost("/api/playback/play/collection/{id}/track/{trackId}", async (string id, string trackId) =>
-        {
-            if (!Guid.TryParse(id, out var collectionGuid))
-            {
-                return Results.BadRequest("Invalid collection id format");
-            }
-
-            var collection = await ResolveCollectionAsync(collectionGuid, trackStores);
-            if (collection is null)
-            {
-                return Results.NotFound();
-            }
-
-            TrackId? parsedTrackId = null;
-            try
-            {
-                parsedTrackId = TrackId.Parse(trackId);
-            }
-            catch
-            {
-                return Results.BadRequest("Invalid track id format");
-            }
-
-            var trackIndex = collection.OrderedTracks.FindIndex(t => t.Id == parsedTrackId);
-            if (trackIndex < 0)
-            {
-                return Results.NotFound();
-            }
-
-            PublishBrowse(messageBus, collection);
-            messageBus.Publish(new MediaEngineTrackChangedEvent(collection, trackIndex));
-            return Results.Ok();
-        });
-
-        app.MapPost("/api/browse/collection/{id}", async (string id) =>
-        {
-            if (!Guid.TryParse(id, out var guid))
-            {
-                return Results.BadRequest("Invalid id format");
-            }
-
-            var collection = await ResolveCollectionAsync(guid, trackStores);
-            if (collection is null)
-            {
-                return Results.NotFound();
-            }
-
-            PublishBrowse(messageBus, collection);
-            return Results.Ok();
-        });
-    }
-
-    // Hydrates the collection (with its tracks) on demand — the resident store holds track-less
-    // summaries, so browse/play need the shared hydration seam to get a track-bearing collection.
-    private static async Task<TrackCollection?> ResolveCollectionAsync(Guid id, List<ITrackStore> trackStores)
-    {
-        foreach (var store in trackStores)
-        {
-            var collection = await store.GetHydratedItemAsync(id);
-            if (collection is not null)
-            {
-                return collection;
-            }
-        }
-
-        return null;
-    }
-
-    // The view-change carries the collection so the host only navigates into the Tracks view
-    // when the selected plugin owns it (i.e. the user is on the matching tab — e.g. Albums).
-    // On any other tab the host ignores the navigation and just updates the collection under
-    // the covers, so a remote action never replaces a foreign tab with an empty details panel.
-    private static void PublishBrowse(IMemoryMessageBus messageBus, TrackCollection collection)
-    {
-        messageBus.Publish(new MediaBrowserTrackCollectionChangedEvent(collection));
-        messageBus.Publish(new MediaBrowserViewChangedEvent(MediaBrowserViewType.Tracks, collection));
+        app.MapGet("/api/playback/state", () => RemoteApiHandlers.GetPlaybackState(audioService));
+        app.MapGet("/api/playback/collection", () => RemoteApiHandlers.GetPlaybackCollection(audioService));
+        app.MapPost("/api/playback/play", () => RemoteApiHandlers.Play(audioService));
+        app.MapPost("/api/playback/pause", () => RemoteApiHandlers.Pause(audioService));
+        app.MapPost("/api/playback/next", () => RemoteApiHandlers.Next(audioService));
+        app.MapPost("/api/playback/previous", () => RemoteApiHandlers.Previous(audioService));
+        app.MapPost("/api/playback/seek", (SeekRequest body) => RemoteApiHandlers.Seek(audioService, body.Position));
+        app.MapPost("/api/playback/play/collection/{id}",
+            (string id) => RemoteApiHandlers.PlayCollection(id, audioService, messageBus, trackStores));
+        app.MapPost("/api/playback/play/collection/{id}/track/{trackId}",
+            (string id, string trackId) =>
+                RemoteApiHandlers.PlayCollectionTrack(id, trackId, messageBus, trackStores));
+        app.MapPost("/api/browse/collection/{id}",
+            (string id) => RemoteApiHandlers.BrowseCollection(id, messageBus, trackStores));
     }
 
     private static void MapArtworkEndpoint(WebApplication app, List<ITrackStore> trackStores)
     {
-        app.MapGet("/api/artwork/{collectionId}", async (string collectionId) =>
-        {
-            if (!Guid.TryParse(collectionId, out var guid))
-            {
-                return Results.BadRequest("Invalid id format");
-            }
-
-            TrackCollection? collection = null;
-            foreach (var store in trackStores)
-            {
-                collection = store.GetItem(guid);
-                if (collection is not null)
-                {
-                    break;
-                }
-            }
-
-            if (collection?.ArtworkPath is null || !File.Exists(collection.ArtworkPath))
-            {
-                return Results.NotFound();
-            }
-
-            var ms = new MemoryStream();
-            using (var image = await Image.LoadAsync(collection.ArtworkPath))
-            {
-                image.Mutate(x => x.Resize(new ResizeOptions
-                {
-                    Size = new Size(200, 200),
-                    Mode = ResizeMode.Crop,
-                    Position = AnchorPositionMode.Center
-                }));
-                await image.SaveAsPngAsync(ms);
-            }
-
-            ms.Position = 0;
-            return Results.File(ms, "image/png");
-        });
+        app.MapGet("/api/artwork/{collectionId}",
+            (string collectionId) => RemoteApiHandlers.GetArtwork(collectionId, trackStores));
     }
 
     private static void MapThemeEndpoint(WebApplication app, IAccentColorResolver accentResolver)
     {
-        app.MapGet("/api/theme", () => Results.Ok(new ThemeStateDto(accentResolver.GetAccentHex())));
+        app.MapGet("/api/theme", () => RemoteApiHandlers.GetTheme(accentResolver));
     }
 
     private static void MapVolumeEndpoints(
@@ -461,52 +279,21 @@ public sealed class RemoteApiService : IHostedService
         IAudioPlayService audioService,
         IMemoryMessageBus messageBus)
     {
-        app.MapGet("/api/playback/volume", () =>
-            Results.Ok(new VolumeStateDto((int)Math.Round(audioService.Volume * 100), audioService.IsMuted)));
-
+        app.MapGet("/api/playback/volume", () => RemoteApiHandlers.GetVolume(audioService));
         // The SseEventRelay subscribes to VolumeChangedEvent and broadcasts volume-changed,
         // so publishing on the bus is the single path that reaches connected clients.
-        app.MapPost("/api/playback/volume", (SetVolumeRequest body) =>
-        {
-            audioService.Volume = Math.Clamp(body.Volume, 0f, 100f) / 100f;
-            messageBus.Publish(new VolumeChangedEvent(audioService.Volume, audioService.IsMuted));
-            return Results.Ok();
-        });
-
-        app.MapPost("/api/playback/mute", (SetMuteRequest body) =>
-        {
-            audioService.IsMuted = body.Muted;
-            messageBus.Publish(new VolumeChangedEvent(audioService.Volume, audioService.IsMuted));
-            return Results.Ok();
-        });
+        app.MapPost("/api/playback/volume",
+            (SetVolumeRequest body) => RemoteApiHandlers.SetVolume(audioService, messageBus, body.Volume));
+        app.MapPost("/api/playback/mute",
+            (SetMuteRequest body) => RemoteApiHandlers.SetMute(audioService, messageBus, body.Muted));
     }
 
     private static void MapSearchEndpoints(
         WebApplication app,
         List<IRemoteSearchProvider> searchProviders)
     {
-        app.MapGet("/api/search", async (string q, string? types, CancellationToken ct) =>
-        {
-            if (string.IsNullOrWhiteSpace(q))
-            {
-                return Results.BadRequest("q parameter is required");
-            }
-
-            var requestedTypes = types?
-                .Split(',', StringSplitOptions.RemoveEmptyEntries | StringSplitOptions.TrimEntries)
-                .Select(t => t.ToLowerInvariant())
-                .ToHashSet();
-
-            var tasks = searchProviders.Select(p => p.SearchAsync(q, ct));
-            var results = await Task.WhenAll(tasks);
-
-            var flat = results.SelectMany(r => r);
-            if (requestedTypes is not null)
-            {
-                flat = flat.Where(r => requestedTypes.Contains(r.Type.ToLowerInvariant()));
-            }
-
-            return Results.Ok(flat);
-        });
+        app.MapGet("/api/search",
+            (string q, string? types, CancellationToken ct) =>
+                RemoteApiHandlers.Search(q, types, searchProviders, ct));
     }
 }

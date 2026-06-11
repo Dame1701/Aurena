@@ -86,6 +86,8 @@ Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Audora.Testing", "Audora.Te
 EndProject
 Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Album.Plugin.Tests", "Plugins\Album.Plugin.Tests\Album.Plugin.Tests.csproj", "{A26B5BC4-2717-4B7F-99C4-C0FC2CD812E5}"
 EndProject
+Project("{FAE04EC0-301F-11D3-BF4B-00C04F79EFBC}") = "Podcast.Plugin.Tests", "Plugins\Podcast.Plugin.Tests\Podcast.Plugin.Tests.csproj", "{18BB4EFA-FD9E-4936-92C9-55AA478335E7}"
+EndProject
 Global
 	GlobalSection(SolutionConfigurationPlatforms) = preSolution
 		Debug|Any CPU = Debug|Any CPU
@@ -564,6 +566,18 @@ Global
 		{A26B5BC4-2717-4B7F-99C4-C0FC2CD812E5}.Release|x64.Build.0 = Release|Any CPU
 		{A26B5BC4-2717-4B7F-99C4-C0FC2CD812E5}.Release|x86.ActiveCfg = Release|Any CPU
 		{A26B5BC4-2717-4B7F-99C4-C0FC2CD812E5}.Release|x86.Build.0 = Release|Any CPU
+		{18BB4EFA-FD9E-4936-92C9-55AA478335E7}.Debug|Any CPU.ActiveCfg = Debug|Any CPU
+		{18BB4EFA-FD9E-4936-92C9-55AA478335E7}.Debug|Any CPU.Build.0 = Debug|Any CPU
+		{18BB4EFA-FD9E-4936-92C9-55AA478335E7}.Debug|x64.ActiveCfg = Debug|Any CPU
+		{18BB4EFA-FD9E-4936-92C9-55AA478335E7}.Debug|x64.Build.0 = Debug|Any CPU
+		{18BB4EFA-FD9E-4936-92C9-55AA478335E7}.Debug|x86.ActiveCfg = Debug|Any CPU
+		{18BB4EFA-FD9E-4936-92C9-55AA478335E7}.Debug|x86.Build.0 = Debug|Any CPU
+		{18BB4EFA-FD9E-4936-92C9-55AA478335E7}.Release|Any CPU.ActiveCfg = Release|Any CPU
+		{18BB4EFA-FD9E-4936-92C9-55AA478335E7}.Release|Any CPU.Build.0 = Release|Any CPU
+		{18BB4EFA-FD9E-4936-92C9-55AA478335E7}.Release|x64.ActiveCfg = Release|Any CPU
+		{18BB4EFA-FD9E-4936-92C9-55AA478335E7}.Release|x64.Build.0 = Release|Any CPU
+		{18BB4EFA-FD9E-4936-92C9-55AA478335E7}.Release|x86.ActiveCfg = Release|Any CPU
+		{18BB4EFA-FD9E-4936-92C9-55AA478335E7}.Release|x86.Build.0 = Release|Any CPU
 	EndGlobalSection
 	GlobalSection(SolutionProperties) = preSolution
 		HideSolutionNode = FALSE
@@ -596,5 +610,6 @@ Global
 		{384BEFB4-7C9C-44BB-9967-BECA18D78255} = {3850229F-79EA-4AA3-8120-6CF8EE7B4CE8}
 		{39FC0675-29D9-467C-A4A8-7906B6F79BCD} = {3850229F-79EA-4AA3-8120-6CF8EE7B4CE8}
 		{A26B5BC4-2717-4B7F-99C4-C0FC2CD812E5} = {3850229F-79EA-4AA3-8120-6CF8EE7B4CE8}
+		{18BB4EFA-FD9E-4936-92C9-55AA478335E7} = {3850229F-79EA-4AA3-8120-6CF8EE7B4CE8}
 	EndGlobalSection
 EndGlobal

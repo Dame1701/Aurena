@@ -1,0 +1,274 @@
+using Album.Plugin.Albums;
+using Album.Plugin.MediaScan;
+using Album.Plugin.Metadata;
+using Album.Plugin.Tracks;
+using Audora.Core;
+using Audora.Core.Abstractions;
+using Audora.Core.Models;
+using Audora.Core.TypedIds;
+using NSubstitute;
+using AlbumEntity = Album.Plugin.Data.Models.Album;
+using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
+using AlbumSidecar = Album.Plugin.Data.Models.AlbumSidecar;
+using TrackSidecar = Album.Plugin.Data.Models.TrackSidecar;
+
+namespace Album.Plugin.Tests;
+
+// AlbumSaveCoordinator orchestrates a save: write per-track + album sidecars, optionally move the
+// folder (re-pointing track paths), update the DB, and queue the old folder for deletion. Observable
+// behaviour is asserted directly — sidecars are written to disk via the REAL SidecarService and read
+// back; the progress reporter's stage sequence is captured; the album entity's track paths are checked
+// after a move. Only the DB/pool/folder-move collaborators (no observable state of their own here) are
+// substituted.
+public sealed class AlbumSaveCoordinatorTests : IDisposable
+{
+    private readonly string _root;
+    private readonly MediaPool _pool;
+    private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
+    private readonly SidecarService _sidecar = new();
+    private readonly IAlbumFolderSyncService _folderSync = Substitute.For<IAlbumFolderSyncService>();
+    private readonly ITrackIdentificationService _trackId = Substitute.For<ITrackIdentificationService>();
+    private readonly RecordingReporter _reporter = new();
+
+    public AlbumSaveCoordinatorTests()
+    {
+        _root = Path.Combine(Path.GetTempPath(), $"audora-save-{Guid.NewGuid():N}");
+        Directory.CreateDirectory(_root);
+        _pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Main", RootPath = _root };
+        _mediaPool.GetAllAsync().Returns([_pool]);
+    }
+
+    public void Dispose()
+    {
+        if (Directory.Exists(_root))
+        {
+            Directory.Delete(_root, recursive: true);
+        }
+    }
+
+    private AlbumSaveCoordinator CreateCoordinator()
+    {
+        return new AlbumSaveCoordinator(_mediaPool, _sidecar, _folderSync, _trackId);
+    }
+
+    // A snapshot for a track whose audio file lives under the pool at the given relative path.
+    private TrackSaveSnapshot Snapshot(
+        string relativePath, string editName, string editIndex, TrackSidecar? sidecar)
+    {
+        var abs = Path.Combine(_root, relativePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(abs)!);
+        File.WriteAllText(abs, "audio");
+        return new TrackSaveSnapshot(
+            TrackId.Generate(), _pool.Id, relativePath, 1, editName, editIndex, sidecar);
+    }
+
+    private AlbumSaveRequest Request(
+        IReadOnlyList<TrackSaveSnapshot> snapshots,
+        string name = "Album",
+        string artist = "Artist",
+        uint year = 2000,
+        bool hasFolderMove = false,
+        AlbumEntity? album = null,
+        AlbumSidecar? proposed = null,
+        AlbumSidecar? original = null)
+    {
+        return new AlbumSaveRequest(
+            snapshots, name, artist, year, hasFolderMove, snapshots.Count, album, proposed, original);
+    }
+
+    // ── Track sidecar writing ────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Execute_WritesTrackSidecar_WithEditedTitleAndParsedTrackNumber()
+    {
+        // Arrange
+        var snap = Snapshot("Artist/Album/01.flac", "New Title", "7",
+            new TrackSidecar { MbRecordingId = "rec-1", Title = "Old", TrackNumber = 1, DiscNumber = 1 });
+
+        // Act
+        await CreateCoordinator().ExecuteAsync(_reporter, Request([snap]));
+
+        // Assert — the sidecar on disk carries the edited title and the parsed index.
+        var written = await _sidecar.ReadAsync(Path.Combine(_root, "Artist/Album/01.flac"));
+        Assert.NotNull(written);
+        Assert.Equal("New Title", written!.Title);
+        Assert.Equal(7u, written.TrackNumber);
+        Assert.Equal("rec-1", written.MbRecordingId); // preserved from the snapshot sidecar
+    }
+
+    [Fact]
+    public async Task Execute_NonNumericIndex_KeepsSidecarTrackNumber()
+    {
+        // Arrange — a non-numeric edit index falls back to the sidecar's existing track number.
+        var snap = Snapshot("Artist/Album/01.flac", "Title", "A-side",
+            new TrackSidecar { TrackNumber = 4, DiscNumber = 1 });
+
+        // Act
+        await CreateCoordinator().ExecuteAsync(_reporter, Request([snap]));
+
+        // Assert
+        var written = await _sidecar.ReadAsync(Path.Combine(_root, "Artist/Album/01.flac"));
+        Assert.Equal(4u, written!.TrackNumber);
+    }
+
+    [Fact]
+    public async Task Execute_SkipsSnapshotsWithNoSidecar()
+    {
+        // Arrange — a snapshot with a null sidecar is not written.
+        var snap = Snapshot("Artist/Album/01.flac", "Title", "1", null);
+
+        // Act
+        await CreateCoordinator().ExecuteAsync(_reporter, Request([snap]));
+
+        // Assert — no per-track sidecar exists for the skipped snapshot.
+        Assert.Null(await _sidecar.ReadAsync(Path.Combine(_root, "Artist/Album/01.flac")));
+    }
+
+    // ── Album sidecar writing ────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Execute_WritesAlbumSidecar_WithCollectionDetails_AndReturnsIt()
+    {
+        // Arrange
+        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar { DiscNumber = 1 });
+
+        // Act
+        var result = await CreateCoordinator().ExecuteAsync(
+            _reporter, Request([snap], name: "Greatest Hits", artist: "The Band", year: 1991));
+
+        // Assert — both the returned sidecar and the one on disk reflect the collection details.
+        Assert.NotNull(result.WrittenAlbumSidecar);
+        Assert.Equal("Greatest Hits", result.WrittenAlbumSidecar!.ReleaseName);
+        Assert.Equal("The Band", result.WrittenAlbumSidecar.ArtistName);
+        Assert.Equal("1991", result.WrittenAlbumSidecar.ReleaseDate);
+
+        var onDisk = await _sidecar.ReadAlbumAsync(Path.Combine(_root, "Artist/Album"));
+        Assert.Equal("Greatest Hits", onDisk!.ReleaseName);
+    }
+
+    [Fact]
+    public async Task Execute_PrefersProposedAlbumSidecar_OverOriginal()
+    {
+        // Arrange — the proposed sidecar's MB ids should carry through (proposed wins over original).
+        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar { DiscNumber = 1 });
+        var proposed = new AlbumSidecar { MbReleaseGroupId = "rg-proposed" };
+        var original = new AlbumSidecar { MbReleaseGroupId = "rg-original" };
+
+        // Act
+        var result = await CreateCoordinator().ExecuteAsync(
+            _reporter, Request([snap], proposed: proposed, original: original));
+
+        // Assert
+        Assert.Equal("rg-proposed", result.WrittenAlbumSidecar!.MbReleaseGroupId);
+    }
+
+    [Fact]
+    public async Task Execute_YearZero_LeavesReleaseDateUnchanged()
+    {
+        // Arrange — a 0 year must not overwrite an existing release date with "0".
+        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar { DiscNumber = 1 });
+        var original = new AlbumSidecar { ReleaseDate = "1985" };
+
+        // Act
+        var result = await CreateCoordinator().ExecuteAsync(
+            _reporter, Request([snap], year: 0, original: original));
+
+        // Assert
+        Assert.Equal("1985", result.WrittenAlbumSidecar!.ReleaseDate);
+    }
+
+    [Fact]
+    public async Task Execute_NoPooledSnapshots_WritesNoAlbumSidecar()
+    {
+        // Arrange — a snapshot whose pool is unknown yields no album directory, so nothing is written.
+        var snap = new TrackSaveSnapshot(
+            TrackId.Generate(), MediaPoolId.Generate(), "x/01.flac", 1, "T", "1",
+            new TrackSidecar { DiscNumber = 1 });
+
+        // Act
+        var result = await CreateCoordinator().ExecuteAsync(_reporter, Request([snap]));
+
+        // Assert
+        Assert.Null(result.WrittenAlbumSidecar);
+    }
+
+    // ── Progress reporting (no move) ─────────────────────────────────────────────
+
+    [Fact]
+    public async Task Execute_NoFolderMove_ReportsMetadataThenDatabaseStages()
+    {
+        // Arrange
+        var album = new AlbumEntity("Album", "Artist", 2000);
+        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar { DiscNumber = 1 });
+
+        // Act
+        await CreateCoordinator().ExecuteAsync(_reporter, Request([snap], album: album));
+
+        // Assert — no MovingFiles / RemovingOldFolder stages when nothing moved.
+        Assert.Equal(
+            [
+                "begin:WritingMetadata", "complete:WritingMetadata",
+                "begin:UpdatingDatabase", "complete:UpdatingDatabase"
+            ],
+            _reporter.Events);
+    }
+
+    // ── Folder move ──────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Execute_WithFolderMove_RepointsTrackPaths_AndQueuesOldFolderDeletion()
+    {
+        // Arrange — the album has one track; the folder sync reports a successful move with a new path.
+        var album = new AlbumEntity("Album", "Artist", 2000);
+        var track = new TrackEntity("Artist/Album/01.flac") { Name = "T", Index = 1, MediaPoolId = _pool.Id };
+        album.Tracks.Add(track);
+        var snap = new TrackSaveSnapshot(track.Id, _pool.Id, "Artist/Album/01.flac", 1, "T", "1",
+            new TrackSidecar { DiscNumber = 1 });
+        var newRelative = new Dictionary<TrackId, string> { [track.Id] = "New Artist/New Album/01.flac" };
+        _folderSync.SyncFolderAsync(album, "New Artist", "Album",
+                Arg.Any<IProgress<(int, string)>>(), Arg.Any<CancellationToken>())
+            .Returns(new AlbumFolderSyncResult(true, Path.Combine(_root, "New Artist/New Album"),
+                newRelative, Path.Combine(_root, "Artist/Album")));
+
+        // Act
+        await CreateCoordinator().ExecuteAsync(
+            _reporter, Request([snap], artist: "New Artist", hasFolderMove: true, album: album));
+
+        // Assert — the track's path was re-pointed to the moved location...
+        Assert.Equal("New Artist/New Album/01.flac", track.FilePath);
+        // ...and the old folder was queued for deletion (a real, queued side effect of the move).
+        await _folderSync.Received(1).QueueFolderDeletionAsync(Path.Combine(_root, "Artist/Album"));
+        Assert.Contains("begin:MovingFiles", _reporter.Events);
+        Assert.Contains("begin:RemovingOldFolder", _reporter.Events);
+    }
+
+    [Fact]
+    public async Task Execute_FolderMoveFails_FailsStage_AndDoesNotUpdateDatabase()
+    {
+        // Arrange — the sync returns an error, which must abort the save before the DB stage.
+        var album = new AlbumEntity("Album", "Artist", 2000);
+        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar { DiscNumber = 1 });
+        _folderSync.SyncFolderAsync(Arg.Any<AlbumEntity>(), Arg.Any<string>(), Arg.Any<string>(),
+                Arg.Any<IProgress<(int, string)>>(), Arg.Any<CancellationToken>())
+            .Returns(new AlbumFolderSyncResult(false, null, null, Error: "disk full"));
+
+        // Act
+        await CreateCoordinator().ExecuteAsync(
+            _reporter, Request([snap], hasFolderMove: true, album: album));
+
+        // Assert — the move stage failed and the save aborted (no database stage was entered).
+        Assert.Contains("fail:MovingFiles:disk full", _reporter.Events);
+        Assert.DoesNotContain("begin:UpdatingDatabase", _reporter.Events);
+    }
+
+    // Records the reporter's stage transitions as a flat, assertable sequence.
+    private sealed class RecordingReporter : ISaveAlbumProgressReporter
+    {
+        public List<string> Events { get; } = [];
+
+        public void BeginStage(SaveAlbumStage stage) => Events.Add($"begin:{stage}");
+        public void CompleteStage(SaveAlbumStage stage) => Events.Add($"complete:{stage}");
+        public void FailStage(SaveAlbumStage stage, string error) => Events.Add($"fail:{stage}:{error}");
+        public void ReportMoveProgress(int current, int total, string fileName) { }
+    }
+}

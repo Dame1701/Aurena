@@ -4,7 +4,7 @@
 
 using Podcast.Plugin.Discovery;
 
-namespace Audora.Tests.Podcast;
+namespace Podcast.Plugin.Tests;
 
 public class PodcastIndexAuthTests
 {

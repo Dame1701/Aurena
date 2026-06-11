@@ -5,7 +5,7 @@
 using Microsoft.Extensions.Logging.Abstractions;
 using Podcast.Plugin.Files;
 
-namespace Audora.Tests.Podcast;
+namespace Podcast.Plugin.Tests;
 
 public sealed class FileCopyServiceTests : IDisposable
 {
