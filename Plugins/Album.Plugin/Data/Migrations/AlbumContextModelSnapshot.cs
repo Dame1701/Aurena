@@ -49,6 +49,10 @@ namespace Album.Plugin.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("Version")
+                        .IsConcurrencyToken()
+                        .HasColumnType("TEXT");
+
                     b.Property<uint>("Year")
                         .HasColumnType("INTEGER");
 

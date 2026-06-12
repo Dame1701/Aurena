@@ -451,6 +451,14 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
             SelectedTrackCollection.Name = e.Album.Name;
             SelectedTrackCollection.Artist = e.Album.Artist;
             SelectedTrackCollection.Year = e.Album.Year;
+
+            // Adopt the latest concurrency version so the next save checks against it — essential after a
+            // conflict reload, otherwise the editor keeps its stale version and would conflict forever.
+            if (SelectedTrackCollection is Models.Album current)
+            {
+                current.Version = e.Album.Version;
+            }
+
             SyncCollectionHeader();
             UpdateCurrentAlbumViewModel();
         });

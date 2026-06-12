@@ -32,7 +32,7 @@ internal sealed record AlbumSaveRequest(
     Models.AlbumSidecar? ProposedAlbumSidecar,
     Models.AlbumSidecar? OriginalAlbumSidecar);
 
-internal sealed record AlbumSaveResult(Models.AlbumSidecar? WrittenAlbumSidecar);
+internal sealed record AlbumSaveResult(Models.AlbumSidecar? WrittenAlbumSidecar, bool Conflict = false);
 
 internal interface IAlbumSaveCoordinator
 {
@@ -155,9 +155,19 @@ internal sealed class AlbumSaveCoordinator(
                 ? Path.GetDirectoryName(newRelativePaths.Values.First())
                 : null;
 
-            await trackIdentificationService.UpdateAlbumDetailsAsync(
+            // Carry the version the editor loaded (albumDb is the edit-session album) so the DB update is
+            // rejected if another writer changed the row since the user opened it.
+            var outcome = await trackIdentificationService.UpdateAlbumDetailsAsync(
                 albumDb.Id, request.CollectionName, request.CollectionArtist, request.ParsedYear, allPaths,
-                newDirectoryPath);
+                albumDb.Version, newDirectoryPath);
+
+            if (outcome == AlbumUpdateOutcome.Conflict)
+            {
+                // The album was reconciled to the current row; skip the dependent track/search writes that
+                // would re-stamp the rejected values, and report the conflict to the editor.
+                reporter.CompleteStage(SaveAlbumStage.UpdatingDatabase);
+                return new AlbumSaveResult(writtenAlbumSidecar, Conflict: true);
+            }
 
             await Task.WhenAll(snapshots.Select(s =>
             {

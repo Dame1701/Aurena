@@ -87,6 +87,7 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
                 x => x.EditSession.HasUnsavedChanges,
                 (active, unsaved) => active && !unsaved));
         SyncFolderNameCommand = ReactiveCommand.Create(SyncFolderName);
+        DismissSaveConflictNoticeCommand = ReactiveCommand.Create(DismissSaveConflictNotice);
     }
 
     public TrackEditSession EditSession { get; }
@@ -102,6 +103,8 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
     public ICommand CancelFingerprintCommand { get; }
 
     public ICommand OpenAlbumSidecarEditorCommand { get; }
+
+    public ICommand DismissSaveConflictNoticeCommand { get; }
 
     public ICommand WriteTagsFromSidecarsCommand { get; }
 
@@ -123,6 +126,52 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    // Set when a save is rejected because another writer changed the album during the edit session. The
+    // view shows it as a dismissable notice; cleared when the next save starts.
+    public string? SaveConflictNotice
+    {
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
+    public void DismissSaveConflictNotice()
+    {
+        SaveConflictNotice = null;
+    }
+
+    // Pre-save conflict gate: before any sidecars are written or folders moved, check whether the album's
+    // DB row changed since the editor loaded it. If so, ask the user — continuing overwrites the other
+    // writer's changes; cancelling aborts having touched nothing. Returns true to proceed. Adopting the
+    // current version on "continue" lets the version-checked DB write through. An Empty loaded version
+    // (pre-token row) opts out of the check.
+    private async Task<bool> ConfirmNoConflictAsync(Models.Album album)
+    {
+        if (album.Version == Guid.Empty)
+        {
+            return true;
+        }
+
+        var current = await _trackIdentificationService.GetAlbumVersionAsync(album.Id);
+        if (current is not { } currentVersion || currentVersion == album.Version)
+        {
+            return true;
+        }
+
+        var overwrite = await ConfirmDialog.ShowAsync(
+            "Album Changed Elsewhere",
+            "This album was modified by another process since you opened it. Continuing will overwrite " +
+            "those changes. Continue?",
+            "Overwrite");
+        if (!overwrite)
+        {
+            return false;
+        }
+
+        // The user accepted overwriting; adopt the current version so the save's concurrency check passes.
+        album.Version = currentVersion;
+        return true;
     }
 
     public TrackSidecarEditorViewModel? ActiveTrackSidecarEditor
@@ -341,6 +390,13 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
             }
         }
 
+        // Conflict gate BEFORE any sidecar/file writes, so a concurrent change is surfaced while nothing
+        // has been overwritten yet.
+        if (collection is Models.Album albumToSave && !await ConfirmNoConflictAsync(albumToSave))
+        {
+            return;
+        }
+
         _host.ResortTracks();
 
         var parsedYear = uint.TryParse(EditSession.EditCollectionYear, out var yr) ? yr : collection.Year;
@@ -425,9 +481,21 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
             snapshots, collectionName, collectionArtist, parsedYear, hasFolderMove, fileCount,
             albumForSync, EditSession.ProposedAlbumSidecar, EditSession.OriginalAlbumSidecar);
 
+        SaveConflictNotice = null;
         AlbumSaveResult? saveResult = null;
         await SaveAlbumProgressDialog.ShowAsync(hasFolderMove,
             async reporter => saveResult = await _saveCoordinator.ExecuteAsync(reporter, saveRequest));
+
+        if (saveResult?.Conflict == true)
+        {
+            // Another writer changed the album while it was open. The library was reloaded to their
+            // version (OnAlbumUpdated refreshed the header), so leave the edit session dirty and warn the
+            // user instead of recapturing state as if our write had won.
+            SaveConflictNotice =
+                "This album was changed elsewhere while you were editing, so it wasn't updated in the " +
+                "library. It's been reloaded to the latest version — review and save again to re-apply.";
+            return;
+        }
 
         if (saveResult?.WrittenAlbumSidecar is not null)
         {
@@ -482,6 +550,12 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
             return;
         }
 
+        // Conflict gate BEFORE writing any tags to files.
+        if (_host.SelectedTrackCollection is Models.Album albumToTag && !await ConfirmNoConflictAsync(albumToTag))
+        {
+            return;
+        }
+
         var albumSidecar = EditSession.ProposedAlbumSidecar ?? EditSession.OriginalAlbumSidecar;
 
         var dbSnapshots = _host.Tracks
@@ -503,12 +577,20 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
                 ? yr
                 : 0u;
 
-            await _trackIdentificationService.UpdateAlbumDetailsAsync(
+            var outcome = await _trackIdentificationService.UpdateAlbumDetailsAsync(
                 album.Id,
                 string.IsNullOrEmpty(albumSidecar.ReleaseName) ? album.Name : albumSidecar.ReleaseName,
                 string.IsNullOrEmpty(albumSidecar.ArtistName) ? album.Artist : albumSidecar.ArtistName,
                 parsedYear > 0 ? parsedYear : album.Year,
-                workItems.Select(w => w.AbsPath).ToList());
+                workItems.Select(w => w.AbsPath).ToList(),
+                album.Version);
+            if (outcome == AlbumUpdateOutcome.Conflict)
+            {
+                SaveConflictNotice =
+                    "This album was changed elsewhere while you were editing, so it wasn't updated in the " +
+                    "library. It's been reloaded to the latest version — review and save again to re-apply.";
+                return;
+            }
         }
 
         await Task.WhenAll(dbSnapshots

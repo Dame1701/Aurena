@@ -9,6 +9,7 @@ using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
 using Audora.Infrastructure.Data;
 using Audora.UI;
+using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using File = TagLib.File;
@@ -27,11 +28,26 @@ internal interface ITrackIdentificationService
     Task UpdateTrackFilePathsAsync(IReadOnlyDictionary<TrackId, string> newRelativePaths,
         CancellationToken ct = default);
 
-    Task UpdateAlbumDetailsAsync(AlbumId albumId, string name, string artist, uint year,
-        IReadOnlyList<string> absoluteTrackPaths, string? directoryPath = null, CancellationToken ct = default);
+    // The album's current concurrency token, for a pre-save conflict check; null if it's gone.
+    Task<Guid?> GetAlbumVersionAsync(AlbumId albumId, CancellationToken ct = default);
+
+    Task<AlbumUpdateOutcome> UpdateAlbumDetailsAsync(AlbumId albumId, string name, string artist, uint year,
+        IReadOnlyList<string> absoluteTrackPaths, Guid expectedVersion = default, string? directoryPath = null,
+        CancellationToken ct = default);
 
     Task IdentifyTracksAsync(IReadOnlyList<string> absolutePaths, MediaPoolItem? pool, bool forceRescan,
         Action<FileScanResult>? onResult, CancellationToken ct = default);
+}
+
+// Result of a concurrency-checked album metadata update.
+internal enum AlbumUpdateOutcome
+{
+    Updated,
+    NotFound,
+
+    // Another writer changed the album since the caller loaded it; the caller's write was rejected and
+    // the library was reconciled to the current row.
+    Conflict
 }
 
 internal enum FileScanStatus
@@ -101,48 +117,87 @@ internal sealed class TrackIdentificationService(
     ///     Reads sidecars for all track paths, aggregates genres by frequency,
     ///     and persists them to the album's Genres column in the database.
     /// </summary>
-    public async Task UpdateAlbumDetailsAsync(
+    public async Task<Guid?> GetAlbumVersionAsync(AlbumId albumId, CancellationToken ct = default)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        return await repo.GetAlbumVersionAsync(albumId);
+    }
+
+    public async Task<AlbumUpdateOutcome> UpdateAlbumDetailsAsync(
         AlbumId albumId,
         string name,
         string artist,
         uint year,
         IReadOnlyList<string> absoluteTrackPaths,
+        Guid expectedVersion = default,
         string? directoryPath = null,
         CancellationToken ct = default)
     {
         var aggregated = await sidecarService.AggregateGenresAsync(absoluteTrackPaths, ct);
 
+        using var scope = scopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
+        var album = await repo.GetAlbumByIdAsync(albumId);
+        if (album is null)
+        {
+            return AlbumUpdateOutcome.NotFound;
+        }
+
+        album.Name = name;
+        album.Artist = artist;
+        album.Year = year;
+        if (!string.IsNullOrEmpty(directoryPath))
+        {
+            album.DirectoryPath = directoryPath;
+        }
+
+        if (aggregated.Count > 0)
+        {
+            album.Genres = [..aggregated];
+        }
+
+        await repo.AddOrUpdateAsync(album);
+
+        // Enforce the check against the version the editor loaded, so a change committed during the edit
+        // session is rejected rather than silently overwritten. An Empty expected version opts out
+        // (last-write-wins): a row created before the token existed, or a caller that doesn't track
+        // versions — rather than always conflicting against a now-stamped row.
+        if (expectedVersion != Guid.Empty)
+        {
+            repo.ExpectVersion(album, expectedVersion);
+        }
+
         try
         {
-            using var scope = scopeFactory.CreateScope();
-            var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
-            var album = await repo.GetAlbumByIdAsync(albumId);
-            if (album is null)
-            {
-                return;
-            }
-
-            album.Name = name;
-            album.Artist = artist;
-            album.Year = year;
-            if (!string.IsNullOrEmpty(directoryPath))
-            {
-                album.DirectoryPath = directoryPath;
-            }
-
-            if (aggregated.Count > 0)
-            {
-                album.Genres = [..aggregated];
-            }
-
-            await repo.AddOrUpdateAsync(album);
             await unitOfWork.SaveChangesAsync(ct);
             messageBus.Publish(new AlbumUpdatedEvent(album));
+            return AlbumUpdateOutcome.Updated;
+        }
+        catch (DbUpdateConcurrencyException)
+        {
+            // The store wins: reconcile the cache/UI to the current row and report the conflict so the
+            // editor can warn the user. Re-read in a fresh scope (the failed save's context is poisoned).
+            await ReconcileAlbumAsync(albumId);
+            logger.LogWarning("Concurrent change to album {Id}; update rejected and reloaded", albumId);
+            return AlbumUpdateOutcome.Conflict;
         }
         catch (Exception ex)
         {
             logger.LogWarning(ex, "Failed to update details for album {Id}", albumId);
+            return AlbumUpdateOutcome.NotFound;
+        }
+    }
+
+    private async Task ReconcileAlbumAsync(AlbumId albumId)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        var current = await repo.GetAlbumByIdReadOnlyAsync(albumId);
+        if (current is not null)
+        {
+            messageBus.Publish(new AlbumUpdatedEvent(current));
         }
     }
 
