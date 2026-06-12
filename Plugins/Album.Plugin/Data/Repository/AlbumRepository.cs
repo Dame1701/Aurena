@@ -171,12 +171,21 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         }
     }
 
-    // One-time population of the genre index for albums saved before the index existed. Idempotent like
-    // BackfillSortKeysAsync: only indexes albums that have genres but no rows yet. Subsequent saves keep
-    // the index fresh via SyncGenreIndexAsync.
+    // Reconciles the genre index with album.Genres (the source of truth). Runs at startup: populates
+    // albums saved before the index existed, and drops any orphaned rows. Idempotent — steady-state
+    // writes/deletes keep the index in sync, so this is just a safety net that makes the index
+    // self-healing on each launch.
     public async Task BackfillGenreIndexAsync()
     {
         var genreSet = context.Set<AlbumGenre>();
+
+        // Drop index rows whose album no longer exists (anti-join → NOT EXISTS in SQL).
+        var orphans = await genreSet.Where(g => !_dbSet.Any(a => a.Id == g.AlbumId)).ToListAsync();
+        if (orphans.Count > 0)
+        {
+            genreSet.RemoveRange(orphans);
+        }
+
         var indexed = (await genreSet.Select(g => g.AlbumId).Distinct().ToListAsync()).ToHashSet();
 
         var albums = await _dbSet.AsNoTracking()
@@ -273,6 +282,12 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         {
             return [];
         }
+
+        // The genre index has no navigation from Album and isn't covered by EF's client cascade (and
+        // SQLite foreign-key enforcement is off), so remove its rows explicitly — the same way the index
+        // is maintained on write. Tracks, by contrast, are Included above so EF cascades them.
+        var genreRows = await context.Set<AlbumGenre>().Where(g => g.AlbumId == id).ToListAsync();
+        context.Set<AlbumGenre>().RemoveRange(genreRows);
 
         var removedTrackIds = album.Tracks.ConvertAll(t => t.Id);
         _dbSet.Remove(album);
