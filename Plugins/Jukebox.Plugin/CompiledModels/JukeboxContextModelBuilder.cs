@@ -11,14 +11,16 @@ namespace Jukebox.Plugin.CompiledModels
     public partial class JukeboxContextModel
     {
         private JukeboxContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("3e0736c7-3d46-4f42-b6bd-4712252ec173"), entityTypeCount: 1)
+            : base(skipDetectChanges: false, modelId: new Guid("979300cb-98cd-4141-b2fa-b59f02b7a8b0"), entityTypeCount: 2)
         {
         }
 
         partial void Initialize()
         {
+            var jukeboxQueueEntry = JukeboxQueueEntryEntityType.Create(this);
             var jukeboxUser = JukeboxUserEntityType.Create(this);
 
+            JukeboxQueueEntryEntityType.CreateAnnotations(jukeboxQueueEntry);
             JukeboxUserEntityType.CreateAnnotations(jukeboxUser);
 
             AddAnnotation("ProductVersion", "10.0.6");

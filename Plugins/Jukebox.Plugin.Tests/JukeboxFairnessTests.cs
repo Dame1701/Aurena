@@ -4,6 +4,7 @@ using Audora.Core.Services;
 using Audora.Testing;
 using Jukebox.Plugin.Jukebox;
 using Microsoft.Extensions.DependencyInjection;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
 namespace Jukebox.Plugin.Tests;
@@ -26,7 +27,8 @@ public sealed class JukeboxFairnessTests
     private JukeboxService CreateActiveService()
     {
         var service = new JukeboxService(
-            _bus, _audio, Array.Empty<ITrackStore>(), _scopeFactory, _settings);
+            _bus, _audio, Array.Empty<ITrackStore>(), _scopeFactory, _settings,
+            NullLogger<JukeboxService>.Instance);
         service.Activate();
         return service;
     }

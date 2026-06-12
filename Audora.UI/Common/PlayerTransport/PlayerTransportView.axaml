@@ -81,7 +81,7 @@
                 Command="{CompiledBinding SkipPreviousCommand}"
                 Height="26"
                 HorizontalAlignment="Left"
-                IsEnabled="{CompiledBinding IsEnabled}"
+                IsEnabled="{CompiledBinding IsSkipPreviousEnabled}"
                 VerticalAlignment="Center"
                 Width="26">
                 <ToolTip.Tip>
@@ -178,7 +178,7 @@
                 Command="{CompiledBinding SkipNextCommand}"
                 Height="26"
                 HorizontalAlignment="Right"
-                IsEnabled="{CompiledBinding IsEnabled}"
+                IsEnabled="{CompiledBinding IsSkipNextEnabled}"
                 VerticalAlignment="Center"
                 Width="26">
                 <ToolTip.Tip>

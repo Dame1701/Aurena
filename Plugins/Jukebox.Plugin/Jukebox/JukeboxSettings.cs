@@ -4,7 +4,7 @@
 
 namespace Jukebox.Plugin.Jukebox;
 
-public class JukeboxSettings
+internal class JukeboxSettings
 {
     public const string SectionName = "Jukebox.Plugin";
 

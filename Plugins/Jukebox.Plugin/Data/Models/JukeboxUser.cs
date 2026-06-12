@@ -4,7 +4,7 @@
 
 namespace Jukebox.Plugin.Data.Models;
 
-public class JukeboxUser
+internal class JukeboxUser
 {
     public string Id { get; set; } = Guid.NewGuid().ToString();
     public string Name { get; set; } = string.Empty;

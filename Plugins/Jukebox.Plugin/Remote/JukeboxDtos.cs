@@ -4,13 +4,13 @@
 
 namespace Jukebox.Plugin.Remote;
 
-public record AuthRequest(string Name, string? Email);
+internal record AuthRequest(string Name, string? Email);
 
-public record AuthResponse(string UserId, string Token, string Name);
+internal record AuthResponse(string UserId, string Token, string Name);
 
-public record AddTrackRequest(string CollectionId, string TrackId);
+internal record AddTrackRequest(string CollectionId, string TrackId);
 
-public record UserStatusResponse(
+internal record UserStatusResponse(
     int QueuedCount,
     bool InCooldown,
     int? CooldownRemainingSeconds,

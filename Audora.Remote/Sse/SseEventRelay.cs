@@ -71,7 +71,7 @@ public sealed class SseEventRelay : BackgroundService
     private async Task OnTrackChangedAsync(MediaEngineTrackChangedEvent e)
     {
         var dto = TrackCollectionMapper.ToTrackChangedDto(
-            await _manager.RefreshAsync(e.TrackCollection), e.TrackIndex);
+            await _manager.RefreshAsync(e.TrackCollection), e.NewTrackIndex);
         await _manager.BroadcastAsync(SseEvents.TrackChanged,
             JsonSerializer.Serialize(dto, SseJsonContext.Default.TrackChangedDto));
     }

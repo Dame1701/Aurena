@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Infrastructure.Data;
 using Audora.Infrastructure.Services;
 using Audora.Remote;
 using Audora.UI;
@@ -30,6 +31,8 @@ public class RegisterPlugin : IPluginRegistration
                 s["CooldownDurationSeconds"] = e.CooldownDurationSeconds;
             })
             .AddDbContext<JukeboxContext>()
+            .AddScoped<IJukeboxRepository, JukeboxRepository>()
+            .AddUnitOfWork<JukeboxContext>()
             .AddSingleton<JukeboxService>()
             .AddSingleton<IJukeboxService>(sp => sp.GetRequiredService<JukeboxService>())
             .AddHostedService(sp => sp.GetRequiredService<JukeboxService>())

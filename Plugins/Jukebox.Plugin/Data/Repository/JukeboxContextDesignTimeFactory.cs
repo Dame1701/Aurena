@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace Jukebox.Plugin.Data.Repository;
 
-public class JukeboxContextDesignTimeFactory : IDesignTimeDbContextFactory<JukeboxContext>
+internal class JukeboxContextDesignTimeFactory : IDesignTimeDbContextFactory<JukeboxContext>
 {
     public JukeboxContext CreateDbContext(string[] args)
     {

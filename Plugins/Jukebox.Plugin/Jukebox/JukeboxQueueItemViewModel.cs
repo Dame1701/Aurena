@@ -7,7 +7,7 @@ using Avalonia.Media.Imaging;
 
 namespace Jukebox.Plugin.Jukebox;
 
-public sealed class JukeboxQueueItemViewModel
+internal sealed class JukeboxQueueItemViewModel
 {
     public JukeboxQueueItemViewModel(JukeboxEntry entry, Bitmap? artwork)
     {
