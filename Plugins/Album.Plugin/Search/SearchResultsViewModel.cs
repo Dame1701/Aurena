@@ -21,9 +21,9 @@ namespace Album.Plugin.Search;
 
 internal class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 {
+    private readonly IDispatcher _dispatcher;
     private readonly ILogger<SearchResultsViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IDispatcher _dispatcher;
     private Dictionary<AlbumId, Models.Album> _albumMap = new();
 
     public SearchResultsViewModel(

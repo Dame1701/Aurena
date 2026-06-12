@@ -11,7 +11,6 @@ using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.UI;
 using Audora.UI.Icons;
-using Audora.UI.Threading;
 using Avalonia.Threading;
 using Material.Icons;
 using ReactiveUI;
@@ -28,9 +27,9 @@ internal record ScannedAlbumEntry(
 
 internal class MediaScanViewModel : MediaPluginViewModel
 {
+    private readonly IDispatcher _dispatcher;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IDispatcher _dispatcher;
 
     public MediaScanViewModel(
         IMediaPoolService mediaPoolService,

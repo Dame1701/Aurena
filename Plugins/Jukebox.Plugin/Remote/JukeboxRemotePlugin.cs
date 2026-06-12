@@ -170,57 +170,61 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
                 : Results.NotFound();
         });
 
-        app.MapGet("/api/jukebox/user/status", async (HttpContext ctx, IJukeboxRepository repo, IJukeboxService jukebox) =>
-        {
-            var user = await ResolveUserAsync(ctx, repo);
-            if (user is null)
+        app.MapGet("/api/jukebox/user/status",
+            async (HttpContext ctx, IJukeboxRepository repo, IJukeboxService jukebox) =>
             {
-                return Results.Unauthorized();
-            }
+                var user = await ResolveUserAsync(ctx, repo);
+                if (user is null)
+                {
+                    return Results.Unauthorized();
+                }
 
-            var status = jukebox.GetUserStatus(user.Id);
-            return Results.Ok(new UserStatusResponse(
-                status.QueuedCount,
-                status.InCooldown,
-                status.CooldownRemainingSeconds,
-                status.NextPosition));
-        });
+                var status = jukebox.GetUserStatus(user.Id);
+                return Results.Ok(new UserStatusResponse(
+                    status.QueuedCount,
+                    status.InCooldown,
+                    status.CooldownRemainingSeconds,
+                    status.NextPosition));
+            });
 
-        app.MapPost("/api/jukebox/activate", async (HttpContext ctx, IJukeboxRepository repo, IJukeboxService jukebox) =>
-        {
-            var user = await ResolveUserAsync(ctx, repo);
-            if (user is null)
+        app.MapPost("/api/jukebox/activate",
+            async (HttpContext ctx, IJukeboxRepository repo, IJukeboxService jukebox) =>
             {
-                return Results.Unauthorized();
-            }
+                var user = await ResolveUserAsync(ctx, repo);
+                if (user is null)
+                {
+                    return Results.Unauthorized();
+                }
 
-            jukebox.Activate();
-            return Results.Ok();
-        });
+                jukebox.Activate();
+                return Results.Ok();
+            });
 
-        app.MapPost("/api/jukebox/deactivate", async (HttpContext ctx, IJukeboxRepository repo, IJukeboxService jukebox) =>
-        {
-            var user = await ResolveUserAsync(ctx, repo);
-            if (user is null)
+        app.MapPost("/api/jukebox/deactivate",
+            async (HttpContext ctx, IJukeboxRepository repo, IJukeboxService jukebox) =>
             {
-                return Results.Unauthorized();
-            }
+                var user = await ResolveUserAsync(ctx, repo);
+                if (user is null)
+                {
+                    return Results.Unauthorized();
+                }
 
-            jukebox.Deactivate();
-            return Results.Ok();
-        });
+                jukebox.Deactivate();
+                return Results.Ok();
+            });
 
-        app.MapPost("/api/jukebox/takeover", async (HttpContext ctx, IJukeboxRepository repo, IJukeboxService jukebox) =>
-        {
-            var user = await ResolveUserAsync(ctx, repo);
-            if (user is null)
+        app.MapPost("/api/jukebox/takeover",
+            async (HttpContext ctx, IJukeboxRepository repo, IJukeboxService jukebox) =>
             {
-                return Results.Unauthorized();
-            }
+                var user = await ResolveUserAsync(ctx, repo);
+                if (user is null)
+                {
+                    return Results.Unauthorized();
+                }
 
-            jukebox.TakeOver();
-            return Results.Ok();
-        });
+                jukebox.TakeOver();
+                return Results.Ok();
+            });
     }
 
     private static async Task<JukeboxUser?> ResolveUserAsync(HttpContext ctx, IJukeboxRepository repo)

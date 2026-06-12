@@ -35,7 +35,7 @@ internal interface IAlbumRepository
 internal class AlbumRepository(AlbumContext context) : IAlbumRepository
 {
     private readonly DbSet<Models.Album> _dbSet = context.Set<Models.Album>();
-    
+
     public async Task AddOrUpdateAsync(Models.Album album)
     {
         var artist = await FindOrCreateArtistAsync(album.Artist);
@@ -58,7 +58,7 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
     {
         return FindAlbumAsync(a => a.Id == id);
     }
-    
+
     public async Task<Models.Album?> GetAlbumByIdReadOnlyAsync(AlbumId id)
     {
         var album = await AlbumsWithIncludes()
@@ -114,14 +114,14 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.FilePath == filePath);
     }
-    
+
     public async Task<List<Models.Album>> GetAllAlbumsAsync()
     {
         var albums = await AlbumsWithIncludes().AsNoTracking().ToListAsync();
         albums.ForEach(SyncArtistName);
         return albums;
     }
-    
+
     public async IAsyncEnumerable<Models.Album> GetAllAlbumSummariesAsyncEnumerable(
         AlbumSortMode mode, bool descending)
     {
@@ -255,7 +255,7 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         await artistSet.AddAsync(artist);
         return artist;
     }
-    
+
     private static IQueryable<Models.Album> OrderAlbums(IQueryable<Models.Album> query, AlbumSortMode mode,
         bool descending)
     {

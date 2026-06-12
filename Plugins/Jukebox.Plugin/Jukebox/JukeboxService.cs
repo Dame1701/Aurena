@@ -32,27 +32,27 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
     // leaves the queue — guaranteed available without depending on the store's bounded cache.
     private readonly Dictionary<Guid, TrackCollection> _hydratedCollections = new();
     private readonly Lock _lock = new();
+    private readonly ILogger<JukeboxService> _logger;
 
     private readonly IMemoryMessageBus _messageBus;
+    private readonly CancellationTokenSource _persistShutdown = new();
+
+    // Persistence: mutations signal _persistSignal (non-blocking, coalescing); a single worker started
+    // in StartAsync drains it and writes the whole queue, so writes never overlap or reorder.
+    private readonly SemaphoreSlim _persistSignal = new(0, 1);
 
     private readonly List<JukeboxEntry> _queue = new();
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly JukeboxSettings _settings;
 
     private readonly IEnumerable<ITrackStore> _trackStores;
-    private readonly ILogger<JukeboxService> _logger;
-
-    // Persistence: mutations signal _persistSignal (non-blocking, coalescing); a single worker started
-    // in StartAsync drains it and writes the whole queue, so writes never overlap or reorder.
-    private readonly SemaphoreSlim _persistSignal = new(0, 1);
-    private readonly CancellationTokenSource _persistShutdown = new();
-    private Task? _persistWorker;
 
     // Set before publishing MediaEngineTrackChangedEvent so we can ignore our own events
     private (Guid CollectionId, int TrackIndex)? _expectedPlay;
     private bool _isActive;
 
     private JukeboxEntry? _nowPlaying;
+    private Task? _persistWorker;
 
 
     public JukeboxService(
@@ -76,6 +76,19 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
         messageBus.SubscribeAsync<JukeboxSkipNextRequestedEvent>(OnSkipNextRequestedAsync).BindToApplicationLifetime();
     }
 
+    // Concrete-only (not on IJukeboxService — nothing consumes it polymorphically): the fairness
+    // tests read the queue directly. Production reads state via GetState()/JukeboxQueueChangedEvent.
+    public IReadOnlyList<JukeboxEntry> Queue
+    {
+        get
+        {
+            lock (_lock)
+            {
+                return _queue.ToList();
+            }
+        }
+    }
+
     public async Task StartAsync(CancellationToken cancellationToken)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -96,65 +109,6 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
         _persistWorker = Task.Run(() => PersistLoopAsync(_persistShutdown.Token), CancellationToken.None);
     }
 
-    // Reloads a queue persisted before the last shutdown/crash. The whole ordered set (the
-    // ex-now-playing entry sits at the head) reloads as the queue, inactive and not playing; the
-    // normal activation/take-over flow then starts playback from the head.
-    private async Task RestoreQueueAsync(IServiceProvider serviceProvider)
-    {
-        var repo = serviceProvider.GetRequiredService<IJukeboxRepository>();
-        var restored = await repo.LoadQueueAsync();
-        if (restored.Count == 0)
-        {
-            return;
-        }
-
-        // Load track-less for now. At startup the album summaries the track stores need to hydrate
-        // aren't loaded yet, so hydration is deferred to EnsureQueueHydratedAsync, which runs at the
-        // activation seams (mode change / add) once summaries are available. Track-less is fine until
-        // then: a queued entry carries its own title/artist for display; only playback needs tracks.
-        lock (_lock)
-        {
-            _queue.Clear();
-            _queue.AddRange(restored);
-        }
-    }
-
-    // Hydrates every collection referenced by the current now-playing/queue that isn't already
-    // hydrated, so the synchronous play paths can resolve their tracks. Idempotent and cheap once the
-    // queue is hydrated (a no-op when nothing is missing). Called at the async activation seams
-    // because the track stores can only hydrate albums whose summaries have loaded.
-    private async Task EnsureQueueHydratedAsync()
-    {
-        List<Guid> needed;
-        lock (_lock)
-        {
-            var referenced = new HashSet<Guid>();
-            if (_nowPlaying is not null)
-            {
-                referenced.Add(_nowPlaying.CollectionId);
-            }
-
-            foreach (var entry in _queue)
-            {
-                referenced.Add(entry.CollectionId);
-            }
-
-            needed = referenced.Where(id => !_hydratedCollections.ContainsKey(id)).ToList();
-        }
-
-        foreach (var collectionId in needed)
-        {
-            var hydrated = await HydrateAsync(collectionId);
-            if (hydrated is not null)
-            {
-                lock (_lock)
-                {
-                    _hydratedCollections[collectionId] = hydrated;
-                }
-            }
-        }
-    }
-
     public async Task StopAsync(CancellationToken cancellationToken)
     {
         // Stop the worker, then guarantee the very latest state is written on a clean exit — so the
@@ -172,19 +126,6 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
         }
 
         await PersistOnceAsync();
-    }
-
-    // Concrete-only (not on IJukeboxService — nothing consumes it polymorphically): the fairness
-    // tests read the queue directly. Production reads state via GetState()/JukeboxQueueChangedEvent.
-    public IReadOnlyList<JukeboxEntry> Queue
-    {
-        get
-        {
-            lock (_lock)
-            {
-                return _queue.ToList();
-            }
-        }
     }
 
     public async Task<AddTrackResult> AddTrackAsync(
@@ -393,6 +334,65 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
             _hydratedCollections.Clear();
             _audioService.Stop();
             PublishState();
+        }
+    }
+
+    // Reloads a queue persisted before the last shutdown/crash. The whole ordered set (the
+    // ex-now-playing entry sits at the head) reloads as the queue, inactive and not playing; the
+    // normal activation/take-over flow then starts playback from the head.
+    private async Task RestoreQueueAsync(IServiceProvider serviceProvider)
+    {
+        var repo = serviceProvider.GetRequiredService<IJukeboxRepository>();
+        var restored = await repo.LoadQueueAsync();
+        if (restored.Count == 0)
+        {
+            return;
+        }
+
+        // Load track-less for now. At startup the album summaries the track stores need to hydrate
+        // aren't loaded yet, so hydration is deferred to EnsureQueueHydratedAsync, which runs at the
+        // activation seams (mode change / add) once summaries are available. Track-less is fine until
+        // then: a queued entry carries its own title/artist for display; only playback needs tracks.
+        lock (_lock)
+        {
+            _queue.Clear();
+            _queue.AddRange(restored);
+        }
+    }
+
+    // Hydrates every collection referenced by the current now-playing/queue that isn't already
+    // hydrated, so the synchronous play paths can resolve their tracks. Idempotent and cheap once the
+    // queue is hydrated (a no-op when nothing is missing). Called at the async activation seams
+    // because the track stores can only hydrate albums whose summaries have loaded.
+    private async Task EnsureQueueHydratedAsync()
+    {
+        List<Guid> needed;
+        lock (_lock)
+        {
+            var referenced = new HashSet<Guid>();
+            if (_nowPlaying is not null)
+            {
+                referenced.Add(_nowPlaying.CollectionId);
+            }
+
+            foreach (var entry in _queue)
+            {
+                referenced.Add(entry.CollectionId);
+            }
+
+            needed = referenced.Where(id => !_hydratedCollections.ContainsKey(id)).ToList();
+        }
+
+        foreach (var collectionId in needed)
+        {
+            var hydrated = await HydrateAsync(collectionId);
+            if (hydrated is not null)
+            {
+                lock (_lock)
+                {
+                    _hydratedCollections[collectionId] = hydrated;
+                }
+            }
         }
     }
 

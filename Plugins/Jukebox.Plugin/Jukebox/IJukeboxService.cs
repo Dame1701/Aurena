@@ -34,4 +34,8 @@ internal record JukeboxUserStatus(
     int? CooldownRemainingSeconds,
     int? NextPosition);
 
-internal record AddTrackResult(bool Success, string? Message, JukeboxEntry? Entry, int? CooldownRemainingSeconds = null);
+internal record AddTrackResult(
+    bool Success,
+    string? Message,
+    JukeboxEntry? Entry,
+    int? CooldownRemainingSeconds = null);

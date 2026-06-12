@@ -112,7 +112,6 @@ internal sealed class PodcastRepository : IPodcastRepository
                 episode.LocalPath = newPath;
             }
         }
-
     }
 
     public async Task<IReadOnlyList<PodcastEpisode>> SyncEpisodesAsync(
@@ -190,6 +189,5 @@ internal sealed class PodcastRepository : IPodcastRepository
             existing.Played = state.Played;
             existing.LastPlayedAt = state.LastPlayedAt;
         }
-
     }
 }

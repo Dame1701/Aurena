@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Infrastructure.Data;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Audora.Core;
@@ -10,6 +9,7 @@ using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
+using Audora.Infrastructure.Data;
 using Audora.UI;
 using Audora.UI.Threading;
 using Avalonia.Threading;
@@ -27,13 +27,13 @@ internal sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsVi
     private const double PlayedThresholdPercent = 98.0;
     private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(10);
     private readonly IAudioPlayService _audioPlayService;
+    private readonly IDispatcher _dispatcher;
     private readonly IEpisodeDownloadService _downloadService;
 
     private readonly Dictionary<TrackId, PodcastEpisodeViewModel> _episodesByTrackId = new();
     private readonly Dictionary<TrackId, DateTime> _lastSaved = new();
     private readonly ILogger<PodcastDetailsViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IDispatcher _dispatcher;
 
     private readonly IServiceScopeFactory _scopeFactory;
 

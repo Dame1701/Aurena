@@ -178,7 +178,7 @@ internal sealed class AlbumSaveCoordinator(
             {
                 Artist = request.CollectionArtist
             };
-            searchService.AddAlbumsToSearchIndex([indexAlbum]);
+            searchService.AddAlbumsToSearchIndex(indexAlbum);
             searchService.AddTracksToSearchIndex(snapshots.Select(s =>
                 (new Models.AlbumTrack(s.FilePath) { Id = s.Id, Name = s.EditName }, indexAlbum)));
         }

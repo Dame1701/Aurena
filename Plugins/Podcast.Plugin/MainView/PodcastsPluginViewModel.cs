@@ -2,12 +2,12 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Infrastructure.Data;
 using System.Collections.ObjectModel;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
+using Audora.Infrastructure.Data;
 using Audora.UI;
 using Audora.UI.Icons;
 using Audora.UI.Threading;
@@ -32,6 +32,7 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
 {
     private readonly IPodcastArtworkCache _artworkCache;
     private readonly PodcastDetailsViewModel _detailsViewModel;
+    private readonly IDispatcher _dispatcher;
     private readonly ILogger<PodcastsPluginViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
@@ -39,7 +40,6 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
     private readonly IPodcastSearch _search;
     private readonly PodcastSearchResultsViewModel _searchResults;
     private readonly PodcastSettings _settings;
-    private readonly IDispatcher _dispatcher;
     private CancellationTokenSource? _searchCts;
 
     public PodcastsPluginViewModel(
