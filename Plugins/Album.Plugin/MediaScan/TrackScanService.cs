@@ -6,7 +6,6 @@ using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.Metadata;
 using Audora.Core;
-using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Infrastructure.Data;

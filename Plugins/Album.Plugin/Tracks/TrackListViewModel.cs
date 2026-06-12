@@ -133,8 +133,6 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
         }
     }
 
-    public TrackCollection? SelectedTrackCollection { get; private set; }
-
     // Drives a fade-in of the track list: set to 0 when a new album opens (header shows instantly),
     // then to 1 once its tracks have hydrated, so the rows ease in (matching the artwork fade)
     // rather than popping. The view binds the list's Opacity to this with a 200ms transition.
@@ -176,10 +174,12 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
 
     public bool ShowEditButton => CanEdit && !Editor.IsActive;
 
+    public IReadOnlyList<object> Items => _items;
+
+    public TrackCollection? SelectedTrackCollection { get; private set; }
+
     // Flat list of TrackViewModels — used for all editing / save logic.
     public ObservableCollection<TrackViewModel> Tracks { get; } = [];
-
-    public IReadOnlyList<object> Items => _items;
 
     public void RebuildItems()
     {

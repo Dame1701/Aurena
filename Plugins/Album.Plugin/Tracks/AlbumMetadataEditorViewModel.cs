@@ -3,14 +3,12 @@
 // --------------------------------------------------------------
 
 using System.Collections.Concurrent;
-using System.Reactive.Linq;
 using System.Windows.Input;
 using Album.Plugin.Albums;
 using Album.Plugin.Events;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
 using Audora.Core;
-using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Avalonia.Threading;
 using ReactiveUI;
@@ -266,7 +264,8 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
                 _mediaPoolService.Resolve(vm.Track.MediaPoolId, vm.Track.FilePath));
         }));
 
-        var firstPooled = _host.Tracks.FirstOrDefault(vm => _mediaPoolService.GetById(vm.Track.MediaPoolId) is not null);
+        var firstPooled =
+            _host.Tracks.FirstOrDefault(vm => _mediaPoolService.GetById(vm.Track.MediaPoolId) is not null);
         if (firstPooled is not null)
         {
             var absPath = _mediaPoolService.Resolve(firstPooled.Track.MediaPoolId, firstPooled.Track.FilePath);
