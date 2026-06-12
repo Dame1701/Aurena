@@ -9,7 +9,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <common:SectionPanel Title="Subsonic Server (AudioMuse-AI / Navidrome)">
+    <common:SectionPanel Title="Subsonic Server (AudioMuse-AI / Symfonium / Navidrome)">
         <StackPanel Spacing="10">
 
             <!--  Enabled toggle  -->
@@ -67,6 +67,34 @@
                     PasswordChar="•"
                     Text="{CompiledBinding SubsonicPassword,
                                            Mode=TwoWay}" />
+            </Grid>
+
+            <!--  API key (OpenSubsonic apiKey auth — generate, Apply, then paste into the client)  -->
+            <Grid ColumnDefinitions="*,160,Auto">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock FontSize="12" Text="API key" />
+                    <TextBlock
+                        FontSize="10"
+                        Margin="0,2,0,0"
+                        Text="Optional. Generate, Apply, then paste into a client that supports apiKey auth" />
+                </StackPanel>
+                <TextBox
+                    Grid.Column="1"
+                    IsReadOnly="True"
+                    Text="{CompiledBinding SubsonicApiKey, Mode=TwoWay}"
+                    Watermark="Not set" />
+                <Button
+                    Command="{CompiledBinding GenerateApiKeyCommand}"
+                    Grid.Column="2"
+                    Height="35"
+                    Margin="6,0,0,0"
+                    Width="35">
+                    <ToolTip.Tip>Generate a new API key</ToolTip.Tip>
+                    <common:AppIcon
+                        Height="20"
+                        Kind="Refresh"
+                        Width="20" />
+                </Button>
             </Grid>
 
             <!--  Apply + status  -->

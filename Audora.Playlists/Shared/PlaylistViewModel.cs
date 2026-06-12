@@ -94,7 +94,7 @@ public class PlaylistViewModel : ReactiveObject
         {
             Playlist.Name = EditingName;
             this.RaisePropertyChanged(nameof(Name));
-            _messageBus.Publish(new PlaylistUpdatedEvent(Playlist));
+            _messageBus.Publish(new SavePlaylistEvent(Playlist));
         }
 
         IsRenaming = false;

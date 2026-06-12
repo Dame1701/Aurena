@@ -68,6 +68,38 @@ public sealed class SubsonicAlbumServiceTests : IDisposable
             });
         }
 
+        return await PersistAsync(album);
+    }
+
+    private async Task<AlbumEntity> SeedAlbumWithGenresAsync(string name, string artist, string[] genres,
+        params (string Name, int Seconds)[] tracks)
+    {
+        var album = new AlbumEntity(name, artist, 2000) { Genres = [.. genres] };
+        var index = 1;
+        foreach (var (trackName, seconds) in tracks)
+        {
+            album.Tracks.Add(new TrackEntity($"{artist}/{name}/{index:D2}.flac")
+            {
+                Name = trackName,
+                Index = index++,
+                DiscNumber = 1,
+                Duration = TimeSpan.FromSeconds(seconds)
+            });
+        }
+
+        return await PersistAsync(album);
+    }
+
+    private async Task<AlbumEntity> SeedAlbumWithDateAsync(string name, string artist, DateTime dateAdded)
+    {
+        var album = new AlbumEntity(name, artist, 2000) { DateAdded = dateAdded };
+        album.Tracks.Add(new TrackEntity($"{artist}/{name}/01.flac")
+            { Name = "t", Index = 1, DiscNumber = 1, Duration = TimeSpan.FromSeconds(60) });
+        return await PersistAsync(album);
+    }
+
+    private async Task<AlbumEntity> PersistAsync(AlbumEntity album)
+    {
         using var scope = _provider.CreateScope();
         await scope.ServiceProvider.GetRequiredService<IAlbumRepository>().AddOrUpdateAsync(album);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>().SaveChangesAsync();
@@ -84,7 +116,7 @@ public sealed class SubsonicAlbumServiceTests : IDisposable
         await SeedAlbumAsync("Alpha", "Anna Artist", 1999, ("t1", 60), ("t2", 90));
 
         // Act
-        var albums = await CreateService().GetAlbumListAsync(size: 50, offset: 0);
+        var albums = await CreateService().GetAlbumListAsync("alphabeticalByArtist", size: 50, offset: 0);
 
         // Assert — ordered by artist (Anna before Zed); fields mapped from the album + its tracks.
         Assert.Equal(["Alpha", "Bravo"], albums.Select(a => a.Name).ToList());
@@ -104,7 +136,7 @@ public sealed class SubsonicAlbumServiceTests : IDisposable
         await SeedAlbumAsync("A3", "Artist");
 
         // Act — skip the first, take one.
-        var page = await CreateService().GetAlbumListAsync(size: 1, offset: 1);
+        var page = await CreateService().GetAlbumListAsync("alphabeticalByName", size: 1, offset: 1);
 
         // Assert
         Assert.Single(page);
@@ -167,6 +199,61 @@ public sealed class SubsonicAlbumServiceTests : IDisposable
         Assert.Equal("Artist", results[0].Artist);
     }
 
+    [Theory]
+    [InlineData("\"\"")] // Symfonium sends query="" (two literal quote chars) to mean "everything"
+    [InlineData("")]
+    [InlineData("*")]
+    [InlineData("   ")]
+    public async Task SearchSongs_MatchAllQuery_ReturnsEveryTrack(string query)
+    {
+        // Arrange
+        await SeedAlbumAsync("Album", "Artist", 2000, ("One", 100), ("Two", 110), ("Three", 120));
+
+        // Act — the library-enumeration idiom must return all tracks, not filter on the literal text.
+        var results = await CreateService().SearchSongsAsync(query, count: 500, offset: 0);
+
+        // Assert
+        Assert.Equal(3, results.Count);
+    }
+
+    [Fact]
+    public async Task SearchSongs_ZeroCount_ReturnsEmptyWithoutQuerying()
+    {
+        // Arrange — Symfonium pages each result type separately, sending count=0 for the others.
+        await SeedAlbumAsync("Album", "Artist", 2000, ("One", 100));
+
+        // Act / Assert
+        Assert.Empty(await CreateService().SearchSongsAsync("\"\"", count: 0, offset: 0));
+    }
+
+    [Fact]
+    public async Task SearchAlbums_MatchAllQuery_ReturnsEveryAlbum()
+    {
+        // Arrange
+        await SeedAlbumAsync("A", "Artist", 2000, ("t", 60));
+        await SeedAlbumAsync("B", "Artist", 2000, ("t", 60));
+
+        // Act
+        var results = await CreateService().SearchAlbumsAsync("\"\"", count: 500, offset: 0);
+
+        // Assert
+        Assert.Equal(2, results.Count);
+    }
+
+    [Fact]
+    public async Task SearchArtists_MatchAllQuery_ReturnsEveryArtist()
+    {
+        // Arrange
+        await SeedAlbumAsync("A", "First", 2000, ("t", 60));
+        await SeedAlbumAsync("B", "Second", 2000, ("t", 60));
+
+        // Act
+        var results = await CreateService().SearchArtistsAsync("\"\"", count: 500, offset: 0);
+
+        // Assert
+        Assert.Equal(2, results.Count);
+    }
+
     [Fact]
     public async Task SearchSongs_AppliesPaging()
     {
@@ -178,6 +265,134 @@ public sealed class SubsonicAlbumServiceTests : IDisposable
 
         // Assert
         Assert.Single(page);
+    }
+
+    // ── Artists (ID3 browsing) ────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task GetArtists_GroupsAlbumsByArtistWithCounts()
+    {
+        // Arrange — two albums by one artist, one by another.
+        await SeedAlbumAsync("A", "Pink Floyd", 1973, ("t", 60));
+        await SeedAlbumAsync("B", "Pink Floyd", 1979, ("t", 60));
+        await SeedAlbumAsync("C", "Queen", 1975, ("t", 60));
+
+        // Act
+        var artists = await CreateService().GetArtistsAsync();
+
+        // Assert — one entry per artist, album counts aggregated, alphabetical.
+        Assert.Equal(["Pink Floyd", "Queen"], artists.Select(a => a.Name).ToList());
+        Assert.Equal(2, artists[0].AlbumCount);
+        Assert.Equal(1, artists[1].AlbumCount);
+        Assert.StartsWith("ar-", artists[0].Id); // real artist id, not the album id
+    }
+
+    [Fact]
+    public async Task GetArtist_ReturnsArtistWithAlbums()
+    {
+        // Arrange
+        await SeedAlbumAsync("Animals", "Pink Floyd", 1977, ("Pigs", 700));
+        var artistId = (await CreateService().GetArtistsAsync()).Single(a => a.Name == "Pink Floyd").Id;
+
+        // Act
+        var result = await CreateService().GetArtistAsync(artistId);
+
+        // Assert
+        Assert.NotNull(result);
+        Assert.Equal("Pink Floyd", result!.Value.Artist.Name);
+        Assert.Single(result.Value.Albums);
+        Assert.Equal("Animals", result.Value.Albums[0].Name);
+        Assert.Equal(artistId, result.Value.Albums[0].ArtistId);
+    }
+
+    [Fact]
+    public async Task GetArtist_InvalidId_ReturnsNull()
+    {
+        Assert.Null(await CreateService().GetArtistAsync("not-an-artist-id"));
+    }
+
+    // ── Genres ───────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task GetGenres_AggregatesSongAndAlbumCounts()
+    {
+        // Arrange — two rock albums (3 songs total), one jazz album (1 song).
+        await SeedAlbumWithGenresAsync("R1", "A", ["Rock"], ("t1", 60), ("t2", 60));
+        await SeedAlbumWithGenresAsync("R2", "B", ["Rock"], ("t1", 60));
+        await SeedAlbumWithGenresAsync("J1", "C", ["Jazz"], ("t1", 60));
+
+        // Act
+        var genres = await CreateService().GetGenresAsync();
+
+        // Assert
+        var rock = genres.Single(g => g.Name == "Rock");
+        Assert.Equal(2, rock.AlbumCount);
+        Assert.Equal(3, rock.SongCount);
+        Assert.Equal(1, genres.Single(g => g.Name == "Jazz").AlbumCount);
+    }
+
+    [Fact]
+    public async Task GetSongsByGenre_ReturnsTaggedSongs()
+    {
+        // Arrange
+        await SeedAlbumWithGenresAsync("R1", "A", ["Rock"], ("Rock Song", 60));
+        await SeedAlbumWithGenresAsync("J1", "B", ["Jazz"], ("Jazz Song", 60));
+
+        // Act
+        var songs = await CreateService().GetSongsByGenreAsync("Rock", count: 50, offset: 0);
+
+        // Assert
+        Assert.Single(songs);
+        Assert.Equal("Rock Song", songs[0].Title);
+    }
+
+    // ── Search (albums / artists) ────────────────────────────────────────────────
+
+    [Fact]
+    public async Task SearchAlbums_MatchesNameOrArtist()
+    {
+        // Arrange
+        await SeedAlbumAsync("Thriller", "Michael Jackson", 1982, ("t", 60));
+        await SeedAlbumAsync("Bad", "Michael Jackson", 1987, ("t", 60));
+        await SeedAlbumAsync("Nevermind", "Nirvana", 1991, ("t", 60));
+
+        // Act — by artist name.
+        var byArtist = await CreateService().SearchAlbumsAsync("jackson", count: 50, offset: 0);
+
+        // Assert
+        Assert.Equal(2, byArtist.Count);
+        Assert.All(byArtist, a => Assert.Equal("Michael Jackson", a.Artist));
+    }
+
+    [Fact]
+    public async Task SearchArtists_MatchesByName()
+    {
+        // Arrange
+        await SeedAlbumAsync("A", "Radiohead", 1997, ("t", 60));
+        await SeedAlbumAsync("B", "Portishead", 1994, ("t", 60));
+
+        // Act
+        var matches = await CreateService().SearchArtistsAsync("portis", count: 50, offset: 0);
+
+        // Assert
+        Assert.Single(matches);
+        Assert.Equal("Portishead", matches[0].Name);
+    }
+
+    // ── Ordering ─────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task GetAlbumList_Newest_OrdersByDateAddedDescending()
+    {
+        // Arrange — seed with explicit DateAdded out of insertion order.
+        await SeedAlbumWithDateAsync("Older", "A", new DateTime(2020, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+        await SeedAlbumWithDateAsync("Newer", "B", new DateTime(2024, 1, 1, 0, 0, 0, DateTimeKind.Utc));
+
+        // Act
+        var albums = await CreateService().GetAlbumListAsync("newest", size: 50, offset: 0);
+
+        // Assert — most recently added first.
+        Assert.Equal(["Newer", "Older"], albums.Select(a => a.Name).ToList());
     }
 
     // ── GetSong ──────────────────────────────────────────────────────────────────

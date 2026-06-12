@@ -1,6 +1,8 @@
 using Audora.Core.Abstractions;
+using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
 using Audora.Infrastructure.Data;
+using Audora.Playlists.Events;
 using Audora.Playlists.Models;
 using Audora.Playlists.Repository;
 using Audora.Playlists.Subsonic;
@@ -20,6 +22,7 @@ public sealed class SubsonicPlaylistServiceTests : IDisposable
     private readonly SqliteConnection _connection;
     private readonly ServiceProvider _provider;
     private readonly ITrackSource _albumSource = Substitute.For<ITrackSource>();
+    private readonly IMemoryMessageBus _messageBus = Substitute.For<IMemoryMessageBus>();
 
     public SubsonicPlaylistServiceTests()
     {
@@ -46,7 +49,8 @@ public sealed class SubsonicPlaylistServiceTests : IDisposable
 
     private SubsonicPlaylistService CreateService()
     {
-        return new SubsonicPlaylistService(_provider.GetRequiredService<IServiceScopeFactory>(), [_albumSource]);
+        return new SubsonicPlaylistService(
+            _provider.GetRequiredService<IServiceScopeFactory>(), [_albumSource], _messageBus);
     }
 
     // Makes the album source resolve each given id to a track carrying that same id, so created
@@ -93,6 +97,33 @@ public sealed class SubsonicPlaylistServiceTests : IDisposable
         Assert.Equal(2, playlists[0].SongCount);
     }
 
+    // ── GetPlaylist ──────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task GetPlaylist_ReturnsOrderedSongIds()
+    {
+        // Arrange
+        var t1 = TrackId.Generate().ToString();
+        var t2 = TrackId.Generate().ToString();
+        var playlistId = await SeedPlaylistAsync("Mix", t1, t2);
+
+        // Act
+        var detail = await CreateService().GetPlaylistAsync(playlistId.ToString());
+
+        // Assert — ids returned in playlist order for the host to resolve to full songs.
+        Assert.NotNull(detail);
+        Assert.Equal("Mix", detail!.Name);
+        Assert.Equal([t1, t2], detail.SongIds);
+        Assert.Equal(2, detail.SongCount);
+    }
+
+    [Fact]
+    public async Task GetPlaylist_UnknownOrInvalidId_ReturnsNull()
+    {
+        Assert.Null(await CreateService().GetPlaylistAsync("not-a-playlist-id"));
+        Assert.Null(await CreateService().GetPlaylistAsync(PlaylistId.Generate().ToString()));
+    }
+
     // ── CreatePlaylist ───────────────────────────────────────────────────────────
 
     [Fact]
@@ -113,6 +144,8 @@ public sealed class SubsonicPlaylistServiceTests : IDisposable
         var stored = await verify.ServiceProvider.GetRequiredService<PlaylistRepository>().GetAllPlaylistsAsync();
         Assert.Single(stored);
         Assert.Equal(2, stored[0].PlaylistTracks.Count);
+        // Announces the change so the desktop cache reloads the externally-created playlist.
+        _messageBus.Received(1).Publish(Arg.Is<PlaylistChangedExternallyEvent>(ev => ev.Id == stored[0].Id));
     }
 
     [Fact]
@@ -150,13 +183,15 @@ public sealed class SubsonicPlaylistServiceTests : IDisposable
             .GetPlaylistByIdAsync(playlistId);
         var ordered = stored!.PlaylistTracks.OrderBy(t => t.Index).Select(t => t.TrackId).ToList();
         Assert.Equal([existingTrack, added], ordered);
+        _messageBus.Received(1).Publish(Arg.Is<PlaylistChangedExternallyEvent>(ev => ev.Id == playlistId));
     }
 
     [Fact]
     public async Task UpdatePlaylist_InvalidId_IsNoOp()
     {
-        // Arrange / Act / Assert — a malformed id must not throw.
+        // Arrange / Act / Assert — a malformed id must not throw, and announces nothing.
         await CreateService().UpdatePlaylistAsync("not-a-playlist-id", [TrackId.Generate().ToString()]);
+        _messageBus.DidNotReceive().Publish(Arg.Any<PlaylistChangedExternallyEvent>());
     }
 
     [Fact]
@@ -179,6 +214,7 @@ public sealed class SubsonicPlaylistServiceTests : IDisposable
 
         // Assert
         Assert.Empty(await CreateService().GetPlaylistsAsync());
+        _messageBus.Received(1).Publish(Arg.Is<PlaylistChangedExternallyEvent>(ev => ev.Id == playlistId));
     }
 
     [Fact]

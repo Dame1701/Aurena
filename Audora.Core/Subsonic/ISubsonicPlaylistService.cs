@@ -8,6 +8,14 @@ namespace Audora.Core.Subsonic;
 public sealed record SubsonicPlaylistSummary(string Id, string Name, int SongCount);
 
 /// <summary>
+///     A playlist with its ordered song ids. The host resolves each id to a full song via
+///     <see cref="ISubsonicLibraryService.GetSongAsync" />, so the rich song mapping lives in one place
+///     and unresolvable ids (e.g. from a source other than the album library) are simply skipped.
+/// </summary>
+public sealed record SubsonicPlaylistDetail(
+    string Id, string Name, int SongCount, IReadOnlyList<string> SongIds);
+
+/// <summary>
 ///     Provides playlist CRUD for the embedded Subsonic server.
 ///     Implemented by Audora.Playlists and registered in DI.
 /// </summary>
@@ -15,6 +23,9 @@ public interface ISubsonicPlaylistService
 {
     /// <summary>Returns all playlists.</summary>
     Task<IReadOnlyList<SubsonicPlaylistSummary>> GetPlaylistsAsync();
+
+    /// <summary>Returns a single playlist with its ordered song ids, or <c>null</c> if not found.</summary>
+    Task<SubsonicPlaylistDetail?> GetPlaylistAsync(string playlistId);
 
     /// <summary>Creates a new playlist containing <paramref name="songIds" /> and returns its summary.</summary>
     Task<SubsonicPlaylistSummary> CreatePlaylistAsync(string name, IReadOnlyList<string> songIds);

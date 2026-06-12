@@ -15,4 +15,8 @@ public class SubsonicSettings
     public string Username { get; set; } = "audora";
 
     public string Password { get; set; } = string.Empty;
+
+    // OpenSubsonic apiKey-authentication token. When set, a client may authenticate with apiKey=<this>
+    // instead of username+password/token. Generated in the settings editor and pasted into the client.
+    public string ApiKey { get; set; } = string.Empty;
 }

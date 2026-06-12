@@ -14,6 +14,7 @@ internal class PlaylistEntityConfiguration : IEntityTypeConfiguration<Playlist>
     {
         builder.HasKey(x => x.Id);
         builder.Property(x => x.Id).ValueGeneratedNever();
+        builder.Property(x => x.Version).IsConcurrencyToken();
         builder.ToTable("Pls_Playlist");
 
         builder.Ignore(x => x.OrderedTracks);

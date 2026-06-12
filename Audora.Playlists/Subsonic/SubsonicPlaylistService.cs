@@ -3,9 +3,11 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Abstractions;
+using Audora.Core.MessageBus;
 using Audora.Core.Subsonic;
 using Audora.Core.TypedIds;
 using Audora.Infrastructure.Data;
+using Audora.Playlists.Events;
 using Audora.Playlists.Models;
 using Audora.Playlists.Repository;
 using Microsoft.Extensions.DependencyInjection;
@@ -14,13 +16,16 @@ namespace Audora.Playlists.Subsonic;
 
 public class SubsonicPlaylistService : ISubsonicPlaylistService
 {
+    private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly Dictionary<string, ITrackSource> _trackSources;
 
-    public SubsonicPlaylistService(IServiceScopeFactory scopeFactory, IEnumerable<ITrackSource> trackSources)
+    public SubsonicPlaylistService(
+        IServiceScopeFactory scopeFactory, IEnumerable<ITrackSource> trackSources, IMemoryMessageBus messageBus)
     {
         _scopeFactory = scopeFactory;
         _trackSources = trackSources.ToDictionary(ts => ts.SourceId);
+        _messageBus = messageBus;
     }
 
     public async Task<IReadOnlyList<SubsonicPlaylistSummary>> GetPlaylistsAsync()
@@ -34,6 +39,30 @@ public class SubsonicPlaylistService : ISubsonicPlaylistService
             .ToList();
     }
 
+    public async Task<SubsonicPlaylistDetail?> GetPlaylistAsync(string playlistId)
+    {
+        if (!PlaylistId.TryParse(playlistId, out var id))
+        {
+            return null;
+        }
+
+        await using var scope = _scopeFactory.CreateAsyncScope();
+        var repo = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
+
+        var playlist = await repo.GetPlaylistByIdAsync(id);
+        if (playlist is null)
+        {
+            return null;
+        }
+
+        var songIds = playlist.PlaylistTracks
+            .OrderBy(pt => pt.Index)
+            .Select(pt => pt.TrackId)
+            .ToList();
+
+        return new SubsonicPlaylistDetail(playlist.Id.ToString(), playlist.Name, songIds.Count, songIds);
+    }
+
     public async Task<SubsonicPlaylistSummary> CreatePlaylistAsync(string name, IReadOnlyList<string> songIds)
     {
         await using var scope = _scopeFactory.CreateAsyncScope();
@@ -45,6 +74,7 @@ public class SubsonicPlaylistService : ISubsonicPlaylistService
 
         await repo.AddOrUpdateAsync(playlist);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
+        _messageBus.Publish(new PlaylistChangedExternallyEvent(playlist.Id));
 
         return new SubsonicPlaylistSummary(playlist.Id.ToString(), playlist.Name, playlist.PlaylistTracks.Count);
     }
@@ -80,6 +110,7 @@ public class SubsonicPlaylistService : ISubsonicPlaylistService
         playlist.SyncTracks(existing.Concat(newTracks).ToList());
         await repo.AddOrUpdateAsync(playlist);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
+        _messageBus.Publish(new PlaylistChangedExternallyEvent(id));
     }
 
     public async Task DeletePlaylistAsync(string playlistId)
@@ -93,6 +124,7 @@ public class SubsonicPlaylistService : ISubsonicPlaylistService
         var repo = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
         await repo.DeletePlaylistAsync(id);
         await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
+        _messageBus.Publish(new PlaylistChangedExternallyEvent(id));
     }
 
     private async Task<List<PlaylistTrack>> ResolveToPlaylistTracksAsync(IReadOnlyList<string> songIds)

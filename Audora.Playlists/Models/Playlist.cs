@@ -30,6 +30,12 @@ public sealed class Playlist : TrackCollection
 
     public PlaylistId Id { get; init; }
 
+    // Optimistic-concurrency token. Travels with the loaded playlist (and round-trips through the
+    // editor and MessagePack/remote serialization), so a save can tell whether another writer changed
+    // the row since this copy was read. Bumped on every persist in PlaylistRepository.AddOrUpdateAsync;
+    // configured as the concurrency token in PlaylistEntityConfiguration.
+    public Guid Version { get; set; }
+
     public override string Name { get; set; }
 
     public override string Artist { get; set; } = string.Empty;

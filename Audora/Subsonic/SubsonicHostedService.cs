@@ -1,18 +1,24 @@
 // --------------------------------------------------------------
-//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
 using System;
+using System.Collections.Generic;
+using System.Globalization;
 using System.IO;
 using System.Linq;
+using System.Reflection;
+using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
 using System.Threading;
 using System.Threading.Tasks;
+using Audora.Core;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Subsonic;
+using Audora.Core.TypedIds;
 using Microsoft.AspNetCore.Builder;
 using Microsoft.AspNetCore.Http;
 using Microsoft.Extensions.DependencyInjection;
@@ -24,10 +30,22 @@ namespace Audora.Subsonic;
 
 public class SubsonicHostedService : IHostedService
 {
+    private const string ApiVersion = "1.16.1";
+
+    // OpenSubsonic extensions Audora advertises via getOpenSubsonicExtensions. apiKeyAuthentication lets
+    // a client authenticate with a single key; transcodeOffset is harmless to claim (we never transcode).
+    private static readonly SubsonicOpenExtension[] OpenExtensions =
+    [
+        new("apiKeyAuthentication", [1]),
+        new("transcodeOffset", [1])
+    ];
+
+    private static readonly string ServerVersion = ResolveServerVersion();
+
     private readonly ILogger<SubsonicHostedService> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceProvider _serviceProvider;
-    private readonly SubsonicSettings _settings;
+    private SubsonicSettings _settings;
 
     private WebApplication? _app;
     private CancellationTokenSource? _cts;
@@ -52,7 +70,7 @@ public class SubsonicHostedService : IHostedService
     {
         if (_settings.Enabled)
         {
-            await StartServerAsync(_settings.Port, _settings.Username, _settings.Password);
+            await StartServerAsync();
         }
     }
 
@@ -70,9 +88,18 @@ public class SubsonicHostedService : IHostedService
     private async Task OnSettingsChangedAsync(SubsonicServerSettingsChangedEvent e)
     {
         await StopServerAsync();
+        _settings = new SubsonicSettings
+        {
+            Enabled = e.Enabled,
+            Port = e.Port,
+            Username = e.Username,
+            Password = e.Password,
+            ApiKey = e.ApiKey
+        };
+
         if (e.Enabled)
         {
-            await StartServerAsync(e.Port, e.Username, e.Password);
+            await StartServerAsync();
         }
         else
         {
@@ -80,20 +107,20 @@ public class SubsonicHostedService : IHostedService
         }
     }
 
-    private async Task StartServerAsync(int port, string username, string password)
+    private async Task StartServerAsync()
     {
         _messageBus.Publish(new SubsonicServerStateChangedEvent(SubsonicServerState.Starting));
         try
         {
             _cts = new CancellationTokenSource();
-            _app = BuildWebApp(port, username, password);
+            _app = BuildWebApp(_settings.Port);
             await _app.StartAsync(_cts.Token);
-            _logger.LogInformation("Subsonic server listening on port {Port}", port);
+            _logger.LogInformation("Subsonic server listening on port {Port}", _settings.Port);
             _messageBus.Publish(new SubsonicServerStateChangedEvent(SubsonicServerState.Running));
         }
         catch (Exception ex)
         {
-            _logger.LogError(ex, "Subsonic server failed to start on port {Port}", port);
+            _logger.LogError(ex, "Subsonic server failed to start on port {Port}", _settings.Port);
             _messageBus.Publish(new SubsonicServerStateChangedEvent(SubsonicServerState.Failed, ex.Message));
         }
     }
@@ -122,137 +149,408 @@ public class SubsonicHostedService : IHostedService
         }
     }
 
-    private WebApplication BuildWebApp(int port, string username, string password)
+    private WebApplication BuildWebApp(int port)
     {
         var builder = WebApplication.CreateSlimBuilder(new[] { $"--urls=http://0.0.0.0:{port}" });
 
         // Suppress ASP.NET Core's own logging to avoid noise in Audora's log output.
         builder.Logging.ClearProviders();
 
-        // Register the plugin services into the web app's own DI container by pulling
-        // them from the main app's IServiceProvider (they are singletons there).
-        builder.Services.AddSingleton(
-            _serviceProvider.GetRequiredService<ISubsonicLibraryService>());
-        builder.Services.AddSingleton(
-            _serviceProvider.GetRequiredService<ISubsonicPlaylistService>());
+        // Bridge the plugin singletons from the main app container into the web app's container.
+        builder.Services.AddSingleton(_serviceProvider.GetRequiredService<ISubsonicLibraryService>());
+        builder.Services.AddSingleton(_serviceProvider.GetRequiredService<ISubsonicPlaylistService>());
+        builder.Services.AddSingleton(_serviceProvider.GetRequiredService<IRatingService>());
 
         var app = builder.Build();
 
-        UseSubsonicAuth(app, username, password);
+        UseRequestLogging(app);
+        UseSubsonicAuth(app);
         MapSubsonicEndpoints(app);
 
         return app;
     }
 
-    private void UseSubsonicAuth(WebApplication app, string username, string password)
+    // ── Request logging ───────────────────────────────────────────────────────────
+
+    // Logs every /rest call through Audora's own logger (which is injected from the main container, so
+    // it survives the web app's ClearProviders). This is the window into what a client actually asks
+    // for — invaluable when a client reports "synced, 0 results" but you can't tell which endpoints it
+    // hit. Secrets in the query string are redacted.
+    private void UseRequestLogging(WebApplication app)
     {
         app.Use(async (ctx, next) =>
         {
-            // Subsonic auth can be:
-            //   u=..., p=<plaintext>          (legacy clear)
-            //   u=..., p=enc:<hex>            (hex-encoded)
-            //   u=..., t=<md5token>, s=<salt> (token auth — not used by AudioMuseAI)
-
-            var q = ctx.Request.Query;
-            var u = q["u"].FirstOrDefault();
-            var p = q["p"].FirstOrDefault();
-
-            if (u != username)
+            var path = ctx.Request.Path.Value ?? string.Empty;
+            if (!path.StartsWith("/rest/", StringComparison.OrdinalIgnoreCase))
             {
-                await WriteErrorAsync(ctx, 40, "Wrong username or password");
+                await next(ctx);
                 return;
             }
 
-            // Only validate the password when one is configured.
-            // An empty/blank configured password means open access (useful for local dev).
-            if (!string.IsNullOrEmpty(password))
-            {
-                string? provided = null;
-                if (p is not null)
-                {
-                    provided = p.StartsWith("enc:", StringComparison.OrdinalIgnoreCase)
-                        ? DecodeHex(p[4..])
-                        : p;
-                }
+            _logger.LogInformation("Subsonic <- {Method} {Path} {Query}",
+                ctx.Request.Method, path, RedactSecrets(ctx.Request.QueryString.Value));
+            await next(ctx);
+            _logger.LogInformation("Subsonic -> {Status} {Path}", ctx.Response.StatusCode, path);
+        });
+    }
 
-                if (provided != password)
-                {
-                    await WriteErrorAsync(ctx, 40, "Wrong username or password");
-                    return;
-                }
+    private static string RedactSecrets(string? queryString)
+    {
+        if (string.IsNullOrEmpty(queryString))
+        {
+            return string.Empty;
+        }
+
+        // Strip the values of credential params so the log is safe to share.
+        foreach (var key in (string[]) ["p", "t", "s", "apiKey"])
+        {
+            var pattern = $"(?i)([?&]{key}=)[^&]*";
+            queryString = System.Text.RegularExpressions.Regex.Replace(queryString, pattern, $"$1***");
+        }
+
+        return queryString;
+    }
+
+    // ── Auth ────────────────────────────────────────────────────────────────────
+
+    private void UseSubsonicAuth(WebApplication app)
+    {
+        app.Use(async (ctx, next) =>
+        {
+            // getOpenSubsonicExtensions is explicitly unauthenticated per the OpenSubsonic spec so a
+            // client can discover capabilities before logging in.
+            if (ctx.Request.Path.Value?.Contains("getOpenSubsonicExtensions", StringComparison.OrdinalIgnoreCase)
+                == true)
+            {
+                await next(ctx);
+                return;
+            }
+
+            var (ok, code, message) = Authenticate(ctx.Request.Query);
+            if (!ok)
+            {
+                await WriteErrorAsync(ctx, code, message);
+                return;
             }
 
             await next(ctx);
         });
     }
 
-    private void MapSubsonicEndpoints(WebApplication app)
+    // Subsonic / OpenSubsonic auth, in priority order:
+    //   apiKey=<key>                  (OpenSubsonic apiKeyAuthentication extension)
+    //   u=..., t=md5(pwd+salt), s=salt (token auth — the universal client default, incl. Symfonium)
+    //   u=..., p=<plaintext|enc:hex>   (legacy clear)
+    // A blank configured password means open access for u/p/token (useful for local dev); apiKey still
+    // requires an exact match when one is configured.
+    private (bool Ok, int Code, string Message) Authenticate(IQueryCollection q)
     {
-        app.Map("/rest/ping", ctx => WriteOkAsync(ctx));
-        app.Map("/rest/ping.view", ctx => WriteOkAsync(ctx));
+        var apiKey = q["apiKey"].FirstOrDefault();
+        if (!string.IsNullOrEmpty(apiKey))
+        {
+            if (!string.IsNullOrEmpty(_settings.ApiKey) && apiKey == _settings.ApiKey)
+            {
+                return (true, 0, string.Empty);
+            }
 
-        app.Map("/rest/getMusicFolders", GetMusicFoldersAsync);
-        app.Map("/rest/getMusicFolders.view", GetMusicFoldersAsync);
+            return (false, 44, "Invalid API key");
+        }
 
-        app.Map("/rest/getAlbumList2", GetAlbumList2Async);
-        app.Map("/rest/getAlbumList2.view", GetAlbumList2Async);
+        if (q["u"].FirstOrDefault() != _settings.Username)
+        {
+            return (false, 40, "Wrong username or password");
+        }
 
-        app.Map("/rest/getAlbum", GetAlbumAsync);
-        app.Map("/rest/getAlbum.view", GetAlbumAsync);
+        if (string.IsNullOrEmpty(_settings.Password))
+        {
+            return (true, 0, string.Empty);
+        }
 
-        app.Map("/rest/getSong", GetSongAsync);
-        app.Map("/rest/getSong.view", GetSongAsync);
+        var token = q["t"].FirstOrDefault();
+        var salt = q["s"].FirstOrDefault();
+        if (token is not null && salt is not null)
+        {
+            var expected = Md5Hex(_settings.Password + salt);
+            return string.Equals(token, expected, StringComparison.OrdinalIgnoreCase)
+                ? (true, 0, string.Empty)
+                : (false, 40, "Wrong username or password");
+        }
 
-        app.Map("/rest/search3", Search3Async);
-        app.Map("/rest/search3.view", Search3Async);
+        var p = q["p"].FirstOrDefault();
+        var provided = p is not null && p.StartsWith("enc:", StringComparison.OrdinalIgnoreCase)
+            ? DecodeHex(p[4..])
+            : p;
 
-        app.Map("/rest/stream", StreamAsync);
-        app.Map("/rest/stream.view", StreamAsync);
-
-        app.Map("/rest/getPlaylists", GetPlaylistsAsync);
-        app.Map("/rest/getPlaylists.view", GetPlaylistsAsync);
-
-        app.Map("/rest/createPlaylist", CreatePlaylistAsync);
-        app.Map("/rest/createPlaylist.view", CreatePlaylistAsync);
-
-        app.Map("/rest/updatePlaylist", UpdatePlaylistAsync);
-        app.Map("/rest/updatePlaylist.view", UpdatePlaylistAsync);
-
-        app.Map("/rest/deletePlaylist", DeletePlaylistAsync);
-        app.Map("/rest/deletePlaylist.view", DeletePlaylistAsync);
+        return provided == _settings.Password
+            ? (true, 0, string.Empty)
+            : (false, 40, "Wrong username or password");
     }
 
-    // ── Handlers ──────────────────────────────────────────────────────────────
+    // ── Endpoint map ──────────────────────────────────────────────────────────────
 
-    private static Task GetMusicFoldersAsync(HttpContext ctx)
+    private void MapSubsonicEndpoints(WebApplication app)
     {
-        return WriteSubsonicAsync(ctx, new SubsonicResponse
+        Map(app, "ping", WriteOkAsync);
+        Map(app, "getLicense", GetLicenseAsync);
+        Map(app, "getOpenSubsonicExtensions", GetOpenSubsonicExtensionsAsync);
+        Map(app, "getUser", GetUserAsync);
+        Map(app, "getMusicFolders", GetMusicFoldersAsync);
+        Map(app, "getScanStatus", GetScanStatusAsync);
+        Map(app, "startScan", GetScanStatusAsync);
+
+        Map(app, "getArtists", GetArtistsAsync);
+        Map(app, "getIndexes", GetIndexesAsync);
+        Map(app, "getArtist", GetArtistAsync);
+        Map(app, "getMusicDirectory", GetMusicDirectoryAsync);
+
+        Map(app, "getAlbumList", GetAlbumListAsync);
+        Map(app, "getAlbumList2", GetAlbumList2Async);
+        Map(app, "getAlbum", GetAlbumAsync);
+        Map(app, "getSong", GetSongAsync);
+
+        Map(app, "getGenres", GetGenresAsync);
+        Map(app, "getSongsByGenre", GetSongsByGenreAsync);
+
+        Map(app, "search2", Search2Async);
+        Map(app, "search3", Search3Async);
+
+        Map(app, "getStarred", GetStarredAsync);
+        Map(app, "getStarred2", GetStarred2Async);
+        Map(app, "star", WriteOkAsync);
+        Map(app, "unstar", WriteOkAsync);
+        Map(app, "setRating", SetRatingAsync);
+        Map(app, "scrobble", WriteOkAsync);
+
+        Map(app, "getNowPlaying", GetNowPlayingAsync);
+        Map(app, "getVideos", GetVideosAsync);
+        Map(app, "getBookmarks", GetBookmarksAsync);
+
+        Map(app, "stream", StreamAsync);
+        Map(app, "download", StreamAsync);
+        Map(app, "getCoverArt", GetCoverArtAsync);
+
+        Map(app, "getPlaylists", GetPlaylistsAsync);
+        Map(app, "getPlaylist", GetPlaylistAsync);
+        Map(app, "createPlaylist", CreatePlaylistAsync);
+        Map(app, "updatePlaylist", UpdatePlaylistAsync);
+        Map(app, "deletePlaylist", DeletePlaylistAsync);
+    }
+
+    // Subsonic clients call either /rest/name or /rest/name.view; map both.
+    private static void Map(WebApplication app, string name, RequestDelegate handler)
+    {
+        app.Map($"/rest/{name}", handler);
+        app.Map($"/rest/{name}.view", handler);
+    }
+
+    // ── Handlers: system ──────────────────────────────────────────────────────────
+
+    private Task GetLicenseAsync(HttpContext ctx)
+    {
+        return WriteSubsonicAsync(ctx, Ok() with { License = new SubsonicLicense(true, _settings.Username) });
+    }
+
+    private Task GetOpenSubsonicExtensionsAsync(HttpContext ctx)
+    {
+        return WriteSubsonicAsync(ctx, Ok() with { OpenSubsonicExtensions = OpenExtensions });
+    }
+
+    private Task GetUserAsync(HttpContext ctx)
+    {
+        return WriteSubsonicAsync(ctx, Ok() with { User = new SubsonicUser { Username = _settings.Username } });
+    }
+
+    private Task GetMusicFoldersAsync(HttpContext ctx)
+    {
+        return WriteSubsonicAsync(ctx, Ok() with
         {
-            Status = "ok",
-            Version = "1.16.1",
             MusicFolders = new SubsonicMusicFolders([new SubsonicMusicFolder(1, "Audora Library")])
         });
     }
 
+    // The library is always current (Audora scans it itself), so report a finished, non-scanning state.
+    // Clients that gate sync on this then proceed to browse.
+    private Task GetScanStatusAsync(HttpContext ctx)
+    {
+        return WriteSubsonicAsync(ctx, Ok() with { ScanStatus = new SubsonicScanStatus(false, null) });
+    }
+
+    // ── Handlers: browsing (ID3) ────────────────────────────────────────────────
+
+    private async Task GetArtistsAsync(HttpContext ctx)
+    {
+        var library = Library(ctx);
+        var artists = await library.GetArtistsAsync();
+        await WriteSubsonicAsync(ctx, Ok() with { Artists = new SubsonicArtistsIndex(BuildIndex(artists)) });
+    }
+
+    private async Task GetIndexesAsync(HttpContext ctx)
+    {
+        var library = Library(ctx);
+        var artists = await library.GetArtistsAsync();
+        await WriteSubsonicAsync(ctx, Ok() with
+        {
+            Indexes = new SubsonicIndexes
+            {
+                LastModified = DateTimeOffset.UtcNow.ToUnixTimeMilliseconds(),
+                IgnoredArticles = false,
+                Index = BuildIndex(artists)
+            }
+        });
+    }
+
+    private async Task GetArtistAsync(HttpContext ctx)
+    {
+        var library = Library(ctx);
+        var id = ctx.Request.Query["id"].FirstOrDefault();
+        if (id is null)
+        {
+            await WriteErrorAsync(ctx, 10, "Required parameter id is missing");
+            return;
+        }
+
+        var result = await library.GetArtistAsync(id);
+        if (result is null)
+        {
+            await WriteErrorAsync(ctx, 70, "Artist not found");
+            return;
+        }
+
+        var (artist, albums) = result.Value;
+        await WriteSubsonicAsync(ctx, Ok() with
+        {
+            Artist = new SubsonicArtistDto
+            {
+                Id = artist.Id,
+                Name = artist.Name,
+                CoverArt = artist.Id,
+                AlbumCount = artist.AlbumCount,
+                Album = albums.Select(MapAlbum).ToArray()
+            }
+        });
+    }
+
+    private async Task GetMusicDirectoryAsync(HttpContext ctx)
+    {
+        var library = Library(ctx);
+        var id = ctx.Request.Query["id"].FirstOrDefault();
+        if (id is null)
+        {
+            await WriteErrorAsync(ctx, 10, "Required parameter id is missing");
+            return;
+        }
+
+        // An artist directory lists albums; an album directory lists songs.
+        if (ArtistId.TryParse(id, out _))
+        {
+            var result = await library.GetArtistAsync(id);
+            if (result is null)
+            {
+                await WriteErrorAsync(ctx, 70, "Directory not found");
+                return;
+            }
+
+            var (artist, albums) = result.Value;
+            await WriteSubsonicAsync(ctx, Ok() with
+            {
+                Directory = new SubsonicDirectory
+                {
+                    Id = artist.Id,
+                    Name = artist.Name,
+                    Child = albums.Select(a => new SubsonicSongDto
+                    {
+                        Id = a.Id,
+                        Parent = artist.Id,
+                        IsDir = true,
+                        Title = a.Name,
+                        Album = a.Name,
+                        Artist = a.Artist,
+                        ArtistId = a.ArtistId,
+                        CoverArt = a.Id,
+                        Year = a.Year
+                    }).ToArray()
+                }
+            });
+            return;
+        }
+
+        if (AlbumId.TryParse(id, out _))
+        {
+            var album = await library.GetAlbumAsync(id);
+            if (album is null)
+            {
+                await WriteErrorAsync(ctx, 70, "Directory not found");
+                return;
+            }
+
+            await WriteSubsonicAsync(ctx, Ok() with
+            {
+                Directory = new SubsonicDirectory
+                {
+                    Id = album.Value.Album.Id,
+                    Parent = album.Value.Album.ArtistId,
+                    Name = album.Value.Album.Name,
+                    Child = album.Value.Songs.Select(MapSong).ToArray()
+                }
+            });
+            return;
+        }
+
+        // A non-typed id is the music-folder root (getMusicFolders returns id 1); list every artist as a
+        // browsable directory so a pure folder-mode client can walk the tree from the top.
+        var artists = await library.GetArtistsAsync();
+        await WriteSubsonicAsync(ctx, Ok() with
+        {
+            Directory = new SubsonicDirectory
+            {
+                Id = id,
+                Name = "Audora Library",
+                Child = artists.Select(a => new SubsonicSongDto
+                {
+                    Id = a.Id,
+                    Parent = id,
+                    IsDir = true,
+                    Title = a.Name,
+                    Artist = a.Name,
+                    ArtistId = a.Id,
+                    CoverArt = a.Id
+                }).ToArray()
+            }
+        });
+    }
+
+    // ── Handlers: albums / songs ─────────────────────────────────────────────────
+
+    private async Task GetAlbumListAsync(HttpContext ctx)
+    {
+        var albums = await QueryAlbumListAsync(ctx);
+        await WriteSubsonicAsync(ctx, Ok() with { AlbumList = new SubsonicAlbumList(albums) });
+    }
+
     private async Task GetAlbumList2Async(HttpContext ctx)
     {
-        var library = ctx.RequestServices.GetRequiredService<ISubsonicLibraryService>();
-        var size = int.TryParse(ctx.Request.Query["size"], out var s) ? s : 500;
-        var offset = int.TryParse(ctx.Request.Query["offset"], out var o) ? o : 0;
+        var albums = await QueryAlbumListAsync(ctx);
+        await WriteSubsonicAsync(ctx, Ok() with { AlbumList2 = new SubsonicAlbumList2(albums) });
+    }
 
-        var albums = await library.GetAlbumListAsync(size, offset);
+    private async Task<SubsonicAlbumDto[]> QueryAlbumListAsync(HttpContext ctx)
+    {
+        var library = Library(ctx);
+        var q = ctx.Request.Query;
+        var type = q["type"].FirstOrDefault() ?? "alphabeticalByName";
+        var size = ParseInt(q["size"], 500);
+        var offset = ParseInt(q["offset"], 0);
+        var genre = q["genre"].FirstOrDefault();
+        int? fromYear = int.TryParse(q["fromYear"], out var fy) ? fy : null;
+        int? toYear = int.TryParse(q["toYear"], out var ty) ? ty : null;
 
-        await WriteSubsonicAsync(ctx, new SubsonicResponse
-        {
-            Status = "ok",
-            Version = "1.16.1",
-            AlbumList2 = new SubsonicAlbumList2(albums.Select(MapAlbum).ToArray())
-        });
+        var albums = await library.GetAlbumListAsync(type, size, offset, genre, fromYear, toYear);
+        return albums.Select(MapAlbum).ToArray();
     }
 
     private async Task GetAlbumAsync(HttpContext ctx)
     {
-        var library = ctx.RequestServices.GetRequiredService<ISubsonicLibraryService>();
+        var library = Library(ctx);
         var id = ctx.Request.Query["id"].FirstOrDefault();
         if (id is null)
         {
@@ -268,28 +566,15 @@ public class SubsonicHostedService : IHostedService
         }
 
         var (album, songs) = result.Value;
-
-        await WriteSubsonicAsync(ctx, new SubsonicResponse
+        await WriteSubsonicAsync(ctx, Ok() with
         {
-            Status = "ok",
-            Version = "1.16.1",
-            Album = new SubsonicAlbumDto
-            {
-                Id = album.Id,
-                Name = album.Name,
-                Artist = album.Artist,
-                ArtistId = album.Id,
-                SongCount = album.SongCount,
-                Duration = album.DurationSeconds,
-                Year = album.Year,
-                Song = songs.Select(MapSong).ToArray()
-            }
+            Album = MapAlbum(album) with { Song = songs.Select(MapSong).ToArray() }
         });
     }
 
     private async Task GetSongAsync(HttpContext ctx)
     {
-        var library = ctx.RequestServices.GetRequiredService<ISubsonicLibraryService>();
+        var library = Library(ctx);
         var id = ctx.Request.Query["id"].FirstOrDefault();
         if (id is null)
         {
@@ -304,41 +589,133 @@ public class SubsonicHostedService : IHostedService
             return;
         }
 
-        await WriteSubsonicAsync(ctx, new SubsonicResponse
+        await WriteSubsonicAsync(ctx, Ok() with { Song = MapSong(song) });
+    }
+
+    // ── Handlers: genres ──────────────────────────────────────────────────────────
+
+    private async Task GetGenresAsync(HttpContext ctx)
+    {
+        var library = Library(ctx);
+        var genres = await library.GetGenresAsync();
+        await WriteSubsonicAsync(ctx, Ok() with
         {
-            Status = "ok",
-            Version = "1.16.1",
-            Song = MapSong(song)
+            Genres = new SubsonicGenres(genres
+                .Select(g => new SubsonicGenreDto { Value = g.Name, SongCount = g.SongCount, AlbumCount = g.AlbumCount })
+                .ToArray())
+        });
+    }
+
+    private async Task GetSongsByGenreAsync(HttpContext ctx)
+    {
+        var library = Library(ctx);
+        var genre = ctx.Request.Query["genre"].FirstOrDefault();
+        if (genre is null)
+        {
+            await WriteErrorAsync(ctx, 10, "Required parameter genre is missing");
+            return;
+        }
+
+        var count = ParseInt(ctx.Request.Query["count"], 10);
+        var offset = ParseInt(ctx.Request.Query["offset"], 0);
+        var songs = await library.GetSongsByGenreAsync(genre, count, offset);
+        await WriteSubsonicAsync(ctx, Ok() with
+        {
+            SongsByGenre = new SubsonicSongsByGenre(songs.Select(MapSong).ToArray())
+        });
+    }
+
+    // ── Handlers: search ──────────────────────────────────────────────────────────
+
+    private async Task Search2Async(HttpContext ctx)
+    {
+        var (artists, albums, songs) = await SearchAsync(ctx);
+        await WriteSubsonicAsync(ctx, Ok() with
+        {
+            SearchResult2 = new SubsonicSearchResult2 { Artist = artists, Album = albums, Song = songs }
         });
     }
 
     private async Task Search3Async(HttpContext ctx)
     {
-        var library = ctx.RequestServices.GetRequiredService<ISubsonicLibraryService>();
-        var query = ctx.Request.Query["query"].FirstOrDefault() ?? string.Empty;
-        var songCount = int.TryParse(ctx.Request.Query["songCount"], out var sc) ? sc : 20;
-        var songOffset = int.TryParse(ctx.Request.Query["songOffset"], out var so) ? so : 0;
-        var albumCount = int.TryParse(ctx.Request.Query["albumCount"], out var ac) ? ac : 20;
-        var albumOffset = int.TryParse(ctx.Request.Query["albumOffset"], out var ao) ? ao : 0;
-
-        var songs = await library.SearchSongsAsync(query, songCount, songOffset);
-        var albums = await library.GetAlbumListAsync(albumCount, albumOffset);
-
-        await WriteSubsonicAsync(ctx, new SubsonicResponse
+        var (artists, albums, songs) = await SearchAsync(ctx);
+        await WriteSubsonicAsync(ctx, Ok() with
         {
-            Status = "ok",
-            Version = "1.16.1",
-            SearchResult3 = new SubsonicSearchResult3
-            {
-                Album = albums.Select(MapAlbum).ToArray(),
-                Song = songs.Select(MapSong).ToArray()
-            }
+            SearchResult3 = new SubsonicSearchResult3 { Artist = artists, Album = albums, Song = songs }
         });
     }
 
+    private async Task<(SubsonicArtistEntry[] Artists, SubsonicAlbumDto[] Albums, SubsonicSongDto[] Songs)>
+        SearchAsync(HttpContext ctx)
+    {
+        var library = Library(ctx);
+        var q = ctx.Request.Query;
+        var query = q["query"].FirstOrDefault() ?? string.Empty;
+
+        var artists = await library.SearchArtistsAsync(query,
+            ParseInt(q["artistCount"], 20), ParseInt(q["artistOffset"], 0));
+        var albums = await library.SearchAlbumsAsync(query,
+            ParseInt(q["albumCount"], 20), ParseInt(q["albumOffset"], 0));
+        var songs = await library.SearchSongsAsync(query,
+            ParseInt(q["songCount"], 20), ParseInt(q["songOffset"], 0));
+
+        return (
+            artists.Select(MapArtistEntry).ToArray(),
+            albums.Select(MapAlbum).ToArray(),
+            songs.Select(MapSong).ToArray());
+    }
+
+    // ── Handlers: favourites / rating ─────────────────────────────────────────────
+
+    private Task GetStarredAsync(HttpContext ctx)
+    {
+        return WriteSubsonicAsync(ctx, Ok() with { Starred = new SubsonicStarred() });
+    }
+
+    private Task GetStarred2Async(HttpContext ctx)
+    {
+        return WriteSubsonicAsync(ctx, Ok() with { Starred2 = new SubsonicStarred() });
+    }
+
+    private async Task SetRatingAsync(HttpContext ctx)
+    {
+        var id = ctx.Request.Query["id"].FirstOrDefault();
+        if (id is null || !int.TryParse(ctx.Request.Query["rating"], out var rating))
+        {
+            await WriteErrorAsync(ctx, 10, "Required parameter is missing");
+            return;
+        }
+
+        // Subsonic ratings target songs; Audora rates album tracks (SourceId "album").
+        if (TrackId.TryParse(id, out var trackId))
+        {
+            var ratings = ctx.RequestServices.GetRequiredService<IRatingService>();
+            await ratings.SetRatingAsync("album", trackId, rating);
+        }
+
+        await WriteOkAsync(ctx);
+    }
+
+    private Task GetNowPlayingAsync(HttpContext ctx)
+    {
+        return WriteSubsonicAsync(ctx, Ok() with { NowPlaying = new SubsonicNowPlaying([]) });
+    }
+
+    private Task GetVideosAsync(HttpContext ctx)
+    {
+        return WriteSubsonicAsync(ctx, Ok() with { Videos = new SubsonicVideos([]) });
+    }
+
+    private Task GetBookmarksAsync(HttpContext ctx)
+    {
+        return WriteSubsonicAsync(ctx, Ok() with { Bookmarks = new SubsonicBookmarks([]) });
+    }
+
+    // ── Handlers: media ───────────────────────────────────────────────────────────
+
     private async Task StreamAsync(HttpContext ctx)
     {
-        var library = ctx.RequestServices.GetRequiredService<ISubsonicLibraryService>();
+        var library = Library(ctx);
         var id = ctx.Request.Query["id"].FirstOrDefault();
         if (id is null)
         {
@@ -347,53 +724,98 @@ public class SubsonicHostedService : IHostedService
         }
 
         var song = await library.GetSongAsync(id);
-        if (song is null)
+        if (song is null || !File.Exists(song.FilePath))
         {
             ctx.Response.StatusCode = 404;
             return;
         }
 
-        var path = song.FilePath;
-        if (!File.Exists(path))
+        ctx.Response.ContentType = ContentTypeFor(Path.GetExtension(song.FilePath));
+        ctx.Response.ContentLength = new FileInfo(song.FilePath).Length;
+        await ctx.Response.SendFileAsync(song.FilePath, ctx.RequestAborted);
+    }
+
+    private async Task GetCoverArtAsync(HttpContext ctx)
+    {
+        var library = Library(ctx);
+        var id = ctx.Request.Query["id"].FirstOrDefault();
+        if (id is null)
+        {
+            ctx.Response.StatusCode = 400;
+            return;
+        }
+
+        var path = await library.GetCoverArtPathAsync(id);
+        if (path is null || !File.Exists(path))
         {
             ctx.Response.StatusCode = 404;
             return;
         }
 
-        var ext = Path.GetExtension(path).ToLowerInvariant();
-        ctx.Response.ContentType = ext switch
-        {
-            ".flac" => "audio/flac",
-            ".mp3" => "audio/mpeg",
-            ".ogg" => "audio/ogg",
-            ".m4a" => "audio/mp4",
-            ".wav" => "audio/wav",
-            ".aac" => "audio/aac",
-            ".opus" => "audio/opus",
-            _ => "application/octet-stream"
-        };
-
+        ctx.Response.ContentType = ContentTypeFor(Path.GetExtension(path));
         ctx.Response.ContentLength = new FileInfo(path).Length;
         await ctx.Response.SendFileAsync(path, ctx.RequestAborted);
     }
 
+    // ── Handlers: playlists ───────────────────────────────────────────────────────
+
     private async Task GetPlaylistsAsync(HttpContext ctx)
     {
-        var playlists = ctx.RequestServices.GetRequiredService<ISubsonicPlaylistService>();
+        var playlists = Playlists(ctx);
         var list = await playlists.GetPlaylistsAsync();
-
-        await WriteSubsonicAsync(ctx, new SubsonicResponse
+        await WriteSubsonicAsync(ctx, Ok() with
         {
-            Status = "ok",
-            Version = "1.16.1",
-            Playlists = new SubsonicPlaylists(
-                list.Select(p => new SubsonicPlaylistDto(p.Id, p.Name, p.SongCount)).ToArray())
+            Playlists = new SubsonicPlaylists(list.Select(MapPlaylistSummary).ToArray())
+        });
+    }
+
+    private async Task GetPlaylistAsync(HttpContext ctx)
+    {
+        var playlists = Playlists(ctx);
+        var library = Library(ctx);
+        var id = ctx.Request.Query["id"].FirstOrDefault();
+        if (id is null)
+        {
+            await WriteErrorAsync(ctx, 10, "Required parameter id is missing");
+            return;
+        }
+
+        var detail = await playlists.GetPlaylistAsync(id);
+        if (detail is null)
+        {
+            await WriteErrorAsync(ctx, 70, "Playlist not found");
+            return;
+        }
+
+        // Resolve each song id to a full song; ids from a source other than the album library
+        // (or since-deleted tracks) simply drop out.
+        var entries = new List<SubsonicSongDto>();
+        foreach (var songId in detail.SongIds)
+        {
+            var song = await library.GetSongAsync(songId);
+            if (song is not null)
+            {
+                entries.Add(MapSong(song));
+            }
+        }
+
+        await WriteSubsonicAsync(ctx, Ok() with
+        {
+            Playlist = new SubsonicPlaylistDto
+            {
+                Id = detail.Id,
+                Name = detail.Name,
+                SongCount = entries.Count,
+                Duration = entries.Sum(e => e.Duration),
+                Owner = _settings.Username,
+                Entry = entries
+            }
         });
     }
 
     private async Task CreatePlaylistAsync(HttpContext ctx)
     {
-        var playlists = ctx.RequestServices.GetRequiredService<ISubsonicPlaylistService>();
+        var playlists = Playlists(ctx);
         var name = ctx.Request.Query["name"].FirstOrDefault();
         if (name is null)
         {
@@ -403,18 +825,12 @@ public class SubsonicHostedService : IHostedService
 
         var songIds = ctx.Request.Query["songId"].Where(s => s is not null).Select(s => s!).ToList();
         var summary = await playlists.CreatePlaylistAsync(name, songIds);
-
-        await WriteSubsonicAsync(ctx, new SubsonicResponse
-        {
-            Status = "ok",
-            Version = "1.16.1",
-            Playlist = new SubsonicPlaylistDto(summary.Id, summary.Name, summary.SongCount)
-        });
+        await WriteSubsonicAsync(ctx, Ok() with { Playlist = MapPlaylistSummary(summary) });
     }
 
     private async Task UpdatePlaylistAsync(HttpContext ctx)
     {
-        var playlists = ctx.RequestServices.GetRequiredService<ISubsonicPlaylistService>();
+        var playlists = Playlists(ctx);
         var playlistId = ctx.Request.Query["playlistId"].FirstOrDefault();
         if (playlistId is null)
         {
@@ -424,13 +840,12 @@ public class SubsonicHostedService : IHostedService
 
         var songIds = ctx.Request.Query["songIdToAdd"].Where(s => s is not null).Select(s => s!).ToList();
         await playlists.UpdatePlaylistAsync(playlistId, songIds);
-
         await WriteOkAsync(ctx);
     }
 
     private async Task DeletePlaylistAsync(HttpContext ctx)
     {
-        var playlists = ctx.RequestServices.GetRequiredService<ISubsonicPlaylistService>();
+        var playlists = Playlists(ctx);
         var id = ctx.Request.Query["id"].FirstOrDefault();
         if (id is null)
         {
@@ -442,7 +857,7 @@ public class SubsonicHostedService : IHostedService
         await WriteOkAsync(ctx);
     }
 
-    // ── Helpers ───────────────────────────────────────────────────────────────
+    // ── Mapping ───────────────────────────────────────────────────────────────────
 
     private static SubsonicAlbumDto MapAlbum(SubsonicAlbumSummary a)
     {
@@ -451,34 +866,99 @@ public class SubsonicHostedService : IHostedService
             Id = a.Id,
             Name = a.Name,
             Artist = a.Artist,
-            ArtistId = a.Id,
+            ArtistId = a.ArtistId,
+            CoverArt = a.Id,
             SongCount = a.SongCount,
             Duration = a.DurationSeconds,
-            Year = a.Year
+            Year = a.Year,
+            Created = FormatDate(a.Created),
+            Genres = MapGenres(a.Genres),
+            Genre = a.Genres.FirstOrDefault(),
+            MusicBrainzId = a.MusicBrainzId
         };
     }
 
     private static SubsonicSongDto MapSong(SubsonicSong s)
     {
+        var suffix = Path.GetExtension(s.FilePath).TrimStart('.').ToLowerInvariant();
         return new SubsonicSongDto
         {
             Id = s.Id,
+            Parent = s.AlbumId,
+            IsDir = false,
             Title = s.Title,
             Artist = s.Artist,
             ArtistId = s.ArtistId,
             AlbumArtist = s.AlbumArtist,
             Album = s.Album,
             AlbumId = s.AlbumId,
+            CoverArt = s.AlbumId,
             Year = s.Year,
+            Track = s.TrackNumber,
+            DiscNumber = s.DiscNumber,
             Duration = s.DurationSeconds,
+            Size = s.SizeBytes,
+            Suffix = suffix,
+            ContentType = ContentTypeFor("." + suffix),
             Path = s.FilePath,
+            Created = FormatDate(s.Created),
+            Genres = MapGenres(s.Genres),
+            Genre = s.Genres.FirstOrDefault(),
+            MusicBrainzId = s.MusicBrainzId,
             IsVideo = false
         };
     }
 
+    private static IReadOnlyList<SubsonicItemGenre>? MapGenres(IReadOnlyList<string> genres)
+    {
+        return genres.Count > 0 ? genres.Select(g => new SubsonicItemGenre(g)).ToArray() : null;
+    }
+
+    private static SubsonicArtistEntry MapArtistEntry(SubsonicArtist a)
+    {
+        return new SubsonicArtistEntry { Id = a.Id, Name = a.Name, CoverArt = a.Id, AlbumCount = a.AlbumCount };
+    }
+
+    private static SubsonicPlaylistDto MapPlaylistSummary(SubsonicPlaylistSummary p)
+    {
+        return new SubsonicPlaylistDto { Id = p.Id, Name = p.Name, SongCount = p.SongCount };
+    }
+
+    private static List<SubsonicIndexEntry> BuildIndex(IReadOnlyList<SubsonicArtist> artists)
+    {
+        return artists
+            .GroupBy(a => IndexKeyFor(a.Name))
+            .OrderBy(g => g.Key, StringComparer.Ordinal)
+            .Select(g => new SubsonicIndexEntry(g.Key, g.Select(MapArtistEntry).ToArray()))
+            .ToList();
+    }
+
+    private static string IndexKeyFor(string name)
+    {
+        var first = name.TrimStart().FirstOrDefault();
+        return char.IsLetter(first) ? char.ToUpperInvariant(first).ToString() : "#";
+    }
+
+    // ── Response helpers ──────────────────────────────────────────────────────────
+
+    private static ISubsonicLibraryService Library(HttpContext ctx)
+    {
+        return ctx.RequestServices.GetRequiredService<ISubsonicLibraryService>();
+    }
+
+    private static ISubsonicPlaylistService Playlists(HttpContext ctx)
+    {
+        return ctx.RequestServices.GetRequiredService<ISubsonicPlaylistService>();
+    }
+
+    private static SubsonicResponse Ok()
+    {
+        return new SubsonicResponse { Status = "ok", Version = ApiVersion, ServerVersion = ServerVersion };
+    }
+
     private static Task WriteOkAsync(HttpContext ctx)
     {
-        return WriteSubsonicAsync(ctx, new SubsonicResponse { Status = "ok", Version = "1.16.1" });
+        return WriteSubsonicAsync(ctx, Ok());
     }
 
     private static Task WriteErrorAsync(HttpContext ctx, int code, string message)
@@ -486,7 +966,8 @@ public class SubsonicHostedService : IHostedService
         return WriteSubsonicAsync(ctx, new SubsonicResponse
         {
             Status = "failed",
-            Version = "1.16.1",
+            Version = ApiVersion,
+            ServerVersion = ServerVersion,
             Error = new SubsonicError(code, message)
         });
     }
@@ -499,6 +980,50 @@ public class SubsonicHostedService : IHostedService
             JsonSerializer.Serialize(envelope, SubsonicJsonContext.Default.SubsonicEnvelope));
     }
 
+    private static int ParseInt(Microsoft.Extensions.Primitives.StringValues value, int fallback)
+    {
+        return int.TryParse(value.FirstOrDefault(), out var parsed) ? parsed : fallback;
+    }
+
+    // Returns null (so the field is omitted) for an unset/implausible DateAdded — emitting a
+    // year-0001 "created" makes strict OpenSubsonic clients reject the whole entry.
+    private static string? FormatDate(DateTime value)
+    {
+        if (value.Year < 1900)
+        {
+            return null;
+        }
+
+        var utc = value.Kind == DateTimeKind.Unspecified
+            ? DateTime.SpecifyKind(value, DateTimeKind.Utc)
+            : value.ToUniversalTime();
+        return utc.ToString("yyyy-MM-ddTHH:mm:ss.fffZ", CultureInfo.InvariantCulture);
+    }
+
+    private static string ContentTypeFor(string extension)
+    {
+        return extension.ToLowerInvariant() switch
+        {
+            ".flac" => "audio/flac",
+            ".mp3" => "audio/mpeg",
+            ".ogg" => "audio/ogg",
+            ".m4a" => "audio/mp4",
+            ".wav" => "audio/wav",
+            ".aac" => "audio/aac",
+            ".opus" => "audio/opus",
+            ".jpg" or ".jpeg" => "image/jpeg",
+            ".png" => "image/png",
+            ".webp" => "image/webp",
+            _ => "application/octet-stream"
+        };
+    }
+
+    private static string Md5Hex(string input)
+    {
+        var hash = MD5.HashData(Encoding.UTF8.GetBytes(input));
+        return Convert.ToHexStringLower(hash);
+    }
+
     private static string DecodeHex(string hex)
     {
         var bytes = new byte[hex.Length / 2];
@@ -508,5 +1033,16 @@ public class SubsonicHostedService : IHostedService
         }
 
         return Encoding.UTF8.GetString(bytes);
+    }
+
+    private static string ResolveServerVersion()
+    {
+        var informational = Assembly.GetEntryAssembly()?
+            .GetCustomAttribute<AssemblyInformationalVersionAttribute>()?
+            .InformationalVersion;
+
+        // Strip the "+<git-sha>" build metadata suffix; Subsonic clients want a plain version.
+        var plus = informational?.IndexOf('+') ?? -1;
+        return plus > 0 ? informational![..plus] : informational ?? "1.0.0";
     }
 }

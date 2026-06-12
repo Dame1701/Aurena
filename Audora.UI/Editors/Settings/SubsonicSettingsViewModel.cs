@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System;
 using System.Reactive;
 using Audora.Core.Configuration;
 using Audora.Core.Events;
@@ -13,6 +14,7 @@ namespace Audora.UI.Editors;
 public class SubsonicSettingsViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
+    private string _subsonicApiKey;
     private bool _subsonicEnabled;
     private string _subsonicPassword;
     private int _subsonicPort;
@@ -30,8 +32,10 @@ public class SubsonicSettingsViewModel : ReactiveObject
         _subsonicPort = settings.Port;
         _subsonicUsername = settings.Username;
         _subsonicPassword = settings.Password;
+        _subsonicApiKey = settings.ApiKey;
 
         ApplySubsonicCommand = ReactiveCommand.Create(ApplySubsonic);
+        GenerateApiKeyCommand = ReactiveCommand.Create(GenerateApiKey);
 
         messageBus.Subscribe<SubsonicServerStateChangedEvent>(OnServerStateChanged).BindToApplicationLifetime();
     }
@@ -60,6 +64,12 @@ public class SubsonicSettingsViewModel : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref _subsonicPassword, value);
     }
 
+    public string SubsonicApiKey
+    {
+        get => _subsonicApiKey;
+        set => this.RaiseAndSetIfChanged(ref _subsonicApiKey, value);
+    }
+
     public string SubsonicStatus
     {
         get => _subsonicStatus;
@@ -67,6 +77,8 @@ public class SubsonicSettingsViewModel : ReactiveObject
     }
 
     public ReactiveCommand<Unit, Unit> ApplySubsonicCommand { get; }
+
+    public ReactiveCommand<Unit, Unit> GenerateApiKeyCommand { get; }
 
     public void Initialise()
     {
@@ -76,8 +88,15 @@ public class SubsonicSettingsViewModel : ReactiveObject
     private void ApplySubsonic()
     {
         _messageBus.Publish(new SubsonicServerSettingsChangedEvent(
-            _subsonicEnabled, _subsonicPort, _subsonicUsername, _subsonicPassword));
+            _subsonicEnabled, _subsonicPort, _subsonicUsername, _subsonicPassword, _subsonicApiKey));
         SubsonicStatus = _subsonicEnabled ? "Applying…" : "Stopping…";
+    }
+
+    // Generates a fresh key into the box; the user clicks Apply to persist it and paste it into the
+    // client. A dashless guid pair gives a 64-hex-char key with no separators clients might choke on.
+    private void GenerateApiKey()
+    {
+        SubsonicApiKey = Guid.NewGuid().ToString("N") + Guid.NewGuid().ToString("N");
     }
 
     private void OnServerStateChanged(SubsonicServerStateChangedEvent e)
