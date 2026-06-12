@@ -7,7 +7,7 @@ using Audora.Core.Extensions;
 
 namespace Album.Plugin.Data;
 
-public static class AlbumSortKey
+internal static class AlbumSortKey
 {
     public static readonly string[] Articles = ["The ", "A ", "An "];
 

@@ -8,7 +8,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 
 namespace Album.Plugin.Tracks;
 
-public partial class FingerprintMatchDialog : WindowDialog
+internal partial class FingerprintMatchDialog : WindowDialog
 {
     public FingerprintMatchDialog()
     {

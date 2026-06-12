@@ -7,7 +7,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.Tracks;
 
-public class ReleaseCandidateItemViewModel
+internal class ReleaseCandidateItemViewModel
 {
     public ReleaseCandidateItemViewModel(ReleaseCandidate candidate)
     {
@@ -26,7 +26,7 @@ public class ReleaseCandidateItemViewModel
     public string DisplayText { get; }
 }
 
-public class TrackReleaseChoiceViewModel : ReactiveObject
+internal class TrackReleaseChoiceViewModel : ReactiveObject
 {
     public TrackReleaseChoiceViewModel(
         string trackName,

@@ -19,7 +19,7 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Search;
 
-public class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
+internal class SearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 {
     private readonly ILogger<SearchResultsViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;

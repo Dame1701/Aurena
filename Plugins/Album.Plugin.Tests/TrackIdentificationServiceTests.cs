@@ -1,6 +1,7 @@
 using Album.Plugin.Events;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
+using Audora.Infrastructure.Data;
 using Audora.Testing;
 using Audora.UI;
 using Microsoft.Data.Sqlite;
@@ -36,6 +37,7 @@ public sealed class TrackIdentificationServiceTests : IDisposable
         var services = new ServiceCollection();
         services.AddDbContext<AlbumContext>(o => o.UseSqlite(_connection));
         services.AddScoped<IAlbumRepository, AlbumRepository>();
+        services.AddUnitOfWork<AlbumContext>();
         _provider = services.BuildServiceProvider();
         using var scope = _provider.CreateScope();
         scope.ServiceProvider.GetRequiredService<AlbumContext>().Database.EnsureCreated();
@@ -64,6 +66,15 @@ public sealed class TrackIdentificationServiceTests : IDisposable
             _bus, _settings, NullLogger<TrackIdentificationService>.Instance);
     }
 
+    // Per-file identification is exercised through the public IdentifyTracksAsync surface — for a
+    // single path it runs the same pipeline and reports the one result via the callback.
+    private async Task<FileScanResult> IdentifyAsync(string path, bool forceRescan)
+    {
+        FileScanResult? captured = null;
+        await CreateService().IdentifyTracksAsync([path], null, forceRescan, r => captured = r);
+        return captured!;
+    }
+
     private string WriteWav(string name, string? title = null, string? artist = null)
     {
         var path = Path.Combine(_tempDir, name);
@@ -86,7 +97,7 @@ public sealed class TrackIdentificationServiceTests : IDisposable
         _sidecar.ReadAsRecordingAsync(path).Returns(Recording("rec-cached", 0.95));
 
         // Act
-        var result = await CreateService().IdentifyFileAsync(path, null, forceRescan: false);
+        var result = await IdentifyAsync(path, forceRescan: false);
 
         // Assert
         Assert.Equal(FileScanStatus.Matched, result.Status);
@@ -106,7 +117,7 @@ public sealed class TrackIdentificationServiceTests : IDisposable
             .Returns(new IdentificationResult(Recording("rec-fresh", 0.9), IdentificationStatus.Matched));
 
         // Act
-        var result = await CreateService().IdentifyFileAsync(path, null, forceRescan: false);
+        var result = await IdentifyAsync(path, forceRescan: false);
 
         // Assert
         Assert.Equal("rec-fresh", result.Recording!.MbRecordingId);
@@ -122,7 +133,7 @@ public sealed class TrackIdentificationServiceTests : IDisposable
             .Returns(new IdentificationResult(Recording("rec-rescan", 0.9), IdentificationStatus.Matched));
 
         // Act
-        var result = await CreateService().IdentifyFileAsync(path, null, forceRescan: true);
+        var result = await IdentifyAsync(path, forceRescan: true);
 
         // Assert
         Assert.Equal("rec-rescan", result.Recording!.MbRecordingId);
@@ -140,7 +151,7 @@ public sealed class TrackIdentificationServiceTests : IDisposable
             .Returns(Recording("rec-bytags", 0.9));
 
         // Act
-        var result = await CreateService().IdentifyFileAsync(path, null, forceRescan: false);
+        var result = await IdentifyAsync(path, forceRescan: false);
 
         // Assert
         Assert.Equal("rec-bytags", result.Recording!.MbRecordingId);
@@ -158,29 +169,37 @@ public sealed class TrackIdentificationServiceTests : IDisposable
         var path = WriteWav("01.wav");
 
         // Act
-        var result = await CreateService().IdentifyFileAsync(path, null, forceRescan: false);
+        var result = await IdentifyAsync(path, forceRescan: false);
 
         // Assert
         Assert.Equal(FileScanStatus.Failed, result.Status);
         Assert.Contains("API key", result.FailureReason);
     }
 
-    [Theory]
-    [InlineData(IdentificationStatus.FpcalcUnavailable, FileScanStatus.Failed, "fpcalc")]
-    [InlineData(IdentificationStatus.FingerprintFailed, FileScanStatus.Failed, "Fingerprinting failed")]
-    [InlineData(IdentificationStatus.NoMatch, FileScanStatus.NoMatch, "No match")]
-    public async Task IdentifyFile_FingerprintFailure_MapsStatusAndReason(
+    [Fact]
+    public Task IdentifyFile_FpcalcUnavailable_MapsToFailed() =>
+        AssertFingerprintFailureMaps(IdentificationStatus.FpcalcUnavailable, FileScanStatus.Failed, "fpcalc");
+
+    [Fact]
+    public Task IdentifyFile_FingerprintFailed_MapsToFailed() =>
+        AssertFingerprintFailureMaps(IdentificationStatus.FingerprintFailed, FileScanStatus.Failed,
+            "Fingerprinting failed");
+
+    [Fact]
+    public Task IdentifyFile_NoMatch_MapsToNoMatch() =>
+        AssertFingerprintFailureMaps(IdentificationStatus.NoMatch, FileScanStatus.NoMatch, "No match");
+
+    // The status enums are internal; a private helper keeps them out of the public [Fact] signatures
+    // (xUnit requires public test methods, which can't take less-accessible parameter types).
+    private async Task AssertFingerprintFailureMaps(
         IdentificationStatus identStatus, FileScanStatus expectedStatus, string reasonFragment)
     {
-        // Arrange
         var path = WriteWav("01.wav");
         _metadata.IdentifyByFingerprintAsync(path, Arg.Any<TrackTags>(), "key", Arg.Any<CancellationToken>())
             .Returns(new IdentificationResult(null, identStatus));
 
-        // Act
-        var result = await CreateService().IdentifyFileAsync(path, null, forceRescan: false);
+        var result = await IdentifyAsync(path, forceRescan: false);
 
-        // Assert
         Assert.Equal(expectedStatus, result.Status);
         Assert.Contains(reasonFragment, result.FailureReason);
     }
@@ -196,7 +215,7 @@ public sealed class TrackIdentificationServiceTests : IDisposable
             .Returns(new IdentificationResult(Recording("rec-1", 0.6), IdentificationStatus.Matched));
 
         // Act
-        var result = await CreateService().IdentifyFileAsync(path, null, forceRescan: false);
+        var result = await IdentifyAsync(path, forceRescan: false);
 
         // Assert
         Assert.Equal(FileScanStatus.LowConfidence, result.Status);
@@ -211,7 +230,7 @@ public sealed class TrackIdentificationServiceTests : IDisposable
             .Returns(new IdentificationResult(Recording("rec-published", 0.9), IdentificationStatus.Matched));
 
         // Act
-        await CreateService().IdentifyFileAsync(path, null, forceRescan: false);
+        await IdentifyAsync(path, forceRescan: false);
 
         // Assert
         var published = Assert.Single(_bus.Published.OfType<TrackFingerprintedEvent>());
@@ -248,7 +267,9 @@ public sealed class TrackIdentificationServiceTests : IDisposable
         var album = new AlbumEntity("Old Name", "Old Artist", 1990);
         using (var scope = _provider.CreateScope())
         {
-            await scope.ServiceProvider.GetRequiredService<IAlbumRepository>().AddOrUpdateAsync(album);
+            var sp = scope.ServiceProvider;
+            await sp.GetRequiredService<IAlbumRepository>().AddOrUpdateAsync(album);
+            await sp.GetRequiredService<IUnitOfWork<AlbumContext>>().SaveChangesAsync();
         }
 
         _sidecar.AggregateGenresAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())

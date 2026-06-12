@@ -6,7 +6,7 @@ using Audora.Core.TypedIds;
 
 namespace Album.Plugin.Data.Models;
 
-public sealed class Artist
+internal sealed class Artist
 {
     public Artist(string name)
     {

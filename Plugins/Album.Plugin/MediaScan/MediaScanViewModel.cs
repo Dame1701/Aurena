@@ -18,7 +18,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.MediaScan;
 
-public record ScannedAlbumEntry(
+internal record ScannedAlbumEntry(
     string Name,
     string Artist,
     int TrackCount,
@@ -26,7 +26,7 @@ public record ScannedAlbumEntry(
     string RelativePath,
     bool IsAlternate);
 
-public class MediaScanViewModel : MediaPluginViewModel
+internal class MediaScanViewModel : MediaPluginViewModel
 {
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;

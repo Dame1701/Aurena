@@ -11,7 +11,7 @@ using Avalonia.Threading;
 
 namespace Album.Plugin.Tracks;
 
-public enum SaveAlbumStage
+internal enum SaveAlbumStage
 {
     WritingMetadata,
     MovingFiles,
@@ -19,7 +19,7 @@ public enum SaveAlbumStage
     RemovingOldFolder
 }
 
-public interface ISaveAlbumProgressReporter
+internal interface ISaveAlbumProgressReporter
 {
     void BeginStage(SaveAlbumStage stage);
     void CompleteStage(SaveAlbumStage stage);
@@ -27,7 +27,7 @@ public interface ISaveAlbumProgressReporter
     void ReportMoveProgress(int current, int total, string fileName);
 }
 
-public partial class SaveAlbumProgressDialog : WindowDialog, ISaveAlbumProgressReporter
+internal partial class SaveAlbumProgressDialog : WindowDialog, ISaveAlbumProgressReporter
 {
     private volatile bool _stageFailed;
 

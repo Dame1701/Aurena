@@ -13,7 +13,7 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Tracks;
 
-public class AlbumTrackStore : ITrackStore
+internal class AlbumTrackStore : ITrackStore
 {
     // Bound on hydrated (track-bearing) albums kept resident. Generous vs. the handful of albums in
     // active use across desktop/web/jukebox, small enough that the track graphs never dominate.

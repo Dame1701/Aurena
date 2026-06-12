@@ -8,7 +8,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 
 namespace Album.Plugin.Tracks;
 
-public partial class ConfirmDialog : WindowDialog
+internal partial class ConfirmDialog : WindowDialog
 {
     public static readonly StyledProperty<string> MessageProperty =
         AvaloniaProperty.Register<ConfirmDialog, string>(nameof(Message));

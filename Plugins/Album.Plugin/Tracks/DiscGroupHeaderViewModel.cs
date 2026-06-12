@@ -6,7 +6,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.Tracks;
 
-public class DiscGroupHeaderViewModel(int discNumber) : ReactiveObject
+internal class DiscGroupHeaderViewModel(int discNumber) : ReactiveObject
 {
     public string Label { get; } = $"Disc {discNumber}";
 }

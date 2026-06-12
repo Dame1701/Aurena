@@ -16,6 +16,7 @@ using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
+using Audora.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -113,7 +114,9 @@ internal sealed class AlbumMediaLibrary : IHostedService
         await context.Database.MigrateAsync(cancellationToken);
 
         var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
         await albumRepository.BackfillSortKeysAsync();
+        await unitOfWork.SaveChangesAsync(cancellationToken);
 
         await _pendingDeletes.ProcessAsync();
 
@@ -220,6 +223,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             {
                 using var scope = _serviceScopeFactory.CreateScope();
                 var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+                var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
 
                 var pools = await _mediaPoolService.GetAllAsync();
 
@@ -247,7 +251,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
                         continue;
                     }
 
-                    await _scanner.ScanDirectoryAsync(albumRepository, pool, pool.RootPath, newAlbums, errors, token);
+                    await _scanner.ScanDirectoryAsync(
+                        albumRepository, unitOfWork, pool, pool.RootPath, newAlbums, errors, token);
                 }
 
                 _messageBus.Publish(new MediaEngineFileScannedEvent(null));
@@ -299,8 +304,10 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
 
             await albumRepository.BackfillSortKeysAsync();
+            await unitOfWork.SaveChangesAsync();
 
             var pools = (await _mediaPoolService.GetAllAsync())
                 .ToDictionary(p => p.Id);
@@ -394,7 +401,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         if (trackPairs.Count > 0)
         {
-            var tracks = await WithRepositoryAsync(repo =>
+            var tracks = await WithRepositoryAsync((repo, _) =>
                 repo.GetTracksByIdsAsync(trackPairs.Select(p => p.Item1).ToList()));
             var trackById = tracks.ToDictionary(t => t.Id);
 
@@ -439,7 +446,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
     private async Task OnTrackFingerprintedAsync(TrackFingerprintedEvent e)
     {
-        await WithRepositoryAsync(async albumRepository =>
+        await WithRepositoryAsync(async (albumRepository, unitOfWork) =>
         {
             var track = await albumRepository.FindTrackByFilePathAsync(e.FilePath);
             if (track is null)
@@ -448,6 +455,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             }
 
             await albumRepository.UpdateTrackMbRecordingIdAsync(track.Id, e.MbRecordingId);
+            await unitOfWork.SaveChangesAsync();
         });
     }
 
@@ -464,7 +472,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
     private async Task SaveTagsAsync(SaveTrackTagsRequestedEvent e)
     {
-        await WithRepositoryAsync(repo => _tagWriter.SaveTagsAsync(e, repo));
+        await WithRepositoryAsync((repo, unitOfWork) => _tagWriter.SaveTagsAsync(e, repo, unitOfWork));
     }
 
     private void RescanAlbum(RescanAlbumRequestEvent e)
@@ -479,6 +487,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         {
             using var scope = _serviceScopeFactory.CreateScope();
             var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
 
             var pool = _mediaPoolService.GetById(albumToRescan.MediaPoolId);
             if (pool is null)
@@ -522,13 +531,14 @@ internal sealed class AlbumMediaLibrary : IHostedService
             var errors = new List<string>();
             foreach (var dir in trackDirs.Where(Directory.Exists))
             {
-                await _scanner.ScanDirectoryAsync(albumRepository, pool, dir, newAlbums, errors);
+                await _scanner.ScanDirectoryAsync(albumRepository, unitOfWork, pool, dir, newAlbums, errors);
             }
 
             LogScanErrors(errors, albumToRescan.DirectoryPath);
             IndexAlbums(newAlbums);
 
             var removedIds = await albumRepository.RemoveStaleTracksAsync(albumToRescan.Id, currentRelativePaths);
+            await unitOfWork.SaveChangesAsync();
             if (removedIds.Count > 0)
             {
                 _searchService.RemoveTracksFromSearchIndex(removedIds);
@@ -550,7 +560,12 @@ internal sealed class AlbumMediaLibrary : IHostedService
             // DB-first: removing the library entry is the atomic step. If the optional file
             // delete then fails we are left with orphaned files (harmless, recoverable) rather
             // than a ghost album row pointing at missing files.
-            var removedTrackIds = await WithRepositoryAsync(repo => repo.DeleteAlbumAsync(albumToDelete.Id));
+            var removedTrackIds = await WithRepositoryAsync(async (repo, unitOfWork) =>
+            {
+                var ids = await repo.DeleteAlbumAsync(albumToDelete.Id);
+                await unitOfWork.SaveChangesAsync();
+                return ids;
+            });
             Albums.TryRemove(e.Id, out _);
 
             // Keep the persisted index in step with the delete; otherwise the stale album doc would
@@ -635,7 +650,8 @@ internal sealed class AlbumMediaLibrary : IHostedService
 
         var newAlbums = new List<Models.Album>();
         var errors = new List<string>();
-        await WithRepositoryAsync(repo => _scanner.ScanDirectoryAsync(repo, pool, directory, newAlbums, errors));
+        await WithRepositoryAsync((repo, unitOfWork) =>
+            _scanner.ScanDirectoryAsync(repo, unitOfWork, pool, directory, newAlbums, errors));
         LogScanErrors(errors, directory);
         return newAlbums;
     }
@@ -643,18 +659,20 @@ internal sealed class AlbumMediaLibrary : IHostedService
     // Single place that scopes an IAlbumRepository for one unit of work, mirroring the write-through
     // pattern in MediaPoolService. The repository (and its DbContext) never escape the action, so the
     // scope is safe to dispose the moment it completes.
-    private async Task WithRepositoryAsync(Func<IAlbumRepository, Task> action)
+    private async Task WithRepositoryAsync(Func<IAlbumRepository, IUnitOfWork<AlbumContext>, Task> action)
     {
         using var scope = _serviceScopeFactory.CreateScope();
         var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-        await action(repository);
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
+        await action(repository, unitOfWork);
     }
 
-    private async Task<T> WithRepositoryAsync<T>(Func<IAlbumRepository, Task<T>> action)
+    private async Task<T> WithRepositoryAsync<T>(Func<IAlbumRepository, IUnitOfWork<AlbumContext>, Task<T>> action)
     {
         using var scope = _serviceScopeFactory.CreateScope();
         var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-        return await action(repository);
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
+        return await action(repository, unitOfWork);
     }
 
     private sealed record SortPreferences(AlbumSortMode Mode, bool Descending);

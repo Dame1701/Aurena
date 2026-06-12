@@ -1,6 +1,7 @@
 using Album.Plugin.Integrations.Subsonic;
 using Audora.Core;
 using Audora.Core.Abstractions;
+using Audora.Infrastructure.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,6 +32,7 @@ public sealed class SubsonicAlbumServiceTests : IDisposable
         var services = new ServiceCollection();
         services.AddDbContext<AlbumContext>(o => o.UseSqlite(_connection));
         services.AddScoped<IAlbumRepository, AlbumRepository>();
+        services.AddUnitOfWork<AlbumContext>();
         _provider = services.BuildServiceProvider();
 
         using var scope = _provider.CreateScope();
@@ -68,6 +70,7 @@ public sealed class SubsonicAlbumServiceTests : IDisposable
 
         using var scope = _provider.CreateScope();
         await scope.ServiceProvider.GetRequiredService<IAlbumRepository>().AddOrUpdateAsync(album);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>().SaveChangesAsync();
         return album;
     }
 

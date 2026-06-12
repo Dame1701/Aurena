@@ -6,7 +6,7 @@ using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.Metadata;
 
-public partial class TrackSidecarEditorView : ReactiveUserControl<TrackSidecarEditorViewModel>
+internal partial class TrackSidecarEditorView : ReactiveUserControl<TrackSidecarEditorViewModel>
 {
     public TrackSidecarEditorView()
     {

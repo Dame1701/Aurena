@@ -10,7 +10,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.Albums;
 
-public class AlbumContextActionViewModel : ReactiveObject
+internal class AlbumContextActionViewModel : ReactiveObject
 {
     public AlbumContextActionViewModel(IAlbumContextAction action, AlbumContextInfo album)
     {

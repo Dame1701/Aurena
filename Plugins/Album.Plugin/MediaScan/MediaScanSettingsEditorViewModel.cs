@@ -13,7 +13,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.MediaScan;
 
-public class MediaScanSettingsEditorViewModel : EditorViewModel
+internal class MediaScanSettingsEditorViewModel : EditorViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly AcoustIdSettings _settings;

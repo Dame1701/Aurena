@@ -10,7 +10,7 @@ using Avalonia.Interactivity;
 
 namespace Album.Plugin.Tracks;
 
-public partial class TrackInfoDialog : WindowDialog
+internal partial class TrackInfoDialog : WindowDialog
 {
     public TrackInfoDialog(TrackInfoViewModel vm)
     {

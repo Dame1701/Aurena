@@ -7,7 +7,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.Metadata;
 
-public class SidecarFieldRowViewModel : ReactiveObject
+internal class SidecarFieldRowViewModel : ReactiveObject
 {
     private readonly string _initialProposedValue;
 

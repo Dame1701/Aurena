@@ -8,7 +8,7 @@ using Audora.Core;
 
 namespace Album.Plugin.Metadata;
 
-public interface ISidecarService
+internal interface ISidecarService
 {
     Task<TrackSidecar?> ReadAsync(string trackFilePath);
     Task WriteAsync(string trackFilePath, TrackSidecar sidecar);

@@ -4,7 +4,7 @@
 
 namespace Album.Plugin.Data.Models;
 
-public class AlbumSidecar
+internal class AlbumSidecar
 {
     public string MbReleaseGroupId { get; set; } = string.Empty;
     public string MbReleaseId { get; set; } = string.Empty;

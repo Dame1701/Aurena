@@ -30,7 +30,7 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Albums;
 
-public class AlbumsPluginViewModel : MediaPluginViewModel
+internal class AlbumsPluginViewModel : MediaPluginViewModel
 {
     private readonly VirtualizingAlbumCollection _albums;
     private readonly IArtworkService _artworkService;

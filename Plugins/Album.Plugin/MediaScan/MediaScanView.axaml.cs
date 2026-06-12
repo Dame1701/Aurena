@@ -10,7 +10,7 @@ using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.MediaScan;
 
-public partial class MediaScanView : ReactiveUserControl<MediaScanViewModel>
+internal partial class MediaScanView : ReactiveUserControl<MediaScanViewModel>
 {
     public MediaScanView()
     {

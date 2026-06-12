@@ -256,7 +256,7 @@ internal class MetadataManagementService(
     }
 }
 
-public record TrackTags(
+internal record TrackTags(
     string Title,
     string Artist,
     string Album,
@@ -278,9 +278,9 @@ public record TrackTags(
         []);
 }
 
-public record IdentificationResult(MusicBrainzRecording? Recording, IdentificationStatus Status);
+internal record IdentificationResult(MusicBrainzRecording? Recording, IdentificationStatus Status);
 
-public enum IdentificationStatus
+internal enum IdentificationStatus
 {
     Matched,
     NoMatch,

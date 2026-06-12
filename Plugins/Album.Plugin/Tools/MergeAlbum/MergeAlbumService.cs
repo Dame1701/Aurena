@@ -8,7 +8,7 @@ using Audora.Core;
 
 namespace Album.Plugin.Tools.MergeAlbum;
 
-public interface IMergeAlbumService
+internal interface IMergeAlbumService
 {
     Task<string> MergeAsync(
         string sourceAbsoluteDir,

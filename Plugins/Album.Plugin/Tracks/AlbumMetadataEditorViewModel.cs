@@ -22,7 +22,7 @@ namespace Album.Plugin.Tracks;
 // lifecycle, the edit session, and the heavy orchestration workflows (save, write-tags, fingerprint,
 // filename/folder sync, sidecar editors). Reaches the underlying track list through IAlbumEditorHost;
 // the list, selection, playback and navigation stay on TrackListViewModel.
-public sealed class AlbumMetadataEditorViewModel : ReactiveObject
+internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
 {
     private readonly ISidecarTagWriter _albumTagWriter;
     private readonly IAudioPlayService _audioPlayService;

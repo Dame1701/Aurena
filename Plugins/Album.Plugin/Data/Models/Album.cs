@@ -7,12 +7,10 @@ using Audora.Core;
 using Audora.Core.Abstractions;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
-using MessagePack;
 
 namespace Album.Plugin.Data.Models;
 
-[MessagePackObject(true)]
-public sealed class Album : TrackCollection
+internal sealed class Album : TrackCollection
 {
     // Artist is stored as a FK to Alb_Artist; this backing field holds the name
     // in memory for display and event payloads.
@@ -49,7 +47,7 @@ public sealed class Album : TrackCollection
 
     public ArtistId ArtistId { get; set; }
 
-    [IgnoreMember] public Artist? ArtistRef { get; set; }
+    public Artist? ArtistRef { get; set; }
 
     public override uint Year { get; set; }
 

@@ -11,7 +11,7 @@ using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.Tracks;
 
-public partial class TrackListView : ReactiveUserControl<TrackListViewModel>
+internal partial class TrackListView : ReactiveUserControl<TrackListViewModel>
 {
     public TrackListView()
     {

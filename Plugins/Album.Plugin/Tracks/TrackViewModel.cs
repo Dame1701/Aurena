@@ -9,7 +9,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.Tracks;
 
-public enum TrackFingerprintStatus
+internal enum TrackFingerprintStatus
 {
     None,
     Running,
@@ -19,7 +19,7 @@ public enum TrackFingerprintStatus
     Failed
 }
 
-public class TrackViewModel(AlbumTrack track) : ReactiveObject
+internal class TrackViewModel(AlbumTrack track) : ReactiveObject
 {
     private bool _isEditMode;
 

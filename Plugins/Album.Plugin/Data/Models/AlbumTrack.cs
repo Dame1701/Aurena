@@ -4,12 +4,10 @@
 
 using Audora.Core.Abstractions;
 using Audora.Core.TypedIds;
-using MessagePack;
 
 namespace Album.Plugin.Data.Models;
 
-[MessagePackObject(true)]
-public sealed class AlbumTrack : IFileTrack, IRatableTrack
+internal sealed class AlbumTrack : IFileTrack, IRatableTrack
 {
     public AlbumTrack(string filePath)
     {
@@ -26,7 +24,7 @@ public sealed class AlbumTrack : IFileTrack, IRatableTrack
 
     public string? MbRecordingId { get; set; }
 
-    [IgnoreMember] public TrackSidecar? Sidecar { get; set; }
+    public TrackSidecar? Sidecar { get; set; }
 
     public AlbumId AlbumId { get; set; }
 
@@ -49,5 +47,5 @@ public sealed class AlbumTrack : IFileTrack, IRatableTrack
     public int SubsongIndex => 0;
 
     // Hydrated from IRatingService; not persisted on the track row (lives in Aud_TrackRating).
-    [IgnoreMember] public int Rating { get; set; }
+    public int Rating { get; set; }
 }

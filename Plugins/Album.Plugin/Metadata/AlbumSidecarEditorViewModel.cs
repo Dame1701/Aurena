@@ -10,7 +10,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.Metadata;
 
-public class AlbumSidecarEditorViewModel : ReactiveObject
+internal class AlbumSidecarEditorViewModel : ReactiveObject
 {
     private const string ReleaseNameField = "ReleaseName";
     private const string ArtistField = "Artist";

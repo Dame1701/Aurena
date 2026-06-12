@@ -7,7 +7,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.Tools.MergeAlbum;
 
-public sealed class MergeTrackViewModel : ReactiveObject
+internal sealed class MergeTrackViewModel : ReactiveObject
 {
     public MergeTrackViewModel(string originalFilePath, bool isFromSource)
     {

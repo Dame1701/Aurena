@@ -9,7 +9,7 @@ using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.Albums;
 
-public partial class AlbumGridItemView : ReactiveUserControl<AlbumGridItemViewModel>
+internal partial class AlbumGridItemView : ReactiveUserControl<AlbumGridItemViewModel>
 {
     public static readonly StyledProperty<double> CalculatedHeightProperty =
         AvaloniaProperty.Register<AlbumGridItemView, double>(nameof(CalculatedHeight), 100);

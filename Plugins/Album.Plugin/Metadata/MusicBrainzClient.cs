@@ -21,7 +21,7 @@ internal interface IMusicBrainzClient
         CancellationToken ct = default);
 }
 
-public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<MusicBrainzClient> logger)
+internal class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<MusicBrainzClient> logger)
     : IMusicBrainzClient
 {
     private const int ResultLimit = 200;
@@ -467,7 +467,7 @@ public class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<Mus
         List<MbReleaseDto>? Releases);
 }
 
-public record MbReleaseGroupInfoDto(
+internal record MbReleaseGroupInfoDto(
     string ReleaseGroupId,
     string FirstReleaseDate,
     IReadOnlyList<string> Genres);

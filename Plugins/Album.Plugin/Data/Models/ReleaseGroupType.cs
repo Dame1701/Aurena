@@ -4,7 +4,7 @@
 
 namespace Album.Plugin.Data.Models;
 
-public enum ReleaseGroupPrimaryType
+internal enum ReleaseGroupPrimaryType
 {
     Unknown,
     Album,
@@ -14,7 +14,7 @@ public enum ReleaseGroupPrimaryType
     Other
 }
 
-public enum ReleaseGroupSecondaryType
+internal enum ReleaseGroupSecondaryType
 {
     Unknown,
     Compilation,
@@ -31,7 +31,7 @@ public enum ReleaseGroupSecondaryType
     FieldRecording
 }
 
-public static class ReleaseGroupTypeParser
+internal static class ReleaseGroupTypeParser
 {
     public static ReleaseGroupPrimaryType ParsePrimaryType(string value)
     {

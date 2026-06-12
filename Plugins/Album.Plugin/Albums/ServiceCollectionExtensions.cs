@@ -11,7 +11,7 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Albums;
 
-public static class ServiceCollectionExtensions
+internal static class ServiceCollectionExtensions
 {
     public static void AddAlbumServices(this IServiceCollection services)
     {

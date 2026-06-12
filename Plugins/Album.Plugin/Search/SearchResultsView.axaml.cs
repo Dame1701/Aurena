@@ -6,7 +6,7 @@ using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.Search;
 
-public partial class SearchResultsView : ReactiveUserControl<SearchResultsViewModel>
+internal partial class SearchResultsView : ReactiveUserControl<SearchResultsViewModel>
 {
     public SearchResultsView()
     {

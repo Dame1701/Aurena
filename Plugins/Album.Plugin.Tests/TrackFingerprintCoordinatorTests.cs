@@ -8,19 +8,22 @@ namespace Album.Plugin.Tests;
 
 public class TrackFingerprintCoordinatorTests
 {
-    [Theory]
-    [InlineData(FileScanStatus.NoMatch, "No match found in MusicBrainz")]
-    [InlineData(FileScanStatus.Failed, "Fingerprinting failed")]
-    public void BuildTooltip_UsesFallbackTextWhenNoRecording(FileScanStatus status, string expected)
+    [Fact]
+    public void BuildTooltip_NoMatch_UsesFallbackText() =>
+        AssertTooltipFallback(FileScanStatus.NoMatch, "No match found in MusicBrainz");
+
+    [Fact]
+    public void BuildTooltip_Failed_UsesFallbackText() =>
+        AssertTooltipFallback(FileScanStatus.Failed, "Fingerprinting failed");
+
+    // FileScanStatus is internal; a private helper keeps it out of the public [Fact] signatures.
+    private void AssertTooltipFallback(FileScanStatus status, string expected)
     {
-        // Arrange
         var coordinator = Build(Substitute.For<ITrackIdentificationService>());
         var result = new FileScanResult("f.flac", "t", "a", null, status);
 
-        // Act
         var tooltip = coordinator.BuildTooltip(result);
 
-        // Assert
         Assert.Equal(expected, tooltip);
     }
 

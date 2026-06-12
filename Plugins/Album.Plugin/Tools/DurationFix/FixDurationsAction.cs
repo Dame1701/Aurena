@@ -14,7 +14,7 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Tools.DurationFix;
 
-public sealed class FixDurationsAction(
+internal sealed class FixDurationsAction(
     IDurationFixService fixService,
     IServiceScopeFactory scopeFactory,
     IMediaPoolService mediaPoolService,

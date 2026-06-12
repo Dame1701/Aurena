@@ -4,7 +4,7 @@
 
 namespace Album.Plugin.Data.Models;
 
-public sealed class TrackPlayAnalytics
+internal sealed class TrackPlayAnalytics
 {
     // Required for EF core
     private TrackPlayAnalytics()

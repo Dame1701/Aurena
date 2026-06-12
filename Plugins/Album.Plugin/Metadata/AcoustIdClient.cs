@@ -14,7 +14,7 @@ internal interface IAcoustIdClient
         CancellationToken ct = default);
 }
 
-public class AcoustIdClient(IHttpClientFactory httpClientFactory, ILogger<AcoustIdClient> logger) : IAcoustIdClient
+internal class AcoustIdClient(IHttpClientFactory httpClientFactory, ILogger<AcoustIdClient> logger) : IAcoustIdClient
 {
     private const string LookupUrl = "https://api.acoustid.org/v2/lookup";
 
@@ -83,7 +83,7 @@ public class AcoustIdClient(IHttpClientFactory httpClientFactory, ILogger<Acoust
     internal sealed record AcoustIdRecordingDto([property: JsonPropertyName("id")] string Id);
 }
 
-public record AcoustIdMatchDto(string MbRecordingId, double Score);
+internal record AcoustIdMatchDto(string MbRecordingId, double Score);
 
 [JsonSerializable(typeof(AcoustIdClient.AcoustIdResponseDto))]
 internal partial class AcoustIdJsonContext : JsonSerializerContext;

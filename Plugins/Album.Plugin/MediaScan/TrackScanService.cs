@@ -9,6 +9,7 @@ using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
+using Audora.Infrastructure.Data;
 using Microsoft.Extensions.Logging;
 using Models = Album.Plugin.Data.Models;
 using File = TagLib.File;
@@ -19,6 +20,7 @@ internal interface ITrackScanService
 {
     Task ScanDirectoryAsync(
         IAlbumRepository albumRepository,
+        IUnitOfWork<AlbumContext> unitOfWork,
         MediaPool pool,
         string absolutePath,
         List<Models.Album> newAlbums,
@@ -33,6 +35,7 @@ internal sealed class TrackScanService(
 {
     public async Task ScanDirectoryAsync(
         IAlbumRepository albumRepository,
+        IUnitOfWork<AlbumContext> unitOfWork,
         MediaPool pool,
         string absolutePath,
         List<Models.Album> newAlbums,
@@ -56,7 +59,7 @@ internal sealed class TrackScanService(
             try
             {
                 await ScanAlbumDirectoryAsync(
-                    albumRepository, pool, absolutePath, audioFiles, newAlbums, errors, ct);
+                    albumRepository, unitOfWork, pool, absolutePath, audioFiles, newAlbums, errors, ct);
             }
             catch (Exception ex)
             {
@@ -74,7 +77,8 @@ internal sealed class TrackScanService(
 
             try
             {
-                await ScanDirectoryAsync(albumRepository, pool, directoryPath, newAlbums, errors, ct);
+                await ScanDirectoryAsync(
+                    albumRepository, unitOfWork, pool, directoryPath, newAlbums, errors, ct);
             }
             catch (Exception ex)
             {
@@ -84,9 +88,12 @@ internal sealed class TrackScanService(
         }
     }
 
-    // A directory maps to exactly one album: resolve it once, scan every track into it, then save once.
+    // A directory maps to exactly one album: resolve it once, scan every track into it, then commit once.
+    // The per-album commit (followed by Detach) keeps the change tracker from accumulating the whole
+    // library and ensures one bad album never rolls back the albums already scanned.
     private async Task ScanAlbumDirectoryAsync(
         IAlbumRepository albumRepository,
+        IUnitOfWork<AlbumContext> unitOfWork,
         MediaPool pool,
         string absoluteDirectory,
         IReadOnlyList<string> audioFiles,
@@ -120,11 +127,8 @@ internal sealed class TrackScanService(
             return;
         }
 
-        var removedTrackIds = await albumRepository.AddOrUpdateAsync(album);
-        if (removedTrackIds.Count > 0)
-        {
-            messageBus.Publish(new TracksRemovedEvent(removedTrackIds.ToArray()));
-        }
+        await albumRepository.AddOrUpdateAsync(album);
+        await unitOfWork.SaveChangesAsync(ct);
 
         // Detach so the change tracker doesn't accumulate every album across a full-library scan.
         // FilePaths stay pool-relative on the model and are resolved to absolute only at the point of use.
@@ -183,10 +187,10 @@ internal sealed class TrackScanService(
         var added = false;
         if (album is null)
         {
-            var artist = await albumRepository.FindOrCreateArtistAsync(artistName);
+            // The artist FK is resolved and stamped by AddOrUpdateAsync from album.Artist; no need to
+            // resolve it here.
             album = new Models.Album(albumName, artistName, year)
             {
-                ArtistId = artist.Id,
                 MediaPoolId = pool.Id,
                 DirectoryPath = relativeDirectory,
                 DateAdded = Directory.GetCreationTime(absoluteDirectory)

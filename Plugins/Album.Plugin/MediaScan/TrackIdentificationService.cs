@@ -7,6 +7,7 @@ using Album.Plugin.Events;
 using Album.Plugin.Metadata;
 using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
+using Audora.Infrastructure.Data;
 using Audora.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -14,7 +15,7 @@ using File = TagLib.File;
 
 namespace Album.Plugin.MediaScan;
 
-public interface ITrackIdentificationService
+internal interface ITrackIdentificationService
 {
     void ClearCache();
     Task<string> GetFirstReleaseDateAsync(string releaseGroupId, string releaseId, CancellationToken ct = default);
@@ -31,12 +32,9 @@ public interface ITrackIdentificationService
 
     Task IdentifyTracksAsync(IReadOnlyList<string> absolutePaths, MediaPoolItem? pool, bool forceRescan,
         Action<FileScanResult>? onResult, CancellationToken ct = default);
-
-    Task<FileScanResult> IdentifyFileAsync(string absolutePath, MediaPoolItem? pool, bool forceRescan,
-        CancellationToken ct = default);
 }
 
-public enum FileScanStatus
+internal enum FileScanStatus
 {
     Matched,
     LowConfidence,
@@ -44,7 +42,7 @@ public enum FileScanStatus
     Failed
 }
 
-public record FileScanResult(
+internal record FileScanResult(
     string FilePath,
     string TagTitle,
     string TagArtist,
@@ -82,13 +80,21 @@ internal sealed class TrackIdentificationService(
     public Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber,
         CancellationToken ct = default)
     {
-        return WithRepositoryAsync(repo => repo.UpdateTrackDetailsAsync(trackId, name, index, discNumber));
+        return WithRepositoryAsync(async (repo, unitOfWork) =>
+        {
+            await repo.UpdateTrackDetailsAsync(trackId, name, index, discNumber);
+            await unitOfWork.SaveChangesAsync(ct);
+        });
     }
 
     public Task UpdateTrackFilePathsAsync(IReadOnlyDictionary<TrackId, string> newRelativePaths,
         CancellationToken ct = default)
     {
-        return WithRepositoryAsync(repo => repo.UpdateTrackFilePathsAsync(newRelativePaths));
+        return WithRepositoryAsync(async (repo, unitOfWork) =>
+        {
+            await repo.UpdateTrackFilePathsAsync(newRelativePaths);
+            await unitOfWork.SaveChangesAsync(ct);
+        });
     }
 
     /// <summary>
@@ -110,6 +116,7 @@ internal sealed class TrackIdentificationService(
         {
             using var scope = scopeFactory.CreateScope();
             var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
             var album = await repo.GetAlbumByIdAsync(albumId);
             if (album is null)
             {
@@ -130,6 +137,7 @@ internal sealed class TrackIdentificationService(
             }
 
             await repo.AddOrUpdateAsync(album);
+            await unitOfWork.SaveChangesAsync(ct);
             messageBus.Publish(new AlbumUpdatedEvent(album));
         }
         catch (Exception ex)
@@ -159,7 +167,7 @@ internal sealed class TrackIdentificationService(
             });
     }
 
-    public async Task<FileScanResult> IdentifyFileAsync(
+    private async Task<FileScanResult> IdentifyFileAsync(
         string absolutePath,
         MediaPoolItem? pool,
         bool forceRescan,
@@ -233,11 +241,12 @@ internal sealed class TrackIdentificationService(
         return new FileScanResult(absolutePath, tags.Title, tags.Artist, recording, scanStatus);
     }
 
-    private async Task WithRepositoryAsync(Func<IAlbumRepository, Task> work)
+    private async Task WithRepositoryAsync(Func<IAlbumRepository, IUnitOfWork<AlbumContext>, Task> work)
     {
         using var scope = scopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-        await work(repo);
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
+        await work(repo, unitOfWork);
     }
 
     private static TrackTags ReadCurrentTags(string filePath, double minimumConfidence)

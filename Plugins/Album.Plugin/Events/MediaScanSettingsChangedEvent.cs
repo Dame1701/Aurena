@@ -3,11 +3,9 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Events;
-using MessagePack;
 
 namespace Album.Plugin.Events;
 
-[MessagePackObject(true)]
-public sealed record MediaScanSettingsChangedEvent(
+internal sealed record MediaScanSettingsChangedEvent(
     string ApiKey,
     double MinimumConfidence) : AppEvent;

@@ -10,7 +10,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.Metadata;
 
-public class TrackSidecarEditorViewModel : ReactiveObject
+internal class TrackSidecarEditorViewModel : ReactiveObject
 {
     private const string TitleField = "Title";
     private const string TrackNumberField = "TrackNumber";

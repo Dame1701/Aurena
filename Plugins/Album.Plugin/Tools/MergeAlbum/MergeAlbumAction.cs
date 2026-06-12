@@ -15,7 +15,7 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Tools.MergeAlbum;
 
-public sealed class MergeAlbumAction(
+internal sealed class MergeAlbumAction(
     ISearchService searchService,
     IServiceScopeFactory scopeFactory,
     IAlbumArtworkCacheService artworkCache,

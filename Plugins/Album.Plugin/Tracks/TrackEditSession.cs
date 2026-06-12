@@ -10,7 +10,7 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Tracks;
 
-public sealed class TrackEditSession : ReactiveObject, IDisposable
+internal sealed class TrackEditSession : ReactiveObject, IDisposable
 {
     private readonly ObservableCollection<TrackViewModel> _tracks;
     private List<(string FilePath, string Name, string Index, string DiscNumber)> _originalTrackState = [];
