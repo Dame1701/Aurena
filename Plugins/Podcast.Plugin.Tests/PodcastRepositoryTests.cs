@@ -56,7 +56,9 @@ public sealed class PodcastRepositoryTests : IDisposable
     private async Task<PodcastFeed> SubscribeAsync(PodcastFeed feed)
     {
         await using var context = NewContext();
-        return await new PodcastRepository(context).SubscribeAsync(feed);
+        var subscribed = await new PodcastRepository(context).SubscribeAsync(feed);
+        await context.SaveChangesAsync();
+        return subscribed;
     }
 
     // ── Subscribe ────────────────────────────────────────────────────────────────
@@ -117,12 +119,14 @@ public sealed class PodcastRepositoryTests : IDisposable
         {
             await new PodcastRepository(context).SaveListenStateAsync(
                 new ListenState { EpisodeGuid = "e1", PositionSeconds = 30, Played = false });
+            await context.SaveChangesAsync();
         }
 
         // Act
         await using (var context = NewContext())
         {
             await new PodcastRepository(context).UnsubscribeAsync(feed.CollectionId);
+            await context.SaveChangesAsync();
         }
 
         // Assert
@@ -146,6 +150,7 @@ public sealed class PodcastRepositoryTests : IDisposable
         // Act
         await using var context = NewContext();
         var added = await new PodcastRepository(context).SyncEpisodesAsync(feed.CollectionId, fresh);
+        await context.SaveChangesAsync();
 
         // Assert
         Assert.Single(added);
@@ -164,6 +169,7 @@ public sealed class PodcastRepositoryTests : IDisposable
         {
             var added = await new PodcastRepository(context).SyncEpisodesAsync(feed.CollectionId, fresh);
             Assert.Empty(added); // nothing new, just an update
+            await context.SaveChangesAsync();
         }
 
         // Assert
@@ -182,6 +188,7 @@ public sealed class PodcastRepositoryTests : IDisposable
         {
             await new PodcastRepository(context).SaveListenStateAsync(
                 new ListenState { EpisodeGuid = "e1", PositionSeconds = 10, Played = false });
+            await context.SaveChangesAsync();
         }
 
         // Act — saving again for the same episode updates in place.
@@ -189,6 +196,7 @@ public sealed class PodcastRepositoryTests : IDisposable
         {
             await new PodcastRepository(context).SaveListenStateAsync(
                 new ListenState { EpisodeGuid = "e1", PositionSeconds = 120, Played = true });
+            await context.SaveChangesAsync();
         }
 
         // Assert
@@ -211,6 +219,7 @@ public sealed class PodcastRepositoryTests : IDisposable
         await using (var context = NewContext())
         {
             await new PodcastRepository(context).SetEpisodeLocalPathAsync(episode.Id, "/downloads/e1.mp3");
+            await context.SaveChangesAsync();
         }
 
         // Assert

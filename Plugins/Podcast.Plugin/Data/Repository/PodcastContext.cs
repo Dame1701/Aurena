@@ -10,7 +10,7 @@ using Podcast.Plugin.Models;
 
 namespace Podcast.Plugin.Data.Repository;
 
-public class PodcastContext : DbContext
+internal class PodcastContext : DbContext
 {
     public PodcastContext()
     {

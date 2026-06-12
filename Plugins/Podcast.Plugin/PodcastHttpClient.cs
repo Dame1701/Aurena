@@ -6,7 +6,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Podcast.Plugin;
 
-public static class PodcastHttpClient
+internal static class PodcastHttpClient
 {
     public const string Name = "podcast";
 

@@ -8,6 +8,8 @@ using Podcast.Plugin.Models;
 
 namespace Podcast.Plugin.Data.Repository;
 
+// Write methods stage changes on the context but never call SaveChanges; the caller that owns the
+// scope commits via IUnitOfWork<PodcastContext>.
 internal sealed class PodcastRepository : IPodcastRepository
 {
     private readonly PodcastContext _context;
@@ -38,7 +40,7 @@ internal sealed class PodcastRepository : IPodcastRepository
         return await _context.Feeds.AnyAsync(f => f.FeedUrl == feedUrl, cancellationToken);
     }
 
-    public async Task<PodcastFeed> SubscribeAsync(PodcastFeed feed, CancellationToken cancellationToken = default)
+    public Task<PodcastFeed> SubscribeAsync(PodcastFeed feed, CancellationToken cancellationToken = default)
     {
         if (feed.CollectionId == Guid.Empty)
         {
@@ -53,8 +55,7 @@ internal sealed class PodcastRepository : IPodcastRepository
         }
 
         _context.Feeds.Add(feed);
-        await _context.SaveChangesAsync(cancellationToken);
-        return feed;
+        return Task.FromResult(feed);
     }
 
     public async Task UnsubscribeAsync(Guid collectionId, CancellationToken cancellationToken = default)
@@ -77,7 +78,6 @@ internal sealed class PodcastRepository : IPodcastRepository
         }
 
         _context.Feeds.Remove(feed);
-        await _context.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<MediaPoolId?> GetFeedPoolAsync(Guid collectionId, CancellationToken cancellationToken = default)
@@ -113,7 +113,6 @@ internal sealed class PodcastRepository : IPodcastRepository
             }
         }
 
-        await _context.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<IReadOnlyList<PodcastEpisode>> SyncEpisodesAsync(
@@ -153,7 +152,6 @@ internal sealed class PodcastRepository : IPodcastRepository
             }
         }
 
-        await _context.SaveChangesAsync(cancellationToken);
         return added;
     }
 
@@ -167,7 +165,6 @@ internal sealed class PodcastRepository : IPodcastRepository
         }
 
         episode.LocalPath = localPath;
-        await _context.SaveChangesAsync(cancellationToken);
     }
 
     public async Task<ListenState?> GetListenStateAsync(string episodeGuid,
@@ -194,6 +191,5 @@ internal sealed class PodcastRepository : IPodcastRepository
             existing.LastPlayedAt = state.LastPlayedAt;
         }
 
-        await _context.SaveChangesAsync(cancellationToken);
     }
 }

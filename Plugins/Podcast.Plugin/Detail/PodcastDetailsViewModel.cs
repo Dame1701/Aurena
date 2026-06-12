@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Infrastructure.Data;
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Audora.Core;
@@ -21,7 +22,7 @@ using ReactiveUI;
 
 namespace Podcast.Plugin.Detail;
 
-public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsViewModel
+internal sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsViewModel
 {
     private const double PlayedThresholdPercent = 98.0;
     private static readonly TimeSpan SaveInterval = TimeSpan.FromSeconds(10);
@@ -286,6 +287,7 @@ public sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsView
             await using var scope = _scopeFactory.CreateAsyncScope();
             var repository = scope.ServiceProvider.GetRequiredService<IPodcastRepository>();
             await repository.SaveListenStateAsync(state);
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PodcastContext>>().SaveChangesAsync();
         }
         catch (Exception ex)
         {

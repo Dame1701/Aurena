@@ -1,6 +1,7 @@
 using Album.Plugin.Albums;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
+using Album.Plugin.Search;
 using Album.Plugin.Tracks;
 using Audora.Core;
 using Audora.Core.Abstractions;
@@ -28,6 +29,8 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     private readonly SidecarService _sidecar = new();
     private readonly IAlbumFolderSyncService _folderSync = Substitute.For<IAlbumFolderSyncService>();
     private readonly ITrackIdentificationService _trackId = Substitute.For<ITrackIdentificationService>();
+    private readonly string _indexRoot;
+    private readonly SearchService _search;
     private readonly RecordingReporter _reporter = new();
 
     public AlbumSaveCoordinatorTests()
@@ -36,19 +39,27 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         Directory.CreateDirectory(_root);
         _pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Main", RootPath = _root };
         _mediaPool.GetAllAsync().Returns([_pool]);
+        _indexRoot = Path.Combine(Path.GetTempPath(), $"audora-save-idx-{Guid.NewGuid():N}");
+        _search = new SearchService(_indexRoot);
     }
 
     public void Dispose()
     {
+        _search.Dispose();
         if (Directory.Exists(_root))
         {
             Directory.Delete(_root, recursive: true);
+        }
+
+        if (Directory.Exists(_indexRoot))
+        {
+            Directory.Delete(_indexRoot, recursive: true);
         }
     }
 
     private AlbumSaveCoordinator CreateCoordinator()
     {
-        return new AlbumSaveCoordinator(_mediaPool, _sidecar, _folderSync, _trackId);
+        return new AlbumSaveCoordinator(_mediaPool, _sidecar, _folderSync, _trackId, _search);
     }
 
     // A snapshot for a track whose audio file lives under the pool at the given relative path.
@@ -211,6 +222,47 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
                 "begin:UpdatingDatabase", "complete:UpdatingDatabase"
             ],
             _reporter.Events);
+    }
+
+    // ── Search re-index ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Execute_ReindexesTrack_SoEditedTitleIsSearchable()
+    {
+        // Arrange — a track indexed under its scan-time name, then renamed in the editor. Without a
+        // re-index the search index keeps the old name and the new title is unfindable.
+        var album = new AlbumEntity("Music for the Jilted Generation", "The Prodigy", 1994);
+        var track = new TrackEntity("Prodigy/Jilted/02.flac") { Name = "Track 02", Index = 2, MediaPoolId = _pool.Id };
+        album.Tracks.Add(track);
+        _search.AddTracksToSearchIndex([(track, album)]);
+
+        var snap = new TrackSaveSnapshot(track.Id, _pool.Id, "Prodigy/Jilted/02.flac", 1,
+            "No Good (Start the Dance)", "2", new TrackSidecar { DiscNumber = 1 });
+
+        // Act
+        await CreateCoordinator().ExecuteAsync(_reporter, Request([snap], album: album));
+
+        // Assert — the new title is searchable and the stale scan-time name no longer is.
+        Assert.Contains((track.Id, album.Id), _search.SearchTracks("No Good (Start the Dance)"));
+        Assert.Contains((track.Id, album.Id), _search.SearchTracks("Start the Dance"));
+        Assert.DoesNotContain((track.Id, album.Id), _search.SearchTracks("Track 02"));
+    }
+
+    [Fact]
+    public async Task Execute_ReindexesAlbum_SoEditedNameIsSearchable()
+    {
+        // Arrange — an album renamed in the editor must become findable under its new name.
+        var album = new AlbumEntity("Untitled Bootleg", "Artist", 2000);
+        _search.AddAlbumsToSearchIndex([album]);
+        var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar { DiscNumber = 1 });
+
+        // Act
+        await CreateCoordinator().ExecuteAsync(
+            _reporter, Request([snap], name: "Definitely Maybe", album: album));
+
+        // Assert — found under the new name; the distinctive old word no longer matches.
+        Assert.Contains(album.Id, _search.SearchAlbums("Definitely Maybe"));
+        Assert.DoesNotContain(album.Id, _search.SearchAlbums("Bootleg"));
     }
 
     // ── Folder move ──────────────────────────────────────────────────────────────

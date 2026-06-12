@@ -4,7 +4,7 @@
 
 namespace Podcast.Plugin.Models;
 
-public sealed class ListenState
+internal sealed class ListenState
 {
     public string EpisodeGuid { get; set; } = string.Empty;
 

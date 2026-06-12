@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Infrastructure.Data;
 using Audora.Core;
 using Audora.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
@@ -88,6 +89,8 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
             }
 
             await repository.SetEpisodeLocalPathAsync(episode.Id, path, cancellationToken);
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PodcastContext>>()
+                .SaveChangesAsync(cancellationToken);
 
             episode.LocalPath = path;
             return path;
@@ -188,6 +191,8 @@ internal sealed class EpisodeDownloadService : IEpisodeDownloadService
             .ToDictionary(e => e.Id, e => Path.Combine(newDir, Path.GetFileName(e.LocalPath!)));
 
         await repository.RelocateFeedAsync(feedId, newPoolId, newLocalPaths, cancellationToken);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PodcastContext>>()
+            .SaveChangesAsync(cancellationToken);
         return true;
     }
 

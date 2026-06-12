@@ -633,8 +633,14 @@ internal sealed class AlbumMediaLibrary : IHostedService
     private void IndexAlbums(params IEnumerable<Models.Album> albums)
     {
         var list = albums.ToList();
-        _searchService.AddAlbumsToSearchIndex(list);
+
+        // Tracks are committed before the album doc so the album doc serves as a "fully indexed"
+        // marker. BuildIndexAsync's resume skips an album only when its doc is present (GetIndexedAlbumIds),
+        // and these are two separate Lucene commits — so a crash between them must leave the album
+        // ABSENT, not present-with-missing-tracks. Indexing tracks first guarantees that: the worst a
+        // crash leaves is tracks-without-album, which the resume re-indexes in full next launch.
         _searchService.AddTracksToSearchIndex(list.SelectMany(a => a.Tracks.Select(t => (t, a))));
+        _searchService.AddAlbumsToSearchIndex(list);
     }
 
     // Scans a directory into the library via a freshly-scoped repository and returns the albums

@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Infrastructure.Data;
 using Audora.Core.MessageBus;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -97,6 +98,7 @@ internal sealed class PodcastLibrary : IHostedService
         {
             await using var scope = _scopeFactory.CreateAsyncScope();
             var repository = scope.ServiceProvider.GetRequiredService<IPodcastRepository>();
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<PodcastContext>>();
             var reader = scope.ServiceProvider.GetRequiredService<IPodcastFeedReader>();
 
             var subscriptions = await repository.GetSubscriptionsAsync(cancellationToken);
@@ -119,6 +121,9 @@ internal sealed class PodcastLibrary : IHostedService
                 }
 
                 var newEpisodes = await repository.SyncEpisodesAsync(feed.CollectionId, fresh, cancellationToken);
+                // Commit per feed (matches the prior per-feed save) so one bad feed can't roll back
+                // the others already synced this pass.
+                await unitOfWork.SaveChangesAsync(cancellationToken);
                 added += newEpisodes.Count;
 
                 if (_settings.AutoDownload)

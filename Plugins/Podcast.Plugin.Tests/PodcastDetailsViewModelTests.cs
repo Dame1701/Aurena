@@ -1,3 +1,4 @@
+using Audora.Infrastructure.Data;
 using Audora.Core;
 using Audora.Testing;
 using Microsoft.Data.Sqlite;
@@ -29,6 +30,7 @@ public sealed class PodcastDetailsViewModelTests : IDisposable
         var services = new ServiceCollection();
         services.AddDbContext<PodcastContext>(o => o.UseSqlite(_connection));
         services.AddScoped<IPodcastRepository, PodcastRepository>();
+        services.AddUnitOfWork<PodcastContext>();
         _provider = services.BuildServiceProvider();
         using var scope = _provider.CreateScope();
         scope.ServiceProvider.GetRequiredService<PodcastContext>().Database.EnsureCreated();
@@ -61,7 +63,9 @@ public sealed class PodcastDetailsViewModelTests : IDisposable
         }
 
         using var scope = _provider.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<IPodcastRepository>().SubscribeAsync(feed);
+        var subscribed = await scope.ServiceProvider.GetRequiredService<IPodcastRepository>().SubscribeAsync(feed);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PodcastContext>>().SaveChangesAsync();
+        return subscribed;
     }
 
     [Fact]
@@ -89,6 +93,7 @@ public sealed class PodcastDetailsViewModelTests : IDisposable
         {
             await scope.ServiceProvider.GetRequiredService<IPodcastRepository>()
                 .SaveListenStateAsync(new ListenState { EpisodeGuid = "ep-0", Played = true, PositionSeconds = 0 });
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PodcastContext>>().SaveChangesAsync();
         }
 
         var vm = CreateViewModel();

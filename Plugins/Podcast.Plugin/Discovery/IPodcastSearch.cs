@@ -4,7 +4,7 @@
 
 namespace Podcast.Plugin.Discovery;
 
-public interface IPodcastSearch
+internal interface IPodcastSearch
 {
     Task<IReadOnlyList<PodcastSearchResult>> SearchAsync(string term, CancellationToken cancellationToken = default);
 }

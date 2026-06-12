@@ -4,7 +4,7 @@
 
 namespace Podcast.Plugin.Artwork;
 
-public interface IPodcastArtworkCache
+internal interface IPodcastArtworkCache
 {
     Task<string?> GetLocalPathAsync(string? imageUrl, CancellationToken cancellationToken = default);
 }

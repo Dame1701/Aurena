@@ -14,7 +14,7 @@ using ReactiveUI;
 
 namespace Podcast.Plugin.Settings;
 
-public class PodcastSettingsEditorViewModel : EditorViewModel
+internal class PodcastSettingsEditorViewModel : EditorViewModel
 {
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;

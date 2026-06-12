@@ -6,7 +6,7 @@ using Audora.Core.TypedIds;
 
 namespace Podcast.Plugin.Settings;
 
-public class PodcastSettings
+internal class PodcastSettings
 {
     public const string SectionName = "Podcast.Plugin";
 

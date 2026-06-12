@@ -3,21 +3,15 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Events;
-using MessagePack;
 
 namespace Podcast.Plugin.Events;
 
-[MessagePackObject(true)]
-public sealed record RefreshPodcastsRequestedEvent : AppEvent;
+internal sealed record RefreshPodcastsRequestedEvent : AppEvent;
 
-[MessagePackObject(true)]
-public sealed record PodcastLibraryUpdatedEvent : AppEvent;
+internal sealed record PodcastLibraryUpdatedEvent : AppEvent;
 
-[MessagePackObject(true)]
-public sealed record PodcastRefreshStartedEvent(int Total) : AppEvent;
+internal sealed record PodcastRefreshStartedEvent(int Total) : AppEvent;
 
-[MessagePackObject(true)]
-public sealed record PodcastRefreshProgressEvent(string FeedTitle, int Current, int Total) : AppEvent;
+internal sealed record PodcastRefreshProgressEvent(string FeedTitle, int Current, int Total) : AppEvent;
 
-[MessagePackObject(true)]
-public sealed record PodcastRefreshCompletedEvent : AppEvent;
+internal sealed record PodcastRefreshCompletedEvent : AppEvent;

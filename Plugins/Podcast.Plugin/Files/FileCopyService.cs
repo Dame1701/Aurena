@@ -10,14 +10,14 @@ namespace Podcast.Plugin.Files;
 // as the single robust file-relocation primitive shared by album merge/rename and future
 // export tools. Keep it free of podcast types so the extraction is a file move + namespace change.
 
-public enum FileConflictPolicy
+internal enum FileConflictPolicy
 {
     Overwrite,
     Skip,
     Fail
 }
 
-public sealed record FileCopyOptions
+internal sealed record FileCopyOptions
 {
     // When true the source directory is deleted after a fully successful copy (move semantics).
     public bool DeleteSourceOnSuccess { get; init; }
@@ -25,9 +25,9 @@ public sealed record FileCopyOptions
     public FileConflictPolicy OnConflict { get; init; } = FileConflictPolicy.Overwrite;
 }
 
-public readonly record struct FileCopyProgress(int FilesCompleted, int TotalFiles, string CurrentFile);
+internal readonly record struct FileCopyProgress(int FilesCompleted, int TotalFiles, string CurrentFile);
 
-public sealed record FileCopyResult(
+internal sealed record FileCopyResult(
     bool Success,
     int FilesCopied,
     IReadOnlyList<string> CopiedRelativePaths,
@@ -36,7 +36,7 @@ public sealed record FileCopyResult(
     public static FileCopyResult Empty { get; } = new(true, 0, []);
 }
 
-public interface IFileCopyService
+internal interface IFileCopyService
 {
     // Recursively copies (or moves) every file under sourceDir into destDir, preserving the
     // sub-directory structure. On any failure or cancellation the destination is rolled back

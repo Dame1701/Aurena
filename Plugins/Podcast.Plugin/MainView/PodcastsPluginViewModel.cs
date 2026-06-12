@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Infrastructure.Data;
 using System.Collections.ObjectModel;
 using Audora.Core;
 using Audora.Core.Events;
@@ -27,7 +28,7 @@ using ReactiveUI;
 
 namespace Podcast.Plugin;
 
-public class PodcastsPluginViewModel : MediaPluginViewModel
+internal class PodcastsPluginViewModel : MediaPluginViewModel
 {
     private readonly IPodcastArtworkCache _artworkCache;
     private readonly PodcastDetailsViewModel _detailsViewModel;
@@ -263,6 +264,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
 
             feed.DownloadPoolId = await ResolveDefaultPoolAsync();
             await repository.SubscribeAsync(feed);
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PodcastContext>>().SaveChangesAsync();
             resultViewModel.IsSubscribed = true;
         }
         catch (Exception ex)
@@ -283,6 +285,7 @@ public class PodcastsPluginViewModel : MediaPluginViewModel
             await using var scope = _scopeFactory.CreateAsyncScope();
             var repository = scope.ServiceProvider.GetRequiredService<IPodcastRepository>();
             await repository.UnsubscribeAsync(feed.CollectionId);
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PodcastContext>>().SaveChangesAsync();
 
             var downloadService = scope.ServiceProvider.GetRequiredService<IEpisodeDownloadService>();
             downloadService.DeleteDownloads(feed.CollectionId, feed.DownloadPoolId);

@@ -8,7 +8,7 @@ using Podcast.Plugin.Models;
 
 namespace Podcast.Plugin.Download;
 
-public interface IEpisodeDownloadService
+internal interface IEpisodeDownloadService
 {
     Task<string?> DownloadAsync(
         PodcastEpisode episode,

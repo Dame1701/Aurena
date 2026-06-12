@@ -6,7 +6,7 @@ using Podcast.Plugin.Models;
 
 namespace Podcast.Plugin.Feeds;
 
-public interface IPodcastFeedReader
+internal interface IPodcastFeedReader
 {
     Task<PodcastFeed?> ReadAsync(string feedUrl, CancellationToken cancellationToken = default);
 }

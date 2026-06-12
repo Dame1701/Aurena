@@ -2,17 +2,19 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Audora.Infrastructure.Data;
 using Microsoft.Extensions.DependencyInjection;
 using Podcast.Plugin.Data.Repository;
 
 namespace Podcast.Plugin.Data;
 
-public static class ServiceCollectionExtensions
+internal static class ServiceCollectionExtensions
 {
     public static IServiceCollection AddDataServices(this IServiceCollection services)
     {
         return services
             .AddDbContext<PodcastContext>()
-            .AddScoped<IPodcastRepository, PodcastRepository>();
+            .AddScoped<IPodcastRepository, PodcastRepository>()
+            .AddUnitOfWork<PodcastContext>();
     }
 }

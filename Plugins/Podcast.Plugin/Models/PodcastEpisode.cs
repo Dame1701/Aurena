@@ -7,7 +7,7 @@ using Audora.Core.TypedIds;
 
 namespace Podcast.Plugin.Models;
 
-public sealed class PodcastEpisode : ITrack
+internal sealed class PodcastEpisode : ITrack
 {
     public Guid FeedId { get; set; }
 

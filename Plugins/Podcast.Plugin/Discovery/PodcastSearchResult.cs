@@ -4,7 +4,7 @@
 
 namespace Podcast.Plugin.Discovery;
 
-public sealed record PodcastSearchResult(
+internal sealed record PodcastSearchResult(
     string Title,
     string Author,
     string FeedUrl,
