@@ -38,6 +38,7 @@ internal class AlbumContext : DbContext
         modelBuilder.ApplyConfiguration(new ArtistEntityConfiguration());
         modelBuilder.ApplyConfiguration(new AlbumEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new AlbumGenreEntityConfiguration());
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

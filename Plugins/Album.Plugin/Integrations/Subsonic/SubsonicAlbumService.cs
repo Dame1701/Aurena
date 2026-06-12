@@ -12,28 +12,49 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Integrations.Subsonic;
 
+// Maps the album library into Subsonic DTOs for the embedded server. Every list/search endpoint pages in
+// the database (ORDER BY + LIMIT/OFFSET) rather than loading the whole library per request, so a client
+// syncing a large collection in 500-row pages stays O(N) overall instead of O(N^2). Each paged ordering
+// ends in a unique tiebreaker (Id) so pages don't overlap or drop rows between requests.
 internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoolService mediaPoolService)
     : ISubsonicLibraryService
 {
     public async Task<IReadOnlyList<SubsonicAlbumSummary>> GetAlbumListAsync(
         string type, int size, int offset, string? genre = null, int? fromYear = null, int? toYear = null)
     {
-        await using var scope = scopeFactory.CreateAsyncScope();
-        var albums = await LoadAlbumsAsync(scope);
-
-        IEnumerable<Models.Album> ordered = type switch
+        if (size <= 0)
         {
-            "newest" or "recent" => albums.OrderByDescending(a => a.DateAdded),
-            "alphabeticalByArtist" => albums.OrderBy(a => a.Artist).ThenBy(a => a.Name),
-            "random" => albums.OrderBy(_ => Guid.NewGuid()),
-            "byYear" => OrderByYear(albums, fromYear, toYear),
-            "byGenre" => albums
-                .Where(a => genre is not null && a.Genres.Contains(genre, StringComparer.OrdinalIgnoreCase))
-                .OrderBy(a => a.Name),
-            _ => albums.OrderBy(a => a.Name)
+            return [];
+        }
+
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
+
+        // byGenre filters a value-converted list (not SQL-translatable) and random can't page coherently;
+        // neither is a sync hot path, so they take bounded fallbacks. Everything else pages in the DB.
+        if (type == "byGenre")
+        {
+            return await GetAlbumsByGenrePageAsync(context, genre, size, offset);
+        }
+
+        if (type == "random")
+        {
+            return await GetRandomAlbumsAsync(context, size);
+        }
+
+        var query = AlbumsWithIncludes(context);
+        query = type switch
+        {
+            "newest" or "recent" => query.OrderByDescending(a => a.DateAdded).ThenBy(a => a.Id),
+            "alphabeticalByArtist" => query
+                .OrderBy(a => a.ArtistRef!.SortName).ThenBy(a => a.SortName).ThenBy(a => a.Id),
+            "byYear" => OrderByYear(query, fromYear, toYear),
+            _ => query.OrderBy(a => a.SortName).ThenBy(a => a.Id)
         };
 
-        return ordered.Skip(offset).Take(size).Select(MapSummary).ToList();
+        var page = await query.Skip(offset).Take(size).ToListAsync();
+        page.ForEach(HydrateArtist);
+        return page.Select(MapSummary).ToList();
     }
 
     public async Task<(SubsonicAlbumSummary Album, IReadOnlyList<SubsonicSong> Songs)?> GetAlbumAsync(string albumId)
@@ -44,8 +65,8 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
         }
 
         await using var scope = scopeFactory.CreateAsyncScope();
-        var album = await AlbumsWithIncludes(scope)
-            .FirstOrDefaultAsync(a => a.Id == id);
+        var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
+        var album = await AlbumsWithIncludes(context).FirstOrDefaultAsync(a => a.Id == id);
         if (album is null)
         {
             return null;
@@ -65,24 +86,17 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
         var lower = NormalizeQuery(query);
         var matchAll = lower.Length == 0;
         await using var scope = scopeFactory.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
 
-        var matches = await AlbumsWithIncludes(scope)
-            .Where(a => matchAll || a.Tracks.Any(t => t.Name.ToLower().Contains(lower)))
-            .OrderBy(a => a.Name)
+        // Page the tracks table directly (stable order so pages don't overlap), then hydrate the albums
+        // those tracks belong to in one follow-up query — there is no track -> album navigation to Include.
+        var tracks = await context.Set<Models.AlbumTrack>().AsNoTracking()
+            .Where(t => matchAll || t.Name.ToLower().Contains(lower))
+            .OrderBy(t => t.AlbumId).ThenBy(t => t.DiscNumber).ThenBy(t => t.Index).ThenBy(t => t.Id)
+            .Skip(offset).Take(count)
             .ToListAsync();
 
-        return matches
-            .SelectMany(album =>
-            {
-                HydrateArtist(album);
-                return album.OrderedTracks
-                    .Cast<Models.AlbumTrack>()
-                    .Where(t => matchAll || t.Name.ToLowerInvariant().Contains(lower))
-                    .Select(t => MapSong(t, album));
-            })
-            .Skip(offset)
-            .Take(count)
-            .ToList();
+        return await MapTracksWithAlbumsAsync(context, tracks);
     }
 
     public async Task<IReadOnlyList<SubsonicAlbumSummary>> SearchAlbumsAsync(string query, int count, int offset)
@@ -95,17 +109,19 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
         var lower = NormalizeQuery(query);
         var matchAll = lower.Length == 0;
         await using var scope = scopeFactory.CreateAsyncScope();
-        var albums = await LoadAlbumsAsync(scope);
+        var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
 
-        return albums
+        // Match on the mapped ArtistRef.Name, not the [NotMapped] Album.Artist.
+        var page = await AlbumsWithIncludes(context)
             .Where(a => matchAll
-                        || a.Name.ToLowerInvariant().Contains(lower)
-                        || a.Artist.ToLowerInvariant().Contains(lower))
-            .OrderBy(a => a.Name)
-            .Skip(offset)
-            .Take(count)
-            .Select(MapSummary)
-            .ToList();
+                        || a.Name.ToLower().Contains(lower)
+                        || a.ArtistRef!.Name.ToLower().Contains(lower))
+            .OrderBy(a => a.SortName).ThenBy(a => a.Id)
+            .Skip(offset).Take(count)
+            .ToListAsync();
+
+        page.ForEach(HydrateArtist);
+        return page.Select(MapSummary).ToList();
     }
 
     public async Task<IReadOnlyList<SubsonicArtist>> SearchArtistsAsync(string query, int count, int offset)
@@ -117,20 +133,23 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
 
         var lower = NormalizeQuery(query);
         var matchAll = lower.Length == 0;
-        var artists = await GetArtistsAsync();
-        return artists
-            .Where(a => matchAll || a.Name.ToLowerInvariant().Contains(lower))
-            .Skip(offset)
-            .Take(count)
-            .ToList();
-    }
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
 
-    // Subsonic clients enumerate the whole library by "searching for everything": Symfonium sends
-    // query="" (literally two double-quote characters, URL-encoded as %22%22), others send an empty
-    // string or "*". Strip wrapping quotes/stars and whitespace; an empty result means match-all.
-    private static string NormalizeQuery(string query)
-    {
-        return query.Trim().Trim('"', '*').Trim().ToLowerInvariant();
+        var rows = await context.Set<Models.Artist>().AsNoTracking()
+            .Where(ar => context.Set<Models.Album>().Any(al => al.ArtistId == ar.Id))
+            .Where(ar => matchAll || ar.Name.ToLower().Contains(lower))
+            .OrderBy(ar => ar.SortName).ThenBy(ar => ar.Id)
+            .Skip(offset).Take(count)
+            .Select(ar => new
+            {
+                ar.Id,
+                ar.Name,
+                AlbumCount = context.Set<Models.Album>().Count(al => al.ArtistId == ar.Id)
+            })
+            .ToListAsync();
+
+        return rows.Select(r => new SubsonicArtist(r.Id.ToString(), r.Name, r.AlbumCount)).ToList();
     }
 
     public async Task<SubsonicSong?> GetSongAsync(string songId)
@@ -141,8 +160,8 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
         }
 
         await using var scope = scopeFactory.CreateAsyncScope();
-        var album = await AlbumsWithIncludes(scope)
-            .FirstOrDefaultAsync(a => a.Tracks.Any(t => t.Id == trackId));
+        var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
+        var album = await AlbumsWithIncludes(context).FirstOrDefaultAsync(a => a.Tracks.Any(t => t.Id == trackId));
         var track = album?.Tracks.FirstOrDefault(t => t.Id == trackId);
         if (album is null || track is null)
         {
@@ -158,17 +177,15 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
         await using var scope = scopeFactory.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
 
-        // Derive the artist list from albums so only artists that actually own albums appear, each with
-        // an accurate album count. ArtistRef carries the name (Album.Artist is [NotMapped]).
-        var rows = await context.Set<Models.Album>()
-            .Include(a => a.ArtistRef)
-            .AsNoTracking()
-            .Select(a => new { a.ArtistId, ArtistName = a.ArtistRef!.Name })
+        // One GROUP BY over albums: only artists that own albums, each with its album count. ArtistRef
+        // carries the name (Album.Artist is [NotMapped]).
+        var rows = await context.Set<Models.Album>().AsNoTracking()
+            .GroupBy(a => new { a.ArtistId, a.ArtistRef!.Name })
+            .Select(g => new { g.Key.ArtistId, g.Key.Name, AlbumCount = g.Count() })
             .ToListAsync();
 
         return rows
-            .GroupBy(r => r.ArtistId)
-            .Select(g => new SubsonicArtist(g.Key.ToString(), g.First().ArtistName, g.Count()))
+            .Select(r => new SubsonicArtist(r.ArtistId.ToString(), r.Name, r.AlbumCount))
             .OrderBy(a => a.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
@@ -190,15 +207,15 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
             return null;
         }
 
-        var albums = await AlbumsWithIncludes(scope).Where(a => a.ArtistId == id).ToListAsync();
-        var summaries = albums
-            .OrderByDescending(a => a.Year)
-            .Select(a =>
-            {
-                a.Artist = artist.Name;
-                return MapSummary(a);
-            })
-            .ToList();
+        var albums = await AlbumsWithIncludes(context)
+            .Where(a => a.ArtistId == id)
+            .OrderByDescending(a => a.Year).ThenBy(a => a.SortName)
+            .ToListAsync();
+        var summaries = albums.Select(a =>
+        {
+            a.Artist = artist.Name;
+            return MapSummary(a);
+        }).ToList();
 
         return (new SubsonicArtist(artist.Id.ToString(), artist.Name, summaries.Count), summaries);
     }
@@ -206,27 +223,53 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
     public async Task<IReadOnlyList<SubsonicGenre>> GetGenresAsync()
     {
         await using var scope = scopeFactory.CreateAsyncScope();
-        var albums = await LoadAlbumsAsync(scope);
+        var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
 
-        return albums
-            .SelectMany(a => a.Genres.Select(g => (Genre: g, a.Tracks.Count)))
-            .GroupBy(x => x.Genre, StringComparer.OrdinalIgnoreCase)
-            .Select(g => new SubsonicGenre(g.Key, g.Sum(x => x.Count), g.Count()))
+        // Group on a lowercased name so casing variants collapse (matching the old OrdinalIgnoreCase
+        // behaviour); Min(Name) keeps a stable display casing. Album and song counts are two simple
+        // grouped queries merged by the lowercase key.
+        var albumCounts = await context.Set<Models.AlbumGenre>().AsNoTracking()
+            .GroupBy(g => g.Name.ToLower())
+            .Select(g => new { Key = g.Key, Display = g.Min(x => x.Name)!, AlbumCount = g.Count() })
+            .ToListAsync();
+
+        var songCounts = await (
+                from g in context.Set<Models.AlbumGenre>().AsNoTracking()
+                join t in context.Set<Models.AlbumTrack>().AsNoTracking() on g.AlbumId equals t.AlbumId
+                group t by g.Name.ToLower()
+                into grp
+                select new { Key = grp.Key, SongCount = grp.Count() })
+            .ToListAsync();
+        var songByKey = songCounts.ToDictionary(x => x.Key, x => x.SongCount);
+
+        return albumCounts
+            .Select(a => new SubsonicGenre(a.Display, songByKey.GetValueOrDefault(a.Key), a.AlbumCount))
             .OrderBy(g => g.Name, StringComparer.OrdinalIgnoreCase)
             .ToList();
     }
 
     public async Task<IReadOnlyList<SubsonicSong>> GetSongsByGenreAsync(string genre, int count, int offset)
     {
-        await using var scope = scopeFactory.CreateAsyncScope();
-        var albums = await LoadAlbumsAsync(scope);
+        if (count <= 0)
+        {
+            return [];
+        }
 
-        return albums
-            .Where(a => a.Genres.Contains(genre, StringComparer.OrdinalIgnoreCase))
-            .SelectMany(album => album.OrderedTracks.Cast<Models.AlbumTrack>().Select(t => MapSong(t, album)))
-            .Skip(offset)
-            .Take(count)
-            .ToList();
+        var lowered = genre.ToLowerInvariant();
+        await using var scope = scopeFactory.CreateAsyncScope();
+        var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
+
+        // Join the genre index to the tracks of its albums and page in the database.
+        var tracks = await (
+                from t in context.Set<Models.AlbumTrack>().AsNoTracking()
+                join g in context.Set<Models.AlbumGenre>().AsNoTracking() on t.AlbumId equals g.AlbumId
+                where g.Name.ToLower() == lowered
+                orderby t.AlbumId, t.DiscNumber, t.Index, t.Id
+                select t)
+            .Skip(offset).Take(count)
+            .ToListAsync();
+
+        return await MapTracksWithAlbumsAsync(context, tracks);
     }
 
     public async Task<string?> GetCoverArtPathAsync(string id)
@@ -259,20 +302,101 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
 
     // ── Helpers ──────────────────────────────────────────────────────────────────
 
-    private static IQueryable<Models.Album> AlbumsWithIncludes(AsyncServiceScope scope)
+    private static IQueryable<Models.Album> AlbumsWithIncludes(AlbumContext context)
     {
-        return scope.ServiceProvider.GetRequiredService<AlbumContext>()
-            .Set<Models.Album>()
+        return context.Set<Models.Album>()
             .Include(a => a.Tracks)
             .Include(a => a.ArtistRef)
             .AsNoTracking();
     }
 
-    private static async Task<List<Models.Album>> LoadAlbumsAsync(AsyncServiceScope scope)
+    private static IQueryable<Models.Album> OrderByYear(IQueryable<Models.Album> query, int? fromYear, int? toYear)
     {
-        var albums = await AlbumsWithIncludes(scope).ToListAsync();
+        if (fromYear is not null && toYear is not null)
+        {
+            var lo = (uint) Math.Min(fromYear.Value, toYear.Value);
+            var hi = (uint) Math.Max(fromYear.Value, toYear.Value);
+            query = query.Where(a => a.Year >= lo && a.Year <= hi);
+
+            // Subsonic convention: fromYear > toYear requests descending.
+            return fromYear > toYear
+                ? query.OrderByDescending(a => a.Year).ThenBy(a => a.Id)
+                : query.OrderBy(a => a.Year).ThenBy(a => a.Id);
+        }
+
+        if (fromYear is not null)
+        {
+            var lo = (uint) fromYear.Value;
+            query = query.Where(a => a.Year >= lo);
+        }
+        else if (toYear is not null)
+        {
+            var hi = (uint) toYear.Value;
+            query = query.Where(a => a.Year <= hi);
+        }
+
+        return query.OrderBy(a => a.Year).ThenBy(a => a.Id);
+    }
+
+    private async Task<IReadOnlyList<SubsonicAlbumSummary>> GetAlbumsByGenrePageAsync(
+        AlbumContext context, string? genre, int size, int offset)
+    {
+        if (genre is null)
+        {
+            return [];
+        }
+
+        var lowered = genre.ToLowerInvariant();
+        var page = await (
+                from a in AlbumsWithIncludes(context)
+                join g in context.Set<Models.AlbumGenre>().AsNoTracking() on a.Id equals g.AlbumId
+                where g.Name.ToLower() == lowered
+                orderby a.SortName, a.Id
+                select a)
+            .Skip(offset).Take(size)
+            .ToListAsync();
+
+        page.ForEach(HydrateArtist);
+        return page.Select(MapSummary).ToList();
+    }
+
+    private async Task<IReadOnlyList<SubsonicAlbumSummary>> GetRandomAlbumsAsync(AlbumContext context, int size)
+    {
+        // Pick ids (cheap), shuffle, then hydrate only the chosen page — random + offset is meaningless,
+        // so each call returns a fresh sample.
+        var ids = await context.Set<Models.Album>().AsNoTracking().Select(a => a.Id).ToListAsync();
+        var picked = ids.OrderBy(_ => Guid.NewGuid()).Take(size).ToList();
+        if (picked.Count == 0)
+        {
+            return [];
+        }
+
+        var albums = await AlbumsWithIncludes(context).Where(a => picked.Contains(a.Id)).ToListAsync();
         albums.ForEach(HydrateArtist);
-        return albums;
+        return albums.Select(MapSummary).ToList();
+    }
+
+    private async Task<List<SubsonicSong>> MapTracksWithAlbumsAsync(
+        AlbumContext context, List<Models.AlbumTrack> tracks)
+    {
+        if (tracks.Count == 0)
+        {
+            return [];
+        }
+
+        var albumIds = tracks.Select(t => t.AlbumId).Distinct().ToList();
+        var albums = await context.Set<Models.Album>()
+            .Include(a => a.ArtistRef)
+            .AsNoTracking()
+            .Where(a => albumIds.Contains(a.Id))
+            .ToListAsync();
+        albums.ForEach(HydrateArtist);
+        var albumById = albums.ToDictionary(a => a.Id);
+
+        return tracks
+            .Where(t => albumById.ContainsKey(t.AlbumId))
+            .Select(t => MapSong(t, albumById[t.AlbumId]))
+            .ToList();
     }
 
     // Album.Artist is [NotMapped] and lives on the ArtistRef FK, so copy it across before mapping.
@@ -281,16 +405,12 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
         album.Artist = album.ArtistRef?.Name ?? string.Empty;
     }
 
-    private static IEnumerable<Models.Album> OrderByYear(List<Models.Album> albums, int? fromYear, int? toYear)
+    // Subsonic clients enumerate the whole library by "searching for everything": Symfonium sends
+    // query="" (literally two double-quote characters, URL-encoded as %22%22), others send an empty
+    // string or "*". Strip wrapping quotes/stars and whitespace; an empty result means match-all.
+    private static string NormalizeQuery(string query)
     {
-        var filtered = albums.Where(a =>
-            (fromYear is null || a.Year >= Math.Min(fromYear.Value, toYear ?? fromYear.Value)) &&
-            (toYear is null || a.Year <= Math.Max(fromYear ?? toYear.Value, toYear.Value)));
-
-        // Subsonic: fromYear > toYear means descending.
-        return fromYear is not null && toYear is not null && fromYear > toYear
-            ? filtered.OrderByDescending(a => a.Year)
-            : filtered.OrderBy(a => a.Year);
+        return query.Trim().Trim('"', '*').Trim().ToLowerInvariant();
     }
 
     private string? ArtworkPathFor(Models.Album album)
@@ -313,7 +433,7 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
             album.Artist,
             album.ArtistId.ToString(),
             album.Tracks.Count,
-            (int)album.Tracks.Sum(t => t.Duration.TotalSeconds),
+            (int) album.Tracks.Sum(t => t.Duration.TotalSeconds),
             album.Year,
             album.DateAdded,
             album.Genres,
@@ -347,7 +467,7 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
             album.Id.ToString(),
             path,
             album.Year,
-            (int)track.Duration.TotalSeconds,
+            (int) track.Duration.TotalSeconds,
             track.Index,
             track.DiscNumber,
             album.DateAdded,

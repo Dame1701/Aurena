@@ -11,20 +11,23 @@ namespace Album.Plugin.CompiledModels
     public partial class AlbumContextModel
     {
         private AlbumContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("6ab1e8bd-2207-4c16-bc78-1beaa8cc88a7"), entityTypeCount: 3)
+            : base(skipDetectChanges: false, modelId: new Guid("0c8d2bac-aa2d-4034-b4d5-bc3b4b962546"), entityTypeCount: 4)
         {
         }
 
         partial void Initialize()
         {
             var album = AlbumEntityType.Create(this);
+            var albumGenre = AlbumGenreEntityType.Create(this);
             var albumTrack = AlbumTrackEntityType.Create(this);
             var artist = ArtistEntityType.Create(this);
 
             AlbumEntityType.CreateForeignKey1(album, artist);
+            AlbumGenreEntityType.CreateForeignKey1(albumGenre, album);
             AlbumTrackEntityType.CreateForeignKey1(albumTrack, album);
 
             AlbumEntityType.CreateAnnotations(album);
+            AlbumGenreEntityType.CreateAnnotations(albumGenre);
             AlbumTrackEntityType.CreateAnnotations(albumTrack);
             ArtistEntityType.CreateAnnotations(artist);
 

@@ -67,6 +67,21 @@ namespace Album.Plugin.Data.Migrations
                     b.ToTable("Alb_Album", (string)null);
                 });
 
+            modelBuilder.Entity("Album.Plugin.Data.Models.AlbumGenre", b =>
+                {
+                    b.Property<Guid>("AlbumId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Name")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("AlbumId", "Name");
+
+                    b.HasIndex("Name");
+
+                    b.ToTable("Alb_AlbumGenre", (string)null);
+                });
+
             modelBuilder.Entity("Album.Plugin.Data.Models.AlbumTrack", b =>
                 {
                     b.Property<Guid>("Id")
@@ -137,6 +152,15 @@ namespace Album.Plugin.Data.Migrations
                         .IsRequired();
 
                     b.Navigation("ArtistRef");
+                });
+
+            modelBuilder.Entity("Album.Plugin.Data.Models.AlbumGenre", b =>
+                {
+                    b.HasOne("Album.Plugin.Data.Models.Album", null)
+                        .WithMany()
+                        .HasForeignKey("AlbumId")
+                        .OnDelete(DeleteBehavior.Cascade)
+                        .IsRequired();
                 });
 
             modelBuilder.Entity("Album.Plugin.Data.Models.AlbumTrack", b =>
