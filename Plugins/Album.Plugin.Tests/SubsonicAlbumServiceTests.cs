@@ -332,6 +332,50 @@ public sealed class SubsonicAlbumServiceTests : IDisposable
     }
 
     [Fact]
+    public async Task GetAlbumList_ByGenre_ReturnsOnlyMatchingAlbums()
+    {
+        // Arrange
+        await SeedAlbumWithGenresAsync("R1", "A", ["Rock"], ("t", 60));
+        await SeedAlbumWithGenresAsync("J1", "B", ["Jazz"], ("t", 60));
+
+        // Act
+        var albums = await CreateService().GetAlbumListAsync("byGenre", size: 50, offset: 0, genre: "Rock");
+
+        // Assert
+        Assert.Single(albums);
+        Assert.Equal("R1", albums[0].Name);
+    }
+
+    [Fact]
+    public async Task GetGenres_CollapsesCaseVariants()
+    {
+        // Arrange — same genre, different casing across two albums.
+        await SeedAlbumWithGenresAsync("A", "X", ["Rock"], ("t", 60));
+        await SeedAlbumWithGenresAsync("B", "Y", ["rock"], ("t", 60));
+
+        // Act
+        var genres = await CreateService().GetGenresAsync();
+
+        // Assert — one genre, both albums counted.
+        Assert.Single(genres);
+        Assert.Equal(2, genres[0].AlbumCount);
+    }
+
+    [Fact]
+    public async Task GetSongsByGenre_IsCaseInsensitive()
+    {
+        // Arrange
+        await SeedAlbumWithGenresAsync("R1", "A", ["Rock"], ("Rock Song", 60));
+
+        // Act — query with different casing than stored.
+        var songs = await CreateService().GetSongsByGenreAsync("ROCK", count: 50, offset: 0);
+
+        // Assert
+        Assert.Single(songs);
+        Assert.Equal("Rock Song", songs[0].Title);
+    }
+
+    [Fact]
     public async Task GetSongsByGenre_ReturnsTaggedSongs()
     {
         // Arrange
@@ -393,6 +437,62 @@ public sealed class SubsonicAlbumServiceTests : IDisposable
 
         // Assert — most recently added first.
         Assert.Equal(["Newer", "Older"], albums.Select(a => a.Name).ToList());
+    }
+
+    // ── Stable paging (large-collection sync) ─────────────────────────────────────
+
+    [Fact]
+    public async Task GetAlbumList_PagesCoverEveryAlbumOnceAcrossOffsets()
+    {
+        // Arrange — more albums than one page; a client walks them with offset += size.
+        foreach (var name in new[] { "Echo", "Alpha", "Delta", "Bravo", "Foxtrot", "Charlie", "Golf" })
+        {
+            await SeedAlbumAsync(name, "Artist", 2000, ("t", 60));
+        }
+
+        // Act — page in 2s, like a syncing client, until a short/empty page ends it.
+        var seen = new List<string>();
+        var svc = CreateService();
+        for (var offset = 0; ; offset += 2)
+        {
+            var page = await svc.GetAlbumListAsync("alphabeticalByName", size: 2, offset);
+            if (page.Count == 0)
+            {
+                break;
+            }
+
+            seen.AddRange(page.Select(a => a.Id));
+        }
+
+        // Assert — every album exactly once, no overlap or gaps between pages.
+        Assert.Equal(7, seen.Count);
+        Assert.Equal(7, seen.Distinct().Count());
+    }
+
+    [Fact]
+    public async Task SearchSongs_PagesCoverEveryTrackOnceAcrossOffsets()
+    {
+        // Arrange — 6 tracks across 2 albums.
+        await SeedAlbumAsync("A1", "Artist", 2000, ("a", 60), ("b", 60), ("c", 60));
+        await SeedAlbumAsync("A2", "Artist", 2000, ("d", 60), ("e", 60), ("f", 60));
+
+        // Act — match-all paged in 2s.
+        var seen = new List<string>();
+        var svc = CreateService();
+        for (var offset = 0; ; offset += 2)
+        {
+            var page = await svc.SearchSongsAsync("\"\"", count: 2, offset);
+            if (page.Count == 0)
+            {
+                break;
+            }
+
+            seen.AddRange(page.Select(s => s.Id));
+        }
+
+        // Assert
+        Assert.Equal(6, seen.Count);
+        Assert.Equal(6, seen.Distinct().Count());
     }
 
     // ── GetSong ──────────────────────────────────────────────────────────────────

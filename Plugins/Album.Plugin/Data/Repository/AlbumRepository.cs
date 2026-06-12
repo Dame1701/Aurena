@@ -21,6 +21,7 @@ internal interface IAlbumRepository
     Task<List<Models.Album>> GetAllAlbumsAsync();
     IAsyncEnumerable<Models.Album> GetAllAlbumSummariesAsyncEnumerable(AlbumSortMode mode, bool descending);
     Task BackfillSortKeysAsync();
+    Task BackfillGenreIndexAsync();
     Task<Models.Album?> FindAlbumByLocationAsync(MediaPoolId poolId, string directoryPath);
     void Detach(Models.Album album);
     Task<IReadOnlyList<TrackId>> RemoveStaleTracksAsync(AlbumId albumId, HashSet<string> currentRelativePaths);
@@ -51,6 +52,27 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         if (context.Entry(album).State == EntityState.Detached)
         {
             await _dbSet.AddAsync(album);
+        }
+
+        await SyncGenreIndexAsync(album);
+    }
+
+    // Rebuilds the album's rows in the AlbumGenre index from album.Genres (the source of truth). Works
+    // for both a brand-new album (no existing rows) and an edited one (genres may have changed): delete
+    // what's there, stage the current set. Staged only — the caller commits via the unit of work.
+    private async Task SyncGenreIndexAsync(Models.Album album)
+    {
+        var genreSet = context.Set<AlbumGenre>();
+        var existing = await genreSet.Where(g => g.AlbumId == album.Id).ToListAsync();
+        if (existing.Count > 0)
+        {
+            genreSet.RemoveRange(existing);
+        }
+
+        foreach (var name in album.Genres.Where(g => !string.IsNullOrWhiteSpace(g))
+                     .Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            genreSet.Add(new AlbumGenre { AlbumId = album.Id, Name = name });
         }
     }
 
@@ -146,6 +168,33 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         foreach (var album in albums)
         {
             album.SortName = AlbumSortKey.For(album.Name);
+        }
+    }
+
+    // One-time population of the genre index for albums saved before the index existed. Idempotent like
+    // BackfillSortKeysAsync: only indexes albums that have genres but no rows yet. Subsequent saves keep
+    // the index fresh via SyncGenreIndexAsync.
+    public async Task BackfillGenreIndexAsync()
+    {
+        var genreSet = context.Set<AlbumGenre>();
+        var indexed = (await genreSet.Select(g => g.AlbumId).Distinct().ToListAsync()).ToHashSet();
+
+        var albums = await _dbSet.AsNoTracking()
+            .Select(a => new { a.Id, a.Genres })
+            .ToListAsync();
+
+        foreach (var album in albums)
+        {
+            if (album.Genres.Count == 0 || indexed.Contains(album.Id))
+            {
+                continue;
+            }
+
+            foreach (var name in album.Genres.Where(g => !string.IsNullOrWhiteSpace(g))
+                         .Distinct(StringComparer.OrdinalIgnoreCase))
+            {
+                genreSet.Add(new AlbumGenre { AlbumId = album.Id, Name = name });
+            }
         }
     }
 

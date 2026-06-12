@@ -5,6 +5,7 @@ using AlbumContext = Album.Plugin.Data.Repository.AlbumContext;
 using AlbumRepository = Album.Plugin.Data.Repository.AlbumRepository;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
 using ArtistEntity = Album.Plugin.Data.Models.Artist;
+using GenreEntity = Album.Plugin.Data.Models.AlbumGenre;
 using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
 
 namespace Album.Plugin.Tests;
@@ -367,6 +368,39 @@ public sealed class AlbumRepositoryTests : IDisposable
     private AlbumContext NewContext()
     {
         return new AlbumContext(_options);
+    }
+
+    [Fact]
+    public async Task AddOrUpdate_RebuildsGenreIndexFromAlbumGenres()
+    {
+        // Arrange — a new album with two genres populates the index.
+        var album = Album("Mix");
+        album.Genres = ["Rock", "Pop"];
+        await SeedAsync(album);
+
+        await using (var read = NewContext())
+        {
+            var rows = await read.Set<GenreEntity>()
+                .Where(g => g.AlbumId == album.Id).Select(g => g.Name).OrderBy(n => n).ToListAsync();
+            Assert.Equal(["Pop", "Rock"], rows);
+        }
+
+        // Act — re-save the same album with a different genre set; the index must be rebuilt, not appended.
+        await using (var context = NewContext())
+        {
+            var repo = new AlbumRepository(context);
+            var tracked = await context.Set<AlbumEntity>().FirstAsync(a => a.Id == album.Id);
+            tracked.Artist = "Various";
+            tracked.Genres = ["Jazz"];
+            await repo.AddOrUpdateAsync(tracked);
+            await context.SaveChangesAsync();
+        }
+
+        // Assert — only the new genre remains.
+        await using var verify = NewContext();
+        var after = await verify.Set<GenreEntity>()
+            .Where(g => g.AlbumId == album.Id).Select(g => g.Name).ToListAsync();
+        Assert.Equal(["Jazz"], after);
     }
 
     private async Task SeedAsync(params AlbumEntity[] albums)

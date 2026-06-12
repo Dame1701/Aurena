@@ -116,6 +116,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
         var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
         await albumRepository.BackfillSortKeysAsync();
+        await albumRepository.BackfillGenreIndexAsync();
         await unitOfWork.SaveChangesAsync(cancellationToken);
 
         await _pendingDeletes.ProcessAsync();
