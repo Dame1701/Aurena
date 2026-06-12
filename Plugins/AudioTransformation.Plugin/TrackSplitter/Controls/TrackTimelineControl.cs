@@ -17,7 +17,7 @@ namespace AudioTransformation.Plugin.TrackSplitter.Controls;
 ///     Custom control that renders an audio waveform with draggable split-point markers.
 ///     Supports mouse-wheel zoom (centred on cursor) and left-drag panning when zoomed in.
 /// </summary>
-public class TrackTimelineControl : Control
+internal class TrackTimelineControl : Control
 {
     private const double MarkerWidth = 2.0;
     private const double HandleHeight = 12.0;

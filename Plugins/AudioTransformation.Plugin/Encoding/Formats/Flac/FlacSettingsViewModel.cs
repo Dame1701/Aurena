@@ -6,7 +6,7 @@ using ReactiveUI;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Flac;
 
-public class FlacSettingsViewModel : ReactiveObject, IFormatSettingsViewModel
+internal class FlacSettingsViewModel : ReactiveObject, IFormatSettingsViewModel
 {
     public int CompressionLevel
     {

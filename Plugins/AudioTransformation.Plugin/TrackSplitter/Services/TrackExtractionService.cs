@@ -15,7 +15,7 @@ namespace AudioTransformation.Plugin.TrackSplitter.Services;
 ///     Uses Parse.Launch so all element lifetimes are managed by the native pipeline.
 ///     Uses bus.TimedPopFiltered() polling — no GLib main loop required.
 /// </summary>
-public class TrackExtractionService
+internal class TrackExtractionService
 {
     public async Task<List<string>> ExtractTracksAsync(
         string sourceFile,

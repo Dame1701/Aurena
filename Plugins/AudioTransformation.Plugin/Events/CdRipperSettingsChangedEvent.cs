@@ -7,4 +7,4 @@ using Audora.Core.Events;
 
 namespace AudioTransformation.Plugin.Events;
 
-public record CdRipperSettingsChangedEvent(string Device, ParanoiaMode ParanoiaMode) : AppEvent;
+internal record CdRipperSettingsChangedEvent(string Device, ParanoiaMode ParanoiaMode) : AppEvent;

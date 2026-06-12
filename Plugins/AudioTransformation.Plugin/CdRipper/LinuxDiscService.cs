@@ -25,7 +25,7 @@ namespace AudioTransformation.Plugin.CdRipper;
 ///     Ripping uses the GStreamer cdparanoiasrc → audioconvert → wavenc → filesink pipeline.
 ///     Metadata is fetched from MusicBrainz using the computed disc ID.
 /// </summary>
-public class LinuxDiscService : IDiscService
+internal class LinuxDiscService : IDiscService
 {
     // ─── Linux ioctl constants ────────────────────────────────────────────────
     private const uint CdromReadTochdr = 0x5305;

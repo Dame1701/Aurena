@@ -6,7 +6,7 @@ using ReactiveUI;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Mp3;
 
-public class Mp3SettingsViewModel : ReactiveObject, IFormatSettingsViewModel
+internal class Mp3SettingsViewModel : ReactiveObject, IFormatSettingsViewModel
 {
     private static readonly (Mp3Mode Mode, string Label)[] Modes =
         [(Mp3Mode.CBR, "CBR"), (Mp3Mode.VBR, "VBR"), (Mp3Mode.ABR, "ABR")];

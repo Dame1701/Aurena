@@ -7,7 +7,7 @@ using ReactiveUI;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 
-public class TrackSegmentViewModel : ReactiveObject
+internal class TrackSegmentViewModel : ReactiveObject
 {
     public int TrackNumber { get; init; }
     public TimeSpan Start { get; init; }

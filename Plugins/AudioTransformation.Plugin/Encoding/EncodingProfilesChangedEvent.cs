@@ -3,9 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Events;
-using MessagePack;
 
 namespace AudioTransformation.Plugin.Encoding;
 
-[MessagePackObject(true)]
-public sealed record EncodingProfilesChangedEvent : AppEvent;
+internal sealed record EncodingProfilesChangedEvent : AppEvent;

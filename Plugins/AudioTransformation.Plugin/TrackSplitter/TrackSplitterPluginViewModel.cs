@@ -8,7 +8,7 @@ using Material.Icons;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 
-public class TrackSplitterPluginViewModel : MediaPluginViewModel
+internal class TrackSplitterPluginViewModel : MediaPluginViewModel
 {
     public TrackSplitterPluginViewModel(TrackSplitterViewModel splitterViewModel)
     {

@@ -7,7 +7,7 @@ using ReactiveUI.Avalonia;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 
-public partial class TrackSegmentListView : ReactiveUserControl<TrackSplitterViewModel>
+internal partial class TrackSegmentListView : ReactiveUserControl<TrackSplitterViewModel>
 {
     public TrackSegmentListView()
     {

@@ -14,7 +14,7 @@ namespace AudioTransformation.Plugin.Encoding;
 ///     segmented-button corner styling is applied via bindable properties rather than CSS classes
 ///     (which are not bindable in Avalonia).
 /// </summary>
-public class FormatSelectorItemViewModel : ReactiveObject
+internal class FormatSelectorItemViewModel : ReactiveObject
 {
     private readonly Action<IEncodingFormatDescriptor> _onSelected;
     private bool _isSelected;

@@ -11,7 +11,7 @@ using ReactiveUI;
 
 namespace AudioTransformation.Plugin.CdRipper.Settings;
 
-public class CdRipperSettingsEditorViewModel : EditorViewModel
+internal class CdRipperSettingsEditorViewModel : EditorViewModel
 {
     private static readonly string[] ParanoiaModeValues = Enum.GetNames<ParanoiaMode>();
 

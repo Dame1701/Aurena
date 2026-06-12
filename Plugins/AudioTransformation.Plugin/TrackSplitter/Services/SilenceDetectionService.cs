@@ -17,7 +17,7 @@ namespace AudioTransformation.Plugin.TrackSplitter.Services;
 ///     Pass 1 (optional): converts the source to WAV for accurate seeking.
 ///     Pass 2: computes RMS per window and locates silence regions.
 /// </summary>
-public class SilenceDetectionService
+internal class SilenceDetectionService
 {
     // The capsfilter forces decoded audio to mono F32LE at this rate; SilenceAnalyzer derives its
     // 100 ms (silence) and 10 ms (waveform) window sizes from it.

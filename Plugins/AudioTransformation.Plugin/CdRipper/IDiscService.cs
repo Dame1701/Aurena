@@ -7,7 +7,7 @@ using Audora.UI;
 
 namespace AudioTransformation.Plugin.CdRipper;
 
-public interface IDiscService
+internal interface IDiscService
 {
     /// <summary>Read the CD TOC, optionally enrich with MusicBrainz metadata.</summary>
     Task<Disc?> LoadDiscAsync(string device, CancellationToken cancellationToken = default);

@@ -4,21 +4,21 @@
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Mp3;
 
-public enum Mp3Mode
+internal enum Mp3Mode
 {
     CBR,
     VBR,
     ABR
 }
 
-public enum Mp3EncodingEngineQuality
+internal enum Mp3EncodingEngineQuality
 {
     Fast,
     Standard,
     Best
 }
 
-public class Mp3ProfileSettings
+internal class Mp3ProfileSettings
 {
     public Mp3Mode Mode { get; set; } = Mp3Mode.CBR;
     public int CbrBitrate { get; set; } = 320;

@@ -10,7 +10,7 @@ using ReactiveUI;
 
 namespace AudioTransformation.Plugin.CdRipper;
 
-public class DiscTrackViewModel : ReactiveObject
+internal class DiscTrackViewModel : ReactiveObject
 {
     private string _artist;
     private bool _isComplete;

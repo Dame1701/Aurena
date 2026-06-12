@@ -12,7 +12,7 @@ namespace AudioTransformation.Plugin.Encoding;
 ///     Implement this interface and drop the class anywhere in this assembly —
 ///     <see cref="RegisterPlugin" /> discovers all implementations by reflection.
 /// </summary>
-public interface IEncodingFormatDescriptor
+internal interface IEncodingFormatDescriptor
 {
     /// <summary>Enum value used for persistence (database + <see cref="EncodingProfileItem.Format" />).</summary>
     EncodingFormat Format { get; }

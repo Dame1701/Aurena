@@ -7,25 +7,24 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AudioTransformation.Plugin.Data.Repository;
 
-public class EncodingProfileRepository(EncodingProfileContext context)
+// Write methods stage; caller commits via IUnitOfWork<EncodingProfileContext>.
+internal class EncodingProfileRepository(EncodingProfileContext context)
 {
     public async Task<List<EncodingProfile>> GetAllAsync()
     {
         return await context.EncodingProfiles.ToListAsync();
     }
 
-    public async Task<EncodingProfile> AddAsync(EncodingProfile profile)
+    public EncodingProfile Add(EncodingProfile profile)
     {
         profile.Id = Guid.NewGuid();
         context.EncodingProfiles.Add(profile);
-        await context.SaveChangesAsync();
         return profile;
     }
 
-    public async Task UpdateAsync(EncodingProfile profile)
+    public void Update(EncodingProfile profile)
     {
         context.EncodingProfiles.Update(profile);
-        await context.SaveChangesAsync();
     }
 
     public async Task DeleteAsync(Guid id)
@@ -34,7 +33,6 @@ public class EncodingProfileRepository(EncodingProfileContext context)
         if (profile is not null)
         {
             context.EncodingProfiles.Remove(profile);
-            await context.SaveChangesAsync();
         }
     }
 }

@@ -1,5 +1,6 @@
 using AudioTransformation.Plugin.Data.Repository;
 using AudioTransformation.Plugin.Encoding;
+using Audora.Infrastructure.Data;
 using Audora.UI;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -23,6 +24,7 @@ public sealed class EncodingProfileServiceTests : IDisposable
         var services = new ServiceCollection();
         services.AddDbContext<EncodingProfileContext>(o => o.UseSqlite(_connection));
         services.AddScoped<EncodingProfileRepository>();
+        services.AddUnitOfWork<EncodingProfileContext>();
         _provider = services.BuildServiceProvider();
 
         using var scope = _provider.CreateScope();

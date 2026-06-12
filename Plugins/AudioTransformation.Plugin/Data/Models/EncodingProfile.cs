@@ -6,7 +6,7 @@ using Audora.UI;
 
 namespace AudioTransformation.Plugin.Data.Models;
 
-public class EncodingProfile
+internal class EncodingProfile
 {
     public Guid Id { get; set; }
     public string Name { get; set; } = string.Empty;

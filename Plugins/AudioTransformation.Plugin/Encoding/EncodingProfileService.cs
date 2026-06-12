@@ -4,12 +4,13 @@
 
 using AudioTransformation.Plugin.Data.Models;
 using AudioTransformation.Plugin.Data.Repository;
+using Audora.Infrastructure.Data;
 using Audora.UI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace AudioTransformation.Plugin.Encoding;
 
-public class EncodingProfileService(IServiceScopeFactory scopeFactory) : IEncodingProfileService
+internal class EncodingProfileService(IServiceScopeFactory scopeFactory) : IEncodingProfileService
 {
     public async Task<List<EncodingProfileItem>> GetAllAsync()
     {
@@ -24,7 +25,8 @@ public class EncodingProfileService(IServiceScopeFactory scopeFactory) : IEncodi
         using var scope = scopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<EncodingProfileRepository>();
         var profile = new EncodingProfile { Name = name, Format = format, Data = data };
-        var added = await repo.AddAsync(profile);
+        var added = repo.Add(profile);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<EncodingProfileContext>>().SaveChangesAsync();
         return ToItem(added);
     }
 
@@ -39,7 +41,8 @@ public class EncodingProfileService(IServiceScopeFactory scopeFactory) : IEncodi
             Format = item.Format,
             Data = item.Data
         };
-        await repo.UpdateAsync(profile);
+        repo.Update(profile);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<EncodingProfileContext>>().SaveChangesAsync();
     }
 
     public async Task DeleteAsync(Guid id)
@@ -47,6 +50,7 @@ public class EncodingProfileService(IServiceScopeFactory scopeFactory) : IEncodi
         using var scope = scopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<EncodingProfileRepository>();
         await repo.DeleteAsync(id);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<EncodingProfileContext>>().SaveChangesAsync();
     }
 
     private static EncodingProfileItem ToItem(EncodingProfile profile)

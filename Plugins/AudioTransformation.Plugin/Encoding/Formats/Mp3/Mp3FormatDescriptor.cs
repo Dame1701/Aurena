@@ -8,7 +8,7 @@ using Gst;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Mp3;
 
-public class Mp3FormatDescriptor : IEncodingFormatDescriptor
+internal class Mp3FormatDescriptor : IEncodingFormatDescriptor
 {
     public EncodingFormat Format => EncodingFormat.Mp3;
     public string DisplayName => "MP3";

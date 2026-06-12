@@ -15,7 +15,7 @@ namespace AudioTransformation.Plugin.TrackSplitter.Services;
 ///     producing a compact float[] suitable for waveform display.
 ///     Uses the same GStreamer AppSink pipeline as SilenceDetectionService.
 /// </summary>
-public class WaveformSamplingService
+internal class WaveformSamplingService
 {
     private const int SampleRate = 44100;
     private const int WindowSamples = SampleRate / 10; // 100 ms

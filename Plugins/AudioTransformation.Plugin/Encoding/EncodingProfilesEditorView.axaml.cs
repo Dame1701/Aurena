@@ -8,7 +8,7 @@ using ReactiveUI.Avalonia;
 
 namespace AudioTransformation.Plugin.Encoding;
 
-public partial class EncodingProfilesEditorView : ReactiveUserControl<EncodingProfilesEditorViewModel>
+internal partial class EncodingProfilesEditorView : ReactiveUserControl<EncodingProfilesEditorViewModel>
 {
     public EncodingProfilesEditorView()
     {

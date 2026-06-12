@@ -8,7 +8,7 @@ using Gst;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Flac;
 
-public class FlacFormatDescriptor : IEncodingFormatDescriptor
+internal class FlacFormatDescriptor : IEncodingFormatDescriptor
 {
     public EncodingFormat Format => EncodingFormat.Flac;
     public string DisplayName => "FLAC";

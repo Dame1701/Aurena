@@ -4,13 +4,13 @@
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Aac;
 
-public enum AacRateControl
+internal enum AacRateControl
 {
     CBR,
     VBR
 }
 
-public class AacProfileSettings
+internal class AacProfileSettings
 {
     public AacRateControl RateControl { get; set; } = AacRateControl.CBR;
 
