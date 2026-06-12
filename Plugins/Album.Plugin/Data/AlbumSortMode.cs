@@ -4,7 +4,7 @@
 
 namespace Album.Plugin.Data;
 
-public enum AlbumSortMode
+internal enum AlbumSortMode
 {
     Album,
     Artist,

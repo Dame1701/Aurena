@@ -4,7 +4,7 @@
 
 namespace Album.Plugin.Tracks;
 
-public static class TrackItemsBuilder
+internal static class TrackItemsBuilder
 {
     public static bool IsMultiDisc<T>(IReadOnlyList<T> tracks, Func<T, int> discNumber)
         where T : class

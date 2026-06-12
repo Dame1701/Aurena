@@ -10,7 +10,7 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Search;
 
-public class TrackSearchResultViewModel : ReactiveObject
+internal class TrackSearchResultViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
 

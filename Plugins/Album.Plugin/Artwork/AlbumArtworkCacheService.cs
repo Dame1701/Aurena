@@ -12,7 +12,7 @@ using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.Artwork;
 
-public class AlbumArtworkCacheService : IAlbumArtworkCacheService
+internal class AlbumArtworkCacheService : IAlbumArtworkCacheService
 {
     // Album art is only ever shown in grid thumbnails, so decode it to this width rather than
     // full resolution — keeps grid scrolling smooth on low-power GPUs and caps memory use.

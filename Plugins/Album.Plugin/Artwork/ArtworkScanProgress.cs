@@ -4,4 +4,4 @@
 
 namespace Album.Plugin.Artwork;
 
-public record ArtworkScanProgress(int Current, int Total, string Artist, string AlbumName);
+internal record ArtworkScanProgress(int Current, int Total, string Artist, string AlbumName);

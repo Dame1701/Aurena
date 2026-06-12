@@ -9,7 +9,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.Tools.MergeAlbum;
 
-public sealed class MergeAlbumViewModel : ReactiveObject
+internal sealed class MergeAlbumViewModel : ReactiveObject
 {
     private readonly HashSet<string> _sourceExistingFileNames;
 

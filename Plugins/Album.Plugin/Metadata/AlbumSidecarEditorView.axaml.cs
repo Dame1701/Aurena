@@ -7,7 +7,7 @@ using Avalonia.Markup.Xaml;
 
 namespace Album.Plugin.Metadata;
 
-public partial class AlbumSidecarEditorView : UserControl
+internal partial class AlbumSidecarEditorView : UserControl
 {
     public AlbumSidecarEditorView()
     {

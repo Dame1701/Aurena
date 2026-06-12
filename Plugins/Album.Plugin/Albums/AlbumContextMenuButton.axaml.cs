@@ -14,7 +14,7 @@ using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.Albums;
 
-public partial class AlbumContextMenuButton : ReactiveUserControl<AlbumGridItemViewModel>
+internal partial class AlbumContextMenuButton : ReactiveUserControl<AlbumGridItemViewModel>
 {
     private readonly List<object> _injectedContextMenuItems = [];
     private AlbumGridItemViewModel? _currentVm;

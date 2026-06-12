@@ -7,7 +7,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.Tools.MergeAlbum;
 
-public sealed class MergeSectionHeaderViewModel : ReactiveObject
+internal sealed class MergeSectionHeaderViewModel : ReactiveObject
 {
     public MergeSectionHeaderViewModel(string label, IReadOnlyList<MergeTrackViewModel> tracks)
     {

@@ -11,7 +11,7 @@ using Task = System.Threading.Tasks.Task;
 
 namespace Album.Plugin.Tracks;
 
-public class TrackInfoViewModel : ReactiveObject
+internal class TrackInfoViewModel : ReactiveObject
 {
     private readonly string _filePath;
 

@@ -5,6 +5,7 @@
 using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Audora.Core.MessageBus;
+using Audora.Infrastructure.Data;
 using Microsoft.Extensions.Logging;
 using Models = Album.Plugin.Data.Models;
 using File = TagLib.File;
@@ -13,10 +14,11 @@ namespace Album.Plugin.MediaScan;
 
 internal interface IAlbumTagWriter
 {
-    Task SaveTagsAsync(SaveTrackTagsRequestedEvent e, IAlbumRepository albumRepository);
+    Task SaveTagsAsync(SaveTrackTagsRequestedEvent e, IAlbumRepository albumRepository,
+        IUnitOfWork<AlbumContext> unitOfWork);
 }
 
-public interface ISidecarTagWriter
+internal interface ISidecarTagWriter
 {
     Task WriteTagsFromSidecarsAsync(
         IReadOnlyList<(string AbsPath, string TrackName, Models.TrackSidecar? Sidecar)> tracks,
@@ -28,7 +30,8 @@ public interface ISidecarTagWriter
 internal sealed class AlbumTagWriter(IMemoryMessageBus messageBus, ILogger<AlbumTagWriter> logger)
     : IAlbumTagWriter, ISidecarTagWriter
 {
-    public async Task SaveTagsAsync(SaveTrackTagsRequestedEvent e, IAlbumRepository albumRepository)
+    public async Task SaveTagsAsync(SaveTrackTagsRequestedEvent e, IAlbumRepository albumRepository,
+        IUnitOfWork<AlbumContext> unitOfWork)
     {
         if (e.Collection is not Models.Album album)
         {
@@ -135,6 +138,7 @@ internal sealed class AlbumTagWriter(IMemoryMessageBus messageBus, ILogger<Album
             }
 
             await albumRepository.AddOrUpdateAsync(dbAlbum);
+            await unitOfWork.SaveChangesAsync();
 
             messageBus.Publish(new AlbumUpdatedEvent(album));
         }

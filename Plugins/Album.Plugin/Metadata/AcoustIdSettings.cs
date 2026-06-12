@@ -4,7 +4,7 @@
 
 namespace Album.Plugin.Metadata;
 
-public class AcoustIdSettings
+internal class AcoustIdSettings
 {
     public const string SectionName = "Album.Plugin:AcoustId";
 

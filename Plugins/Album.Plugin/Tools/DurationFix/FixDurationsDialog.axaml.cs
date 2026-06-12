@@ -9,7 +9,7 @@ using Avalonia.Threading;
 
 namespace Album.Plugin.Tools.DurationFix;
 
-public partial class FixDurationsDialog : WindowDialog
+internal partial class FixDurationsDialog : WindowDialog
 {
     public FixDurationsDialog()
     {

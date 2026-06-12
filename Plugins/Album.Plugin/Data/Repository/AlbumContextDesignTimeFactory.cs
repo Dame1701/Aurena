@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace Album.Plugin.Data.Repository;
 
-public class AlbumContextDesignTimeFactory : IDesignTimeDbContextFactory<AlbumContext>
+internal class AlbumContextDesignTimeFactory : IDesignTimeDbContextFactory<AlbumContext>
 {
     public AlbumContext CreateDbContext(string[] args)
     {

@@ -15,7 +15,7 @@ using Serilog;
 
 namespace Album.Plugin.Tracks;
 
-public partial class TrackView : ReactiveUserControl<TrackViewModel>
+internal partial class TrackView : ReactiveUserControl<TrackViewModel>
 {
     public TrackView()
     {

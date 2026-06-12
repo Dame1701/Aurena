@@ -7,7 +7,7 @@ using Album.Plugin.Metadata;
 
 namespace Album.Plugin.Tracks;
 
-public interface IAlbumReleaseMatcher
+internal interface IAlbumReleaseMatcher
 {
     IReadOnlyList<ReleaseCandidate> FindCandidateReleases(
         IReadOnlyList<MusicBrainzRecording> recordings, int totalTracks);
@@ -21,7 +21,7 @@ public interface IAlbumReleaseMatcher
     IReadOnlyList<string> ResolveGenres(MusicBrainzRecording recording, IReadOnlyList<string> releaseGroupGenres);
 }
 
-public sealed class AlbumReleaseMatcher : IAlbumReleaseMatcher
+internal sealed class AlbumReleaseMatcher : IAlbumReleaseMatcher
 {
     private const double CoverageThreshold = 0.8;
 

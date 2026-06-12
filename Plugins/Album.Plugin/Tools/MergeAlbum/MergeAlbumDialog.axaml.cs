@@ -9,7 +9,7 @@ using Avalonia.Threading;
 
 namespace Album.Plugin.Tools.MergeAlbum;
 
-public partial class MergeAlbumDialog : WindowDialog
+internal partial class MergeAlbumDialog : WindowDialog
 {
     public MergeAlbumDialog()
     {

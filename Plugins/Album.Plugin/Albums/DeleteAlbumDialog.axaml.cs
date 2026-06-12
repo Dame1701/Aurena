@@ -10,7 +10,7 @@ using Material.Icons;
 
 namespace Album.Plugin.Albums;
 
-public partial class DeleteAlbumDialog : WindowDialog
+internal partial class DeleteAlbumDialog : WindowDialog
 {
     public DeleteAlbumDialog() : this("Unknown Album")
     {

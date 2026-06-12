@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Album.Plugin.Data.Repository;
 
-public class AlbumContext : DbContext
+internal class AlbumContext : DbContext
 {
     public AlbumContext()
     {

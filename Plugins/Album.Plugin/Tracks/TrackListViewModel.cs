@@ -24,7 +24,7 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Tracks;
 
-public class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAlbumEditorHost
+internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAlbumEditorHost
 {
     private readonly Func<Models.Album, AlbumGridItemViewModel> _albumViewModelFactory;
     private readonly IAudioPlayService _audioPlayService;

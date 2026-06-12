@@ -7,7 +7,7 @@ using Material.Icons;
 
 namespace Album.Plugin.Tracks;
 
-public interface IAlbumContextAction
+internal interface IAlbumContextAction
 {
     string Label { get; }
     MaterialIconKind? IconKind { get; }

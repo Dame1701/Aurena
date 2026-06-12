@@ -82,4 +82,4 @@ internal class FpcalcService(ILogger<FpcalcService> logger) : IFpcalcService
     }
 }
 
-public record FpcalcResult(string Fingerprint, double Duration);
+internal record FpcalcResult(string Fingerprint, double Duration);

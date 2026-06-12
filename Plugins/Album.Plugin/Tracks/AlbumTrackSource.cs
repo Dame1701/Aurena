@@ -12,7 +12,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin.Tracks;
 
-public class AlbumTrackSource : ITrackSource
+internal class AlbumTrackSource : ITrackSource
 {
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IServiceScopeFactory _scopeFactory;

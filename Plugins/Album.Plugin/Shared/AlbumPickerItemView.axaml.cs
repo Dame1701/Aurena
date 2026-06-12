@@ -8,7 +8,7 @@ using Avalonia.Layout;
 
 namespace Album.Plugin.Shared;
 
-public partial class AlbumPickerItemView : UserControl
+internal partial class AlbumPickerItemView : UserControl
 {
     public static readonly StyledProperty<double> CalculatedHeightProperty =
         AvaloniaProperty.Register<AlbumPickerItemView, double>(nameof(CalculatedHeight), 100);

@@ -4,4 +4,4 @@
 
 namespace Album.Plugin.Albums;
 
-public record DeleteAlbumOptions(bool DeleteFiles);
+internal record DeleteAlbumOptions(bool DeleteFiles);

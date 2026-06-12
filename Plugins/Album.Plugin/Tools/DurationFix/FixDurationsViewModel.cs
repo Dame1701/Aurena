@@ -7,7 +7,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.Tools.DurationFix;
 
-public sealed class FixDurationsViewModel : ReactiveObject
+internal sealed class FixDurationsViewModel : ReactiveObject
 {
     private readonly CancellationTokenSource _cts = new();
     private int _failedCount;

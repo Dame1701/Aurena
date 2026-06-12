@@ -7,7 +7,7 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Search;
 
-public interface ISearchService : IDisposable
+internal interface ISearchService : IDisposable
 {
     void AddAlbumsToSearchIndex(params List<Models.Album> albums);
 

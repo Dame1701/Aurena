@@ -1,6 +1,7 @@
 using Album.Plugin.Events;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
+using Audora.Infrastructure.Data;
 using Audora.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -73,14 +74,28 @@ public sealed class TrackScanServiceTests : IDisposable
 
     private async Task ScanAsync()
     {
-        var repo = new AlbumRepository(new AlbumContext(_options));
-        await NewService().ScanDirectoryAsync(repo, _pool, _root, _newAlbums, _errors);
+        // One context shared by the repository (stages) and the unit of work (commits), mirroring how
+        // a single DI scope wires them in production.
+        await using var context = new AlbumContext(_options);
+        var repo = new AlbumRepository(context);
+        await NewService().ScanDirectoryAsync(
+            repo, new TestUnitOfWork(context), _pool, _root, _newAlbums, _errors);
     }
 
     private async Task<List<AlbumEntity>> AlbumsInDbAsync()
     {
         await using var ctx = new AlbumContext(_options);
         return await new AlbumRepository(ctx).GetAllAlbumsAsync();
+    }
+
+    // Commits the same context the repository stages onto, standing in for the DI-provided
+    // IUnitOfWork<AlbumContext> (whose implementation is internal to Audora.Infrastructure).
+    private sealed class TestUnitOfWork(AlbumContext context) : IUnitOfWork<AlbumContext>
+    {
+        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            return context.SaveChangesAsync(cancellationToken);
+        }
     }
 
     [Fact]

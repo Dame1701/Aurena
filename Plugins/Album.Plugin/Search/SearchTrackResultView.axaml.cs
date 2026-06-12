@@ -9,7 +9,7 @@ using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.Search;
 
-public partial class SearchTrackResultView : ReactiveUserControl<TrackSearchResultViewModel>
+internal partial class SearchTrackResultView : ReactiveUserControl<TrackSearchResultViewModel>
 {
     private const double DragThreshold = 5.0;
     private PointerPressedEventArgs? _pressArgs;

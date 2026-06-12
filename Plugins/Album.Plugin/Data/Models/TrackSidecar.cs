@@ -4,7 +4,7 @@
 
 namespace Album.Plugin.Data.Models;
 
-public class TrackSidecar
+internal class TrackSidecar
 {
     public string MbRecordingId { get; set; } = string.Empty;
     public string Title { get; set; } = string.Empty;

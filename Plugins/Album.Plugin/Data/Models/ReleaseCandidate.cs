@@ -4,7 +4,7 @@
 
 namespace Album.Plugin.Data.Models;
 
-public record ReleaseCandidate(
+internal record ReleaseCandidate(
     string MbReleaseId,
     string ReleaseName,
     string ArtistName,

@@ -11,7 +11,7 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Tracks;
 
-public sealed record TrackSaveSnapshot(
+internal sealed record TrackSaveSnapshot(
     TrackId Id,
     MediaPoolId MediaPoolId,
     string FilePath,
@@ -20,7 +20,7 @@ public sealed record TrackSaveSnapshot(
     string EditIndex,
     Models.TrackSidecar? Sidecar);
 
-public sealed record AlbumSaveRequest(
+internal sealed record AlbumSaveRequest(
     IReadOnlyList<TrackSaveSnapshot> Snapshots,
     string CollectionName,
     string CollectionArtist,
@@ -31,14 +31,14 @@ public sealed record AlbumSaveRequest(
     Models.AlbumSidecar? ProposedAlbumSidecar,
     Models.AlbumSidecar? OriginalAlbumSidecar);
 
-public sealed record AlbumSaveResult(Models.AlbumSidecar? WrittenAlbumSidecar);
+internal sealed record AlbumSaveResult(Models.AlbumSidecar? WrittenAlbumSidecar);
 
-public interface IAlbumSaveCoordinator
+internal interface IAlbumSaveCoordinator
 {
     Task<AlbumSaveResult> ExecuteAsync(ISaveAlbumProgressReporter reporter, AlbumSaveRequest request);
 }
 
-public sealed class AlbumSaveCoordinator(
+internal sealed class AlbumSaveCoordinator(
     IMediaPoolService mediaPoolService,
     ISidecarService sidecarService,
     IAlbumFolderSyncService folderSyncService,

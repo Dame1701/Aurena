@@ -3,9 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Events;
-using MessagePack;
 
 namespace Album.Plugin.Events;
 
-[MessagePackObject(true)]
-public sealed record TrackFingerprintedEvent(string FilePath, string MbRecordingId) : AppEvent;
+internal sealed record TrackFingerprintedEvent(string FilePath, string MbRecordingId) : AppEvent;

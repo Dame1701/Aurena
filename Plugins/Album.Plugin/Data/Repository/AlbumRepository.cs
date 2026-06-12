@@ -11,8 +11,7 @@ namespace Album.Plugin.Data.Repository;
 
 internal interface IAlbumRepository
 {
-    Task<Artist> FindOrCreateArtistAsync(string name);
-    Task<IReadOnlyList<TrackId>> AddOrUpdateAsync(Models.Album album);
+    Task AddOrUpdateAsync(Models.Album album);
     Task<Models.Album?> GetAlbumByIdAsync(AlbumId id);
     Task<Models.Album?> GetAlbumByIdReadOnlyAsync(AlbumId id);
     Task<List<AlbumId>> GetAllAlbumIdsAsync();
@@ -33,39 +32,11 @@ internal interface IAlbumRepository
     Task<Models.Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId);
 }
 
-internal class AlbumRepository : IAlbumRepository
+internal class AlbumRepository(AlbumContext context) : IAlbumRepository
 {
-    private readonly AlbumContext _context;
-    private readonly DbSet<Models.Album> _dbSet;
-
-    public AlbumRepository(AlbumContext context)
-    {
-        _context = context;
-        _dbSet = context.Set<Models.Album>();
-    }
-
-    public async Task<Artist> FindOrCreateArtistAsync(string name)
-    {
-        var artistSet = _context.Set<Artist>();
-
-        var tracked = artistSet.Local.FirstOrDefault(a => a.Name == name);
-        if (tracked is not null)
-        {
-            return tracked;
-        }
-
-        var artist = await artistSet.FirstOrDefaultAsync(a => a.Name == name);
-        if (artist is not null)
-        {
-            return artist;
-        }
-
-        artist = new Artist(name) { SortName = AlbumSortKey.For(name) };
-        await artistSet.AddAsync(artist);
-        return artist;
-    }
-
-    public async Task<IReadOnlyList<TrackId>> AddOrUpdateAsync(Models.Album album)
+    private readonly DbSet<Models.Album> _dbSet = context.Set<Models.Album>();
+    
+    public async Task AddOrUpdateAsync(Models.Album album)
     {
         var artist = await FindOrCreateArtistAsync(album.Artist);
         album.ArtistId = artist.Id;
@@ -77,53 +48,17 @@ internal class AlbumRepository : IAlbumRepository
             track.AlbumId = album.Id;
         }
 
-        var existingAlbum = await AlbumsWithIncludes()
-            .FirstOrDefaultAsync(a => a.Id == album.Id);
-
-        if (existingAlbum == null)
+        if (context.Entry(album).State == EntityState.Detached)
         {
             await _dbSet.AddAsync(album);
-            await _context.SaveChangesAsync();
-            return [];
         }
-
-        _context.Entry(existingAlbum).CurrentValues.SetValues(album);
-
-        foreach (var track in album.Tracks)
-        {
-            var existingTrack = existingAlbum.Tracks.FirstOrDefault(t => t.Id == track.Id);
-            if (existingTrack is null)
-            {
-                existingAlbum.Tracks.Add(track);
-            }
-            else
-            {
-                _context.Entry(existingTrack).CurrentValues.SetValues(track);
-            }
-        }
-
-        var tracksToRemove = existingAlbum.Tracks
-            .Where(t => album.Tracks.All(nt => nt.Id != t.Id))
-            .ToList();
-
-        foreach (var track in tracksToRemove)
-        {
-            _context.Remove(track);
-        }
-
-        await _context.SaveChangesAsync();
-        return tracksToRemove.ConvertAll(t => t.Id);
     }
 
     public Task<Models.Album?> GetAlbumByIdAsync(AlbumId id)
     {
         return FindAlbumAsync(a => a.Id == id);
     }
-
-    // Read-only (AsNoTracking) album-with-tracks load for the display/hydration path — opening an
-    // album, web browse, jukebox, etc. Skips change-tracking setup for the album and all its tracks
-    // (wasted when the result is only read and the scope is disposed straight after). Distinct from
-    // GetAlbumByIdAsync, which is shared with mutate-and-save callers that need tracking.
+    
     public async Task<Models.Album?> GetAlbumByIdReadOnlyAsync(AlbumId id)
     {
         var album = await AlbumsWithIncludes()
@@ -164,10 +99,10 @@ internal class AlbumRepository : IAlbumRepository
     {
         if (ids.Count == 0)
         {
-            return Task.FromResult(new List<AlbumTrack>());
+            return Task.FromResult<List<AlbumTrack>>([]);
         }
 
-        return _context.Set<AlbumTrack>()
+        return context.Set<AlbumTrack>()
             .AsNoTracking()
             .Where(t => ids.Contains(t.Id))
             .ToListAsync();
@@ -175,21 +110,18 @@ internal class AlbumRepository : IAlbumRepository
 
     public Task<AlbumTrack?> FindTrackByFilePathAsync(string filePath)
     {
-        return _context.Set<AlbumTrack>()
+        return context.Set<AlbumTrack>()
             .AsNoTracking()
             .FirstOrDefaultAsync(t => t.FilePath == filePath);
     }
-
+    
     public async Task<List<Models.Album>> GetAllAlbumsAsync()
     {
-        var albums = await AlbumsWithIncludes().ToListAsync();
+        var albums = await AlbumsWithIncludes().AsNoTracking().ToListAsync();
         albums.ForEach(SyncArtistName);
         return albums;
     }
-
-    // Track-less projection for the grid: the artist is included (sort + display) but tracks are
-    // not, so the streamed albums never materialise the library's whole track set. Tracks are loaded
-    // on demand per album open; the search index is built separately from album/track summaries.
+    
     public async IAsyncEnumerable<Models.Album> GetAllAlbumSummariesAsyncEnumerable(
         AlbumSortMode mode, bool descending)
     {
@@ -204,7 +136,7 @@ internal class AlbumRepository : IAlbumRepository
 
     public async Task BackfillSortKeysAsync()
     {
-        var artists = await _context.Set<Artist>().Where(a => a.SortName == string.Empty).ToListAsync();
+        var artists = await context.Set<Artist>().Where(a => a.SortName == string.Empty).ToListAsync();
         foreach (var artist in artists)
         {
             artist.SortName = AlbumSortKey.For(artist.Name);
@@ -214,11 +146,6 @@ internal class AlbumRepository : IAlbumRepository
         foreach (var album in albums)
         {
             album.SortName = AlbumSortKey.For(album.Name);
-        }
-
-        if (artists.Count > 0 || albums.Count > 0)
-        {
-            await _context.SaveChangesAsync();
         }
     }
 
@@ -231,10 +158,10 @@ internal class AlbumRepository : IAlbumRepository
     {
         foreach (var track in album.Tracks)
         {
-            _context.Entry(track).State = EntityState.Detached;
+            context.Entry(track).State = EntityState.Detached;
         }
 
-        _context.Entry(album).State = EntityState.Detached;
+        context.Entry(album).State = EntityState.Detached;
     }
 
     public async Task<IReadOnlyList<TrackId>> RemoveStaleTracksAsync(AlbumId albumId,
@@ -249,12 +176,7 @@ internal class AlbumRepository : IAlbumRepository
         var stale = album.Tracks.Where(t => !currentRelativePaths.Contains(t.FilePath)).ToList();
         foreach (var track in stale)
         {
-            _context.Remove(track);
-        }
-
-        if (stale.Count > 0)
-        {
-            await _context.SaveChangesAsync();
+            context.Remove(track);
         }
 
         return stale.ConvertAll(t => t.Id);
@@ -282,7 +204,7 @@ internal class AlbumRepository : IAlbumRepository
 
     public async Task UpdateTrackFilePathsAsync(IReadOnlyDictionary<TrackId, string> newRelativePaths)
     {
-        var trackSet = _context.Set<AlbumTrack>();
+        var trackSet = context.Set<AlbumTrack>();
         var ids = newRelativePaths.Keys.ToList();
         var tracks = await trackSet.Where(t => ids.Contains(t.Id)).ToListAsync();
 
@@ -293,21 +215,18 @@ internal class AlbumRepository : IAlbumRepository
                 track.FilePath = newPath;
             }
         }
-
-        await _context.SaveChangesAsync();
     }
 
     public async Task<IReadOnlyList<TrackId>> DeleteAlbumAsync(AlbumId id)
     {
         var album = await _dbSet.Include(a => a.Tracks).FirstOrDefaultAsync(a => a.Id == id);
-        if (album == null)
+        if (album is null)
         {
             return [];
         }
 
         var removedTrackIds = album.Tracks.ConvertAll(t => t.Id);
         _dbSet.Remove(album);
-        await _context.SaveChangesAsync();
         return removedTrackIds;
     }
 
@@ -316,6 +235,27 @@ internal class AlbumRepository : IAlbumRepository
         return FindAlbumAsync(a => a.MbReleaseGroupId == mbReleaseGroupId);
     }
 
+    private async Task<Artist> FindOrCreateArtistAsync(string name)
+    {
+        var artistSet = context.Set<Artist>();
+
+        var tracked = artistSet.Local.FirstOrDefault(a => a.Name == name);
+        if (tracked is not null)
+        {
+            return tracked;
+        }
+
+        var artist = await artistSet.FirstOrDefaultAsync(a => a.Name == name);
+        if (artist is not null)
+        {
+            return artist;
+        }
+
+        artist = new Artist(name) { SortName = AlbumSortKey.For(name) };
+        await artistSet.AddAsync(artist);
+        return artist;
+    }
+    
     private static IQueryable<Models.Album> OrderAlbums(IQueryable<Models.Album> query, AlbumSortMode mode,
         bool descending)
     {
@@ -354,14 +294,13 @@ internal class AlbumRepository : IAlbumRepository
 
     private async Task UpdateTrackAsync(TrackId trackId, Action<AlbumTrack> mutate)
     {
-        var track = await _context.Set<AlbumTrack>().FirstOrDefaultAsync(t => t.Id == trackId);
+        var track = await context.Set<AlbumTrack>().FirstOrDefaultAsync(t => t.Id == trackId);
         if (track is null)
         {
             return;
         }
 
         mutate(track);
-        await _context.SaveChangesAsync();
     }
 
     private static void SyncArtistName(Models.Album album)

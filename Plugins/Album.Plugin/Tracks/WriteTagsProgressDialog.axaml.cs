@@ -9,7 +9,7 @@ using Avalonia.Threading;
 
 namespace Album.Plugin.Tracks;
 
-public partial class WriteTagsProgressDialog : WindowDialog
+internal partial class WriteTagsProgressDialog : WindowDialog
 {
     public WriteTagsProgressDialog()
     {

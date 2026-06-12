@@ -7,4 +7,4 @@ using Audora.UI;
 
 namespace Album.Plugin.Shared;
 
-public record AlbumPickerItem(AlbumId Id, string Name, string Artist, int Year, AlbumIdAndService AlbumIdAndService);
+internal record AlbumPickerItem(AlbumId Id, string Name, string Artist, int Year, AlbumIdAndService AlbumIdAndService);

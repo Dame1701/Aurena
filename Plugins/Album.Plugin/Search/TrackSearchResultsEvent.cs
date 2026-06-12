@@ -7,6 +7,6 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Search;
 
-public sealed record TrackSearchResult(Models.AlbumTrack Track, Models.Album Album);
+internal sealed record TrackSearchResult(Models.AlbumTrack Track, Models.Album Album);
 
-public sealed record TrackSearchResultsEvent(List<TrackSearchResult> Results) : AppEvent;
+internal sealed record TrackSearchResultsEvent(List<TrackSearchResult> Results) : AppEvent;

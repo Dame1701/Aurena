@@ -4,7 +4,7 @@
 
 namespace Album.Plugin.Tracks;
 
-public sealed record TrackFileInfo(
+internal sealed record TrackFileInfo(
     string Container,
     string Codec,
     int BitrateKbps,

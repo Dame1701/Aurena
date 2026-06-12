@@ -4,6 +4,7 @@
 
 using Album.Plugin.Data.Repository;
 using Audora.Core.TypedIds;
+using Audora.Infrastructure.Data;
 using Gst;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -13,11 +14,11 @@ using Task = System.Threading.Tasks.Task;
 
 namespace Album.Plugin.Tools.DurationFix;
 
-public sealed record DurationFixProgress(int Current, int Total, string TrackName);
+internal sealed record DurationFixProgress(int Current, int Total, string TrackName);
 
-public sealed record DurationFixResult(int Fixed, int Unchanged, int Failed);
+internal sealed record DurationFixResult(int Fixed, int Unchanged, int Failed);
 
-public interface IDurationFixService
+internal interface IDurationFixService
 {
     Task<DurationFixResult> FixAsync(
         IReadOnlyList<(TrackId Id, string AbsolutePath, TimeSpan StoredDuration, string Name)> tracks,
@@ -25,7 +26,7 @@ public interface IDurationFixService
         CancellationToken ct);
 }
 
-public sealed class DurationFixService(
+internal sealed class DurationFixService(
     IServiceScopeFactory scopeFactory,
     ILogger<DurationFixService> logger) : IDurationFixService
 {
@@ -42,6 +43,7 @@ public sealed class DurationFixService(
         // mid-run keeps every duration corrected so far.
         using var scope = scopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>();
 
         for (var i = 0; i < tracks.Count; i++)
         {
@@ -71,6 +73,7 @@ public sealed class DurationFixService(
             try
             {
                 await repo.UpdateTrackDurationAsync(id, probed.Value);
+                await unitOfWork.SaveChangesAsync(ct);
                 fixed_++;
                 logger.LogInformation("Fixed duration for {Name}: {Old} → {New}",
                     name, stored, probed.Value);

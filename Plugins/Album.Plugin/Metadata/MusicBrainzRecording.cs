@@ -6,7 +6,7 @@ using Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Metadata;
 
-public record MusicBrainzRecording(
+internal record MusicBrainzRecording(
     string MbRecordingId,
     string Title,
     string Artist,

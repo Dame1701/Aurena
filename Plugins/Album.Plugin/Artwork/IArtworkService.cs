@@ -6,7 +6,7 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Artwork;
 
-public interface IArtworkService
+internal interface IArtworkService
 {
     Task RetrieveAllArtwork(IProgress<ArtworkScanProgress>? progress = null,
         CancellationToken cancellationToken = default);

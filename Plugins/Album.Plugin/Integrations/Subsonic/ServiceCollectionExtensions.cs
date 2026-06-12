@@ -7,7 +7,7 @@ using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin.Integrations.Subsonic;
 
-public static class ServiceCollectionExtensions
+internal static class ServiceCollectionExtensions
 {
     public static void AddSubsonicIntegration(this IServiceCollection services)
     {

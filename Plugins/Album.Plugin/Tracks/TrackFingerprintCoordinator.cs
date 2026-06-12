@@ -10,13 +10,13 @@ namespace Album.Plugin.Tracks;
 
 // A track that matched a MusicBrainz recording during the scan, plus the edit-state its proposed
 // sidecar derives from. Key identifies the track back to its view model (its absolute path).
-public sealed record FingerprintTrackInput(
+internal sealed record FingerprintTrackInput(
     string Key,
     MusicBrainzRecording Recording,
     string EditIndex,
     int DiscNumber);
 
-public sealed record FingerprintTrackOutcome(
+internal sealed record FingerprintTrackOutcome(
     string Key,
     ReleaseCandidate? ChosenRelease,
     string Name,
@@ -24,14 +24,14 @@ public sealed record FingerprintTrackOutcome(
 
 // The resolved fingerprint result the view model applies. Collection fields and AlbumSidecar are
 // null when no release was chosen, in which case the album metadata is left untouched.
-public sealed record FingerprintOutcome(
+internal sealed record FingerprintOutcome(
     string? CollectionName,
     string? CollectionArtist,
     string? CollectionYear,
     AlbumSidecar? AlbumSidecar,
     IReadOnlyList<FingerprintTrackOutcome> Tracks);
 
-public interface ITrackFingerprintCoordinator
+internal interface ITrackFingerprintCoordinator
 {
     IReadOnlyList<ReleaseCandidate> FindCandidates(IReadOnlyList<MusicBrainzRecording> recordings, int totalTracks);
 

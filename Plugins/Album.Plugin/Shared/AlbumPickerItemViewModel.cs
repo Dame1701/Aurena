@@ -7,7 +7,7 @@ using ReactiveUI;
 
 namespace Album.Plugin.Shared;
 
-public sealed class AlbumPickerItemViewModel : ReactiveObject
+internal sealed class AlbumPickerItemViewModel : ReactiveObject
 {
     private readonly AlbumPickerViewModel _owner;
 

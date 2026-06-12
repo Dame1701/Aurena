@@ -9,7 +9,7 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Albums;
 
-public interface IAlbumFolderSyncService
+internal interface IAlbumFolderSyncService
 {
     Task<AlbumFolderSyncResult> SyncFolderAsync(
         Models.Album album,
@@ -31,24 +31,24 @@ public interface IAlbumFolderSyncService
     Task QueueFolderDeletionAsync(string path);
 }
 
-public sealed record AlbumFolderSyncResult(
+internal sealed record AlbumFolderSyncResult(
     bool Moved,
     string? NewDirectory,
     IReadOnlyDictionary<TrackId, string>? NewRelativePaths,
     string? OldDirectory = null,
     string? Error = null);
 
-public sealed record FilenameRename(
+internal sealed record FilenameRename(
     TrackId TrackId,
     string CurrentAbsolutePath,
     string TargetAbsolutePath,
     string PoolRoot);
 
-public sealed record FilenameSyncPlan(
+internal sealed record FilenameSyncPlan(
     IReadOnlyList<FilenameRename> Renames,
     IReadOnlyList<string> LockedFileNames);
 
-public sealed record FilenameSyncResult(
+internal sealed record FilenameSyncResult(
     IReadOnlyDictionary<TrackId, string> NewRelativePaths,
     IReadOnlyDictionary<TrackId, string> NewAbsolutePaths,
     IReadOnlyList<(string FileName, string Error)> Failures);

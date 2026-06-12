@@ -10,7 +10,7 @@ using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.Albums;
 
-public partial class AlbumsPluginView : ReactiveUserControl<AlbumsPluginViewModel>
+internal partial class AlbumsPluginView : ReactiveUserControl<AlbumsPluginViewModel>
 {
     public AlbumsPluginView()
     {

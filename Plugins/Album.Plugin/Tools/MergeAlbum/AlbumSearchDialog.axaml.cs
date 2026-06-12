@@ -16,7 +16,7 @@ using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.Tools.MergeAlbum;
 
-public partial class AlbumSearchDialog : WindowDialog
+internal partial class AlbumSearchDialog : WindowDialog
 {
     private IDisposable? _loadingSubscription;
 

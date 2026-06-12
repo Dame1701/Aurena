@@ -12,7 +12,7 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Integrations.Subsonic;
 
-public class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoolService mediaPoolService)
+internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoolService mediaPoolService)
     : ISubsonicLibraryService
 {
     public async Task<IReadOnlyList<SubsonicAlbumSummary>> GetAlbumListAsync(

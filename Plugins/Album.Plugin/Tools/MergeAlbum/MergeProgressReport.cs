@@ -4,4 +4,4 @@
 
 namespace Album.Plugin.Tools.MergeAlbum;
 
-public record MergeProgressReport(int Current, int Total, string TrackName);
+internal record MergeProgressReport(int Current, int Total, string TrackName);

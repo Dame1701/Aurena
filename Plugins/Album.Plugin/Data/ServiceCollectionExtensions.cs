@@ -3,16 +3,18 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Data.Repository;
+using Audora.Infrastructure.Data;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin.Data;
 
-public static class ServiceCollectionExtensions
+internal static class ServiceCollectionExtensions
 {
     public static void AddDataServices(this IServiceCollection services)
     {
         services
             .AddDbContext<AlbumContext>()
-            .AddScoped<IAlbumRepository, AlbumRepository>();
+            .AddScoped<IAlbumRepository, AlbumRepository>()
+            .AddUnitOfWork<AlbumContext>();
     }
 }

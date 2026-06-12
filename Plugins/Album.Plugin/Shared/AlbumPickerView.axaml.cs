@@ -6,7 +6,7 @@ using Avalonia.Controls;
 
 namespace Album.Plugin.Shared;
 
-public partial class AlbumPickerView : UserControl
+internal partial class AlbumPickerView : UserControl
 {
     public AlbumPickerView()
     {

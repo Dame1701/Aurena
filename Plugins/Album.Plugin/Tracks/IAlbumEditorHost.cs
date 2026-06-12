@@ -11,7 +11,7 @@ namespace Album.Plugin.Tracks;
 // edit workflow and EditSession; the list (Tracks/Items/reorder/header) stays on TrackListViewModel,
 // which implements this. Keeps the editor->list direction explicit so the two aren't circularly
 // coupled by field.
-public interface IAlbumEditorHost
+internal interface IAlbumEditorHost
 {
     ObservableCollection<TrackViewModel> Tracks { get; }
 

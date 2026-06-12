@@ -3,9 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Events;
-using MessagePack;
 
 namespace Album.Plugin.Events;
 
-[MessagePackObject(true)]
-public sealed record AlbumSortChangedEvent(string SortMode, bool SortDescending) : AppEvent;
+internal sealed record AlbumSortChangedEvent(string SortMode, bool SortDescending) : AppEvent;

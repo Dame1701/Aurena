@@ -4,9 +4,7 @@
 
 using Audora.Core.Events;
 using Audora.Core.TypedIds;
-using MessagePack;
 
 namespace Album.Plugin.Events;
 
-[MessagePackObject(true)]
-public sealed record DeleteAlbumRequestEvent(AlbumId Id, bool DeleteFiles) : AppEvent;
+internal sealed record DeleteAlbumRequestEvent(AlbumId Id, bool DeleteFiles) : AppEvent;

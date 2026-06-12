@@ -6,12 +6,12 @@ using System.Text.Json.Serialization;
 
 namespace Album.Plugin.Artwork;
 
-public class AppleITunesSearchResponseDto
+internal class AppleITunesSearchResponseDto
 {
     [JsonPropertyName("results")] public List<AppleITunesAlbumArtworkDto> Results { get; set; } = [];
 }
 
-public record AppleITunesAlbumArtworkDto
+internal record AppleITunesAlbumArtworkDto
 {
     [JsonPropertyName("collectionName")] public string CollectionName { get; init; } = string.Empty;
 

@@ -115,7 +115,7 @@ public sealed class AlbumRepositoryTests : IDisposable
     // ── Insert / retrieve ────────────────────────────────────────────────────────
 
     [Fact]
-    public async Task AddOrUpdate_InsertsNewAlbumWithTracks_AndReturnsNoRemovals()
+    public async Task AddOrUpdate_InsertsNewAlbumWithTracks()
     {
         // Arrange
         var album = Album("Debut", "Newcomer");
@@ -124,8 +124,8 @@ public sealed class AlbumRepositoryTests : IDisposable
         // Act
         await using (var context = NewContext())
         {
-            var removed = await new AlbumRepository(context).AddOrUpdateAsync(album);
-            Assert.Empty(removed);
+            await new AlbumRepository(context).AddOrUpdateAsync(album);
+            await context.SaveChangesAsync();
         }
 
         // Assert
@@ -151,38 +151,61 @@ public sealed class AlbumRepositoryTests : IDisposable
         Assert.Equal("wall", loaded!.SortName);
     }
 
-    // ── Track reconciliation on update ───────────────────────────────────────────
+    // ── Update of a tracked album ────────────────────────────────────────────────
 
     [Fact]
-    public async Task AddOrUpdate_ExistingAlbum_AddsUpdatesAndRemovesTracks()
+    public async Task AddOrUpdate_TrackedAlbum_PersistsFieldEditsAndAddedTracks()
     {
-        // Arrange
-        var album = Album("Mix");
-        var keep = new TrackEntity("Mix/keep.flac") { Name = "Keep", Index = 1 };
-        var drop = new TrackEntity("Mix/drop.flac") { Name = "Drop", Index = 2 };
-        album.Tracks.Add(keep);
-        album.Tracks.Add(drop);
+        // Arrange — seed, then reload the album *tracked* and mutate it in place, exactly as every
+        // production caller does (scan, tag-write, detail edit). AddOrUpdate re-derives the artist FK
+        // and sort key; the field edits and the newly-added track ride on the change tracker.
+        var album = Album("Mix", "Old Artist");
+        album.Tracks.Add(new TrackEntity("Mix/keep.flac") { Name = "Keep", Index = 1 });
         await SeedAsync(album);
-
-        // Build a DETACHED revised album with the same id (as the app does on save): keep the first
-        // track (same id, renamed), omit the dropped one, add a new one. The repository diffs this
-        // against the persisted state, so it must add/update/remove accordingly.
-        var revised = new AlbumEntity("Mix", "Various", 2000) { Id = album.Id };
-        revised.Tracks.Add(new TrackEntity("Mix/keep.flac") { Id = keep.Id, Name = "Renamed", Index = 1 });
-        revised.Tracks.Add(new TrackEntity("Mix/new.flac") { Name = "New", Index = 3 });
 
         // Act
         await using (var context = NewContext())
         {
-            var removed = await new AlbumRepository(context).AddOrUpdateAsync(revised);
-            Assert.Contains(drop.Id, removed);
+            var repo = new AlbumRepository(context);
+            var tracked = await repo.GetAlbumByIdAsync(album.Id);
+            tracked!.Name = "Remix";
+            tracked.Artist = "New Artist";
+            tracked.Tracks.Add(new TrackEntity("Mix/new.flac") { Name = "New", Index = 2 });
+
+            await repo.AddOrUpdateAsync(tracked);
+            await context.SaveChangesAsync();
         }
 
         // Assert
         await using var verify = NewContext();
         var loaded = await new AlbumRepository(verify).GetAlbumByIdReadOnlyAsync(album.Id);
-        var names = loaded!.Tracks.Select(t => t.Name).OrderBy(n => n).ToList();
-        Assert.Equal(["New", "Renamed"], names);
+        Assert.Equal("Remix", loaded!.Name);
+        Assert.Equal("remix", loaded.SortName); // re-derived from the new name
+        Assert.Equal("New Artist", loaded.Artist); // artist FK re-resolved
+        Assert.Equal(["Keep", "New"], loaded.Tracks.OrderBy(t => t.Index).Select(t => t.Name).ToList());
+    }
+
+    [Fact]
+    public async Task AddOrUpdate_TrackedAlbum_PreservesDateAdded()
+    {
+        // Regression: re-deriving an existing album must never disturb create-only columns. The old
+        // SetValues-from-detached path could clobber DateAdded; mutating the tracked entity cannot.
+        var original = new DateTime(2024, 3, 1, 0, 0, 0, DateTimeKind.Utc);
+        var album = Album("Stamped", dateAdded: original);
+        await SeedAsync(album);
+
+        await using (var context = NewContext())
+        {
+            var repo = new AlbumRepository(context);
+            var tracked = await repo.GetAlbumByIdAsync(album.Id);
+            tracked!.Name = "Restamped";
+            await repo.AddOrUpdateAsync(tracked);
+            await context.SaveChangesAsync();
+        }
+
+        await using var verify = NewContext();
+        var loaded = await new AlbumRepository(verify).GetAlbumByIdReadOnlyAsync(album.Id);
+        Assert.Equal(original, loaded!.DateAdded);
     }
 
     // ── Artist de-duplication ────────────────────────────────────────────────────
@@ -250,6 +273,7 @@ public sealed class AlbumRepositoryTests : IDisposable
             var removed = await new AlbumRepository(context)
                 .RemoveStaleTracksAsync(album.Id, ["Folder/a.flac"]);
             Assert.Contains(stale.Id, removed);
+            await context.SaveChangesAsync();
         }
 
         // Assert
@@ -274,6 +298,7 @@ public sealed class AlbumRepositoryTests : IDisposable
         await using (var context = NewContext())
         {
             await new AlbumRepository(context).UpdateTrackDurationAsync(track.Id, TimeSpan.FromSeconds(212));
+            await context.SaveChangesAsync();
         }
 
         // Assert
@@ -298,6 +323,7 @@ public sealed class AlbumRepositoryTests : IDisposable
         {
             var removed = await new AlbumRepository(context).DeleteAlbumAsync(album.Id);
             Assert.Contains(track.Id, removed);
+            await context.SaveChangesAsync();
         }
 
         // Assert
@@ -324,6 +350,7 @@ public sealed class AlbumRepositoryTests : IDisposable
         await using (var context = NewContext())
         {
             await new AlbumRepository(context).BackfillSortKeysAsync();
+            await context.SaveChangesAsync();
         }
 
         // Assert
@@ -350,6 +377,8 @@ public sealed class AlbumRepositoryTests : IDisposable
         {
             await repo.AddOrUpdateAsync(album);
         }
+
+        await context.SaveChangesAsync();
     }
 
     private static AlbumEntity Album(string name, string artist = "Various", uint year = 2000,
