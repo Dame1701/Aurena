@@ -1,5 +1,6 @@
 using Audora.Core.Abstractions;
 using Audora.Core.TypedIds;
+using Audora.Infrastructure.Data;
 using Audora.Playlists.Models;
 using Audora.Playlists.Repository;
 using Audora.Playlists.Subsonic;
@@ -27,6 +28,7 @@ public sealed class SubsonicPlaylistServiceTests : IDisposable
 
         var services = new ServiceCollection();
         services.AddDbContext<PlaylistContext>(o => o.UseSqlite(_connection));
+        services.AddUnitOfWork<PlaylistContext>();
         services.AddScoped<PlaylistRepository>();
         _provider = services.BuildServiceProvider();
 
@@ -70,6 +72,7 @@ public sealed class SubsonicPlaylistServiceTests : IDisposable
 
         using var scope = _provider.CreateScope();
         await scope.ServiceProvider.GetRequiredService<PlaylistRepository>().AddOrUpdateAsync(playlist);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
         return playlist.Id;
     }
 

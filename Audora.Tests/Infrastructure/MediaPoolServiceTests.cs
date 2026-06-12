@@ -3,6 +3,7 @@ using Audora.Core.Events;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
 using Audora.Infrastructure;
+using Audora.Infrastructure.Data;
 using Audora.Infrastructure.Repository;
 using Audora.Infrastructure.Services;
 using Microsoft.Data.Sqlite;
@@ -28,6 +29,7 @@ public sealed class MediaPoolServiceTests : IDisposable
 
         var services = new ServiceCollection();
         services.AddDbContext<AudoraContext>(o => o.UseSqlite(_connection));
+        services.AddUnitOfWork<AudoraContext>();
         services.AddScoped<IMediaPoolRepository, MediaPoolRepository>();
         _provider = services.BuildServiceProvider();
 
@@ -89,7 +91,8 @@ public sealed class MediaPoolServiceTests : IDisposable
         using (var scope = _provider.CreateScope())
         {
             var repo = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
-            await repo.AddAsync(new MediaPool { Name = "Seeded", RootPath = "/seed" });
+            repo.Add(new MediaPool { Name = "Seeded", RootPath = "/seed" });
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork<AudoraContext>>().SaveChangesAsync();
         }
 
         // Act — first read loads the cache from the repository.

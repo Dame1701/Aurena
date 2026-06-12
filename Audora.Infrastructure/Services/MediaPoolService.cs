@@ -8,6 +8,7 @@ using Audora.Core.Events;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
+using Audora.Infrastructure.Data;
 using Audora.Infrastructure.Repository;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -59,7 +60,7 @@ internal sealed class MediaPoolService(IServiceScopeFactory scopeFactory, IMemor
                 await repo.SetDefaultAsync(MediaPoolId.Empty).ConfigureAwait(false);
             }
 
-            await repo.AddAsync(pool).ConfigureAwait(false);
+            repo.Add(pool);
         }).ConfigureAwait(false);
         await ReloadAsync().ConfigureAwait(false);
         return pool;
@@ -156,5 +157,7 @@ internal sealed class MediaPoolService(IServiceScopeFactory scopeFactory, IMemor
         using var scope = scopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<IMediaPoolRepository>();
         await action(repo).ConfigureAwait(false);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<AudoraContext>>()
+            .SaveChangesAsync().ConfigureAwait(false);
     }
 }

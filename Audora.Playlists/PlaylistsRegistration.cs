@@ -4,6 +4,7 @@
 
 using Audora.Core.Remote;
 using Audora.Core.Subsonic;
+using Audora.Infrastructure.Data;
 using Audora.Playlists.AudioMuse;
 using Audora.Playlists.Editor;
 using Audora.Playlists.Remote;
@@ -26,6 +27,7 @@ public static class PlaylistsRegistration
         services
             .AddSingleton<AudioMuseClient>()
             .AddDbContext<PlaylistContext>()
+            .AddUnitOfWork<PlaylistContext>()
             .AddScoped<PlaylistRepository>()
             .AddSingleton<PlaylistsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<PlaylistsPluginViewModel>())

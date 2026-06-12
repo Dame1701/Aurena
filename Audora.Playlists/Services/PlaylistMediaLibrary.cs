@@ -8,6 +8,7 @@ using Audora.Core.Events;
 using Audora.Core.MediaLibrary;
 using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
+using Audora.Infrastructure.Data;
 using Audora.Playlists.Events;
 using Audora.Playlists.Models;
 using Audora.Playlists.Repository;
@@ -143,6 +144,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
                 var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
 
                 await playlistRepository.AddOrUpdateAsync(e.Playlist);
+                await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
                 Playlists.TryAdd(e.Playlist.Id, e.Playlist);
 
                 _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
@@ -166,6 +168,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
                 var existingPlaylist = await playlistRepository.GetPlaylistByIdAsync(e.Playlist.Id);
 
                 await playlistRepository.AddOrUpdateAsync(e.Playlist);
+                await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
 
                 if (existingPlaylist is not null)
                 {
@@ -194,6 +197,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
                 var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
 
                 await playlistRepository.DeletePlaylistAsync(e.Id);
+                await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
                 Playlists.TryRemove(e.Id, out _);
                 _messageBus.Publish(new PlaylistRemovedEvent(e.Id));
             }
@@ -214,6 +218,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
                 var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
 
                 var affectedIds = await playlistRepository.RemoveTracksFromAllPlaylistsAsync(e.TrackIds);
+                await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
 
                 foreach (var playlistId in affectedIds)
                 {

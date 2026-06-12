@@ -39,7 +39,8 @@ public sealed class MediaPoolRepositoryTests : IDisposable
     {
         var pool = new MediaPool { Name = name, RootPath = root, IsDefault = isDefault };
         await using var context = NewContext();
-        await new MediaPoolRepository(context).AddAsync(pool);
+        new MediaPoolRepository(context).Add(pool);
+        await context.SaveChangesAsync();
         return pool;
     }
 
@@ -86,6 +87,7 @@ public sealed class MediaPoolRepositoryTests : IDisposable
         await using (var context = NewContext())
         {
             await new MediaPoolRepository(context).UpdateAsync(pool);
+            await context.SaveChangesAsync();
         }
 
         // Assert
@@ -117,6 +119,7 @@ public sealed class MediaPoolRepositoryTests : IDisposable
         await using (var context = NewContext())
         {
             await new MediaPoolRepository(context).DeleteAsync(pool.Id);
+            await context.SaveChangesAsync();
         }
 
         // Assert
@@ -136,6 +139,7 @@ public sealed class MediaPoolRepositoryTests : IDisposable
         await using (var context = NewContext())
         {
             await new MediaPoolRepository(context).SetDefaultAsync(b.Id);
+            await context.SaveChangesAsync();
         }
 
         // Assert
