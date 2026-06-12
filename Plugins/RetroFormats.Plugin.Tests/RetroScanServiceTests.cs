@@ -1,6 +1,7 @@
 using Audora.Core;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
+using Audora.Infrastructure.Data;
 using Audora.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -34,6 +35,8 @@ public sealed class RetroScanServiceTests : IDisposable
         _connection.Open();
         var services = new ServiceCollection();
         services.AddDbContext<RetroContext>(o => o.UseSqlite(_connection));
+        services.AddScoped<RetroRepository>();
+        services.AddUnitOfWork<RetroContext>();
         _provider = services.BuildServiceProvider();
         using var scope = _provider.CreateScope();
         scope.ServiceProvider.GetRequiredService<RetroContext>().Database.EnsureCreated();

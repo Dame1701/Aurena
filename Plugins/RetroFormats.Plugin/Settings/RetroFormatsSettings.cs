@@ -4,7 +4,7 @@
 
 namespace RetroFormats.Plugin.Settings;
 
-public class RetroFormatsSettings
+internal class RetroFormatsSettings
 {
     public const string SectionName = "RetroFormats.Plugin";
 

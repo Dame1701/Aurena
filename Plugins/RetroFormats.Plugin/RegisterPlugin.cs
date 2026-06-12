@@ -4,6 +4,7 @@
 
 using Audora.Core.MessageBus;
 using Audora.Core.Services;
+using Audora.Infrastructure.Data;
 using Audora.Infrastructure.Services;
 using Audora.UI;
 using Audora.UI.Editors;
@@ -45,6 +46,8 @@ public class RegisterPlugin : IPluginRegistration
         });
 
         services.AddDbContext<RetroContext>();
+        services.AddScoped<RetroRepository>();
+        services.AddUnitOfWork<RetroContext>();
 
         services.AddSingleton<RetroAgentRegistry>();
         services.AddSingleton<RetroScanService>();

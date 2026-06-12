@@ -7,7 +7,7 @@ using Audora.Core.TypedIds;
 
 namespace RetroFormats.Plugin.Data.Models;
 
-public sealed class RetroTrack : ITrack, IRatableTrack
+internal sealed class RetroTrack : ITrack, IRatableTrack
 {
     public RetroTrack(string filePath)
     {

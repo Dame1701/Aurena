@@ -6,7 +6,7 @@ using Audora.Core.TypedIds;
 
 namespace RetroFormats.Plugin.Data.Models;
 
-public sealed class RetroCollection
+internal sealed class RetroCollection
 {
     public RetroCollectionId Id { get; set; } = RetroCollectionId.Generate();
     public string Name { get; set; } = string.Empty;

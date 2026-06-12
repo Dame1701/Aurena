@@ -12,7 +12,7 @@ using ReactiveUI.Avalonia;
 
 namespace RetroFormats.Plugin.Settings;
 
-public partial class RetroSettingsEditorView : ReactiveUserControl<RetroSettingsEditorViewModel>
+internal partial class RetroSettingsEditorView : ReactiveUserControl<RetroSettingsEditorViewModel>
 {
     public RetroSettingsEditorView()
     {

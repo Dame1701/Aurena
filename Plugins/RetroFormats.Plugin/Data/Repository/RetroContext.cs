@@ -10,7 +10,7 @@ using RetroFormats.Plugin.Data.Models;
 
 namespace RetroFormats.Plugin.Data.Repository;
 
-public class RetroContext : DbContext
+internal class RetroContext : DbContext
 {
     public RetroContext()
     {
