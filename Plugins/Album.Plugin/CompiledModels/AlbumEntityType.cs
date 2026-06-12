@@ -28,7 +28,7 @@ namespace Album.Plugin.CompiledModels
                 "Album.Plugin.Data.Models.Album",
                 typeof(global::Album.Plugin.Data.Models.Album),
                 baseEntityType,
-                propertyCount: 10,
+                propertyCount: 11,
                 navigationCount: 2,
                 foreignKeyCount: 1,
                 unnamedIndexCount: 5,
@@ -106,6 +106,14 @@ namespace Album.Plugin.CompiledModels
                 typeof(string),
                 propertyInfo: typeof(global::Album.Plugin.Data.Models.Album).GetProperty("SortName", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(global::Album.Plugin.Data.Models.Album).GetField("<SortName>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+            var version = runtimeEntityType.AddProperty(
+                "Version",
+                typeof(Guid),
+                propertyInfo: typeof(global::Album.Plugin.Data.Models.Album).GetProperty("Version", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(global::Album.Plugin.Data.Models.Album).GetField("<Version>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                concurrencyToken: true,
+                sentinel: new Guid("00000000-0000-0000-0000-000000000000"));
 
             var year = runtimeEntityType.AddProperty(
                 "Year",

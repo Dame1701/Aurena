@@ -1,4 +1,5 @@
 using Album.Plugin.Data;
+using Audora.Core.TypedIds;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using AlbumContext = Album.Plugin.Data.Repository.AlbumContext;
@@ -401,6 +402,87 @@ public sealed class AlbumRepositoryTests : IDisposable
         var after = await verify.Set<GenreEntity>()
             .Where(g => g.AlbumId == album.Id).Select(g => g.Name).ToListAsync();
         Assert.Equal(["Jazz"], after);
+    }
+
+    [Fact]
+    public async Task GetAlbumVersion_ReturnsCurrentToken_AndNullWhenMissing()
+    {
+        // Arrange
+        var album = Album("Mix");
+        await SeedAsync(album);
+
+        // Act / Assert — returns the stored token, and null for an unknown album.
+        await using var context = NewContext();
+        var repo = new AlbumRepository(context);
+        var version = await repo.GetAlbumVersionAsync(album.Id);
+        Assert.NotNull(version);
+        Assert.NotEqual(Guid.Empty, version);
+        Assert.Null(await repo.GetAlbumVersionAsync(AlbumId.Generate()));
+    }
+
+    [Fact]
+    public async Task ExpectVersion_StaleVersion_ThrowsConcurrencyException()
+    {
+        // Arrange — load the album; capture the version a "second editor" still holds.
+        var album = Album("Mix");
+        await SeedAsync(album);
+        Guid staleVersion;
+        await using (var read = NewContext())
+        {
+            staleVersion = (await new AlbumRepository(read).GetAlbumByIdAsync(album.Id))!.Version;
+        }
+        Assert.NotEqual(Guid.Empty, staleVersion);
+
+        // A first writer saves, moving the row to a new version.
+        await using (var context = NewContext())
+        {
+            var repo = new AlbumRepository(context);
+            var tracked = await context.Set<AlbumEntity>().FirstAsync(a => a.Id == album.Id);
+            tracked.Artist = "Various";
+            await repo.AddOrUpdateAsync(tracked);
+            await context.SaveChangesAsync();
+        }
+
+        // Act / Assert — the second editor saves against the stale version and is rejected.
+        await using (var context = NewContext())
+        {
+            var repo = new AlbumRepository(context);
+            var tracked = await context.Set<AlbumEntity>().FirstAsync(a => a.Id == album.Id);
+            tracked.Artist = "Loser";
+            await repo.AddOrUpdateAsync(tracked);
+            repo.ExpectVersion(tracked, staleVersion);
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync());
+        }
+    }
+
+    [Fact]
+    public async Task ExpectVersion_MatchingVersion_SucceedsAndBumps()
+    {
+        // Arrange
+        var album = Album("Mix");
+        await SeedAsync(album);
+        Guid loaded;
+        await using (var read = NewContext())
+        {
+            loaded = (await new AlbumRepository(read).GetAlbumByIdAsync(album.Id))!.Version;
+        }
+
+        // Act — save against the current version.
+        await using (var context = NewContext())
+        {
+            var repo = new AlbumRepository(context);
+            var tracked = await context.Set<AlbumEntity>().FirstAsync(a => a.Id == album.Id);
+            tracked.Artist = "Various";
+            await repo.AddOrUpdateAsync(tracked);
+            repo.ExpectVersion(tracked, loaded);
+            await context.SaveChangesAsync();
+        }
+
+        // Assert — succeeded and the stored version moved on.
+        await using var verify = NewContext();
+        var after = (await new AlbumRepository(verify).GetAlbumByIdAsync(album.Id))!.Version;
+        Assert.NotEqual(loaded, after);
+        Assert.NotEqual(Guid.Empty, after);
     }
 
     [Fact]

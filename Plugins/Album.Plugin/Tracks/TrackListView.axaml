@@ -14,6 +14,43 @@
     xmlns:trackList="using:Album.Plugin.Tracks"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Panel>
+        <!--  Concurrency-conflict notice: shown when a save was rejected because the album changed elsewhere.  -->
+        <Border
+            Background="{DynamicResource SemiColorWarningLight}"
+            BorderBrush="{DynamicResource SemiColorWarning}"
+            BorderThickness="1"
+            CornerRadius="4"
+            HorizontalAlignment="Stretch"
+            IsVisible="{CompiledBinding Editor.SaveConflictNotice, Converter={x:Static ObjectConverters.IsNotNull}}"
+            Margin="8"
+            Padding="12,8"
+            VerticalAlignment="Top"
+            ZIndex="100">
+            <Grid ColumnDefinitions="Auto,*,Auto">
+                <common:AppIcon
+                    Grid.Column="0"
+                    Height="18"
+                    Kind="AlertCircle"
+                    Margin="0,0,8,0"
+                    VerticalAlignment="Center"
+                    Width="18" />
+                <TextBlock
+                    Grid.Column="1"
+                    Text="{CompiledBinding Editor.SaveConflictNotice}"
+                    TextWrapping="Wrap"
+                    VerticalAlignment="Center" />
+                <Button
+                    Background="Transparent"
+                    Command="{CompiledBinding Editor.DismissSaveConflictNoticeCommand}"
+                    Grid.Column="2"
+                    VerticalAlignment="Center">
+                    <common:AppIcon
+                        Height="16"
+                        Kind="Close"
+                        Width="16" />
+                </Button>
+            </Grid>
+        </Border>
         <Grid
             ColumnDefinitions="*"
             IsVisible="{CompiledBinding !Editor.HasActiveOverlay}"

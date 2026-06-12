@@ -43,6 +43,13 @@ internal sealed class Album : TrackCollection
 
     public string SortName { get; set; } = string.Empty;
 
+    // Optimistic-concurrency token. Travels with the album the editor loads, so a save can tell whether
+    // another writer (a rescan, a future remote edit) changed the row since the edit session began.
+    // Bumped on every persist in AlbumRepository.AddOrUpdateAsync; configured as the concurrency token
+    // in AlbumEntityConfiguration. Empty on rows created before the token existed — they match on Empty
+    // until their first save stamps a real value (graceful, no spurious conflicts).
+    public Guid Version { get; set; }
+
     [NotMapped] public override string Artist { get; set; } = string.Empty;
 
     public ArtistId ArtistId { get; set; }

@@ -13,6 +13,7 @@ internal interface IAlbumRepository
 {
     Task AddOrUpdateAsync(Models.Album album);
     Task<Models.Album?> GetAlbumByIdAsync(AlbumId id);
+    Task<Guid?> GetAlbumVersionAsync(AlbumId id);
     Task<Models.Album?> GetAlbumByIdReadOnlyAsync(AlbumId id);
     Task<List<AlbumId>> GetAllAlbumIdsAsync();
     Task<List<Models.Album>> GetAlbumsByIdsWithTracksAsync(IReadOnlyCollection<AlbumId> ids);
@@ -22,6 +23,7 @@ internal interface IAlbumRepository
     IAsyncEnumerable<Models.Album> GetAllAlbumSummariesAsyncEnumerable(AlbumSortMode mode, bool descending);
     Task BackfillSortKeysAsync();
     Task BackfillGenreIndexAsync();
+    void ExpectVersion(Models.Album album, Guid expectedVersion);
     Task<Models.Album?> FindAlbumByLocationAsync(MediaPoolId poolId, string directoryPath);
     void Detach(Models.Album album);
     Task<IReadOnlyList<TrackId>> RemoveStaleTracksAsync(AlbumId albumId, HashSet<string> currentRelativePaths);
@@ -49,12 +51,26 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
             track.AlbumId = album.Id;
         }
 
+        // Bump the concurrency token on every persist so any writer's change invalidates the version
+        // another writer is holding. For a tracked update this sets CurrentValue; EF's WHERE clause uses
+        // the OriginalValue (the value at load), which a concurrency-checked caller can override via
+        // ExpectVersion to enforce against the version it loaded earlier.
+        album.Version = Guid.NewGuid();
+
         if (context.Entry(album).State == EntityState.Detached)
         {
             await _dbSet.AddAsync(album);
         }
 
         await SyncGenreIndexAsync(album);
+    }
+
+    // Makes the next save check against the version the caller loaded (not the value re-read from the
+    // database moments ago), so a change committed during the caller's edit session is detected as a
+    // DbUpdateConcurrencyException. The album must be tracked by this repository's context.
+    public void ExpectVersion(Models.Album album, Guid expectedVersion)
+    {
+        context.Entry(album).Property(a => a.Version).OriginalValue = expectedVersion;
     }
 
     // Rebuilds the album's rows in the AlbumGenre index from album.Genres (the source of truth). Works
@@ -79,6 +95,13 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
     public Task<Models.Album?> GetAlbumByIdAsync(AlbumId id)
     {
         return FindAlbumAsync(a => a.Id == id);
+    }
+
+    // Cheap scalar read of just the concurrency token, for the editor's pre-save conflict check. Null
+    // when the album no longer exists.
+    public Task<Guid?> GetAlbumVersionAsync(AlbumId id)
+    {
+        return _dbSet.Where(a => a.Id == id).Select(a => (Guid?)a.Version).FirstOrDefaultAsync();
     }
 
     public async Task<Models.Album?> GetAlbumByIdReadOnlyAsync(AlbumId id)
