@@ -48,6 +48,7 @@ public sealed class PlaylistRepositoryTests : IDisposable
 
         await using var context = NewContext();
         await new PlaylistRepository(context).AddOrUpdateAsync(playlist);
+        await context.SaveChangesAsync();
         return playlist;
     }
 
@@ -87,6 +88,7 @@ public sealed class PlaylistRepositoryTests : IDisposable
         await using (var context = NewContext())
         {
             await new PlaylistRepository(context).AddOrUpdateAsync(revised);
+            await context.SaveChangesAsync();
         }
 
         // Assert
@@ -109,6 +111,7 @@ public sealed class PlaylistRepositoryTests : IDisposable
         await using (var context = NewContext())
         {
             await new PlaylistRepository(context).AddOrUpdateAsync(revised);
+            await context.SaveChangesAsync();
         }
 
         // Assert
@@ -184,6 +187,7 @@ public sealed class PlaylistRepositoryTests : IDisposable
         // Act
         await using var context = NewContext();
         var affected = await new PlaylistRepository(context).RemoveTracksFromAllPlaylistsAsync([target]);
+        await context.SaveChangesAsync();
 
         // Assert
         Assert.Contains(withTarget.Id, affected);
@@ -206,6 +210,7 @@ public sealed class PlaylistRepositoryTests : IDisposable
         await using (var context = NewContext())
         {
             await new PlaylistRepository(context).DeletePlaylistAsync(seeded.Id);
+            await context.SaveChangesAsync();
         }
 
         // Assert

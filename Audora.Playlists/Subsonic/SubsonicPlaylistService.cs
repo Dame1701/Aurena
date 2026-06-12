@@ -5,6 +5,7 @@
 using Audora.Core.Abstractions;
 using Audora.Core.Subsonic;
 using Audora.Core.TypedIds;
+using Audora.Infrastructure.Data;
 using Audora.Playlists.Models;
 using Audora.Playlists.Repository;
 using Microsoft.Extensions.DependencyInjection;
@@ -43,6 +44,7 @@ public class SubsonicPlaylistService : ISubsonicPlaylistService
         playlist.SyncTracks(playlistTracks);
 
         await repo.AddOrUpdateAsync(playlist);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
 
         return new SubsonicPlaylistSummary(playlist.Id.ToString(), playlist.Name, playlist.PlaylistTracks.Count);
     }
@@ -77,6 +79,7 @@ public class SubsonicPlaylistService : ISubsonicPlaylistService
 
         playlist.SyncTracks(existing.Concat(newTracks).ToList());
         await repo.AddOrUpdateAsync(playlist);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
     }
 
     public async Task DeletePlaylistAsync(string playlistId)
@@ -89,6 +92,7 @@ public class SubsonicPlaylistService : ISubsonicPlaylistService
         await using var scope = _scopeFactory.CreateAsyncScope();
         var repo = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
         await repo.DeletePlaylistAsync(id);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
     }
 
     private async Task<List<PlaylistTrack>> ResolveToPlaylistTracksAsync(IReadOnlyList<string> songIds)

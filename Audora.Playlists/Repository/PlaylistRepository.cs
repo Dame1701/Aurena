@@ -8,6 +8,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace Audora.Playlists.Repository;
 
+// Write methods stage; the caller commits via IUnitOfWork<PlaylistContext>.
 internal class PlaylistRepository
 {
     private readonly PlaylistContext _context;
@@ -36,7 +37,7 @@ internal class PlaylistRepository
                     .Select(pt => new PlaylistTrack(pt.SourceId, pt.TrackId) { Id = pt.Id, Index = pt.Index })
                     .ToList()
             };
-            await _dbSet.AddAsync(newPlaylist);
+            _dbSet.Add(newPlaylist);
         }
         else
         {
@@ -66,8 +67,6 @@ internal class PlaylistRepository
             playlistToUpdate.PlaylistTracks.Clear();
             playlistToUpdate.PlaylistTracks.AddRange(updatedPlaylistTracks);
         }
-
-        await _context.SaveChangesAsync();
     }
 
     public async Task<Playlist?> GetPlaylistByIdAsync(PlaylistId id)
@@ -119,7 +118,6 @@ internal class PlaylistRepository
             playlist.PlaylistTracks.RemoveAll(pt => trackIdStrings.Contains(pt.TrackId));
         }
 
-        await _context.SaveChangesAsync();
         return affectedPlaylists.ConvertAll(p => p.Id);
     }
 
@@ -132,6 +130,5 @@ internal class PlaylistRepository
         }
 
         _dbSet.Remove(playlist);
-        await _context.SaveChangesAsync();
     }
 }

@@ -9,11 +9,12 @@ using Microsoft.EntityFrameworkCore;
 namespace Audora.Infrastructure.Repository;
 
 // Internal to Infrastructure — all access to media pools goes through IMediaPoolService.
+// Write methods stage; the caller commits via IUnitOfWork<AudoraContext>.
 internal interface IMediaPoolRepository
 {
     Task<List<MediaPool>> GetAllAsync();
     Task<MediaPool?> GetByIdAsync(MediaPoolId id);
-    Task AddAsync(MediaPool pool);
+    void Add(MediaPool pool);
     Task UpdateAsync(MediaPool pool);
     Task DeleteAsync(MediaPoolId id);
     Task SetDefaultAsync(MediaPoolId id);
@@ -33,10 +34,9 @@ internal class MediaPoolRepository(AudoraContext context) : IMediaPoolRepository
         return await _dbSet.FindAsync(id);
     }
 
-    public async Task AddAsync(MediaPool pool)
+    public void Add(MediaPool pool)
     {
-        await _dbSet.AddAsync(pool);
-        await context.SaveChangesAsync();
+        _dbSet.Add(pool);
     }
 
     public async Task UpdateAsync(MediaPool pool)
@@ -48,7 +48,6 @@ internal class MediaPoolRepository(AudoraContext context) : IMediaPoolRepository
         }
 
         context.Entry(existing).CurrentValues.SetValues(pool);
-        await context.SaveChangesAsync();
     }
 
     public async Task DeleteAsync(MediaPoolId id)
@@ -60,7 +59,6 @@ internal class MediaPoolRepository(AudoraContext context) : IMediaPoolRepository
         }
 
         _dbSet.Remove(pool);
-        await context.SaveChangesAsync();
     }
 
     public async Task SetDefaultAsync(MediaPoolId id)
@@ -70,7 +68,5 @@ internal class MediaPoolRepository(AudoraContext context) : IMediaPoolRepository
         {
             pool.IsDefault = pool.Id == id;
         }
-
-        await context.SaveChangesAsync();
     }
 }

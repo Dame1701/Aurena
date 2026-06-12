@@ -8,6 +8,7 @@ using Audora.Core.Configuration;
 using Audora.Core.MessageBus;
 using Audora.Core.Serializers;
 using Audora.Core.Services;
+using Audora.Infrastructure.Data;
 using Audora.Infrastructure.MessageBus;
 using Audora.Infrastructure.Repository;
 using Audora.Infrastructure.Services;
@@ -29,6 +30,7 @@ public static class ServiceCollectionExtensions
                 })
                 .AddHttpClient()
                 .AddDbContext<AudoraContext>()
+                .AddUnitOfWork<AudoraContext>()
                 .AddScoped<IMediaPoolRepository, MediaPoolRepository>()
                 .AddSingleton<IMediaPoolService, MediaPoolService>()
                 .AddSingleton<IRatingService, RatingService>()
