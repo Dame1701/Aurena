@@ -4,24 +4,17 @@
 
 using Audora.Core.Events;
 using Audora.Core.TypedIds;
-using MessagePack;
 
 namespace RetroFormats.Plugin.Library;
 
-[MessagePackObject(true)]
-public sealed record RetroLibraryLoadedEvent : AppEvent;
+internal sealed record RetroLibraryLoadedEvent : AppEvent;
 
-[MessagePackObject(true)]
-public sealed record RetroLibraryScanCompletedEvent(bool IsScanning) : AppEvent;
+internal sealed record RetroLibraryScanCompletedEvent(bool IsScanning) : AppEvent;
 
-[MessagePackObject(true)]
-public sealed record RetroCollectionSelectedEvent(RetroCollectionId CollectionId) : AppEvent;
+internal sealed record RetroCollectionSelectedEvent(RetroCollectionId CollectionId) : AppEvent;
 
-[MessagePackObject(true)]
-public sealed record RetroScanStartedEvent(int Total) : AppEvent;
+internal sealed record RetroScanStartedEvent(int Total) : AppEvent;
 
-[MessagePackObject(true)]
-public sealed record RetroFileScannedEvent : AppEvent;
+internal sealed record RetroFileScannedEvent : AppEvent;
 
-[MessagePackObject(true)]
-public sealed record RetroCollectionFoundEvent : AppEvent;
+internal sealed record RetroCollectionFoundEvent : AppEvent;

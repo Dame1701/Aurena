@@ -54,6 +54,10 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
     private long _bytesConsumed;
     private bool _endReachedFired;
     private volatile bool _isDisposed;
+    // A mixer-path seek can leave some NostalgicPlayer agents flagging end-of-stream on their first
+    // tick after repositioning mid-song. Armed by a seek and consumed by the first post-seek end so
+    // that one spurious end is swallowed rather than permanently terminating playback.
+    private volatile bool _suppressOneEnd;
     private volatile bool _isFastForwarding;
     private TimeSpan _pendingFastForward = TimeSpan.MinValue;
     private long _pendingFastForwardFrames;
@@ -388,6 +392,7 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
             _preBuffer.Clear();
             _streamEnded = false;
             _endReachedFired = false;
+            _suppressOneEnd = true;
             _bytesConsumed = PcmTiming.BytesForTime(actualTime, SampleRate, ChannelCount);
         }
 
@@ -501,11 +506,29 @@ internal sealed class RetroPcmProvider : IPcmSampleProvider, IDisposable
                 (data, ended) = _isBufferDirect ? FillDirectBatched() : FillNpMixerBatched();
             }
 
+            // Swallow a single end-of-stream that lands before any healthy audio has flowed since a
+            // seek: that's the spurious post-reposition end. Disarm on the first real chunk so the
+            // track's genuine end (which arrives only after playback has resumed) still terminates it.
+            if (ended && _suppressOneEnd)
+            {
+                _suppressOneEnd = false;
+                if (data.Length > 0)
+                {
+                    lock (_bufferLock)
+                    {
+                        _preBuffer.Enqueue(data);
+                    }
+                }
+
+                continue;
+            }
+
             lock (_bufferLock)
             {
                 if (data.Length > 0)
                 {
                     _preBuffer.Enqueue(data);
+                    _suppressOneEnd = false;
                 }
 
                 if (ended)

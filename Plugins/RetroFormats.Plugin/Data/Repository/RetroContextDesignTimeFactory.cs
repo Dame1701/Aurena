@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace RetroFormats.Plugin.Data.Repository;
 
-public class RetroContextDesignTimeFactory : IDesignTimeDbContextFactory<RetroContext>
+internal class RetroContextDesignTimeFactory : IDesignTimeDbContextFactory<RetroContext>
 {
     public RetroContext CreateDbContext(string[] args)
     {

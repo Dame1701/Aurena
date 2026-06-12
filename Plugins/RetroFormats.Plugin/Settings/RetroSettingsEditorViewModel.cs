@@ -13,7 +13,7 @@ using RetroFormats.Plugin.Events;
 
 namespace RetroFormats.Plugin.Settings;
 
-public class RetroSettingsEditorViewModel : EditorViewModel
+internal class RetroSettingsEditorViewModel : EditorViewModel
 {
     private static readonly string[] CiaModelValues = ["Mos6526", "Mos8521", "Mos6526_W4485"];
     private static readonly string[] ClockSpeedValues = ["Pal", "Ntsc", "NtscOld", "Drean", "PalM"];

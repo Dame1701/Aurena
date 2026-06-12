@@ -315,8 +315,12 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         }
 
         var (primaryData, primaryEnded) = primary?.FillBuffer() ?? ([], false);
-        var (fadeData, _) = fade?.FillBuffer() ?? ([], false);
 
+        // Only pull the fade stream once it actually contributes to the mix. A prerolled next track
+        // sits in the fade slot at factor 0 until a crossfade ramps it in (or a gapless swap promotes
+        // it to primary via PromoteFade). Draining it here would advance — and for a self-rendering
+        // provider like the retro engine, silently exhaust to EOS — the stream before it ever plays,
+        // firing a spurious EndReached that triggers a premature swap to an already-ended provider.
         byte[] output;
         if (fade is null || fadeFactor <= 0f)
         {
@@ -324,10 +328,12 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         }
         else if (primary is null || primaryFactor <= 0f)
         {
+            var (fadeData, _) = fade.FillBuffer();
             output = fadeData;
         }
         else
         {
+            var (fadeData, _) = fade.FillBuffer();
             output = MixS16Le(primaryData, primaryFactor, fadeData, fadeFactor);
         }
 

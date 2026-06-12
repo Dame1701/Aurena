@@ -12,6 +12,7 @@ using Audora.Core.Events;
 using Audora.Core.Extensions;
 using Audora.Core.MessageBus;
 using Audora.Core.TypedIds;
+using Audora.Infrastructure.Data;
 using Audora.UI;
 using Audora.UI.Threading;
 using Avalonia.Threading;
@@ -173,9 +174,9 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         ApplyCollectionEdits();
 
         using var scope = _serviceScopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<RetroContext>();
+        var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
 
-        var col = await context.Collections.FindAsync(_collection.Id);
+        var col = await repo.FindCollectionAsync(_collection.Id);
         if (col != null)
         {
             col.CustomName = _collection.CustomName;
@@ -185,11 +186,11 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
 
         foreach (var track in _collection.Tracks)
         {
-            var dbTrack = await context.Tracks.FindAsync(track.Id);
+            var dbTrack = await repo.FindTrackByIdAsync(track.Id);
             dbTrack?.CustomName = track.CustomName;
         }
 
-        await context.SaveChangesAsync();
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<RetroContext>>().SaveChangesAsync();
 
         SyncCollectionHeader();
         foreach (var item in Items.OfType<RetroTrackItemViewModel>())

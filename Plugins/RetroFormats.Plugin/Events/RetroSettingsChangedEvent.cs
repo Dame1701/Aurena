@@ -3,12 +3,10 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Events;
-using MessagePack;
 
 namespace RetroFormats.Plugin.Events;
 
-[MessagePackObject(true)]
-public sealed record RetroSettingsChangedEvent(
+internal sealed record RetroSettingsChangedEvent(
     string CiaModel,
     string ClockSpeed,
     string ClockSpeedOption,

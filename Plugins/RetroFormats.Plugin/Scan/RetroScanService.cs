@@ -6,7 +6,7 @@ using Audora.Core;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
-using Microsoft.EntityFrameworkCore;
+using Audora.Infrastructure.Data;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Polycode.NostalgicPlayer.Kit.Containers;
@@ -30,7 +30,7 @@ internal sealed class RetroScanService(
     public async Task ScanAllPoolsAsync(IProgress<int>? progress, CancellationToken ct)
     {
         using var scope = serviceScopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<RetroContext>();
+        var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
 
         var pools = (await mediaPoolService.GetAllAsync()).ToList();
 
@@ -40,7 +40,7 @@ internal sealed class RetroScanService(
                 .Count(f => registry.Extensions.Contains(Path.GetExtension(f).TrimStart('.'))));
         messageBus.Publish(new RetroScanStartedEvent(total));
 
-        var existing = await context.Collections.ToListAsync(ct);
+        var existing = await repo.GetAllCollectionsAsync(ct);
         var collectionCache = existing
             .GroupBy(c => (c.DirectoryPath, c.MediaPoolId))
             .ToDictionary(g => g.Key, g => g.First());
@@ -61,48 +61,44 @@ internal sealed class RetroScanService(
             }
 
             state.ScannedPoolIds.Add(pool.Id);
-            await ScanPoolAsync(context, pool, pool.RootPath, progress, ct, state);
+            await ScanPoolAsync(repo, pool, pool.RootPath, progress, ct, state);
         }
 
-        await RemoveOrphanedTracksAsync(context, pools, ct);
-        await RemoveOrphanedCollectionsAsync(context, state, ct);
-        await context.SaveChangesAsync(ct);
+        await RemoveOrphanedTracksAsync(repo, pools, ct);
+        await RemoveOrphanedCollectionsAsync(repo, state, ct);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<RetroContext>>().SaveChangesAsync(ct);
     }
 
-    private static async Task RemoveOrphanedTracksAsync(RetroContext context, List<MediaPool> pools,
+    private static async Task RemoveOrphanedTracksAsync(RetroRepository repo, List<MediaPool> pools,
         CancellationToken ct)
     {
         var poolLookup = pools.ToDictionary(p => p.Id);
-        var allTracks = await context.Tracks.ToListAsync(ct);
+        var allTracks = await repo.GetAllTracksAsync(ct);
 
         foreach (var track in allTracks)
         {
             if (!track.MediaPoolId.HasValue || !poolLookup.TryGetValue(track.MediaPoolId.Value, out var pool))
             {
-                context.Tracks.Remove(track);
+                repo.RemoveTrack(track);
                 continue;
             }
 
             var absolutePath = Path.GetFullPath(pool.ToAbsolute(track.FilePath));
             if (!File.Exists(absolutePath))
             {
-                context.Tracks.Remove(track);
+                repo.RemoveTrack(track);
             }
         }
     }
 
-    private static async Task RemoveOrphanedCollectionsAsync(RetroContext context, ScanState state,
+    private static async Task RemoveOrphanedCollectionsAsync(RetroRepository repo, ScanState state,
         CancellationToken ct)
     {
-        var orphaned = await context.Collections
-            .Where(c => c.MediaPoolId.HasValue
-                        && state.ScannedPoolIds.Contains(c.MediaPoolId.Value)
-                        && !state.TouchedCollectionIds.Contains(c.Id))
-            .ToListAsync(ct);
-        context.Collections.RemoveRange(orphaned);
+        var orphaned = await repo.GetOrphanedCollectionsAsync(state.ScannedPoolIds, state.TouchedCollectionIds, ct);
+        repo.RemoveCollections(orphaned);
     }
 
-    private async Task ScanPoolAsync(RetroContext context, MediaPool pool, string directory,
+    private async Task ScanPoolAsync(RetroRepository repo, MediaPool pool, string directory,
         IProgress<int>? progress, CancellationToken ct, ScanState state)
     {
         foreach (var filePath in Directory.EnumerateFiles(directory))
@@ -120,7 +116,7 @@ internal sealed class RetroScanService(
 
             try
             {
-                await ScanFileAsync(context, pool, filePath, ct, state);
+                await ScanFileAsync(repo, pool, filePath, ct, state);
                 progress?.Report(1);
                 messageBus.Publish(new RetroFileScannedEvent());
             }
@@ -137,11 +133,11 @@ internal sealed class RetroScanService(
                 return;
             }
 
-            await ScanPoolAsync(context, pool, subDir, progress, ct, state);
+            await ScanPoolAsync(repo, pool, subDir, progress, ct, state);
         }
     }
 
-    private async Task ScanFileAsync(RetroContext context, MediaPool pool, string absolutePath,
+    private async Task ScanFileAsync(RetroRepository repo, MediaPool pool, string absolutePath,
         CancellationToken ct, ScanState state)
     {
         var normalizedRoot = Path.GetFullPath(pool.RootPath).TrimEnd(Path.DirectorySeparatorChar) +
@@ -213,7 +209,7 @@ internal sealed class RetroScanService(
 
         var relativePath = pool.ToRelative(absolutePath);
         var dateAdded = File.GetCreationTime(absolutePath);
-        var collection = GetOrCreateCollection(context, pool, relativePath, state);
+        var collection = GetOrCreateCollection(repo, pool, relativePath, state);
 
         for (var i = 0; i < subsongCount; i++)
         {
@@ -227,13 +223,11 @@ internal sealed class RetroScanService(
                 : TimeSpan.Zero;
             var name = subsongNames[i];
 
-            var existing = await context.Tracks
-                .FirstOrDefaultAsync(t => t.MediaPoolId == pool.Id && t.FilePath == relativePath && t.SubsongIndex == i,
-                    ct);
+            var existing = await repo.FindTrackAsync(pool.Id, relativePath, i, ct);
 
             if (existing is null)
             {
-                context.Tracks.Add(new RetroTrack(relativePath)
+                repo.AddTrack(new RetroTrack(relativePath)
                 {
                     Name = name,
                     Index = i + 1,
@@ -254,7 +248,7 @@ internal sealed class RetroScanService(
         }
     }
 
-    private RetroCollection GetOrCreateCollection(RetroContext context, MediaPool pool,
+    private RetroCollection GetOrCreateCollection(RetroRepository repo, MediaPool pool,
         string relativePath, ScanState state)
     {
         var rawDir = Path.GetDirectoryName(relativePath) ?? string.Empty;
@@ -272,7 +266,7 @@ internal sealed class RetroScanService(
                 DirectoryPath = dirPath,
                 MediaPoolId = pool.Id
             };
-            context.Collections.Add(collection);
+            repo.AddCollection(collection);
             state.CollectionCache[key] = collection;
             messageBus.Publish(new RetroCollectionFoundEvent());
         }
@@ -285,13 +279,9 @@ internal sealed class RetroScanService(
         int minSubsongDurationSeconds = 0)
     {
         using var scope = serviceScopeFactory.CreateScope();
-        var context = scope.ServiceProvider.GetRequiredService<RetroContext>();
+        var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
 
-        var collections = await context.Collections
-            .Include(c => c.Tracks)
-            .OrderBy(c => c.Name)
-            .AsNoTracking()
-            .ToListAsync();
+        var collections = await repo.GetCollectionsWithTracksAsync();
 
         var minDuration = minSubsongDurationSeconds > 0
             ? TimeSpan.FromSeconds(minSubsongDurationSeconds)
