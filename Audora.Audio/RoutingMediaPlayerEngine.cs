@@ -281,6 +281,11 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         _orchestrator.ClearNext();
         _bridge.SetPrimary(null);
         _bridge.ClearFade();
+        // Flush the rendered tail out of the sink (else a resume plays a stale blip), then idle the
+        // pipeline: with no provider it would otherwise stay Playing pumping silence. Flush while still
+        // Playing (stable), then Pause returns it to its init rest state; the next Play() resumes it.
+        _bridge.Flush();
+        _bridge.Pause();
 
         foreach (var e in new HashSet<IMediaPlayerEngine?> { prevEngine, prevNext })
         {

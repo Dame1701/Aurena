@@ -31,6 +31,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private float _anchorPosition; // last confirmed position (0–100 in UI space)
     private DateTime _anchorTime; // when _anchorPosition was confirmed
     private AppMode _appMode;
+    private bool _jukeboxHasNext;
     private int _crossfadeDurationSeconds;
 
     // Crossfade settings — kept in sync via CrossfadeSettingsChangedEvent
@@ -74,6 +75,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         _busSubscriptions.Add(_messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<VolumeChangedEvent>(OnVolumeChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<AppModeChangedEvent>(OnAppModeChanged));
+        _busSubscriptions.Add(_messageBus.Subscribe<JukeboxQueueChangedEvent>(OnJukeboxQueueChanged));
 
         PlayPauseCommand = ReactiveCommand.Create(PlayPause);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
@@ -111,6 +113,13 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     public ICommand MuteToggleCommand { get; }
 
     public bool IsBackButtonVisible => _appMode == AppMode.Player;
+
+    // Previous has no meaning in Jukebox mode (the queue is forward-only). Next becomes "skip to the
+    // next queue item", so it's enabled only while the queue has a next entry. Both still require
+    // media to be loaded (IsEnabled).
+    public bool IsSkipPreviousEnabled => IsEnabled && _appMode == AppMode.Player;
+
+    public bool IsSkipNextEnabled => IsEnabled && (_appMode == AppMode.Player || _jukeboxHasNext);
 
     public PlayerState State => _audioPlayService.State;
 
@@ -247,6 +256,14 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     private void SkipNext()
     {
+        // In Jukebox mode, Next means "skip to the next queue item" — the jukebox owns that advance.
+        // In Player mode it's ordinary in-collection navigation.
+        if (_appMode == AppMode.Jukebox)
+        {
+            _messageBus.Publish(new JukeboxSkipNextRequestedEvent());
+            return;
+        }
+
         _audioPlayService.SkipNextTrack();
     }
 
@@ -299,6 +316,8 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
             }
 
             this.RaisePropertyChanged(nameof(IsEnabled));
+            this.RaisePropertyChanged(nameof(IsSkipPreviousEnabled));
+            this.RaisePropertyChanged(nameof(IsSkipNextEnabled));
             this.RaisePropertyChanged(nameof(State));
         });
     }
@@ -423,6 +442,17 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         {
             _appMode = e.Mode;
             this.RaisePropertyChanged(nameof(IsBackButtonVisible));
+            this.RaisePropertyChanged(nameof(IsSkipPreviousEnabled));
+            this.RaisePropertyChanged(nameof(IsSkipNextEnabled));
+        });
+    }
+
+    private void OnJukeboxQueueChanged(JukeboxQueueChangedEvent e)
+    {
+        _dispatcher.Post(() =>
+        {
+            _jukeboxHasNext = e.State.Queue.Length > 0;
+            this.RaisePropertyChanged(nameof(IsSkipNextEnabled));
         });
     }
 

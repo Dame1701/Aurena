@@ -14,7 +14,7 @@ using ReactiveUI.Avalonia;
 
 namespace Jukebox.Plugin.Jukebox;
 
-public partial class JukeboxNowPlayingView : ReactiveUserControl<JukeboxPluginViewModel>
+internal partial class JukeboxNowPlayingView : ReactiveUserControl<JukeboxPluginViewModel>
 {
     private CancellationTokenSource? _fadeCts;
 
@@ -38,8 +38,13 @@ public partial class JukeboxNowPlayingView : ReactiveUserControl<JukeboxPluginVi
 
     private void CrossFadeArtwork(Bitmap? bitmap)
     {
+        // Null the field straight after disposing so it never holds a disposed CTS. Otherwise the
+        // null-bitmap branch (e.g. when the queue is cleared) would dispose it but leave the field
+        // dangling, and the deactivation handler's _fadeCts?.Cancel() on tab-change would throw
+        // ObjectDisposedException. Invariant: _fadeCts is non-null only while a live fade is running.
         _fadeCts?.Cancel();
         _fadeCts?.Dispose();
+        _fadeCts = null;
 
         if (bitmap is null)
         {

@@ -333,8 +333,20 @@ internal class AudioPlayService : IAudioPlayService
 
     private Task MediaTrackChanged(MediaEngineTrackChangedEvent e)
     {
-        if (e.TrackIndex < 0)
+        if (e.NewTrackIndex < 0)
         {
+            return Task.CompletedTask;
+        }
+
+        // Defensive: this event is published from many places (every plugin's track lists, the remote
+        // API, the jukebox). Its contract is "NewTrackIndex is a valid index into TrackCollection's
+        // OrderedTracks" — but a publisher passing a track-less (un-hydrated) collection or a stale
+        // index would otherwise fault the engine here. Ignore the malformed event rather than crash.
+        if (e.NewTrackIndex >= e.TrackCollection.OrderedTracks.Count)
+        {
+            _logger.LogWarning(
+                "Ignoring track-changed event: index {Index} is out of range for collection '{Collection}' with {Count} track(s)",
+                e.NewTrackIndex, e.TrackCollection.Name, e.TrackCollection.OrderedTracks.Count);
             return Task.CompletedTask;
         }
 
@@ -349,9 +361,9 @@ internal class AudioPlayService : IAudioPlayService
         // Set _playingTrack before _playingTrackIndex so that PlayingTrackIndex (which
         // prefers the ID-based lookup) is never in a state where _playingTrackIndex has
         // advanced but _playingTrack still refers to the previous track.
-        var track = e.TrackCollection.OrderedTracks[e.TrackIndex];
+        var track = e.TrackCollection.OrderedTracks[e.NewTrackIndex];
         _playingTrack = track;
-        _playingTrackIndex = e.TrackIndex;
+        _playingTrackIndex = e.NewTrackIndex;
         _logger.LogDebug("Loading track [{Index}] '{Name}' from collection '{Collection}'",
             _playingTrackIndex, track.Name, PlayingTrackCollection.Name);
 

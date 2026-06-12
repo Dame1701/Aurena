@@ -6,12 +6,8 @@ using Audora.Core.Jukebox;
 
 namespace Jukebox.Plugin.Jukebox;
 
-public interface IJukeboxService
+internal interface IJukeboxService
 {
-    bool IsActive { get; }
-    JukeboxEntry? NowPlaying { get; }
-    IReadOnlyList<JukeboxEntry> Queue { get; }
-
     Task<AddTrackResult> AddTrackAsync(
         string userId, string username,
         Guid collectionId, int trackIndex,
@@ -28,12 +24,14 @@ public interface IJukeboxService
     void Deactivate();
 
     void TakeOver();
+
+    void ClearQueue();
 }
 
-public record JukeboxUserStatus(
+internal record JukeboxUserStatus(
     int QueuedCount,
     bool InCooldown,
     int? CooldownRemainingSeconds,
     int? NextPosition);
 
-public record AddTrackResult(bool Success, string? Message, JukeboxEntry? Entry, int? CooldownRemainingSeconds = null);
+internal record AddTrackResult(bool Success, string? Message, JukeboxEntry? Entry, int? CooldownRemainingSeconds = null);

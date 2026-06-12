@@ -169,7 +169,7 @@ public sealed class RemoteApiHandlersTests
         Assert.Single(_bus.Published.OfType<MediaBrowserTrackCollectionChangedEvent>());
         Assert.Single(_bus.Published.OfType<MediaBrowserViewChangedEvent>());
         var play = Assert.Single(_bus.Published.OfType<MediaEngineTrackChangedEvent>());
-        Assert.Equal(0, play.TrackIndex);
+        Assert.Equal(0, play.NewTrackIndex);
     }
 
     [Fact]
@@ -188,7 +188,7 @@ public sealed class RemoteApiHandlersTests
 
         // Assert
         Assert.IsType<Ok>(result);
-        Assert.Equal(1, _bus.Published.OfType<MediaEngineTrackChangedEvent>().Single().TrackIndex);
+        Assert.Equal(1, _bus.Published.OfType<MediaEngineTrackChangedEvent>().Single().NewTrackIndex);
     }
 
     [Fact]

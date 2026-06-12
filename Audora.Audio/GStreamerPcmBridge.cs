@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Diagnostics;
 using Audora.Core;
 using Gst;
 using Gst.App;
@@ -36,7 +35,6 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     private IPcmSampleProvider? _fadeProvider;
     private bool _isDisposed;
     private bool _isMuted;
-    private DateTime _lastDiag = DateTime.MinValue;
     private DateTime _lastRecoveryAttempt = DateTime.MinValue;
     private string? _outputDevice;
     private float _primaryFactor = 1f;
@@ -260,6 +258,21 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         _pipeline.SetState(GstState.Paused);
     }
 
+    // Discards audio already rendered into the sink's ring buffer so a resume after Stop doesn't play
+    // a stale tail. The timeline resets to zero alongside our sample counter (mirroring the recovery
+    // path) so the next buffer's PTS lines up with the post-flush running time. Only for Stop — a user
+    // pause must keep its buffer so resume continues seamlessly, so this is never called from Pause().
+    public void Flush()
+    {
+        _pipeline.SendEvent(Event.NewFlushStart());
+        _pipeline.SendEvent(Event.NewFlushStop(true));
+        lock (_lock)
+        {
+            _samplesWritten = 0;
+            _discont = true;
+        }
+    }
+
     public void PrepareSeek()
     {
         _seekPending = true;
@@ -298,15 +311,11 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         {
             var silenceFlow = PushSilence(isDiscont);
             WarnOnFlow(silenceFlow);
-            LogDiag(primary, fade, 0, 0, 0, primaryFactor, fadeFactor, volume, muted, silenceFlow);
             return;
         }
 
         var (primaryData, primaryEnded) = primary?.FillBuffer() ?? ([], false);
         var (fadeData, _) = fade?.FillBuffer() ?? ([], false);
-
-        var primaryPeak = Peak(primaryData);
-        var fadePeak = Peak(fadeData);
 
         byte[] output;
         if (fade is null || fadeFactor <= 0f)
@@ -337,14 +346,11 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             _samplesWritten += samples;
             var flow = _appSrc.PushBuffer(buffer);
             WarnOnFlow(flow);
-            LogDiag(primary, fade, output.Length, primaryPeak, fadePeak, primaryFactor, fadeFactor, volume, muted,
-                flow);
         }
         else if (!primaryEnded)
         {
             var silenceFlow = PushSilence(isDiscont);
             WarnOnFlow(silenceFlow);
-            LogDiag(primary, fade, 0, primaryPeak, fadePeak, primaryFactor, fadeFactor, volume, muted, silenceFlow);
         }
 
         if (primaryEnded && !_seekPending)
@@ -390,62 +396,6 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         {
             _logger.LogWarning("PCM bridge: appsrc PushBuffer returned {Flow}", flow);
         }
-    }
-
-    // Diagnostics for the cross-plugin switch wedge (DEBUG only). Logs the data path once per second:
-    // whether OnNeedData still fires, what the providers are, the PushBuffer flow return, and the
-    // gap between the PTS we're stamping and the sink's actual running time (a growing gap means
-    // the autoaudiosink is blocked waiting on the clock for a future buffer).
-    // [Conditional("DEBUG")] strips every call site (and its argument evaluation) in Release builds —
-    // all arguments are pre-computed locals with no side effects, so stripping is safe. The method
-    // body stays compiled (that is how Conditional works); only the calls disappear.
-    [Conditional("DEBUG")]
-    private void LogDiag(IPcmSampleProvider? primary, IPcmSampleProvider? fade, int outputBytes,
-        int primaryPeak, int fadePeak, float primaryFactor, float fadeFactor, float volume, bool muted,
-        FlowReturn flow)
-    {
-        var now = DateTime.UtcNow;
-        if (now - _lastDiag < TimeSpan.FromSeconds(1))
-        {
-            return;
-        }
-
-        _lastDiag = now;
-
-        var ptsMs = SamplesToNs(_samplesWritten) / 1_000_000.0;
-        double runningMs = -1;
-        try
-        {
-            var clock = _pipeline.Clock;
-            if (clock != null)
-            {
-                runningMs = ((long)clock.Time - (long)_pipeline.BaseTime) / 1_000_000.0;
-            }
-        }
-        catch
-        {
-            // best-effort
-        }
-
-        _logger.LogInformation(
-            "PCM bridge diag: primary={Primary} fade={Fade} out={Out}B pPeak={PPeak} fPeak={FPeak} pFac={PFac:F2} fFac={FFac:F2} vol={Vol:F2} muted={Muted} flow={Flow} pts={Pts:F0}ms running={Running:F0}ms lag={Lag:F0}ms",
-            primary != null, fade != null, outputBytes, primaryPeak, fadePeak, primaryFactor, fadeFactor,
-            volume, muted, flow, ptsMs, runningMs, runningMs < 0 ? 0 : ptsMs - runningMs);
-    }
-
-    private static int Peak(byte[] s16le)
-    {
-        var peak = 0;
-        for (var i = 0; i + 1 < s16le.Length; i += 2)
-        {
-            var sample = Math.Abs((int)(short)(s16le[i] | (s16le[i + 1] << 8)));
-            if (sample > peak)
-            {
-                peak = sample;
-            }
-        }
-
-        return peak;
     }
 
     private void OnBusMessage(object sender, MessageArgs e)

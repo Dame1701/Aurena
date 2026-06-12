@@ -9,15 +9,17 @@ using Audora.Core.Events;
 using Audora.Core.Jukebox;
 using Audora.Core.MessageBus;
 using Audora.Core.Models;
+using Audora.Infrastructure.Data;
 using Jukebox.Plugin.Data.Repository;
 using Jukebox.Plugin.Events;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
+using Microsoft.Extensions.Logging;
 
 namespace Jukebox.Plugin.Jukebox;
 
-public sealed class JukeboxService : IJukeboxService, IHostedService
+internal sealed class JukeboxService : IJukeboxService, IHostedService
 {
     private const int MaxTracksPerUser = 3;
     private const int UpNextWindow = 5;
@@ -29,7 +31,7 @@ public sealed class JukeboxService : IJukeboxService, IHostedService
     // synchronous, so each collection is hydrated up front in AddTrackAsync and kept here until it
     // leaves the queue — guaranteed available without depending on the store's bounded cache.
     private readonly Dictionary<Guid, TrackCollection> _hydratedCollections = new();
-    private readonly object _lock = new();
+    private readonly Lock _lock = new();
 
     private readonly IMemoryMessageBus _messageBus;
 
@@ -38,6 +40,13 @@ public sealed class JukeboxService : IJukeboxService, IHostedService
     private readonly JukeboxSettings _settings;
 
     private readonly IEnumerable<ITrackStore> _trackStores;
+    private readonly ILogger<JukeboxService> _logger;
+
+    // Persistence: mutations signal _persistSignal (non-blocking, coalescing); a single worker started
+    // in StartAsync drains it and writes the whole queue, so writes never overlap or reorder.
+    private readonly SemaphoreSlim _persistSignal = new(0, 1);
+    private readonly CancellationTokenSource _persistShutdown = new();
+    private Task? _persistWorker;
 
     // Set before publishing MediaEngineTrackChangedEvent so we can ignore our own events
     private (Guid CollectionId, int TrackIndex)? _expectedPlay;
@@ -51,17 +60,20 @@ public sealed class JukeboxService : IJukeboxService, IHostedService
         IAudioPlayService audioService,
         IEnumerable<ITrackStore> trackStores,
         IServiceScopeFactory scopeFactory,
-        JukeboxSettings settings)
+        JukeboxSettings settings,
+        ILogger<JukeboxService> logger)
     {
         _messageBus = messageBus;
         _audioService = audioService;
         _trackStores = trackStores;
         _scopeFactory = scopeFactory;
         _settings = settings;
+        _logger = logger;
 
         messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(OnTrackChangedAsync).BindToApplicationLifetime();
         messageBus.SubscribeAsync<JukeboxSettingsChangedEvent>(OnSettingsChangedAsync).BindToApplicationLifetime();
         messageBus.SubscribeAsync<AppModeChangedEvent>(OnAppModeChangedAsync).BindToApplicationLifetime();
+        messageBus.SubscribeAsync<JukeboxSkipNextRequestedEvent>(OnSkipNextRequestedAsync).BindToApplicationLifetime();
     }
 
     public async Task StartAsync(CancellationToken cancellationToken)
@@ -69,35 +81,101 @@ public sealed class JukeboxService : IJukeboxService, IHostedService
         await using var scope = _scopeFactory.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<JukeboxContext>();
         await context.Database.MigrateAsync(cancellationToken);
-    }
 
-    public Task StopAsync(CancellationToken cancellationToken)
-    {
-        return Task.CompletedTask;
-    }
-
-    public bool IsActive
-    {
-        get
+        // Restore is best-effort: a failure here (DB not ready, a store throwing) must never stop the
+        // app launching — worst case the jukebox starts with an empty queue.
+        try
         {
-            lock (_lock)
+            await RestoreQueueAsync(scope.ServiceProvider);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to restore persisted jukebox queue");
+        }
+
+        _persistWorker = Task.Run(() => PersistLoopAsync(_persistShutdown.Token), CancellationToken.None);
+    }
+
+    // Reloads a queue persisted before the last shutdown/crash. The whole ordered set (the
+    // ex-now-playing entry sits at the head) reloads as the queue, inactive and not playing; the
+    // normal activation/take-over flow then starts playback from the head.
+    private async Task RestoreQueueAsync(IServiceProvider serviceProvider)
+    {
+        var repo = serviceProvider.GetRequiredService<IJukeboxRepository>();
+        var restored = await repo.LoadQueueAsync();
+        if (restored.Count == 0)
+        {
+            return;
+        }
+
+        // Load track-less for now. At startup the album summaries the track stores need to hydrate
+        // aren't loaded yet, so hydration is deferred to EnsureQueueHydratedAsync, which runs at the
+        // activation seams (mode change / add) once summaries are available. Track-less is fine until
+        // then: a queued entry carries its own title/artist for display; only playback needs tracks.
+        lock (_lock)
+        {
+            _queue.Clear();
+            _queue.AddRange(restored);
+        }
+    }
+
+    // Hydrates every collection referenced by the current now-playing/queue that isn't already
+    // hydrated, so the synchronous play paths can resolve their tracks. Idempotent and cheap once the
+    // queue is hydrated (a no-op when nothing is missing). Called at the async activation seams
+    // because the track stores can only hydrate albums whose summaries have loaded.
+    private async Task EnsureQueueHydratedAsync()
+    {
+        List<Guid> needed;
+        lock (_lock)
+        {
+            var referenced = new HashSet<Guid>();
+            if (_nowPlaying is not null)
             {
-                return _isActive;
+                referenced.Add(_nowPlaying.CollectionId);
+            }
+
+            foreach (var entry in _queue)
+            {
+                referenced.Add(entry.CollectionId);
+            }
+
+            needed = referenced.Where(id => !_hydratedCollections.ContainsKey(id)).ToList();
+        }
+
+        foreach (var collectionId in needed)
+        {
+            var hydrated = await HydrateAsync(collectionId);
+            if (hydrated is not null)
+            {
+                lock (_lock)
+                {
+                    _hydratedCollections[collectionId] = hydrated;
+                }
             }
         }
     }
 
-    public JukeboxEntry? NowPlaying
+    public async Task StopAsync(CancellationToken cancellationToken)
     {
-        get
+        // Stop the worker, then guarantee the very latest state is written on a clean exit — so the
+        // only loss window is a hard crash, never an orderly shutdown.
+        await _persistShutdown.CancelAsync();
+        if (_persistWorker is not null)
         {
-            lock (_lock)
+            try
             {
-                return _nowPlaying;
+                await _persistWorker;
+            }
+            catch (OperationCanceledException)
+            {
             }
         }
+
+        await PersistOnceAsync();
     }
 
+    // Concrete-only (not on IJukeboxService — nothing consumes it polymorphically): the fairness
+    // tests read the queue directly. Production reads state via GetState()/JukeboxQueueChangedEvent.
     public IReadOnlyList<JukeboxEntry> Queue
     {
         get
@@ -117,6 +195,10 @@ public sealed class JukeboxService : IJukeboxService, IHostedService
         // Hydrate the collection's tracks up front (outside the lock) so the synchronous play paths
         // can resolve the queued track even though the resident store holds only a summary.
         var hydrated = await HydrateAsync(collectionId);
+
+        // Also hydrate any not-yet-hydrated restored entries: adding here can activate the jukebox and
+        // play the head of the queue, which may be a restored entry whose tracks aren't loaded yet.
+        await EnsureQueueHydratedAsync();
 
         JukeboxEntry? addedEntry;
         int? cooldownSeconds = null;
@@ -292,6 +374,28 @@ public sealed class JukeboxService : IJukeboxService, IHostedService
         }
     }
 
+    // Runs on a message-bus thread (off the UI thread), like every other jukebox Stop() — the engine
+    // teardown (Stop/Dispose of the GStreamer pipelines) must not run on the UI thread, or it leaves
+    // the pipeline half-torn-down (it keeps emitting and the next Stop throws ObjectDisposed). The
+    // state mutation is under the lock; Stop + PublishState run outside it. PublishState persists the
+    // now-empty queue, so the clear survives a relaunch too.
+    // Stops the current track and empties the queue. PublishState persists the now-empty queue, so the
+    // clear survives a relaunch too. Mirrors the AdvanceInternal teardown (all under the lock).
+    public void ClearQueue()
+    {
+        lock (_lock)
+        {
+            _queue.Clear();
+            _nowPlaying = null;
+            _isActive = false;
+            _audioService.NextTrackProvider = null;
+            _audioService.TrackAdvancedByProvider = null;
+            _hydratedCollections.Clear();
+            _audioService.Stop();
+            PublishState();
+        }
+    }
+
     // Resolves a collection with its tracks loaded, via the shared hydration seam.
     private async Task<TrackCollection?> HydrateAsync(Guid collectionId)
     {
@@ -393,17 +497,34 @@ public sealed class JukeboxService : IJukeboxService, IHostedService
         return Task.CompletedTask;
     }
 
-    private Task OnAppModeChangedAsync(AppModeChangedEvent e)
+    private async Task OnAppModeChangedAsync(AppModeChangedEvent e)
     {
         if (e.Mode == AppMode.Jukebox)
         {
             _audioService.Stop();
+            // Hydrate a restored queue here — by now the album summaries the track stores need are
+            // loaded, so the tracks resolve when TakeOver starts playback from the head.
+            await EnsureQueueHydratedAsync();
             TakeOver();
         }
         else
         {
             Deactivate();
             _audioService.Stop();
+        }
+    }
+
+    // Manual "skip to next queue item" from the transport. Advances via the normal play path (which
+    // sets the right collection context for the next track's album). No-op when inactive or the queue
+    // is empty — the transport disables the button in those cases, this just guards against races.
+    private Task OnSkipNextRequestedAsync(JukeboxSkipNextRequestedEvent e)
+    {
+        lock (_lock)
+        {
+            if (_isActive && _queue.Count > 0)
+            {
+                AdvanceInternal();
+            }
         }
 
         return Task.CompletedTask;
@@ -416,7 +537,7 @@ public sealed class JukeboxService : IJukeboxService, IHostedService
         {
             if (_expectedPlay.HasValue &&
                 _expectedPlay.Value.CollectionId == e.TrackCollection.CollectionId &&
-                _expectedPlay.Value.TrackIndex == e.TrackIndex)
+                _expectedPlay.Value.TrackIndex == e.NewTrackIndex)
             {
                 _expectedPlay = null;
                 return Task.CompletedTask;
@@ -520,9 +641,10 @@ public sealed class JukeboxService : IJukeboxService, IHostedService
     {
         var collection = ResolveQueuedCollection(entry.CollectionId);
 
-        if (collection is null)
+        if (collection is null || entry.TrackIndex >= collection.OrderedTracks.Count)
         {
-            // Collection gone — skip to next without holding the lock
+            // Collection gone, or resolved only to a track-less summary (hydration gap) — skip to the
+            // next entry rather than publish an out-of-range track change that would fault the engine.
             Advance();
             return;
         }
@@ -534,5 +656,82 @@ public sealed class JukeboxService : IJukeboxService, IHostedService
     private void PublishState()
     {
         _messageBus.Publish(new JukeboxQueueChangedEvent(GetState()));
+        MarkDirty();
+    }
+
+    // Signals the persist worker that state changed. Non-blocking and safe to call under _lock or from
+    // the audio thread — it never touches the database. Coalescing: at most one pending signal, so a
+    // burst of changes collapses into one write of the latest snapshot.
+    private void MarkDirty()
+    {
+        if (_persistSignal.CurrentCount != 0)
+        {
+            return;
+        }
+
+        try
+        {
+            _persistSignal.Release();
+        }
+        catch (SemaphoreFullException)
+        {
+            // Already signalled by a concurrent caller — nothing to do.
+        }
+    }
+
+    // Single serialized writer: one task drains the signal, so persists never overlap or reorder.
+    // Started only by StartAsync, so a service constructed without starting (tests) never writes.
+    // Failures are logged and retried on the next signal — never swallowed.
+    private async Task PersistLoopAsync(CancellationToken shutdown)
+    {
+        while (!shutdown.IsCancellationRequested)
+        {
+            try
+            {
+                await _persistSignal.WaitAsync(shutdown);
+            }
+            catch (OperationCanceledException)
+            {
+                return;
+            }
+
+            await PersistOnceAsync();
+        }
+    }
+
+    private async Task PersistOnceAsync()
+    {
+        List<JukeboxEntry> snapshot;
+        lock (_lock)
+        {
+            snapshot = BuildPersistSnapshot();
+        }
+
+        try
+        {
+            await using var scope = _scopeFactory.CreateAsyncScope();
+            var repo = scope.ServiceProvider.GetRequiredService<IJukeboxRepository>();
+            var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<JukeboxContext>>();
+            await repo.ReplaceQueueAsync(snapshot);
+            await unitOfWork.SaveChangesAsync();
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to persist jukebox queue");
+        }
+    }
+
+    // The now-playing entry is persisted at the head so that, after a crash, the whole set reloads as
+    // the queue and the interrupted track replays from the start. Caller holds _lock.
+    private List<JukeboxEntry> BuildPersistSnapshot()
+    {
+        var snapshot = new List<JukeboxEntry>(_queue.Count + 1);
+        if (_nowPlaying is not null)
+        {
+            snapshot.Add(_nowPlaying);
+        }
+
+        snapshot.AddRange(_queue);
+        return snapshot;
     }
 }

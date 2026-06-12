@@ -11,7 +11,7 @@ using ReactiveUI;
 
 namespace Jukebox.Plugin.Jukebox;
 
-public class JukeboxSettingsEditorViewModel : EditorViewModel
+internal class JukeboxSettingsEditorViewModel : EditorViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly JukeboxSettings _settings;

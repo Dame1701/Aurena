@@ -3,9 +3,7 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Events;
-using MessagePack;
 
 namespace Jukebox.Plugin.Events;
 
-[MessagePackObject(true)]
-public sealed record JukeboxSettingsChangedEvent(bool CooldownEnabled, int CooldownDurationSeconds) : AppEvent;
+internal sealed record JukeboxSettingsChangedEvent(bool CooldownEnabled, int CooldownDurationSeconds) : AppEvent;

@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Windows.Input;
 using Audora.Core;
 using Audora.Core.Events;
 using Audora.Core.Jukebox;
@@ -16,7 +17,7 @@ using ReactiveUI;
 
 namespace Jukebox.Plugin.Jukebox;
 
-public sealed class JukeboxPluginViewModel : MediaPluginViewModel
+internal sealed class JukeboxPluginViewModel : MediaPluginViewModel
 {
     private readonly IDispatcher _dispatcher;
     private readonly IEnumerable<ITrackStore> _trackStores;
@@ -25,12 +26,16 @@ public sealed class JukeboxPluginViewModel : MediaPluginViewModel
     public JukeboxPluginViewModel(
         IMemoryMessageBus messageBus,
         IDispatcher dispatcher,
-        IEnumerable<ITrackStore> trackStores)
+        IEnumerable<ITrackStore> trackStores,
+        IJukeboxService jukeboxService)
     {
         _dispatcher = dispatcher;
         _trackStores = trackStores;
+        ClearQueueCommand = ReactiveCommand.Create(jukeboxService.ClearQueue);
         messageBus.SubscribeAsync<JukeboxQueueChangedEvent>(OnQueueChangedAsync).BindToApplicationLifetime();
     }
+
+    public ICommand ClearQueueCommand { get; }
 
     public override IconDescriptor Icon => GeometryIcons.Jukebox;
     public override string FriendlyName => "Jukebox";

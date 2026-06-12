@@ -16,6 +16,7 @@ internal interface IPcmBridge
     void ClearFade();
     void Play();
     void Pause();
+    void Flush();
     void PrepareSeek();
     void NotifySeek();
     void SetFactors(float primary, float fade);
