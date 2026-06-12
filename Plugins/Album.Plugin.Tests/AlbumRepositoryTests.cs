@@ -403,6 +403,53 @@ public sealed class AlbumRepositoryTests : IDisposable
         Assert.Equal(["Jazz"], after);
     }
 
+    [Fact]
+    public async Task AddOrUpdate_RebuildsGenreIndex_WithOverlappingGenres()
+    {
+        // Arrange — the common editor-resave case: some genres stay, some change. The rebuild deletes
+        // and re-adds the same (AlbumId, Name) key for the unchanged ones, which must not trip the
+        // change tracker, and must commit atomically with the album row.
+        var album = Album("Mix");
+        album.Genres = ["Rock", "Pop"];
+        await SeedAsync(album);
+
+        await using (var context = NewContext())
+        {
+            var repo = new AlbumRepository(context);
+            var tracked = await context.Set<AlbumEntity>().FirstAsync(a => a.Id == album.Id);
+            tracked.Artist = "Various";
+            tracked.Genres = ["Rock", "Jazz"]; // Rock overlaps, Pop drops, Jazz added
+            await repo.AddOrUpdateAsync(tracked);
+            await context.SaveChangesAsync();
+        }
+
+        await using var verify = NewContext();
+        var names = await verify.Set<GenreEntity>()
+            .Where(g => g.AlbumId == album.Id).Select(g => g.Name).OrderBy(n => n).ToListAsync();
+        Assert.Equal(["Jazz", "Rock"], names);
+    }
+
+    [Fact]
+    public async Task DeleteAlbum_RemovesItsGenreIndexRows()
+    {
+        // Arrange — an album with genres, indexed on save.
+        var album = Album("Doomed");
+        album.Genres = ["Rock", "Pop"];
+        await SeedAsync(album);
+
+        // Act — delete it.
+        await using (var context = NewContext())
+        {
+            await new AlbumRepository(context).DeleteAlbumAsync(album.Id);
+            await context.SaveChangesAsync();
+        }
+
+        // Assert — no orphaned genre-index rows survive the delete (no FK cascade enforced in SQLite).
+        await using var verify = NewContext();
+        var rows = await verify.Set<GenreEntity>().Where(g => g.AlbumId == album.Id).ToListAsync();
+        Assert.Empty(rows);
+    }
+
     private async Task SeedAsync(params AlbumEntity[] albums)
     {
         await using var context = NewContext();
