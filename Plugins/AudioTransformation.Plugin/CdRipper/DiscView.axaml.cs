@@ -7,7 +7,7 @@ using ReactiveUI.Avalonia;
 
 namespace AudioTransformation.Plugin.CdRipper;
 
-public partial class DiscView : ReactiveUserControl<RipperPluginViewModel>
+internal partial class DiscView : ReactiveUserControl<RipperPluginViewModel>
 {
     public DiscView()
     {

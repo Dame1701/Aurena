@@ -14,7 +14,7 @@ namespace AudioTransformation.Plugin.TrackSplitter.Services;
 ///     autoaudiosink.  Only one segment plays at a time; starting a new one cancels the
 ///     previous automatically.
 /// </summary>
-public class TrackPreviewService : IDisposable
+internal class TrackPreviewService : IDisposable
 {
     private readonly object _lock = new();
     private Element? _activePipeline; // set while a segment is playing, null otherwise

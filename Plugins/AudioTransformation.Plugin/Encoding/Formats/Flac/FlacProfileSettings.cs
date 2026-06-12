@@ -4,7 +4,7 @@
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Flac;
 
-public class FlacProfileSettings
+internal class FlacProfileSettings
 {
     /// <summary>Compression level 0–8. 0 = fastest/largest, 8 = slowest/smallest.</summary>
     public int CompressionLevel { get; set; } = 5;

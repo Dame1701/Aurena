@@ -23,7 +23,7 @@ using Serilog;
 
 namespace AudioTransformation.Plugin.CdRipper;
 
-public enum RipperState
+internal enum RipperState
 {
     NoDisc,
     Loading,
@@ -31,7 +31,7 @@ public enum RipperState
     Ripping
 }
 
-public class RipperPluginViewModel : MediaPluginViewModel
+internal class RipperPluginViewModel : MediaPluginViewModel
 {
     private readonly IDiscService _discService;
     private readonly IEncodingProfileService _encodingProfileService;

@@ -6,7 +6,7 @@ using ReactiveUI.Avalonia;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Ogg;
 
-public partial class OggSettingsView : ReactiveUserControl<OggSettingsViewModel>
+internal partial class OggSettingsView : ReactiveUserControl<OggSettingsViewModel>
 {
     public OggSettingsView()
     {

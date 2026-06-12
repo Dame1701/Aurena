@@ -8,7 +8,7 @@ using Gst;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Ogg;
 
-public class OggFormatDescriptor : IEncodingFormatDescriptor
+internal class OggFormatDescriptor : IEncodingFormatDescriptor
 {
     public EncodingFormat Format => EncodingFormat.Ogg;
     public string DisplayName => "OGG";

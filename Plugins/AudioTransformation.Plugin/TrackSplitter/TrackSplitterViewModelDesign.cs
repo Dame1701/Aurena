@@ -9,7 +9,7 @@ using Avalonia.Threading;
 namespace AudioTransformation.Plugin.TrackSplitter;
 
 /// <summary>Design-time only — provides dummy tracks for the Avalonia previewer.</summary>
-public class TrackSplitterViewModelDesign : TrackSplitterViewModel
+internal class TrackSplitterViewModelDesign : TrackSplitterViewModel
 {
     public TrackSplitterViewModelDesign()
         : base(new SilenceDetectionService(), new TrackExtractionService(), new TrackPreviewService(),

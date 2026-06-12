@@ -6,7 +6,7 @@ using ReactiveUI.Avalonia;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Aac;
 
-public partial class AacSettingsView : ReactiveUserControl<AacSettingsViewModel>
+internal partial class AacSettingsView : ReactiveUserControl<AacSettingsViewModel>
 {
     public AacSettingsView()
     {

@@ -47,7 +47,8 @@ public sealed class EncodingProfileRepositoryTests : IDisposable
         EncodingProfile added;
         await using (var context = NewContext())
         {
-            added = await new EncodingProfileRepository(context).AddAsync(Profile("CD Quality"));
+            added = new EncodingProfileRepository(context).Add(Profile("CD Quality"));
+            await context.SaveChangesAsync();
         }
 
         // Assert
@@ -65,8 +66,9 @@ public sealed class EncodingProfileRepositoryTests : IDisposable
         await using (var context = NewContext())
         {
             var repo = new EncodingProfileRepository(context);
-            await repo.AddAsync(Profile("A"));
-            await repo.AddAsync(Profile("B"));
+            repo.Add(Profile("A"));
+            repo.Add(Profile("B"));
+            await context.SaveChangesAsync();
         }
 
         // Act
@@ -84,7 +86,8 @@ public sealed class EncodingProfileRepositoryTests : IDisposable
         EncodingProfile profile;
         await using (var context = NewContext())
         {
-            profile = await new EncodingProfileRepository(context).AddAsync(Profile("Old", EncodingFormat.Flac));
+            profile = new EncodingProfileRepository(context).Add(Profile("Old", EncodingFormat.Flac));
+            await context.SaveChangesAsync();
         }
 
         profile.Name = "New";
@@ -93,7 +96,8 @@ public sealed class EncodingProfileRepositoryTests : IDisposable
         // Act
         await using (var context = NewContext())
         {
-            await new EncodingProfileRepository(context).UpdateAsync(profile);
+            new EncodingProfileRepository(context).Update(profile);
+            await context.SaveChangesAsync();
         }
 
         // Assert
@@ -110,13 +114,15 @@ public sealed class EncodingProfileRepositoryTests : IDisposable
         EncodingProfile profile;
         await using (var context = NewContext())
         {
-            profile = await new EncodingProfileRepository(context).AddAsync(Profile("Doomed"));
+            profile = new EncodingProfileRepository(context).Add(Profile("Doomed"));
+            await context.SaveChangesAsync();
         }
 
         // Act
         await using (var context = NewContext())
         {
             await new EncodingProfileRepository(context).DeleteAsync(profile.Id);
+            await context.SaveChangesAsync();
         }
 
         // Assert

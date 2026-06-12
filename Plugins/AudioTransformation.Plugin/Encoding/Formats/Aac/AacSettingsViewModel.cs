@@ -7,7 +7,7 @@ using ReactiveUI;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Aac;
 
-public class AacSettingsViewModel : ReactiveObject, IFormatSettingsViewModel
+internal class AacSettingsViewModel : ReactiveObject, IFormatSettingsViewModel
 {
     private static readonly (AacRateControl Mode, string Label)[] RateControls =
         [(AacRateControl.CBR, "CBR"), (AacRateControl.VBR, "VBR")];

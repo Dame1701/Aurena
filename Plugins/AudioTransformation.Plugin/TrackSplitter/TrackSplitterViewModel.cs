@@ -19,7 +19,7 @@ using File = TagLib.File;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 
-public enum SplitterState
+internal enum SplitterState
 {
     Idle,
     Analysing,
@@ -28,7 +28,7 @@ public enum SplitterState
     Done
 }
 
-public class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
+internal class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
 {
     private readonly IObservable<bool> _canPlaySegment;
     private readonly IEncodingProfileService _encodingProfileService;

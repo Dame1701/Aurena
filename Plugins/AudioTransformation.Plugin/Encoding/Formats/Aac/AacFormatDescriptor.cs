@@ -8,7 +8,7 @@ using Gst;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Aac;
 
-public class AacFormatDescriptor : IEncodingFormatDescriptor
+internal class AacFormatDescriptor : IEncodingFormatDescriptor
 {
     public EncodingFormat Format => EncodingFormat.Aac;
     public string DisplayName => "AAC";

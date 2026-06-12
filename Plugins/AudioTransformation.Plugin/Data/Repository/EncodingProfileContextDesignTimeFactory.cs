@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace AudioTransformation.Plugin.Data.Repository;
 
-public class EncodingProfileContextDesignTimeFactory : IDesignTimeDbContextFactory<EncodingProfileContext>
+internal class EncodingProfileContextDesignTimeFactory : IDesignTimeDbContextFactory<EncodingProfileContext>
 {
     public EncodingProfileContext CreateDbContext(string[] args)
     {

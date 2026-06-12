@@ -11,7 +11,7 @@ using ReactiveUI.Avalonia;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 
-public partial class TrackSplitterPluginView : ReactiveUserControl<TrackSplitterPluginViewModel>
+internal partial class TrackSplitterPluginView : ReactiveUserControl<TrackSplitterPluginViewModel>
 {
     private bool _interactionsRegistered;
     private TrackSplitterPluginViewModel? _pluginViewModel;

@@ -4,14 +4,14 @@
 
 namespace AudioTransformation.Plugin.CdRipper.Settings;
 
-public enum ParanoiaMode
+internal enum ParanoiaMode
 {
     Full,
     Overlap,
     None
 }
 
-public class CdRipperSettings
+internal class CdRipperSettings
 {
     public const string SectionName = "AudioTransformation.Plugin:CdRipper";
 

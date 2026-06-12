@@ -12,7 +12,7 @@ namespace AudioTransformation.Plugin.Encoding;
 ///     <see cref="FormatSelectorItemViewModel" /> so the same ToggleRadioButton
 ///     DataTemplate can be reused for any set of options.
 /// </summary>
-public class SegmentedButtonItem : ReactiveObject
+internal class SegmentedButtonItem : ReactiveObject
 {
     private readonly Action _onSelected;
     private bool _isSelected;

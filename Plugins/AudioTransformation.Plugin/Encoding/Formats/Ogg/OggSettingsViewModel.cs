@@ -6,7 +6,7 @@ using ReactiveUI;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Ogg;
 
-public class OggSettingsViewModel : ReactiveObject, IFormatSettingsViewModel
+internal class OggSettingsViewModel : ReactiveObject, IFormatSettingsViewModel
 {
     private static readonly (OggMode Mode, string Label)[] Modes =
         [(OggMode.Quality, "Quality"), (OggMode.Bitrate, "Bitrate")];

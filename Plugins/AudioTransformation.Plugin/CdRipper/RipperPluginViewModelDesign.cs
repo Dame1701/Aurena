@@ -16,7 +16,7 @@ using Avalonia.Threading;
 namespace AudioTransformation.Plugin.CdRipper;
 
 /// <summary>Design-time only — provides dummy tracks for the Avalonia previewer.</summary>
-public class RipperPluginViewModelDesign : RipperPluginViewModel
+internal class RipperPluginViewModelDesign : RipperPluginViewModel
 {
     public RipperPluginViewModelDesign()
         : base(new NullDiscService(), new NullEncodingProfileService(), new NullMediaPoolService(),

@@ -9,7 +9,7 @@ using Microsoft.EntityFrameworkCore;
 
 namespace AudioTransformation.Plugin.Data.Repository;
 
-public class EncodingProfileContext : DbContext
+internal class EncodingProfileContext : DbContext
 {
     public EncodingProfileContext()
     {

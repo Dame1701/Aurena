@@ -10,7 +10,7 @@ using Audora.UI;
 
 namespace AudioTransformation.Plugin.TrackSplitter.Actions;
 
-public class ExtractTracksAction : ITrackContextAction
+internal class ExtractTracksAction : ITrackContextAction
 {
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;

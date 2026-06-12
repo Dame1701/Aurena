@@ -6,7 +6,7 @@ using ReactiveUI.Avalonia;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Flac;
 
-public partial class FlacSettingsView : ReactiveUserControl<FlacSettingsViewModel>
+internal partial class FlacSettingsView : ReactiveUserControl<FlacSettingsViewModel>
 {
     public FlacSettingsView()
     {

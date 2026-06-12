@@ -18,7 +18,7 @@ using ReactiveUI;
 
 namespace AudioTransformation.Plugin.Encoding;
 
-public class EncodingProfilesEditorViewModel : EditorViewModel
+internal class EncodingProfilesEditorViewModel : EditorViewModel
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly IEncodingProfileService _service;

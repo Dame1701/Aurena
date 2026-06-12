@@ -4,7 +4,7 @@
 
 namespace AudioTransformation.Plugin.Data.Models;
 
-public class DiscTrack
+internal class DiscTrack
 {
     public int Number { get; init; }
     public int DiscNumber { get; set; } = 1;

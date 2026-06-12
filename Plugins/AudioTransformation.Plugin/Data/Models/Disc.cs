@@ -4,7 +4,7 @@
 
 namespace AudioTransformation.Plugin.Data.Models;
 
-public class Disc
+internal class Disc
 {
     public string Title { get; set; } = "Unknown Album";
     public string Artist { get; set; } = "Unknown Artist";

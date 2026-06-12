@@ -4,7 +4,7 @@
 
 namespace AudioTransformation.Plugin.CdRipper;
 
-public record CdDriveInfo(string Device, string DisplayName)
+internal record CdDriveInfo(string Device, string DisplayName)
 {
     public override string ToString()
     {

@@ -11,7 +11,7 @@ namespace AudioTransformation.Plugin.Encoding;
 ///     Converts a bitrate integer for display in a ComboBox: 0 is shown as "Disabled",
 ///     any other value is shown as its numeric string.
 /// </summary>
-public class ZeroBitrateToDisabledConverter : IValueConverter
+internal class ZeroBitrateToDisabledConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {

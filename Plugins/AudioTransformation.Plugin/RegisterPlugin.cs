@@ -13,6 +13,7 @@ using AudioTransformation.Plugin.TrackSplitter.Actions;
 using AudioTransformation.Plugin.TrackSplitter.Services;
 using Audora.Core;
 using Audora.Core.MessageBus;
+using Audora.Infrastructure.Data;
 using Audora.Infrastructure.Services;
 using Audora.UI;
 using Audora.UI.Editors;
@@ -67,6 +68,7 @@ public class RegisterPlugin : IPluginRegistration
 
         services
             .AddDbContext<EncodingProfileContext>()
+            .AddUnitOfWork<EncodingProfileContext>()
             .AddSingleton<RipperHostedService>()
             .AddHostedService<RipperHostedService>(sp => sp.GetRequiredService<RipperHostedService>())
             .AddScoped<EncodingProfileRepository>()

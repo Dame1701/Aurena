@@ -4,13 +4,13 @@
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Ogg;
 
-public enum OggMode
+internal enum OggMode
 {
     Quality,
     Bitrate
 }
 
-public class OggProfileSettings
+internal class OggProfileSettings
 {
     public OggMode Mode { get; set; } = OggMode.Quality;
 
