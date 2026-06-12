@@ -28,9 +28,11 @@ internal class PlaylistRepository
 
         if (playlistToUpdate == null)
         {
+            playlist.Version = Guid.NewGuid();
             var newPlaylist = new Playlist(playlist.Name)
             {
                 Id = playlist.Id,
+                Version = playlist.Version,
                 Artist = playlist.Artist,
                 ArtworkPath = playlist.ArtworkPath,
                 PlaylistTracks = playlist.PlaylistTracks
@@ -42,6 +44,21 @@ internal class PlaylistRepository
         else
         {
             _context.Entry(playlistToUpdate).CurrentValues.SetValues(playlist);
+
+            // Optimistic concurrency: compare against the version the caller loaded (carried on the
+            // incoming playlist), not the row we just re-read — otherwise a write that landed between
+            // our read and save would go undetected. Stamp a fresh version on success and write it back
+            // so the caller's in-memory copy stays current. A caller that supplied no version (Empty)
+            // opts out of the check (last-write-wins) rather than always conflicting against the row.
+            var versionProperty = _context.Entry(playlistToUpdate).Property(p => p.Version);
+            if (playlist.Version != Guid.Empty)
+            {
+                versionProperty.OriginalValue = playlist.Version;
+            }
+
+            var newVersion = Guid.NewGuid();
+            versionProperty.CurrentValue = newVersion;
+            playlist.Version = newVersion;
 
             var existingTracksMap = playlistToUpdate.PlaylistTracks.ToDictionary(t => t.Id);
             var updatedPlaylistTracks = new List<PlaylistTrack>();

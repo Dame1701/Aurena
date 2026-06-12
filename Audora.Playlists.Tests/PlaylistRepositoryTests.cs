@@ -121,6 +121,78 @@ public sealed class PlaylistRepositoryTests : IDisposable
         Assert.Equal("DJ Test", loaded.Artist);
     }
 
+    // ── Optimistic concurrency ───────────────────────────────────────────────────
+
+    [Fact]
+    public async Task AddOrUpdate_StaleVersion_ThrowsConcurrencyException()
+    {
+        // Arrange — both "clients" load the playlist at the same version.
+        var seeded = await SeedPlaylistAsync("Mix", "t1", "t2");
+        Assert.NotEqual(Guid.Empty, seeded.Version);
+
+        // Client A saves first and moves the row to a new version.
+        var clientA = new Playlist("Mix (A)") { Id = seeded.Id, Version = seeded.Version };
+        await using (var context = NewContext())
+        {
+            await new PlaylistRepository(context).AddOrUpdateAsync(clientA);
+            await context.SaveChangesAsync();
+        }
+
+        // Act / Assert — client B still holds the original version and must be rejected.
+        var clientB = new Playlist("Mix (B)") { Id = seeded.Id, Version = seeded.Version };
+        await using (var context = NewContext())
+        {
+            await new PlaylistRepository(context).AddOrUpdateAsync(clientB);
+            await Assert.ThrowsAsync<DbUpdateConcurrencyException>(() => context.SaveChangesAsync());
+        }
+
+        // The winning edit survived intact.
+        await using var read = NewContext();
+        var loaded = await new PlaylistRepository(read).GetPlaylistByIdAsync(seeded.Id);
+        Assert.Equal("Mix (A)", loaded!.Name);
+    }
+
+    [Fact]
+    public async Task AddOrUpdate_MatchingVersion_SucceedsAndBumpsVersion()
+    {
+        // Arrange
+        var seeded = await SeedPlaylistAsync("Mix", "t1");
+        var revised = new Playlist("Mix v2") { Id = seeded.Id, Version = seeded.Version };
+
+        // Act
+        await using (var context = NewContext())
+        {
+            await new PlaylistRepository(context).AddOrUpdateAsync(revised);
+            await context.SaveChangesAsync();
+        }
+
+        // Assert — the persist stamped a fresh version and wrote it back onto the caller's copy.
+        Assert.NotEqual(seeded.Version, revised.Version);
+        Assert.NotEqual(Guid.Empty, revised.Version);
+    }
+
+    [Fact]
+    public async Task AddOrUpdate_EmptyVersion_SkipsCheckForLegacyRows()
+    {
+        // Arrange — a caller that carries no version (e.g. a row created before the token existed)
+        // opts out of the check rather than always conflicting, and still gets a fresh version.
+        var seeded = await SeedPlaylistAsync("Legacy");
+        var revised = new Playlist("Legacy renamed") { Id = seeded.Id, Version = Guid.Empty };
+
+        // Act
+        await using (var context = NewContext())
+        {
+            await new PlaylistRepository(context).AddOrUpdateAsync(revised);
+            await context.SaveChangesAsync();
+        }
+
+        // Assert
+        Assert.NotEqual(Guid.Empty, revised.Version);
+        await using var read = NewContext();
+        var loaded = await new PlaylistRepository(read).GetPlaylistByIdAsync(seeded.Id);
+        Assert.Equal("Legacy renamed", loaded!.Name);
+    }
+
     // ── Queries ──────────────────────────────────────────────────────────────────
 
     [Fact]

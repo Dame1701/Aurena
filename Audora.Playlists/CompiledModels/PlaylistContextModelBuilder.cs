@@ -11,7 +11,7 @@ namespace Audora.Playlists.CompiledModels
     public partial class PlaylistContextModel
     {
         private PlaylistContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("3786a6cc-56ba-481e-a7d5-fa75e31f2999"), entityTypeCount: 2)
+            : base(skipDetectChanges: false, modelId: new Guid("1c5463d0-9c33-4342-99f2-ac911d03b787"), entityTypeCount: 2)
         {
         }
 

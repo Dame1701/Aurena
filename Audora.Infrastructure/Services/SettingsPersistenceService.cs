@@ -77,6 +77,7 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             s["Port"] = e.Port;
             s["Username"] = e.Username;
             s["Password"] = e.Password;
+            s["ApiKey"] = e.ApiKey;
         });
 
         Register<AudioMuseSettingsChangedEvent>("AudioMuse", (e, s) =>

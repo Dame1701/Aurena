@@ -43,10 +43,12 @@ internal sealed class PlaylistMediaLibrary : IHostedService
 
         _messageBus = messageBus;
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync).BindToApplicationLifetime();
-        _messageBus.Subscribe<AddPlaylistEvent>(AddPlaylist).BindToApplicationLifetime();
-        _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated).BindToApplicationLifetime();
-        _messageBus.Subscribe<RemovePlaylistEvent>(RemovePlaylist).BindToApplicationLifetime();
-        _messageBus.Subscribe<TracksRemovedEvent>(OnTracksRemoved).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<AddPlaylistEvent>(AddPlaylistAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<SavePlaylistEvent>(SavePlaylistAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<RemovePlaylistEvent>(RemovePlaylistAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<TracksRemovedEvent>(OnTracksRemovedAsync).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<PlaylistChangedExternallyEvent>(OnPlaylistChangedExternallyAsync)
+            .BindToApplicationLifetime();
     }
 
     public MediaLibraryId Id => MediaLibraryIds.PlaylistMediaLibraryId;
@@ -134,108 +136,155 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         }
     }
 
-    private void AddPlaylist(AddPlaylistEvent e)
+    // These handlers are registered via SubscribeAsync, so the message bus runs them on this
+    // subscriber's serial FIFO queue: one completes before the next starts, in publish order.
+    // That ordering is the concurrency guard — it stops two mutations of the same playlist from
+    // racing (e.g. a read-modify-write in SavePlaylistAsync overwriting a concurrent edit), so
+    // these must stay awaitable and must not offload their work onto Task.Run.
+    private async Task AddPlaylistAsync(AddPlaylistEvent e)
     {
-        Task.Run(async () =>
+        try
         {
-            try
+            using var scope = _serviceScopeFactory.CreateScope();
+            var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
+
+            await playlistRepository.AddOrUpdateAsync(e.Playlist);
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
+            Playlists.TryAdd(e.Playlist.Id, e.Playlist);
+
+            _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to add playlist '{Name}'", e.Playlist.Name);
+        }
+    }
+
+    private async Task SavePlaylistAsync(SavePlaylistEvent e)
+    {
+        try
+        {
+            using var scope = _serviceScopeFactory.CreateScope();
+            var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
+
+            var existingPlaylist = await playlistRepository.GetPlaylistByIdAsync(e.Playlist.Id);
+
+            await playlistRepository.AddOrUpdateAsync(e.Playlist);
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
+
+            if (existingPlaylist is not null)
             {
-                using var scope = _serviceScopeFactory.CreateScope();
-                var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
-
-                await playlistRepository.AddOrUpdateAsync(e.Playlist);
-                await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
+                Playlists[existingPlaylist.Id] = e.Playlist;
+                _messageBus.Publish(new PlaylistUpdatedEvent(e.Playlist));
+            }
+            else
+            {
                 Playlists.TryAdd(e.Playlist.Id, e.Playlist);
-
                 _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
             }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to add playlist '{Name}'", e.Playlist.Name);
-            }
-        });
+        }
+        catch (DbUpdateConcurrencyException ex)
+        {
+            // Another writer changed this playlist since this copy was loaded. The store wins: reload
+            // the current row and notify so open views reconcile to the saved state and adopt the
+            // current version as their snapshot (PlaylistUpdatedEvent is a notification, so this
+            // refresh does not loop back into another save).
+            _logger.LogWarning(ex, "Concurrent update to playlist '{Name}'; reloading current state",
+                e.Playlist.Name);
+            await ReloadPlaylistAsync(e.Playlist.Id);
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to update playlist '{Name}'", e.Playlist.Name);
+        }
     }
 
-    private void PlaylistUpdated(PlaylistUpdatedEvent e)
+    // A writer outside the desktop edit flow (the embedded Subsonic server) committed a change
+    // directly, bypassing this cache. Reload the row so the cache and any open views reflect it,
+    // which also re-stamps the in-memory copy's concurrency version — turning a change that would
+    // otherwise only surface as a conflict on the next desktop save into a silent refresh.
+    private Task OnPlaylistChangedExternallyAsync(PlaylistChangedExternallyEvent e)
     {
-        Task.Run(async () =>
-        {
-            try
-            {
-                using var scope = _serviceScopeFactory.CreateScope();
-                var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
-
-                var existingPlaylist = await playlistRepository.GetPlaylistByIdAsync(e.Playlist.Id);
-
-                await playlistRepository.AddOrUpdateAsync(e.Playlist);
-                await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
-
-                if (existingPlaylist is not null)
-                {
-                    Playlists[existingPlaylist.Id] = e.Playlist;
-                }
-                else
-                {
-                    Playlists.TryAdd(e.Playlist.Id, e.Playlist);
-                    _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
-                }
-            }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to update playlist '{Name}'", e.Playlist.Name);
-            }
-        });
+        return ReloadPlaylistAsync(e.Id);
     }
 
-    private void RemovePlaylist(RemovePlaylistEvent e)
+    private async Task ReloadPlaylistAsync(PlaylistId id)
     {
-        Task.Run(async () =>
-        {
-            try
-            {
-                using var scope = _serviceScopeFactory.CreateScope();
-                var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
+        using var scope = _serviceScopeFactory.CreateScope();
+        var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
 
-                await playlistRepository.DeletePlaylistAsync(e.Id);
-                await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
-                Playlists.TryRemove(e.Id, out _);
-                _messageBus.Publish(new PlaylistRemovedEvent(e.Id));
-            }
-            catch (Exception ex)
+        var current = await playlistRepository.GetPlaylistByIdAsync(id);
+        if (current is null)
+        {
+            if (Playlists.TryRemove(id, out _))
             {
-                _logger.LogError(ex, "Failed to remove playlist '{Id}'", e.Id);
+                _messageBus.Publish(new PlaylistRemovedEvent(id));
             }
-        });
+
+            return;
+        }
+
+        await ResolvePlaylistTracksAsync(current);
+        var isNew = !Playlists.ContainsKey(id);
+        Playlists[id] = current;
+
+        // A playlist we'd never seen (an external create) has to be announced as an addition so the
+        // grid and editor list it; for one already on screen, an update refreshes it in place.
+        // PlaylistsAddedEvent (not PlaylistAddedEvent) is used so a create from another client doesn't
+        // hijack the desktop's current selection.
+        if (isNew)
+        {
+            _messageBus.Publish(new PlaylistsAddedEvent([current]));
+        }
+        else
+        {
+            _messageBus.Publish(new PlaylistUpdatedEvent(current));
+        }
     }
 
-    private void OnTracksRemoved(TracksRemovedEvent e)
+    private async Task RemovePlaylistAsync(RemovePlaylistEvent e)
     {
-        Task.Run(async () =>
+        try
         {
-            try
+            using var scope = _serviceScopeFactory.CreateScope();
+            var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
+
+            await playlistRepository.DeletePlaylistAsync(e.Id);
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
+            Playlists.TryRemove(e.Id, out _);
+            _messageBus.Publish(new PlaylistRemovedEvent(e.Id));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to remove playlist '{Id}'", e.Id);
+        }
+    }
+
+    private async Task OnTracksRemovedAsync(TracksRemovedEvent e)
+    {
+        try
+        {
+            using var scope = _serviceScopeFactory.CreateScope();
+            var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
+
+            var affectedIds = await playlistRepository.RemoveTracksFromAllPlaylistsAsync(e.TrackIds);
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
+
+            foreach (var playlistId in affectedIds)
             {
-                using var scope = _serviceScopeFactory.CreateScope();
-                var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
-
-                var affectedIds = await playlistRepository.RemoveTracksFromAllPlaylistsAsync(e.TrackIds);
-                await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
-
-                foreach (var playlistId in affectedIds)
+                var updated = await playlistRepository.GetPlaylistByIdAsync(playlistId);
+                if (updated is not null)
                 {
-                    var updated = await playlistRepository.GetPlaylistByIdAsync(playlistId);
-                    if (updated is not null)
-                    {
-                        await ResolvePlaylistTracksAsync(updated);
-                        Playlists[playlistId] = updated;
-                        _messageBus.Publish(new PlaylistUpdatedEvent(updated));
-                    }
+                    await ResolvePlaylistTracksAsync(updated);
+                    Playlists[playlistId] = updated;
+                    _messageBus.Publish(new PlaylistUpdatedEvent(updated));
                 }
             }
-            catch (Exception ex)
-            {
-                _logger.LogError(ex, "Failed to remove orphaned tracks from playlists");
-            }
-        });
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to remove orphaned tracks from playlists");
+        }
     }
 
     private async Task ResolvePlaylistTracksAsync(Playlist playlist)

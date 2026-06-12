@@ -170,7 +170,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             ResolvedTrack = track
         };
         playlist.PlaylistTracks.Add(playlistTrack);
-        _messageBus.Publish(new PlaylistUpdatedEvent(playlist));
+        _messageBus.Publish(new SavePlaylistEvent(playlist));
     }
 
     public void MoveTrack(PlaylistTrackItemViewModel oldItem, PlaylistTrackItemViewModel? targetItem, bool insertBefore)
@@ -232,7 +232,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             }
         }
 
-        _messageBus.Publish(new PlaylistUpdatedEvent(playlist));
+        _messageBus.Publish(new SavePlaylistEvent(playlist));
     }
 
     private void PlaylistUpdated(PlaylistUpdatedEvent e)
@@ -291,7 +291,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         {
             playlist.Name = EditingPlaylistName;
             SelectedPlaylistName = EditingPlaylistName;
-            _messageBus.Publish(new PlaylistUpdatedEvent(playlist));
+            _messageBus.Publish(new SavePlaylistEvent(playlist));
         }
 
         IsRenamingPlaylist = false;

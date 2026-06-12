@@ -11,4 +11,5 @@ public sealed record SubsonicServerSettingsChangedEvent(
     bool Enabled,
     int Port,
     string Username,
-    string Password) : AppEvent;
+    string Password,
+    string ApiKey) : AppEvent;

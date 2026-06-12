@@ -202,7 +202,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
         _selectedPlaylist.SyncTracks(_playlistTracks);
 
-        _messageBus.Publish(new PlaylistUpdatedEvent(_selectedPlaylist.Playlist));
+        _messageBus.Publish(new SavePlaylistEvent(_selectedPlaylist.Playlist));
     }
 
     public void MoveTrack(TrackItemViewModel oldTrackPosition, TrackItemViewModel? newTrackPosition, bool insertBefore)
@@ -252,7 +252,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         if (_selectedPlaylist is not null)
         {
             _selectedPlaylist.SyncTracks(_playlistTracks);
-            _messageBus.Publish(new PlaylistUpdatedEvent(_selectedPlaylist.Playlist));
+            _messageBus.Publish(new SavePlaylistEvent(_selectedPlaylist.Playlist));
         }
     }
 
@@ -452,6 +452,20 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
         _dispatcher.InvokeAsync(() =>
         {
+            // The selection may have moved between the guard above and this dispatch; only refresh if
+            // the updated playlist is still the one on screen.
+            var selected = _selectedPlaylist;
+            if (selected is null || e.Playlist.Id != selected.Playlist.Id)
+            {
+                return;
+            }
+
+            // Adopt the refreshed instance as the live snapshot so the next save carries its current
+            // concurrency version, not the stale one this editor loaded. For this editor's own saves
+            // it's the same reference and a no-op; for an external (Subsonic) change it swaps in the
+            // reloaded, re-resolved copy.
+            selected.Playlist = e.Playlist;
+
             _playlistTracks.Clear();
             _playlistTracks.AddRange(
                 e.Playlist.PlaylistTracks
@@ -492,6 +506,6 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
         _playlistTracks.Remove(track);
         SelectedPlaylist.SyncTracks(_playlistTracks);
-        _messageBus.Publish(new PlaylistUpdatedEvent(SelectedPlaylist.Playlist));
+        _messageBus.Publish(new SavePlaylistEvent(SelectedPlaylist.Playlist));
     }
 }
