@@ -7,7 +7,7 @@ using Podcast.Plugin.Models;
 
 namespace Podcast.Plugin.Data.Repository;
 
-public interface IPodcastRepository
+internal interface IPodcastRepository
 {
     Task<IReadOnlyList<PodcastFeed>> GetSubscriptionsAsync(CancellationToken cancellationToken = default);
 

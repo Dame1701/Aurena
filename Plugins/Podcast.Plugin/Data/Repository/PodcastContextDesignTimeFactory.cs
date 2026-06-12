@@ -6,7 +6,7 @@ using Microsoft.EntityFrameworkCore.Design;
 
 namespace Podcast.Plugin.Data.Repository;
 
-public class PodcastContextDesignTimeFactory : IDesignTimeDbContextFactory<PodcastContext>
+internal class PodcastContextDesignTimeFactory : IDesignTimeDbContextFactory<PodcastContext>
 {
     public PodcastContext CreateDbContext(string[] args)
     {

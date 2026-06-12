@@ -5,12 +5,10 @@
 using Audora.Core.Abstractions;
 using Audora.Core.Models;
 using Audora.Core.TypedIds;
-using MessagePack;
 
 namespace Podcast.Plugin.Models;
 
-[MessagePackObject(true)]
-public sealed class PodcastFeed : TrackCollection
+internal sealed class PodcastFeed : TrackCollection
 {
     public string FeedUrl { get; set; } = string.Empty;
 
@@ -28,7 +26,7 @@ public sealed class PodcastFeed : TrackCollection
 
     public DateTimeOffset? LastBuildDate { get; set; }
 
-    [IgnoreMember] public List<PodcastEpisode> Episodes { get; init; } = [];
+    public List<PodcastEpisode> Episodes { get; init; } = [];
 
     public override List<ITrack> OrderedTracks => Episodes.OrderBy(e => e.Index).Cast<ITrack>().ToList();
 

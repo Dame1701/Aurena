@@ -8,7 +8,7 @@ using ReactiveUI;
 
 namespace Podcast.Plugin.Detail;
 
-public sealed class PodcastEpisodeViewModel : ReactiveObject
+internal sealed class PodcastEpisodeViewModel : ReactiveObject
 {
     private CancellationTokenSource? _downloadCts;
 

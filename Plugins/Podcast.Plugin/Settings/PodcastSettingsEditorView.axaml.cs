@@ -6,7 +6,7 @@ using ReactiveUI.Avalonia;
 
 namespace Podcast.Plugin.Settings;
 
-public partial class PodcastSettingsEditorView : ReactiveUserControl<PodcastSettingsEditorViewModel>
+internal partial class PodcastSettingsEditorView : ReactiveUserControl<PodcastSettingsEditorViewModel>
 {
     public PodcastSettingsEditorView()
     {

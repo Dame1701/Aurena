@@ -10,7 +10,7 @@ using Avalonia.Controls.ApplicationLifetimes;
 
 namespace Podcast.Plugin;
 
-public partial class ChangeMediaPoolDialog : WindowDialog
+internal partial class ChangeMediaPoolDialog : WindowDialog
 {
     public ChangeMediaPoolDialog()
     {

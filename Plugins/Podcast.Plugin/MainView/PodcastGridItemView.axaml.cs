@@ -9,7 +9,7 @@ using ReactiveUI.Avalonia;
 
 namespace Podcast.Plugin;
 
-public partial class PodcastGridItemView : ReactiveUserControl<PodcastFeedViewModel>
+internal partial class PodcastGridItemView : ReactiveUserControl<PodcastFeedViewModel>
 {
     public static readonly StyledProperty<double> CalculatedHeightProperty =
         AvaloniaProperty.Register<PodcastGridItemView, double>(nameof(CalculatedHeight), 100);

@@ -14,7 +14,7 @@ namespace Podcast.Plugin;
 ///     Holds the Podcast Index discovery results shown in the host's search-results area while the
 ///     Podcasts tab is active. The plugin view model drives the search and populates this collection.
 /// </summary>
-public sealed class PodcastSearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
+internal sealed class PodcastSearchResultsViewModel : ReactiveObject, ISearchResultsViewModel
 {
     private readonly IDispatcher _dispatcher;
 

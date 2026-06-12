@@ -5,6 +5,7 @@
 using Album.Plugin.Albums;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
+using Album.Plugin.Search;
 using Audora.Core;
 using Audora.Core.TypedIds;
 using Models = Album.Plugin.Data.Models;
@@ -42,7 +43,8 @@ internal sealed class AlbumSaveCoordinator(
     IMediaPoolService mediaPoolService,
     ISidecarService sidecarService,
     IAlbumFolderSyncService folderSyncService,
-    ITrackIdentificationService trackIdentificationService) : IAlbumSaveCoordinator
+    ITrackIdentificationService trackIdentificationService,
+    ISearchService searchService) : IAlbumSaveCoordinator
 {
     public async Task<AlbumSaveResult> ExecuteAsync(ISaveAlbumProgressReporter reporter, AlbumSaveRequest request)
     {
@@ -168,6 +170,17 @@ internal sealed class AlbumSaveCoordinator(
             {
                 await trackIdentificationService.UpdateTrackFilePathsAsync(newRelativePaths);
             }
+
+            // The Lucene index is otherwise only written during a scan/rip, so an edited title would
+            // stay searchable under its old (scan-time) name. Re-index with the just-saved values
+            // (keyed on AlbumId/TrackId, so this is an in-place replace) to keep search in sync.
+            var indexAlbum = new Models.Album(albumDb.Id, request.CollectionName)
+            {
+                Artist = request.CollectionArtist
+            };
+            searchService.AddAlbumsToSearchIndex([indexAlbum]);
+            searchService.AddTracksToSearchIndex(snapshots.Select(s =>
+                (new Models.AlbumTrack(s.FilePath) { Id = s.Id, Name = s.EditName }, indexAlbum)));
         }
 
         reporter.CompleteStage(SaveAlbumStage.UpdatingDatabase);

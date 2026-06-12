@@ -10,7 +10,7 @@ using ReactiveUI.Avalonia;
 
 namespace Podcast.Plugin;
 
-public partial class PodcastContextMenuButton : ReactiveUserControl<PodcastFeedViewModel>
+internal partial class PodcastContextMenuButton : ReactiveUserControl<PodcastFeedViewModel>
 {
     private PodcastFeedViewModel? _currentVm;
 

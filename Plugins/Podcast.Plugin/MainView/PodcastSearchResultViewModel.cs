@@ -8,7 +8,7 @@ using ReactiveUI;
 
 namespace Podcast.Plugin;
 
-public sealed class PodcastSearchResultViewModel : ReactiveObject
+internal sealed class PodcastSearchResultViewModel : ReactiveObject
 {
     public PodcastSearchResultViewModel(PodcastSearchResult result,
         Func<PodcastSearchResultViewModel, Task> onSubscribe)

@@ -3,12 +3,10 @@
 // --------------------------------------------------------------
 
 using Audora.Core.Events;
-using MessagePack;
 
 namespace Podcast.Plugin.Settings;
 
-[MessagePackObject(true)]
-public sealed record PodcastSettingsChangedEvent(
+internal sealed record PodcastSettingsChangedEvent(
     string ApiKey,
     string ApiSecret,
     int RefreshIntervalMinutes,

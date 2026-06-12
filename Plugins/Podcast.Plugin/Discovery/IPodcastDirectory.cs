@@ -4,7 +4,7 @@
 
 namespace Podcast.Plugin.Discovery;
 
-public interface IPodcastDirectory
+internal interface IPodcastDirectory
 {
     string Name { get; }
 

@@ -1,3 +1,4 @@
+using Audora.Infrastructure.Data;
 using System.Net;
 using Audora.Core;
 using Audora.Core.Models;
@@ -40,6 +41,7 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
         var services = new ServiceCollection();
         services.AddDbContext<PodcastContext>(o => o.UseSqlite(_connection));
         services.AddScoped<IPodcastRepository, PodcastRepository>();
+        services.AddUnitOfWork<PodcastContext>();
         _provider = services.BuildServiceProvider();
         using var scope = _provider.CreateScope();
         scope.ServiceProvider.GetRequiredService<PodcastContext>().Database.EnsureCreated();
@@ -71,7 +73,9 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
         var feed = new PodcastFeed { Name = "Show", FeedUrl = "https://feed", DownloadPoolId = poolId };
         feed.Episodes.AddRange(episodes);
         using var scope = _provider.CreateScope();
-        return await scope.ServiceProvider.GetRequiredService<IPodcastRepository>().SubscribeAsync(feed);
+        var subscribed = await scope.ServiceProvider.GetRequiredService<IPodcastRepository>().SubscribeAsync(feed);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PodcastContext>>().SaveChangesAsync();
+        return subscribed;
     }
 
     private static PodcastEpisode Episode(Guid feedId, string url = "https://cdn/ep.mp3", string guid = "ep-1")
