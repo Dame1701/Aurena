@@ -81,9 +81,9 @@
                 <TextBox
                     Grid.Column="1"
                     IsReadOnly="True"
+                    PlaceholderText="Not set"
                     Text="{CompiledBinding SubsonicApiKey,
-                                           Mode=TwoWay}"
-                    Watermark="Not set" />
+                                           Mode=TwoWay}" />
                 <Button
                     Command="{CompiledBinding GenerateApiKeyCommand}"
                     Grid.Column="2"
