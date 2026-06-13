@@ -3,6 +3,7 @@
     CanResize="False"
     Padding="0"
     SizeToContent="Height"
+    TransparencyLevelHint="Transparent"
     WindowDecorations="BorderOnly"
     WindowStartupLocation="CenterOwner"
     x:Class="Aurena.UI.Common.WindowDialog"

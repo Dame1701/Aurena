@@ -118,6 +118,28 @@ public sealed class GStreamerRuntime : IAudioRuntime, IDisposable
         logger.LogDebug("GStreamer: preflight — OS: {OS}, 64-bit process: {Is64}",
             Environment.OSVersion, Environment.Is64BitProcess);
 
+        if (OperatingSystem.IsMacOS())
+        {
+            // gstreamer-sharp loads its dylibs by leaf name, so dyld must already have Homebrew's libdir
+            // on DYLD_FALLBACK_LIBRARY_PATH (captured at process start). When this logs empty, the value
+            // set by the run config / launchctl did not reach this process (macOS can strip DYLD_* when a
+            // process is launched under a debugger) and Application.Init() is about to fail.
+            var fallback = Environment.GetEnvironmentVariable("DYLD_FALLBACK_LIBRARY_PATH");
+            if (string.IsNullOrEmpty(fallback))
+            {
+                logger.LogWarning(
+                    "GStreamer: DYLD_FALLBACK_LIBRARY_PATH is not set in this process — Homebrew's dylibs "
+                    + "will not be found and Application.Init() will fail. Launch via the run config that "
+                    + "sets it (or `dotnet run`, which re-execs with it).");
+            }
+            else
+            {
+                logger.LogDebug("GStreamer: DYLD_FALLBACK_LIBRARY_PATH = {Value}", fallback);
+            }
+
+            return;
+        }
+
         if (!OperatingSystem.IsWindows())
         {
             return;
