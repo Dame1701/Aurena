@@ -8,6 +8,10 @@
     </PropertyGroup>
 
     <ItemGroup>
+        <EmbeddedResource Include="Equalizer\equalizer-presets.json"/>
+    </ItemGroup>
+
+    <ItemGroup>
         <PackageReference Include="MessagePack"/>
         <PackageReference Include="MessagePack.Annotations"/>
         <PackageReference Include="MessagePackAnalyzer">

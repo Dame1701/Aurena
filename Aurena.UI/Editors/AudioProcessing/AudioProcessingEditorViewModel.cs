@@ -2,9 +2,15 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System;
+using System.Linq;
+using System.Reactive;
 using System.Reactive.Disposables;
+using System.Reactive.Linq;
+using System.Reactive.Subjects;
 using System.Windows.Input;
 using Aurena.Core.Configuration;
+using Aurena.Core.Equalizer;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Common;
@@ -34,16 +40,32 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         ("16 kHz", "Air / sparkle")
     ];
 
+    // Slider drags fire a flood of band changes; the live audio update is immediate (per-band event)
+    // but the settings file write is debounced so we don't rewrite appsettings.json on every tick.
+    private static readonly TimeSpan GainPersistDelay = TimeSpan.FromMilliseconds(500);
+
+    private readonly IDispatcher _dispatcher;
+    private readonly EqualizerSettings _equalizerSettings;
+    private readonly Subject<Unit> _gainChanged = new();
+    private readonly IDisposable _gainPersistSubscription;
+    private readonly IDisposable _gainsAppliedSubscription;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IEqualizerPresetCatalog _presetCatalog;
     private readonly VuMeterSettings _vuMeterSettings;
+    private GenreBlendStrategy _autoStrategy;
     private int _crossfadeDurationSeconds;
     private bool _crossfadeEnabled;
+    private EqualizerMode _mode;
     private bool _pinkNoiseCorrection;
+    private string? _selectedPresetName;
     private bool _showVuMeter;
+    // True while we set SelectedPresetName ourselves (clearing it on a manual drag), so the setter
+    // doesn't treat it as the user choosing a preset and re-apply a curve.
+    private bool _suppressPresetApply;
 
     // Parameterless constructor for the Avalonia designer
     public AudioProcessingEditorViewModel() : this(new NullMessageBus(), new CrossfadeSettings(), new VuMeterSettings(),
-        null, Dispatcher.UIThread)
+        new EqualizerSettings(), new JsonEqualizerPresetCatalog(), null, Dispatcher.UIThread)
     {
     }
 
@@ -51,25 +73,110 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         IMemoryMessageBus messageBus,
         CrossfadeSettings crossfadeSettings,
         VuMeterSettings vuMeterSettings,
+        EqualizerSettings equalizerSettings,
+        IEqualizerPresetCatalog presetCatalog,
         VuMeterViewModel? vuMeterViewModel,
         IDispatcher dispatcher)
     {
         _messageBus = messageBus;
         _vuMeterSettings = vuMeterSettings;
+        _equalizerSettings = equalizerSettings;
+        _presetCatalog = presetCatalog;
+        _dispatcher = dispatcher;
         _crossfadeEnabled = crossfadeSettings.Enabled;
         _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
         _pinkNoiseCorrection = vuMeterSettings.PinkNoiseCorrection;
         _showVuMeter = vuMeterSettings.ShowEqVuMeter;
+        _selectedPresetName = equalizerSettings.SelectedPresetName;
+        _mode = equalizerSettings.Mode;
+        _autoStrategy = equalizerSettings.AutoStrategy;
 
         VuMeter = vuMeterViewModel ?? new VuMeterViewModel(messageBus, dispatcher, new VuMeterSettings());
 
+        PresetNames = presetCatalog.Presets.Select(p => p.Name).ToArray();
+
         Bands = BandDefinitions
-            .Select((band, i) => new EqualizerBand(i, band.Label, band.Description, OnBandGainChanged))
+            .Select((band, i) => new EqualizerBand(i, band.Label, band.Description, OnBandGainChanged,
+                GainAt(equalizerSettings.ManualGains, i)))
             .ToArray();
 
+        _gainPersistSubscription = _gainChanged
+            .Throttle(GainPersistDelay)
+            .Subscribe(_ => PersistEqualizerSettings());
+
+        // The sliders mirror whatever curve gets applied — a preset pick here, or auto-mode elsewhere.
+        _gainsAppliedSubscription = _messageBus.Subscribe<EqualizerGainsChangedEvent>(OnGainsApplied);
+
         ResetCommand = ReactiveCommand.Create(ResetAllBands);
+        SetModeCommand = ReactiveCommand.Create<EqualizerMode>(m => Mode = m);
         DecrementDurationCommand = ReactiveCommand.Create(() => CrossfadeDurationSeconds--);
         IncrementDurationCommand = ReactiveCommand.Create(() => CrossfadeDurationSeconds++);
+    }
+
+    public string[] PresetNames { get; }
+
+    /// <summary>The preset chosen in the dropdown; null means a custom (hand-tweaked) curve.</summary>
+    public string? SelectedPresetName
+    {
+        get => _selectedPresetName;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedPresetName, value);
+            if (!_suppressPresetApply && value is not null)
+            {
+                ApplyPreset(value);
+            }
+        }
+    }
+
+    public EqualizerMode Mode
+    {
+        get => _mode;
+        set
+        {
+            if (_mode == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref _mode, value);
+            this.RaisePropertyChanged(nameof(IsOff));
+            this.RaisePropertyChanged(nameof(IsManual));
+            this.RaisePropertyChanged(nameof(IsAuto));
+            _equalizerSettings.Mode = value;
+            ApplyMode();
+            PublishEqualizerSettings();
+        }
+    }
+
+    // Checked-state for the three mode icon buttons.
+    public bool IsOff => _mode == EqualizerMode.Off;
+    public bool IsManual => _mode == EqualizerMode.Manual;
+    public bool IsAuto => _mode == EqualizerMode.Auto;
+
+    public GenreBlendStrategy AutoStrategy
+    {
+        get => _autoStrategy;
+        set
+        {
+            if (_autoStrategy == value)
+            {
+                return;
+            }
+
+            this.RaiseAndSetIfChanged(ref _autoStrategy, value);
+            _equalizerSettings.AutoStrategy = value;
+            PublishEqualizerSettings();
+        }
+    }
+
+    public GenreBlendStrategy[] AutoStrategies { get; } = Enum.GetValues<GenreBlendStrategy>();
+
+    public ICommand SetModeCommand { get; }
+
+    private static double GainAt(double[] gains, int index)
+    {
+        return index >= 0 && index < gains.Length ? gains[index] : 0;
     }
 
     public VuMeterViewModel VuMeter { get; }
@@ -130,7 +237,102 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
     private void OnBandGainChanged(int bandIndex, double gain)
     {
+        // A manual drag drops out of Auto into Manual (the drag itself is the new curve, so don't
+        // re-apply a mode curve over it) and means it no longer matches any preset — clear the dropdown
+        // selection. Apply to the engine immediately; debounce the settings file write.
+        DropToManualOnEdit();
+        ClearSelectedPreset();
         _messageBus.Publish(new EqualizerBandChangedEvent(bandIndex, gain));
+        _gainChanged.OnNext(Unit.Default);
+    }
+
+    private void DropToManualOnEdit()
+    {
+        if (_mode == EqualizerMode.Manual)
+        {
+            return;
+        }
+
+        this.RaiseAndSetIfChanged(ref _mode, EqualizerMode.Manual, nameof(Mode));
+        this.RaisePropertyChanged(nameof(IsOff));
+        this.RaisePropertyChanged(nameof(IsManual));
+        this.RaisePropertyChanged(nameof(IsAuto));
+        _equalizerSettings.Mode = EqualizerMode.Manual;
+    }
+
+    private void ApplyPreset(string name)
+    {
+        var preset = _presetCatalog.Find(name);
+        if (preset is null)
+        {
+            return;
+        }
+
+        // Choosing a preset is a manual choice. Publish the curve (the engine applies it and our own
+        // subscription moves the sliders), then persist the new state.
+        _equalizerSettings.Mode = EqualizerMode.Manual;
+        _equalizerSettings.SelectedPresetName = name;
+        _messageBus.Publish(new EqualizerGainsChangedEvent((double[])preset.Gains.Clone(), name));
+        _equalizerSettings.ManualGains = (double[])preset.Gains.Clone();
+        PublishEqualizerSettings();
+    }
+
+    // Off bypasses the EQ (flat); Manual restores the saved curve; Auto hands off to the coordinator,
+    // which applies a curve on the next track change.
+    private void ApplyMode()
+    {
+        switch (_mode)
+        {
+            case EqualizerMode.Off:
+                _messageBus.Publish(new EqualizerGainsChangedEvent(new double[EqualizerSettings.BandCount], "Off"));
+                break;
+            case EqualizerMode.Manual:
+                _messageBus.Publish(new EqualizerGainsChangedEvent(
+                    (double[])_equalizerSettings.ManualGains.Clone(), _selectedPresetName));
+                break;
+            case EqualizerMode.Auto:
+                break;
+        }
+    }
+
+    private void OnGainsApplied(EqualizerGainsChangedEvent e)
+    {
+        // May arrive off the UI thread (auto-mode publishes from a track-change handler).
+        _dispatcher.Post(() =>
+        {
+            foreach (var band in Bands)
+            {
+                band.SetGainSilent(GainAt(e.Gains, band.BandIndex));
+            }
+        });
+    }
+
+    private void ClearSelectedPreset()
+    {
+        if (_selectedPresetName is null)
+        {
+            return;
+        }
+
+        _suppressPresetApply = true;
+        SelectedPresetName = null;
+        _suppressPresetApply = false;
+        _equalizerSettings.SelectedPresetName = null;
+    }
+
+    private void PersistEqualizerSettings()
+    {
+        _equalizerSettings.ManualGains = Bands.Select(b => b.Gain).ToArray();
+        PublishEqualizerSettings();
+    }
+
+    private void PublishEqualizerSettings()
+    {
+        _messageBus.Publish(new EqualizerSettingsChangedEvent(
+            _equalizerSettings.Mode,
+            _equalizerSettings.AutoStrategy,
+            _equalizerSettings.SelectedPresetName,
+            _equalizerSettings.ManualGains));
     }
 
     private void PublishCrossfadeSettings()

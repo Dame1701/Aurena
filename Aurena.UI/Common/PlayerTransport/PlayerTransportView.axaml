@@ -1,5 +1,5 @@
 <UserControl
-    d:DesignHeight="80"
+    d:DesignHeight="140"
     d:DesignWidth="800"
     mc:Ignorable="d"
     x:Class="Aurena.UI.Common.PlayerTransportView"
@@ -262,22 +262,41 @@
             Grid.ColumnSpan="2"
             Grid.Row="1"
             Margin="32,0,10,0">
-            <Button
-                Background="Transparent"
-                Command="{CompiledBinding BackToAlbumCommand}"
-                Content="{CompiledBinding AlbumTrackName}"
-                FontSize="12"
+            <StackPanel
                 Grid.Column="0"
                 HorizontalAlignment="Left"
-                IsVisible="{CompiledBinding IsBackButtonVisible}"
                 VerticalAlignment="Center">
-                <ToolTip.Tip>
-                    <StackPanel>
-                        <TextBlock FontWeight="Bold" Text="Go to Album" />
-                        <TextBlock Text="Open the album for the currently playing track" />
-                    </StackPanel>
-                </ToolTip.Tip>
-            </Button>
+                <Button
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Command="{CompiledBinding BackToAlbumCommand}"
+                    Content="{CompiledBinding AlbumTrackName}"
+                    FontSize="12"
+                    HorizontalAlignment="Left"
+                    IsVisible="{CompiledBinding IsBackButtonVisible}"
+                    MinHeight="20"
+                    Padding="4,1">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Go to Album" />
+                            <TextBlock Text="Open the album for the currently playing track" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                </Button>
+                <!--
+                    Left margin matches the album-name Button's content inset (its Padding.Left) so the
+                    label lines up under the track name. The fixed Height (not an IsVisible toggle) keeps
+                    the line reserved when the label is empty, so the row height stays put as auto-mode
+                    turns the EQ label on and off.
+                -->
+                <TextBlock
+                    FontSize="9"
+                    Height="14"
+                    Margin="4,0,0,0"
+                    Opacity="0.5"
+                    Text="{CompiledBinding EqualizerLabel}"
+                    VerticalAlignment="Center" />
+            </StackPanel>
             <StackPanel
                 Grid.Column="1"
                 Margin="8,0"

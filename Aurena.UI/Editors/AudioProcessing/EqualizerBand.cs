@@ -11,12 +11,16 @@ public class EqualizerBand : ReactiveObject
     private readonly Action<int, double> _onGainChanged;
     private double _gain;
 
-    public EqualizerBand(int bandIndex, string frequencyLabel, string description, Action<int, double> onGainChanged)
+    public EqualizerBand(int bandIndex, string frequencyLabel, string description, Action<int, double> onGainChanged,
+        double initialGain = 0)
     {
         BandIndex = bandIndex;
         FrequencyLabel = frequencyLabel;
         Description = description;
         _onGainChanged = onGainChanged;
+        // Set the backing field directly so seeding the saved curve at startup doesn't fire the change
+        // callback (which would publish events and trigger a persistence write before anything moved).
+        _gain = initialGain;
     }
 
     public int BandIndex { get; }
@@ -34,6 +38,17 @@ public class EqualizerBand : ReactiveObject
             this.RaisePropertyChanged(nameof(GainLabel));
             _onGainChanged(BandIndex, value);
         }
+    }
+
+    /// <summary>
+    ///     Move the slider to reflect a preset/auto curve without firing the change callback — the
+    ///     engine already received those gains via the unified gains event, so re-publishing per band
+    ///     would be redundant (and would clobber the selected-preset name as if the user had dragged).
+    /// </summary>
+    public void SetGainSilent(double gain)
+    {
+        this.RaiseAndSetIfChanged(ref _gain, gain, nameof(Gain));
+        this.RaisePropertyChanged(nameof(GainLabel));
     }
 
     // e.g. "+6" or "-3" — shown above each slider
