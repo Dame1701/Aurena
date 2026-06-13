@@ -4,6 +4,8 @@
 
 # Aurena
 
+** Your music anywhere **
+
 **A modular, plugin-based music player and library manager for serious listeners and collectors.**
 
 [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-informational)](#platforms)
