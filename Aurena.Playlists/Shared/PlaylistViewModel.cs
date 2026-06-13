@@ -16,8 +16,6 @@ namespace Aurena.Playlists;
 public class PlaylistViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
-    private string _editingName = string.Empty;
-    private bool _isRenaming;
 
     private Playlist _playlist;
 
@@ -53,22 +51,17 @@ public class PlaylistViewModel : ReactiveObject
 
     public bool IsRenaming
     {
-        get => _isRenaming;
-        private set => this.RaiseAndSetIfChanged(ref _isRenaming, value);
+        get;
+        private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public string EditingName
     {
-        get => _editingName;
-        set => this.RaiseAndSetIfChanged(ref _editingName, value);
-    }
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    } = string.Empty;
 
     public string Name => Playlist.Name;
-
-    public void UpdatePlaylist(Playlist updatedPlaylist)
-    {
-        _playlist = updatedPlaylist;
-    }
 
     public void SyncTracks(ObservableCollection<TrackItemViewModel> tracks)
     {

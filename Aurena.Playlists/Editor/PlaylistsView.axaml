@@ -16,7 +16,6 @@
             Grid.Row="0"
             ItemsSource="{CompiledBinding Playlists}"
             SelectedItem="{CompiledBinding SelectedPlaylist}"
-            ZIndex="1"
             x:Name="PlaylistListBox">
             <ListBox.Styles>
                 <Style Selector="ListBoxItem">
