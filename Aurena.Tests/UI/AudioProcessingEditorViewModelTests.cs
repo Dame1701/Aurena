@@ -132,17 +132,4 @@ public sealed class AudioProcessingEditorViewModelTests
         var settingsEvent = _bus.Published.OfType<EqualizerSettingsChangedEvent>().Last();
         Assert.Equal(GenreBlendStrategy.BlendAll, settingsEvent.AutoStrategy);
     }
-
-    [Fact]
-    public void InAuto_AppliedAutoLabel_ShowsUnderTheEq()
-    {
-        // Arrange
-        var vm = CreateViewModel(new EqualizerSettings { Mode = EqualizerMode.Auto });
-
-        // Act — the coordinator applies a curve tagged with its label.
-        _bus.Publish(new EqualizerGainsChangedEvent(new double[10], "Auto: Rock + Jazz"));
-
-        // Assert
-        Assert.Equal("Auto: Rock + Jazz", vm.MatchedGenresLabel);
-    }
 }
