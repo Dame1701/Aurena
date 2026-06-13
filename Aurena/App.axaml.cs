@@ -272,6 +272,7 @@ public class App : Application
                             Log.Logger.Debug("Resolving optional services");
                             _ = services.GetService<IAlbumArtworkCacheService>();
                             _ = services.GetRequiredService<ISettingsPersistenceService>();
+                            services.ActivateAudioServices();
 
                             if (dataContext is not null)
                             {

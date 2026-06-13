@@ -4,38 +4,37 @@
 
 # Aurena
 
-**A modular, plugin-based music player and library manager for serious listeners and collectors.**
+**A modular music player and library manager for serious listeners and collectors.**
 
-[![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-informational)](#platforms)
-[![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
-[![UI](https://img.shields.io/badge/UI-Avalonia%2012-9B4DCA)](https://avaloniaui.net/)
+_Free to use. Local-first. Built for people who care about their music._
+
+[![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-informational)](#-platforms)
+[![Price](https://img.shields.io/badge/price-free-brightgreen)](#-download)
+[![UI](https://img.shields.io/badge/UI-Avalonia-9B4DCA)](https://avaloniaui.net/)
 [![Audio](https://img.shields.io/badge/audio-GStreamer-FF6C37)](https://gstreamer.freedesktop.org/)
-[![Web](https://img.shields.io/badge/web-Angular%2019-DD0031?logo=angular&logoColor=white)](https://angular.dev/)
 
 </div>
 
 ---
 
-Aurena is a cross-platform desktop music application built on **.NET 10** and **Avalonia UI**. A small host loads independent plugins into a shared DI container, so library management, retro/chiptune playback, CD ripping, AI playlists, and a remote web UI are all separate, loadable units rather than one monolith. The whole thing runs from a phone or browser on the same network, exposes a Subsonic-compatible API, and scales down to a Raspberry Pi hi-fi appliance.
+Aurena is a cross-platform desktop music application for collectors. It manages your local library with real care — fingerprinting, sidecar metadata, multi-disc handling, and proper artwork management — and pairs it with a serious playback engine. The whole thing runs from your phone or any browser on the same network, exposes a Subsonic-compatible API for third-party clients, and scales all the way down to a Raspberry Pi hi-fi appliance.
 
-> **Designed for collectors.** Local-first, format-obsessed, and built around real library hygiene — fingerprinting, sidecar metadata, multi-disc handling, and proper artwork management.
+> **Designed for collectors.** Local-first, format-obsessed, and built around real library hygiene rather than streaming-service convenience.
 
 ## ✨ Highlights
 
-- 🎚️ **Serious playback** — GStreamer audio engine, 10-band real-time EQ, configurable crossfade, gapless advancement, VU/spectrum metering, and a 60 FPS interpolated seek bar.
-- 📚 **Library management** — Media Pools (multiple local/NAS roots), background incremental scanning, album grid/list with artwork, multi-disc support, and fuzzy full-text search via Lucene.NET.
-- 🔎 **Metadata & fingerprinting** — Chromaprint → AcoustID → MusicBrainz lookup with confidence scoring, plus a per-track JSON sidecar system that survives tag rewrites.
-- 💿 **Retro & chiptune** — Full Commodore 64 SID emulation (HVSC/STIL aware) and 100+ tracker/module formats (MOD, XM, IT, S3M, AHX, TFMX…).
-- 💽 **CD ripping & encoding** — MusicBrainz disc-ID lookup, a CD-Paranoia GStreamer pipeline, and FLAC/MP3/AAC/OGG/WAV encoding profiles.
-- ✂️ **Track splitting** — Silence-detection plus a visual timeline editor for splitting album rips, DJ sets, and tape transfers.
-- 🤖 **AI playlists** — Natural-language playlist generation via AudioMuse using CLAP audio embeddings, backed by local Ollama or Google Gemini.
-- 🌐 **Remote web UI & API** — Embedded Angular 19 web app, real-time desktop⇄web sync over Server-Sent Events, a public **Jukebox** request queue, and a **Subsonic-compatible** endpoint for clients like Symfonium and DSub.
-
-See [`Aurena/FEATURES.md`](Aurena/FEATURES.md) for the exhaustive feature list.
+- 🎚️ **Serious playback** — high-quality audio engine, 10-band real-time EQ, configurable crossfade, gapless advancement, VU/spectrum metering, and a smooth interpolated seek bar.
+- 📚 **Library management** — Media Pools (multiple local/NAS roots), background incremental scanning, album grid/list with artwork, multi-disc support, and fast fuzzy full-text search.
+- 🔎 **Metadata & fingerprinting** — Chromaprint → AcoustID → MusicBrainz lookup with confidence scoring, plus a per-track metadata system that survives tag rewrites.
+- 💿 **Retro & chiptune** — full Commodore 64 SID emulation (HVSC/STIL aware) and 100+ tracker/module formats (MOD, XM, IT, S3M, AHX, TFMX…).
+- 💽 **CD ripping & encoding** — MusicBrainz disc-ID lookup, a CD-Paranoia ripping pipeline, and FLAC/MP3/AAC/OGG/WAV encoding profiles.
+- ✂️ **Track splitting** — silence detection plus a visual timeline editor for splitting album rips, DJ sets, and tape transfers.
+- 🤖 **AI playlists** — natural-language playlist generation from the actual sound of your tracks, backed by local Ollama or Google Gemini.
+- 🌐 **Remote web UI & API** — built-in web app, real-time desktop⇄web sync, a public **Jukebox** request queue, and a **Subsonic-compatible** endpoint for clients like Symfonium and DSub.
 
 ## 📸 Screenshots
 
-> _Screenshots coming soon._ Add images under `docs/screenshots/` and reference them here.
+> _Screenshots coming soon._
 
 <!--
 <table>
@@ -46,52 +45,21 @@ See [`Aurena/FEATURES.md`](Aurena/FEATURES.md) for the exhaustive feature list.
 </table>
 -->
 
-## 🧩 Plugins
+## 📥 Download
 
-Plugins live under [`Plugins/`](Plugins/) and are discovered and loaded at runtime — there is no compile-time coupling to the host.
+Aurena is **free**. Grab the latest build for your platform:
 
-| Plugin | What it does |
-|--------|--------------|
-| **Album** | Library management, scanning, metadata/fingerprinting, search, album tools (merge, fix durations) |
-| **RetroFormats** | SID emulation and tracker/module playback |
-| **AudioTransformation** | CD ripping, encoding profiles, track splitter |
-| **Jukebox** | Public request queue with per-user cooldown |
-| **Podcast** | Podcast subscriptions, episode downloads, streaming |
-| **Aurena.Playlists** | Playlist creation, reordering, and cross-plugin track sourcing (in-tree, not a loadable plugin) |
+> **Downloads coming soon.** Builds for Linux, Windows, and macOS will be published here.
 
-## 🏗️ Architecture
+| Platform | Notes |
+|----------|-------|
+| **Linux** | Primary target. Requires GStreamer (see below). Also runs as a Raspberry Pi 5 hi-fi kiosk appliance. |
+| **Windows** | The audio runtime is bundled — nothing extra to install. |
+| **macOS** | Capable; less tested. |
 
-- **Host + plugins, one DI container.** The host (`Aurena/`) composes shared services; each plugin registers into the same container via `IPluginRegistration`.
-- **EF Core, per-plugin contexts on one SQLite file.** Each plugin owns its schema and migrations; cross-plugin links are soft `Guid` references (no hard FKs), keeping a Postgres target open.
-- **Reactive, event-driven UI.** Avalonia + ReactiveUI with an in-memory message bus for domain events — no polling.
-- **Typed IDs throughout** (`AlbumId`, `TrackId`, `PlaylistId`) via EF value converters over plain `TEXT` columns.
-- **`internal` by default.** Types are public only when an out-of-assembly consumer (host, another plugin, serialization, or XAML) genuinely needs them.
+### Linux dependencies
 
-The engineering rules the codebase is held to live in [`CLAUDE.md`](CLAUDE.md).
-
-```
-Aurena/                 Desktop host app (entry point, main window, hosting)
-Aurena.Core/            Shared contracts: events, DI, ITrack, typed IDs
-Aurena.Audio/           Audio engines and PCM pipeline
-Aurena.Infrastructure/  EF Core infrastructure, repositories, unit of work
-Aurena.UI/              Shared Avalonia controls, view models, theming
-Aurena.Remote/          Embedded Kestrel server, SSE, Subsonic API
-Aurena.Web/             Angular 19 web client (built into Aurena.Remote/wwwroot)
-Aurena.Playlists/       Cross-plugin playlists
-Aurena.FileManager/     File browser / media-pool plumbing
-Plugins/                Loadable plugins (Album, RetroFormats, AudioTransformation, Jukebox, Podcast)
-deploy/pi5/             Raspberry Pi 5 kiosk appliance deployment
-```
-
-## 🚀 Getting Started
-
-### Prerequisites
-
-- **[.NET 10 SDK](https://dotnet.microsoft.com/download)**
-- **GStreamer** runtime and plugins (Linux/macOS use the system install; Windows bundles its own — see below)
-- **Node.js** (only needed if you build the Angular web client separately; the main build does it for you)
-
-On **Linux**, install GStreamer and the optional ripping/fingerprinting dependencies. For Ubuntu/Debian:
+On Linux, Aurena uses your system's GStreamer install for playback. On Ubuntu/Debian:
 
 ```bash
 sudo apt update
@@ -103,60 +71,40 @@ sudo apt install \
 sudo apt install cdparanoia libcdparanoia0
 ```
 
-Full per-distro instructions (Fedora, openSUSE, CD-drive permissions, AAC/FDK notes) are in [`Aurena/INSTALL.md`](Aurena/INSTALL.md).
+On **Windows**, the native audio runtime is bundled with the app — no separate install needed.
 
-On **Windows**, the native GStreamer runtime is bundled automatically via `GstSharpBundle` — no separate install needed.
+> CD ripping currently uses Linux `ioctl` calls and is Linux-only.
 
-### Build & Run
+## 🌐 Listen from anywhere on your network
 
-```bash
-git clone git@github.com:Dame1701/Aurena.git
-cd Aurena
+While Aurena is running on your desktop, it also serves a web UI and APIs to the rest of your LAN:
 
-# Restore, build, and run the desktop app (the build also compiles the
-# plugins and the Angular web client and copies them into place).
-dotnet run --project Aurena
-```
+- **Web UI** — open `http://<your-machine>.local:8989` from any phone, tablet, or browser.
+- **Jukebox** — let guests queue requests with per-user cooldowns at a party.
+- **Subsonic API** — point clients like Symfonium, DSub, or Ultrasonic at it and stream your collection on the go.
 
-### Tests
+Everything stays on your hardware — your library never leaves your network.
 
-```bash
-dotnet test                 # run the full suite
-./coverage.sh               # run with coverage collection
-```
+## ⚙️ Under the hood
 
-### Remote web UI
+For the curious, Aurena is built on a modern, modular foundation:
 
-When Aurena is running, the embedded web UI is served from the desktop app:
+**.NET 10** · **Avalonia** · **ReactiveUI** · **EF Core + SQLite** · **GStreamer** · **Lucene.NET** · **TagLibSharp** · **Chromaprint / AcoustID / MusicBrainz** · **Angular** web client
 
-- **Web UI / API** — `http://<host>:8989` (default, configurable; supports HTTPS)
-- **Subsonic API** — port `4533` (default, configurable) for clients like Symfonium, DSub, Ultrasonic
-- **Discovery** — mDNS/Avahi means `http://<machine>.local:8989` works on the LAN
+Internally it's a small host that loads independent **plugins** — library management, retro/chiptune playback, CD ripping, podcasts, the jukebox — as separate units rather than one monolith. That keeps features cleanly separated and the core lean.
 
 ## 🖥️ Platforms
 
 | Platform | Status |
 |----------|--------|
-| **Linux** | ✅ Primary target (incl. Raspberry Pi 5 kiosk appliance — see [`deploy/pi5/`](deploy/pi5/)) |
-| **Windows** | ✅ Supported (self-contained GStreamer bundle) |
+| **Linux** | ✅ Primary target (incl. Raspberry Pi 5 kiosk appliance) |
+| **Windows** | ✅ Supported (self-contained audio bundle) |
 | **macOS** | ⚠️ Capable; less tested |
 
-> CD ripping currently uses Linux `ioctl` calls and is Linux-only.
+## 💬 Feedback
 
-## ⚙️ Tech Stack
-
-**.NET 10** · **Avalonia 12** · **ReactiveUI** · **EF Core + SQLite** · **GStreamer** (gstreamer-sharp) · **Lucene.NET** · **TagLibSharp** · **Chromaprint / AcoustID / MusicBrainz** · **Serilog** · **Angular 19** · **AudioMuse** (Ollama / Gemini)
-
-## 🤝 Contributing
-
-Contributions are welcome. A few things worth knowing before you open a PR:
-
-- Read [`CLAUDE.md`](CLAUDE.md) — the project has firm rules on visibility (`internal` by default), change hygiene (prefer changes that make the codebase *smaller*), and the staging/commit repository pattern.
-- Keep changes scoped to one responsibility, and delete what a change orphans in the same commit.
-- Run `dotnet test` before submitting.
-
-Bug reports and feature requests via [GitHub Issues](https://github.com/Dame1701/Aurena/issues).
+Found a bug or have a feature idea? Reports and suggestions are very welcome — they directly shape where Aurena goes next.
 
 ## 📄 License
 
-No license has been declared yet. Until a `LICENSE` file is added, all rights are reserved by the author. _(If you intend this to be open source, add a license — MIT or GPL-3.0 are common choices for a project like this.)_
+Aurena is **free to use**, but it is **not open source**. The source code is not currently available, and all rights are reserved by the author. You're welcome to download, install, and enjoy it at no cost.

@@ -10,7 +10,7 @@ using Aurena.Core.TypedIds;
 
 namespace Album.Plugin.Data.Models;
 
-internal sealed class Album : TrackCollection
+internal sealed class Album : TrackCollection, IGenredCollection
 {
     // Artist is stored as a FK to Alb_Artist; this backing field holds the name
     // in memory for display and event payloads.
@@ -61,6 +61,8 @@ internal sealed class Album : TrackCollection
     public string? MbReleaseGroupId { get; set; }
 
     public List<string> Genres { get; set; } = [];
+
+    IReadOnlyList<string> IGenredCollection.Genres => Genres;
 
     public DateTime DateAdded { get; set; }
 

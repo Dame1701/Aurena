@@ -1,0 +1,18 @@
+[
+  { "Name": "Flat",              "Gains": [0, 0, 0, 0, 0, 0, 0, 0, 0, 0], "GenreAliases": [] },
+  { "Name": "Rock",              "Gains": [5, 4, 3, 1, -2, -1, 2, 3, 4, 5], "GenreAliases": ["rock"] },
+  { "Name": "Alternative/Indie", "Gains": [3, 2, 1, 0, -1, 0, 2, 3, 3, 2], "GenreAliases": ["alternative", "indie", "grunge", "britpop", "brit pop", "shoegaze", "madchester", "dream pop", "noise pop", "new rave"] },
+  { "Name": "Punk",              "Gains": [4, 3, 2, 1, 0, 1, 3, 4, 3, 2], "GenreAliases": ["punk"] },
+  { "Name": "Pop",               "Gains": [3, 2, 0, -1, -1, 1, 2, 3, 4, 4], "GenreAliases": ["pop"] },
+  { "Name": "Electronic/Dance",  "Gains": [6, 5, 3, 0, -2, -1, 1, 2, 4, 6], "GenreAliases": ["electro", "electronica", "dance", "house", "techno", "trance", "downtempo", "trip hop", "dub", "breakbeat", "breaks", "big beat", "rave", "club", "leftfield", "idm", "minimal wave", "indietronica"] },
+  { "Name": "Hip-Hop",           "Gains": [6, 5, 4, 2, -1, -1, 1, 2, 3, 3], "GenreAliases": ["hip hop", "hip-hop", "rap"] },
+  { "Name": "Classical",         "Gains": [4, 3, 2, 1, 0, 0, -1, -1, 2, 3], "GenreAliases": ["classical", "chamber", "symphonic", "minimalism", "orchestral"] },
+  { "Name": "Acoustic/Folk",     "Gains": [3, 2, 1, 0, 1, 2, 2, 2, 2, 2], "GenreAliases": ["folk", "singer", "songwriter", "stomp and holler", "acoustic"] },
+  { "Name": "Jazz",              "Gains": [3, 2, 1, 1, -1, -1, 0, 1, 2, 3], "GenreAliases": ["jazz"] },
+  { "Name": "Blues",             "Gains": [3, 3, 2, 1, 0, 1, 2, 2, 1, 1], "GenreAliases": ["blues"] },
+  { "Name": "Metal",             "Gains": [5, 4, 2, -2, -3, 0, 3, 4, 4, 3], "GenreAliases": ["metal", "industrial"] },
+  { "Name": "Country",           "Gains": [3, 2, 1, 0, 1, 2, 2, 3, 2, 2], "GenreAliases": ["country"] },
+  { "Name": "Soul/R&B/Funk",     "Gains": [4, 3, 2, 1, 0, 1, 2, 2, 2, 2], "GenreAliases": ["soul", "r&b", "funk"] },
+  { "Name": "Reggae/Dub",        "Gains": [6, 5, 3, 0, -1, 0, 1, 1, 2, 2], "GenreAliases": ["reggae"] },
+  { "Name": "Ambient/New Age",   "Gains": [3, 3, 2, 1, 0, 0, 0, 1, 3, 4], "GenreAliases": ["ambient", "new age", "drone"] }
+]

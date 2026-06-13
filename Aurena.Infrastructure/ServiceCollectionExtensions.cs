@@ -5,6 +5,7 @@
 using System.Text.Json;
 using Aurena.Core;
 using Aurena.Core.Configuration;
+using Aurena.Core.Equalizer;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Serializers;
 using Aurena.Core.Services;
@@ -54,6 +55,8 @@ public static class ServiceCollectionExtensions
             .AddSingleton<IMessageSerializer<byte[]>, MessagePackSerializer>()
             .AddSingleton<SettingsPersistenceService>()
             .AddSingleton<ISettingsPersistenceService>(sp => sp.GetRequiredService<SettingsPersistenceService>())
+            .AddSingleton<IEqualizerPresetCatalog, JsonEqualizerPresetCatalog>()
+            .AddSingleton<IGenrePresetResolver, GenrePresetResolver>()
             .AddSingleton<IEmailService, SmtpEmailService>();
     }
 
@@ -87,6 +90,10 @@ public static class ServiceCollectionExtensions
             .GetSection(SmtpSettings.SectionName)
             .Get<SmtpSettings>() ?? new SmtpSettings();
 
+        var equalizerSettings = configuration
+            .GetSection(EqualizerSettings.SectionName)
+            .Get<EqualizerSettings>() ?? new EqualizerSettings();
+
         services.AddSingleton(mediaEngineSettings);
         services.AddSingleton(crossfadeSettings);
         services.AddSingleton(themeSettings);
@@ -94,5 +101,6 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(subsonicSettings);
         services.AddSingleton(audioMuseSettings);
         services.AddSingleton(smtpSettings);
+        services.AddSingleton(equalizerSettings);
     }
 }

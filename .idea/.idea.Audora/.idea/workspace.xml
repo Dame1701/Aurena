@@ -147,7 +147,7 @@
     "cidr.known.project.marker": "true",
     "codeWithMe.voiceChat.enabledByDefault": "false",
     "git-widget-placeholder": "feature/RenameProductToAurena",
-    "last_opened_file_path": "/home/damien/Development/AudoraMusic/Audora/deploy",
+    "last_opened_file_path": "/home/damien/Development/AudoraMusic/Audora/Aurena.sln",
     "node.js.detected.package.eslint": "true",
     "node.js.detected.package.tslint": "true",
     "node.js.selected.package.eslint": "(autodetect)",
@@ -499,7 +499,7 @@
       <workItem from="1781071514840" duration="45635000" />
       <workItem from="1781126958990" duration="7436000" />
       <workItem from="1781159291332" duration="43759000" />
-      <workItem from="1781247048037" duration="60449000" />
+      <workItem from="1781247048037" duration="65639000" />
     </task>
     <task id="LOCAL-00932" summary="Initial work on isolating track changes from remote player to plugin only when tab is seleted">
       <option name="closed" value="true" />

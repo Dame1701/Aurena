@@ -1,4 +1,5 @@
 using System.Text.Json.Nodes;
+using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Infrastructure.Services;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -89,6 +90,41 @@ public sealed class SettingsPersistenceServiceTests : IDisposable
 
         // Assert
         Assert.Equal("Albums", (string)ReadFile()["Shell"]!["LastSelectedPluginTab"]!);
+    }
+
+    [Fact]
+    public void EqualizerEvent_WritesModeStrategyAndGainsArray()
+    {
+        // Arrange
+        SeedFile("{}");
+        var service = CreateService();
+        var gains = new[] { 5d, 4, 3, 1, -2, -1, 2, 3, 4, 5 };
+
+        // Act
+        _bus.Publish(new EqualizerSettingsChangedEvent(
+            EqualizerMode.Auto, GenreBlendStrategy.BlendTop2, "Rock", gains));
+
+        // Assert — enums persist as their names, gains as a JSON array preserving order.
+        var eq = ReadFile()["Equalizer"]!.AsObject();
+        Assert.Equal("Auto", (string)eq["Mode"]!);
+        Assert.Equal("BlendTop2", (string)eq["AutoStrategy"]!);
+        Assert.Equal("Rock", (string)eq["SelectedPresetName"]!);
+        Assert.Equal(gains, eq["ManualGains"]!.AsArray().Select(n => (double)n!).ToArray());
+    }
+
+    [Fact]
+    public void EqualizerEvent_NullPresetName_RemovesTheKey()
+    {
+        // Arrange — a stale preset name is present and should be cleared when none is selected.
+        SeedFile("""{ "Equalizer": { "SelectedPresetName": "Jazz" } }""");
+        var service = CreateService();
+
+        // Act
+        _bus.Publish(new EqualizerSettingsChangedEvent(
+            EqualizerMode.Manual, GenreBlendStrategy.BlendTop2, null, new double[10]));
+
+        // Assert
+        Assert.False(ReadFile()["Equalizer"]!.AsObject().ContainsKey("SelectedPresetName"));
     }
 
     // ── Preservation ─────────────────────────────────────────────────────────────

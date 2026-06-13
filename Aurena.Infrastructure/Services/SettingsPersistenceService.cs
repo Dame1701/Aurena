@@ -124,6 +124,28 @@ public class SettingsPersistenceService : ISettingsPersistenceService
             s["FromAddress"] = e.FromAddress;
         });
 
+        Register<EqualizerSettingsChangedEvent>("Equalizer", (e, s) =>
+        {
+            s["Mode"] = e.Mode.ToString();
+            s["AutoStrategy"] = e.AutoStrategy.ToString();
+            if (e.SelectedPresetName is not null)
+            {
+                s["SelectedPresetName"] = e.SelectedPresetName;
+            }
+            else
+            {
+                s.Remove("SelectedPresetName");
+            }
+
+            var gains = new JsonArray();
+            foreach (var gain in e.ManualGains)
+            {
+                gains.Add(JsonValue.Create(gain));
+            }
+
+            s["ManualGains"] = gains;
+        });
+
         Register<SelectedPluginChangedEvent>("Shell", (e, s) => s["LastSelectedPluginTab"] = e.PluginName);
         Register<EditorPanelExpandedChangedEvent>("Shell", (e, s) => s["EditorPanelExpanded"] = e.IsExpanded);
 

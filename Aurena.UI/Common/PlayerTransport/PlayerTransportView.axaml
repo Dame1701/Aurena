@@ -262,22 +262,32 @@
             Grid.ColumnSpan="2"
             Grid.Row="1"
             Margin="32,0,10,0">
-            <Button
-                Background="Transparent"
-                Command="{CompiledBinding BackToAlbumCommand}"
-                Content="{CompiledBinding AlbumTrackName}"
-                FontSize="12"
+            <StackPanel
                 Grid.Column="0"
                 HorizontalAlignment="Left"
-                IsVisible="{CompiledBinding IsBackButtonVisible}"
                 VerticalAlignment="Center">
-                <ToolTip.Tip>
-                    <StackPanel>
-                        <TextBlock FontWeight="Bold" Text="Go to Album" />
-                        <TextBlock Text="Open the album for the currently playing track" />
-                    </StackPanel>
-                </ToolTip.Tip>
-            </Button>
+                <Button
+                    Background="Transparent"
+                    Command="{CompiledBinding BackToAlbumCommand}"
+                    Content="{CompiledBinding AlbumTrackName}"
+                    FontSize="12"
+                    HorizontalAlignment="Left"
+                    IsVisible="{CompiledBinding IsBackButtonVisible}">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Go to Album" />
+                            <TextBlock Text="Open the album for the currently playing track" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                </Button>
+                <TextBlock
+                    FontSize="10"
+                    IsVisible="{CompiledBinding ShowEqualizerLabel}"
+                    Margin="4,0,0,0"
+                    Opacity="0.6"
+                    Text="{CompiledBinding EqualizerLabel}"
+                    VerticalAlignment="Center" />
+            </StackPanel>
             <StackPanel
                 Grid.Column="1"
                 Margin="8,0"
