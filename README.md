@@ -4,7 +4,7 @@
 
 # Aurena
 
-** Your music anywhere **
+**Your music anywhere**
 
 **A modular, plugin-based music player and library manager for serious listeners and collectors.**
 
