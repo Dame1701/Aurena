@@ -76,6 +76,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         _busSubscriptions.Add(_messageBus.Subscribe<VolumeChangedEvent>(OnVolumeChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<AppModeChangedEvent>(OnAppModeChanged));
         _busSubscriptions.Add(_messageBus.Subscribe<JukeboxQueueChangedEvent>(OnJukeboxQueueChanged));
+        _busSubscriptions.Add(_messageBus.Subscribe<EqualizerGainsChangedEvent>(OnEqualizerGainsChanged));
 
         PlayPauseCommand = ReactiveCommand.Create(PlayPause);
         SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
@@ -99,6 +100,11 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     public bool IsEnabled => _audioPlayService.State != PlayerState.NoMedia;
 
     public string? AlbumTrackName { get; private set; }
+
+    /// <summary>The EQ curve currently applied, e.g. "Rock + Jazz" in auto-mode — blank when unset/off.</summary>
+    public string? EqualizerLabel { get; private set; }
+
+    public bool ShowEqualizerLabel => !string.IsNullOrEmpty(EqualizerLabel);
 
     public string? TrackPlayedDuration { get; private set; }
 
@@ -320,6 +326,29 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
             this.RaisePropertyChanged(nameof(IsSkipNextEnabled));
             this.RaisePropertyChanged(nameof(State));
         });
+    }
+
+    private void OnEqualizerGainsChanged(EqualizerGainsChangedEvent e)
+    {
+        _dispatcher.Post(() =>
+        {
+            EqualizerLabel = ToTransportLabel(e.SourceLabel);
+            this.RaisePropertyChanged(nameof(EqualizerLabel));
+            this.RaisePropertyChanged(nameof(ShowEqualizerLabel));
+        });
+    }
+
+    // The gains event carries the source's own label: "Auto: …" from auto-mode, a preset name from the
+    // dropdown, "Off" on bypass, or null for a hand-tweaked curve. Render a compact transport caption.
+    private static string? ToTransportLabel(string? sourceLabel)
+    {
+        return sourceLabel switch
+        {
+            null => "EQ: Custom",
+            "Off" => null, // bypassed — show nothing
+            _ when sourceLabel.StartsWith("Auto:") => "EQ: " + sourceLabel["Auto:".Length..].Trim(),
+            _ => "EQ: " + sourceLabel
+        };
     }
 
     private void TrackChanged(TrackChangedEvent e)
