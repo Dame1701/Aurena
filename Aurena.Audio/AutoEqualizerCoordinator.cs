@@ -13,10 +13,10 @@ using Microsoft.Extensions.Logging;
 namespace Aurena.Audio;
 
 /// <summary>
-///     Drives auto-mode: on each track change, if the EQ is in Auto, it reads the playing collection's
-///     genres, resolves them to a curve via the selected strategy, and publishes it. Off/Manual modes
-///     are left untouched. Tracks the latest settings via the persistence event so mode/strategy changes
-///     take effect on the next track without a restart.
+///     Drives auto-mode: when the EQ is in Auto, it reads the playing collection's genres, resolves them
+///     to a curve via the selected strategy, and publishes it. Re-resolves on each track change and,
+///     immediately, when the user switches into Auto or changes the blend strategy mid-playback (using the
+///     last-played collection). Off/Manual modes are left untouched.
 /// </summary>
 internal sealed class AutoEqualizerCoordinator
 {
@@ -25,6 +25,7 @@ internal sealed class AutoEqualizerCoordinator
     private readonly IMemoryMessageBus _messageBus;
     private readonly IGenrePresetResolver _resolver;
     private GenreBlendStrategy _autoStrategy;
+    private TrackCollection? _currentCollection;
     private string? _lastLabel;
     private EqualizerMode _mode;
 
@@ -46,37 +47,61 @@ internal sealed class AutoEqualizerCoordinator
 
     private void OnSettingsChanged(EqualizerSettingsChangedEvent e)
     {
+        TrackCollection? collection;
+        bool shouldApply;
         lock (_lock)
         {
+            // Apply right away when newly switched into Auto, or when the strategy changed while in Auto —
+            // the user expects the change to take the current track, not wait for the next one.
+            var enteringAuto = _mode != EqualizerMode.Auto && e.Mode == EqualizerMode.Auto;
+            var strategyChangedInAuto = e.Mode == EqualizerMode.Auto && e.AutoStrategy != _autoStrategy;
+
             _mode = e.Mode;
             _autoStrategy = e.AutoStrategy;
+            collection = _currentCollection;
+            shouldApply = (enteringAuto || strategyChangedInAuto) && collection is not null;
+        }
+
+        if (shouldApply)
+        {
+            // Force past the de-dupe: the engine is currently on a non-auto curve (or a different
+            // strategy's curve), so even an identical label must be re-published.
+            Apply(collection!, true);
         }
     }
 
     private void OnTrackChanged(MediaEngineTrackChangedEvent e)
     {
-        EqualizerMode mode;
+        bool isAuto;
+        lock (_lock)
+        {
+            _currentCollection = e.TrackCollection;
+            isAuto = _mode == EqualizerMode.Auto;
+        }
+
+        if (isAuto)
+        {
+            Apply(e.TrackCollection, false);
+        }
+    }
+
+    private void Apply(TrackCollection collection, bool force)
+    {
         GenreBlendStrategy strategy;
         lock (_lock)
         {
-            mode = _mode;
             strategy = _autoStrategy;
         }
 
-        if (mode != EqualizerMode.Auto)
-        {
-            return;
-        }
-
-        var genres = (e.TrackCollection as IGenredCollection)?.Genres ?? [];
+        var genres = (collection as IGenredCollection)?.Genres ?? [];
         var result = _resolver.Resolve(genres, strategy);
         var label = $"Auto: {result.Label}";
 
         // The curve for two tracks of the same genre set is identical — don't re-publish (and re-disturb
-        // the sliders / mid-crossfade gains) when nothing changed.
+        // the sliders / mid-crossfade gains) when nothing changed, unless a mode/strategy switch forces it.
         lock (_lock)
         {
-            if (label == _lastLabel)
+            if (!force && label == _lastLabel)
             {
                 return;
             }

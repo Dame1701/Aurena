@@ -96,6 +96,10 @@ public class App : Application
             var configuration = new ConfigurationBuilder()
                 .SetBasePath(AurenaPaths.DataDirectory)
                 .AddJsonFile("appsettings.json", false, true)
+                // Env vars override the JSON file, so a single launch can disable a server without
+                // touching the shared appsettings (e.g. SubsonicServer__Enabled=false for a debug run
+                // alongside another instance that already owns the port).
+                .AddEnvironmentVariables()
                 .Build();
 
             Log.Logger = BuildSerilogLogger(configuration);
