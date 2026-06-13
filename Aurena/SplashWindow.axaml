@@ -5,6 +5,7 @@
     Opacity="{CompiledBinding Opacity}"
     ShowInTaskbar="False"
     Title="SplashWindow"
+    TransparencyLevelHint="Transparent"
     Width="400"
     WindowDecorations="None"
     WindowStartupLocation="CenterScreen"

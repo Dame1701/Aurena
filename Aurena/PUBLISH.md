@@ -25,6 +25,9 @@ dotnet publish Aurena/Aurena.csproj -p:PublishProfile=Windows-R2R
 
 # Windows — plain IL (no crossgen)
 dotnet publish Aurena/Aurena.csproj -p:PublishProfile=Windows
+
+# macOS Apple Silicon — R2R (host + plugins crossgen'd; build on an arm64 Mac)
+dotnet publish Aurena/Aurena.csproj -p:PublishProfile=macOS-Arm64-R2R
 ```
 
 ## Profiles
@@ -35,6 +38,7 @@ dotnet publish Aurena/Aurena.csproj -p:PublishProfile=Windows
 | `Linux`       | `linux-x64` | no         | plain IL   | `bin/Release/net10.0/linux-x64/publish/`     |
 | `Windows-R2R` | `win-x64`   | yes        | crossgen'd | `bin/Release/net10.0/win-x64/publish-r2r/`   |
 | `Windows`     | `win-x64`   | no         | plain IL   | `bin/Release/net10.0/win-x64/publish/`       |
+| `macOS-Arm64-R2R` | `osx-arm64` | yes    | crossgen'd | `bin/Release/net10.0/osx-arm64/publish-r2r/` |
 
 ## Notes
 
