@@ -4,6 +4,9 @@
 
 using System.Collections.ObjectModel;
 using System.Net;
+using System.Reactive;
+using System.Reactive.Linq;
+using System.Reactive.Subjects;
 using System.Windows.Input;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
@@ -21,6 +24,7 @@ using DynamicData;
 using Material.Icons;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
+using ReactiveUI.Avalonia;
 
 namespace Aurena.Playlists.Editor;
 
@@ -31,6 +35,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private readonly IMemoryMessageBus _messageBus;
     private readonly Dictionary<string, ITrackSource> _trackSources;
     private readonly IDispatcher _dispatcher;
+    private readonly Subject<PlaylistViewModel?> _reloadSelectedTracks = new();
     private CancellationTokenSource? _generateCts;
     private bool _isAiPanelOpen;
 
@@ -43,8 +48,6 @@ public class PlaylistsEditorViewModel : EditorViewModel
         IEnumerable<ITrackSource> trackSources,
         IDispatcher dispatcher)
     {
-        PlaylistTracks = new ReadOnlyObservableCollection<TrackItemViewModel>(_playlistTracks);
-
         _logger = logger;
         _messageBus = messageBus;
         _audioMuseClient = audioMuseClient;
@@ -67,9 +70,31 @@ public class PlaylistsEditorViewModel : EditorViewModel
         _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded).BindToApplicationLifetime();
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated).BindToApplicationLifetime();
         _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved).BindToApplicationLifetime();
-    }
 
-    private ObservableCollection<TrackItemViewModel> _playlistTracks { get; } = [];
+        // Drive the bottom track list off selection changes and explicit reloads (PlaylistUpdated).
+        // Switch() cancels the in-flight load when a newer one arrives, so a slow resolve can't write
+        // stale rows into the list the newer load owns — no manual generation/lock needed.
+        this.WhenAnyValue(x => x.SelectedPlaylist)
+            .Merge(_reloadSelectedTracks)
+            .ObserveOn(AvaloniaScheduler.Instance)
+            .Select(playlist => Observable
+                .FromAsync(token => LoadSelectedTracksAsync(playlist, token))
+                .Catch((Exception ex) =>
+                {
+                    // Handle the failure of a single load here so it never reaches the outer Subscribe —
+                    // an OnError there is terminal and would tear the whole pipeline down. Cancellation
+                    // (a superseded load) is expected and stays quiet.
+                    if (ex is not OperationCanceledException)
+                    {
+                        _logger.LogError(ex, "Failed to load tracks for the selected playlist");
+                    }
+
+                    return Observable.Empty<Unit>();
+                }))
+            .Switch()
+            .Subscribe()
+            .BindToApplicationLifetime();
+    }
 
     public override IconDescriptor Icon => MaterialIconKind.PlaylistMusic;
 
@@ -86,26 +111,13 @@ public class PlaylistsEditorViewModel : EditorViewModel
     public PlaylistViewModel? SelectedPlaylist
     {
         get => _selectedPlaylist;
-        set
-        {
-            _selectedPlaylist = value;
-
-            _playlistTracks.Clear();
-
-            if (_selectedPlaylist is not null)
-            {
-                _playlistTracks.AddRange(
-                    _selectedPlaylist.Playlist.PlaylistTracks
-                        .OrderBy(x => x.Index)
-                        .Select(x => new TrackItemViewModel(x, DeleteTrack)));
-            }
-
-            this.RaisePropertyChanged();
-            this.RaisePropertyChanged(nameof(PlaylistTracks));
-        }
+        // RaiseAndSetIfChanged ignores no-op writes (the ListBox re-asserts SelectedItem while recycling
+        // containers during a scroll), so the load pipeline driven off this property only fires on a
+        // genuine selection change.
+        set => this.RaiseAndSetIfChanged(ref _selectedPlaylist, value);
     }
 
-    public ReadOnlyObservableCollection<TrackItemViewModel> PlaylistTracks { get; }
+    public ObservableCollection<TrackItemViewModel> PlaylistTracks { get; } = [];
 
     /// <summary>
     ///     Set by the View so the ViewModel can request confirmation without taking a UI dependency.
@@ -148,18 +160,6 @@ public class PlaylistsEditorViewModel : EditorViewModel
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
 
-    public int MaxSongs
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, Math.Clamp(value, 1, 500));
-    } = 25;
-
-    public bool MaxSongsEnabled
-    {
-        get;
-        set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
     public bool IsGenerating
     {
         get;
@@ -184,6 +184,33 @@ public class PlaylistsEditorViewModel : EditorViewModel
         return Task.CompletedTask;
     }
 
+    // Builds the bottom track list from resolved tracks. Resolving here (not just relying on the
+    // media library having pre-resolved) makes the display correct regardless of load timing: a row
+    // is only created once its ITrack is in hand, so the non-reactive TrackItemViewModel.Name never
+    // shows a raw id. Driven on the UI scheduler by the Switch() pipeline, which cancels this token when
+    // a newer load supersedes it — so a stale, slow resolve stops before writing into the new list.
+    private async Task LoadSelectedTracksAsync(PlaylistViewModel? playlist, CancellationToken token)
+    {
+        PlaylistTracks.Clear();
+
+        if (playlist is null)
+        {
+            return;
+        }
+
+        foreach (var track in playlist.Playlist.PlaylistTracks.OrderBy(x => x.Index))
+        {
+            if (track.ResolvedTrack is null && _trackSources.TryGetValue(track.SourceId, out var source))
+            {
+                track.ResolvedTrack = await source.ResolveAsync(track.TrackId);
+            }
+
+            token.ThrowIfCancellationRequested();
+
+            PlaylistTracks.Add(new TrackItemViewModel(track, DeleteTrack));
+        }
+    }
+
     public void AddTrack(PlaylistTrack track, int? position = null)
     {
         if (_selectedPlaylist is null)
@@ -193,14 +220,14 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
         if (position.HasValue)
         {
-            _playlistTracks.Insert(position.Value, new TrackItemViewModel(track, DeleteTrack));
+            PlaylistTracks.Insert(position.Value, new TrackItemViewModel(track, DeleteTrack));
         }
         else
         {
-            _playlistTracks.Add(new TrackItemViewModel(track, DeleteTrack));
+            PlaylistTracks.Add(new TrackItemViewModel(track, DeleteTrack));
         }
 
-        _selectedPlaylist.SyncTracks(_playlistTracks);
+        _selectedPlaylist.SyncTracks(PlaylistTracks);
 
         _messageBus.Publish(new SavePlaylistEvent(_selectedPlaylist.Playlist));
     }
@@ -223,8 +250,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
                     return;
                 }
 
-                _playlistTracks.RemoveAt(oldIndex);
-                _playlistTracks.Add(oldTrackPosition);
+                PlaylistTracks.RemoveAt(oldIndex);
+                PlaylistTracks.Add(oldTrackPosition);
             }
             else
             {
@@ -240,18 +267,18 @@ public class PlaylistsEditorViewModel : EditorViewModel
             }
 
             var insertIndex = insertBefore ? targetIndex : targetIndex + 1;
-            _playlistTracks.RemoveAt(oldIndex);
+            PlaylistTracks.RemoveAt(oldIndex);
             if (oldIndex < insertIndex)
             {
                 insertIndex--;
             }
 
-            _playlistTracks.Insert(Math.Clamp(insertIndex, 0, _playlistTracks.Count), oldTrackPosition);
+            PlaylistTracks.Insert(Math.Clamp(insertIndex, 0, PlaylistTracks.Count), oldTrackPosition);
         }
 
         if (_selectedPlaylist is not null)
         {
-            _selectedPlaylist.SyncTracks(_playlistTracks);
+            _selectedPlaylist.SyncTracks(PlaylistTracks);
             _messageBus.Publish(new SavePlaylistEvent(_selectedPlaylist.Playlist));
         }
     }
@@ -279,10 +306,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
         AiError = null;
         try
         {
-            var all = await _audioMuseClient.GeneratePlaylistAsync(AiPrompt, cts.Token);
-            var songs = MaxSongsEnabled ? all.Take(MaxSongs).ToList() : all;
-            _logger.LogInformation("AudioMuse returned {Count} songs (limit {Limit})", songs.Count,
-                MaxSongsEnabled ? MaxSongs : "none");
+            var songs = await _audioMuseClient.GeneratePlaylistAsync(AiPrompt, cts.Token);
+            _logger.LogInformation("AudioMuse returned {Count} songs", songs.Count);
             if (songs.Count == 0)
             {
                 AiError =
@@ -320,7 +345,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
             var trackMap = resolvedTracks
                 .Where(t => t is not null)
-                .ToDictionary(t => t!.Id.ToString());
+                .Select(t => t!)
+                .ToDictionary(t => t.Id.ToString());
 
             _logger.LogInformation("Resolved {Found}/{Requested} tracks from database",
                 trackMap.Count, trackIds.Count);
@@ -384,9 +410,19 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     private void CopyPlaylist()
     {
-        if (SelectedPlaylist == null)
+        if (SelectedPlaylist is null)
         {
+            return;
         }
+
+        var source = SelectedPlaylist.Playlist;
+        var copy = new Playlist($"{source.Name} (copy)");
+        copy.SyncTracks(source.PlaylistTracks
+            .OrderBy(x => x.Index)
+            .Select(x => new PlaylistTrack(x.SourceId, x.TrackId) { Index = x.Index, ResolvedTrack = x.ResolvedTrack })
+            .ToList());
+
+        _messageBus.Publish(new AddPlaylistEvent(copy));
     }
 
     private async Task RemovePlaylistAsync()
@@ -438,7 +474,6 @@ public class PlaylistsEditorViewModel : EditorViewModel
             Playlists.Add(playlistVm);
 
             SelectedPlaylist = playlistVm;
-            this.RaisePropertyChanged(nameof(SelectedPlaylist));
             ScrollPlaylistIntoView?.Invoke(playlistVm);
         });
     }
@@ -466,12 +501,9 @@ public class PlaylistsEditorViewModel : EditorViewModel
             // reloaded, re-resolved copy.
             selected.Playlist = e.Playlist;
 
-            _playlistTracks.Clear();
-            _playlistTracks.AddRange(
-                e.Playlist.PlaylistTracks
-                    .OrderBy(x => x.Index)
-                    .Select(x => new TrackItemViewModel(x, DeleteTrack)));
-            this.RaisePropertyChanged(nameof(PlaylistTracks));
+            // Same selection, new content — push it through the load pipeline so it goes through the
+            // same Switch()/cancellation path as a selection change.
+            _reloadSelectedTracks.OnNext(selected);
         });
     }
 
@@ -504,8 +536,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
             return;
         }
 
-        _playlistTracks.Remove(track);
-        SelectedPlaylist.SyncTracks(_playlistTracks);
+        PlaylistTracks.Remove(track);
+        SelectedPlaylist.SyncTracks(PlaylistTracks);
         _messageBus.Publish(new SavePlaylistEvent(SelectedPlaylist.Playlist));
     }
 }
