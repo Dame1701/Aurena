@@ -11,13 +11,13 @@ using AudioTransformation.Plugin.Events;
 using AudioTransformation.Plugin.TrackSplitter;
 using AudioTransformation.Plugin.TrackSplitter.Actions;
 using AudioTransformation.Plugin.TrackSplitter.Services;
-using Audora.Core;
-using Audora.Core.MessageBus;
-using Audora.Infrastructure.Data;
-using Audora.Infrastructure.Services;
-using Audora.UI;
-using Audora.UI.Editors;
-using Audora.UI.Extensions;
+using Aurena.Core;
+using Aurena.Core.MessageBus;
+using Aurena.Infrastructure.Data;
+using Aurena.Infrastructure.Services;
+using Aurena.UI;
+using Aurena.UI.Editors;
+using Aurena.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
@@ -40,7 +40,7 @@ public class RegisterPlugin : IPluginRegistration
         {
             // MusicBrainz requires an informative User-Agent
             client.DefaultRequestHeaders.UserAgent.ParseAdd(
-                "Audora/1.0 (github.com/AudoraMusic/Audora)");
+                "Aurena/1.0 (github.com/AurenaMusic/Aurena)");
         });
 
         services

@@ -3,8 +3,8 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
-using Audora.UI;
-using Audora.UI.Threading;
+using Aurena.UI;
+using Aurena.UI.Threading;
 using Avalonia.Threading;
 using ReactiveUI;
 

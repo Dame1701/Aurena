@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.TypedIds;
-using Audora.Infrastructure.Data;
+using Aurena.Core.TypedIds;
+using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using RetroFormats.Plugin.CompiledModels;
 using RetroFormats.Plugin.Data.Models;
@@ -31,7 +31,7 @@ internal class RetroContext : DbContext
             return;
         }
 
-        options.UseAudoraSqlite("__RetroPluginMigrationsHistory");
+        options.UseAurenaSqlite("__RetroPluginMigrationsHistory");
         options.UseModel(RetroContextModel.Instance);
     }
 

@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Jukebox;
+using Aurena.Core.Jukebox;
 using Avalonia.Media.Imaging;
 
 namespace Jukebox.Plugin.Jukebox;

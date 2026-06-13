@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Events;
-using Audora.Core.Models;
+using Aurena.Core.Events;
+using Aurena.Core.Models;
 
 namespace Album.Plugin.Events;
 

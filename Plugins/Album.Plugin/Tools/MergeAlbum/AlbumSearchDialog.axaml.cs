@@ -5,9 +5,9 @@
 using System.Reactive.Linq;
 using Album.Plugin.Search;
 using Album.Plugin.Shared;
-using Audora.Core.TypedIds;
-using Audora.UI;
-using Audora.UI.Common;
+using Aurena.Core.TypedIds;
+using Aurena.UI;
+using Aurena.UI.Common;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 using Microsoft.Extensions.DependencyInjection;

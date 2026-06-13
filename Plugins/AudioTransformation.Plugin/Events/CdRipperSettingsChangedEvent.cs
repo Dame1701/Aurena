@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using AudioTransformation.Plugin.CdRipper.Settings;
-using Audora.Core.Events;
+using Aurena.Core.Events;
 
 namespace AudioTransformation.Plugin.Events;
 

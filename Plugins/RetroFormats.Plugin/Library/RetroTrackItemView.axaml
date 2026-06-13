@@ -3,9 +3,9 @@
     x:Class="RetroFormats.Plugin.Library.RetroTrackItemView"
     x:DataType="library:RetroTrackItemViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="using:Audora.UI.Common"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:library="using:RetroFormats.Plugin.Library"
-    xmlns:valueConverters="using:Audora.UI.ValueConverters"
+    xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />

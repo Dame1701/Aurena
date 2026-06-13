@@ -3,7 +3,7 @@
     x:Class="Album.Plugin.Shared.AlbumPickerItemView"
     x:DataType="shared:AlbumPickerItemViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="using:Audora.UI.Common"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:shared="using:Album.Plugin.Shared"

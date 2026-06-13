@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.TypedIds;
-using Audora.Infrastructure.Data;
+using Aurena.Core.TypedIds;
+using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 using Podcast.Plugin.CompiledModels;
 using Podcast.Plugin.Models;
@@ -33,7 +33,7 @@ internal class PodcastContext : DbContext
             return;
         }
 
-        options.UseAudoraSqlite("__PodcastPluginMigrationsHistory");
+        options.UseAurenaSqlite("__PodcastPluginMigrationsHistory");
 #if !EF_TOOLING
         options.UseModel(PodcastContextModel.Instance);
 #endif

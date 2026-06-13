@@ -2,11 +2,11 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core;
-using Audora.Core.MessageBus;
-using Audora.Core.Models;
-using Audora.Core.TypedIds;
-using Audora.Infrastructure.Data;
+using Aurena.Core;
+using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
+using Aurena.Infrastructure.Data;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Polycode.NostalgicPlayer.Kit.Containers;

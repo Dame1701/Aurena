@@ -1,10 +1,10 @@
 using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
-using Audora.Core;
-using Audora.Core.TypedIds;
-using Audora.UI;
-using Audora.UI.Utilities;
+using Aurena.Core;
+using Aurena.Core.TypedIds;
+using Aurena.UI;
+using Aurena.UI.Utilities;
 using Avalonia.Media;
 using Avalonia.Media.Imaging;
 using Microsoft.Extensions.Logging;

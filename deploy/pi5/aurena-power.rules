@@ -1,0 +1,11 @@
+// Allow the Aurena kiosk user to reboot / shut down the appliance from the in-app system menu
+// without a password prompt. Installed to /etc/polkit-1/rules.d/49-aurena-power.rules.
+polkit.addRule(function(action, subject) {
+    if (subject.user == "aurena" &&
+        (action.id == "org.freedesktop.login1.reboot" ||
+         action.id == "org.freedesktop.login1.reboot-multiple-sessions" ||
+         action.id == "org.freedesktop.login1.power-off" ||
+         action.id == "org.freedesktop.login1.power-off-multiple-sessions")) {
+        return polkit.Result.YES;
+    }
+});

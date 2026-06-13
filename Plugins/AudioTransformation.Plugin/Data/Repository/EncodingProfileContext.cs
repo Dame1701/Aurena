@@ -4,7 +4,7 @@
 
 using AudioTransformation.Plugin.CompiledModels;
 using AudioTransformation.Plugin.Data.Models;
-using Audora.Infrastructure.Data;
+using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace AudioTransformation.Plugin.Data.Repository;
@@ -29,7 +29,7 @@ internal class EncodingProfileContext : DbContext
             return;
         }
 
-        options.UseAudoraSqlite("__RipperPluginMigrationsHistory");
+        options.UseAurenaSqlite("__RipperPluginMigrationsHistory");
         options.UseModel(EncodingProfileContextModel.Instance);
     }
 

@@ -1,0 +1,7 @@
+[Desktop Entry]
+Name=Aurena Kiosk
+Comment=Aurena fullscreen music kiosk (KWin)
+Exec=/usr/local/bin/aurena-session
+TryExec=/usr/local/bin/aurena-session
+Type=Application
+DesktopNames=KDE

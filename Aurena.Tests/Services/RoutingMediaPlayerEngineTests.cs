@@ -1,0 +1,156 @@
+using Aurena.Audio;
+using Aurena.Core;
+using Aurena.Core.Abstractions;
+using Aurena.Core.Configuration;
+using Aurena.Core.Events;
+using Aurena.Core.MessageBus;
+using Aurena.Core.Services;
+using Aurena.Core.TypedIds;
+using Microsoft.Extensions.Logging.Abstractions;
+using NSubstitute;
+
+namespace Aurena.Tests.Services;
+
+// Pins the routing engine's track-advance decisions without a live GStreamer pipeline
+// (IPcmBridge substituted). Focus: a PlaybackFinished that is really a side effect of a
+// just-issued seek must NOT advance the track — the Pi seek-to-end → silent-till-reboot bug,
+// where a seek overshot to EOS, spuriously advanced, and wedged the pipeline.
+public class RoutingMediaPlayerEngineTests
+{
+    private readonly IPcmBridge _bridge = Substitute.For<IPcmBridge>();
+    private readonly IMemoryMessageBus _bus = Substitute.For<IMemoryMessageBus>();
+    private readonly IMediaPlayerEngine _engine = Substitute.For<IMediaPlayerEngine>();
+    private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
+    private DateTime _now = new(2026, 1, 1, 12, 0, 0, DateTimeKind.Utc);
+
+    private RoutingMediaPlayerEngine CreateRouting()
+    {
+        _mediaPool.ResolvePath(Arg.Any<ITrack>()).Returns(ci => ((ITrack)ci[0]).FilePath);
+        var orchestrator = new CrossfadeOrchestrator(_bus, _bridge);
+        return new RoutingMediaPlayerEngine(
+            [new FakeContributor("mp3", () => _engine)],
+            orchestrator,
+            new CrossfadeSettings(),
+            _bus,
+            _bridge,
+            _mediaPool,
+            NullLogger<RoutingMediaPlayerEngine>.Instance,
+            () => _now);
+    }
+
+    private static ITrack CreateTrack()
+    {
+        var track = Substitute.For<ITrack>();
+        track.Id.Returns(TrackId.Generate());
+        track.FilePath.Returns("song.mp3");
+        track.Duration.Returns(TimeSpan.FromMinutes(3));
+        return track;
+    }
+
+    [Fact]
+    public void PlaybackFinished_WithNoRecentSeek_Advances()
+    {
+        // Arrange
+        var routing = CreateRouting();
+        var track = CreateTrack();
+        routing.Load(track);
+
+        // Act
+        _engine.PlaybackFinished += Raise.Event<EventHandler<TrackId>>(_engine, track.Id);
+
+        // Assert
+        _bus.Received().Publish(Arg.Any<PlaybackEndedEvent>());
+    }
+
+    [Fact]
+    public void PlaybackFinished_WithinSeekSettleWindow_DoesNotAdvance()
+    {
+        // Arrange
+        var routing = CreateRouting();
+        var track = CreateTrack();
+        routing.Load(track);
+        routing.Position = 50f;
+
+        // Act — the seek overshot to EOS and the engine reports finished immediately
+        _engine.PlaybackFinished += Raise.Event<EventHandler<TrackId>>(_engine, track.Id);
+
+        // Assert — a seek-induced finish must be ignored, not advanced
+        _bus.DidNotReceive().Publish(Arg.Any<PlaybackEndedEvent>());
+    }
+
+    [Fact]
+    public void PlaybackFinished_AfterSeekSettleWindowElapses_Advances()
+    {
+        // Arrange
+        var routing = CreateRouting();
+        var track = CreateTrack();
+        routing.Load(track);
+        routing.Position = 50f;
+
+        // Act — the settle window passes, then the track genuinely ends
+        _now = _now.AddSeconds(2);
+        _engine.PlaybackFinished += Raise.Event<EventHandler<TrackId>>(_engine, track.Id);
+
+        // Assert
+        _bus.Received().Publish(Arg.Any<PlaybackEndedEvent>());
+    }
+
+    [Fact]
+    public void Duration_WithNoActiveEngine_IsZero()
+    {
+        // Arrange
+        var routing = CreateRouting();
+
+        // Act & Assert
+        Assert.Equal(TimeSpan.Zero, routing.Duration);
+    }
+
+    [Fact]
+    public void Duration_ReflectsActiveEngineDuration()
+    {
+        // Arrange
+        var routing = CreateRouting();
+        var track = CreateTrack();
+        _engine.Duration.Returns(TimeSpan.FromMinutes(4));
+
+        // Act
+        routing.Load(track);
+
+        // Assert — the routing engine reports the active engine's real duration, not the scan estimate
+        Assert.Equal(TimeSpan.FromMinutes(4), routing.Duration);
+    }
+
+    [Fact]
+    public void AudioOutputDeviceChangedEvent_RoutesBridgeToTheSelectedSink()
+    {
+        // Arrange
+        var bus = new SyncBus();
+        _mediaPool.ResolvePath(Arg.Any<ITrack>()).Returns(ci => ((ITrack)ci[0]).FilePath);
+        using var routing = new RoutingMediaPlayerEngine(
+            [new FakeContributor("mp3", () => _engine)],
+            new CrossfadeOrchestrator(bus, _bridge),
+            new CrossfadeSettings(),
+            bus,
+            _bridge,
+            _mediaPool,
+            NullLogger<RoutingMediaPlayerEngine>.Instance,
+            () => _now);
+
+        // Act
+        bus.Publish(new AudioOutputDeviceChangedEvent("alsa_output.platform-hdmi"));
+
+        // Assert
+        _bridge.Received(1).SetOutputDevice("alsa_output.platform-hdmi");
+    }
+
+    private sealed class FakeContributor(string extension, Func<IMediaPlayerEngine> factory) : IEngineContributor
+    {
+        public IReadOnlySet<string> Extensions { get; } =
+            new HashSet<string>(StringComparer.OrdinalIgnoreCase) { extension };
+
+        public IMediaPlayerEngine CreateEngine()
+        {
+            return factory();
+        }
+    }
+}

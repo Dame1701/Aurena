@@ -1,7 +1,7 @@
 using AudioTransformation.Plugin.Data.Repository;
 using AudioTransformation.Plugin.Encoding;
-using Audora.Infrastructure.Data;
-using Audora.UI;
+using Aurena.Infrastructure.Data;
+using Aurena.UI;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

@@ -3,8 +3,8 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Audora.Core.TypedIds;
-using Audora.UI;
+using Aurena.Core.TypedIds;
+using Aurena.UI;
 using Podcast.Plugin.Artwork;
 using Podcast.Plugin.Models;
 using ReactiveUI;

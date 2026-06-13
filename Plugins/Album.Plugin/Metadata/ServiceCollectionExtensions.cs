@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Infrastructure.Services;
+using Aurena.Infrastructure.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin.Metadata;
@@ -23,7 +23,7 @@ internal static class ServiceCollectionExtensions
         services.AddHttpClient("MusicBrainz", client =>
         {
             client.DefaultRequestHeaders.UserAgent.ParseAdd(
-                "Audora/1.0 ( https://github.com/AudoraMusic/Audora )");
+                "Aurena/1.0 ( https://github.com/AurenaMusic/Aurena )");
         });
     }
 }

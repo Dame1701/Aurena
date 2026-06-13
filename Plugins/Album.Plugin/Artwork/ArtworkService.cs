@@ -6,11 +6,11 @@ using System.Text.Json;
 using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.Metadata;
-using Audora.Core;
-using Audora.Core.Events;
-using Audora.Core.MessageBus;
-using Audora.Core.Models;
-using Audora.Core.TypedIds;
+using Aurena.Core;
+using Aurena.Core.Events;
+using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Models = Album.Plugin.Data.Models;
@@ -34,7 +34,7 @@ internal sealed class ArtworkService : IArtworkService
         ILogger<ArtworkService> logger)
     {
         _httpClient = httpClient;
-        _httpClient.DefaultRequestHeaders.Add("User-Agent", "Audora/1.0");
+        _httpClient.DefaultRequestHeaders.Add("User-Agent", "Aurena/1.0");
         _logger = logger;
         _mediaPoolService = mediaPoolService;
         _messageBus = messageBus;

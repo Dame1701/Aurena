@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Data.Models;
-using Audora.UI.Common;
+using Aurena.UI.Common;
 using Avalonia;
 using Avalonia.Controls.ApplicationLifetimes;
 

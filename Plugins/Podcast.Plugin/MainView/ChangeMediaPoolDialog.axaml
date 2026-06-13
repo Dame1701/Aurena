@@ -5,9 +5,9 @@
     x:Class="Podcast.Plugin.ChangeMediaPoolDialog"
     x:DataType="plugin:ChangeMediaPoolDialogViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="using:Audora.UI.Common"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:plugin="using:Podcast.Plugin"
-    xmlns:ui="using:Audora.UI"
+    xmlns:ui="using:Aurena.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel Spacing="12">
         <TextBlock Text="Choose the media pool to store this podcast's downloads in. Existing downloads will be moved." TextWrapping="Wrap" />

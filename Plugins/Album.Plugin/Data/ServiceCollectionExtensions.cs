@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Data.Repository;
-using Audora.Infrastructure.Data;
+using Aurena.Infrastructure.Data;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin.Data;

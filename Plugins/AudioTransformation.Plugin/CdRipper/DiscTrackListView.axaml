@@ -5,11 +5,11 @@
     x:Class="AudioTransformation.Plugin.CdRipper.DiscTrackListView"
     x:DataType="local:RipperPluginViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="using:Audora.UI.Common"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:AudioTransformation.Plugin.CdRipper"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:valueConverters="using:Audora.UI.ValueConverters"
+    xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Design.DataContext>
@@ -30,7 +30,7 @@
                         CornerRadius="{TemplateBinding CornerRadius}"
                         Name="PART_Track">
                         <Border
-                            Background="{DynamicResource AudoraRipProgressFillBrush}"
+                            Background="{DynamicResource AurenaRipProgressFillBrush}"
                             HorizontalAlignment="Left"
                             Name="PART_Indicator" />
                     </Border>
@@ -48,7 +48,7 @@
         </Style>
         <!--  Alternating row tint  -->
         <Style Selector="ItemsControl.track-list ContentPresenter:nth-child(odd)">
-            <Setter Property="Background" Value="{DynamicResource AudoraTrackRowAlternateBrush}" />
+            <Setter Property="Background" Value="{DynamicResource AurenaTrackRowAlternateBrush}" />
         </Style>
     </UserControl.Styles>
 
@@ -144,7 +144,7 @@
 
                             <!--  Status icons (only one visible)  -->
                             <common:AppIcon
-                                Foreground="{DynamicResource AudoraSuccessForegroundBrush}"
+                                Foreground="{DynamicResource AurenaSuccessForegroundBrush}"
                                 Grid.Column="6"
                                 Height="18"
                                 IsVisible="{CompiledBinding IsComplete}"
@@ -152,7 +152,7 @@
                                 VerticalAlignment="Center"
                                 Width="18" />
                             <common:AppIcon
-                                Foreground="{DynamicResource AudoraErrorForegroundBrush}"
+                                Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                                 Grid.Column="6"
                                 Height="18"
                                 IsVisible="{CompiledBinding HasError}"

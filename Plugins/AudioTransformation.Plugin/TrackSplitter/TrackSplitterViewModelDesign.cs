@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using AudioTransformation.Plugin.TrackSplitter.Services;
-using Audora.UI;
+using Aurena.UI;
 using Avalonia.Threading;
 
 namespace AudioTransformation.Plugin.TrackSplitter;

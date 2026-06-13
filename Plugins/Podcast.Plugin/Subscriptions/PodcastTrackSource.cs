@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Abstractions;
-using Audora.Core.TypedIds;
+using Aurena.Core.Abstractions;
+using Aurena.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Podcast.Plugin.Data.Repository;

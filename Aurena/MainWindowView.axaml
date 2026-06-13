@@ -1,0 +1,57 @@
+<Window
+    Height="768"
+    Icon="/Assets/aurena.ico"
+    Title="Aurena"
+    Width="1440"
+    WindowStartupLocation="CenterScreen"
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Aurena.MainWindowView"
+    x:DataType="aurena:MainWindowViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:appliance="using:Aurena.Appliance"
+    xmlns:aurena="using:Aurena"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid ColumnDefinitions="*" RowDefinitions="Auto,*">
+        <common:PlayerTransportView
+            Background="{DynamicResource AurenaPanelBackgroundBrush}"
+            CornerRadius="5"
+            DataContext="{Binding PlayerTransportViewModel}"
+            Grid.Row="0"
+            Margin="0,0,0,10"
+            Padding="5" />
+        <Grid Grid.Row="1" x:Name="EditorsGrid">
+            <Grid.ColumnDefinitions>
+                <ColumnDefinition MinWidth="55" Width="1*" />
+                <ColumnDefinition Width="Auto" />
+                <ColumnDefinition MinWidth="250" Width="3*" />
+            </Grid.ColumnDefinitions>
+            <aurena:EditorsHostView
+                Background="{DynamicResource AurenaPanelBackgroundBrush}"
+                CornerRadius="5"
+                DataContext="{CompiledBinding EditorsHostViewModel}"
+                Grid.Column="0"
+                Margin="0,0,10,0" />
+            <GridSplitter
+                Grid.Column="1"
+                IsEnabled="{CompiledBinding EditorsHostViewModel.SelectedEditorResizable}"
+                IsVisible="{CompiledBinding EditorsHostViewModel.IsCollapsed, Converter={x:Static BoolConverters.Not}}"
+                Width="7" />
+            <aurena:MediaPluginsHostView
+                Background="{DynamicResource AurenaPanelBackgroundBrush}"
+                CornerRadius="5"
+                DataContext="{CompiledBinding MediaPluginsHostViewModel}"
+                Grid.Column="2"
+                Margin="10,0,0,0"
+                x:Name="MediaPluginsPanelView" />
+        </Grid>
+        <appliance:ApplianceControlsView
+            DataContext="{CompiledBinding ApplianceControlsViewModel}"
+            Grid.Row="0"
+            Grid.RowSpan="2" />
+    </Grid>
+</Window>

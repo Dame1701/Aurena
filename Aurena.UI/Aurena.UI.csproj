@@ -1,0 +1,70 @@
+﻿<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Material.Icons"/>
+        <PackageReference Include="Material.Icons.Avalonia"/>
+        <PackageReference Include="Avalonia"/>
+        <PackageReference Include="Avalonia.Desktop"/>
+        <PackageReference Include="ReactiveUI"/>
+        <PackageReference Include="ReactiveUI.Avalonia"/>
+        <PackageReference Include="Avalonia.Themes.Fluent"/>
+        <PackageReference Include="Avalonia.Fonts.Inter"/>
+        <!--Condition below is needed to remove AvaloniaUI.DiagnosticsSupport package from build output in Release configuration.-->
+        <PackageReference Include="AvaloniaUI.DiagnosticsSupport">
+            <IncludeAssets Condition="'$(Configuration)' != 'Debug'">none</IncludeAssets>
+            <PrivateAssets Condition="'$(Configuration)' != 'Debug'">all</PrivateAssets>
+        </PackageReference>
+        <PackageReference Include="Xaml.Behaviors.Interactivity"/>
+        <PackageReference Include="Microsoft.Extensions.Configuration.Abstractions"/>
+        <PackageReference Include="Semi.Avalonia.ColorPicker"/>
+        <PackageReference Include="Serilog"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Aurena.Core\Aurena.Core.csproj"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Update="Editors\Settings\RemoteApiSettingsView.axaml.cs">
+            <DependentUpon>RemoteApiSettingsView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Editors\AudioProcessing\AudioProcessingEditorView.axaml.cs">
+            <DependentUpon>AudioProcessingEditorView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Common\PlayerTransport\PlayerTransportView.axaml.cs">
+            <DependentUpon>PlayerTransportView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Common\VuMeter\VuMeterView.axaml.cs">
+            <DependentUpon>VuMeterView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Common\ConfirmationDialog.axaml.cs">
+            <DependentUpon>ConfirmationDialog.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Common\MessageDialogWindow.axaml.cs">
+            <DependentUpon>MessageDialogWindow.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Common\ConfirmMessageDialogWindow.axaml.cs">
+            <DependentUpon>ConfirmMessageDialogWindow.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Common\ColourPickerDialogWindow.axaml.cs">
+            <DependentUpon>ColourPickerDialogWindow.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+
+    </ItemGroup>
+
+</Project>

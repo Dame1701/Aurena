@@ -1,8 +1,8 @@
 using Album.Plugin.Events;
 using Album.Plugin.Search;
-using Audora.Core.Events;
-using Audora.Testing;
-using Audora.UI;
+using Aurena.Core.Events;
+using Aurena.Testing;
+using Aurena.UI;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using AlbumEntity = Album.Plugin.Data.Models.Album;

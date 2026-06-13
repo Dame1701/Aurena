@@ -5,7 +5,7 @@
     x:Class="Album.Plugin.Tracks.AlbumPickerDialog"
     x:DataType="local:AlbumPickerDialogViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="using:Audora.UI.Common"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:local="using:Album.Plugin.Tracks"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Window.Styles>

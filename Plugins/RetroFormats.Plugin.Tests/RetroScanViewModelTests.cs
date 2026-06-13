@@ -1,4 +1,4 @@
-using Audora.Testing;
+using Aurena.Testing;
 using RetroFormats.Plugin.Library;
 
 namespace RetroFormats.Plugin.Tests;

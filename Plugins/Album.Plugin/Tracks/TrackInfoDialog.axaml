@@ -4,7 +4,7 @@
     x:Class="Album.Plugin.Tracks.TrackInfoDialog"
     x:DataType="trackList:TrackInfoViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="using:Audora.UI.Common"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:trackList="using:Album.Plugin.Tracks"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 

@@ -17,7 +17,7 @@ namespace RetroFormats.Plugin.Data.Migrations
 #pragma warning disable 612, 618
             modelBuilder.HasAnnotation("ProductVersion", "10.0.6");
 
-            modelBuilder.Entity("Audora.Core.Models.MediaPool", b =>
+            modelBuilder.Entity("Aurena.Core.Models.MediaPool", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()

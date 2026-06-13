@@ -29,7 +29,7 @@ internal static class NostalgicPlayerBootstrap
             }
 
             var container = new Container();
-            container.RegisterInstance<ISettings>(new AudoraSidSettings(settings));
+            container.RegisterInstance<ISettings>(new AurenaSidSettings(settings));
             DependencyInjection.Container = container;
             _initialized = true;
         }

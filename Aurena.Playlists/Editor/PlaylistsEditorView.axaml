@@ -1,0 +1,28 @@
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Aurena.Playlists.Editor.PlaylistsEditorView"
+    x:DataType="editor:PlaylistsEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editor="using:Aurena.Playlists.Editor"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid RowDefinitions="*,5,*">
+        <common:SectionPanel
+            Grid.Row="0"
+            IsExpandable="False"
+            Title="Playlists">
+            <editor:PlaylistsView />
+        </common:SectionPanel>
+        <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" />
+        <common:SectionPanel
+            Grid.Row="2"
+            IsExpandable="False"
+            Title="Selected Playlist Tracks">
+            <editor:PlaylistTracksView />
+        </common:SectionPanel>
+    </Grid>
+</UserControl>

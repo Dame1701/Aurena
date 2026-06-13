@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.TypedIds;
+using Aurena.Core.TypedIds;
 
 namespace RetroFormats.Plugin.Data.Models;
 

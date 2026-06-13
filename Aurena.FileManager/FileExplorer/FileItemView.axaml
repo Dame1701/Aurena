@@ -1,0 +1,81 @@
+<UserControl
+    Background="Transparent"
+    mc:Ignorable="d"
+    x:Class="Aurena.FileManager.FileExplorer.FileItemView"
+    x:DataType="fe:FileItemViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:fe="using:Aurena.FileManager.FileExplorer"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:valueConverters="using:Aurena.UI.ValueConverters"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <valueConverters:TimeSpanToTrackDurationConverter x:Key="DurationConverter" />
+    </UserControl.Resources>
+
+    <Border Padding="4,3">
+        <Grid ColumnDefinitions="*,Auto,Auto,Auto">
+
+            <!--  Title / filename + artist  -->
+            <StackPanel
+                Grid.Column="0"
+                Spacing="1"
+                VerticalAlignment="Center">
+                <TextBlock
+                    FontSize="12"
+                    FontWeight="SemiBold"
+                    Text="{CompiledBinding DisplayName}"
+                    TextTrimming="CharacterEllipsis" />
+                <TextBlock
+                    FontSize="10"
+                    Foreground="{DynamicResource SemiColorSecondary}"
+                    IsVisible="{CompiledBinding TagsLoaded}"
+                    Text="{CompiledBinding Artist}"
+                    TextTrimming="CharacterEllipsis" />
+            </StackPanel>
+
+            <!--  Extension badge  -->
+            <Border
+                Background="{DynamicResource SemiColorFillSecondary}"
+                CornerRadius="3"
+                Grid.Column="1"
+                Height="26"
+                HorizontalAlignment="Right"
+                Margin="0,0,4,0"
+                Padding="4,0"
+                VerticalAlignment="Center"
+                Width="40">
+                <TextBlock
+                    FontSize="9"
+                    FontWeight="Bold"
+                    Foreground="{DynamicResource SemiColorPrimary}"
+                    HorizontalAlignment="Center"
+                    Text="{CompiledBinding Extension}"
+                    TextTrimming="CharacterEllipsis"
+                    VerticalAlignment="Center" />
+            </Border>
+
+            <!--  Duration (tags loaded)  -->
+            <TextBlock
+                FontFamily="{StaticResource SpaceMono-Bold}"
+                FontSize="12"
+                Grid.Column="2"
+                IsVisible="{CompiledBinding HasDuration}"
+                Margin="8,0"
+                Text="{CompiledBinding Duration,
+                                       Converter={StaticResource DurationConverter}}"
+                VerticalAlignment="Center" />
+
+            <!--  Loading spinner (tags not yet loaded)  -->
+            <ProgressBar
+                Grid.Column="3"
+                IsIndeterminate="True"
+                IsVisible="{CompiledBinding !TagsLoaded}"
+                Margin="4,0"
+                VerticalAlignment="Center"
+                Width="24" />
+
+        </Grid>
+    </Border>
+
+</UserControl>

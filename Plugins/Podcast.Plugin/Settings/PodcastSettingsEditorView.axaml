@@ -5,11 +5,11 @@
     x:Class="Podcast.Plugin.Settings.PodcastSettingsEditorView"
     x:DataType="settings:PodcastSettingsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="using:Audora.UI.Common"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:settings="using:Podcast.Plugin.Settings"
-    xmlns:ui="using:Audora.UI"
+    xmlns:ui="using:Aurena.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <ScrollViewer>
         <StackPanel Spacing="12">

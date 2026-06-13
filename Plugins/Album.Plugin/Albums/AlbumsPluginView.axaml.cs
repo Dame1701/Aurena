@@ -4,8 +4,8 @@
 
 using System.Reactive;
 using System.Reactive.Disposables.Fluent;
-using Audora.UI.Common;
-using Audora.UI.Reactive;
+using Aurena.UI.Common;
+using Aurena.UI.Reactive;
 using ReactiveUI.Avalonia;
 
 namespace Album.Plugin.Albums;

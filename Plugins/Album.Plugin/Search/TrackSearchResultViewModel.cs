@@ -3,8 +3,8 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Audora.Core.Events;
-using Audora.Core.MessageBus;
+using Aurena.Core.Events;
+using Aurena.Core.MessageBus;
 using ReactiveUI;
 using Models = Album.Plugin.Data.Models;
 

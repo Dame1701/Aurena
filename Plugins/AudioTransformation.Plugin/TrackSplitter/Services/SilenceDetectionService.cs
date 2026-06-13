@@ -67,7 +67,7 @@ internal class SilenceDetectionService
     {
         GStreamerInit.EnsureInitialized();
 
-        var outputPath = Path.Combine(Path.GetTempPath(), $"audora_presplit_{Guid.NewGuid():N}.wav");
+        var outputPath = Path.Combine(Path.GetTempPath(), $"aurena_presplit_{Guid.NewGuid():N}.wav");
 
         var pipeline = BuildParsedPipeline(
             $"filesrc location={QuotePath(filePath)} ! decodebin ! audioconvert ! audioresample ! wavenc ! filesink location={QuotePath(outputPath)}");

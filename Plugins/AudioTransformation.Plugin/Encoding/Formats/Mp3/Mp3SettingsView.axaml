@@ -5,7 +5,7 @@
     x:Class="AudioTransformation.Plugin.Encoding.Formats.Mp3.Mp3SettingsView"
     x:DataType="mp3:Mp3SettingsViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="using:Audora.UI.Common"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:converters="using:AudioTransformation.Plugin.Encoding"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editor="using:AudioTransformation.Plugin.Encoding"
@@ -60,7 +60,7 @@
                         VerticalAlignment="Center" />
                     <TextBlock
                         FontSize="10"
-                        Foreground="{DynamicResource AudoraInfoForegroundBrush}"
+                        Foreground="{DynamicResource AurenaInfoForegroundBrush}"
                         Grid.Column="1"
                         Text="{CompiledBinding VbrQuality}"
                         VerticalAlignment="Center" />

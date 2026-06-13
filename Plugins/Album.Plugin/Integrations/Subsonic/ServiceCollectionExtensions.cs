@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Subsonic;
+using Aurena.Core.Subsonic;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin.Integrations.Subsonic;

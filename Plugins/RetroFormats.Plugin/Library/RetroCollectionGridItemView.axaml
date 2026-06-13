@@ -3,7 +3,7 @@
     x:Class="RetroFormats.Plugin.Library.RetroCollectionGridItemView"
     x:DataType="library:RetroCollectionViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="using:Audora.UI.Common"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:library="using:RetroFormats.Plugin.Library"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Button

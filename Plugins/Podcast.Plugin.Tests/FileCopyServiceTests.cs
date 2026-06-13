@@ -14,7 +14,7 @@ public sealed class FileCopyServiceTests : IDisposable
 
     public FileCopyServiceTests()
     {
-        _root = Path.Combine(Path.GetTempPath(), "audora-filecopy-tests", Guid.NewGuid().ToString("N"));
+        _root = Path.Combine(Path.GetTempPath(), "aurena-filecopy-tests", Guid.NewGuid().ToString("N"));
         Directory.CreateDirectory(_root);
     }
 

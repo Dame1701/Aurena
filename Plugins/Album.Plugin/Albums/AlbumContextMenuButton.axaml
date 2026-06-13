@@ -5,7 +5,7 @@
     x:Class="Album.Plugin.Albums.AlbumContextMenuButton"
     x:DataType="plugin:AlbumGridItemViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="using:Audora.UI.Common"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:plugin="using:Album.Plugin.Albums"
@@ -72,14 +72,14 @@
                 <MenuItem Command="{CompiledBinding DeleteAlbumCommand}" Header="Delete album">
                     <MenuItem.Icon>
                         <common:AppIcon
-                            Foreground="{DynamicResource AudoraErrorForegroundBrush}"
+                            Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                             Height="16"
                             Kind="TrashCan"
                             Width="16" />
                     </MenuItem.Icon>
                     <MenuItem.Styles>
                         <Style Selector="MenuItem">
-                            <Setter Property="Foreground" Value="{DynamicResource AudoraErrorForegroundBrush}" />
+                            <Setter Property="Foreground" Value="{DynamicResource AurenaErrorForegroundBrush}" />
                         </Style>
                     </MenuItem.Styles>
                 </MenuItem>

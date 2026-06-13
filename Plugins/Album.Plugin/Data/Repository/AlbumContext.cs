@@ -3,8 +3,8 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.CompiledModels;
-using Audora.Core.TypedIds;
-using Audora.Infrastructure.Data;
+using Aurena.Core.TypedIds;
+using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
 
 namespace Album.Plugin.Data.Repository;
@@ -27,7 +27,7 @@ internal class AlbumContext : DbContext
             return;
         }
 
-        options.UseAudoraSqlite("__AlbumPluginMigrationsHistory");
+        options.UseAurenaSqlite("__AlbumPluginMigrationsHistory");
 #if !EF_TOOLING
         options.UseModel(AlbumContextModel.Instance);
 #endif

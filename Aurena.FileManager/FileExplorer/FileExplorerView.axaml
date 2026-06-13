@@ -1,0 +1,120 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Aurena.FileManager.FileExplorer.FileExplorerView"
+    x:DataType="fe:FileExplorerViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:fe="using:Aurena.FileManager.FileExplorer"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid RowDefinitions="Auto,*">
+
+        <!--  Navigation bar: up button + breadcrumb  -->
+        <Grid
+            ColumnDefinitions="Auto,*"
+            Grid.Row="0"
+            Margin="5,5,5,8">
+
+            <Button
+                Background="Transparent"
+                Command="{CompiledBinding NavigateUpCommand}"
+                Height="30"
+                Margin="0,0,6,0"
+                Padding="0"
+                ToolTip.Tip="Up one level"
+                Width="30">
+                <common:AppIcon
+                    Height="18"
+                    Kind="ArrowLeft"
+                    Width="18" />
+            </Button>
+
+            <!--  Breadcrumb trail  -->
+            <ItemsControl
+                Grid.Column="1"
+                ItemsSource="{CompiledBinding BreadcrumbPath}"
+                VerticalAlignment="Center">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+                <ItemsControl.ItemTemplate>
+                    <DataTemplate x:DataType="fe:BreadcrumbItem">
+                        <StackPanel Orientation="Horizontal" VerticalAlignment="Center">
+                            <Button
+                                Background="Transparent"
+                                BorderThickness="0"
+                                Click="OnBreadcrumbClicked"
+                                FontSize="13"
+                                Padding="4,2">
+                                <TextBlock Text="{CompiledBinding Label}" VerticalAlignment="Center" />
+                            </Button>
+                            <common:AppIcon
+                                Height="12"
+                                Kind="ChevronRight"
+                                Opacity="0.4"
+                                VerticalAlignment="Center"
+                                Width="12" />
+                        </StackPanel>
+                    </DataTemplate>
+                </ItemsControl.ItemTemplate>
+            </ItemsControl>
+
+        </Grid>
+
+        <!--  Scrollable content area  -->
+        <ScrollViewer
+            Grid.Row="1"
+            HorizontalScrollBarVisibility="Disabled"
+            VerticalScrollBarVisibility="Auto">
+            <StackPanel>
+
+                <!--  Folder grid  -->
+                <ItemsRepeater
+                    IsVisible="{CompiledBinding HasFolders}"
+                    ItemsSource="{CompiledBinding CurrentFolders}"
+                    Margin="5,0">
+                    <ItemsRepeater.Layout>
+                        <UniformGridLayout
+                            ItemsStretch="Fill"
+                            MinItemWidth="180"
+                            Orientation="Horizontal" />
+                    </ItemsRepeater.Layout>
+                    <ItemsRepeater.ItemTemplate>
+                        <DataTemplate x:DataType="fe:FolderItemViewModel">
+                            <fe:FolderItemView />
+                        </DataTemplate>
+                    </ItemsRepeater.ItemTemplate>
+                </ItemsRepeater>
+
+                <!--  Divider between folders and files  -->
+                <Border
+                    BorderBrush="{DynamicResource SemiColorBorder}"
+                    BorderThickness="0,1,0,0"
+                    IsVisible="{CompiledBinding HasFiles}"
+                    Margin="5,4" />
+
+                <!--  File list  -->
+                <ListBox
+                    Classes="track-list"
+                    IsVisible="{CompiledBinding HasFiles}"
+                    ItemsSource="{CompiledBinding CurrentFiles}"
+                    Margin="5,0"
+                    ScrollViewer.HorizontalScrollBarVisibility="Disabled"
+                    SelectionMode="Single">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="fe:FileItemViewModel">
+                            <fe:FileItemView />
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+
+            </StackPanel>
+        </ScrollViewer>
+
+    </Grid>
+
+</UserControl>

@@ -2,7 +2,7 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.UI;
+using Aurena.UI;
 
 namespace AudioTransformation.Plugin.Data.Models;
 

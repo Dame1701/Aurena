@@ -5,7 +5,7 @@ using NSubstitute;
 
 namespace Album.Plugin.Tests;
 
-// MusicBrainzClient queries the MusicBrainz web service and projects its JSON into Audora's release /
+// MusicBrainzClient queries the MusicBrainz web service and projects its JSON into Aurena's release /
 // recording models. Tests drive it behaviourally through a fake HttpMessageHandler: the parsing,
 // genre ordering, artist-credit assembly, earliest-release selection and release de-duplication are
 // asserted from the returned models. Each test issues a single request so the 1.1s rate-limiter

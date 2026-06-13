@@ -2,7 +2,7 @@
     Width="420"
     x:Class="Album.Plugin.Tracks.ConfirmDialog"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="using:Audora.UI.Common"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:local="using:Album.Plugin.Tracks"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml"
     x:DataType="local:ConfirmDialog">

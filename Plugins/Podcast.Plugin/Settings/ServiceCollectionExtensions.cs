@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Infrastructure.Services;
+using Aurena.Infrastructure.Services;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Podcast.Plugin.Settings;

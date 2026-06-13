@@ -1,0 +1,87 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <ImplicitUsings>enable</ImplicitUsings>
+        <Nullable>enable</Nullable>
+        <IsAotCompatible>true</IsAotCompatible>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <InternalsVisibleTo Include="Aurena.Playlists.Tests"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="ReactiveUI.Avalonia">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="JetBrains.Annotations">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
+            <PrivateAssets>all</PrivateAssets>
+            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.EntityFrameworkCore.Sqlite">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.Extensions.Hosting">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+        <PackageReference Include="Microsoft.Extensions.Http">
+            <ExcludeAssets>runtime;native</ExcludeAssets>
+        </PackageReference>
+    </ItemGroup>
+
+    <ItemGroup>
+        <ProjectReference Include="..\Aurena.Core\Aurena.Core.csproj"/>
+        <ProjectReference Include="..\Aurena.Infrastructure\Aurena.Infrastructure.csproj" Private="false"/>
+        <ProjectReference Include="..\Aurena.UI\Aurena.UI.csproj"/>
+        <ProjectReference Include="..\Avalonia\Avalonia.Controls.ItemsRepeater\Avalonia.Controls.ItemsRepeater.csproj"/>
+    </ItemGroup>
+
+    <!-- EfTooling=true forces shared ProjectReferences copy-local so `dotnet ef` design-time context
+         creation can resolve Infrastructure (UseAurenaSqlite). Off by default. -->
+    <ItemGroup Condition="'$(EfTooling)' == 'true'">
+        <ProjectReference Update="@(ProjectReference)" Private="true"/>
+    </ItemGroup>
+
+    <ItemGroup>
+        <Compile Update="Editor\PlaylistsEditorView.axaml.cs">
+            <DependentUpon>PlaylistsEditorView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="MainView\PlaylistsPluginView.axaml.cs">
+            <DependentUpon>PlaylistsPluginView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="MainView\PlaylistGridItemView.axaml.cs">
+            <DependentUpon>PlaylistGridItemView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Editor\PlaylistsView.axaml.cs">
+            <DependentUpon>PlaylistsView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Editor\PlaylistTracksView.axaml.cs">
+            <DependentUpon>PlaylistTracksView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="Editor\TrackItemView.axaml.cs">
+            <DependentUpon>TrackItemView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="TrackList\PlaylistTrackItemView.axaml.cs">
+            <DependentUpon>PlaylistTrackItemView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+        <Compile Update="TrackList\PlaylistTrackListView.axaml.cs">
+            <DependentUpon>PlaylistTrackListView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
+    </ItemGroup>
+
+</Project>

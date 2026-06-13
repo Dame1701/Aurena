@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core;
+using Aurena.Core;
 using GLib;
 using Gst;
 using Gst.App;

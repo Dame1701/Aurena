@@ -4,7 +4,7 @@
 
 using Album.Plugin.Data.Models;
 using Album.Plugin.Metadata;
-using Audora.Core;
+using Aurena.Core;
 
 namespace Album.Plugin.Tools.MergeAlbum;
 

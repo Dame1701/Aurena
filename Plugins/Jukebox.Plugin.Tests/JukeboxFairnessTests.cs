@@ -1,7 +1,7 @@
-using Audora.Core;
-using Audora.Core.Jukebox;
-using Audora.Core.Services;
-using Audora.Testing;
+using Aurena.Core;
+using Aurena.Core.Jukebox;
+using Aurena.Core.Services;
+using Aurena.Testing;
 using Jukebox.Plugin.Jukebox;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;

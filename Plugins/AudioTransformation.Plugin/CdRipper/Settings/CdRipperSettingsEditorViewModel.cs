@@ -4,9 +4,9 @@
 
 using System.Reactive;
 using AudioTransformation.Plugin.Events;
-using Audora.Core.MessageBus;
-using Audora.UI.Editors;
-using Audora.UI.Icons;
+using Aurena.Core.MessageBus;
+using Aurena.UI.Editors;
+using Aurena.UI.Icons;
 using ReactiveUI;
 
 namespace AudioTransformation.Plugin.CdRipper.Settings;

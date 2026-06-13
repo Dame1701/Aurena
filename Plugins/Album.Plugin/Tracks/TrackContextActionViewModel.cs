@@ -3,8 +3,8 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Audora.Core.Abstractions;
-using Audora.UI;
+using Aurena.Core.Abstractions;
+using Aurena.UI;
 using ReactiveUI;
 
 namespace Album.Plugin.Tracks;

@@ -1,10 +1,10 @@
 using System.Collections;
 using System.Collections.Specialized;
 using Album.Plugin.Albums;
-using Audora.Core;
-using Audora.Core.MessageBus;
-using Audora.Core.TypedIds;
-using Audora.UI;
+using Aurena.Core;
+using Aurena.Core.MessageBus;
+using Aurena.Core.TypedIds;
+using Aurena.UI;
 using NSubstitute;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
 

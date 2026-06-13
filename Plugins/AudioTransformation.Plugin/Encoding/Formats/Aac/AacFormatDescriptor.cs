@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Text.Json;
-using Audora.UI;
+using Aurena.UI;
 using Gst;
 
 namespace AudioTransformation.Plugin.Encoding.Formats.Aac;

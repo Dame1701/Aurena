@@ -1,8 +1,8 @@
 using System.Diagnostics;
 using Album.Plugin.Data;
 using Album.Plugin.Data.Repository;
-using Audora.Core;
-using Audora.Core.TypedIds;
+using Aurena.Core;
+using Aurena.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
 using ArtistEntity = Album.Plugin.Data.Models.Artist;
@@ -11,12 +11,12 @@ using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
 namespace Album.Plugin.Tests;
 
 // Manual dev utility (NOT a normal test): seeds a large synthetic album library into a SQLite DB so
-// the grid/startup scaling work can be measured against realistic data. Inert unless AUDORA_SEED_COUNT
+// the grid/startup scaling work can be measured against realistic data. Inert unless AURENA_SEED_COUNT
 // is set, so the regular suite never touches a real database.
 //
-//   AUDORA_SEED_COUNT=100000 dotnet test --filter Seed_LargeLibrary
+//   AURENA_SEED_COUNT=100000 dotnet test --filter Seed_LargeLibrary
 //
-// Writes to AUDORA_SEED_DB if set, otherwise the app's real DB (AudoraPaths.DatabasePath) so the next
+// Writes to AURENA_SEED_DB if set, otherwise the app's real DB (AurenaPaths.DatabasePath) so the next
 // launch picks it up. Artwork/files are not created — albums show placeholder art, which is fine for
 // memory/startup profiling.
 public sealed class LargeLibrarySeeder
@@ -24,7 +24,7 @@ public sealed class LargeLibrarySeeder
     [Fact]
     public async Task Seed_LargeLibrary()
     {
-        var countSetting = Environment.GetEnvironmentVariable("AUDORA_SEED_COUNT");
+        var countSetting = Environment.GetEnvironmentVariable("AURENA_SEED_COUNT");
         if (string.IsNullOrWhiteSpace(countSetting))
         {
             // Gate: unset in the normal suite → no-op so this never mutates a database by accident.
@@ -32,7 +32,7 @@ public sealed class LargeLibrarySeeder
         }
 
         var albumCount = int.Parse(countSetting);
-        var dbPath = Environment.GetEnvironmentVariable("AUDORA_SEED_DB") ?? AudoraPaths.DatabasePath;
+        var dbPath = Environment.GetEnvironmentVariable("AURENA_SEED_DB") ?? AurenaPaths.DatabasePath;
         Directory.CreateDirectory(Path.GetDirectoryName(dbPath)!);
 
         Console.WriteLine($"Seeding {albumCount:N0} albums into {dbPath}");

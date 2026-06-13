@@ -3,10 +3,10 @@ using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
 using Album.Plugin.Search;
 using Album.Plugin.Tracks;
-using Audora.Core;
-using Audora.Core.Abstractions;
-using Audora.Core.Models;
-using Audora.Core.TypedIds;
+using Aurena.Core;
+using Aurena.Core.Abstractions;
+using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
 using NSubstitute;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
 using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
@@ -35,11 +35,11 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
 
     public AlbumSaveCoordinatorTests()
     {
-        _root = Path.Combine(Path.GetTempPath(), $"audora-save-{Guid.NewGuid():N}");
+        _root = Path.Combine(Path.GetTempPath(), $"aurena-save-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
         _pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Main", RootPath = _root };
         _mediaPool.GetAllAsync().Returns([_pool]);
-        _indexRoot = Path.Combine(Path.GetTempPath(), $"audora-save-idx-{Guid.NewGuid():N}");
+        _indexRoot = Path.Combine(Path.GetTempPath(), $"aurena-save-idx-{Guid.NewGuid():N}");
         _search = new SearchService(_indexRoot);
     }
 

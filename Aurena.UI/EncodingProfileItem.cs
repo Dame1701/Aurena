@@ -1,0 +1,13 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+namespace Aurena.UI;
+
+public class EncodingProfileItem
+{
+    public Guid Id { get; set; }
+    public string Name { get; set; } = string.Empty;
+    public EncodingFormat Format { get; set; }
+    public string Data { get; set; } = string.Empty;
+}

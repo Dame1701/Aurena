@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.UI;
-using Audora.UI.Icons;
+using Aurena.UI;
+using Aurena.UI.Icons;
 using Material.Icons;
 
 namespace AudioTransformation.Plugin.TrackSplitter;

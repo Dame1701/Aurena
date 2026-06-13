@@ -5,12 +5,12 @@
 using System.Reactive.Disposables;
 using AudioTransformation.Plugin.CdRipper.Settings;
 using AudioTransformation.Plugin.Data.Models;
-using Audora.Core;
-using Audora.Core.Abstractions;
-using Audora.Core.MessageBus;
-using Audora.Core.Models;
-using Audora.Core.TypedIds;
-using Audora.UI;
+using Aurena.Core;
+using Aurena.Core.Abstractions;
+using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
+using Aurena.UI;
 using Avalonia.Threading;
 
 namespace AudioTransformation.Plugin.CdRipper;

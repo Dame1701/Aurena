@@ -1,0 +1,53 @@
+<UserControl
+    Margin="8"
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Aurena.Playlists.PlaylistGridItemView"
+    x:DataType="plugin:PlaylistViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:behaviors="using:Aurena.UI.Behaviors"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:plugin="using:Aurena.Playlists"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Button
+        Background="Transparent"
+        BorderThickness="0"
+        Command="{CompiledBinding PlaylistSelectedCommand}"
+        Height="{CompiledBinding CalculatedHeight,
+                                 RelativeSource={RelativeSource AncestorType=plugin:PlaylistGridItemView}}"
+        HorizontalAlignment="Stretch"
+        Padding="0">
+        <Border>
+            <Grid RowDefinitions="*,Auto">
+                <Border
+                    Background="{DynamicResource ArtworkBackgroundBrush}"
+                    ClipToBounds="True"
+                    CornerRadius="5"
+                    Grid.Row="0" />
+                <Grid
+                    Grid.Row="1"
+                    Margin="0,5,0,0"
+                    RowDefinitions="Auto,Auto"
+                    x:Name="PlaylistInfoGrid">
+                    <Panel Grid.Row="0">
+                        <TextBlock
+                            FontWeight="Bold"
+                            IsVisible="{CompiledBinding !IsRenaming}"
+                            Text="{CompiledBinding Name}"
+                            behaviors:DoubleClickedBehavior.Command="{CompiledBinding BeginRenameCommand}" />
+                        <TextBox
+                            FontWeight="Bold"
+                            IsVisible="{CompiledBinding IsRenaming}"
+                            KeyDown="PlaylistRenameTextBox_KeyDown"
+                            LostFocus="PlaylistRenameTextBox_LostFocus"
+                            Text="{CompiledBinding EditingName,
+                                                   Mode=TwoWay}"
+                            behaviors:FocusWhenVisibleBehavior.FocusOnVisible="True" />
+                    </Panel>
+                </Grid>
+            </Grid>
+        </Border>
+    </Button>
+</UserControl>

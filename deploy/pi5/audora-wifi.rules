@@ -1,8 +1,0 @@
-// Allow the Audora kiosk user to manage Wi-Fi (scan / connect / disconnect / forget) from the in-app
-// system menu without a password prompt. Installed to /etc/polkit-1/rules.d/49-audora-wifi.rules.
-polkit.addRule(function(action, subject) {
-    if (subject.user == "audora" &&
-        action.id.indexOf("org.freedesktop.NetworkManager.") == 0) {
-        return polkit.Result.YES;
-    }
-});

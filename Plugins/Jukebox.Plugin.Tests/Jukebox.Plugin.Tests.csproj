@@ -22,8 +22,8 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Audora.Testing\Audora.Testing.csproj"/>
-        <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj"/>
+        <ProjectReference Include="..\..\Aurena.Testing\Aurena.Testing.csproj"/>
+        <ProjectReference Include="..\..\Aurena.Core\Aurena.Core.csproj"/>
         <ProjectReference Include="..\Jukebox.Plugin\Jukebox.Plugin.csproj"/>
     </ItemGroup>
 

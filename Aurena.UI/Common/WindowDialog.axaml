@@ -1,0 +1,54 @@
+<Window
+    Background="Transparent"
+    CanResize="False"
+    Padding="0"
+    SizeToContent="Height"
+    WindowDecorations="BorderOnly"
+    WindowStartupLocation="CenterOwner"
+    x:Class="Aurena.UI.Common.WindowDialog"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Window.Template>
+        <ControlTemplate>
+            <!--  Outer grid provides transparent bleed space for the drop shadow  -->
+            <Grid Margin="4,4,17,17">
+                <Border
+                    BorderBrush="{DynamicResource AurenaWindowDialogBorderBrush}"
+                    BorderThickness="1"
+                    BoxShadow="{DynamicResource AurenaDialogShadow}"
+                    CornerRadius="5">
+                    <Border
+                        Background="{DynamicResource AurenaWindowDialogBackgroundBrush}"
+                        ClipToBounds="True"
+                        CornerRadius="4">
+                        <Grid RowDefinitions="Auto,*">
+                            <TextBlock
+                                Background="{DynamicResource AurenaWindowDialogTitleBackgroundBrush}"
+                                HorizontalAlignment="Stretch"
+                                Padding="0,6"
+                                Text="{TemplateBinding Title}"
+                                TextAlignment="Center"
+                                x:Name="PART_TitleBar" />
+                            <ContentPresenter
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                Grid.Row="1"
+                                Padding="10" />
+                            <Border
+                                Background="Transparent"
+                                Cursor="BottomRightCorner"
+                                Grid.Row="0"
+                                Grid.RowSpan="2"
+                                Height="16"
+                                HorizontalAlignment="Right"
+                                IsVisible="{TemplateBinding CanResize}"
+                                VerticalAlignment="Bottom"
+                                Width="16"
+                                x:Name="PART_ResizeGrip" />
+                        </Grid>
+                    </Border>
+                </Border>
+            </Grid>
+        </ControlTemplate>
+    </Window.Template>
+</Window>

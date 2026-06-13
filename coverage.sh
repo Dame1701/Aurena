@@ -20,7 +20,7 @@ mkdir -p "$RESULTS_DIR"
 # Restore the local reportgenerator tool (no-op if already restored).
 dotnet tool restore >/dev/null
 
-TEST_ARGS=(test Audora.sln
+TEST_ARGS=(test Aurena.sln
   --collect:"XPlat Code Coverage"
   --results-directory "$RESULTS_DIR"
   --nologo)
@@ -30,15 +30,15 @@ fi
 
 dotnet "${TEST_ARGS[@]}"
 
-# Merge every per-project cobertura file into one report, scoped to Audora's own assemblies.
+# Merge every per-project cobertura file into one report, scoped to Aurena's own assemblies.
 # Vendored NostalgicPlayer players (SidPlay/Tfmx/Xmp/Lib*) and generated EF code are excluded so the
 # number reflects code we actually own and can test.
 dotnet reportgenerator \
   -reports:"$RESULTS_DIR/**/coverage.cobertura.xml" \
   -targetdir:"$REPORT_DIR" \
   -reporttypes:"Html;TextSummary" \
-  -title:"Audora coverage" \
-  -assemblyfilters:"+Audora*;+Album.Plugin;+Jukebox.Plugin;+Podcast.Plugin;+RetroFormats.Plugin;+AudioTransformation.Plugin" \
+  -title:"Aurena coverage" \
+  -assemblyfilters:"+Aurena*;+Album.Plugin;+Jukebox.Plugin;+Podcast.Plugin;+RetroFormats.Plugin;+AudioTransformation.Plugin" \
   -classfilters:"-*.CompiledModels.*;-*.Migrations.*;-*.Data.Migrations.*"
 
 echo

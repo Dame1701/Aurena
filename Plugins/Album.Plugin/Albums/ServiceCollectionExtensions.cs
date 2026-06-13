@@ -3,9 +3,9 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Tracks;
-using Audora.Core;
-using Audora.Core.MessageBus;
-using Audora.UI;
+using Aurena.Core;
+using Aurena.Core.MessageBus;
+using Aurena.UI;
 using Microsoft.Extensions.DependencyInjection;
 using Models = Album.Plugin.Data.Models;
 

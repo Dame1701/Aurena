@@ -3,10 +3,10 @@
 // --------------------------------------------------------------
 
 using System.ComponentModel.DataAnnotations.Schema;
-using Audora.Core;
-using Audora.Core.Abstractions;
-using Audora.Core.Models;
-using Audora.Core.TypedIds;
+using Aurena.Core;
+using Aurena.Core.Abstractions;
+using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
 
 namespace Album.Plugin.Data.Models;
 

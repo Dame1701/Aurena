@@ -1,8 +1,8 @@
 #!/usr/bin/env bash
 #
-# Update Audora on a running Pi 5 kiosk WITHOUT re-imaging.
-# Builds the arm64 app, rsyncs it into /opt/audora, and restarts the kiosk.
-# User data (~/.local/share/Audora: database, settings) is left untouched.
+# Update Aurena on a running Pi 5 kiosk WITHOUT re-imaging.
+# Builds the arm64 app, rsyncs it into /opt/aurena, and restarts the kiosk.
+# User data (~/.local/share/Aurena: database, settings) is left untouched.
 #
 #     ./update-pi5.sh <user@host>      e.g.  ./update-pi5.sh admin@192.168.4.201
 #
@@ -16,42 +16,42 @@ fi
 
 SCRIPT_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
 REPO_ROOT="$(cd "$SCRIPT_DIR/../.." && pwd)"
-PUBLISH_DIR="$REPO_ROOT/Audora/bin/Release/net10.0/linux-arm64/publish"
+PUBLISH_DIR="$REPO_ROOT/Aurena/bin/Release/net10.0/linux-arm64/publish"
 
 echo "==> Building (Linux-Pi5-Arm64)"
-dotnet publish "$REPO_ROOT/Audora/Audora.csproj" -p:PublishProfile=Linux-Pi5-Arm64
+dotnet publish "$REPO_ROOT/Aurena/Aurena.csproj" -p:PublishProfile=Linux-Pi5-Arm64
 
-if [ ! -x "$PUBLISH_DIR/Audora" ]; then
-    echo "Build did not produce $PUBLISH_DIR/Audora" >&2
+if [ ! -x "$PUBLISH_DIR/Aurena" ]; then
+    echo "Build did not produce $PUBLISH_DIR/Aurena" >&2
     exit 1
 fi
 
-echo "==> Uploading app to $TARGET:/tmp/audora-new"
-rsync -az --delete "$PUBLISH_DIR/" "$TARGET:/tmp/audora-new/"
+echo "==> Uploading app to $TARGET:/tmp/aurena-new"
+rsync -az --delete "$PUBLISH_DIR/" "$TARGET:/tmp/aurena-new/"
 
-echo "==> Uploading kiosk scripts to $TARGET:/tmp/audora-scripts"
+echo "==> Uploading kiosk scripts to $TARGET:/tmp/aurena-scripts"
 rsync -az \
-    "$SCRIPT_DIR/audora-session" \
-    "$SCRIPT_DIR/audora-run" \
-    "$SCRIPT_DIR/audora-collect-logs" \
-    "$SCRIPT_DIR/audora-kiosk.desktop" \
-    "$SCRIPT_DIR/audora-power.rules" \
-    "$SCRIPT_DIR/audora-wifi.rules" \
+    "$SCRIPT_DIR/aurena-session" \
+    "$SCRIPT_DIR/aurena-run" \
+    "$SCRIPT_DIR/aurena-collect-logs" \
+    "$SCRIPT_DIR/aurena-kiosk.desktop" \
+    "$SCRIPT_DIR/aurena-power.rules" \
+    "$SCRIPT_DIR/aurena-wifi.rules" \
     "$SCRIPT_DIR/force-hdmi.sh" \
-    "$TARGET:/tmp/audora-scripts/"
+    "$TARGET:/tmp/aurena-scripts/"
 
-echo "==> Swapping into /opt/audora, updating kiosk scripts, and restarting the kiosk (sudo on the Pi)"
-ssh -t "$TARGET" 'sudo rsync -a --delete /tmp/audora-new/ /opt/audora/ \
-    && sudo chmod +x /opt/audora/Audora \
-    && sudo install -m 755 /tmp/audora-scripts/audora-session      /usr/local/bin/audora-session \
-    && sudo install -m 755 /tmp/audora-scripts/audora-run          /usr/local/bin/audora-run \
-    && sudo install -m 755 /tmp/audora-scripts/audora-collect-logs /usr/local/bin/audora-collect-logs \
-    && sudo install -m 644 /tmp/audora-scripts/audora-kiosk.desktop /usr/share/wayland-sessions/audora-kiosk.desktop \
+echo "==> Swapping into /opt/aurena, updating kiosk scripts, and restarting the kiosk (sudo on the Pi)"
+ssh -t "$TARGET" 'sudo rsync -a --delete /tmp/aurena-new/ /opt/aurena/ \
+    && sudo chmod +x /opt/aurena/Aurena \
+    && sudo install -m 755 /tmp/aurena-scripts/aurena-session      /usr/local/bin/aurena-session \
+    && sudo install -m 755 /tmp/aurena-scripts/aurena-run          /usr/local/bin/aurena-run \
+    && sudo install -m 755 /tmp/aurena-scripts/aurena-collect-logs /usr/local/bin/aurena-collect-logs \
+    && sudo install -m 644 /tmp/aurena-scripts/aurena-kiosk.desktop /usr/share/wayland-sessions/aurena-kiosk.desktop \
     && sudo install -d /etc/polkit-1/rules.d \
-    && sudo install -m 644 /tmp/audora-scripts/audora-power.rules   /etc/polkit-1/rules.d/49-audora-power.rules \
-    && sudo install -m 644 /tmp/audora-scripts/audora-wifi.rules    /etc/polkit-1/rules.d/49-audora-wifi.rules \
-    && sudo bash /tmp/audora-scripts/force-hdmi.sh \
-    && rm -rf /tmp/audora-new /tmp/audora-scripts \
+    && sudo install -m 644 /tmp/aurena-scripts/aurena-power.rules   /etc/polkit-1/rules.d/49-aurena-power.rules \
+    && sudo install -m 644 /tmp/aurena-scripts/aurena-wifi.rules    /etc/polkit-1/rules.d/49-aurena-wifi.rules \
+    && sudo bash /tmp/aurena-scripts/force-hdmi.sh \
+    && rm -rf /tmp/aurena-new /tmp/aurena-scripts \
     && sudo systemctl restart sddm'
 
 echo "==> Done. New build is live on $TARGET (data preserved)."

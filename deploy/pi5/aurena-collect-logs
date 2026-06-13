@@ -1,0 +1,93 @@
+#!/usr/bin/env bash
+#
+# Collect Aurena kiosk diagnostics into a single tarball for troubleshooting.
+# Run on the Pi as root:
+#
+#     sudo aurena-collect-logs
+#
+# Produces /tmp/aurena-logs-<host>-<timestamp>.tar.gz (and a stable
+# /tmp/aurena-logs-latest.tar.gz symlink) containing:
+#   - the rolling app logs (~/.local/share/Aurena/logs/aurena-*.log),
+#   - the kiosk session log (kiosk.log — the app's stdout/stderr),
+#   - the systemd journal (this boot + previous boot if persistent),
+#   - any systemd-coredump crash post-mortems,
+#   - live PipeWire audio state (a corked stream / suspended sink = silent-output wedge),
+#   - if Aurena is running: a per-thread state/wchan dump + gdb backtrace (when gdb is present).
+#
+# It deliberately does NOT include appsettings.json, which can hold API keys / credentials.
+#
+set -uo pipefail
+
+if [ "$(id -u)" -ne 0 ]; then
+    echo "Run as root: sudo aurena-collect-logs" >&2
+    exit 1
+fi
+
+KIOSK_USER="${AURENA_KIOSK_USER:-aurena}"
+APP_DIR=/opt/aurena
+DATA_DIR="/home/$KIOSK_USER/.local/share/Aurena"
+
+STAMP="$(date +%Y%m%d-%H%M%S)"
+WORK="$(mktemp -d)"
+
+# Rolling app logs + the kiosk session log.
+mkdir -p "$WORK/logs"
+if ! cp -a "$DATA_DIR/logs/." "$WORK/logs/" 2>/dev/null; then
+    echo "no rolling logs found at $DATA_DIR/logs" > "$WORK/logs/MISSING.txt"
+fi
+cp -a "$DATA_DIR/kiosk.log" "$WORK/kiosk.log" 2>/dev/null || true
+
+# systemd journal — current boot, plus previous boot when the journal is persistent.
+journalctl -b --no-pager    > "$WORK/journal-thisboot.txt" 2>&1 || true
+journalctl -b -1 --no-pager > "$WORK/journal-prevboot.txt" 2>&1 || true
+
+# Crash post-mortems, if systemd-coredump captured any.
+coredumpctl list --no-pager > "$WORK/coredumps.txt" 2>&1 || true
+
+# Live audio state, queried as the kiosk user.
+U="$(id -u "$KIOSK_USER" 2>/dev/null || true)"
+if [ -n "${U:-}" ] && command -v pactl >/dev/null 2>&1; then
+    sudo -u "$KIOSK_USER" XDG_RUNTIME_DIR="/run/user/$U" pactl list sinks       > "$WORK/pw-sinks.txt"  2>&1 || true
+    sudo -u "$KIOSK_USER" XDG_RUNTIME_DIR="/run/user/$U" pactl list sink-inputs > "$WORK/pw-inputs.txt" 2>&1 || true
+fi
+
+# If Aurena is running, snapshot its threads (and a full backtrace when gdb is present).
+PID="$(pgrep -x Aurena | head -1 || true)"
+if [ -z "${PID:-}" ]; then
+    PID="$(pgrep -f "$APP_DIR/Aurena" | head -1 || true)"
+fi
+
+if [ -n "${PID:-}" ]; then
+    {
+        echo "PID=$PID"
+        for t in /proc/"$PID"/task/*; do
+            [ -e "$t/comm" ] || continue
+            echo "$(cat "$t/comm" 2>/dev/null)  tid=$(basename "$t")  state=$(awk '{print $3}' "$t/stat" 2>/dev/null)  wchan=$(cat "$t/wchan" 2>/dev/null)"
+        done
+    } > "$WORK/threads.txt" 2>&1
+    if command -v gdb >/dev/null 2>&1; then
+        gdb -p "$PID" -batch -ex "thread apply all bt" > "$WORK/gdb-backtrace.txt" 2>&1 || true
+    else
+        echo "gdb not installed — 'sudo apt-get install -y gdb' gives full native backtraces" > "$WORK/gdb-backtrace.txt"
+    fi
+else
+    echo "Aurena process not running" > "$WORK/threads.txt"
+fi
+
+# Environment snapshot.
+{
+    echo "collected: $(date -Is)"
+    echo "host:      $(hostname)"
+    echo "kernel:    $(uname -a)"
+    echo
+    echo "=== aplay -l ==="
+    aplay -l 2>&1 || true
+} > "$WORK/system.txt"
+
+TARBALL="/tmp/aurena-logs-$(hostname)-$STAMP.tar.gz"
+tar -C "$WORK" -czf "$TARBALL" .
+rm -rf "$WORK"
+chmod a+r "$TARBALL"
+ln -sf "$TARBALL" /tmp/aurena-logs-latest.tar.gz
+
+echo "Wrote $TARBALL"

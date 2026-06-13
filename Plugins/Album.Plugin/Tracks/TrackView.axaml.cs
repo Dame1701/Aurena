@@ -5,8 +5,8 @@
 using System.ComponentModel;
 using System.Reactive.Disposables.Fluent;
 using System.Reactive.Linq;
-using Audora.UI.Input;
-using Audora.UI.Reactive;
+using Aurena.UI.Input;
+using Aurena.UI.Reactive;
 using Avalonia.Controls;
 using Avalonia.Input;
 using Avalonia.VisualTree;

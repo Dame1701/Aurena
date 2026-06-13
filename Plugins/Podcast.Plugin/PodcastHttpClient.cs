@@ -10,7 +10,7 @@ internal static class PodcastHttpClient
 {
     public const string Name = "podcast";
 
-    private const string UserAgent = "Audora/1.0 (+https://github.com/audora)";
+    private const string UserAgent = "Aurena/1.0 (+https://github.com/aurena)";
 
     public static IServiceCollection AddPodcastHttpClient(this IServiceCollection services)
     {

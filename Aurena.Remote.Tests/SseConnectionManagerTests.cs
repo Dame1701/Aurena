@@ -1,0 +1,172 @@
+using Aurena.Core;
+using Aurena.Core.Configuration;
+using Aurena.Core.Enums;
+using Aurena.Core.Models;
+using Aurena.Core.Remote;
+using Aurena.Core.Services;
+using Aurena.Remote;
+using Aurena.Remote.Dtos;
+using Aurena.Remote.Sse;
+using NSubstitute;
+
+namespace Aurena.Remote.Tests;
+
+// SseConnectionManager tracks live connections, fans broadcasts out to each, and pushes a
+// current-state snapshot to a freshly connected client. These tests drive it through registered
+// connection channels (broadcast) and a recording sink (snapshot) — no HTTP involved.
+public class SseConnectionManagerTests
+{
+    private readonly IAccentColorResolver _accent = Substitute.For<IAccentColorResolver>();
+    private readonly IAudioPlayService _audio = Substitute.For<IAudioPlayService>();
+    private readonly RemoteApiSettings _settings = new();
+
+    private SseConnectionManager CreateManager(params ITrackStore[] stores)
+    {
+        return new SseConnectionManager(_audio, stores, [], _settings, _accent);
+    }
+
+    // ── Broadcast fan-out ────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Broadcast_DeliversMessageToRegisteredConnection()
+    {
+        // Arrange
+        var manager = CreateManager();
+        var connection = manager.Register();
+
+        // Act
+        await manager.BroadcastAsync("test-event", "{\"x\":1}");
+
+        // Assert
+        Assert.True(connection.Reader.TryRead(out var message));
+        Assert.Equal("test-event", message.EventName);
+        Assert.Equal("{\"x\":1}", message.Json);
+    }
+
+    [Fact]
+    public async Task Broadcast_FansOutToEveryConnection()
+    {
+        // Arrange
+        var manager = CreateManager();
+        var a = manager.Register();
+        var b = manager.Register();
+
+        // Act
+        await manager.BroadcastAsync("e", "payload");
+
+        // Assert
+        Assert.True(a.Reader.TryRead(out _));
+        Assert.True(b.Reader.TryRead(out _));
+    }
+
+    [Fact]
+    public async Task Unregister_CompletesTheChannel_AndStopsDelivery()
+    {
+        // Arrange
+        var manager = CreateManager();
+        var connection = manager.Register();
+
+        // Act
+        manager.Unregister(connection.Id);
+        await manager.BroadcastAsync("e", "payload");
+
+        // Assert — a completed channel yields no further messages.
+        Assert.False(connection.Reader.TryRead(out _));
+    }
+
+    // ── Snapshot ─────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task SendSnapshot_NoPlayingCollection_EmitsStateVolumeModeAndTheme()
+    {
+        // Arrange
+        _audio.PlayingTrackCollection.Returns((TrackCollection?)null);
+        _audio.State.Returns(PlayerState.Paused);
+        _audio.Volume.Returns(0.5f);
+        _audio.IsMuted.Returns(false);
+        _settings.Mode = AppMode.Player;
+        _accent.GetAccentHex().Returns("#123456");
+        var manager = CreateManager();
+        var sink = new RecordingSink();
+
+        // Act
+        await manager.SendSnapshotAsync(sink);
+
+        // Assert
+        var events = sink.Sent.Select(s => s.EventName).ToList();
+        Assert.Equal(
+            [SseEvents.PlaybackStateChanged, SseEvents.VolumeChanged, SseEvents.AppModeChanged, SseEvents.ThemeChanged],
+            events);
+        Assert.DoesNotContain(SseEvents.TrackChanged, events);
+    }
+
+    [Fact]
+    public async Task SendSnapshot_RoundsVolumeToPercent()
+    {
+        // Arrange
+        _audio.PlayingTrackCollection.Returns((TrackCollection?)null);
+        _audio.Volume.Returns(0.736f);
+        var manager = CreateManager();
+        var sink = new RecordingSink();
+
+        // Act
+        await manager.SendSnapshotAsync(sink);
+
+        // Assert
+        var volumeJson = sink.Sent.Single(s => s.EventName == SseEvents.VolumeChanged).Json;
+        var dto = RemoteJson.Deserialize<VolumeStateDto>(volumeJson);
+        Assert.Equal(74, dto.Volume); // 0.736 * 100 → 74
+    }
+
+    [Fact]
+    public async Task SendSnapshot_WithPlayingCollection_EmitsTrackChangedFirst()
+    {
+        // Arrange
+        var collection = FakeCollection.With(tracks: [new FakeTrack(), new FakeTrack()]);
+        _audio.PlayingTrackCollection.Returns(collection);
+        _audio.PlayingTrackIndex.Returns(1);
+        var manager = CreateManager(); // no stores → RefreshAsync returns the same collection
+        var sink = new RecordingSink();
+
+        // Act
+        await manager.SendSnapshotAsync(sink);
+
+        // Assert
+        Assert.Equal(SseEvents.TrackChanged, sink.Sent[0].EventName);
+    }
+
+    // ── Hydration ────────────────────────────────────────────────────────────────
+
+    [Fact]
+    public async Task Refresh_ReturnsHydratedCollectionFromStore()
+    {
+        // Arrange
+        var summary = FakeCollection.With("Summary");
+        var hydrated = FakeCollection.With("Hydrated", tracks: [new FakeTrack()]);
+        var store = Substitute.For<ITrackStore>();
+        store.GetHydratedItemAsync(summary.CollectionId).Returns(hydrated);
+        var manager = CreateManager(store);
+
+        // Act
+        var result = await manager.RefreshAsync(summary);
+
+        // Assert
+        Assert.Same(hydrated, result);
+    }
+
+    [Fact]
+    public async Task Refresh_FallsBackToOriginalWhenNoStoreOwnsIt()
+    {
+        // Arrange
+        var collection = FakeCollection.With();
+        var store = Substitute.For<ITrackStore>();
+        store.GetHydratedItemAsync(Arg.Any<Guid>()).Returns((TrackCollection?)null);
+        var manager = CreateManager(store);
+
+        // Act
+        var result = await manager.RefreshAsync(collection);
+
+        // Assert
+        Assert.Same(collection, result);
+    }
+}

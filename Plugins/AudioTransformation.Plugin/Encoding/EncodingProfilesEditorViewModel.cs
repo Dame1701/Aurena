@@ -9,10 +9,10 @@ using AudioTransformation.Plugin.Encoding.Formats.Aac;
 using AudioTransformation.Plugin.Encoding.Formats.Flac;
 using AudioTransformation.Plugin.Encoding.Formats.Mp3;
 using AudioTransformation.Plugin.Encoding.Formats.Ogg;
-using Audora.Core.MessageBus;
-using Audora.UI;
-using Audora.UI.Editors;
-using Audora.UI.Icons;
+using Aurena.Core.MessageBus;
+using Aurena.UI;
+using Aurena.UI.Editors;
+using Aurena.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
 

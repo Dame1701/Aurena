@@ -1,6 +1,6 @@
-using Audora.Infrastructure.Data;
-using Audora.Core;
-using Audora.Testing;
+using Aurena.Infrastructure.Data;
+using Aurena.Core;
+using Aurena.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

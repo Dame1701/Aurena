@@ -3,9 +3,9 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Data.Repository;
-using Audora.Core.Remote;
-using Audora.Core.Remote.Dtos;
-using Audora.Core.TypedIds;
+using Aurena.Core.Remote;
+using Aurena.Core.Remote.Dtos;
+using Aurena.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
 using Models = Album.Plugin.Data.Models;
 

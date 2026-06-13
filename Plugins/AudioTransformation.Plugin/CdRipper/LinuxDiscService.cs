@@ -10,7 +10,7 @@ using System.Text.Json;
 using AudioTransformation.Plugin.CdRipper.Settings;
 using AudioTransformation.Plugin.Data.Models;
 using AudioTransformation.Plugin.Encoding;
-using Audora.UI;
+using Aurena.UI;
 using Gst;
 using Microsoft.Extensions.Logging;
 using Application = Gst.Application;
@@ -134,7 +134,7 @@ internal class LinuxDiscService : IDiscService
 
         var tempWav = Path.Combine(
             Path.GetTempPath(),
-            $"audora-rip-track{track.Number}-{Guid.NewGuid():N}.wav");
+            $"aurena-rip-track{track.Number}-{Guid.NewGuid():N}.wav");
 
         try
         {

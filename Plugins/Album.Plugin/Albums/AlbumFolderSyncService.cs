@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core;
-using Audora.Core.TypedIds;
+using Aurena.Core;
+using Aurena.Core.TypedIds;
 using Microsoft.Extensions.Logging;
 using Models = Album.Plugin.Data.Models;
 

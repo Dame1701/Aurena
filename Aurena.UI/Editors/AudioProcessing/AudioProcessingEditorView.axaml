@@ -1,0 +1,20 @@
+<UserControl
+    d:DesignHeight="600"
+    d:DesignWidth="530"
+    mc:Ignorable="d"
+    x:Class="Aurena.UI.Editors.AudioProcessingEditorView"
+    x:DataType="editors:AudioProcessingEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="using:Aurena.UI.Editors"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Design.DataContext>
+        <editors:AudioProcessingEditorViewModel />
+    </Design.DataContext>
+    <StackPanel>
+        <editors:EqualiserSettingsView />
+        <editors:VuMeterSettingsView />
+        <editors:CrossfadeSettingsView />
+    </StackPanel>
+</UserControl>

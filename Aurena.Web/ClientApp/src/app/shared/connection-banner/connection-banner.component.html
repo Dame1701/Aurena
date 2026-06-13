@@ -1,0 +1,13 @@
+<!-- Drop-in replacement for src/app/shared/connection-banner/connection-banner.component.html -->
+<div [class.visible]="signalR.connectionStatus() !== 'connected'"
+     [class.disconnected]="signalR.connectionStatus() === 'disconnected'"
+     class="conn">
+  @if (signalR.connectionStatus() === 'connecting') {
+    <span class="spin"></span>
+    <span class="conn-label">Reconnecting…</span>
+  } @else {
+    <span class="dot"></span>
+    <span class="conn-label">Disconnected from Aurena</span>
+    <button (click)="retry()" class="retry">Retry</button>
+  }
+</div>

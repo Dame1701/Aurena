@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using AudioTransformation.Plugin.Data.Models;
-using Audora.UI;
+using Aurena.UI;
 
 namespace AudioTransformation.Plugin.CdRipper;
 

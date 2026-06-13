@@ -4,7 +4,7 @@
 
 using System.ComponentModel;
 using System.Reactive;
-using Audora.UI.Common;
+using Aurena.UI.Common;
 using Avalonia;
 using Avalonia.Controls;
 using Avalonia.Interactivity;

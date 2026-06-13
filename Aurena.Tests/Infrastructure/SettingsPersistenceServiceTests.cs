@@ -1,0 +1,183 @@
+using System.Text.Json.Nodes;
+using Aurena.Core.Events;
+using Aurena.Infrastructure.Services;
+using Microsoft.Extensions.Logging.Abstractions;
+
+namespace Aurena.Tests.Infrastructure;
+
+// SettingsPersistenceService listens for settings-changed events and persists each into its section of
+// appsettings.json. These tests point it at a temp file (internal ctor) and assert the observable
+// behaviour: after publishing an event, the on-disk JSON has the expected section/keys, untouched
+// sections survive, and the public Register API supports nested ("a:b") sections.
+public sealed class SettingsPersistenceServiceTests : IDisposable
+{
+    private readonly SyncBus _bus = new();
+    private readonly string _settingsPath;
+
+    public SettingsPersistenceServiceTests()
+    {
+        _settingsPath = Path.Combine(Path.GetTempPath(), $"aurena-settings-{Guid.NewGuid():N}.json");
+    }
+
+    public void Dispose()
+    {
+        foreach (var path in new[] { _settingsPath, _settingsPath + ".tmp" }.Where(File.Exists))
+        {
+            File.Delete(path);
+        }
+    }
+
+    private SettingsPersistenceService CreateService()
+    {
+        return new SettingsPersistenceService(
+            _bus, NullLogger<SettingsPersistenceService>.Instance, [], _settingsPath);
+    }
+
+    private void SeedFile(string json)
+    {
+        File.WriteAllText(_settingsPath, json);
+    }
+
+    private JsonObject ReadFile()
+    {
+        return JsonNode.Parse(File.ReadAllText(_settingsPath))!.AsObject();
+    }
+
+    // ── Built-in registrations ───────────────────────────────────────────────────
+
+    [Fact]
+    public void CrossfadeEvent_WritesEnabledAndDurationIntoCrossfadeSection()
+    {
+        // Arrange
+        SeedFile("{}");
+        var service = CreateService();
+
+        // Act
+        _bus.Publish(new CrossfadeSettingsChangedEvent(true, 5));
+
+        // Assert
+        var crossfade = ReadFile()["Crossfade"]!.AsObject();
+        Assert.True((bool)crossfade["Enabled"]!);
+        Assert.Equal(5, (int)crossfade["DurationSeconds"]!);
+    }
+
+    [Fact]
+    public void VuMeterEvent_WritesBothFlags()
+    {
+        // Arrange
+        SeedFile("{}");
+        var service = CreateService();
+
+        // Act
+        _bus.Publish(new VuMeterSettingsChangedEvent(true, false));
+
+        // Assert
+        var vu = ReadFile()["VuMeter"]!.AsObject();
+        Assert.True((bool)vu["PinkNoiseCorrection"]!);
+        Assert.False((bool)vu["ShowEqVuMeter"]!);
+    }
+
+    [Fact]
+    public void ShellEvent_WritesSelectedPluginTab()
+    {
+        // Arrange
+        SeedFile("{}");
+        var service = CreateService();
+
+        // Act
+        _bus.Publish(new SelectedPluginChangedEvent("Albums"));
+
+        // Assert
+        Assert.Equal("Albums", (string)ReadFile()["Shell"]!["LastSelectedPluginTab"]!);
+    }
+
+    // ── Preservation ─────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Save_PreservesUnrelatedSectionsAndKeys()
+    {
+        // Arrange — an existing config with an unrelated section and a sibling key in Crossfade.
+        SeedFile("""
+                 {
+                   "Logging": { "Level": "Warning" },
+                   "Crossfade": { "Curve": "linear" }
+                 }
+                 """);
+        var service = CreateService();
+
+        // Act
+        _bus.Publish(new CrossfadeSettingsChangedEvent(true, 3));
+
+        // Assert — the unrelated section and the untouched sibling key both survive.
+        var root = ReadFile();
+        Assert.Equal("Warning", (string)root["Logging"]!["Level"]!);
+        Assert.Equal("linear", (string)root["Crossfade"]!["Curve"]!);
+        Assert.True((bool)root["Crossfade"]!["Enabled"]!);
+    }
+
+    [Fact]
+    public void Save_OverwritesExistingValuesInSection()
+    {
+        // Arrange — Crossfade already has stale values.
+        SeedFile("""{ "Crossfade": { "Enabled": false, "DurationSeconds": 99 } }""");
+        var service = CreateService();
+
+        // Act
+        _bus.Publish(new CrossfadeSettingsChangedEvent(true, 2));
+
+        // Assert
+        var crossfade = ReadFile()["Crossfade"]!.AsObject();
+        Assert.True((bool)crossfade["Enabled"]!);
+        Assert.Equal(2, (int)crossfade["DurationSeconds"]!);
+    }
+
+    // ── Public Register API ──────────────────────────────────────────────────────
+
+    [Fact]
+    public void Register_CustomEvent_WritesToItsSection()
+    {
+        // Arrange
+        SeedFile("{}");
+        var service = CreateService();
+        service.Register<TestSettingsEvent>("Custom", (e, s) => s["Value"] = e.Value);
+
+        // Act
+        _bus.Publish(new TestSettingsEvent("hello"));
+
+        // Assert
+        Assert.Equal("hello", (string)ReadFile()["Custom"]!["Value"]!);
+    }
+
+    [Fact]
+    public void Register_NestedSection_CreatesNestedObjects()
+    {
+        // Arrange — a colon-delimited section name nests objects (Parent → Child).
+        SeedFile("{}");
+        var service = CreateService();
+        service.Register<TestSettingsEvent>("Parent:Child", (e, s) => s["Key"] = e.Value);
+
+        // Act
+        _bus.Publish(new TestSettingsEvent("nested"));
+
+        // Assert
+        Assert.Equal("nested", (string)ReadFile()["Parent"]!["Child"]!["Key"]!);
+    }
+
+    // ── Resilience ───────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void Save_MissingFile_DoesNotThrow_AndLeavesNoFile()
+    {
+        // Arrange — no settings file on disk (the read inside the save will fail and be swallowed).
+        var service = CreateService();
+
+        // Act — publishing must not throw even though there is nothing to read/write.
+        _bus.Publish(new CrossfadeSettingsChangedEvent(true, 1));
+
+        // Assert — the failure was handled; no settings file was created.
+        Assert.False(File.Exists(_settingsPath));
+    }
+
+    // A test-only settings event for the public Register API.
+    private sealed record TestSettingsEvent(string Value) : AppEvent;
+}

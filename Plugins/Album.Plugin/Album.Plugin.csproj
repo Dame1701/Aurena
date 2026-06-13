@@ -9,7 +9,7 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="Audora.Tests"/>
+        <InternalsVisibleTo Include="Aurena.Tests"/>
         <InternalsVisibleTo Include="Album.Plugin.Tests"/>
         <!-- Lets NSubstitute (Castle DynamicProxy) mock internal interfaces such as the metadata clients. -->
         <InternalsVisibleTo Include="DynamicProxyGenAssembly2"/>
@@ -59,9 +59,9 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj" Private="false"/>
-        <ProjectReference Include="..\..\Audora.Infrastructure\Audora.Infrastructure.csproj" Private="false"/>
-        <ProjectReference Include="..\..\Audora.UI\Audora.UI.csproj" Private="false"/>
+        <ProjectReference Include="..\..\Aurena.Core\Aurena.Core.csproj" Private="false"/>
+        <ProjectReference Include="..\..\Aurena.Infrastructure\Aurena.Infrastructure.csproj" Private="false"/>
+        <ProjectReference Include="..\..\Aurena.UI\Aurena.UI.csproj" Private="false"/>
         <ProjectReference Include="..\..\Avalonia\Avalonia.Controls.ItemsRepeater\Avalonia.Controls.ItemsRepeater.csproj"/>
     </ItemGroup>
 

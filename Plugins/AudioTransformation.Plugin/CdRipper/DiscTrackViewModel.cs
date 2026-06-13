@@ -4,7 +4,7 @@
 
 using System.Windows.Input;
 using AudioTransformation.Plugin.Data.Models;
-using Audora.UI.Icons;
+using Aurena.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
 
