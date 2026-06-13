@@ -6,7 +6,7 @@
 
 **Own your music. Play it anywhere.**
 
-**A modular, plugin-based music player and library manager for serious listeners and collectors.**
+**A modular, cross-platform plugin-based music player and library manager for serious listeners and collectors.**
 
 [![Platform](https://img.shields.io/badge/platform-Linux%20%7C%20Windows%20%7C%20macOS-informational)](#platforms)
 [![.NET](https://img.shields.io/badge/.NET-10-512BD4?logo=dotnet&logoColor=white)](https://dotnet.microsoft.com/)
