@@ -280,7 +280,7 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
         Models.Album? album = null;
         if (AlbumId.TryParse(id, out var albumId))
         {
-            album = await context.Set<Models.Album>().AsNoTracking().FirstOrDefaultAsync(a => a.Id == albumId);
+            album = await context.Set<Models.	Album>().AsNoTracking().FirstOrDefaultAsync(a => a.Id == albumId);
         }
         else if (TrackId.TryParse(id, out var trackId))
         {
