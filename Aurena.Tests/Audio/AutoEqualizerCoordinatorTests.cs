@@ -107,6 +107,56 @@ public sealed class AutoEqualizerCoordinatorTests
         Assert.Equal("Auto: Jazz", applied.SourceLabel);
     }
 
+    [Fact]
+    public void SwitchingToAuto_AppliesImmediatelyToTheCurrentTrack()
+    {
+        // Arrange — a track is playing while in Manual.
+        _ = CreateCoordinator(new EqualizerSettings { Mode = EqualizerMode.Manual });
+        ChangeTrack(new GenredCollection(["Rock"]));
+        Assert.Empty(_bus.Published.OfType<EqualizerGainsChangedEvent>());
+
+        // Act — user switches to Auto; no new track change.
+        _bus.Publish(new EqualizerSettingsChangedEvent(
+            EqualizerMode.Auto, GenreBlendStrategy.BlendTop2, null, new double[10]));
+
+        // Assert — the current track's curve is applied right away.
+        var applied = _bus.Published.OfType<EqualizerGainsChangedEvent>().Single();
+        Assert.Equal("Auto: Rock", applied.SourceLabel);
+    }
+
+    [Fact]
+    public void ChangingStrategyWhileInAuto_ReappliesToTheCurrentTrack()
+    {
+        // Arrange — playing in Auto with a multi-genre track.
+        _ = CreateCoordinator(new EqualizerSettings
+            { Mode = EqualizerMode.Auto, AutoStrategy = GenreBlendStrategy.FirstMatch });
+        ChangeTrack(new GenredCollection(["Rock", "Jazz"]));
+        var firstMatch = _bus.Published.OfType<EqualizerGainsChangedEvent>().Single();
+
+        // Act — switch the blend strategy mid-playback.
+        _bus.Publish(new EqualizerSettingsChangedEvent(
+            EqualizerMode.Auto, GenreBlendStrategy.BlendAll, null, new double[10]));
+
+        // Assert — a fresh curve is applied for the new strategy without a track change.
+        var applied = _bus.Published.OfType<EqualizerGainsChangedEvent>().Last();
+        Assert.NotSame(firstMatch, applied);
+        Assert.Equal(2, _bus.Published.OfType<EqualizerGainsChangedEvent>().Count());
+    }
+
+    [Fact]
+    public void SwitchingToAuto_WithNothingPlaying_DoesNothing()
+    {
+        // Arrange — no track has played.
+        _ = CreateCoordinator(new EqualizerSettings { Mode = EqualizerMode.Manual });
+
+        // Act
+        _bus.Publish(new EqualizerSettingsChangedEvent(
+            EqualizerMode.Auto, GenreBlendStrategy.BlendTop2, null, new double[10]));
+
+        // Assert — nothing to resolve against.
+        Assert.Empty(_bus.Published.OfType<EqualizerGainsChangedEvent>());
+    }
+
     // Minimal TrackCollection that advertises genres for the resolver.
     private sealed class GenredCollection(IReadOnlyList<string> genres) : TrackCollection, IGenredCollection
     {

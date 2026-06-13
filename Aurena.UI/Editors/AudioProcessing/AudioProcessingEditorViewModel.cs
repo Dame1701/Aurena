@@ -177,8 +177,16 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     public string MatchedGenresLabel
     {
         get => _matchedGenresLabel;
-        private set => this.RaiseAndSetIfChanged(ref _matchedGenresLabel, value);
+        private set
+        {
+            this.RaiseAndSetIfChanged(ref _matchedGenresLabel, value);
+            this.RaisePropertyChanged(nameof(ShowMatchedGenresLabel));
+        }
     }
+
+    // Drive the readout's visibility off the text, not the mode — an empty-but-visible line still adds
+    // the panel's spacing, which made the layout jump when switching modes before a curve was applied.
+    public bool ShowMatchedGenresLabel => !string.IsNullOrEmpty(_matchedGenresLabel);
 
     public ICommand SetModeCommand { get; }
 
@@ -302,7 +310,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
                     (double[])_equalizerSettings.ManualGains.Clone(), _selectedPresetName));
                 break;
             case EqualizerMode.Auto:
-                MatchedGenresLabel = "Auto: waiting for next track…";
+                MatchedGenresLabel = string.Empty;
                 break;
         }
     }

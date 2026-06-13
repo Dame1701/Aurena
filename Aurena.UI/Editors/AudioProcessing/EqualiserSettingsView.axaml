@@ -12,95 +12,6 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <common:SectionPanel IsExpandable="False" Padding="12,12" Title="Equaliser">
         <StackPanel Spacing="6">
-            <!--  Mode: Off / Manual / Auto icon buttons  -->
-            <StackPanel Orientation="Horizontal" Spacing="4">
-                <ToggleButton
-                    Command="{CompiledBinding SetModeCommand}"
-                    CommandParameter="{x:Static cfg:EqualizerMode.Off}"
-                    Height="35"
-                    IsChecked="{CompiledBinding IsOff,
-                                                Mode=OneWay}"
-                    Width="35">
-                    <common:AppIcon Height="22" Kind="VolumeOff" Width="22" />
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Off" />
-                            <TextBlock Text="Bypass the equaliser (flat response)" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                </ToggleButton>
-                <ToggleButton
-                    Command="{CompiledBinding SetModeCommand}"
-                    CommandParameter="{x:Static cfg:EqualizerMode.Manual}"
-                    Height="35"
-                    IsChecked="{CompiledBinding IsManual,
-                                                Mode=OneWay}"
-                    Width="35">
-                    <common:AppIcon Height="22" Kind="TuneVariant" Width="22" />
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Manual" />
-                            <TextBlock Text="Use a fixed curve — your bands or a preset" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                </ToggleButton>
-                <ToggleButton
-                    Command="{CompiledBinding SetModeCommand}"
-                    CommandParameter="{x:Static cfg:EqualizerMode.Auto}"
-                    Height="35"
-                    IsChecked="{CompiledBinding IsAuto,
-                                                Mode=OneWay}"
-                    Width="35">
-                    <common:AppIcon Height="22" Kind="AutoFix" Width="22" />
-                    <ToolTip.Tip>
-                        <StackPanel>
-                            <TextBlock FontWeight="Bold" Text="Auto" />
-                            <TextBlock Text="Pick a curve per track from its genres" />
-                        </StackPanel>
-                    </ToolTip.Tip>
-                </ToggleButton>
-
-                <!--  Strategy selector — only relevant in Auto  -->
-                <ComboBox
-                    HorizontalAlignment="Stretch"
-                    IsVisible="{CompiledBinding IsAuto}"
-                    ItemsSource="{CompiledBinding AutoStrategies}"
-                    SelectedItem="{CompiledBinding AutoStrategy,
-                                                   Mode=TwoWay}"
-                    VerticalAlignment="Center">
-                    <ComboBox.ItemTemplate>
-                        <DataTemplate x:DataType="cfg:GenreBlendStrategy">
-                            <TextBlock Text="{CompiledBinding Converter={x:Static conv:GenreBlendStrategyLabelConverter.Instance}}" />
-                        </DataTemplate>
-                    </ComboBox.ItemTemplate>
-                </ComboBox>
-            </StackPanel>
-
-            <!--  Preset picker — the Manual baseline curve  -->
-            <ComboBox
-                HorizontalAlignment="Stretch"
-                IsVisible="{CompiledBinding IsManual}"
-                ItemsSource="{CompiledBinding PresetNames}"
-                PlaceholderText="Custom"
-                SelectedItem="{CompiledBinding SelectedPresetName,
-                                               Mode=TwoWay}">
-                <ToolTip.Tip>
-                    <StackPanel>
-                        <TextBlock FontWeight="Bold" Text="Preset" />
-                        <TextBlock Text="Apply a genre-based equaliser curve. Moving any band switches back to a custom curve." />
-                    </StackPanel>
-                </ToolTip.Tip>
-            </ComboBox>
-
-            <!--  Matched genres readout — shown in Auto  -->
-            <TextBlock
-                FontSize="11"
-                FontStyle="Italic"
-                IsVisible="{CompiledBinding IsAuto}"
-                Opacity="0.7"
-                Text="{CompiledBinding MatchedGenresLabel}"
-                TextWrapping="Wrap" />
-
             <!--  EQ area: dB scale + sliders, side by side  -->
             <StackPanel Orientation="Horizontal">
                 <Grid
@@ -187,13 +98,24 @@
                 </Grid>
             </StackPanel>
 
-            <!--  Button row: VU toggle left, Reset right  -->
-            <Grid ColumnDefinitions="Auto,*,Auto">
+            <!--  Matched genres readout — shown beneath the bands once auto-mode applies a curve  -->
+            <TextBlock
+                FontSize="11"
+                FontStyle="Italic"
+                IsVisible="{CompiledBinding ShowMatchedGenresLabel}"
+                Opacity="0.7"
+                Text="{CompiledBinding MatchedGenresLabel}"
+                TextWrapping="Wrap" />
+
+            <!--  Control row: VU toggle | mode buttons | preset/strategy dropdown | Reset  -->
+            <Grid ColumnDefinitions="Auto,Auto,*,Auto">
+                <!--  VU meter is a separate concern — gap to set it apart from the mode buttons  -->
                 <ToggleButton
                     Grid.Column="0"
                     Height="35"
                     IsChecked="{CompiledBinding ShowVuMeter,
                                                 Mode=TwoWay}"
+                    Margin="0,0,12,0"
                     Width="35">
                     <common:AppIcon
                         Height="25"
@@ -206,10 +128,103 @@
                         </StackPanel>
                     </ToolTip.Tip>
                 </ToggleButton>
+
+                <!--  Mode: Off / Manual / Auto  -->
+                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                    <ToggleButton
+                        Command="{CompiledBinding SetModeCommand}"
+                        CommandParameter="{x:Static cfg:EqualizerMode.Off}"
+                        Height="35"
+                        IsChecked="{CompiledBinding IsOff,
+                                                    Mode=OneWay}"
+                        Width="35">
+                        <common:AppIcon Height="22" Kind="VolumeOff" Width="22" />
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Off" />
+                                <TextBlock Text="Bypass the equaliser (flat response)" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                    </ToggleButton>
+                    <ToggleButton
+                        Command="{CompiledBinding SetModeCommand}"
+                        CommandParameter="{x:Static cfg:EqualizerMode.Manual}"
+                        Height="35"
+                        IsChecked="{CompiledBinding IsManual,
+                                                    Mode=OneWay}"
+                        Width="35">
+                        <common:AppIcon Height="22" Kind="TuneVariant" Width="22" />
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Manual" />
+                                <TextBlock Text="Use a fixed curve — your bands or a preset" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                    </ToggleButton>
+                    <ToggleButton
+                        Command="{CompiledBinding SetModeCommand}"
+                        CommandParameter="{x:Static cfg:EqualizerMode.Auto}"
+                        Height="35"
+                        IsChecked="{CompiledBinding IsAuto,
+                                                    Mode=OneWay}"
+                        Width="35">
+                        <common:AppIcon Height="22" Kind="AutoFix" Width="22" />
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Auto" />
+                                <TextBlock Text="Pick a curve per track from its genres" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                    </ToggleButton>
+                </StackPanel>
+
+                <!--  Stretches between the mode buttons and Reset. Preset picker (Manual) and strategy
+                      selector (Auto) are mutually exclusive, so they share this cell.  -->
+                <ComboBox
+                    Grid.Column="2"
+                    Height="35"
+                    HorizontalAlignment="Stretch"
+                    IsVisible="{CompiledBinding IsManual}"
+                    ItemsSource="{CompiledBinding PresetNames}"
+                    Margin="8,0"
+                    PlaceholderText="Custom"
+                    SelectedItem="{CompiledBinding SelectedPresetName,
+                                                   Mode=TwoWay}"
+                    VerticalAlignment="Center">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Preset" />
+                            <TextBlock Text="Apply a genre-based equaliser curve. Moving any band switches back to a custom curve." />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                </ComboBox>
+                <ComboBox
+                    Grid.Column="2"
+                    Height="35"
+                    HorizontalAlignment="Stretch"
+                    IsVisible="{CompiledBinding IsAuto}"
+                    ItemsSource="{CompiledBinding AutoStrategies}"
+                    Margin="8,0"
+                    SelectedItem="{CompiledBinding AutoStrategy,
+                                                   Mode=TwoWay}"
+                    VerticalAlignment="Center">
+                    <ComboBox.ItemTemplate>
+                        <DataTemplate x:DataType="cfg:GenreBlendStrategy">
+                            <TextBlock Text="{CompiledBinding Converter={x:Static conv:GenreBlendStrategyLabelConverter.Instance}}" />
+                        </DataTemplate>
+                    </ComboBox.ItemTemplate>
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Blend strategy" />
+                            <TextBlock Text="How auto-mode combines a track's matched genres into one curve." />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                </ComboBox>
+
                 <Button
                     Command="{CompiledBinding ResetCommand}"
                     FontSize="11"
-                    Grid.Column="2"
+                    Grid.Column="3"
                     Height="35"
                     Width="35">
                     <common:AppIcon
