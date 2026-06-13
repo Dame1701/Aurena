@@ -1,8 +1,8 @@
-using Audora.Core;
-using Audora.Core.Models;
-using Audora.Core.TypedIds;
-using Audora.Infrastructure.Data;
-using Audora.Testing;
+using Aurena.Core;
+using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
+using Aurena.Infrastructure.Data;
+using Aurena.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -61,7 +61,7 @@ public sealed class RetroScanServiceTests : IDisposable
 
     private MediaPool PoolWithDirectory(string name = "Retro")
     {
-        var dir = Path.Combine(Path.GetTempPath(), $"audora-retro-{Guid.NewGuid():N}");
+        var dir = Path.Combine(Path.GetTempPath(), $"aurena-retro-{Guid.NewGuid():N}");
         Directory.CreateDirectory(dir);
         _tempDirs.Add(dir);
         return new MediaPool { Id = MediaPoolId.Generate(), Name = name, RootPath = dir };

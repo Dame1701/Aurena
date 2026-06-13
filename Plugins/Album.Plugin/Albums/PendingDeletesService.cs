@@ -4,7 +4,7 @@
 
 using System.Text.Json;
 using Album.Plugin.Artwork;
-using Audora.Core;
+using Aurena.Core;
 using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Albums;
@@ -18,7 +18,7 @@ internal interface IPendingDeletesService
 internal sealed class PendingDeletesService(ILogger<PendingDeletesService> logger) : IPendingDeletesService
 {
     private static readonly string FilePath =
-        Path.Combine(AudoraPaths.DataDirectory, "pending_deletes.json");
+        Path.Combine(AurenaPaths.DataDirectory, "pending_deletes.json");
 
     private readonly SemaphoreSlim _lock = new(1, 1);
 

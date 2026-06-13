@@ -4,7 +4,7 @@
 
 using System.Text.Json;
 using Album.Plugin.Data.Models;
-using Audora.Core;
+using Aurena.Core;
 
 namespace Album.Plugin.Metadata;
 

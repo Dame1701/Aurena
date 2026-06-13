@@ -3,8 +3,8 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Metadata;
-using Audora.Core.MessageBus;
-using Audora.UI.Editors;
+using Aurena.Core.MessageBus;
+using Aurena.UI.Editors;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin.MediaScan;

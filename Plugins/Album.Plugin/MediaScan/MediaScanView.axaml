@@ -3,7 +3,7 @@
     x:Class="Album.Plugin.MediaScan.MediaScanView"
     x:DataType="ui:MediaScanViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="using:Audora.UI.Common"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ui="using:Album.Plugin.MediaScan"
@@ -179,7 +179,7 @@
                     <ItemsRepeater.ItemTemplate>
                         <DataTemplate x:DataType="ui:ScannedAlbumEntry">
                             <Panel>
-                                <Rectangle Fill="{DynamicResource AudoraTrackRowAlternateBrush}" IsVisible="{CompiledBinding IsAlternate}" />
+                                <Rectangle Fill="{DynamicResource AurenaTrackRowAlternateBrush}" IsVisible="{CompiledBinding IsAlternate}" />
                                 <Grid
                                     ColumnDefinitions="2*,1.5*,50,1*,2*"
                                     Margin="4,7"

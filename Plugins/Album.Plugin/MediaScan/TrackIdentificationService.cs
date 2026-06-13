@@ -5,10 +5,10 @@
 using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.Metadata;
-using Audora.Core.MessageBus;
-using Audora.Core.TypedIds;
-using Audora.Infrastructure.Data;
-using Audora.UI;
+using Aurena.Core.MessageBus;
+using Aurena.Core.TypedIds;
+using Aurena.Infrastructure.Data;
+using Aurena.UI;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;

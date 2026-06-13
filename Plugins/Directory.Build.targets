@@ -2,14 +2,14 @@
 
     <!--
       Copies each plugin's build output into the main app's Plugins folder.
-      Runs after every plugin build, whether triggered directly or via Audora's build-only ProjectReferences.
+      Runs after every plugin build, whether triggered directly or via Aurena's build-only ProjectReferences.
   
       Path is computed from $(MSBuildProjectDirectory) so it works both when building via the
       solution and when building a plugin project standalone ($(SolutionDir) is not always set).
   
       Plugin layout:   <solution>/Plugins/<PluginName>/
-      App output:      <solution>/Audora/bin/<Configuration>/<TargetFramework>/
-      Plugins folder:  <solution>/Audora/bin/<Configuration>/<TargetFramework>/Plugins/<PluginName>/
+      App output:      <solution>/Aurena/bin/<Configuration>/<TargetFramework>/
+      Plugins folder:  <solution>/Aurena/bin/<Configuration>/<TargetFramework>/Plugins/<PluginName>/
     -->
     <!-- EfTooling and R2RPluginPublish both force the shared ProjectReferences copy-local so the plugin
          output is a full closure: EfTooling so `dotnet ef` design-time context creation can load
@@ -33,7 +33,7 @@
         <PropertyGroup>
             <!-- Two levels up from the plugin project dir lands at the solution root -->
             <_SolutionRoot>$([MSBuild]::NormalizeDirectory($(MSBuildProjectDirectory), '..', '..'))</_SolutionRoot>
-            <PluginsDir>$(_SolutionRoot)Audora\bin\$(Configuration)\$(TargetFramework)\Plugins</PluginsDir>
+            <PluginsDir>$(_SolutionRoot)Aurena\bin\$(Configuration)\$(TargetFramework)\Plugins</PluginsDir>
         </PropertyGroup>
         <!-- Wipe the staging dir first so removed packages don't leave stale DLLs behind. -->
         <RemoveDir Directories="$(PluginsDir)\$(AssemblyName)"/>

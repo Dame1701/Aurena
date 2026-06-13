@@ -3,7 +3,7 @@
     Width="480"
     x:Class="Album.Plugin.Tracks.WriteTagsProgressDialog"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="using:Audora.UI.Common"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel Margin="20" Spacing="12">
         <TextBlock Text="Writing tag metadata to audio files..." />

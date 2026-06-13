@@ -1,0 +1,517 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.Reactive.Disposables;
+using System.Reactive.Linq;
+using System.Windows.Input;
+using Aurena.Core;
+using Aurena.Core.Configuration;
+using Aurena.Core.Enums;
+using Aurena.Core.Events;
+using Aurena.Core.Extensions;
+using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
+using Avalonia.Threading;
+using ReactiveUI;
+using ReactiveUI.Avalonia;
+
+namespace Aurena.UI.Common;
+
+public class PlayerTransportViewModel : ReactiveObject, IDisposable
+{
+    private readonly IAudioPlayService _audioPlayService;
+    private readonly CompositeDisposable _busSubscriptions = new();
+    private readonly IDispatcher _dispatcher;
+    private readonly IMemoryMessageBus _messageBus;
+
+    // Time-anchored extrapolation: position = _anchorPosition + (now - _anchorTime) * rate
+    // This gives frame-rate independent, perfectly smooth playback progress with no lerp lag.
+    private float _anchorPosition; // last confirmed position (0–100 in UI space)
+    private DateTime _anchorTime; // when _anchorPosition was confirmed
+    private AppMode _appMode;
+    private bool _jukeboxHasNext;
+    private int _crossfadeDurationSeconds;
+
+    // Crossfade settings — kept in sync via CrossfadeSettingsChangedEvent
+    private bool _crossfadeEnabled;
+
+    // True from the moment crossfade begins until the first position event from
+    // the new track arrives. Used to drive the time label via smooth position
+    // (real position events carry the old track's ID during this window) and to
+    // suppress engine seeks that would land on the wrong pipeline.
+    private bool _crossfadeInProgress;
+    private TimeSpan _currentTrackDuration; // UI duration (= real − crossfade window)
+    private TrackId _currentTrackId;
+    private TimeSpan _currentTrackRealDuration; // actual track duration from the engine
+    private IDisposable? _interpolationSubscription;
+    private DateTime _lastSeekTime = DateTime.MinValue;
+    private float _lastSeekUiPosition;
+    private bool _pauseSmoothUpdates;
+    private float _smoothPosition; // current displayed position (UI space)
+
+    public PlayerTransportViewModel(
+        IMemoryMessageBus messageBus,
+        IAudioPlayService audioPlayService,
+        IDispatcher dispatcher,
+        CrossfadeSettings crossfadeSettings,
+        RemoteApiSettings remoteApiSettings,
+        VuMeterViewModel vuMeterViewModel)
+    {
+        _audioPlayService = audioPlayService;
+        _dispatcher = dispatcher;
+        VuMeter = vuMeterViewModel;
+
+        _crossfadeEnabled = crossfadeSettings.Enabled;
+        _crossfadeDurationSeconds = crossfadeSettings.DurationSeconds;
+        _appMode = remoteApiSettings.Mode;
+
+        _messageBus = messageBus;
+        _busSubscriptions.Add(_messageBus.Subscribe<MediaEngineTrackPositionChangedEvent>(TrackPositionChanged));
+        _busSubscriptions.Add(_messageBus.Subscribe<MediaPlayerStateChangedEvent>(MediaPlayerStateChanged));
+        _busSubscriptions.Add(_messageBus.Subscribe<TrackChangedEvent>(TrackChanged));
+        _busSubscriptions.Add(_messageBus.Subscribe<TransitionStartedEvent>(OnTransitionStarted));
+        _busSubscriptions.Add(_messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged));
+        _busSubscriptions.Add(_messageBus.Subscribe<VolumeChangedEvent>(OnVolumeChanged));
+        _busSubscriptions.Add(_messageBus.Subscribe<AppModeChangedEvent>(OnAppModeChanged));
+        _busSubscriptions.Add(_messageBus.Subscribe<JukeboxQueueChangedEvent>(OnJukeboxQueueChanged));
+
+        PlayPauseCommand = ReactiveCommand.Create(PlayPause);
+        SkipPreviousCommand = ReactiveCommand.Create(SkipPrevious);
+        SkipNextCommand = ReactiveCommand.Create(SkipNext);
+        BackToAlbumCommand = ReactiveCommand.Create(BackToAlbum);
+        MuteToggleCommand = ReactiveCommand.Create(MuteToggle);
+    }
+
+    public VuMeterViewModel VuMeter { get; }
+
+    public TrackPlayMode TrackPlayMode
+    {
+        get => _audioPlayService.TrackPlayMode;
+        set
+        {
+            _audioPlayService.TrackPlayMode = value;
+            this.RaisePropertyChanged();
+        }
+    }
+
+    public bool IsEnabled => _audioPlayService.State != PlayerState.NoMedia;
+
+    public string? AlbumTrackName { get; private set; }
+
+    public string? TrackPlayedDuration { get; private set; }
+
+    public ICommand PlayPauseCommand { get; }
+
+    public ICommand SkipPreviousCommand { get; }
+
+    public ICommand SkipNextCommand { get; }
+
+    public ICommand BackToAlbumCommand { get; }
+
+    public ICommand MuteToggleCommand { get; }
+
+    public bool IsBackButtonVisible => _appMode == AppMode.Player;
+
+    // Previous has no meaning in Jukebox mode (the queue is forward-only). Next becomes "skip to the
+    // next queue item", so it's enabled only while the queue has a next entry. Both still require
+    // media to be loaded (IsEnabled).
+    public bool IsSkipPreviousEnabled => IsEnabled && _appMode == AppMode.Player;
+
+    public bool IsSkipNextEnabled => IsEnabled && (_appMode == AppMode.Player || _jukeboxHasNext);
+
+    public PlayerState State => _audioPlayService.State;
+
+    public float Volume
+    {
+        get => _audioPlayService.Volume * 100f;
+        set
+        {
+            _audioPlayService.Volume = value / 100f;
+            this.RaisePropertyChanged();
+            _messageBus.Publish(new VolumeChangedEvent(_audioPlayService.Volume, _audioPlayService.IsMuted));
+        }
+    }
+
+    public bool IsMuted
+    {
+        get => _audioPlayService.IsMuted;
+        set
+        {
+            _audioPlayService.IsMuted = value;
+            this.RaisePropertyChanged();
+            this.RaisePropertyChanged(nameof(IsNotMuted));
+            _messageBus.Publish(new VolumeChangedEvent(_audioPlayService.Volume, _audioPlayService.IsMuted));
+        }
+    }
+
+    public bool IsNotMuted => !_audioPlayService.IsMuted;
+
+    public float Position
+    {
+        get => _smoothPosition;
+        set
+        {
+            // If a crossfade is in progress the new track's pipeline hasn't replaced the
+            // old one yet, so seeking would land on the wrong track. Commit the crossfade
+            // immediately first so the seek lands on the correct (incoming) pipeline.
+            if (_crossfadeInProgress)
+            {
+                _audioPlayService.CommitCrossfade();
+            }
+
+            _audioPlayService.Position = ToEnginePosition(value);
+            _lastSeekUiPosition = value;
+            _lastSeekTime = DateTime.UtcNow;
+            _anchorPosition = value;
+            _anchorTime = DateTime.UtcNow;
+            _smoothPosition = value;
+            this.RaisePropertyChanged();
+        }
+    }
+
+    public bool ShowTrackPlayInfo => _audioPlayService.PlayingTrackCollection is not null;
+
+    public void Dispose()
+    {
+        _busSubscriptions.Dispose();
+        _interpolationSubscription?.Dispose();
+    }
+
+    /// <summary>
+    ///     Pause smooth position updates while user is dragging the slider.
+    /// </summary>
+    public void PauseSmoothUpdates(bool pause)
+    {
+        _pauseSmoothUpdates = pause;
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Crossfade helpers
+    // ─────────────────────────────────────────────────────────────────────────
+
+    /// <summary>
+    ///     Returns the visible playback duration for the UI.
+    ///     When crossfade is enabled this is <paramref name="realDuration" /> minus the
+    ///     crossfade window, so the progress bar reaches 100% exactly when the fade starts.
+    ///     Falls back to <paramref name="realDuration" /> when crossfade is disabled or
+    ///     would produce a non-positive UI duration.
+    /// </summary>
+    private TimeSpan ComputeUiDuration(TimeSpan realDuration)
+    {
+        if (!_crossfadeEnabled)
+        {
+            return realDuration;
+        }
+
+        var uiDuration = realDuration - TimeSpan.FromSeconds(_crossfadeDurationSeconds);
+        return uiDuration > TimeSpan.Zero ? uiDuration : realDuration;
+    }
+
+    /// <summary>
+    ///     Converts a UI-space position (0–100 over <see cref="_currentTrackDuration" />)
+    ///     to an engine-space position (0–100 over <see cref="_currentTrackRealDuration" />).
+    ///     Used when the user scrubs so the seek lands at the correct real timestamp.
+    /// </summary>
+    private float ToEnginePosition(float uiPosition)
+    {
+        if (_currentTrackRealDuration <= TimeSpan.Zero || _currentTrackDuration <= TimeSpan.Zero)
+        {
+            return uiPosition;
+        }
+
+        if (_currentTrackDuration == _currentTrackRealDuration)
+        {
+            return uiPosition;
+        }
+
+        return (float)(uiPosition * _currentTrackDuration.TotalSeconds
+                       / _currentTrackRealDuration.TotalSeconds);
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Commands
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private void PlayPause()
+    {
+        switch (State)
+        {
+            case PlayerState.Paused:
+                _audioPlayService.Play();
+                return;
+            case PlayerState.Playing:
+                _audioPlayService.Pause();
+                break;
+            case PlayerState.NoMedia:
+                break; // nothing loaded — no-op
+        }
+    }
+
+    private void SkipPrevious()
+    {
+        _audioPlayService.SkipPreviousTrack();
+    }
+
+    private void SkipNext()
+    {
+        // In Jukebox mode, Next means "skip to the next queue item" — the jukebox owns that advance.
+        // In Player mode it's ordinary in-collection navigation.
+        if (_appMode == AppMode.Jukebox)
+        {
+            _messageBus.Publish(new JukeboxSkipNextRequestedEvent());
+            return;
+        }
+
+        _audioPlayService.SkipNextTrack();
+    }
+
+    private void MuteToggle()
+    {
+        IsMuted = !IsMuted;
+    }
+
+    private void BackToAlbum()
+    {
+        var collection = _audioPlayService.PlayingTrackCollection;
+        if (collection is null)
+        {
+            return;
+        }
+
+        var pluginName = collection.SourcePluginName;
+        if (string.IsNullOrEmpty(pluginName))
+        {
+            return;
+        }
+
+        // Publish a single combined event so the host VM can switch the plugin tab,
+        // load the collection, and set the Tracks view atomically — three separate
+        // publishes would race because each one runs in its own Task.Run.
+        _messageBus.Publish(new NavigateToPlayingCollectionEvent(pluginName, collection));
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Bus event handlers
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private void MediaPlayerStateChanged(MediaPlayerStateChangedEvent e)
+    {
+        _dispatcher.Post(() =>
+        {
+            if (e.State == PlayerState.Playing)
+            {
+                // Restart the anchor clock so extrapolation continues from the current
+                // visual position rather than jumping.
+                _anchorPosition = _smoothPosition;
+                _anchorTime = DateTime.UtcNow;
+                StartSmoothUpdates();
+            }
+            else
+            {
+                // Freeze: capture wherever the bar is right now so it stays put.
+                _anchorPosition = _smoothPosition;
+                StopSmoothUpdates();
+            }
+
+            this.RaisePropertyChanged(nameof(IsEnabled));
+            this.RaisePropertyChanged(nameof(IsSkipPreviousEnabled));
+            this.RaisePropertyChanged(nameof(IsSkipNextEnabled));
+            this.RaisePropertyChanged(nameof(State));
+        });
+    }
+
+    private void TrackChanged(TrackChangedEvent e)
+    {
+        _dispatcher.Post(() =>
+        {
+            var track = _audioPlayService.GetTrackFromIndex(e.TrackIndex);
+            if (track is null)
+            {
+                _currentTrackId = default;
+                _currentTrackRealDuration = TimeSpan.Zero;
+                _currentTrackDuration = TimeSpan.Zero;
+                _anchorPosition = 0;
+                _anchorTime = DateTime.UtcNow;
+                _smoothPosition = 0;
+                AlbumTrackName = null;
+                this.RaisePropertyChanged(nameof(Position));
+                this.RaisePropertyChanged(nameof(AlbumTrackName));
+                this.RaisePropertyChanged(nameof(ShowTrackPlayInfo));
+                UpdateTrackPlayedDuration(0, TimeSpan.Zero);
+                return;
+            }
+
+            _currentTrackId = track.Id;
+            _currentTrackRealDuration = track.Duration;
+            _currentTrackDuration = ComputeUiDuration(track.Duration);
+            _anchorPosition = 0;
+            _anchorTime = DateTime.UtcNow;
+            _smoothPosition = 0;
+
+            AlbumTrackName = $"{_audioPlayService.PlayingTrackCollection?.Name} - {track.Name}";
+            this.RaisePropertyChanged(nameof(AlbumTrackName));
+            this.RaisePropertyChanged(nameof(ShowTrackPlayInfo));
+
+            _audioPlayService.Play();
+
+            UpdateTrackPlayedDuration(0, _currentTrackDuration);
+        });
+    }
+
+    private void TrackPositionChanged(MediaEngineTrackPositionChangedEvent e)
+    {
+        _dispatcher.Post(() =>
+        {
+            if (e.TrackId != _currentTrackId)
+            {
+                return;
+            }
+
+            // First position event from the new track — crossfade pipeline swap is done.
+            _crossfadeInProgress = false;
+
+            _currentTrackRealDuration = e.Duration;
+            var uiDuration = ComputeUiDuration(e.Duration);
+            _currentTrackDuration = uiDuration;
+
+            // Convert engine position (0-100 over realDuration) → UI position (0-100 over uiDuration).
+            // Clamp so the bar never travels into the crossfade window.
+            var realTime = e.Position / 100.0 * e.Duration.TotalSeconds;
+            var uiTime = Math.Min(realTime, uiDuration.TotalSeconds);
+            var uiPosition = uiDuration.TotalSeconds > 0
+                ? (float)(uiTime / uiDuration.TotalSeconds * 100.0)
+                : 0f;
+
+            // Prevent the slider snapping backwards when the engine reports its first
+            // post-seek position, which may be slightly behind the user's target due to
+            // keyframe or snapshot snapping (e.g. MP3 keyframes, MOD pattern positions).
+            var postSeek = (DateTime.UtcNow - _lastSeekTime).TotalMilliseconds < 600;
+            if (postSeek && uiPosition < _lastSeekUiPosition)
+            {
+                UpdateTrackPlayedDuration(_smoothPosition, uiDuration);
+                return;
+            }
+
+            _anchorPosition = uiPosition;
+            _anchorTime = DateTime.UtcNow;
+
+            UpdateTrackPlayedDuration(uiPosition, uiDuration);
+        });
+    }
+
+    private void OnTransitionStarted(TransitionStartedEvent e)
+    {
+        // Only a real crossfade (fade > 0) needs the duration-smoothing workaround; an instant
+        // gapless swap replaces the pipeline immediately, so position events are already correct.
+        if (e.FadeSeconds > 0)
+        {
+            _dispatcher.Post(() => _crossfadeInProgress = true);
+        }
+    }
+
+    private void OnCrossfadeSettingsChanged(CrossfadeSettingsChangedEvent e)
+    {
+        _dispatcher.Post(() =>
+        {
+            _crossfadeEnabled = e.Enabled;
+            _crossfadeDurationSeconds = e.DurationSeconds;
+
+            // Recalculate UI duration for the currently playing track.
+            if (_currentTrackRealDuration > TimeSpan.Zero)
+            {
+                _currentTrackDuration = ComputeUiDuration(_currentTrackRealDuration);
+            }
+        });
+    }
+
+    private void OnVolumeChanged(VolumeChangedEvent e)
+    {
+        _dispatcher.Post(() =>
+        {
+            this.RaisePropertyChanged(nameof(Volume));
+            this.RaisePropertyChanged(nameof(IsMuted));
+            this.RaisePropertyChanged(nameof(IsNotMuted));
+        });
+    }
+
+    private void OnAppModeChanged(AppModeChangedEvent e)
+    {
+        _dispatcher.Post(() =>
+        {
+            _appMode = e.Mode;
+            this.RaisePropertyChanged(nameof(IsBackButtonVisible));
+            this.RaisePropertyChanged(nameof(IsSkipPreviousEnabled));
+            this.RaisePropertyChanged(nameof(IsSkipNextEnabled));
+        });
+    }
+
+    private void OnJukeboxQueueChanged(JukeboxQueueChangedEvent e)
+    {
+        _dispatcher.Post(() =>
+        {
+            _jukeboxHasNext = e.State.Queue.Length > 0;
+            this.RaisePropertyChanged(nameof(IsSkipNextEnabled));
+        });
+    }
+
+    // ─────────────────────────────────────────────────────────────────────────
+    //  Smooth position / display
+    // ─────────────────────────────────────────────────────────────────────────
+
+    private void StartSmoothUpdates()
+    {
+        if (_interpolationSubscription != null)
+        {
+            return;
+        }
+
+        // 60fps timer drives smooth position interpolation while playing.
+        _interpolationSubscription = Observable
+            .Interval(TimeSpan.FromMilliseconds(16.67))
+            .ObserveOn(AvaloniaScheduler.Instance)
+            .Subscribe(_ => UpdateSmoothPosition());
+    }
+
+    private void StopSmoothUpdates()
+    {
+        _interpolationSubscription?.Dispose();
+        _interpolationSubscription = null;
+    }
+
+    private void UpdateTrackPlayedDuration(float position, TimeSpan duration)
+    {
+        TrackPlayedDuration =
+            $"{(duration / 100 * Math.Max(0, position)).ToFormattedTime()}/{duration.ToFormattedTime()}";
+
+        this.RaisePropertyChanged(nameof(TrackPlayedDuration));
+    }
+
+    private void UpdateSmoothPosition()
+    {
+        if (_pauseSmoothUpdates)
+        {
+            return;
+        }
+
+        if (State != PlayerState.Playing || _currentTrackDuration == TimeSpan.Zero)
+        {
+            return;
+        }
+
+        var elapsed = (DateTime.UtcNow - _anchorTime).TotalSeconds;
+        var rate = 100.0 / _currentTrackDuration.TotalSeconds;
+        _smoothPosition = Math.Clamp(_anchorPosition + (float)(elapsed * rate), 0, 100);
+
+        this.RaisePropertyChanged(nameof(Position));
+
+        // During crossfade, real position events carry the old track's ID and are
+        // filtered out, so the time label won't update via TrackPositionChanged.
+        // Drive it from the smooth position for those few seconds instead.
+        if (_crossfadeInProgress)
+        {
+            UpdateTrackPlayedDuration(_smoothPosition, _currentTrackDuration);
+        }
+    }
+}

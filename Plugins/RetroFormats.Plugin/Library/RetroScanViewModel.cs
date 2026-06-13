@@ -3,10 +3,10 @@
 // --------------------------------------------------------------
 
 using System.Reactive;
-using Audora.Core.Events;
-using Audora.Core.MediaLibrary;
-using Audora.Core.MessageBus;
-using Audora.UI.Threading;
+using Aurena.Core.Events;
+using Aurena.Core.MediaLibrary;
+using Aurena.Core.MessageBus;
+using Aurena.UI.Threading;
 using Avalonia.Threading;
 using ReactiveUI;
 

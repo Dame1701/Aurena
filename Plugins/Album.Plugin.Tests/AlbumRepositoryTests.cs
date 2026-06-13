@@ -1,5 +1,5 @@
 using Album.Plugin.Data;
-using Audora.Core.TypedIds;
+using Aurena.Core.TypedIds;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using AlbumContext = Album.Plugin.Data.Repository.AlbumContext;

@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core;
-using Audora.Core.Abstractions;
+using Aurena.Core;
+using Aurena.Core.Abstractions;
 using Microsoft.Extensions.Logging;
 using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Settings;

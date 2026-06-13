@@ -2,7 +2,7 @@
 //  Copyright (c) 2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.Events;
+using Aurena.Core.Events;
 
 namespace AudioTransformation.Plugin.Encoding;
 

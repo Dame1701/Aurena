@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.TypedIds;
+using Aurena.Core.TypedIds;
 using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Search;

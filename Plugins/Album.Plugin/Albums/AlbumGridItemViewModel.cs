@@ -7,10 +7,10 @@ using System.Reactive.Linq;
 using System.Windows.Input;
 using Album.Plugin.Events;
 using Album.Plugin.Tracks;
-using Audora.Core;
-using Audora.Core.Events;
-using Audora.Core.MessageBus;
-using Audora.UI;
+using Aurena.Core;
+using Aurena.Core.Events;
+using Aurena.Core.MessageBus;
+using Aurena.UI;
 using ReactiveUI;
 using Models = Album.Plugin.Data.Models;
 

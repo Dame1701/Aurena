@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.TypedIds;
-using Audora.UI;
+using Aurena.Core.TypedIds;
+using Aurena.UI;
 
 namespace Album.Plugin.Shared;
 

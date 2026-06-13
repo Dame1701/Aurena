@@ -1,0 +1,92 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Aurena.UI.Editors.CrossfadeSettingsView"
+    x:DataType="editors:AudioProcessingEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="using:Aurena.UI.Editors"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <common:SectionPanel IsExpandable="False" Padding="12,12" Title="Crossfade">
+        <StackPanel Spacing="10">
+
+            <!--  Enable toggle  -->
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock FontSize="12" Text="Enable crossfade" />
+                    <TextBlock
+                        FontSize="10"
+                        Margin="0,2,0,0"
+                        Text="Blend between tracks for seamless playback" />
+                </StackPanel>
+                <CheckBox
+                    Grid.Column="1"
+                    IsChecked="{CompiledBinding CrossfadeEnabled,
+                                                Mode=TwoWay}"
+                    VerticalAlignment="Center" />
+            </Grid>
+
+            <!--  Duration  -->
+            <Grid ColumnDefinitions="*,Auto" IsEnabled="{CompiledBinding CrossfadeEnabled}">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock FontSize="12" Text="Crossfade duration (seconds)" />
+                    <TextBlock
+                        FontSize="10"
+                        Margin="0,2,0,0"
+                        Text="Seconds before track end to start fading" />
+                </StackPanel>
+                <StackPanel
+                    Grid.Column="1"
+                    Margin="8,0,0,0"
+                    Orientation="Horizontal"
+                    Spacing="4"
+                    VerticalAlignment="Center">
+                    <Button
+                        Command="{CompiledBinding DecrementDurationCommand}"
+                        FontSize="11"
+                        Height="35"
+                        HorizontalAlignment="Right"
+                        Width="35">
+                        <common:AppIcon
+                            Height="10"
+                            Kind="Minus"
+                            Width="10" />
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Decrease Duration" />
+                                <TextBlock Text="Reduce the crossfade duration by one second" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                    </Button>
+                    <TextBlock
+                        FontSize="13"
+                        Text="{CompiledBinding CrossfadeDurationSeconds}"
+                        TextAlignment="Center"
+                        VerticalAlignment="Center"
+                        Width="22" />
+                    <Button
+                        Command="{CompiledBinding IncrementDurationCommand}"
+                        FontSize="11"
+                        Height="35"
+                        HorizontalAlignment="Right"
+                        Width="35">
+                        <common:AppIcon
+                            Height="10"
+                            Kind="Plus"
+                            Width="10" />
+                        <ToolTip.Tip>
+                            <StackPanel>
+                                <TextBlock FontWeight="Bold" Text="Increase Duration" />
+                                <TextBlock Text="Extend the crossfade duration by one second" />
+                            </StackPanel>
+                        </ToolTip.Tip>
+                    </Button>
+                </StackPanel>
+            </Grid>
+
+        </StackPanel>
+    </common:SectionPanel>
+
+</UserControl>

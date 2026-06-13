@@ -1,8 +1,8 @@
 using Album.Plugin.Events;
 using Album.Plugin.Tracks;
-using Audora.Core;
-using Audora.Infrastructure.Data;
-using Audora.Testing;
+using Aurena.Core;
+using Aurena.Infrastructure.Data;
+using Aurena.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;

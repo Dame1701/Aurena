@@ -1,7 +1,7 @@
 using Album.Plugin.Data.Models;
 using Album.Plugin.Metadata;
 using Album.Plugin.Tools.MergeAlbum;
-using Audora.Core;
+using Aurena.Core;
 
 namespace Album.Plugin.Tests;
 
@@ -16,7 +16,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
 
     public MergeAlbumServiceTests()
     {
-        _root = Path.Combine(Path.GetTempPath(), $"audora-merge-{Guid.NewGuid():N}");
+        _root = Path.Combine(Path.GetTempPath(), $"aurena-merge-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
     }
 

@@ -22,7 +22,7 @@
                     VerticalAlignment="Center" />
                 <TextBlock
                     FontSize="10"
-                    Foreground="{DynamicResource AudoraInfoForegroundBrush}"
+                    Foreground="{DynamicResource AurenaInfoForegroundBrush}"
                     Grid.Column="1"
                     Text="{CompiledBinding CompressionLevel}"
                     VerticalAlignment="Center" />

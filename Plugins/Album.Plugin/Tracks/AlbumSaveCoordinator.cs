@@ -6,8 +6,8 @@ using Album.Plugin.Albums;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
 using Album.Plugin.Search;
-using Audora.Core;
-using Audora.Core.TypedIds;
+using Aurena.Core;
+using Aurena.Core.TypedIds;
 using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Tracks;

@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
-using Audora.Core.Models;
+using Aurena.Core.Models;
 
 namespace Album.Plugin.Tracks;
 

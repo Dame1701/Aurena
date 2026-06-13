@@ -1,8 +1,8 @@
-using Audora.Infrastructure.Data;
+using Aurena.Infrastructure.Data;
 using System.Net;
-using Audora.Core;
-using Audora.Core.Models;
-using Audora.Core.TypedIds;
+using Aurena.Core;
+using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -31,7 +31,7 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
 
     public EpisodeDownloadServiceTests()
     {
-        _root = Path.Combine(Path.GetTempPath(), $"audora-podcast-dl-{Guid.NewGuid():N}");
+        _root = Path.Combine(Path.GetTempPath(), $"aurena-podcast-dl-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
         _pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Main", RootPath = _root };
         _mediaPool.GetById(_pool.Id).Returns(_pool);

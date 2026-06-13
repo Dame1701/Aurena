@@ -1,4 +1,4 @@
-using Audora.Core.Jukebox;
+using Aurena.Core.Jukebox;
 using Jukebox.Plugin.Data.Repository;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;

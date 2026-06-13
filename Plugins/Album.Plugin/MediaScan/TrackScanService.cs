@@ -5,10 +5,10 @@
 using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Album.Plugin.Metadata;
-using Audora.Core;
-using Audora.Core.MessageBus;
-using Audora.Core.Models;
-using Audora.Infrastructure.Data;
+using Aurena.Core;
+using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
+using Aurena.Infrastructure.Data;
 using Microsoft.Extensions.Logging;
 using Models = Album.Plugin.Data.Models;
 using File = TagLib.File;

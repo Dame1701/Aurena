@@ -53,9 +53,9 @@
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\..\Audora.Core\Audora.Core.csproj" Private="false"/>
-        <ProjectReference Include="..\..\Audora.Infrastructure\Audora.Infrastructure.csproj" Private="false"/>
-        <ProjectReference Include="..\..\Audora.UI\Audora.UI.csproj" Private="false"/>
+        <ProjectReference Include="..\..\Aurena.Core\Aurena.Core.csproj" Private="false"/>
+        <ProjectReference Include="..\..\Aurena.Infrastructure\Aurena.Infrastructure.csproj" Private="false"/>
+        <ProjectReference Include="..\..\Aurena.UI\Aurena.UI.csproj" Private="false"/>
     </ItemGroup>
 
     <ItemGroup>

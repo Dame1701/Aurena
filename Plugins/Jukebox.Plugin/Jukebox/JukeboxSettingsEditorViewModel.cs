@@ -3,9 +3,9 @@
 // --------------------------------------------------------------
 
 using System.Reactive;
-using Audora.Core.MessageBus;
-using Audora.UI.Editors;
-using Audora.UI.Icons;
+using Aurena.Core.MessageBus;
+using Aurena.UI.Editors;
+using Aurena.UI.Icons;
 using Jukebox.Plugin.Events;
 using ReactiveUI;
 

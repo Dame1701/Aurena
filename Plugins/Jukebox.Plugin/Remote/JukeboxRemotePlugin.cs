@@ -3,11 +3,11 @@
 // --------------------------------------------------------------
 
 using System.Text.Json;
-using Audora.Core;
-using Audora.Core.Models;
-using Audora.Infrastructure.Data;
-using Audora.Remote;
-using Audora.Remote.Sse;
+using Aurena.Core;
+using Aurena.Core.Models;
+using Aurena.Infrastructure.Data;
+using Aurena.Remote;
+using Aurena.Remote.Sse;
 using Jukebox.Plugin.Data.Models;
 using Jukebox.Plugin.Data.Repository;
 using Jukebox.Plugin.Jukebox;

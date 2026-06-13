@@ -2,12 +2,12 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Infrastructure.Data;
-using Audora.Infrastructure.Services;
-using Audora.Remote;
-using Audora.UI;
-using Audora.UI.Editors;
-using Audora.UI.Extensions;
+using Aurena.Infrastructure.Data;
+using Aurena.Infrastructure.Services;
+using Aurena.Remote;
+using Aurena.UI;
+using Aurena.UI.Editors;
+using Aurena.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Jukebox.Plugin.Data.Repository;

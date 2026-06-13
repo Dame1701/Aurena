@@ -1,0 +1,20 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <DefaultItemExcludes>$(DefaultItemExcludes);ClientApp/node_modules/**</DefaultItemExcludes>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <AvaloniaResource Include="ClientApp\public\favicon.ico"/>
+    </ItemGroup>
+
+    <!-- EfTooling=true (set by add-migration.sh / dbcontext optimize) skips the slow Angular build,
+         which EF design-time work doesn't need. -->
+    <Target Name="BuildAngular" BeforeTargets="Build" Condition="'$(EfTooling)' != 'true'">
+        <Exec Command="npm install" WorkingDirectory="$(MSBuildThisFileDirectory)ClientApp"
+              Condition="!Exists('$(MSBuildThisFileDirectory)ClientApp/node_modules')"/>
+        <Exec Command="npx ng build --output-path=../../Aurena.Remote/wwwroot --base-href=/" WorkingDirectory="$(MSBuildThisFileDirectory)ClientApp"/>
+    </Target>
+
+</Project>

@@ -4,11 +4,11 @@
 
 using System.Collections.ObjectModel;
 using System.Reactive;
-using Audora.Core;
-using Audora.Core.MessageBus;
-using Audora.UI;
-using Audora.UI.Editors;
-using Audora.UI.Icons;
+using Aurena.Core;
+using Aurena.Core.MessageBus;
+using Aurena.UI;
+using Aurena.UI.Editors;
+using Aurena.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
 

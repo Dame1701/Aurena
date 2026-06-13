@@ -6,15 +6,15 @@ using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
-using Audora.Core;
-using Audora.Core.Abstractions;
-using Audora.Core.Events;
-using Audora.Core.Extensions;
-using Audora.Core.MessageBus;
-using Audora.Core.TypedIds;
-using Audora.Infrastructure.Data;
-using Audora.UI;
-using Audora.UI.Threading;
+using Aurena.Core;
+using Aurena.Core.Abstractions;
+using Aurena.Core.Events;
+using Aurena.Core.Extensions;
+using Aurena.Core.MessageBus;
+using Aurena.Core.TypedIds;
+using Aurena.Infrastructure.Data;
+using Aurena.UI;
+using Aurena.UI.Threading;
 using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -297,7 +297,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
     // Navigation load: the host calls this directly (on the UI thread) so the collection is loaded
     // before the Tracks view is shown. Live re-sync of the already-open collection stays on the
     // broadcast handler below.
-    public void ShowCollection(Audora.Core.Models.TrackCollection collection, TrackId? focusTrackId)
+    public void ShowCollection(Aurena.Core.Models.TrackCollection collection, TrackId? focusTrackId)
     {
         if (collection is not RetroTrackCollection retroTrackCollection)
         {

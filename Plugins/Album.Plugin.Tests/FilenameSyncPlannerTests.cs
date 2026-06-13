@@ -1,6 +1,6 @@
 using Album.Plugin.Albums;
 using Album.Plugin.Data.Models;
-using Audora.Core.TypedIds;
+using Aurena.Core.TypedIds;
 
 namespace Album.Plugin.Tests;
 

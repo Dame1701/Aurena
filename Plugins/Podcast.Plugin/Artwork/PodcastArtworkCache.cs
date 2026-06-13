@@ -4,7 +4,7 @@
 
 using System.Security.Cryptography;
 using System.Text;
-using Audora.Core;
+using Aurena.Core;
 using Microsoft.Extensions.Logging;
 
 namespace Podcast.Plugin.Artwork;
@@ -19,7 +19,7 @@ internal sealed class PodcastArtworkCache : IPodcastArtworkCache
     {
         _httpClientFactory = httpClientFactory;
         _logger = logger;
-        _cacheDirectory = Path.Combine(AudoraPaths.DataDirectory, "Podcasts", ".artwork");
+        _cacheDirectory = Path.Combine(AurenaPaths.DataDirectory, "Podcasts", ".artwork");
     }
 
     public async Task<string?> GetLocalPathAsync(string? imageUrl, CancellationToken cancellationToken = default)

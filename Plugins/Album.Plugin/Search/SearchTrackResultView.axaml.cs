@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.UI.Input;
+using Aurena.UI.Input;
 using Avalonia;
 using Avalonia.Input;
 using ReactiveUI.Avalonia;

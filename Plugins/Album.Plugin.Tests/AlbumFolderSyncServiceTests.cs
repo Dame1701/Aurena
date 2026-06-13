@@ -1,7 +1,7 @@
 using Album.Plugin.Albums;
-using Audora.Core;
-using Audora.Core.Models;
-using Audora.Core.TypedIds;
+using Aurena.Core;
+using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
@@ -20,7 +20,7 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
 
     public AlbumFolderSyncServiceTests()
     {
-        _root = Path.Combine(Path.GetTempPath(), $"audora-foldersync-{Guid.NewGuid():N}");
+        _root = Path.Combine(Path.GetTempPath(), $"aurena-foldersync-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
     }
 

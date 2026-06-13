@@ -4,14 +4,14 @@
 
 using System.Collections.ObjectModel;
 using System.Reactive;
-using Audora.Core;
-using Audora.Core.Abstractions;
-using Audora.Core.Events;
-using Audora.Core.MediaLibrary;
-using Audora.Core.MessageBus;
-using Audora.UI;
-using Audora.UI.Icons;
-using Audora.UI.Threading;
+using Aurena.Core;
+using Aurena.Core.Abstractions;
+using Aurena.Core.Events;
+using Aurena.Core.MediaLibrary;
+using Aurena.Core.MessageBus;
+using Aurena.UI;
+using Aurena.UI.Icons;
+using Aurena.UI.Threading;
 using Avalonia.Threading;
 using Material.Icons;
 using ReactiveUI;

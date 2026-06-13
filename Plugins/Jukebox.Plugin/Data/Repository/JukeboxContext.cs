@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Infrastructure.Data;
+using Aurena.Infrastructure.Data;
 using Jukebox.Plugin.CompiledModels;
 using Jukebox.Plugin.Data.Models;
 using Microsoft.EntityFrameworkCore;
@@ -30,7 +30,7 @@ internal class JukeboxContext : DbContext
             return;
         }
 
-        options.UseAudoraSqlite("__JukeboxPluginMigrationsHistory");
+        options.UseAurenaSqlite("__JukeboxPluginMigrationsHistory");
 #if !EF_TOOLING
         options.UseModel(JukeboxContextModel.Instance);
 #endif

@@ -1,9 +1,9 @@
 using Album.Plugin.Events;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
-using Audora.Infrastructure.Data;
-using Audora.Testing;
-using Audora.UI;
+using Aurena.Infrastructure.Data;
+using Aurena.Testing;
+using Aurena.UI;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -42,7 +42,7 @@ public sealed class TrackIdentificationServiceTests : IDisposable
         using var scope = _provider.CreateScope();
         scope.ServiceProvider.GetRequiredService<AlbumContext>().Database.EnsureCreated();
 
-        _tempDir = Path.Combine(Path.GetTempPath(), $"audora-trackid-{Guid.NewGuid():N}");
+        _tempDir = Path.Combine(Path.GetTempPath(), $"aurena-trackid-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_tempDir);
 
         // Default: no existing sidecar (forces the tag/fingerprint paths unless a test overrides it).

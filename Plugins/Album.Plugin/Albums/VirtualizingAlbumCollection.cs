@@ -5,7 +5,7 @@
 using System.Collections;
 using System.Collections.Specialized;
 using System.ComponentModel;
-using Audora.Core.TypedIds;
+using Aurena.Core.TypedIds;
 using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Albums;

@@ -3,8 +3,8 @@
 // --------------------------------------------------------------
 
 using System.Diagnostics;
-using Audora.Core;
-using Audora.UI;
+using Aurena.Core;
+using Aurena.UI;
 using Gst;
 using Task = System.Threading.Tasks.Task;
 
@@ -90,7 +90,7 @@ internal class TrackExtractionService
             // seekback, causing a deadlock.  Fix: extract the segment to a temporary WAV
             // first (wavenc has no seekback), then encode WAV→FLAC in a plain full-file
             // pipeline where flacenc gets a clean EOS with no segment-seek state active.
-            var tempWav = Path.Combine(Path.GetTempPath(), $"audora_{Guid.NewGuid():N}.wav");
+            var tempWav = Path.Combine(Path.GetTempPath(), $"aurena_{Guid.NewGuid():N}.wav");
             try
             {
                 await RunSegmentPipelineAsync(sourceFile, tempWav, start, end, "wavenc",

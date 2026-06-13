@@ -1,8 +1,8 @@
 using Album.Plugin.Events;
-using Audora.Core.Models;
-using Audora.Core.TypedIds;
-using Audora.Infrastructure.Data;
-using Audora.Testing;
+using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
+using Aurena.Infrastructure.Data;
+using Aurena.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.Logging.Abstractions;
@@ -41,7 +41,7 @@ public sealed class TrackScanServiceTests : IDisposable
         using var ctx = new AlbumContext(_options);
         ctx.Database.EnsureCreated();
 
-        _root = Path.Combine(Path.GetTempPath(), $"audora_scan_{Guid.NewGuid():N}");
+        _root = Path.Combine(Path.GetTempPath(), $"aurena_scan_{Guid.NewGuid():N}");
         Directory.CreateDirectory(_root);
         _pool = new MediaPool { Id = MediaPoolId.Generate(), Name = "Test", RootPath = _root };
 
@@ -89,7 +89,7 @@ public sealed class TrackScanServiceTests : IDisposable
     }
 
     // Commits the same context the repository stages onto, standing in for the DI-provided
-    // IUnitOfWork<AlbumContext> (whose implementation is internal to Audora.Infrastructure).
+    // IUnitOfWork<AlbumContext> (whose implementation is internal to Aurena.Infrastructure).
     private sealed class TestUnitOfWork(AlbumContext context) : IUnitOfWork<AlbumContext>
     {
         public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)

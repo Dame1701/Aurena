@@ -10,7 +10,7 @@ namespace Album.Plugin.Tests;
 public sealed class SearchServiceQueryTests : IDisposable
 {
     private readonly string _indexRoot =
-        Path.Combine(Path.GetTempPath(), $"AudoraSearchQuery_{Guid.NewGuid():N}");
+        Path.Combine(Path.GetTempPath(), $"AurenaSearchQuery_{Guid.NewGuid():N}");
     private readonly SearchService _search;
 
     public SearchServiceQueryTests()

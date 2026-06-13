@@ -1,0 +1,247 @@
+<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── Aurena.UI control styles ──────────────────────────────────────────  -->
+    <StyleInclude Source="avares://Aurena.UI/Themes/Generic.axaml" />
+
+    <!--  ── Toggle Radio Buttons ────────────────────────────────────────────  -->
+    <Style Selector="ToggleButton.left">
+        <Setter Property="CornerRadius" Value="5,0,0,5" />
+        <Setter Property="BorderThickness" Value="0,0,0.5,0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeBackgroundBrush}" />
+    </Style>
+
+    <Style Selector="ToggleButton.middle">
+        <Setter Property="CornerRadius" Value="0,0,0,0" />
+        <Setter Property="BorderThickness" Value="0.5,0,0.5,0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeBackgroundBrush}" />
+    </Style>
+
+    <Style Selector="ToggleButton.right">
+        <Setter Property="CornerRadius" Value="0,5,5,0" />
+        <Setter Property="BorderThickness" Value="0.5,0,0,0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeBackgroundBrush}" />
+    </Style>
+
+    <Style Selector="ToggleButton.top">
+        <Setter Property="CornerRadius" Value="5,5,0,0" />
+        <Setter Property="BorderThickness" Value="0,0,0,0.5" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeBackgroundBrush}" />
+    </Style>
+
+    <Style Selector="ToggleButton.bottom">
+        <Setter Property="CornerRadius" Value="0,0,5,5" />
+        <Setter Property="BorderThickness" Value="0,0.5,0,0" />
+        <Setter Property="BorderBrush" Value="{DynamicResource ThemeBackgroundBrush}" />
+    </Style>
+
+    <Styles.Resources>
+        <ResourceDictionary>
+            <ResourceDictionary.ThemeDictionaries>
+                <ResourceDictionary x:Key="Light">
+                    <!--  ── App structure ────────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#DDDDDD" x:Key="DividerForegroundBrush" />
+
+                    <SolidColorBrush Color="#F7F7F7" x:Key="ArtworkBackgroundBrush" />
+                    <SolidColorBrush Color="#dddddd" x:Key="IconBarBackgroundBrush" />
+
+                    <SolidColorBrush Color="#EEEEEE" x:Key="ThemeBackgroundBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="ThemeEditorBackgroundBrush" />
+                    <SolidColorBrush Color="#CCCCCC" x:Key="ThemeEditorBackgroundDecorationBrush" />
+
+                    <SolidColorBrush Color="#F5F5F5" x:Key="AurenaWindowBackgroundBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="AurenaPanelBackgroundBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="AurenaWindowDialogBackgroundBrush" />
+                    <SolidColorBrush Color="#CCCCCC" x:Key="AurenaWindowDialogBorderBrush" />
+
+                    <SolidColorBrush Color="#D5D5D6" x:Key="AurenaWindowDialogTitleBackgroundBrush" />
+
+                    <!--  ── Status foregrounds ───────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#C0392B" x:Key="AurenaErrorForegroundBrush" />
+                    <SolidColorBrush Color="#C49A00" x:Key="AurenaWarningForegroundBrush" />
+                    <SolidColorBrush Color="#2980B9" x:Key="AurenaInfoForegroundBrush" />
+                    <SolidColorBrush Color="#27AE60" x:Key="AurenaSuccessForegroundBrush" />
+
+                    <!--  ── Muted / secondary text ───────────────────────────────────────  -->
+                    <SolidColorBrush Color="#888888" x:Key="AurenaMutedForegroundBrush" />
+
+                    <!--  ── EQ / slider thumb ────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#4A80D9" x:Key="AurenaEqThumbBackgroundBrush" />
+                    <SolidColorBrush Color="#5C90E8" x:Key="AurenaEqThumbPointerOverBrush" />
+                    <SolidColorBrush Color="#3A6CB8" x:Key="AurenaEqThumbPressedBrush" />
+                    <SolidColorBrush Color="#AAAAAA" x:Key="AurenaEqThumbBorderBrush" />
+
+                    <!--  ── Rip progress fill ────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#3C4A9EFF" x:Key="AurenaRipProgressFillBrush" />
+
+                    <!--  ── Dialog buttons — danger ──────────────────────────────────────  -->
+                    <SolidColorBrush Color="#C0392B" x:Key="AurenaDangerButtonBackgroundBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="AurenaDangerButtonForegroundBrush" />
+                    <SolidColorBrush Color="#D44032" x:Key="AurenaDangerButtonPointerOverBrush" />
+                    <SolidColorBrush Color="#A0312A" x:Key="AurenaDangerButtonPressedBrush" />
+
+                    <!--  ── Dialog buttons — default ─────────────────────────────────────  -->
+                    <SolidColorBrush Color="#E0E0E0" x:Key="AurenaDefaultButtonBackgroundBrush" />
+                    <SolidColorBrush Color="#333333" x:Key="AurenaDefaultButtonForegroundBrush" />
+                    <SolidColorBrush Color="#CCCCCC" x:Key="AurenaDefaultButtonPointerOverBrush" />
+                    <SolidColorBrush Color="#BBBBBB" x:Key="AurenaDefaultButtonPressedBrush" />
+
+                    <!--  ── Section background ────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#DDDDDD" x:Key="AurenaSectionBorderBrush" />
+
+                    <!--  ── ListBox selection ────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#B8D0E8" x:Key="AurenaListBoxSelectedBrush" />
+                    <SolidColorBrush Color="#A0C0DC" x:Key="AurenaListBoxSelectedPointerOverBrush" />
+
+                    <!--  ── VU Meter ────────────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#BBBBBB" x:Key="AurenaVuMeterBackgroundBrush" />
+
+                    <!--  ── Track list alternate row ──────────────────────────────────  -->
+                    <SolidColorBrush Color="#08000000" x:Key="AurenaTrackRowAlternateBrush" />
+
+                    <!--  ── Tooltip ──────────────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#FCFCFE" x:Key="AurenaToolTipBackgroundBrush" />
+                    <SolidColorBrush Color="#1C1C22" x:Key="AurenaToolTipForegroundBrush" />
+                    <SolidColorBrush Color="#C4C4D0" x:Key="AurenaToolTipBorderBrush" />
+
+                </ResourceDictionary>
+
+                <ResourceDictionary x:Key="Dark">
+                    <!--  ── App structure ────────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#252528" x:Key="DividerForegroundBrush" />
+
+                    <SolidColorBrush Color="#070707" x:Key="ArtworkBackgroundBrush" />
+                    <SolidColorBrush Color="#1B1B1D" x:Key="IconBarBackgroundBrush" />
+
+                    <SolidColorBrush Color="#111111" x:Key="ThemeBackgroundBrush" />
+                    <SolidColorBrush Color="#0b0b0b" x:Key="ThemeEditorBackgroundBrush" />
+                    <SolidColorBrush Color="#0f0f0f" x:Key="ThemeEditorBackgroundDecorationBrush" />
+
+                    <SolidColorBrush Color="#000000" x:Key="AurenaWindowBackgroundBrush" />
+                    <SolidColorBrush Color="#0e0e0f" x:Key="AurenaPanelBackgroundBrush" />
+                    <SolidColorBrush Color="#222222" x:Key="AurenaWindowDialogBackgroundBrush" />
+                    <SolidColorBrush Color="#595c62" x:Key="AurenaWindowDialogBorderBrush" />
+
+                    <SolidColorBrush Color="#363638" x:Key="AurenaWindowDialogTitleBackgroundBrush" />
+
+                    <!--  ── Status foregrounds ───────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#CC4444" x:Key="AurenaErrorForegroundBrush" />
+                    <SolidColorBrush Color="#E6AC00" x:Key="AurenaWarningForegroundBrush" />
+                    <SolidColorBrush Color="#4A9EFF" x:Key="AurenaInfoForegroundBrush" />
+                    <SolidColorBrush Color="#44BB44" x:Key="AurenaSuccessForegroundBrush" />
+
+                    <!--  ── Muted / secondary text ───────────────────────────────────────  -->
+                    <SolidColorBrush Color="#A0A0A8" x:Key="AurenaMutedForegroundBrush" />
+
+                    <!--  ── EQ / slider thumb ────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#6495ED" x:Key="AurenaEqThumbBackgroundBrush" />
+                    <SolidColorBrush Color="#7AAAF5" x:Key="AurenaEqThumbPointerOverBrush" />
+                    <SolidColorBrush Color="#4A7AD8" x:Key="AurenaEqThumbPressedBrush" />
+                    <SolidColorBrush Color="#555555" x:Key="AurenaEqThumbBorderBrush" />
+
+                    <!--  ── Rip progress fill ────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#3C4A9EFF" x:Key="AurenaRipProgressFillBrush" />
+
+                    <!--  ── Dialog buttons — danger ──────────────────────────────────────  -->
+                    <SolidColorBrush Color="#8B3A3A" x:Key="AurenaDangerButtonBackgroundBrush" />
+                    <SolidColorBrush Color="#DDBBBB" x:Key="AurenaDangerButtonForegroundBrush" />
+                    <SolidColorBrush Color="#A04444" x:Key="AurenaDangerButtonPointerOverBrush" />
+                    <SolidColorBrush Color="#6B2A2A" x:Key="AurenaDangerButtonPressedBrush" />
+
+                    <!--  ── Dialog buttons — default ─────────────────────────────────────  -->
+                    <SolidColorBrush Color="#3A3A3A" x:Key="AurenaDefaultButtonBackgroundBrush" />
+                    <SolidColorBrush Color="#CCCCCC" x:Key="AurenaDefaultButtonForegroundBrush" />
+                    <SolidColorBrush Color="#4A4A4A" x:Key="AurenaDefaultButtonPointerOverBrush" />
+                    <SolidColorBrush Color="#2A2A2A" x:Key="AurenaDefaultButtonPressedBrush" />
+
+                    <!--  ── Section background ────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#252528" x:Key="AurenaSectionBorderBrush" />
+
+                    <!--  ── ListBox selection ────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#1E3A5A" x:Key="AurenaListBoxSelectedBrush" />
+                    <SolidColorBrush Color="#254572" x:Key="AurenaListBoxSelectedPointerOverBrush" />
+
+                    <!--  ── VU Meter ────────────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#2A2A2E" x:Key="AurenaVuMeterBackgroundBrush" />
+
+                    <!--  ── Track list alternate row ──────────────────────────────────  -->
+                    <SolidColorBrush Color="#08FFFFFF" x:Key="AurenaTrackRowAlternateBrush" />
+
+                    <!--  ── Tooltip ──────────────────────────────────────────────────────  -->
+                    <SolidColorBrush Color="#252528" x:Key="AurenaToolTipBackgroundBrush" />
+                    <SolidColorBrush Color="#D8D8DC" x:Key="AurenaToolTipForegroundBrush" />
+                    <SolidColorBrush Color="#3E3E46" x:Key="AurenaToolTipBorderBrush" />
+
+                </ResourceDictionary>
+            </ResourceDictionary.ThemeDictionaries>
+        </ResourceDictionary>
+    </Styles.Resources>
+
+    <!--  ── Universal window defaults ───────────────────────────────────────────  -->
+    <Style Selector="Window">
+        <Setter Property="Padding" Value="10" />
+        <Setter Property="Background" Value="{DynamicResource AurenaWindowBackgroundBrush}" />
+        <Setter Property="CornerRadius" Value="5" />
+    </Style>
+
+    <!--  ── GridSplitter rounded handle ─────────────────────────────────────────  -->
+    <Style Selector="GridSplitter">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid Background="Transparent">
+                    <Border
+                        Background="{DynamicResource ThemeEditorBackgroundDecorationBrush}"
+                        CornerRadius="5"
+                        HorizontalAlignment="Center"
+                        VerticalAlignment="Stretch"
+                        Width="5" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="GridSplitter:pointerover /template/ Border">
+        <Setter Property="Background" Value="{DynamicResource AurenaInfoForegroundBrush}" />
+    </Style>
+
+    <!--  Horizontal variant — used where only a visual divider is needed (non-adjustable)  -->
+    <Style Selector="GridSplitter.horizontal">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Grid Background="Transparent">
+                    <Border
+                        Background="{DynamicResource AurenaSectionBorderBrush}"
+                        CornerRadius="5"
+                        Height="3"
+                        HorizontalAlignment="Stretch"
+                        VerticalAlignment="Center" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!--  ── ContextMenu: suppress spurious scroll arrows ────────────────────────  -->
+    <Style Selector="ContextMenu /template/ ScrollViewer">
+        <Setter Property="VerticalScrollBarVisibility" Value="Disabled" />
+    </Style>
+
+    <!--  ── Track list alternating rows ─────────────────────────────────────────  -->
+    <Style Selector="ListBox.track-list ListBoxItem:nth-child(odd) /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AurenaTrackRowAlternateBrush}" />
+    </Style>
+
+    <!--  ── Global ListBox selection highlight ──────────────────────────────────  -->
+    <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AurenaListBoxSelectedBrush}" />
+    </Style>
+    <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AurenaListBoxSelectedPointerOverBrush}" />
+    </Style>
+
+    <!--  ── Global ComboBox item selection highlight ────────────────────────────  -->
+    <Style Selector="ComboBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AurenaListBoxSelectedBrush}" />
+    </Style>
+    <Style Selector="ComboBoxItem:selected:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AurenaListBoxSelectedPointerOverBrush}" />
+    </Style>
+
+</Styles>

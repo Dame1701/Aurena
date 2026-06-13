@@ -1,0 +1,92 @@
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="800"
+    mc:Ignorable="d"
+    x:Class="Aurena.EditorsHostView"
+    x:DataType="aurena:EditorsHostViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:aurena="using:Aurena"
+    xmlns:controls="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="using:Aurena.UI.Editors"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <Grid ColumnDefinitions="Auto,*">
+        <Border
+            Background="{DynamicResource IconBarBackgroundBrush}"
+            CornerRadius="5,0,0,5"
+            Grid.Column="0"
+            Padding="5,5,5,5">
+            <DockPanel>
+                <Button
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Command="{CompiledBinding CollapseCommand}"
+                    DockPanel.Dock="Bottom"
+                    Height="35"
+                    HorizontalAlignment="Center"
+                    Width="35">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Collapse / Expand" />
+                            <TextBlock Text="Hide or show the editor panel" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <controls:AppIcon
+                        Height="25"
+                        Kind="{CompiledBinding CollapseIcon}"
+                        Width="25" />
+                </Button>
+                <ItemsControl ItemsSource="{CompiledBinding AvailableEditors}">
+                    <ItemsControl.ItemsPanel>
+                        <ItemsPanelTemplate>
+                            <StackPanel Orientation="Vertical" />
+                        </ItemsPanelTemplate>
+                    </ItemsControl.ItemsPanel>
+                    <ItemsControl.ItemTemplate>
+                        <DataTemplate x:DataType="editors:EditorViewModel">
+                            <controls:ToggleRadioButton
+                                Background="Transparent"
+                                Command="{CompiledBinding SelectCommand}"
+                                Height="35"
+                                HorizontalAlignment="Left"
+                                IsChecked="{CompiledBinding IsSelected,
+                                                            Mode=TwoWay}"
+                                Margin="0,0,0,10"
+                                Width="35">
+                                <controls:AppIcon
+                                    Height="25"
+                                    Kind="{CompiledBinding Icon}"
+                                    Width="25" />
+                                <ToolTip.Tip>
+                                    <TextBlock FontWeight="Bold" Text="{CompiledBinding FriendlyName}" />
+                                </ToolTip.Tip>
+                            </controls:ToggleRadioButton>
+                        </DataTemplate>
+                    </ItemsControl.ItemTemplate>
+                </ItemsControl>
+            </DockPanel>
+        </Border>
+        <Border Grid.Column="1" Padding="0,0,0,0">
+            <Grid RowDefinitions="auto,*">
+                <Border
+                    Background="{DynamicResource IconBarBackgroundBrush}"
+                    CornerRadius="0,5,0,0"
+                    Grid.Row="0"
+                    Margin="5,0,0,0"
+                    Padding="0,12,0,12">
+                    <TextBlock
+                        FontSize="16"
+                        HorizontalAlignment="Center"
+                        Text="{CompiledBinding Path=SelectedEditor.FriendlyName,
+                                               FallbackValue=''}"
+                        VerticalAlignment="Center" />
+                </Border>
+                <ContentControl
+                    Content="{CompiledBinding SelectedEditor}"
+                    Grid.Row="1"
+                    Padding="12,8" />
+            </Grid>
+        </Border>
+    </Grid>
+</UserControl>

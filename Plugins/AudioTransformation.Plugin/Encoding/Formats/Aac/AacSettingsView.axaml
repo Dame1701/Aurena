@@ -6,7 +6,7 @@
     x:DataType="aac:AacSettingsViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:aac="using:AudioTransformation.Plugin.Encoding.Formats.Aac"
-    xmlns:common="using:Audora.UI.Common"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:converters="using:AudioTransformation.Plugin.Encoding"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editor="using:AudioTransformation.Plugin.Encoding"
@@ -44,7 +44,7 @@
                 </ItemsControl>
                 <TextBlock
                     FontSize="9"
-                    Foreground="{DynamicResource AudoraInfoForegroundBrush}"
+                    Foreground="{DynamicResource AurenaInfoForegroundBrush}"
                     IsVisible="{CompiledBinding !IsFdkAacAvailable}"
                     Text="VBR requires fdkaacenc, which is not installed."
                     TextWrapping="Wrap" />

@@ -2,14 +2,14 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core;
-using Audora.Core.Abstractions;
-using Audora.Core.Enums;
-using Audora.Core.Events;
-using Audora.Core.Jukebox;
-using Audora.Core.MessageBus;
-using Audora.Core.Models;
-using Audora.Infrastructure.Data;
+using Aurena.Core;
+using Aurena.Core.Abstractions;
+using Aurena.Core.Enums;
+using Aurena.Core.Events;
+using Aurena.Core.Jukebox;
+using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
+using Aurena.Infrastructure.Data;
 using Jukebox.Plugin.Data.Repository;
 using Jukebox.Plugin.Events;
 using Microsoft.EntityFrameworkCore;

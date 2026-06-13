@@ -4,10 +4,10 @@
 
 using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
-using Audora.Core;
-using Audora.Core.MessageBus;
-using Audora.Core.Models;
-using Audora.Core.TypedIds;
+using Aurena.Core;
+using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
 using Models = Album.Plugin.Data.Models;
 

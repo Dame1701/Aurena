@@ -1,0 +1,5 @@
+From Aurena.Infrastructure folder
+dotnet ef dbcontext optimize
+
+dotnet ef migrations add Initial from directory of each plugin and the Aurena project
+

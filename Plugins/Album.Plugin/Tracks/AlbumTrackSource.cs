@@ -4,9 +4,9 @@
 
 using Album.Plugin.Data.Models;
 using Album.Plugin.Data.Repository;
-using Audora.Core;
-using Audora.Core.Abstractions;
-using Audora.Core.TypedIds;
+using Aurena.Core;
+using Aurena.Core.Abstractions;
+using Aurena.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 

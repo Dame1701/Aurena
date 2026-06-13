@@ -85,7 +85,7 @@ public sealed class SearchIndexResumeTests : IDisposable
     }
     
     private readonly string _indexRoot =
-        Path.Combine(Path.GetTempPath(), "AudoraSearchTest_" + Guid.NewGuid().ToString("N"));
+        Path.Combine(Path.GetTempPath(), "AurenaSearchTest_" + Guid.NewGuid().ToString("N"));
 
     private readonly SearchService _searchService;
 

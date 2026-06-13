@@ -3,8 +3,8 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Data.Repository;
-using Audora.Core.TypedIds;
-using Audora.Infrastructure.Data;
+using Aurena.Core.TypedIds;
+using Aurena.Infrastructure.Data;
 using Gst;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;

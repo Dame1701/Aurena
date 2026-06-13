@@ -2,8 +2,8 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core;
-using Audora.Core.TypedIds;
+using Aurena.Core;
+using Aurena.Core.TypedIds;
 using Lucene.Net.Analysis.Standard;
 using Lucene.Net.Documents;
 using Lucene.Net.Index;
@@ -38,7 +38,7 @@ internal sealed class SearchService : ISearchService
     private DirectoryReader _trackReader;
     private IndexSearcher _trackSearcher;
 
-    public SearchService() : this(AudoraPaths.SearchIndexDirectory)
+    public SearchService() : this(AurenaPaths.SearchIndexDirectory)
     {
     }
 

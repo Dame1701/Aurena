@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.UI.Common;
+using Aurena.UI.Common;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
@@ -23,7 +23,7 @@ internal partial class DeleteAlbumDialog : WindowDialog
             $"\"{albumName}\" will be removed from the library. Optionally delete the files from disk too.";
 
         SeverityIcon.Kind = MaterialIconKind.Alert;
-        if (this.TryFindResource("AudoraWarningForegroundBrush", ActualThemeVariant, out var brush))
+        if (this.TryFindResource("AurenaWarningForegroundBrush", ActualThemeVariant, out var brush))
         {
             SeverityIcon.Foreground = (IBrush)brush!;
         }

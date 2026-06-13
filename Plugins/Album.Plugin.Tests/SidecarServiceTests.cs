@@ -1,6 +1,6 @@
 using Album.Plugin.Data.Models;
 using Album.Plugin.Metadata;
-using Audora.Core;
+using Aurena.Core;
 
 namespace Album.Plugin.Tests;
 
@@ -15,7 +15,7 @@ public sealed class SidecarServiceTests : IDisposable
 
     public SidecarServiceTests()
     {
-        _tempDir = Path.Combine(Path.GetTempPath(), $"audora-sidecar-{Guid.NewGuid():N}");
+        _tempDir = Path.Combine(Path.GetTempPath(), $"aurena-sidecar-{Guid.NewGuid():N}");
         Directory.CreateDirectory(_tempDir);
     }
 

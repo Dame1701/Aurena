@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 
-using Audora.Core.Events;
+using Aurena.Core.Events;
 using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Search;

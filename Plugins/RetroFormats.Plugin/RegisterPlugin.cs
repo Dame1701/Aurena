@@ -2,13 +2,13 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.Core.MessageBus;
-using Audora.Core.Services;
-using Audora.Infrastructure.Data;
-using Audora.Infrastructure.Services;
-using Audora.UI;
-using Audora.UI.Editors;
-using Audora.UI.Extensions;
+using Aurena.Core.MessageBus;
+using Aurena.Core.Services;
+using Aurena.Infrastructure.Data;
+using Aurena.Infrastructure.Services;
+using Aurena.UI;
+using Aurena.UI.Editors;
+using Aurena.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;

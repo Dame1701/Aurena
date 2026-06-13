@@ -1,0 +1,27 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using System.Globalization;
+using Aurena.Core;
+using Avalonia.Data.Converters;
+
+namespace Aurena.UI.ValueConverters;
+
+public class PlayerStateToOpacityConverter : IValueConverter
+{
+    public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        if (value is PlayerState state && parameter is PlayerState targetState)
+        {
+            return state == targetState ? 1.0 : 0.0;
+        }
+
+        return 0.0;
+    }
+
+    public object ConvertBack(object? value, Type targetType, object? parameter, CultureInfo culture)
+    {
+        throw new NotImplementedException();
+    }
+}

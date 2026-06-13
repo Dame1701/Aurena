@@ -5,7 +5,7 @@ using ReactiveUI.Builder;
 namespace RetroFormats.Plugin.Tests;
 
 // Initializes ReactiveUI for the test assembly so ReactiveObject view models (RaiseAndSetIfChanged)
-// work without an Avalonia app. Runs once when the assembly loads. Mirrors Audora.Tests.
+// work without an Avalonia app. Runs once when the assembly loads. Mirrors Aurena.Tests.
 internal static class ReactiveUiTestInit
 {
     [ModuleInitializer]

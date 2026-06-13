@@ -2,7 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.UI;
+using Aurena.UI;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin.Artwork;

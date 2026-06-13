@@ -3,8 +3,8 @@
 // --------------------------------------------------------------
 
 using System.Reactive;
-using Audora.Core.TypedIds;
-using Audora.UI;
+using Aurena.Core.TypedIds;
+using Aurena.UI;
 using ReactiveUI;
 
 namespace Podcast.Plugin;

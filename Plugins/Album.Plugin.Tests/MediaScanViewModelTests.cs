@@ -1,10 +1,10 @@
 using Album.Plugin.Events;
 using Album.Plugin.MediaScan;
-using Audora.Core;
-using Audora.Core.Events;
-using Audora.Core.Models;
-using Audora.Core.TypedIds;
-using Audora.Testing;
+using Aurena.Core;
+using Aurena.Core.Events;
+using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
+using Aurena.Testing;
 using NSubstitute;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
 using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;

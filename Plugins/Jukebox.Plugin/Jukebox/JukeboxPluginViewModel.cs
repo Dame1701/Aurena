@@ -4,13 +4,13 @@
 
 using System.Collections.ObjectModel;
 using System.Windows.Input;
-using Audora.Core;
-using Audora.Core.Events;
-using Audora.Core.Jukebox;
-using Audora.Core.MessageBus;
-using Audora.Core.Models;
-using Audora.UI;
-using Audora.UI.Icons;
+using Aurena.Core;
+using Aurena.Core.Events;
+using Aurena.Core.Jukebox;
+using Aurena.Core.MessageBus;
+using Aurena.Core.Models;
+using Aurena.UI;
+using Aurena.UI.Icons;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
 using ReactiveUI;

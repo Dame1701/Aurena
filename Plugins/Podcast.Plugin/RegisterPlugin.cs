@@ -2,9 +2,9 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Audora.UI;
-using Audora.UI.Editors;
-using Audora.UI.Extensions;
+using Aurena.UI;
+using Aurena.UI.Editors;
+using Aurena.UI.Extensions;
 using Avalonia.Controls.Templates;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;

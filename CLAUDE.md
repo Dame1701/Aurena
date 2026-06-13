@@ -1,4 +1,4 @@
-# Audora — engineering rules
+# Aurena — engineering rules
 
 C#/.NET app: host + plugins sharing one DI container, EF Core per-plugin contexts on one SQLite file, Avalonia UI. These rules apply when writing, reworking, or reviewing code (including cloud reviews).
 

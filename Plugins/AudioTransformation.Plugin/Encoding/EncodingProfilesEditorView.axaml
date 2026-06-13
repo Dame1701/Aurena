@@ -5,11 +5,11 @@
     x:Class="AudioTransformation.Plugin.Encoding.EncodingProfilesEditorView"
     x:DataType="editor:EncodingProfilesEditorViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:common="using:Audora.UI.Common"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editor="using:AudioTransformation.Plugin.Encoding"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
-    xmlns:ui="using:Audora.UI"
+    xmlns:ui="using:Aurena.UI"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Grid RowDefinitions="*, Auto">

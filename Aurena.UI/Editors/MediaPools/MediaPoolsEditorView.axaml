@@ -1,0 +1,190 @@
+<UserControl
+    d:DesignHeight="450"
+    d:DesignWidth="520"
+    mc:Ignorable="d"
+    x:Class="Aurena.UI.Editors.MediaPoolsEditorView"
+    x:DataType="editors:MediaPoolsEditorViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="using:Aurena.UI.Editors"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:ui="using:Aurena.UI"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <Grid RowDefinitions="*,Auto">
+        <common:SectionPanel
+            Grid.Row="0"
+            IsExpandable="False"
+            Title="Media Pools">
+            <Grid RowDefinitions="*,Auto">
+                <!--  ── Pool list ───────────────────────────────────────────────────────  -->
+                <ListBox
+                    Grid.Row="0"
+                    ItemsSource="{CompiledBinding Pools}"
+                    SelectedItem="{CompiledBinding SelectedPool,
+                                                   Mode=TwoWay}">
+                    <ListBox.ItemTemplate>
+                        <DataTemplate x:DataType="ui:MediaPoolItem">
+
+                            <Grid ColumnDefinitions="*,Auto" Margin="4,4">
+                                <StackPanel Grid.Column="0" Spacing="2">
+                                    <TextBlock FontSize="14" Text="{CompiledBinding Name}" />
+                                    <StackPanel Orientation="Horizontal" Spacing="6">
+                                        <common:AppIcon
+                                            Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+                                            Height="16"
+                                            IsVisible="{CompiledBinding !IsPathValid}"
+                                            Kind="AlertCircle"
+                                            ToolTip.Tip="Path does not exist or is not accessible"
+                                            VerticalAlignment="Center"
+                                            Width="16" />
+                                        <TextBlock
+                                            FontSize="13"
+                                            Text="{CompiledBinding RootPath}"
+                                            TextTrimming="CharacterEllipsis" />
+                                    </StackPanel>
+                                </StackPanel>
+                                <TextBlock
+                                    FontSize="9"
+                                    Foreground="{DynamicResource AurenaInfoForegroundBrush}"
+                                    Grid.Column="1"
+                                    IsVisible="{CompiledBinding IsDefault}"
+                                    Margin="8,0,0,0"
+                                    Text="default"
+                                    VerticalAlignment="Center" />
+                            </Grid>
+                        </DataTemplate>
+                    </ListBox.ItemTemplate>
+                </ListBox>
+                <!--  Actions  -->
+                <Grid ColumnDefinitions="*,*" Grid.Row="1">
+                    <StackPanel
+                        Grid.Column="0"
+                        HorizontalAlignment="Left"
+                        Orientation="Horizontal"
+                        Spacing="5">
+                        <Button
+                            Command="{CompiledBinding DeleteCommand}"
+                            FontSize="11"
+                            Foreground="{DynamicResource AurenaErrorForegroundBrush}"
+                            Height="35"
+                            Width="35">
+                            <common:AppIcon
+                                Height="25"
+                                Kind="Trash"
+                                Width="25" />
+                            <ToolTip.Tip>
+                                <StackPanel>
+                                    <TextBlock FontWeight="Bold" Text="Delete" />
+                                    <TextBlock Text="Permanently remove the selected media pool" />
+                                </StackPanel>
+                            </ToolTip.Tip>
+                        </Button>
+                    </StackPanel>
+                    <StackPanel
+                        Grid.Column="1"
+                        HorizontalAlignment="Right"
+                        Orientation="Horizontal"
+                        Spacing="5">
+                        <Button
+                            Command="{CompiledBinding SaveCommand}"
+                            Height="35"
+                            Width="35">
+                            <common:AppIcon
+                                Height="25"
+                                Kind="ContentSave"
+                                Width="25" />
+                            <ToolTip.Tip>
+                                <StackPanel>
+                                    <TextBlock FontWeight="Bold" Text="Save" />
+                                    <TextBlock Text="Save changes to the selected media pool" />
+                                </StackPanel>
+                            </ToolTip.Tip>
+                        </Button>
+                        <Button
+                            Command="{CompiledBinding AddCommand}"
+                            FontSize="11"
+                            Height="35"
+                            HorizontalContentAlignment="Center"
+                            Width="35">
+                            <common:AppIcon
+                                Height="26"
+                                Kind="NewBox"
+                                Width="26" />
+                            <ToolTip.Tip>
+                                <StackPanel>
+                                    <TextBlock FontWeight="Bold" Text="Add Pool" />
+                                    <TextBlock Text="Create a new media pool with a name and root path" />
+                                </StackPanel>
+                            </ToolTip.Tip>
+                        </Button>
+                    </StackPanel>
+                </Grid>
+            </Grid>
+        </common:SectionPanel>
+
+        <!--  ── Edit panel ──────────────────────────────────────────────────────  -->
+        <common:SectionPanel
+            Grid.Row="1"
+            IsExpandable="False"
+            Title="Settings">
+            <StackPanel IsEnabled="{CompiledBinding IsEditing}" Spacing="12">
+                <StackPanel Spacing="12">
+                    <!--  Name + Default on one row  -->
+                    <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
+                        <StackPanel Grid.Column="0" Spacing="4">
+                            <TextBlock FontSize="10" Text="Name" />
+                            <TextBox
+                                FontSize="12"
+                                PlaceholderText="e.g. Main Library"
+                                Text="{CompiledBinding EditName,
+                                                       Mode=TwoWay}" />
+                        </StackPanel>
+                        <StackPanel
+                            Grid.Column="1"
+                            Spacing="4"
+                            VerticalAlignment="Bottom">
+                            <TextBlock FontSize="10" Text="Default" />
+                            <CheckBox Height="32" IsChecked="{CompiledBinding EditIsDefault, Mode=TwoWay}" />
+                        </StackPanel>
+                    </Grid>
+
+                    <!--  Root path  -->
+                    <StackPanel Spacing="4">
+                        <TextBlock FontSize="10" Text="Root path" />
+                        <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
+                            <TextBox
+                                FontSize="12"
+                                Grid.Column="0"
+                                PlaceholderText="e.g. /mnt/nas/Music"
+                                Text="{CompiledBinding EditRootPath,
+                                                       Mode=TwoWay}" />
+                            <Button
+                                Command="{CompiledBinding BrowseCommand}"
+                                FontSize="11"
+                                Grid.Column="1"
+                                Height="35"
+                                Padding="10,0"
+                                VerticalAlignment="Stretch"
+                                VerticalContentAlignment="Center"
+                                Width="35">
+                                <common:AppIcon
+                                    Height="25"
+                                    Kind="FolderOpen"
+                                    Width="25" />
+                                <ToolTip.Tip>
+                                    <StackPanel>
+                                        <TextBlock FontWeight="Bold" Text="Browse" />
+                                        <TextBlock Text="Open a folder picker to select the pool root path" />
+                                    </StackPanel>
+                                </ToolTip.Tip>
+                            </Button>
+                        </Grid>
+                    </StackPanel>
+
+                </StackPanel>
+            </StackPanel>
+        </common:SectionPanel>
+    </Grid>
+</UserControl>

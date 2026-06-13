@@ -6,7 +6,7 @@ namespace Album.Plugin.Tests;
 
 // Initializes ReactiveUI for the test assembly so ReactiveObject-based view models (e.g. the track
 // edit session) work without an Avalonia app. A [ModuleInitializer] runs once when this test assembly
-// loads, before any test touches ReactiveUI. Mirrors Audora.Tests/ReactiveUiTestInit.cs.
+// loads, before any test touches ReactiveUI. Mirrors Aurena.Tests/ReactiveUiTestInit.cs.
 internal static class ReactiveUiTestInit
 {
     [ModuleInitializer]

@@ -1,0 +1,209 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Aurena.UI.Editors.Settings.RemoteApiSettingsView"
+    x:DataType="editors:RemoteApiSettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="using:Aurena.UI.Editors"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <common:SectionPanel Title="Remote API">
+        <StackPanel Spacing="10">
+
+            <!--  Enabled toggle  -->
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock FontSize="12" Text="Enable Remote API" />
+                    <TextBlock
+                        FontSize="10"
+                        Margin="0,2,0,0"
+                        Text="Exposes a REST API for remote control from phones and tablets on the local network" />
+                </StackPanel>
+                <CheckBox
+                    Grid.Column="1"
+                    IsChecked="{CompiledBinding RemoteApiEnabled,
+                                                Mode=TwoWay}"
+                    VerticalAlignment="Center" />
+            </Grid>
+
+            <!--  Port  -->
+            <Grid ColumnDefinitions="*,120">
+                <TextBlock
+                    FontSize="12"
+                    Grid.Column="0"
+                    Text="Port"
+                    VerticalAlignment="Center" />
+                <NumericUpDown
+                    FormatString="0"
+                    Grid.Column="1"
+                    Increment="1"
+                    Maximum="65535"
+                    Minimum="1024"
+                    Value="{CompiledBinding RemoteApiPort,
+                                            Mode=TwoWay}" />
+            </Grid>
+
+            <!--  HTTPS toggle  -->
+            <Grid ColumnDefinitions="*,Auto">
+                <StackPanel Grid.Column="0" VerticalAlignment="Center">
+                    <TextBlock FontSize="12" Text="Enable HTTPS" />
+                    <TextBlock
+                        FontSize="10"
+                        Margin="0,2,0,0"
+                        Text="Requires a PFX certificate. Phones must have your CA certificate installed." />
+                </StackPanel>
+                <CheckBox
+                    Grid.Column="1"
+                    IsChecked="{CompiledBinding RemoteApiHttpsEnabled,
+                                                Mode=TwoWay}"
+                    VerticalAlignment="Center" />
+            </Grid>
+
+            <!--  Certificate path  -->
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto" IsVisible="{CompiledBinding RemoteApiHttpsEnabled}">
+                <TextBlock
+                    FontSize="12"
+                    Grid.Column="0"
+                    Margin="0,0,10,0"
+                    Text="Certificate (.pfx)"
+                    VerticalAlignment="Center" />
+                <TextBox
+                    FontSize="11"
+                    Grid.Column="1"
+                    IsReadOnly="True"
+                    PlaceholderText="No certificate selected"
+                    Text="{CompiledBinding RemoteApiCertificatePath,
+                                           Mode=TwoWay}"
+                    VerticalAlignment="Center" />
+                <Button
+                    Command="{CompiledBinding BrowseCertCommand}"
+                    Grid.Column="2"
+                    Height="35"
+                    Margin="6,0,0,0"
+                    VerticalAlignment="Center"
+                    Width="35">
+                    <ToolTip.Tip>Browse for certificate</ToolTip.Tip>
+                    <common:AppIcon
+                        Height="16"
+                        Kind="FolderOpen"
+                        Width="16" />
+                </Button>
+                <Button
+                    Command="{CompiledBinding ClearCertificateCommand}"
+                    Grid.Column="3"
+                    Height="35"
+                    Margin="6,0,0,0"
+                    VerticalAlignment="Center"
+                    Width="35">
+                    <ToolTip.Tip>Clear certificate</ToolTip.Tip>
+                    <common:AppIcon
+                        Height="16"
+                        Kind="Close"
+                        Width="16" />
+                </Button>
+            </Grid>
+
+            <!--  Certificate password  -->
+            <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{CompiledBinding RemoteApiHttpsEnabled}">
+                <TextBlock
+                    FontSize="12"
+                    Grid.Column="0"
+                    Margin="0,0,10,0"
+                    Text="Certificate password"
+                    VerticalAlignment="Center" />
+                <TextBox
+                    FontSize="11"
+                    Grid.Column="1"
+                    PasswordChar="{CompiledBinding CertificatePasswordChar}"
+                    PlaceholderText="Leave blank if none"
+                    Text="{CompiledBinding RemoteApiCertificatePassword,
+                                           Mode=TwoWay}"
+                    VerticalAlignment="Center" />
+                <Button
+                    Command="{CompiledBinding ToggleCertificatePasswordVisibilityCommand}"
+                    Grid.Column="2"
+                    Height="35"
+                    Margin="6,0,0,0"
+                    Width="35">
+                    <common:AppIcon
+                        Height="16"
+                        Kind="{CompiledBinding CertificatePasswordToggleIconKind}"
+                        Width="16" />
+                </Button>
+            </Grid>
+
+            <!--  Email CA certificate  -->
+            <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{CompiledBinding HasRemoteApiCaCertificate}">
+                <TextBlock
+                    FontSize="12"
+                    Grid.Column="0"
+                    Margin="0,0,10,0"
+                    Text="Email CA certificate"
+                    VerticalAlignment="Center" />
+                <TextBox
+                    FontSize="11"
+                    Grid.Column="1"
+                    PlaceholderText="Recipient email address"
+                    Text="{CompiledBinding RemoteApiCaEmailRecipient,
+                                           Mode=TwoWay}"
+                    VerticalAlignment="Center" />
+                <Button
+                    Command="{CompiledBinding EmailCaCertificateCommand}"
+                    Grid.Column="2"
+                    Height="35"
+                    Margin="6,0,0,0"
+                    Width="35">
+                    <ToolTip.Tip>Email CA certificate — uses SMTP if configured, otherwise opens your mail client</ToolTip.Tip>
+                    <common:AppIcon
+                        Height="18"
+                        Kind="EmailArrowRight"
+                        Width="18" />
+                </Button>
+            </Grid>
+
+            <!--  Apply + status  -->
+            <Grid ColumnDefinitions="*,Auto,6,Auto">
+                <TextBlock
+                    Classes.error="{CompiledBinding RemoteApiStatusIsError}"
+                    FontSize="11"
+                    Foreground="{DynamicResource SemiColorSecondary}"
+                    Grid.Column="0"
+                    Text="{CompiledBinding RemoteApiStatus}"
+                    VerticalAlignment="Center">
+                    <TextBlock.Styles>
+                        <Style Selector="TextBlock.error">
+                            <Setter Property="Foreground" Value="#E53935" />
+                        </Style>
+                    </TextBlock.Styles>
+                </TextBlock>
+                <Button
+                    Command="{CompiledBinding GenerateCertCommand}"
+                    Grid.Column="1"
+                    Height="35"
+                    IsVisible="{CompiledBinding ShowGenerateCertButton}"
+                    Width="35">
+                    <ToolTip.Tip>Generate a new certificate into a folder</ToolTip.Tip>
+                    <common:AppIcon
+                        Height="18"
+                        Kind="ShieldKey"
+                        Width="18" />
+                </Button>
+                <Button
+                    Command="{CompiledBinding ApplyRemoteApiCommand}"
+                    Grid.Column="3"
+                    Height="35"
+                    Width="35">
+                    <ToolTip.Tip>Apply Remote API settings</ToolTip.Tip>
+                    <common:AppIcon
+                        Height="20"
+                        Kind="ContentSave"
+                        Width="20" />
+                </Button>
+            </Grid>
+
+        </StackPanel>
+    </common:SectionPanel>
+
+</UserControl>

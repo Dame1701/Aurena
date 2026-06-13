@@ -6,9 +6,9 @@
 # Uses EfTooling=true so each context's design-time build makes the shared Core/Infrastructure
 # (and NuGet) deps copy-local — plugins are normally slim (Private=false / CopyLocalLockFileAssemblies=false).
 # That lets every context build with its OWN project as the EF startup, so there's no copying plugin
-# DLLs into the host bin, and the Audora build (AudoraContext's migrations assembly) skips the Angular
-# ng build (guarded by EfTooling in Audora.Web.csproj). See the EfTooling switch in
-# Plugins/Directory.Build.{props,targets} and Audora.Playlists.csproj.
+# DLLs into the host bin, and the Aurena build (AurenaContext's migrations assembly) skips the Angular
+# ng build (guarded by EfTooling in Aurena.Web.csproj). See the EfTooling switch in
+# Plugins/Directory.Build.{props,targets} and Aurena.Playlists.csproj.
 
 set -euo pipefail
 
@@ -22,7 +22,7 @@ export EfTooling=true
 
 CONFIG="${CONFIG:-Debug}"
 TFM="${TFM:-net10.0}"
-HOST_BIN="Audora/bin/$CONFIG/$TFM"
+HOST_BIN="Aurena/bin/$CONFIG/$TFM"
 
 is_empty_migration() {
     local file="$1"
@@ -76,7 +76,7 @@ run_migration() {
     echo "==> $label..."
 
     # No --startup-project: it defaults to --project, and EfTooling makes that project's deps
-    # resolvable at design time. The host (Audora) has a fully-resolved bin, so EF can build +
+    # resolvable at design time. The host (Aurena) has a fully-resolved bin, so EF can build +
     # scaffold it in one shot. Plugins ship slim, so we build them explicitly and top their bin
     # up from the host bin (see stage_design_time_deps) BEFORE scaffolding — EF reflects over the
     # whole assembly and would otherwise fail to load Avalonia. EF's own (incremental, no-op)
@@ -84,7 +84,7 @@ run_migration() {
     local project_dir
     project_dir=$(project_dir_from_args "$@")
 
-    if [ -n "$project_dir" ] && [ "$project_dir" != "Audora" ]; then
+    if [ -n "$project_dir" ] && [ "$project_dir" != "Aurena" ]; then
         if ! dotnet build "$project_dir" -c "$CONFIG" 2>&1; then
             echo "    FAILED (build)"
             FAILED=1
@@ -116,13 +116,13 @@ run_migration() {
 
 FAILED=0
 
-run_migration "AudoraContext" "Audora/Data/Migrations" \
-    --project Audora/Audora.csproj \
-    --context AudoraContext \
+run_migration "AurenaContext" "Aurena/Data/Migrations" \
+    --project Aurena/Aurena.csproj \
+    --context AurenaContext \
     --output-dir Data/Migrations
 
-run_migration "PlaylistContext" "Audora.Playlists/Migrations" \
-    --project Audora.Playlists \
+run_migration "PlaylistContext" "Aurena.Playlists/Migrations" \
+    --project Aurena.Playlists \
     --context PlaylistContext
 
 run_migration "AlbumContext" "Plugins/Album.Plugin/Data/Migrations" \

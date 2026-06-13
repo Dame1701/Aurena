@@ -4,7 +4,7 @@
 
 using System.Linq.Expressions;
 using Album.Plugin.Data.Models;
-using Audora.Core.TypedIds;
+using Aurena.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 
 namespace Album.Plugin.Data.Repository;

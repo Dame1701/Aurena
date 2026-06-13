@@ -4,7 +4,7 @@
 
 using System.Reactive.Disposables;
 using System.Reactive.Disposables.Fluent;
-using Audora.UI.Reactive;
+using Aurena.UI.Reactive;
 using Avalonia.Animation;
 using Avalonia.Animation.Easings;
 using Avalonia.Media.Imaging;

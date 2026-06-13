@@ -1,7 +1,7 @@
 using Album.Plugin.Integrations.Subsonic;
-using Audora.Core;
-using Audora.Core.Abstractions;
-using Audora.Infrastructure.Data;
+using Aurena.Core;
+using Aurena.Core.Abstractions;
+using Aurena.Infrastructure.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
