@@ -4,7 +4,9 @@
 
 # Aurena
 
-**A modular music player and library manager for serious listeners and collectors.**
+**Own your music. Play it anywhere.**
+
+**A modular, cross-platform plugin-based music player and library manager for serious listeners and collectors.**
 
 _Free to use. Local-first. Built for people who care about their music._
 
