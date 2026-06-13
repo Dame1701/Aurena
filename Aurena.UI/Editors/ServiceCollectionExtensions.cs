@@ -4,6 +4,7 @@
 
 using Aurena.Core;
 using Aurena.Core.Configuration;
+using Aurena.Core.Equalizer;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
 using Aurena.UI.Common;
@@ -20,6 +21,8 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<IMemoryMessageBus>(),
                 sp.GetRequiredService<CrossfadeSettings>(),
                 sp.GetRequiredService<VuMeterSettings>(),
+                sp.GetRequiredService<EqualizerSettings>(),
+                sp.GetRequiredService<IEqualizerPresetCatalog>(),
                 sp.GetRequiredService<VuMeterViewModel>(),
                 sp.GetRequiredService<Avalonia.Threading.IDispatcher>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<AudioProcessingEditorViewModel>());
