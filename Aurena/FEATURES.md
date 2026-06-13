@@ -7,7 +7,6 @@ Designed for serious listeners and music collectors.
 # Core Playback
 
 * GStreamer audio engine with automatic format detection
-* VLC engine available as an alternative backend
 * 60 FPS seek bar with time-anchored interpolation — no visual lag during playback
 * Smart seek:
 
@@ -49,7 +48,7 @@ Designed for serious listeners and music collectors.
 * WAV
 * Additional formats via GStreamer / TagLibSharp
 
-## Retro / Tracker / Chiptune (`Retro.Plugin`)
+## Retro / Tracker / Chiptune (`RetroFormats.Plugin`)
 
 ### Commodore 64 SID
 
@@ -155,6 +154,17 @@ Supported via XMP library:
 
 ---
 
+# Track Ratings
+
+* 0–5 star ratings per track
+* Custom-drawn interactive star control
+* Cross-cutting rating service shared across plugins
+
+    * Wired into both album tracks and retro/chiptune tracks
+* Ratings exposed over the OpenSubsonic API (`getStarred`, `star`, `setRating`)
+
+---
+
 # Playlists (`Aurena.Playlists`)
 
 * Create playlists
@@ -185,7 +195,10 @@ Supported via XMP library:
 
     * Ollama (local/private)
     * Google Gemini (cloud)
+    * OpenAI (cloud)
+    * Mistral (cloud)
 * Provider and model selectable per request
+* Leave provider/model blank to use AudioMuse's server-side default
 
 ---
 
@@ -253,7 +266,7 @@ Supported via XMP library:
 |------------|-----------------------------------------------------------------------------------------|
 | FLAC       | Lossless; compression levels 0–8; mid-side stereo; adaptive mid-side; streamable subset |
 | MP3        | CBR and VBR modes; multiple quality presets                                             |
-| AAC        | VBR via `fdkaacenc`; quality-based bitrate                                              |
+| AAC        | VBR via `fdkaacenc` when available, otherwise CBR via `avenc_aac` (see INSTALL.md)      |
 | OGG Vorbis | Quality-based encoding                                                                  |
 | WAV        | Uncompressed; default rip output                                                        |
 
@@ -276,7 +289,26 @@ Supported via XMP library:
 
 ---
 
-# Retro Format Details (`Retro.Plugin`)
+# Podcasts (`Podcast.Plugin`)
+
+* Podcast discovery and search
+
+    * Podcast Index directory (API key/secret in settings)
+    * iTunes search directory
+* Subscribe / unsubscribe to shows
+* Episode list per subscription via RSS feeds
+* Episode downloads
+
+    * Progress reporting and cancellation
+    * Per-feed download media pool
+    * Optional auto-download of new episodes
+* Streaming playback of episodes
+* Configurable feed refresh interval (default 60 minutes)
+* Channel artwork with caching
+
+---
+
+# Retro Format Details (`RetroFormats.Plugin`)
 
 ## SID Emulation Options
 
@@ -350,25 +382,32 @@ Supported via XMP library:
 * Album artwork display
 * Jukebox request submission
 
-## Real-Time Sync (SignalR)
+## Real-Time Sync (Server-Sent Events)
 
 * Bidirectional desktop/web synchronization
 * Automatic reconnection handling
 * Retry banner
 * No manual refresh required
 
-## Subsonic-Compatible API
+## OpenSubsonic-Compatible API
 
-* Subsonic REST endpoint
+* OpenSubsonic REST endpoint
 
     * Default port: `4533`
     * Configurable
+    * Advertises supported extensions via `getOpenSubsonicExtensions`
+* Authentication:
+
+    * Username + token/salt (classic Subsonic)
+    * `apiKey` (OpenSubsonic `apiKeyAuthentication` extension)
 * Compatible clients include:
 
-    * DSub
     * Symfonium
+    * DSub
     * Ultrasonic
-* Supports browsing and streaming
+* Endpoints include browsing (`getArtists`, `getAlbumList`, `getAlbum`, `getGenres`),
+  search (`search3`), artwork (`getCoverArt`), playlists (`getPlaylists`), streaming
+  (`stream`), and ratings (`getStarred`, `star`, `setRating`)
 * Powers AudioMuse integration
 
 ## Network Discovery
@@ -422,7 +461,7 @@ For technically minded evaluators.
 * Reactive event-driven UI
 
     * ReactiveUI
-    * CommunityToolkit.MVVM
+    * In-memory message bus for domain events
     * No polling
 * Typed IDs throughout:
 
@@ -436,7 +475,7 @@ For technically minded evaluators.
 
 | Category                 | Aurena                                                   |
 |--------------------------|----------------------------------------------------------|
-| Audio engine             | GStreamer (primary), VLC (alternative)                   |
+| Audio engine             | GStreamer                                                |
 | Equalizer                | 10-band graphic, real-time                               |
 | Crossfade                | Yes, configurable                                        |
 | Formats                  | MP3, FLAC, OGG, AAC, WAV + 100+ tracker/chiptune formats |
@@ -444,10 +483,12 @@ For technically minded evaluators.
 | CD ripping               | Yes (Linux)                                              |
 | Track splitting          | Yes; silence detection + manual editing                  |
 | Encoding output          | FLAC, MP3, AAC, OGG, WAV                                 |
-| AI playlists             | Yes (Ollama or Gemini)                                   |
-| Remote / streaming       | Subsonic API + Angular web UI                            |
-| Real-time sync           | Yes (SignalR)                                            |
+| AI playlists             | Yes (Ollama, Gemini, OpenAI, Mistral)                    |
+| Remote / streaming       | OpenSubsonic API + Angular web UI                        |
+| Real-time sync           | Yes (Server-Sent Events)                                 |
 | Jukebox / request queue  | Yes                                                      |
+| Podcasts                 | Yes; discovery, subscriptions, downloads, streaming      |
+| Track ratings            | Yes (0–5 stars, synced over OpenSubsonic)                |
 | Retro formats            | SID/MOD with full emulation options                      |
 | Platform                 | Linux primary; cross-platform capable                    |
 | Open plugin architecture | Yes                                                      |

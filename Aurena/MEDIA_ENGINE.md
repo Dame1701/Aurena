@@ -1,37 +1,19 @@
 # Media Engine Configuration
 
-Aurena supports two media playback engines that can be swapped at runtime via configuration.
+Aurena uses **GStreamer** for media playback. Plugins contribute their own playback paths
+(e.g. album files, retro/chiptune formats) through engine contributors, all routed through a
+single GStreamer-backed engine.
 
-## Supported Engines
-
-### VLC (LibVLCSharp)
-
-- **Mature and stable** - Well-tested cross-platform media player
-- **Wide format support** - Handles almost any audio/video format
-- **Default engine** - Used if no configuration is specified
+## Engine
 
 ### GStreamer
 
-- **Better performance** - Lower overhead for audio playback
-- **More control** - Greater flexibility for audio processing
-- **Cross-platform** - Works on Linux, Windows, Mac
-- **Recommended for Linux** - Native GStreamer integration
+- **Low overhead** for audio playback
+- **Fine-grained control** over audio processing (EQ, crossfade, spectrum, PCM bridging)
+- **Cross-platform** — Linux, Windows, macOS
+- **Native Linux integration**
 
-## Switching Engines
-
-Edit `appsettings.json` and change the `MediaEngine.Engine` setting:
-
-### Use VLC
-
-```json
-{
-  "MediaEngine": {
-    "Engine": "VLC"
-  }
-}
-```
-
-### Use GStreamer
+The active engine is recorded in `appsettings.json`:
 
 ```json
 {
@@ -42,25 +24,6 @@ Edit `appsettings.json` and change the `MediaEngine.Engine` setting:
 ```
 
 ## Installation Requirements
-
-### VLC Engine
-
-**Linux:**
-
-```bash
-sudo apt-get install vlc libvlc-dev    # Debian/Ubuntu
-sudo dnf install vlc vlc-devel         # Fedora/RHEL
-```
-
-**Windows:** VLC libraries are included via NuGet package
-
-**Mac:**
-
-```bash
-brew install vlc
-```
-
-### GStreamer Engine
 
 **Linux:**
 
@@ -80,9 +43,10 @@ sudo dnf install gstreamer1-devel \
     gstreamer1-plugins-ugly-free
 ```
 
-**Windows:** Download GStreamer runtime from https://gstreamer.freedesktop.org/download/
+**Windows:** The native GStreamer runtime is bundled automatically via the `GstSharpBundle`
+package — no separate install required.
 
-**Mac:**
+**macOS:**
 
 ```bash
 brew install gstreamer gst-plugins-base gst-plugins-good gst-plugins-bad gst-plugins-ugly
@@ -90,47 +54,48 @@ brew install gstreamer gst-plugins-base gst-plugins-good gst-plugins-bad gst-plu
 
 ## Implementation Details
 
-Both engines implement the `IMediaPlayerEngine` interface:
+Engines implement the `IMediaPlayerEngine` interface (`Aurena.Core/Services/IMediaPlayerEngine.cs`):
 
 ```csharp
 public interface IMediaPlayerEngine
 {
     PlayerState State { get; }
     float Position { get; set; }
-    void Load(Track track);
+    float Volume { get; set; }
+    bool IsMuted { get; set; }
+    bool IsSeeking => false;
+    TimeSpan Duration => TimeSpan.Zero;
+
+    void Load(ITrack track);
     void Play();
     void Pause();
+    void Stop();
+    void PreloadNextTrack(ITrack? track);
+    void CommitCrossfade();
+
+    event EventHandler<TrackId>? PlaybackFinished;
+    event EventHandler<PlayerState>? StateChanged;
+    event EventHandler<(float Position, TimeSpan Duration)>? PositionChanged;
 }
 ```
 
-### Event Publishing
+### Events
 
-Both engines publish the same events via the message bus:
+The engine raises C# events as playback progresses:
 
-- `MediaEngineTrackPositionChangedEvent` - Position updates (throttled to 250ms)
-- `MediaPlayerStateChangedEvent` - State changes (Playing, Paused, NoMedia)
-- `MediaEngineTrackPlaybackFinishedEvent` - Track finished playing
-
-### Performance Optimizations
-
-Both engines throttle position updates to max 4 per second (250ms) to prevent overwhelming the message bus.
+- `PositionChanged` — position and duration updates
+- `StateChanged` — state transitions (Playing, Paused, NoMedia)
+- `PlaybackFinished` — the current track finished playing
 
 ## Troubleshooting
 
 ### GStreamer "Failed to create playbin element"
 
 - Ensure GStreamer is installed: `gst-inspect-1.0 playbin`
-- Check that `gstreamer-sharp-netcore` package is installed
-
-### VLC "LibVLC is not initialized"
-
-- Ensure VLC is installed on the system
-- On Linux, verify `/usr/lib/libvlc.so` exists
-- On Windows, check that VLC runtime is in PATH
+- Check that the `gstreamer-sharp-netcore` package is installed (Linux/macOS), or that the
+  bundled runtime is present (Windows)
 
 ## Future Enhancements
 
-- Support for audio effects/equalizer (GStreamer pipeline elements)
-- CD ripping support (GStreamer cdparanoiasrc)
-- Network streaming (both engines support this)
-- Visualization support (GStreamer spectrum analyzer)
+- Network streaming improvements
+- Additional visualization support (GStreamer spectrum analyzer)
