@@ -104,8 +104,6 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     /// <summary>The EQ curve currently applied, e.g. "Rock + Jazz" in auto-mode — blank when unset/off.</summary>
     public string? EqualizerLabel { get; private set; }
 
-    public bool ShowEqualizerLabel => !string.IsNullOrEmpty(EqualizerLabel);
-
     public string? TrackPlayedDuration { get; private set; }
 
     public ICommand PlayPauseCommand { get; }
@@ -334,7 +332,6 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
         {
             EqualizerLabel = ToTransportLabel(e.SourceLabel);
             this.RaisePropertyChanged(nameof(EqualizerLabel));
-            this.RaisePropertyChanged(nameof(ShowEqualizerLabel));
         });
     }
 

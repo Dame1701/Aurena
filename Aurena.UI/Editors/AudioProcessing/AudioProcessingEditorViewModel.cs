@@ -55,7 +55,6 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     private GenreBlendStrategy _autoStrategy;
     private int _crossfadeDurationSeconds;
     private bool _crossfadeEnabled;
-    private string _matchedGenresLabel = string.Empty;
     private EqualizerMode _mode;
     private bool _pinkNoiseCorrection;
     private string? _selectedPresetName;
@@ -173,21 +172,6 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
     public GenreBlendStrategy[] AutoStrategies { get; } = Enum.GetValues<GenreBlendStrategy>();
 
-    /// <summary>What auto-mode last applied, e.g. "Auto: Rock + Electronic/Dance" — blank unless in Auto.</summary>
-    public string MatchedGenresLabel
-    {
-        get => _matchedGenresLabel;
-        private set
-        {
-            this.RaiseAndSetIfChanged(ref _matchedGenresLabel, value);
-            this.RaisePropertyChanged(nameof(ShowMatchedGenresLabel));
-        }
-    }
-
-    // Drive the readout's visibility off the text, not the mode — an empty-but-visible line still adds
-    // the panel's spacing, which made the layout jump when switching modes before a curve was applied.
-    public bool ShowMatchedGenresLabel => !string.IsNullOrEmpty(_matchedGenresLabel);
-
     public ICommand SetModeCommand { get; }
 
     private static double GainAt(double[] gains, int index)
@@ -274,7 +258,6 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         this.RaisePropertyChanged(nameof(IsManual));
         this.RaisePropertyChanged(nameof(IsAuto));
         _equalizerSettings.Mode = EqualizerMode.Manual;
-        MatchedGenresLabel = string.Empty;
     }
 
     private void ApplyPreset(string name)
@@ -301,16 +284,13 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         switch (_mode)
         {
             case EqualizerMode.Off:
-                MatchedGenresLabel = string.Empty;
                 _messageBus.Publish(new EqualizerGainsChangedEvent(new double[EqualizerSettings.BandCount], "Off"));
                 break;
             case EqualizerMode.Manual:
-                MatchedGenresLabel = string.Empty;
                 _messageBus.Publish(new EqualizerGainsChangedEvent(
                     (double[])_equalizerSettings.ManualGains.Clone(), _selectedPresetName));
                 break;
             case EqualizerMode.Auto:
-                MatchedGenresLabel = string.Empty;
                 break;
         }
     }
@@ -323,12 +303,6 @@ public class AudioProcessingEditorViewModel : EditorViewModel
             foreach (var band in Bands)
             {
                 band.SetGainSilent(GainAt(e.Gains, band.BandIndex));
-            }
-
-            // Auto-mode tags its curves with an "Auto:" label — surface it under the EQ.
-            if (_mode == EqualizerMode.Auto && e.SourceLabel is { } label && label.StartsWith("Auto:"))
-            {
-                MatchedGenresLabel = label;
             }
         });
     }

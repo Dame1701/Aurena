@@ -98,15 +98,6 @@
                 </Grid>
             </StackPanel>
 
-            <!--  Matched genres readout — shown beneath the bands once auto-mode applies a curve  -->
-            <TextBlock
-                FontSize="11"
-                FontStyle="Italic"
-                IsVisible="{CompiledBinding ShowMatchedGenresLabel}"
-                Opacity="0.7"
-                Text="{CompiledBinding MatchedGenresLabel}"
-                TextWrapping="Wrap" />
-
             <!--  Control row: VU toggle | mode buttons | preset/strategy dropdown | Reset  -->
             <Grid ColumnDefinitions="Auto,Auto,*,Auto">
                 <!--  VU meter is a separate concern — gap to set it apart from the mode buttons  -->

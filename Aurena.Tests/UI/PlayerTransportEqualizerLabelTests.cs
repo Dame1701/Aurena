@@ -8,7 +8,7 @@ using NSubstitute;
 namespace Aurena.Tests.UI;
 
 // The transport shows a compact "now-applying" EQ caption that follows the same gains event the settings
-// panel uses. These tests assert the caption it derives for each kind of source label and that it hides
+// panel uses. These tests assert the caption it derives for each kind of source label and that it clears
 // when the EQ is bypassed.
 public sealed class PlayerTransportEqualizerLabelTests
 {
@@ -32,7 +32,6 @@ public sealed class PlayerTransportEqualizerLabelTests
         _bus.Publish(new EqualizerGainsChangedEvent(new double[10], "Auto: Rock + Jazz"));
 
         Assert.Equal("EQ: Rock + Jazz", vm.EqualizerLabel);
-        Assert.True(vm.ShowEqualizerLabel);
     }
 
     [Fact]
@@ -56,7 +55,7 @@ public sealed class PlayerTransportEqualizerLabelTests
     }
 
     [Fact]
-    public void OffLabel_HidesTheCaption()
+    public void OffLabel_ClearsTheCaption()
     {
         var vm = CreateViewModel();
 
@@ -64,6 +63,6 @@ public sealed class PlayerTransportEqualizerLabelTests
         _bus.Publish(new EqualizerGainsChangedEvent(new double[10], "Rock"));
         _bus.Publish(new EqualizerGainsChangedEvent(new double[10], "Off"));
 
-        Assert.False(vm.ShowEqualizerLabel);
+        Assert.True(string.IsNullOrEmpty(vm.EqualizerLabel));
     }
 }
