@@ -5,6 +5,7 @@
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
 using Album.Plugin.Data.Models;
+using Aurena.Core.Services.RateLimiting;
 using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Metadata;
@@ -21,14 +22,13 @@ internal interface IMusicBrainzClient
         CancellationToken ct = default);
 }
 
-internal class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<MusicBrainzClient> logger)
+internal class MusicBrainzClient(
+    IHttpClientFactory httpClientFactory,
+    IRateLimiterRegistry rateLimiters,
+    ILogger<MusicBrainzClient> logger)
     : IMusicBrainzClient
 {
     private const int ResultLimit = 200;
-    private static readonly TimeSpan MinInterval = TimeSpan.FromMilliseconds(1100);
-
-    private readonly SemaphoreSlim _gate = new(1, 1);
-    private DateTime _lastRequest = DateTime.MinValue;
 
     // -------------------------------------------------------------------------
     // Public API
@@ -210,28 +210,13 @@ internal class MusicBrainzClient(IHttpClientFactory httpClientFactory, ILogger<M
         }
     }
 
-    private async Task<HttpResponseMessage> GetAsync(string url, CancellationToken ct)
+    private Task<HttpResponseMessage> GetAsync(string url, CancellationToken ct)
     {
-        await _gate.WaitAsync(ct);
-        try
+        return rateLimiters.Get(WellKnownRateLimits.MusicBrainz.Key).ExecuteAsync(token =>
         {
-            var elapsed = DateTime.UtcNow - _lastRequest;
-            var wait = MinInterval - elapsed;
-            if (wait > TimeSpan.Zero)
-            {
-                await Task.Delay(wait, ct);
-            }
-
             var client = httpClientFactory.CreateClient("MusicBrainz");
-            var response = await client.GetAsync(url, ct);
-            _lastRequest = DateTime.UtcNow;
-
-            return response;
-        }
-        finally
-        {
-            _gate.Release();
-        }
+            return client.GetAsync(url, token);
+        }, ct);
     }
 
     private static string BuildArtistCredit(List<MbArtistCreditDto>? credits)

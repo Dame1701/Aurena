@@ -1,5 +1,6 @@
 using System.Net;
 using Album.Plugin.Metadata;
+using Aurena.Core.Services.RateLimiting;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -17,7 +18,14 @@ public sealed class AcoustIdClientTests
     {
         var factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(_handler));
-        return new AcoustIdClient(factory, NullLogger<AcoustIdClient>.Instance);
+        return new AcoustIdClient(factory, UnthrottledRateLimiters(), NullLogger<AcoustIdClient>.Instance);
+    }
+
+    private static IRateLimiterRegistry UnthrottledRateLimiters()
+    {
+        var registry = Substitute.For<IRateLimiterRegistry>();
+        registry.Get(Arg.Any<string>()).Returns(new MinIntervalRateLimiter(TimeSpan.Zero));
+        return registry;
     }
 
     [Fact]
