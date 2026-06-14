@@ -63,6 +63,26 @@ sudo zypper install kio-extras
 
 ---
 
+## macOS
+
+macOS uses the same system-GStreamer model as Linux. Install the audio runtime via
+[Homebrew](https://brew.sh):
+
+```bash
+brew install gstreamer
+```
+
+Apple Silicon installs to `/opt/homebrew`, Intel to `/usr/local`. Aurena locates the GStreamer
+libraries automatically on launch (it adds Homebrew's lib dir to the dynamic-loader search path),
+so no further configuration is needed.
+
+> CD ripping is **not** available on macOS — it relies on Linux `ioctl` calls. Playback, library
+> management, the web remote, and acoustic fingerprinting all work.
+
+For acoustic fingerprinting (`fpcalc`), see the macOS note in the next section.
+
+---
+
 ## Acoustic Fingerprinting (AcoustID / MusicBrainz)
 
 The Album plugin identifies tracks by acoustic fingerprint. It shells out to the `fpcalc`
@@ -88,6 +108,63 @@ Install your distribution's Chromaprint command-line tools package (the one that
 ```bash
 fpcalc -version
 ```
+
+### macOS
+
+```bash
+brew install chromaprint
+```
+
+A GUI app launched from Finder does **not** inherit your shell `PATH`, so a Homebrew-installed
+`fpcalc` can't be found by name alone. Aurena handles this by also probing the standard Homebrew
+locations directly, so a normal Homebrew install just works. If yours lives somewhere else, set an
+explicit path — see *Overriding the fpcalc path* below.
+
+### Overriding the fpcalc path
+
+By default Aurena locates `fpcalc` automatically, in this order:
+
+| Platform | Locations checked |
+|----------|-------------------|
+| All | A copy next to the Aurena executable, then your `PATH` (`fpcalc`, or `fpcalc.exe` on Windows) |
+| macOS | Additionally `/opt/homebrew/bin/fpcalc` (Apple Silicon) and `/usr/local/bin/fpcalc` (Intel) |
+
+If none of those match your install, set an explicit path in the **shared** `appsettings.json`
+(the one in your data folder next to the database — *not* the copy beside the executable):
+
+| Platform | Shared appsettings.json |
+|----------|-------------------------|
+| Linux | `~/.local/share/Aurena/appsettings.json` |
+| macOS | `~/Library/Application Support/Aurena/appsettings.json` |
+| Windows | `%LOCALAPPDATA%\Aurena\appsettings.json` |
+
+Add a `Fingerprinting` entry under `Album.Plugin` (merge it into the existing `Album.Plugin`
+object if one is already there). macOS example:
+
+```json
+{
+  "Album.Plugin": {
+    "Fingerprinting": {
+      "FpcalcPath": "/opt/homebrew/bin/fpcalc"
+    }
+  }
+}
+```
+
+Linux example:
+
+```json
+{
+  "Album.Plugin": {
+    "Fingerprinting": {
+      "FpcalcPath": "/usr/bin/fpcalc"
+    }
+  }
+}
+```
+
+Run `which fpcalc` to find the right path. Restart Aurena after editing. Leave the setting out (or
+empty) to use automatic resolution.
 
 > Without `fpcalc` on the `PATH`, fingerprinting will fail at runtime.
 > You will also need an AcoustID API key (free, register at https://acoustid.org) which
@@ -186,7 +263,9 @@ sudo zypper install gstreamer-plugins-bad
 
 ---
 
-## Windows / macOS
+## CD ripping on Windows / macOS
 
-Not yet supported. The ripper currently uses Linux `ioctl` calls to read the disc table
-of contents. Cross-platform support is planned for a future release.
+CD ripping is Linux-only — it uses Linux `ioctl` calls to read the disc table of contents.
+Everything else (playback, library management, the web remote, acoustic fingerprinting) runs on
+Windows and macOS. See the **macOS** section above for macOS dependencies; on Windows the native
+audio runtime is bundled with the app, so nothing extra is needed.

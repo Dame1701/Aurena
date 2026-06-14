@@ -75,6 +75,15 @@ sudo apt install cdparanoia libcdparanoia0
 
 On **Windows**, the native audio runtime is bundled with the app — no separate install needed.
 
+### macOS dependencies
+
+On macOS, Aurena uses your system's GStreamer (same model as Linux). Install via [Homebrew](https://brew.sh):
+
+```bash
+brew install gstreamer   # audio playback
+brew install chromaprint # acoustic fingerprinting (fpcalc)
+```
+
 > CD ripping currently uses Linux `ioctl` calls and is Linux-only.
 
 ## 🌐 Listen from anywhere on your network
