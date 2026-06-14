@@ -103,11 +103,14 @@
         </common:SectionPanel>
 
         <!--  ── Settings ─────────────────────────────────────────────────────────  -->
+        <!--  Hidden entirely when no profile is selected, so the editor doesn't show a stub
+              section; the list above then takes the full height.  -->
         <common:SectionPanel
             Grid.Row="1"
             IsExpandable="False"
+            IsVisible="{CompiledBinding IsEditing}"
             Title="Settings">
-            <StackPanel IsVisible="{CompiledBinding IsEditing}" Spacing="14">
+            <StackPanel Spacing="14">
 
                 <!--  Name  -->
                 <StackPanel Spacing="4">
