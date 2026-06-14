@@ -27,7 +27,20 @@ internal sealed class TrackEditSession : ReactiveObject, IDisposable
         set
         {
             this.RaiseAndSetIfChanged(ref field, value);
-            this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+            RaiseDirtyChanged();
+        }
+    }
+
+    // Set by the editor while a long mutating operation (a fingerprint scan) is in flight. Editing
+    // eligibility is centralised here so every mutating command observes one rule rather than each
+    // re-deriving "a scan is running"; CanSave folds it together with the dirty state.
+    public bool IsLocked
+    {
+        get;
+        set
+        {
+            this.RaiseAndSetIfChanged(ref field, value);
+            this.RaisePropertyChanged(nameof(CanSave));
         }
     }
 
@@ -43,7 +56,7 @@ internal sealed class TrackEditSession : ReactiveObject, IDisposable
         set
         {
             this.RaiseAndSetIfChanged(ref field, value);
-            this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+            RaiseDirtyChanged();
             SyncCollectionFieldsToSidecars();
         }
     } = string.Empty;
@@ -54,7 +67,7 @@ internal sealed class TrackEditSession : ReactiveObject, IDisposable
         set
         {
             this.RaiseAndSetIfChanged(ref field, value);
-            this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+            RaiseDirtyChanged();
             SyncCollectionFieldsToSidecars();
         }
     } = string.Empty;
@@ -65,7 +78,7 @@ internal sealed class TrackEditSession : ReactiveObject, IDisposable
         set
         {
             this.RaiseAndSetIfChanged(ref field, value);
-            this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+            RaiseDirtyChanged();
             SyncCollectionFieldsToSidecars();
         }
     } = string.Empty;
@@ -185,6 +198,11 @@ internal sealed class TrackEditSession : ReactiveObject, IDisposable
         }
     }
 
+    // The single "can the user save right now?" rule: there are unsaved changes (which already implies an
+    // active session) and no mutating operation holds the lock. Commands bind to this instead of each
+    // re-combining the dirty state with a scan-running flag.
+    public bool CanSave => HasUnsavedChanges && !IsLocked;
+
     public void Dispose()
     {
         _trackEditSubscriptions.Dispose();
@@ -222,6 +240,7 @@ internal sealed class TrackEditSession : ReactiveObject, IDisposable
     public void RaiseDirtyChanged()
     {
         this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+        this.RaisePropertyChanged(nameof(CanSave));
     }
 
     private void SubscribeToTrackEdits(TrackViewModel vm)
@@ -229,7 +248,7 @@ internal sealed class TrackEditSession : ReactiveObject, IDisposable
         vm.WhenAnyValue(t => t.EditName)
             .Subscribe(name =>
             {
-                this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+                RaiseDirtyChanged();
                 var src = vm.ProposedSidecar ?? vm.OriginalSidecar;
                 if (src is null)
                 {
@@ -244,7 +263,7 @@ internal sealed class TrackEditSession : ReactiveObject, IDisposable
         vm.WhenAnyValue(t => t.EditIndex)
             .Subscribe(idx =>
             {
-                this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+                RaiseDirtyChanged();
                 var src = vm.ProposedSidecar ?? vm.OriginalSidecar;
                 if (src is not null && uint.TryParse(idx, out var tn))
                 {
@@ -257,7 +276,7 @@ internal sealed class TrackEditSession : ReactiveObject, IDisposable
         vm.WhenAnyValue(t => t.EditDiscNumber)
             .Subscribe(disc =>
             {
-                this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+                RaiseDirtyChanged();
                 var src = vm.ProposedSidecar ?? vm.OriginalSidecar;
                 if (src is not null && uint.TryParse(disc, out var dn))
                 {
@@ -271,7 +290,7 @@ internal sealed class TrackEditSession : ReactiveObject, IDisposable
         vm.WhenAnyValue(t => t.ProposedSidecar)
             .Subscribe(_ =>
             {
-                this.RaisePropertyChanged(nameof(HasUnsavedChanges));
+                RaiseDirtyChanged();
                 this.RaisePropertyChanged(nameof(HasPendingSidecarChanges));
             })
             .DisposeWith(_trackEditSubscriptions);

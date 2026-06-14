@@ -233,6 +233,100 @@ public class TrackEditSessionTests
     }
 
     [Fact]
+    public void CanSave_FalseWhenNoUnsavedChanges()
+    {
+        // Arrange
+        var session = ActiveSession(Track("a"));
+
+        // Assert — active but clean
+        Assert.False(session.CanSave);
+    }
+
+    [Fact]
+    public void CanSave_TrueWhenDirtyAndUnlocked()
+    {
+        // Arrange
+        var session = ActiveSession(Track("a"));
+
+        // Act
+        session.EditCollectionName = "Changed";
+
+        // Assert
+        Assert.True(session.CanSave);
+    }
+
+    [Fact]
+    public void CanSave_FalseWhenDirtyButLocked()
+    {
+        // Arrange
+        var session = ActiveSession(Track("a"));
+        session.EditCollectionName = "Changed";
+
+        // Act — a scan locks editing
+        session.IsLocked = true;
+
+        // Assert
+        Assert.False(session.CanSave);
+    }
+
+    [Fact]
+    public void CanSave_TrueAgainAfterLockReleased()
+    {
+        // Arrange
+        var session = ActiveSession(Track("a"));
+        session.EditCollectionName = "Changed";
+        session.IsLocked = true;
+
+        // Act
+        session.IsLocked = false;
+
+        // Assert
+        Assert.True(session.CanSave);
+    }
+
+    [Fact]
+    public void IsLockedSetter_RaisesCanSave()
+    {
+        // Arrange
+        var session = ActiveSession(Track("a"));
+        var raised = false;
+        ((INotifyPropertyChanged)session).PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(TrackEditSession.CanSave))
+            {
+                raised = true;
+            }
+        };
+
+        // Act
+        session.IsLocked = true;
+
+        // Assert
+        Assert.True(raised);
+    }
+
+    [Fact]
+    public void HeaderEdit_RaisesCanSave()
+    {
+        // Arrange
+        var session = ActiveSession(Track("a"));
+        var raised = false;
+        ((INotifyPropertyChanged)session).PropertyChanged += (_, e) =>
+        {
+            if (e.PropertyName == nameof(TrackEditSession.CanSave))
+            {
+                raised = true;
+            }
+        };
+
+        // Act
+        session.EditCollectionName = "Changed";
+
+        // Assert
+        Assert.True(raised);
+    }
+
+    [Fact]
     public void RaiseDirtyChanged_RaisesHasUnsavedChanges()
     {
         // Arrange

@@ -1,0 +1,275 @@
+using Album.Plugin.MediaScan;
+using Album.Plugin.Metadata;
+using Album.Plugin.Tracks;
+using AlbumEntity = Album.Plugin.Data.Models.Album;
+using AlbumSidecar = Album.Plugin.Data.Models.AlbumSidecar;
+using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
+using TrackSidecar = Album.Plugin.Data.Models.TrackSidecar;
+
+namespace Album.Plugin.Tests;
+
+// AlbumEditOperations holds the UI-free transforms behind the metadata editor's save and fingerprint
+// workflows. These assert the parsing/mapping/fall-back rules directly, which is the regression net for
+// the refactor that decomposes RunFingerprintAsync and SaveSidecarsAsync.
+public class AlbumEditOperationsTests
+{
+    // ── BuildSnapshots ───────────────────────────────────────────────────────────
+
+    [Fact]
+    public void BuildSnapshots_CarriesEditedFields()
+    {
+        // Arrange
+        var vm = Track("song", index: 3, disc: 2);
+        vm.EditName = "Renamed";
+        vm.EditIndex = "5";
+        vm.EditDiscNumber = "2";
+
+        // Act
+        var snapshot = AlbumEditOperations.BuildSnapshots([vm]).Single();
+
+        // Assert
+        Assert.Equal("Renamed", snapshot.EditName);
+        Assert.Equal("5", snapshot.EditIndex);
+        Assert.Equal(2, snapshot.DiscNumber);
+    }
+
+    [Fact]
+    public void BuildSnapshots_NonNumericDiscNumber_FallsBackToTrackDiscNumber()
+    {
+        // Arrange
+        var vm = Track("song", disc: 4);
+        vm.EditDiscNumber = string.Empty; // non-numeric, so the snapshot keeps the model's disc
+
+        // Act
+        var snapshot = AlbumEditOperations.BuildSnapshots([vm]).Single();
+
+        // Assert
+        Assert.Equal(4, snapshot.DiscNumber);
+    }
+
+    [Fact]
+    public void BuildSnapshots_PrefersProposedSidecarOverOriginal()
+    {
+        // Arrange
+        var vm = Track("song");
+        vm.OriginalSidecar = new TrackSidecar { Title = "original" };
+        vm.ProposedSidecar = new TrackSidecar { Title = "proposed" };
+
+        // Act
+        var snapshot = AlbumEditOperations.BuildSnapshots([vm]).Single();
+
+        // Assert
+        Assert.Equal("proposed", snapshot.Sidecar!.Title);
+    }
+
+    // ── ApplyToInMemoryModel ─────────────────────────────────────────────────────
+
+    [Fact]
+    public void ApplyToInMemoryModel_UpdatesCollectionHeaderAndTrackFields()
+    {
+        // Arrange
+        var collection = new AlbumEntity("Old", "Old Artist", 1990);
+        var vm = Track("song", index: 1, disc: 1);
+        vm.EditName = "New Title";
+        vm.EditIndex = "7";
+        vm.EditDiscNumber = "2";
+
+        // Act
+        AlbumEditOperations.ApplyToInMemoryModel(collection, [vm], "New Album", "New Artist", 2020);
+
+        // Assert
+        Assert.Equal("New Album", collection.Name);
+        Assert.Equal("New Artist", collection.Artist);
+        Assert.Equal(2020u, collection.Year);
+        Assert.Equal("New Title", vm.Track.Name);
+        Assert.Equal(7, vm.Track.Index);
+        Assert.Equal(2, vm.Track.DiscNumber);
+    }
+
+    [Fact]
+    public void ApplyToInMemoryModel_NonNumericIndex_LeavesTrackIndexUnchanged()
+    {
+        // Arrange
+        var collection = new AlbumEntity("Album", "Artist", 2000);
+        var vm = Track("song", index: 9);
+        vm.EditIndex = string.Empty;
+
+        // Act
+        AlbumEditOperations.ApplyToInMemoryModel(collection, [vm], "Album", "Artist", 2000);
+
+        // Assert
+        Assert.Equal(9, vm.Track.Index);
+    }
+
+    [Fact]
+    public void ApplyToInMemoryModel_StampsRecordingIdFromSidecar()
+    {
+        // Arrange
+        var collection = new AlbumEntity("Album", "Artist", 2000);
+        var vm = Track("song");
+        vm.ProposedSidecar = new TrackSidecar { Title = "song", MbRecordingId = "rec-123" };
+
+        // Act
+        AlbumEditOperations.ApplyToInMemoryModel(collection, [vm], "Album", "Artist", 2000);
+
+        // Assert
+        Assert.Equal("rec-123", vm.Track.MbRecordingId);
+        Assert.True(vm.IsFingerprinted);
+    }
+
+    // ── BuildScanInputs ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public void BuildScanInputs_KeepsOnlyMatchedTracks_InOrder()
+    {
+        // Arrange
+        var matched = Track("a", disc: 1);
+        matched.EditIndex = "1";
+        var unmatched = Track("b", disc: 1);
+        var trackPaths = new List<(TrackViewModel Vm, string AbsPath)>
+        {
+            (matched, "/pool/a.flac"),
+            (unmatched, "/pool/b.flac")
+        };
+        var results = new Dictionary<string, FileScanResult>
+        {
+            ["/pool/a.flac"] = ScanResult("/pool/a.flac", Recording("rec-a")),
+            ["/pool/b.flac"] = ScanResult("/pool/b.flac", recording: null)
+        };
+
+        // Act
+        var inputs = AlbumEditOperations.BuildScanInputs(trackPaths, results);
+
+        // Assert
+        var input = Assert.Single(inputs);
+        Assert.Equal("/pool/a.flac", input.Key);
+        Assert.Equal("rec-a", input.Recording.MbRecordingId);
+        Assert.Equal("1", input.EditIndex);
+    }
+
+    [Fact]
+    public void BuildScanInputs_SkipsTracksWithNoResult()
+    {
+        // Arrange
+        var vm = Track("a");
+        var trackPaths = new List<(TrackViewModel Vm, string AbsPath)> { (vm, "/pool/a.flac") };
+        var results = new Dictionary<string, FileScanResult>();
+
+        // Act
+        var inputs = AlbumEditOperations.BuildScanInputs(trackPaths, results);
+
+        // Assert
+        Assert.Empty(inputs);
+    }
+
+    // ── ApplyFingerprintOutcome ──────────────────────────────────────────────────
+
+    [Fact]
+    public void ApplyFingerprintOutcome_WithRelease_UpdatesSessionAndMatchedTracks()
+    {
+        // Arrange
+        var (session, vm) = ActiveSession("/pool/a.flac");
+        var outcome = new FingerprintOutcome(
+            CollectionName: "Resolved Album",
+            CollectionArtist: "Resolved Artist",
+            CollectionYear: "1999",
+            AlbumSidecar: new AlbumSidecar { ReleaseName = "Resolved Album" },
+            Tracks:
+            [
+                new FingerprintTrackOutcome(
+                    "/pool/a.flac", ChosenRelease: null, Name: "Resolved Title",
+                    ProposedSidecar: new TrackSidecar { Title = "Resolved Title" })
+            ]);
+
+        // Act
+        AlbumEditOperations.ApplyFingerprintOutcome(
+            outcome, session, new Dictionary<string, TrackViewModel> { ["/pool/a.flac"] = vm });
+
+        // Assert
+        Assert.Equal("Resolved Album", session.EditCollectionName);
+        Assert.Equal("Resolved Artist", session.EditCollectionArtist);
+        Assert.Equal("1999", session.EditCollectionYear);
+        Assert.NotNull(session.ProposedAlbumSidecar);
+        Assert.Equal("Resolved Title", vm.EditName);
+        Assert.Equal("Resolved Title", vm.ProposedSidecar!.Title);
+    }
+
+    [Fact]
+    public void ApplyFingerprintOutcome_NoRelease_LeavesAlbumMetadataUntouched()
+    {
+        // Arrange
+        var (session, vm) = ActiveSession("/pool/a.flac");
+        var originalName = session.EditCollectionName;
+        var outcome = new FingerprintOutcome(
+            CollectionName: null, CollectionArtist: null, CollectionYear: null, AlbumSidecar: null,
+            Tracks:
+            [
+                new FingerprintTrackOutcome(
+                    "/pool/a.flac", ChosenRelease: null, Name: "Track Only",
+                    ProposedSidecar: new TrackSidecar { Title = "Track Only" })
+            ]);
+
+        // Act
+        AlbumEditOperations.ApplyFingerprintOutcome(
+            outcome, session, new Dictionary<string, TrackViewModel> { ["/pool/a.flac"] = vm });
+
+        // Assert — album fields unchanged, but the per-track result still applied
+        Assert.Equal(originalName, session.EditCollectionName);
+        Assert.Null(session.ProposedAlbumSidecar);
+        Assert.Equal("Track Only", vm.EditName);
+    }
+
+    [Fact]
+    public void ApplyFingerprintOutcome_UnknownKey_IsSkipped()
+    {
+        // Arrange
+        var (session, vm) = ActiveSession("/pool/a.flac");
+        var outcome = new FingerprintOutcome(
+            null, null, null, null,
+            [
+                new FingerprintTrackOutcome(
+                    "/pool/missing.flac", null, "Ghost", new TrackSidecar { Title = "Ghost" })
+            ]);
+
+        // Act
+        AlbumEditOperations.ApplyFingerprintOutcome(
+            outcome, session, new Dictionary<string, TrackViewModel> { ["/pool/a.flac"] = vm });
+
+        // Assert — the present track is untouched, the missing one silently ignored
+        Assert.Equal("song", vm.EditName);
+        Assert.Null(vm.ProposedSidecar);
+    }
+
+    // ── helpers ──────────────────────────────────────────────────────────────────
+
+    private static TrackViewModel Track(string name, int index = 1, int disc = 1, string path = "/pool/song.flac")
+    {
+        return new TrackViewModel(new TrackEntity(path) { Name = name, Index = index, DiscNumber = disc });
+    }
+
+    private static MusicBrainzRecording Recording(string id)
+    {
+        return new MusicBrainzRecording(id, "Title", "Artist", "Album", 2000, 1, 0.9, [], []);
+    }
+
+    private static FileScanResult ScanResult(string path, MusicBrainzRecording? recording)
+    {
+        return new FileScanResult(
+            path, "tag title", "tag artist", recording,
+            recording is null ? FileScanStatus.NoMatch : FileScanStatus.Matched);
+    }
+
+    private static (TrackEditSession Session, TrackViewModel Vm) ActiveSession(string path)
+    {
+        var vm = new TrackViewModel(new TrackEntity(path) { Name = "song", Index = 1, DiscNumber = 1 });
+        var tracks = new System.Collections.ObjectModel.ObservableCollection<TrackViewModel> { vm };
+        var session = new TrackEditSession(tracks);
+        session.EditCollectionName = "Album";
+        session.EditCollectionArtist = "Artist";
+        session.EditCollectionYear = "2000";
+        session.CaptureOriginals("Album", "Artist", "2000");
+        session.IsActive = true;
+        session.SubscribeAll();
+        return (session, vm);
+    }
+}
