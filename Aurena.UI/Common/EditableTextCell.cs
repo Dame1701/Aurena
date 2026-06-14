@@ -18,8 +18,8 @@ public class EditableTextCell : ContentControl
         AvaloniaProperty.Register<EditableTextCell, string?>(
             nameof(Text), defaultBindingMode: BindingMode.TwoWay);
 
-    public static readonly StyledProperty<string?> WatermarkProperty =
-        AvaloniaProperty.Register<EditableTextCell, string?>(nameof(Watermark));
+    public static readonly StyledProperty<string?> PlaceholderTextProperty =
+        AvaloniaProperty.Register<EditableTextCell, string?>(nameof(PlaceholderText));
 
     public static readonly StyledProperty<bool> NumericOnlyProperty =
         AvaloniaProperty.Register<EditableTextCell, bool>(nameof(NumericOnly));
@@ -46,10 +46,10 @@ public class EditableTextCell : ContentControl
         set => SetValue(TextProperty, value);
     }
 
-    public string? Watermark
+    public string? PlaceholderText
     {
-        get => GetValue(WatermarkProperty);
-        set => SetValue(WatermarkProperty, value);
+        get => GetValue(PlaceholderTextProperty);
+        set => SetValue(PlaceholderTextProperty, value);
     }
 
     public bool NumericOnly
@@ -142,7 +142,7 @@ public class EditableTextCell : ContentControl
             }
         }
 
-        _editor.PlaceholderText = Watermark;
+        _editor.PlaceholderText = PlaceholderText;
         Content = _editor;
         _editor.Focus();
         _editor.SelectAll();

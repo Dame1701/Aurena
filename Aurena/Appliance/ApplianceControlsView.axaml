@@ -527,13 +527,13 @@
                             <TextBox
                                 IsVisible="{CompiledBinding Wifi.IsManualEntry}"
                                 Margin="0,12,0,0"
-                                Text="{CompiledBinding Wifi.ManualSsid}"
-                                Watermark="Network name (SSID)" />
+                                PlaceholderText="Network name (SSID)"
+                                Text="{CompiledBinding Wifi.ManualSsid}" />
                             <TextBox
                                 Name="WifiPasswordBox"
                                 PasswordChar="●"
-                                Text="{CompiledBinding Wifi.Password}"
-                                Watermark="Password" />
+                                PlaceholderText="Password"
+                                Text="{CompiledBinding Wifi.Password}" />
                             <CheckBox Content="Show password" IsChecked="{Binding #WifiPasswordBox.RevealPassword}" />
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                                 <Button

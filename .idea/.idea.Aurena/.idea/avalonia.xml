@@ -76,6 +76,7 @@
         <entry key="Aurena.Views/MediaPluginsView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena.Views/PlayerTransport/PlayerTransportView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena/App.axaml" value="Aurena/Aurena.csproj" />
+        <entry key="Aurena/Appliance/ApplianceControlsView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena/Controls/Editors/AudioProcessing/AudioProcessingEditorView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena/Controls/Editors/MediaPools/MediaPoolsEditorView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena/Controls/Editors/Playlists/PlaylistTrackEdit/PlaylistTrackEditView.axaml" value="Aurena/Aurena.csproj" />
@@ -193,6 +194,7 @@
         <entry key="Plugins/RetroFormats.Plugin/Library/RetroLibraryView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Plugins/RetroFormats.Plugin/Library/RetroTrackItemView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Plugins/RetroFormats.Plugin/Library/RetroTrackListView.axaml" value="Aurena/Aurena.csproj" />
+        <entry key="Plugins/RetroFormats.Plugin/Settings/RetroSettingsEditorView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Plugins/Ripper.Plugin/CDRipper/DiscTrackListView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Plugins/Ripper.Plugin/CDRipper/DiscView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Plugins/Ripper.Plugin/CDRipper/RipperPluginView.axaml" value="Aurena/Aurena.csproj" />
