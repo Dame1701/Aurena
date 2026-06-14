@@ -6,6 +6,7 @@ using Aurena.UI.Input;
 using Avalonia;
 using Avalonia.Input;
 using ReactiveUI.Avalonia;
+using Serilog;
 
 namespace Album.Plugin.Search;
 
@@ -59,9 +60,25 @@ internal partial class SearchTrackResultView : ReactiveUserControl<TrackSearchRe
 
             var item = new DataTransferItem();
             item.Set(DragFormats.AlbumTrack, vm.Track);
+            // A native text format so macOS has a pasteboard item for the drag image (in-process
+            // formats don't reach the pasteboard, and an empty one crashes AppKit).
+            item.SetText(vm.Track.Name);
             var data = new DataTransfer();
             data.Add(item);
-            _ = DragDrop.DoDragDropAsync(args, data, DragDropEffects.Move);
+
+            _ = StartDragAsync(args, data);
+        }
+    }
+
+    private static async Task StartDragAsync(PointerPressedEventArgs args, DataTransfer data)
+    {
+        try
+        {
+            await DragDrop.DoDragDropAsync(args, data, DragDropEffects.Move);
+        }
+        catch (Exception ex)
+        {
+            Log.Logger.Warning(ex, "Drag-and-drop failed in SearchTrackResultView");
         }
     }
 
