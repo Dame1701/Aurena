@@ -24,19 +24,20 @@ public partial class PlaylistTracksView : ReactiveUserControl<PlaylistsEditorVie
     // ReSharper disable once UnusedMember.Local
     private void OnDragOver(object? sender, DragEventArgs e)
     {
-        if (e.DataTransfer.TryGetValue(PlaylistDragFormats.TrackItem) is null &&
-            e.DataTransfer.TryGetValue(DragFormats.AlbumTrack) is null)
+        var draggingTrack = e.DataTransfer.TryGetValue(PlaylistDragFormats.TrackItem) is not null ||
+                            e.DataTransfer.TryGetValue(DragFormats.AlbumTrack) is not null;
+
+        // A track can only be dropped when a playlist is selected to receive it; with none selected
+        // AddTrack would silently discard the drop, so show the "not allowed" cursor instead.
+        if (!draggingTrack ||
+            sender is not ListBox listBox ||
+            listBox.DataContext is not PlaylistsEditorViewModel { SelectedPlaylist: not null })
         {
             e.DragEffects = DragDropEffects.None;
             return;
         }
 
         e.DragEffects = DragDropEffects.Move;
-
-        if (sender is not ListBox listBox)
-        {
-            return;
-        }
 
         if (e.DataTransfer.TryGetValue(PlaylistDragFormats.TrackItem) is null)
         {
