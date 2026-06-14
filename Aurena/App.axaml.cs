@@ -76,6 +76,9 @@ public class App : Application
         // Signal Avalonia that framework init is complete before any async work.
         base.OnFrameworkInitializationCompleted();
 
+        // NSApplication exists by now, so the Dock shows the Aurena icon even when running unbundled.
+        MacDockIcon.TrySetFromAssets();
+
         if (ApplicationLifetime is IClassicDesktopStyleApplicationLifetime desktop)
         {
             var kioskMode = IsKioskMode(desktop.Args);
