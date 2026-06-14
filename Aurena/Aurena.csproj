@@ -374,8 +374,14 @@
         </Task>
     </UsingTask>
 
+    <!-- The move must be the LAST thing to touch PublishDir, after every target that writes into it
+         (plugins, plugin R2R copy-back, the Angular wwwroot) — otherwise late writers drop files beside
+         Aurena.app instead of inside it. AfterTargets ordering between those is unreliable, so depend on
+         them explicitly: DependsOnTargets guarantees they have all completed before this body runs (they
+         already ran via their own AfterTargets, so this just enforces order, not re-execution). -->
     <Target Name="CreateMacAppBundle"
-            AfterTargets="PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish"
+            AfterTargets="Publish"
+            DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish;CopyAngularOutputToAppPublishDir"
             Condition="$(RuntimeIdentifier.StartsWith('osx'))">
         <BundleMacApp PublishDir="$(PublishDir)"
                       AppName="$(AssemblyName)"
