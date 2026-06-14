@@ -35,7 +35,6 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private readonly IMemoryMessageBus _messageBus;
     private readonly Dictionary<string, ITrackSource> _trackSources;
     private readonly IDispatcher _dispatcher;
-    private readonly IScheduler _uiScheduler;
     private readonly Subject<PlaylistViewModel?> _reloadSelectedTracks = new();
     private CancellationTokenSource? _generateCts;
     private bool _isAiPanelOpen;
@@ -55,7 +54,6 @@ public class PlaylistsEditorViewModel : EditorViewModel
         _audioMuseClient = audioMuseClient;
         _trackSources = trackSources.ToDictionary(ts => ts.SourceId);
         _dispatcher = dispatcher;
-        _uiScheduler = uiScheduler;
 
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
         CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
@@ -79,7 +77,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         // stale rows into the list the newer load owns — no manual generation/lock needed.
         this.WhenAnyValue(x => x.SelectedPlaylist)
             .Merge(_reloadSelectedTracks)
-            .ObserveOn(_uiScheduler)
+            .ObserveOn(uiScheduler)
             .Select(playlist => Observable
                 .FromAsync(token => LoadSelectedTracksAsync(playlist, token))
                 .Catch((Exception ex) =>
@@ -138,10 +136,12 @@ public class PlaylistsEditorViewModel : EditorViewModel
     /// </summary>
     public Action? FocusAiPrompt { get; set; }
 
-    public bool IsAiPanelOpen
+    // Internal panel-open state. The view doesn't bind this directly — it binds AiPanelMaxHeight, which
+    // this setter notifies — so it stays private.
+    private bool IsAiPanelOpen
     {
         get => _isAiPanelOpen;
-        private set
+        set
         {
             this.RaiseAndSetIfChanged(ref _isAiPanelOpen, value);
             this.RaisePropertyChanged(nameof(AiPanelMaxHeight));
