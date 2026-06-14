@@ -13,8 +13,6 @@ internal class AacFormatDescriptor : IEncodingFormatDescriptor
     public EncodingFormat Format => EncodingFormat.Aac;
     public string DisplayName => "AAC";
     public string FileExtension => "m4a";
-    public Type ViewModelType => typeof(AacSettingsViewModel);
-    public Type ViewType => typeof(AacSettingsView);
 
     public IFormatSettingsViewModel CreateDefaultViewModel()
     {
