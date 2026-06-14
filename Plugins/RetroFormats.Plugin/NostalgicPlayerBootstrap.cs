@@ -2,36 +2,34 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Polycode.NostalgicPlayer.Kit.Utility;
-using Polycode.NostalgicPlayer.Kit.Utility.Interfaces;
+using Polycode.NostalgicPlayer.Kit.Interfaces;
 using RetroFormats.Plugin.Settings;
-using SimpleInjector;
 
 namespace RetroFormats.Plugin;
 
 internal static class NostalgicPlayerBootstrap
 {
-    private static bool _initialized;
     private static readonly Lock Lock = new();
+    private static IAgentWorkerFactory? _agentWorkerFactory;
+
+    /// <summary>
+    /// The factory NostalgicPlayer agents use to create their workers. Available
+    /// once <see cref="Initialize"/> has run.
+    /// </summary>
+    internal static IAgentWorkerFactory AgentWorkerFactory =>
+        _agentWorkerFactory ?? throw new InvalidOperationException(
+            $"{nameof(NostalgicPlayerBootstrap)}.{nameof(Initialize)} must be called first.");
 
     internal static void Initialize(RetroFormatsSettings settings)
     {
-        if (_initialized)
+        if (_agentWorkerFactory != null)
         {
             return;
         }
 
         lock (Lock)
         {
-            if (_initialized)
-            {
-                return;
-            }
-
-            var container = new Container();
-            container.RegisterInstance<ISettings>(new AurenaSidSettings(settings));
-            DependencyInjection.Container = container;
-            _initialized = true;
+            _agentWorkerFactory ??= new AurenaAgentWorkerFactory(new AurenaSidSettingsFactory(settings));
         }
     }
 }
