@@ -5,6 +5,7 @@
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using Aurena.Core.Services.RateLimiting;
 using Microsoft.Extensions.Logging;
 using Podcast.Plugin.Settings;
 
@@ -16,13 +17,16 @@ internal sealed class PodcastIndexDirectory : IPodcastDirectory
 
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<PodcastIndexDirectory> _logger;
+    private readonly IRateLimiterRegistry _rateLimiters;
     private readonly PodcastSettings _settings;
 
     public PodcastIndexDirectory(
-        IHttpClientFactory httpClientFactory, PodcastSettings settings, ILogger<PodcastIndexDirectory> logger)
+        IHttpClientFactory httpClientFactory, PodcastSettings settings, IRateLimiterRegistry rateLimiters,
+        ILogger<PodcastIndexDirectory> logger)
     {
         _httpClientFactory = httpClientFactory;
         _settings = settings;
+        _rateLimiters = rateLimiters;
         _logger = logger;
     }
 
@@ -45,15 +49,18 @@ internal sealed class PodcastIndexDirectory : IPodcastDirectory
             var client = _httpClientFactory.CreateClient(PodcastHttpClient.Name);
             var url = $"{BaseUrl}/search/byterm?q={Uri.EscapeDataString(term)}";
 
-            using var request = new HttpRequestMessage(HttpMethod.Get, url);
-            AddAuthHeaders(request);
+            var response = await _rateLimiters.Get(WellKnownRateLimits.PodcastIndex.Key).ExecuteAsync(async ct =>
+            {
+                using var request = new HttpRequestMessage(HttpMethod.Get, url);
+                AddAuthHeaders(request);
 
-            using var httpResponse = await client.SendAsync(request, cancellationToken);
-            httpResponse.EnsureSuccessStatusCode();
+                using var httpResponse = await client.SendAsync(request, ct);
+                httpResponse.EnsureSuccessStatusCode();
 
-            await using var stream = await httpResponse.Content.ReadAsStreamAsync(cancellationToken);
-            var response = await JsonSerializer.DeserializeAsync(
-                stream, PodcastJsonContext.Default.PodcastIndexSearchResponse, cancellationToken);
+                await using var stream = await httpResponse.Content.ReadAsStreamAsync(ct);
+                return await JsonSerializer.DeserializeAsync(
+                    stream, PodcastJsonContext.Default.PodcastIndexSearchResponse, ct);
+            }, cancellationToken);
 
             if (response?.Feeds is null)
             {

@@ -10,6 +10,7 @@ using System.Text.Json;
 using AudioTransformation.Plugin.CdRipper.Settings;
 using AudioTransformation.Plugin.Data.Models;
 using AudioTransformation.Plugin.Encoding;
+using Aurena.Core.Services.RateLimiting;
 using Aurena.UI;
 using Gst;
 using Microsoft.Extensions.Logging;
@@ -41,6 +42,7 @@ internal class LinuxDiscService : IDiscService
     private readonly HttpClient _httpClient;
     private readonly ILogger<LinuxDiscService> _logger;
     private readonly SemaphoreSlim _playbackLock = new(1, 1);
+    private readonly IRateLimiterRegistry _rateLimiters;
     private readonly CdRipperSettings _settings;
     private CancellationTokenSource? _playbackCts;
 
@@ -50,11 +52,13 @@ internal class LinuxDiscService : IDiscService
         HttpClient httpClient,
         ILogger<LinuxDiscService> logger,
         CdRipperSettings settings,
+        IRateLimiterRegistry rateLimiters,
         IEnumerable<IEncodingFormatDescriptor> formatDescriptors)
     {
         _httpClient = httpClient;
         _logger = logger;
         _settings = settings;
+        _rateLimiters = rateLimiters;
         _formatDescriptors = formatDescriptors.ToList();
         Application.Init(); // idempotent — safe if GStreamer already initialised
     }
@@ -716,7 +720,8 @@ internal class LinuxDiscService : IDiscService
     private async Task EnrichFromMusicBrainzAsync(Disc disc, string discId, CancellationToken ct)
     {
         var url = $"https://musicbrainz.org/ws/2/discid/{discId}?fmt=json&inc=recordings+artist-credits";
-        var json = await _httpClient.GetStringAsync(url, ct);
+        var json = await _rateLimiters.Get(WellKnownRateLimits.MusicBrainz.Key)
+            .ExecuteAsync(token => _httpClient.GetStringAsync(url, token), ct);
 
         using var doc = JsonDocument.Parse(json);
         var releases = doc.RootElement.GetProperty("releases");

@@ -4,6 +4,7 @@
 
 using System.Net.Http.Json;
 using System.Text.Json.Serialization;
+using Aurena.Core.Services.RateLimiting;
 using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Metadata;
@@ -14,7 +15,10 @@ internal interface IAcoustIdClient
         CancellationToken ct = default);
 }
 
-internal class AcoustIdClient(IHttpClientFactory httpClientFactory, ILogger<AcoustIdClient> logger) : IAcoustIdClient
+internal class AcoustIdClient(
+    IHttpClientFactory httpClientFactory,
+    IRateLimiterRegistry rateLimiters,
+    ILogger<AcoustIdClient> logger) : IAcoustIdClient
 {
     private const string LookupUrl = "https://api.acoustid.org/v2/lookup";
 
@@ -37,7 +41,8 @@ internal class AcoustIdClient(IHttpClientFactory httpClientFactory, ILogger<Acou
                 new KeyValuePair<string, string>("fingerprint", fingerprint)
             ]);
 
-            using var response = await client.PostAsync(LookupUrl, content, ct);
+            using var response = await rateLimiters.Get(WellKnownRateLimits.AcoustId.Key)
+                .ExecuteAsync(token => client.PostAsync(LookupUrl, content, token), ct);
             if (!response.IsSuccessStatusCode)
             {
                 var body = await response.Content.ReadAsStringAsync(ct);
