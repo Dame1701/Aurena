@@ -60,7 +60,7 @@ public class PlaylistsViewModel : MediaPluginViewModel
 
     public bool ShowPlaylistCount => Playlists.Count > 0;
 
-    public string PlaylistCountLabel => $"{Playlists.Count} playlist{(Playlists.Count == 1 ? string.Empty : "s")}";
+    public string PlaylistCountLabel => $"{Playlists.Count} Playlist{(Playlists.Count == 1 ? string.Empty : "s")}";
 
     public string SearchText
     {

@@ -99,7 +99,7 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
 
     public int SubscriptionCount => Subscriptions.Count;
 
-    public string SubscriptionCountLabel => $"{SubscriptionCount} podcast{(SubscriptionCount == 1 ? string.Empty : "s")}";
+    public string SubscriptionCountLabel => $"{SubscriptionCount} Podcast{(SubscriptionCount == 1 ? string.Empty : "s")}";
 
     public bool ShowSubscriptionCount => !IsRefreshing && SubscriptionCount > 0;
 
