@@ -10,7 +10,11 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Aurena.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <valueConverters:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
+    </UserControl.Resources>
     <Grid ColumnDefinitions="Auto,*">
         <Border
             Background="{DynamicResource IconBarBackgroundBrush}"
@@ -67,7 +71,23 @@
                 </ItemsControl>
             </DockPanel>
         </Border>
-        <Border Grid.Column="1" Padding="0,0,0,0">
+        <!--  Fade the editor content in/out as the panel expands/collapses. The transition fires on the
+              same IsCollapsed change that drives the column-width animation in MainWindowView, and shares
+              its 400ms CubicEaseOut, so the fade and the slide stay in sync. The icon bar (column 0)
+              stays opaque so the panel can be re-expanded.  -->
+        <Border
+            Grid.Column="1"
+            Opacity="{CompiledBinding !IsCollapsed,
+                                      Converter={StaticResource BooleanToOpacityConverter}}"
+            Padding="0,0,0,0">
+            <Border.Transitions>
+                <Transitions>
+                    <DoubleTransition
+                        Duration="0:0:0.4"
+                        Easing="CubicEaseOut"
+                        Property="Opacity" />
+                </Transitions>
+            </Border.Transitions>
             <Grid RowDefinitions="auto,*">
                 <Border
                     Background="{DynamicResource IconBarBackgroundBrush}"
