@@ -288,6 +288,8 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
             vm.IsEditMode = true;
             vm.OriginalSidecar = null;
             vm.ProposedSidecar = null;
+            vm.FingerprintStatus = TrackFingerprintStatus.None;
+            vm.FingerprintTooltip = string.Empty;
         }
 
         EditSession.CaptureOriginals(
@@ -302,16 +304,7 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
         IsActive = true;
 
         // Load sidecars in the background — edit mode is already active so the UI is responsive.
-        await Task.WhenAll(_host.Tracks.Select(async vm =>
-        {
-            if (_mediaPoolService.GetById(vm.Track.MediaPoolId) is null)
-            {
-                return;
-            }
-
-            vm.OriginalSidecar = await _sidecarService.ReadAsync(
-                _mediaPoolService.Resolve(vm.Track.MediaPoolId, vm.Track.FilePath));
-        }));
+        await Task.WhenAll(_host.Tracks.Select(LoadSidecarStatusAsync));
 
         var firstPooled =
             _host.Tracks.FirstOrDefault(vm => _mediaPoolService.GetById(vm.Track.MediaPoolId) is not null);
@@ -510,15 +503,25 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
 
         await Task.WhenAll(_host.Tracks.Select(async vm =>
         {
-            if (_mediaPoolService.GetById(vm.Track.MediaPoolId) is null)
-            {
-                return;
-            }
-
-            vm.OriginalSidecar = await _sidecarService.ReadAsync(
-                _mediaPoolService.Resolve(vm.Track.MediaPoolId, vm.Track.FilePath));
+            await LoadSidecarStatusAsync(vm);
             vm.ProposedSidecar = null;
         }));
+    }
+
+    // Loads a track's saved sidecar and restores its fingerprint badge/tooltip from the current
+    // confidence threshold, so a prior MusicBrainz match shows again on every edit-mode entry and
+    // reflects any change to the minimum-confidence setting.
+    private async Task LoadSidecarStatusAsync(TrackViewModel vm)
+    {
+        if (_mediaPoolService.GetById(vm.Track.MediaPoolId) is null)
+        {
+            return;
+        }
+
+        var sidecar = await _sidecarService.ReadAsync(
+            _mediaPoolService.Resolve(vm.Track.MediaPoolId, vm.Track.FilePath));
+        vm.OriginalSidecar = sidecar;
+        (vm.FingerprintStatus, vm.FingerprintTooltip) = _fingerprintCoordinator.DescribePersistedMatch(sidecar);
     }
 
     private void SyncFolderName()

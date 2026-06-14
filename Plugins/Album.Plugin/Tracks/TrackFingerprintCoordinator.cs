@@ -37,6 +37,10 @@ internal interface ITrackFingerprintCoordinator
 
     string BuildTooltip(FileScanResult result);
 
+    // Derives the persisted match badge/tooltip from a saved sidecar, comparing its stored confidence
+    // against the current threshold so a prior MusicBrainz match reappears on every edit-mode entry.
+    (TrackFingerprintStatus Status, string Tooltip) DescribePersistedMatch(TrackSidecar? sidecar);
+
     Task<FingerprintOutcome> ResolveOutcomeAsync(
         ReleaseCandidate? winner, IReadOnlyList<FingerprintTrackInput> tracks, CancellationToken ct);
 }
@@ -69,6 +73,27 @@ internal sealed class TrackFingerprintCoordinator(
                 result.FailureReason ?? "Fingerprinting failed",
             _ => string.Empty
         };
+    }
+
+    public (TrackFingerprintStatus Status, string Tooltip) DescribePersistedMatch(TrackSidecar? sidecar)
+    {
+        // No recording id, or a legacy sidecar predating the confidence fields, carries no match to show.
+        if (sidecar is null || string.IsNullOrEmpty(sidecar.MbRecordingId)
+            || (sidecar.Confidence <= 0 && sidecar.FingerprintedAt.Ticks == 0))
+        {
+            return (TrackFingerprintStatus.None, string.Empty);
+        }
+
+        var matched = sidecar.Confidence >= settings.MinimumConfidence;
+        var scanned = sidecar.FingerprintedAt.Ticks != 0
+            ? $". Last scan: {sidecar.FingerprintedAt.ToLocalTime():yyyy-MM-dd}"
+            : string.Empty;
+
+        var tooltip = matched
+            ? $"Identified with {sidecar.Confidence:P0} confidence{scanned}"
+            : $"Matched with low confidence ({sidecar.Confidence:P0}, threshold is {settings.MinimumConfidence:P0}){scanned}";
+
+        return (matched ? TrackFingerprintStatus.Matched : TrackFingerprintStatus.LowConfidence, tooltip);
     }
 
     public async Task<FingerprintOutcome> ResolveOutcomeAsync(
