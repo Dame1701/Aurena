@@ -173,7 +173,7 @@ internal sealed class AlbumSaveCoordinator(
             {
                 var index = int.TryParse(s.EditIndex, out var i) ? i : 0;
                 return trackIdentificationService.UpdateTrackDetailsAsync(
-                    s.Id, s.EditName, index, s.DiscNumber);
+                    s.Id, s.EditName, index, s.DiscNumber, s.Sidecar?.MbRecordingId);
             }));
 
             if (newRelativePaths is not null)

@@ -123,6 +123,23 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     }
 
     [Fact]
+    public async Task Execute_PassesSidecarRecordingId_ToTrackDetailsDbUpdate()
+    {
+        // The recording id from the sidecar must reach the DB track update — otherwise a fingerprinted
+        // track reads back with a null MbRecordingId and the view-mode badge never shows.
+        var album = new AlbumEntity("Album", "Artist", 2000);
+        var snap = Snapshot("Artist/Album/01.flac", "New Title", "1",
+            new TrackSidecar { MbRecordingId = "rec-99", DiscNumber = 1 });
+
+        // Act
+        await CreateCoordinator().ExecuteAsync(_reporter, Request([snap], album: album));
+
+        // Assert — the track detail update carried the sidecar's recording id.
+        await _trackId.Received(1).UpdateTrackDetailsAsync(
+            snap.Id, "New Title", 1, snap.DiscNumber, "rec-99", Arg.Any<CancellationToken>());
+    }
+
+    [Fact]
     public async Task Execute_SkipsSnapshotsWithNoSidecar()
     {
         // Arrange — a snapshot with a null sidecar is not written.
