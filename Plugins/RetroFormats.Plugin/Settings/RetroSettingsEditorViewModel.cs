@@ -70,7 +70,7 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
 
     public override IconDescriptor Icon => MaterialIconKind.Chip;
     public override string FriendlyName => "Retro Formats";
-    public override string EditorName => "RetroFormats";
+    public override string EditorName => "Retro";
 
     public int CiaModelIndex
     {

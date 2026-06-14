@@ -4,7 +4,6 @@
 
 using Aurena.Appliance;
 using Aurena.Core.Remote;
-using Aurena.FileManager;
 using Aurena.Themes;
 using Aurena.UI.Common;
 using Aurena.UI.Editors;
@@ -48,6 +47,5 @@ public static class ServiceCollectionExtensions
         services.AddSingleton<WifiSettingsViewModel>();
         services.AddSingleton<AudioOutputViewModel>();
         services.AddSingleton<ApplianceControlsViewModel>();
-        services.AddFileManagerServices();
     }
 }
