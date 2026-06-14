@@ -25,14 +25,18 @@ Aurena is a cross-platform desktop music application for collectors. It manages 
 
 ## ✨ Highlights
 
-- 🎚️ **Serious playback** — high-quality audio engine, 10-band real-time EQ, configurable crossfade, gapless advancement, VU/spectrum metering, and a smooth interpolated seek bar.
+- 🎚️ **Serious playback** — high-quality audio engine, configurable crossfade, gapless advancement, VU/spectrum metering, and a smooth interpolated seek bar.
+- 🎛️ **Smart 10-band EQ** — drive it by hand, pick a preset, or let **Auto mode** read the genres of what's playing and resolve the curve for you.
 - 📚 **Library management** — Media Pools (multiple local/NAS roots), background incremental scanning, album grid/list with artwork, multi-disc support, and fast fuzzy full-text search.
 - 🔎 **Metadata & fingerprinting** — Chromaprint → AcoustID → MusicBrainz lookup with confidence scoring, plus a per-track metadata system that survives tag rewrites.
 - 💿 **Retro & chiptune** — full Commodore 64 SID emulation (HVSC/STIL aware) and 100+ tracker/module formats (MOD, XM, IT, S3M, AHX, TFMX…).
-- 💽 **CD ripping & encoding** — MusicBrainz disc-ID lookup, a CD-Paranoia ripping pipeline, and FLAC/MP3/AAC/OGG/WAV encoding profiles.
+- 💽 **CD ripping & encoding** — MusicBrainz disc-ID lookup, a CD-Paranoia ripping pipeline, and FLAC/MP3/AAC/OGG encoding profiles.
 - ✂️ **Track splitting** — silence detection plus a visual timeline editor for splitting album rips, DJ sets, and tape transfers.
+- 🎙️ **Podcasts** — discovery via iTunes & PodcastIndex, RSS subscriptions, and offline episode downloads.
 - 🤖 **AI playlists** — natural-language playlist generation from the actual sound of your tracks, backed by local Ollama or Google Gemini.
-- 🌐 **Remote web UI & API** — built-in web app, real-time desktop⇄web sync, a public **Jukebox** request queue, and a **Subsonic-compatible** endpoint for clients like Symfonium and DSub.
+- 🌐 **Remote web UI & API** — built-in web app, real-time desktop⇄web sync, a guest **Jukebox** request queue, and a **Subsonic-compatible** endpoint for clients like Symfonium and DSub.
+
+> 📖 **Want the full breakdown?** See the complete, current [feature list](docs/FEATURES.md).
 
 ## 📸 Screenshots
 
@@ -57,7 +61,7 @@ Aurena is **free**. Grab the latest build for your platform:
 |----------|-------|
 | **Linux** | Primary target. Requires GStreamer (see below). Also runs as a Raspberry Pi 5 hi-fi kiosk appliance. |
 | **Windows** | The audio runtime is bundled — nothing extra to install. |
-| **macOS** | Capable; less tested. |
+| **macOS** | Fully supported, on par with Linux. Uses your system's GStreamer. CD ripping is the one exception (not available on macOS). |
 
 ### Linux dependencies
 
@@ -110,7 +114,7 @@ Internally it's a small host that loads independent **plugins** — library mana
 |----------|--------|
 | **Linux** | ✅ Primary target (incl. Raspberry Pi 5 kiosk appliance) |
 | **Windows** | ✅ Supported (self-contained audio bundle) |
-| **macOS** | ⚠️ Capable; less tested |
+| **macOS** | ✅ Fully supported (system GStreamer; no CD ripping) |
 
 ## 💬 Feedback
 
