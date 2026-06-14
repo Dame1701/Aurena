@@ -9,16 +9,33 @@
     xmlns:editors="using:Aurena.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:settings="using:Aurena.UI.Editors.Settings"
+    xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Design.DataContext>
         <editors:SettingsEditorViewModel />
     </Design.DataContext>
+    <UserControl.Resources>
+        <valueConverters:ScrollBarGapConverter x:Key="ScrollBarGapConverter" />
+    </UserControl.Resources>
 
     <ScrollViewer
         HorizontalScrollBarVisibility="Disabled"
-        Padding="0,0,12,0"
-        VerticalScrollBarVisibility="Auto">
+        VerticalScrollBarVisibility="Auto"
+        x:Name="Scroller">
+        <!--  Right margin appears (animated) only while the overlay scrollbar is showing, so
+              content stays symmetric when it fits and slides clear of the bar when it doesn't.  -->
         <StackPanel Spacing="12">
+            <StackPanel.Margin>
+                <MultiBinding Converter="{StaticResource ScrollBarGapConverter}">
+                    <Binding ElementName="Scroller" Path="Extent" />
+                    <Binding ElementName="Scroller" Path="Viewport" />
+                </MultiBinding>
+            </StackPanel.Margin>
+            <StackPanel.Transitions>
+                <Transitions>
+                    <ThicknessTransition Duration="0:0:0.25" Easing="CubicEaseOut" Property="Margin" />
+                </Transitions>
+            </StackPanel.Transitions>
             <editors:SubsonicServerSettingsView DataContext="{CompiledBinding Subsonic}" />
             <editors:AudioMuseSettingsView DataContext="{CompiledBinding AudioMuse}" />
             <settings:RemoteApiSettingsView DataContext="{CompiledBinding RemoteApi}" />

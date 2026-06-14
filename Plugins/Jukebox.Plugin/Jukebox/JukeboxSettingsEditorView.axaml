@@ -12,7 +12,8 @@
     <common:SectionPanel
         IsExpandable="False"
         Padding="12,12"
-        Title="Jukebox">
+        Title="Jukebox"
+        VerticalAlignment="Top">
         <StackPanel Spacing="10">
 
             <!--  Cooldown toggle  -->
