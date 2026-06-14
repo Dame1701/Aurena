@@ -78,8 +78,6 @@ public partial class PlayerTransportView : ReactiveUserControl<PlayerTransportVi
         return state switch
         {
             PlayerState.Playing => MaterialIconKind.Pause,
-            PlayerState.Paused => MaterialIconKind.Play,
-            PlayerState.NoMedia => MaterialIconKind.MusicOff,
             _ => MaterialIconKind.Play
         };
     }

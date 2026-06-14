@@ -112,7 +112,7 @@ public partial class MainWindowView : ReactiveWindow<MainWindowViewModel>
         var startWidth = EditorColumnWidth > 0 ? EditorColumnWidth : targetWidth;
         var animation = new Animation
         {
-            Duration = TimeSpan.FromMilliseconds(250),
+            Duration = TimeSpan.FromMilliseconds(400),
             Easing = new CubicEaseOut(),
             FillMode = FillMode.Forward,
             Children =
