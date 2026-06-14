@@ -91,6 +91,8 @@
                     <!--  ── ListBox selection ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#B8D0E8" x:Key="AurenaListBoxSelectedBrush" />
                     <SolidColorBrush Color="#A0C0DC" x:Key="AurenaListBoxSelectedPointerOverBrush" />
+                    <!--  Hover: the secondary accent at low alpha, so an alternate row's tint shows through.  -->
+                    <SolidColorBrush Color="#334A9EFF" x:Key="AurenaListBoxHoverBrush" />
 
                     <!--  ── VU Meter ────────────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#BBBBBB" x:Key="AurenaVuMeterBackgroundBrush" />
@@ -159,6 +161,8 @@
                     <!--  ── ListBox selection ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#1E3A5A" x:Key="AurenaListBoxSelectedBrush" />
                     <SolidColorBrush Color="#254572" x:Key="AurenaListBoxSelectedPointerOverBrush" />
+                    <!--  Hover: the secondary accent at low alpha, so an alternate row's tint shows through.  -->
+                    <SolidColorBrush Color="#384A9EFF" x:Key="AurenaListBoxHoverBrush" />
 
                     <!--  ── VU Meter ────────────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#2A2A2E" x:Key="AurenaVuMeterBackgroundBrush" />
@@ -228,6 +232,14 @@
         <Setter Property="Background" Value="{DynamicResource AurenaTrackRowAlternateBrush}" />
     </Style>
 
+    <!--  ── Global ListBox hover highlight ───────────────────────────────────────  -->
+    <!--  Translucent accent rather than Fluent's opaque grey, and an app-level style so it wins over
+          the alternate-row setter above (which is also app-level and would otherwise mask the hover).
+          Ordered before the selected styles so a selected row's highlight still takes precedence.  -->
+    <Style Selector="ListBoxItem:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AurenaListBoxHoverBrush}" />
+    </Style>
+
     <!--  ── Global ListBox selection highlight ──────────────────────────────────  -->
     <Style Selector="ListBoxItem:selected /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource AurenaListBoxSelectedBrush}" />
@@ -236,7 +248,10 @@
         <Setter Property="Background" Value="{DynamicResource AurenaListBoxSelectedPointerOverBrush}" />
     </Style>
 
-    <!--  ── Global ComboBox item selection highlight ────────────────────────────  -->
+    <!--  ── Global ComboBox item highlight ──────────────────────────────────────  -->
+    <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AurenaListBoxHoverBrush}" />
+    </Style>
     <Style Selector="ComboBoxItem:selected /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource AurenaListBoxSelectedBrush}" />
     </Style>
