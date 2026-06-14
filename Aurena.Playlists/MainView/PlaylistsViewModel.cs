@@ -20,18 +20,18 @@ using ReactiveUI;
 
 namespace Aurena.Playlists;
 
-public class PlaylistsPluginViewModel : MediaPluginViewModel
+public class PlaylistsViewModel : MediaPluginViewModel
 {
-    private readonly ILogger<PlaylistsPluginViewModel> _logger;
+    private readonly ILogger<PlaylistsViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly PlaylistTrackListViewModel _trackListViewModel;
     private readonly IDispatcher _dispatcher;
 
-    public PlaylistsPluginViewModel(
+    public PlaylistsViewModel(
         IMemoryMessageBus messageBus,
         PlaylistTrackListViewModel trackListViewModel,
         IDispatcher dispatcher,
-        ILogger<PlaylistsPluginViewModel> logger)
+        ILogger<PlaylistsViewModel> logger)
     {
         _logger = logger;
         _messageBus = messageBus;

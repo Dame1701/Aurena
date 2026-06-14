@@ -140,10 +140,6 @@
             <DependentUpon>MediaPluginsView.axaml</DependentUpon>
             <SubType>Code</SubType>
         </Compile>
-        <Compile Update="Controls\MediaPlugins\Playlists\PlaylistsPluginView.axaml.cs">
-            <DependentUpon>PlaylistsPluginView.axaml</DependentUpon>
-            <SubType>Code</SubType>
-        </Compile>
         <Compile Update="Controls\MediaPlugins\Playlists\PlaylistView.axaml.cs">
             <DependentUpon>PlaylistView.axaml</DependentUpon>
             <SubType>Code</SubType>

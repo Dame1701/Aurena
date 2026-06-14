@@ -59,6 +59,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService
     {
         using var scope = _serviceScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
+        await PlaylistMigrationsHistory.RenameLegacyTableAsync(context, cancellationToken);
         await context.Database.MigrateAsync(cancellationToken);
     }
 

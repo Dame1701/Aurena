@@ -54,8 +54,8 @@
             <DependentUpon>PlaylistsEditorView.axaml</DependentUpon>
             <SubType>Code</SubType>
         </Compile>
-        <Compile Update="MainView\PlaylistsPluginView.axaml.cs">
-            <DependentUpon>PlaylistsPluginView.axaml</DependentUpon>
+        <Compile Update="MainView\PlaylistsView.axaml.cs">
+            <DependentUpon>PlaylistsView.axaml</DependentUpon>
             <SubType>Code</SubType>
         </Compile>
         <Compile Update="MainView\PlaylistGridItemView.axaml.cs">

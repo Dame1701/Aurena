@@ -27,7 +27,7 @@ public class PlaylistContext : DbContext
             return;
         }
 
-        options.UseAurenaSqlite("__PlaylistPluginMigrationsHistory");
+        options.UseAurenaSqlite(PlaylistMigrationsHistory.TableName);
         options.UseModel(PlaylistContextModel.Instance);
 #if DEBUG
         options.EnableSensitiveDataLogging();

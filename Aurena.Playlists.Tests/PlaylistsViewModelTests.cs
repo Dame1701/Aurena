@@ -8,20 +8,20 @@ using NSubstitute;
 
 namespace Aurena.Playlists.Tests;
 
-// PlaylistsPluginViewModel maintains its Playlists collection in response to playlist events, marshalled
+// PlaylistsViewModel maintains its Playlists collection in response to playlist events, marshalled
 // onto the UI thread via IDispatcher. With an ImmediateDispatcher the updates run inline, so publishing
 // add/update/remove events on the bus moves the collection synchronously. The child track-list view
 // model shares the bus, so it is constructed with the same ImmediateDispatcher.
-public sealed class PlaylistsPluginViewModelTests
+public sealed class PlaylistsViewModelTests
 {
     private readonly SyncBus _bus = new();
 
-    private PlaylistsPluginViewModel CreateViewModel()
+    private PlaylistsViewModel CreateViewModel()
     {
         var trackList = new PlaylistTrackListViewModel(
             _bus, Substitute.For<IAudioPlayService>(), new ImmediateDispatcher());
-        return new PlaylistsPluginViewModel(
-            _bus, trackList, new ImmediateDispatcher(), NullLogger<PlaylistsPluginViewModel>.Instance);
+        return new PlaylistsViewModel(
+            _bus, trackList, new ImmediateDispatcher(), NullLogger<PlaylistsViewModel>.Instance);
     }
 
     private static Playlist Playlist(string name)
