@@ -102,20 +102,26 @@
 
         <!--  Content area (album grid / search results). Sits in Row 1 below the header.  -->
         <Grid Grid.Row="1">
-            <!--  Opacity-driven (not IsVisible) so it cross-dissolves with the detail: as the track
-                  list fades out the album grid fades in, and vice versa.  -->
-            <ContentControl
+            <!--  The control's own Opacity (driven by ShowMediaPanels, not IsVisible) cross-dissolves
+                  with the detail: as the track list fades out the album grid fades in, and vice versa.
+                  PageTransition (CrossFade) is independent — it dissolves between plugin views on tab
+                  switch when SelectedMediaPlugin changes. v12's CrossFade snapshots the outgoing view,
+                  so the per-type cached singleton views never need to be live in two presenters at once.  -->
+            <TransitioningContentControl
                 Content="{CompiledBinding SelectedMediaPlugin}"
                 IsHitTestVisible="{CompiledBinding ShowMediaPanels}"
                 Opacity="{CompiledBinding ShowMediaPanels,
                                           Converter={StaticResource BooleanToOpacityConverter}}"
                 Padding="10">
-                <ContentControl.Transitions>
+                <TransitioningContentControl.PageTransition>
+                    <CrossFade Duration="0:0:0.35" />
+                </TransitioningContentControl.PageTransition>
+                <TransitioningContentControl.Transitions>
                     <Transitions>
                         <DoubleTransition Duration="0:0:0.35" Property="Opacity" />
                     </Transitions>
-                </ContentControl.Transitions>
-            </ContentControl>
+                </TransitioningContentControl.Transitions>
+            </TransitioningContentControl>
             <Border IsVisible="{CompiledBinding ShowSearchResults}">
                 <ContentControl Content="{CompiledBinding SearchResultsViewModel}" Padding="5" />
             </Border>
