@@ -105,7 +105,7 @@
                 <TransitioningContentControl
                     Content="{CompiledBinding SelectedEditor}"
                     Grid.Row="1"
-                    Padding="12,8">
+                    Padding="18">
                     <TransitioningContentControl.PageTransition>
                         <CrossFade Duration="0:0:0.35" />
                     </TransitioningContentControl.PageTransition>

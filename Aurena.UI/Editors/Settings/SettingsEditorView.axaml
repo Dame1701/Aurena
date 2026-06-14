@@ -15,7 +15,7 @@
     </Design.DataContext>
 
     <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
-        <StackPanel>
+        <StackPanel Spacing="12">
             <editors:SubsonicServerSettingsView DataContext="{CompiledBinding Subsonic}" />
             <editors:AudioMuseSettingsView DataContext="{CompiledBinding AudioMuse}" />
             <settings:RemoteApiSettingsView DataContext="{CompiledBinding RemoteApi}" />
