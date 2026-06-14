@@ -27,9 +27,14 @@
     </ItemGroup>
 
     <!-- Skip staging into the app Plugins folder during EfTooling / R2R temp publishes (their output is
-         a deliberately bloated full closure that would pollute / duplicate assemblies in the host). -->
+         a deliberately bloated full closure that would pollute / duplicate assemblies in the host), and
+         for test projects — they sit under Plugins/ but are not plugins. Staging a `*.Plugin.Tests`
+         project drops its full-closure copy of the plugin-under-test (CopyLocalLockFileAssemblies=true)
+         into the host Plugins folder; the scanner then loads that duplicate from the test dir's path,
+         colliding with the real plugin in the default load context ("Assembly with same name is already
+         loaded") and the plugin's tab disappears. -->
     <Target Name="CopyPluginAfterBuild" AfterTargets="Build"
-            Condition="'$(EfTooling)' != 'true' and '$(R2RPluginPublish)' != 'true'">
+            Condition="'$(EfTooling)' != 'true' and '$(R2RPluginPublish)' != 'true' and '$(IsTestProject)' != 'true'">
         <PropertyGroup>
             <!-- Two levels up from the plugin project dir lands at the solution root -->
             <_SolutionRoot>$([MSBuild]::NormalizeDirectory($(MSBuildProjectDirectory), '..', '..'))</_SolutionRoot>
