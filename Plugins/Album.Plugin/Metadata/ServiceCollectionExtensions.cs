@@ -13,6 +13,7 @@ internal static class ServiceCollectionExtensions
     public static void AddMetadataServices(this IServiceCollection services)
     {
         services.AddPluginSettings<AcoustIdSettings>(AcoustIdSettings.SectionName);
+        services.AddPluginSettings<FingerprintingSettings>(FingerprintingSettings.SectionName);
 
         // Per-host request pacing shared across every caller (metadata + artwork) hitting these APIs.
         services.AddRateLimiter(WellKnownRateLimits.MusicBrainz);
