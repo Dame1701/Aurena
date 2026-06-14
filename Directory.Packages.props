@@ -26,9 +26,9 @@
     <PackageVersion Include="MailKit" Version="4.16.0"/>
     <PackageVersion Include="Material.Icons" Version="3.0.2"/>
     <PackageVersion Include="Material.Icons.Avalonia" Version="3.0.2"/>
-    <PackageVersion Include="MessagePack" Version="3.1.4"/>
-    <PackageVersion Include="MessagePack.Annotations" Version="3.1.4"/>
-    <PackageVersion Include="MessagePackAnalyzer" Version="3.1.4"/>
+    <PackageVersion Include="MessagePack" Version="3.1.7"/>
+    <PackageVersion Include="MessagePack.Annotations" Version="3.1.7"/>
+    <PackageVersion Include="MessagePackAnalyzer" Version="3.1.7"/>
     <PackageVersion Include="Microsoft.CodeAnalysis.Common" Version="4.12.0.0"/>
     <PackageVersion Include="Microsoft.CodeAnalysis.CSharp" Version="4.12.0.0"/>
     <PackageVersion Include="Microsoft.EntityFrameworkCore.Design" Version="10.0.5"/>
