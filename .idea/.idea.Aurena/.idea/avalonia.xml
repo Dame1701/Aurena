@@ -33,6 +33,7 @@
         <entry key="Aurena.Playlists/Editor/PlaylistTracksView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena.Playlists/Editor/PlaylistsEditorView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena.Playlists/Editor/PlaylistsView.axaml" value="Aurena/Aurena.csproj" />
+        <entry key="Aurena.Playlists/Editor/TrackItemView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena.Playlists/MainView/PlaylistGridItemView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena.UI/Common/Album/AlbumView.axaml" value="Aurena/Aurena.csproj" />
         <entry key="Aurena.UI/Common/ColourPickerDialogWindow.axaml" value="Aurena/Aurena.csproj" />

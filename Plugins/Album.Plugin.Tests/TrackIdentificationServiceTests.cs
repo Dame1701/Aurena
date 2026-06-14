@@ -222,23 +222,6 @@ public sealed class TrackIdentificationServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task IdentifyFile_MatchWithRecordingId_PublishesFingerprintedEvent()
-    {
-        // Arrange
-        var path = WriteWav("01.wav");
-        _metadata.IdentifyByFingerprintAsync(path, Arg.Any<TrackTags>(), "key", Arg.Any<CancellationToken>())
-            .Returns(new IdentificationResult(Recording("rec-published", 0.9), IdentificationStatus.Matched));
-
-        // Act
-        await IdentifyAsync(path, forceRescan: false);
-
-        // Assert
-        var published = Assert.Single(_bus.Published.OfType<TrackFingerprintedEvent>());
-        Assert.Equal("rec-published", published.MbRecordingId);
-        Assert.Equal(path, published.FilePath);
-    }
-
-    [Fact]
     public async Task IdentifyTracks_InvokesCallbackPerFile()
     {
         // Arrange

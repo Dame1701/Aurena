@@ -18,7 +18,6 @@ internal interface IAlbumRepository
     Task<List<AlbumId>> GetAllAlbumIdsAsync();
     Task<List<Models.Album>> GetAlbumsByIdsWithTracksAsync(IReadOnlyCollection<AlbumId> ids);
     Task<List<AlbumTrack>> GetTracksByIdsAsync(IReadOnlyCollection<TrackId> ids);
-    Task<AlbumTrack?> FindTrackByFilePathAsync(string filePath);
     Task<List<Models.Album>> GetAllAlbumsAsync();
     IAsyncEnumerable<Models.Album> GetAllAlbumSummariesAsyncEnumerable(AlbumSortMode mode, bool descending);
     Task BackfillSortKeysAsync();
@@ -27,9 +26,8 @@ internal interface IAlbumRepository
     Task<Models.Album?> FindAlbumByLocationAsync(MediaPoolId poolId, string directoryPath);
     void Detach(Models.Album album);
     Task<IReadOnlyList<TrackId>> RemoveStaleTracksAsync(AlbumId albumId, HashSet<string> currentRelativePaths);
-    Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber);
+    Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber, string? mbRecordingId);
     Task UpdateTrackDurationAsync(TrackId trackId, TimeSpan duration);
-    Task UpdateTrackMbRecordingIdAsync(TrackId trackId, string mbRecordingId);
     Task UpdateTrackFilePathsAsync(IReadOnlyDictionary<TrackId, string> newRelativePaths);
     Task<IReadOnlyList<TrackId>> DeleteAlbumAsync(AlbumId id);
     Task<Models.Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId);
@@ -153,13 +151,6 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
             .ToListAsync();
     }
 
-    public Task<AlbumTrack?> FindTrackByFilePathAsync(string filePath)
-    {
-        return context.Set<AlbumTrack>()
-            .AsNoTracking()
-            .FirstOrDefaultAsync(t => t.FilePath == filePath);
-    }
-
     public async Task<List<Models.Album>> GetAllAlbumsAsync()
     {
         var albums = await AlbumsWithIncludes().AsNoTracking().ToListAsync();
@@ -263,24 +254,27 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         return stale.ConvertAll(t => t.Id);
     }
 
-    public Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber)
+    public Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber,
+        string? mbRecordingId)
     {
         return UpdateTrackAsync(trackId, track =>
         {
             track.Name = name;
             track.Index = index;
             track.DiscNumber = discNumber;
+
+            // Only stamp a recording id when we actually have one, so a plain metadata save never wipes
+            // an id already on the row (e.g. from a scan import that wrote no sidecar).
+            if (!string.IsNullOrEmpty(mbRecordingId))
+            {
+                track.MbRecordingId = mbRecordingId;
+            }
         });
     }
 
     public Task UpdateTrackDurationAsync(TrackId trackId, TimeSpan duration)
     {
         return UpdateTrackAsync(trackId, track => track.Duration = duration);
-    }
-
-    public Task UpdateTrackMbRecordingIdAsync(TrackId trackId, string mbRecordingId)
-    {
-        return UpdateTrackAsync(trackId, track => track.MbRecordingId = mbRecordingId);
     }
 
     public async Task UpdateTrackFilePathsAsync(IReadOnlyDictionary<TrackId, string> newRelativePaths)
