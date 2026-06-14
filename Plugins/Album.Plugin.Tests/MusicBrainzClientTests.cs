@@ -1,5 +1,6 @@
 using System.Net;
 using Album.Plugin.Metadata;
+using Aurena.Core.Services.RateLimiting;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 
@@ -8,8 +9,8 @@ namespace Album.Plugin.Tests;
 // MusicBrainzClient queries the MusicBrainz web service and projects its JSON into Aurena's release /
 // recording models. Tests drive it behaviourally through a fake HttpMessageHandler: the parsing,
 // genre ordering, artist-credit assembly, earliest-release selection and release de-duplication are
-// asserted from the returned models. Each test issues a single request so the 1.1s rate-limiter
-// (which never waits on the first call) stays out of the way.
+// asserted from the returned models. The client is given an unthrottled (zero-interval) rate limiter
+// so the shared per-host pacing stays out of the way of the tests.
 public sealed class MusicBrainzClientTests
 {
     private readonly StringResponseHandler _handler = new(HttpStatusCode.OK, "{}");
@@ -18,7 +19,9 @@ public sealed class MusicBrainzClientTests
     {
         var factory = Substitute.For<IHttpClientFactory>();
         factory.CreateClient(Arg.Any<string>()).Returns(_ => new HttpClient(_handler));
-        return new MusicBrainzClient(factory, NullLogger<MusicBrainzClient>.Instance);
+        var limiters = Substitute.For<IRateLimiterRegistry>();
+        limiters.Get(Arg.Any<string>()).Returns(new MinIntervalRateLimiter(TimeSpan.Zero));
+        return new MusicBrainzClient(factory, limiters, NullLogger<MusicBrainzClient>.Instance);
     }
 
     [Fact]

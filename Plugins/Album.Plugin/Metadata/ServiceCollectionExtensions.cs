@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core.Services.RateLimiting;
 using Aurena.Infrastructure.Services;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -12,6 +13,13 @@ internal static class ServiceCollectionExtensions
     public static void AddMetadataServices(this IServiceCollection services)
     {
         services.AddPluginSettings<AcoustIdSettings>(AcoustIdSettings.SectionName);
+
+        // Per-host request pacing shared across every caller (metadata + artwork) hitting these APIs.
+        services.AddRateLimiter(WellKnownRateLimits.MusicBrainz);
+        services.AddRateLimiter(WellKnownRateLimits.AcoustId);
+        services.AddRateLimiter(WellKnownRateLimits.ITunes);
+        services.AddRateLimiter(WellKnownRateLimits.Deezer);
+        services.AddRateLimiter(WellKnownRateLimits.CoverArtArchive);
 
         services.AddSingleton<IFpcalcService, FpcalcService>();
         services.AddSingleton<IAcoustIdClient, AcoustIdClient>();
