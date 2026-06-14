@@ -17,7 +17,6 @@ using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
-using Aurena.FileManager;
 using Aurena.Infrastructure;
 using Aurena.Infrastructure.Services;
 using Aurena.Playlists;
@@ -205,7 +204,6 @@ public class App : Application
 
                     Log.Logger.Debug("Scanning plugins from '{Path}'", pluginsPath);
 
-                    DataTemplates.RegisterFileManagerTemplates();
                     DataTemplates.RegisterPlaylistTemplates();
 
                     await PluginManager.ScanAndRegister(

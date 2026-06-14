@@ -13,41 +13,41 @@
     <ItemGroup>
         <!-- Aurena.icns is consumed only as a loose file by the macOS .app bundle (CreateMacAppBundle),
              not at runtime — keep it out of the embedded Avalonia resources. -->
-        <AvaloniaResource Include="Assets\**" Exclude="Assets\Aurena.icns"/>
+        <AvaloniaResource Include="Assets\**" Exclude="Assets\Aurena.icns" />
     </ItemGroup>
 
     <ItemGroup>
-        <InternalsVisibleTo Include="Aurena.Tests"/>
+        <InternalsVisibleTo Include="Aurena.Tests" />
     </ItemGroup>
 
     <ItemGroup>
-        <FrameworkReference Include="Microsoft.AspNetCore.App"/>
+        <FrameworkReference Include="Microsoft.AspNetCore.App" />
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="Avalonia"/>
-        <PackageReference Include="Avalonia.Desktop"/>
-        <PackageReference Include="ReactiveUI.Avalonia"/>
-        <PackageReference Include="Semi.Avalonia"/>
-        <PackageReference Include="Avalonia.Fonts.Inter"/>
+        <PackageReference Include="Avalonia" />
+        <PackageReference Include="Avalonia.Desktop" />
+        <PackageReference Include="ReactiveUI.Avalonia" />
+        <PackageReference Include="Semi.Avalonia" />
+        <PackageReference Include="Avalonia.Fonts.Inter" />
         <!--Condition below is needed to remove AvaloniaUI.DiagnosticsSupport package from build output in Release configuration.-->
         <PackageReference Include="AvaloniaUI.DiagnosticsSupport">
             <IncludeAssets Condition="'$(Configuration)' != 'Debug'">none</IncludeAssets>
             <PrivateAssets Condition="'$(Configuration)' != 'Debug'">all</PrivateAssets>
         </PackageReference>
-        <PackageReference Include="Xaml.Behaviors.Interactivity"/>
-        <PackageReference Include="Material.Icons.Avalonia"/>
+        <PackageReference Include="Xaml.Behaviors.Interactivity" />
+        <PackageReference Include="Material.Icons.Avalonia" />
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
         </PackageReference>
 
-        <PackageReference Include="Serilog"/>
-        <PackageReference Include="Serilog.Extensions.Logging"/>
-        <PackageReference Include="Serilog.Sinks.Debug"/>
-        <PackageReference Include="Serilog.Sinks.File"/>
-        <PackageReference Include="System.Runtime.Caching"/>
-        <PackageReference Include="TagLibSharp"/>
+        <PackageReference Include="Serilog" />
+        <PackageReference Include="Serilog.Extensions.Logging" />
+        <PackageReference Include="Serilog.Sinks.Debug" />
+        <PackageReference Include="Serilog.Sinks.File" />
+        <PackageReference Include="System.Runtime.Caching" />
+        <PackageReference Include="TagLibSharp" />
     </ItemGroup>
 
     <!-- Windows only: bundle the native GStreamer runtime so users don't have to install it.
@@ -56,45 +56,37 @@
          to PATH before init. Linux/macOS keep gstreamer-sharp-netcore + system GStreamer, so this is
          skipped there (no ~190MB pull). -->
     <ItemGroup Condition="'$(UseBundledWindowsGStreamer)' == 'true'">
-        <PackageReference Include="GstSharpBundle.Windows.X64" IncludeAssets="contentfiles"/>
+        <PackageReference Include="GstSharpBundle.Windows.X64" IncludeAssets="contentfiles" />
     </ItemGroup>
 
     <ItemGroup>
-        <ProjectReference Include="..\Aurena.Audio\Aurena.Audio.csproj"/>
-        <ProjectReference Include="..\Aurena.Core\Aurena.Core.csproj"/>
-        <ProjectReference Include="..\Aurena.FileManager\Aurena.FileManager.csproj"/>
-        <ProjectReference Include="..\Aurena.Infrastructure\Aurena.Infrastructure.csproj"/>
-        <ProjectReference Include="..\Aurena.Remote\Aurena.Remote.csproj"/>
-        <ProjectReference Include="..\Aurena.UI\Aurena.UI.csproj"/>
-        <ProjectReference Include="..\Aurena.Playlists\Aurena.Playlists.csproj"/>
+        <ProjectReference Include="..\Aurena.Audio\Aurena.Audio.csproj" />
+        <ProjectReference Include="..\Aurena.Core\Aurena.Core.csproj" />
+        <ProjectReference Include="..\Aurena.Infrastructure\Aurena.Infrastructure.csproj" />
+        <ProjectReference Include="..\Aurena.Remote\Aurena.Remote.csproj" />
+        <ProjectReference Include="..\Aurena.UI\Aurena.UI.csproj" />
+        <ProjectReference Include="..\Aurena.Playlists\Aurena.Playlists.csproj" />
     </ItemGroup>
 
     <!-- Build Angular web UI before the main app so wwwroot is populated in Aurena.Remote. -->
     <ItemGroup Label="Web">
-        <ProjectReference Include="..\Aurena.Web\Aurena.Web.csproj"
-                          ReferenceOutputAssembly="false" Private="false"/>
+        <ProjectReference Include="..\Aurena.Web\Aurena.Web.csproj" ReferenceOutputAssembly="false" Private="false" />
     </ItemGroup>
 
     <!-- Copy Angular output to this project's output dir after build.
          Evaluated lazily (inside Target) so the glob sees Angular's final hashed filenames. -->
     <Target Name="CopyAngularOutputToAppOutputDir" AfterTargets="Build">
         <ItemGroup>
-            <_WebFiles Include="$(MSBuildThisFileDirectory)..\Aurena.Remote\wwwroot\**\*"/>
+            <_WebFiles Include="$(MSBuildThisFileDirectory)..\Aurena.Remote\wwwroot\**\*" />
         </ItemGroup>
-        <Copy SourceFiles="@(_WebFiles)"
-              DestinationFolder="$(OutputPath)wwwroot\%(RecursiveDir)"
-              SkipUnchangedFiles="true"
-              Condition="'@(_WebFiles)' != ''"/>
+        <Copy SourceFiles="@(_WebFiles)" DestinationFolder="$(OutputPath)wwwroot\%(RecursiveDir)" SkipUnchangedFiles="true" Condition="'@(_WebFiles)' != ''" />
     </Target>
 
     <Target Name="CopyAngularOutputToAppPublishDir" AfterTargets="Publish">
         <ItemGroup>
-            <_WebFilesPublish Include="$(MSBuildThisFileDirectory)..\Aurena.Remote\wwwroot\**\*"/>
+            <_WebFilesPublish Include="$(MSBuildThisFileDirectory)..\Aurena.Remote\wwwroot\**\*" />
         </ItemGroup>
-        <Copy SourceFiles="@(_WebFilesPublish)"
-              DestinationFolder="$(PublishDir)wwwroot\%(RecursiveDir)"
-              SkipUnchangedFiles="true"
-              Condition="'@(_WebFilesPublish)' != ''"/>
+        <Copy SourceFiles="@(_WebFilesPublish)" DestinationFolder="$(PublishDir)wwwroot\%(RecursiveDir)" SkipUnchangedFiles="true" Condition="'@(_WebFilesPublish)' != ''" />
     </Target>
 
     <!-- Build plugins as part of the main app build without referencing their output.
@@ -104,21 +96,11 @@
          R2R crossgen there fails to resolve Avalonia/Core. Plugins build plain here; R2R for them is
          done separately by CrossgenPluginsForPublish. -->
     <ItemGroup Label="Plugins">
-        <ProjectReference Include="..\Plugins\Album.Plugin\Album.Plugin.csproj"
-                          ReferenceOutputAssembly="false" Private="false"
-                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
-        <ProjectReference Include="..\Plugins\Podcast.Plugin\Podcast.Plugin.csproj"
-                          ReferenceOutputAssembly="false" Private="false"
-                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
-        <ProjectReference Include="..\Plugins\AudioTransformation.Plugin\AudioTransformation.Plugin.csproj"
-                          ReferenceOutputAssembly="false" Private="false"
-                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
-        <ProjectReference Include="..\Plugins\Jukebox.Plugin\Jukebox.Plugin.csproj"
-                          ReferenceOutputAssembly="false" Private="false"
-                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
-        <ProjectReference Include="..\Plugins\RetroFormats.Plugin\RetroFormats.Plugin.csproj"
-                          ReferenceOutputAssembly="false" Private="false"
-                          UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed"/>
+        <ProjectReference Include="..\Plugins\Album.Plugin\Album.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed" />
+        <ProjectReference Include="..\Plugins\Podcast.Plugin\Podcast.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed" />
+        <ProjectReference Include="..\Plugins\AudioTransformation.Plugin\AudioTransformation.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed" />
+        <ProjectReference Include="..\Plugins\Jukebox.Plugin\Jukebox.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed" />
+        <ProjectReference Include="..\Plugins\RetroFormats.Plugin\RetroFormats.Plugin.csproj" ReferenceOutputAssembly="false" Private="false" UndefineProperties="RuntimeIdentifier;PublishReadyToRun;SelfContained;PublishSingleFile;PublishTrimmed" />
     </ItemGroup>
 
     <ItemGroup>
@@ -177,10 +159,10 @@
     </ItemGroup>
 
     <ItemGroup>
-        <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistsEditorView.axaml"/>
-        <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistsManagerView.axaml"/>
-        <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistTrackEditView.axaml"/>
-        <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistTrackListEditorView.axaml"/>
+        <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistsEditorView.axaml" />
+        <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistsManagerView.axaml" />
+        <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistTrackEditView.axaml" />
+        <UpToDateCheckInput Remove="Views\Editors\Playlists\PlaylistTrackListEditorView.axaml" />
     </ItemGroup>
 
     <ItemGroup>
@@ -190,7 +172,7 @@
     </ItemGroup>
 
     <ItemGroup>
-        <Folder Include="Migrations\"/>
+        <Folder Include="Migrations\" />
     </ItemGroup>
 
     <!-- dotnet publish overlays files and never clears PublishDir, so a removed or renamed assembly
@@ -202,10 +184,9 @@
          deletes the files then races the OS to drop the now-empty dir (worse on macOS, where Spotlight's
          mdworker briefly holds freshly written files — e.g. the ~331MB self-contained .app bundle). Retry
          a few times so a transient lock doesn't fail the whole publish. -->
-    <UsingTask TaskName="RobustRemoveDir" TaskFactory="RoslynCodeTaskFactory"
-               AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <UsingTask TaskName="RobustRemoveDir" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
         <ParameterGroup>
-            <Directory ParameterType="System.String" Required="true"/>
+            <Directory ParameterType="System.String" Required="true" />
         </ParameterGroup>
         <Task>
             <Code Type="Fragment" Language="cs"><![CDATA[
@@ -220,7 +201,7 @@
     </UsingTask>
 
     <Target Name="CleanPublishDir" BeforeTargets="PrepareForPublish" Condition="'$(PublishDir)' != ''">
-        <RobustRemoveDir Directory="$(PublishDir)"/>
+        <RobustRemoveDir Directory="$(PublishDir)" />
     </Target>
 
     <!-- Copy plugins into the publish output.
@@ -237,15 +218,12 @@
             <_PluginsSourceDir>$(MSBuildProjectDirectory)/bin/$(Configuration)/$(TargetFramework)/Plugins</_PluginsSourceDir>
         </PropertyGroup>
         <ItemGroup>
-            <_ExcludedPlugin Include="$(ExcludedPlugins)"/>
-            <_ExcludedPluginFiles Include="@(_ExcludedPlugin->'$(_PluginsSourceDir)/%(Identity)/**/*.*')"/>
-            <_PublishPluginFiles Include="$(_PluginsSourceDir)/**/*.*" Exclude="@(_ExcludedPluginFiles)"/>
+            <_ExcludedPlugin Include="$(ExcludedPlugins)" />
+            <_ExcludedPluginFiles Include="@(_ExcludedPlugin->'$(_PluginsSourceDir)/%(Identity)/**/*.*')" />
+            <_PublishPluginFiles Include="$(_PluginsSourceDir)/**/*.*" Exclude="@(_ExcludedPluginFiles)" />
         </ItemGroup>
-        <Message Condition="'$(ExcludedPlugins)' != ''" Importance="high"
-                 Text="Excluding plugins from publish: $(ExcludedPlugins)"/>
-        <Copy SourceFiles="@(_PublishPluginFiles)"
-              DestinationFolder="$(PublishDir)Plugins/%(RecursiveDir)"
-              SkipUnchangedFiles="true"/>
+        <Message Condition="'$(ExcludedPlugins)' != ''" Importance="high" Text="Excluding plugins from publish: $(ExcludedPlugins)" />
+        <Copy SourceFiles="@(_PublishPluginFiles)" DestinationFolder="$(PublishDir)Plugins/%(RecursiveDir)" SkipUnchangedFiles="true" />
     </Target>
 
     <!-- Prune each published plugin's runtimes/ tree down to the publish RID.
@@ -254,11 +232,10 @@
          output. Only the publish RID's natives can ever load on the target, so the rest is pure
          wrong-arch bloat (~550MB). RID-specific publishes only. Runs alongside the slim/R2R staging;
          it only touches native runtimes/<rid>/ folders, never the managed plugin dlls crossgen copies. -->
-    <UsingTask TaskName="PrunePluginRuntimes" TaskFactory="RoslynCodeTaskFactory"
-               AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <UsingTask TaskName="PrunePluginRuntimes" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
         <ParameterGroup>
-            <PluginsRoot ParameterType="System.String" Required="true"/>
-            <Rid ParameterType="System.String" Required="true"/>
+            <PluginsRoot ParameterType="System.String" Required="true" />
+            <Rid ParameterType="System.String" Required="true" />
         </ParameterGroup>
         <Task>
             <Code Type="Fragment" Language="cs"><![CDATA[
@@ -279,10 +256,8 @@
         </Task>
     </UsingTask>
 
-    <Target Name="PrunePluginRuntimesInPublishDir"
-            AfterTargets="CopyPluginsToPublishDir"
-            Condition="'$(RuntimeIdentifier)' != ''">
-        <PrunePluginRuntimes PluginsRoot="$(PublishDir)Plugins" Rid="$(RuntimeIdentifier)"/>
+    <Target Name="PrunePluginRuntimesInPublishDir" AfterTargets="CopyPluginsToPublishDir" Condition="'$(RuntimeIdentifier)' != ''">
+        <PrunePluginRuntimes PluginsRoot="$(PublishDir)Plugins" Rid="$(RuntimeIdentifier)" />
     </Target>
 
     <!-- R2R publish only: crossgen each plugin's own assemblies in place.
@@ -295,17 +270,14 @@
          already placed). Shared/host assemblies keep coming from the host's R2R closure in the publish
          root; the slim deps.json/runtimeconfig.json are left untouched (.dll-only copy-back). Dormant
          on normal publishes. -->
-    <Target Name="CrossgenPluginsForPublish"
-            AfterTargets="CopyPluginsToPublishDir"
-            Condition="'$(PublishReadyToRun)' == 'true' and '$(CrossgenPlugins)' != 'false'">
+    <Target Name="CrossgenPluginsForPublish" AfterTargets="CopyPluginsToPublishDir" Condition="'$(PublishReadyToRun)' == 'true' and '$(CrossgenPlugins)' != 'false'">
         <PropertyGroup>
             <_R2RPluginTempRoot>$(MSBuildProjectDirectory)/obj/r2r-plugins</_R2RPluginTempRoot>
         </PropertyGroup>
         <ItemGroup>
-            <_R2RPluginProject Include="@(ProjectReference)"
-                               Condition="$([System.String]::Copy('%(Identity)').Contains('Plugins'))"/>
+            <_R2RPluginProject Include="@(ProjectReference)" Condition="$([System.String]::Copy('%(Identity)').Contains('Plugins'))" />
         </ItemGroup>
-        <RemoveDir Directories="$(_R2RPluginTempRoot)"/>
+        <RemoveDir Directories="$(_R2RPluginTempRoot)" />
         <!-- Publish each plugin via a real `dotnet publish` in its own process (not the in-build <MSBuild>
              task). The plugins are restored as part of the solution WITHOUT R2R props (the build-only refs
              undefine them), and an in-build <MSBuild> Publish reuses that pre-R2R evaluation and silently
@@ -313,24 +285,20 @@
              evaluation with the R2R props, so crossgen actually runs — exactly as a standalone publish
              would. R2RPluginPublish=true re-includes the full closure so crossgen can resolve every
              reference; only the plugin's own R2R'd dlls are copied back below. -->
-        <Exec Command="dotnet publish &quot;%(_R2RPluginProject.FullPath)&quot; -c $(Configuration) -r $(RuntimeIdentifier) --no-self-contained -p:PublishReadyToRun=true -p:R2RPluginPublish=true -p:PublishSingleFile=false -p:PublishDir=&quot;$(_R2RPluginTempRoot)/%(_R2RPluginProject.Filename)/&quot;"
-              WorkingDirectory="$(MSBuildProjectDirectory)"/>
+        <Exec Command="dotnet publish &quot;%(_R2RPluginProject.FullPath)&quot; -c $(Configuration) -r $(RuntimeIdentifier) --no-self-contained -p:PublishReadyToRun=true -p:R2RPluginPublish=true -p:PublishSingleFile=false -p:PublishDir=&quot;$(_R2RPluginTempRoot)/%(_R2RPluginProject.Filename)/&quot;" WorkingDirectory="$(MSBuildProjectDirectory)" />
         <ItemGroup>
-            <_R2RPluginDll Include="$(_R2RPluginTempRoot)/**/*.dll"/>
-            <_R2RPluginDllToCopy Include="@(_R2RPluginDll)"
-                                 Condition="Exists('$(PublishDir)Plugins/%(_R2RPluginDll.RecursiveDir)%(_R2RPluginDll.Filename)%(_R2RPluginDll.Extension)')"/>
+            <_R2RPluginDll Include="$(_R2RPluginTempRoot)/**/*.dll" />
+            <_R2RPluginDllToCopy Include="@(_R2RPluginDll)" Condition="Exists('$(PublishDir)Plugins/%(_R2RPluginDll.RecursiveDir)%(_R2RPluginDll.Filename)%(_R2RPluginDll.Extension)')" />
         </ItemGroup>
-        <Copy SourceFiles="@(_R2RPluginDllToCopy)"
-              DestinationFiles="@(_R2RPluginDllToCopy->'$(PublishDir)Plugins/%(RecursiveDir)%(Filename)%(Extension)')"
-              OverwriteReadOnlyFiles="true"/>
+        <Copy SourceFiles="@(_R2RPluginDllToCopy)" DestinationFiles="@(_R2RPluginDllToCopy->'$(PublishDir)Plugins/%(RecursiveDir)%(Filename)%(Extension)')" OverwriteReadOnlyFiles="true" />
         <!-- Clean up after ourselves: the temp closure dir, plus the RID-specific build dirs that the
              per-plugin `dotnet publish -r <rid>` above leaves under each plugin's own bin. Left behind,
              those get re-globbed into the slim staging dir on the next build (the CopyPluginAfterBuild
              exclude already ignores them, but removing them keeps the tree tidy and the exclude honest). -->
         <ItemGroup>
-            <_StaleRidBuildDir Include="@(_R2RPluginProject->'%(RootDir)%(Directory)bin/$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)')"/>
+            <_StaleRidBuildDir Include="@(_R2RPluginProject->'%(RootDir)%(Directory)bin/$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)')" />
         </ItemGroup>
-        <RemoveDir Directories="$(_R2RPluginTempRoot);@(_StaleRidBuildDir)"/>
+        <RemoveDir Directories="$(_R2RPluginTempRoot);@(_StaleRidBuildDir)" />
     </Target>
 
     <!-- macOS only: wrap the published output in a .app bundle.
@@ -339,13 +307,12 @@
          GUI app. Everything published (the apphost, dlls, json, Plugins/) moves into Contents/MacOS so
          AppContext.BaseDirectory — and the Plugins folder resolved off it (App.axaml.cs) — stay valid.
          Icon (Assets/Aurena.icns) and Info.plist (macOS/Info.plist) complete the bundle. -->
-    <UsingTask TaskName="BundleMacApp" TaskFactory="RoslynCodeTaskFactory"
-               AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+    <UsingTask TaskName="BundleMacApp" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
         <ParameterGroup>
-            <PublishDir ParameterType="System.String" Required="true"/>
-            <AppName ParameterType="System.String" Required="true"/>
-            <PlistSource ParameterType="System.String" Required="true"/>
-            <IconSource ParameterType="System.String" Required="true"/>
+            <PublishDir ParameterType="System.String" Required="true" />
+            <AppName ParameterType="System.String" Required="true" />
+            <PlistSource ParameterType="System.String" Required="true" />
+            <IconSource ParameterType="System.String" Required="true" />
         </ParameterGroup>
         <Task>
             <Code Type="Fragment" Language="cs"><![CDATA[
@@ -379,14 +346,8 @@
          Aurena.app instead of inside it. AfterTargets ordering between those is unreliable, so depend on
          them explicitly: DependsOnTargets guarantees they have all completed before this body runs (they
          already ran via their own AfterTargets, so this just enforces order, not re-execution). -->
-    <Target Name="CreateMacAppBundle"
-            AfterTargets="Publish"
-            DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish;CopyAngularOutputToAppPublishDir"
-            Condition="$(RuntimeIdentifier.StartsWith('osx'))">
-        <BundleMacApp PublishDir="$(PublishDir)"
-                      AppName="$(AssemblyName)"
-                      PlistSource="$(MSBuildProjectDirectory)/macOS/Info.plist"
-                      IconSource="$(MSBuildProjectDirectory)/Assets/Aurena.icns"/>
-        <Message Importance="high" Text="Created macOS app bundle: $(PublishDir)$(AssemblyName).app"/>
+    <Target Name="CreateMacAppBundle" AfterTargets="Publish" DependsOnTargets="CopyPluginsToPublishDir;PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish;CopyAngularOutputToAppPublishDir" Condition="$(RuntimeIdentifier.StartsWith('osx'))">
+        <BundleMacApp PublishDir="$(PublishDir)" AppName="$(AssemblyName)" PlistSource="$(MSBuildProjectDirectory)/macOS/Info.plist" IconSource="$(MSBuildProjectDirectory)/Assets/Aurena.icns" />
+        <Message Importance="high" Text="Created macOS app bundle: $(PublishDir)$(AssemblyName).app" />
     </Target>
 </Project>

@@ -30,7 +30,7 @@ internal class MediaScanSettingsEditorViewModel : EditorViewModel
     }
 
     public override IconDescriptor Icon => MaterialIconKind.FolderMusic;
-    public override string FriendlyName => "Media Manager";
+    public override string FriendlyName => "Media Management";
     public override string EditorName => "MediaManager";
 
     public string ApiKey
