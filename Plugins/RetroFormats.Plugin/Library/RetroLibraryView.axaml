@@ -62,9 +62,10 @@
 
         </Panel>
 
-        <!--  Bottom toolbar  -->
+        <!--  Bottom toolbar: the count spans the full width and centres on the panel, so it stays in
+              the same place across tabs regardless of the side controls, which sit in their columns.  -->
         <Grid
-            ColumnDefinitions="Auto,*"
+            ColumnDefinitions="Auto,*,Auto"
             Grid.Row="1"
             Margin="0,8,0,0">
 
@@ -105,12 +106,12 @@
 
             <!--  Collection count  -->
             <TextBlock
-                Grid.Column="1"
+                Grid.Column="0"
+                Grid.ColumnSpan="3"
                 HorizontalAlignment="Center"
                 IsVisible="{CompiledBinding !ShowScanner}"
                 Opacity="0.55"
-                Text="{CompiledBinding CollectionCount,
-                                       StringFormat='{}{0} collections'}"
+                Text="{CompiledBinding CollectionCountLabel}"
                 VerticalAlignment="Center" />
 
         </Grid>

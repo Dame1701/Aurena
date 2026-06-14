@@ -78,6 +78,7 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
         Subscriptions.CollectionChanged += (_, _) =>
         {
             this.RaisePropertyChanged(nameof(SubscriptionCount));
+            this.RaisePropertyChanged(nameof(SubscriptionCountLabel));
             this.RaisePropertyChanged(nameof(ShowSubscriptionCount));
         };
     }
@@ -97,6 +98,8 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
     public ObservableCollection<PodcastFeedViewModel> Subscriptions { get; } = [];
 
     public int SubscriptionCount => Subscriptions.Count;
+
+    public string SubscriptionCountLabel => $"{SubscriptionCount} podcast{(SubscriptionCount == 1 ? string.Empty : "s")}";
 
     public bool ShowSubscriptionCount => !IsRefreshing && SubscriptionCount > 0;
 

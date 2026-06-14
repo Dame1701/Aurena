@@ -15,6 +15,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <UserControl.Resources>
         <valueConverters:TrackPlayModeToBoolConverter x:Key="TrackPlayModeToBoolConverter" />
+        <valueConverters:BooleanToOpacityConverter x:Key="BooleanToOpacityConverter" />
     </UserControl.Resources>
     <UserControl.Styles>
         <Style Selector="Button.icon">
@@ -266,15 +267,23 @@
                 Grid.Column="0"
                 HorizontalAlignment="Left"
                 VerticalAlignment="Center">
+                <!--
+                    Opacity/IsHitTestVisible (not IsVisible) with a fixed Height keeps this line
+                    reserved when the button is hidden, so the transport's bottom row height stays put
+                    as the app mode switches in and out of Player (e.g. selecting the Jukebox tab).
+                    Mirrors the EQ-label line below, which reserves its height for the same reason.
+                -->
                 <Button
                     Background="Transparent"
                     BorderThickness="0"
                     Command="{CompiledBinding BackToAlbumCommand}"
                     Content="{CompiledBinding AlbumTrackName}"
                     FontSize="12"
+                    Height="20"
                     HorizontalAlignment="Left"
-                    IsVisible="{CompiledBinding IsBackButtonVisible}"
-                    MinHeight="20"
+                    IsHitTestVisible="{CompiledBinding IsBackButtonVisible}"
+                    Opacity="{CompiledBinding IsBackButtonVisible,
+                                              Converter={StaticResource BooleanToOpacityConverter}}"
                     Padding="4,1">
                     <ToolTip.Tip>
                         <StackPanel>

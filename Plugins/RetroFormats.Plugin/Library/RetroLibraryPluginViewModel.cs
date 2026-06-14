@@ -71,6 +71,8 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
     public bool HasCollections => Collections.Count > 0;
     public int CollectionCount => Collections.Count;
 
+    public string CollectionCountLabel => $"{CollectionCount} collection{(CollectionCount == 1 ? string.Empty : "s")}";
+
     public ReactiveCommand<Unit, Unit> ShowScannerCommand { get; }
     public ReactiveCommand<Unit, Unit> BackCommand { get; }
 
@@ -130,6 +132,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
                 }
 
                 this.RaisePropertyChanged(nameof(CollectionCount));
+                this.RaisePropertyChanged(nameof(CollectionCountLabel));
                 this.RaisePropertyChanged(nameof(HasCollections));
             });
         }

@@ -41,6 +41,11 @@ public class PlaylistsViewModel : MediaPluginViewModel
         _messageBus.Subscribe<PlaylistAddedEvent>(PlaylistAdded).BindToApplicationLifetime();
         _messageBus.Subscribe<PlaylistUpdatedEvent>(PlaylistUpdated).BindToApplicationLifetime();
         _messageBus.Subscribe<PlaylistRemovedEvent>(PlaylistRemoved).BindToApplicationLifetime();
+        Playlists.CollectionChanged += (_, _) =>
+        {
+            this.RaisePropertyChanged(nameof(ShowPlaylistCount));
+            this.RaisePropertyChanged(nameof(PlaylistCountLabel));
+        };
     }
 
     public override IconDescriptor Icon => MaterialIconKind.PlaylistMusic;
@@ -52,6 +57,10 @@ public class PlaylistsViewModel : MediaPluginViewModel
     public override IPluginDetailsViewModel DetailsViewModel => _trackListViewModel;
 
     public ObservableCollection<PlaylistViewModel> Playlists { get; } = [];
+
+    public bool ShowPlaylistCount => Playlists.Count > 0;
+
+    public string PlaylistCountLabel => $"{Playlists.Count} playlist{(Playlists.Count == 1 ? string.Empty : "s")}";
 
     public string SearchText
     {

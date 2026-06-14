@@ -146,6 +146,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         _albums.CollectionChanged += (_, _) =>
         {
             this.RaisePropertyChanged(nameof(AlbumCount));
+            this.RaisePropertyChanged(nameof(AlbumCountLabel));
             this.RaisePropertyChanged(nameof(ShowAlbumCount));
         };
 
@@ -229,6 +230,8 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
     public IList Albums => _albums;
 
     public int AlbumCount => _albums.Count;
+
+    public string AlbumCountLabel => $"{AlbumCount} album{(AlbumCount == 1 ? string.Empty : "s")}";
 
     public override bool OwnsCollection(TrackCollection collection)
     {

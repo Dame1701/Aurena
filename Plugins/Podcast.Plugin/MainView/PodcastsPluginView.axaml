@@ -59,7 +59,9 @@
                 </ItemsRepeater>
             </ScrollViewer>
 
-            <!--  Bottom bar: refresh button + refresh status / subscription count (mirrors Albums)  -->
+            <!--  Bottom bar (mirrors Albums): the count spans the full width and centres on the panel,
+                  so it stays in the same place across tabs regardless of the side controls; the refresh
+                  button sits on the left and the refresh status fills the centre column.  -->
             <Grid
                 ColumnDefinitions="Auto,*"
                 Grid.Row="1"
@@ -90,31 +92,33 @@
                     </Panel>
                 </Button>
 
-                <Grid Grid.Column="1" Margin="8,0,0,0">
+                <Grid
+                    ColumnDefinitions="*,Auto"
+                    Grid.Column="1"
+                    IsVisible="{CompiledBinding IsRefreshing}"
+                    Margin="8,0,0,0"
+                    VerticalAlignment="Center">
                     <TextBlock
-                        HorizontalAlignment="Center"
-                        IsVisible="{CompiledBinding ShowSubscriptionCount}"
-                        Opacity="0.55"
-                        Text="{CompiledBinding SubscriptionCount,
-                                               StringFormat='{}{0} podcasts'}"
+                        Grid.Column="0"
+                        Text="{CompiledBinding RefreshStatusLabel}"
+                        TextTrimming="CharacterEllipsis"
                         VerticalAlignment="Center" />
-                    <Grid
-                        ColumnDefinitions="*,Auto"
-                        IsVisible="{CompiledBinding IsRefreshing}"
-                        VerticalAlignment="Center">
-                        <TextBlock
-                            Grid.Column="0"
-                            Text="{CompiledBinding RefreshStatusLabel}"
-                            TextTrimming="CharacterEllipsis"
-                            VerticalAlignment="Center" />
-                        <TextBlock
-                            Grid.Column="1"
-                            Margin="8,0,0,0"
-                            Opacity="0.7"
-                            Text="{CompiledBinding RefreshProgressText}"
-                            VerticalAlignment="Center" />
-                    </Grid>
+                    <TextBlock
+                        Grid.Column="1"
+                        Margin="8,0,0,0"
+                        Opacity="0.7"
+                        Text="{CompiledBinding RefreshProgressText}"
+                        VerticalAlignment="Center" />
                 </Grid>
+
+                <TextBlock
+                    Grid.Column="0"
+                    Grid.ColumnSpan="2"
+                    HorizontalAlignment="Center"
+                    IsVisible="{CompiledBinding ShowSubscriptionCount}"
+                    Opacity="0.55"
+                    Text="{CompiledBinding SubscriptionCountLabel}"
+                    VerticalAlignment="Center" />
             </Grid>
         </Grid>
     </Panel>
