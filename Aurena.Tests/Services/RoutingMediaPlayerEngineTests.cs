@@ -143,6 +143,52 @@ public class RoutingMediaPlayerEngineTests
         _bridge.Received(1).SetOutputDevice("alsa_output.platform-hdmi");
     }
 
+    [Fact]
+    public void Muting_DrivesBridgeGainToSilence()
+    {
+        // Arrange
+        var routing = CreateRouting();
+        routing.Volume = 0.8f;
+
+        // Act
+        routing.IsMuted = true;
+
+        // Assert — mute is the master gain on the bridge, not a per-engine flag.
+        Assert.True(routing.IsMuted);
+        _bridge.Received().Volume = 0f;
+    }
+
+    [Fact]
+    public void Unmuting_RestoresTheUserVolumeOnTheBridge()
+    {
+        // Arrange
+        var routing = CreateRouting();
+        routing.Volume = 0.8f;
+        routing.IsMuted = true;
+
+        // Act
+        routing.IsMuted = false;
+
+        // Assert
+        Assert.False(routing.IsMuted);
+        _bridge.Received().Volume = 0.8f;
+    }
+
+    [Fact]
+    public void ChangingVolumeWhileMuted_KeepsTheBridgeSilent()
+    {
+        // Arrange
+        var routing = CreateRouting();
+        routing.IsMuted = true;
+
+        // Act — the user drags the slider while muted
+        routing.Volume = 0.5f;
+
+        // Assert — the level is remembered but no audible gain reaches the bridge
+        Assert.Equal(0.5f, routing.Volume);
+        _bridge.DidNotReceive().Volume = 0.5f;
+    }
+
     private sealed class FakeContributor(string extension, Func<IMediaPlayerEngine> factory) : IEngineContributor
     {
         public IReadOnlySet<string> Extensions { get; } =

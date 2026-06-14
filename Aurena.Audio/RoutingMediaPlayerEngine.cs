@@ -155,12 +155,14 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         }
         set
         {
+            float effective;
             lock (_lock)
             {
                 _userVolume = value;
+                effective = EffectiveVolumeLocked();
             }
 
-            _bridge.Volume = value;
+            _bridge.Volume = effective;
         }
     }
 
@@ -175,18 +177,24 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         }
         set
         {
-            IMediaPlayerEngine? engine;
+            float effective;
             lock (_lock)
             {
                 _isMuted = value;
-                engine = _activeEngine;
+                effective = EffectiveVolumeLocked();
             }
 
-            if (engine != null)
-            {
-                engine.IsMuted = value;
-            }
+            // Mute is the master output gain on the shared bridge, not a per-engine flag — it must
+            // survive track/engine swaps and apply to both sides of a crossfade.
+            _bridge.Volume = effective;
         }
+    }
+
+    // The gain actually driven onto the bridge: the user's level, or silence while muted.
+    // Caller must hold _lock.
+    private float EffectiveVolumeLocked()
+    {
+        return _isMuted ? 0f : _userVolume;
     }
 
     public void Load(ITrack track)
@@ -210,7 +218,6 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         var newEngine = CreateEngineFor(track.FilePath);
         _logger.LogInformation("Routing: Load '{Ext}' (prev={Prev}) via {Engine}",
             Path.GetExtension(track.FilePath), prevEngine?.GetType().Name ?? "none", newEngine.GetType().Name);
-        newEngine.IsMuted = _isMuted;
         Subscribe(newEngine);
 
         lock (_lock)
@@ -326,7 +333,6 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         }
 
         var engine = CreateEngineFor(track.FilePath);
-        engine.IsMuted = _isMuted;
         Subscribe(engine);
         engine.Load(Resolve(track));
 
@@ -432,7 +438,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
             track = _activeTrack;
             engine = _activeEngine;
-            userVol = _userVolume;
+            userVol = EffectiveVolumeLocked();
         }
 
         if (engine == null || track == null || engine.State != PlayerState.Playing || engine.IsSeeking)
@@ -481,7 +487,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         lock (_lock)
         {
             _pendingNextTrack = null;
-            userVol = _userVolume;
+            userVol = EffectiveVolumeLocked();
         }
 
         _bridge.Volume = userVol;
@@ -516,7 +522,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
             float userVol;
             lock (_lock)
             {
-                userVol = _userVolume;
+                userVol = EffectiveVolumeLocked();
             }
 
             _orchestrator.Begin(userVol, 0);
