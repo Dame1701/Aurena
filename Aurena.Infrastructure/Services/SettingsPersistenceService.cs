@@ -23,7 +23,7 @@ public class SettingsPersistenceService : ISettingsPersistenceService
         IMemoryMessageBus messageBus,
         ILogger<SettingsPersistenceService> logger,
         IEnumerable<ISettingsPersistenceContributor> contributors)
-        : this(messageBus, logger, contributors, Path.Combine(AurenaPaths.DataDirectory, "appsettings.json"))
+        : this(messageBus, logger, contributors, AurenaPaths.SettingsFilePath)
     {
     }
 

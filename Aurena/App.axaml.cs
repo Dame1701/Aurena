@@ -96,16 +96,46 @@ public class App : Application
             }
 
             Directory.CreateDirectory(AurenaPaths.DataDirectory);
-            var configuration = new ConfigurationBuilder()
-                .SetBasePath(AurenaPaths.DataDirectory)
-                .AddJsonFile("appsettings.json", false, true)
-                // Env vars override the JSON file, so a single launch can disable a server without
-                // touching the shared appsettings (e.g. SubsonicServer__Enabled=false for a debug run
-                // alongside another instance that already owns the port).
-                .AddEnvironmentVariables()
-                .Build();
 
-            Log.Logger = BuildSerilogLogger(configuration);
+            var defaultSettings = Path.Combine(AppContext.BaseDirectory, "appsettings.json");
+            IConfigurationRoot configuration;
+            try
+            {
+                // The shared data folder is the source of truth for appsettings.json (user-editable, next
+                // to the database). It is absent on first launch, so seed it from the default shipped
+                // alongside the executable before the builder below reads it (the file is required).
+                if (!File.Exists(AurenaPaths.SettingsFilePath) && File.Exists(defaultSettings))
+                {
+                    File.Copy(defaultSettings, AurenaPaths.SettingsFilePath);
+                }
+
+                configuration = new ConfigurationBuilder()
+                    .SetBasePath(AurenaPaths.DataDirectory)
+                    .AddJsonFile("appsettings.json", false, true)
+                    // Env vars override the JSON file, so a single launch can disable a server without
+                    // touching the shared appsettings (e.g. SubsonicServer__Enabled=false for a debug run
+                    // alongside another instance that already owns the port).
+                    .AddEnvironmentVariables()
+                    .Build();
+            }
+            catch (Exception ex)
+            {
+                // Still on the bootstrap logger (the configured logger is built from this very file), so
+                // this lands in bootstrap.log. Both paths are machine-specific, resolved at runtime.
+                Log.Fatal(ex,
+                    "Could not load settings from '{SettingsPath}'. Copy '{DefaultSettings}' to "
+                    + "'{SettingsPath}', then relaunch Aurena.",
+                    AurenaPaths.SettingsFilePath, defaultSettings);
+                Log.CloseAndFlush();
+                throw;
+            }
+
+            // Hand off from the bootstrap logger to the configured one, then retire bootstrap.log —
+            // startup got past the settings load, so anything worth keeping now goes to the real sinks.
+            var configuredLogger = BuildSerilogLogger(configuration);
+            Log.CloseAndFlush();
+            Log.Logger = configuredLogger;
+            TryDeleteBootstrapLog();
 
             // Apply the kiosk's saved display resolution BEFORE the splash appears, so the session is
             // already at the final mode — otherwise the splash shows at native and ends up off-centre
@@ -362,9 +392,7 @@ public class App : Application
             var path = fileSection["Path"];
             if (string.IsNullOrWhiteSpace(path))
             {
-                path = Path.Combine(
-                    Environment.GetFolderPath(Environment.SpecialFolder.LocalApplicationData),
-                    "Aurena", "logs", "aurena-.log");
+                path = Path.Combine(AurenaPaths.LogDirectory, "aurena-.log");
             }
 
             var rollingInterval = fileSection.GetValue("RollingInterval", RollingInterval.Day);
@@ -383,6 +411,25 @@ public class App : Application
         }
 
         return logConfig.CreateLogger();
+    }
+
+    // The bootstrap logger (Program.Main) has been flushed and replaced by the time this runs, so its
+    // file handle is released and the file can go. Best-effort: a leftover bootstrap.log is harmless.
+    private static void TryDeleteBootstrapLog()
+    {
+        try
+        {
+            if (File.Exists(AurenaPaths.BootstrapLogFilePath))
+            {
+                File.Delete(AurenaPaths.BootstrapLogFilePath);
+            }
+        }
+        catch (IOException)
+        {
+        }
+        catch (UnauthorizedAccessException)
+        {
+        }
     }
 
     // Tell the PCM bridge which sink to target from boot. aurena-run has already set the default sink, but

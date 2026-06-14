@@ -11,7 +11,9 @@
     </PropertyGroup>
 
     <ItemGroup>
-        <AvaloniaResource Include="Assets\**"/>
+        <!-- Aurena.icns is consumed only as a loose file by the macOS .app bundle (CreateMacAppBundle),
+             not at runtime — keep it out of the embedded Avalonia resources. -->
+        <AvaloniaResource Include="Assets\**" Exclude="Assets\Aurena.icns"/>
     </ItemGroup>
 
     <ItemGroup>
@@ -196,8 +198,29 @@
          Hooked on PrepareForPublish (not Publish) so it runs before the SDK copies the host's files
          into PublishDir; hooking Publish would delete them after the fact. Gated on PublishDir so it
          only runs during a real publish, never on an empty path. -->
+    <!-- RemoveDir intermittently fails with MSB3231 ("Directory not empty") on large/deep trees: it
+         deletes the files then races the OS to drop the now-empty dir (worse on macOS, where Spotlight's
+         mdworker briefly holds freshly written files — e.g. the ~331MB self-contained .app bundle). Retry
+         a few times so a transient lock doesn't fail the whole publish. -->
+    <UsingTask TaskName="RobustRemoveDir" TaskFactory="RoslynCodeTaskFactory"
+               AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <Directory ParameterType="System.String" Required="true"/>
+        </ParameterGroup>
+        <Task>
+            <Code Type="Fragment" Language="cs"><![CDATA[
+                for (var attempt = 1; System.IO.Directory.Exists(Directory); attempt++)
+                {
+                    try { System.IO.Directory.Delete(Directory, true); }
+                    catch (System.IO.IOException) when (attempt < 5) { System.Threading.Thread.Sleep(300); }
+                    catch (System.UnauthorizedAccessException) when (attempt < 5) { System.Threading.Thread.Sleep(300); }
+                }
+            ]]></Code>
+        </Task>
+    </UsingTask>
+
     <Target Name="CleanPublishDir" BeforeTargets="PrepareForPublish" Condition="'$(PublishDir)' != ''">
-        <RemoveDir Directories="$(PublishDir)"/>
+        <RobustRemoveDir Directory="$(PublishDir)"/>
     </Target>
 
     <!-- Copy plugins into the publish output.
@@ -308,5 +331,56 @@
             <_StaleRidBuildDir Include="@(_R2RPluginProject->'%(RootDir)%(Directory)bin/$(Configuration)/$(TargetFramework)/$(RuntimeIdentifier)')"/>
         </ItemGroup>
         <RemoveDir Directories="$(_R2RPluginTempRoot);@(_StaleRidBuildDir)"/>
+    </Target>
+
+    <!-- macOS only: wrap the published output in a .app bundle.
+         A bare Unix executable launched from Finder/LaunchServices runs inside a Terminal window
+         (macOS has no GUI-subsystem flag like Windows' WinExe); only a .app bundle is treated as a
+         GUI app. Everything published (the apphost, dlls, json, Plugins/) moves into Contents/MacOS so
+         AppContext.BaseDirectory — and the Plugins folder resolved off it (App.axaml.cs) — stay valid.
+         Icon (Assets/Aurena.icns) and Info.plist (macOS/Info.plist) complete the bundle. -->
+    <UsingTask TaskName="BundleMacApp" TaskFactory="RoslynCodeTaskFactory"
+               AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <PublishDir ParameterType="System.String" Required="true"/>
+            <AppName ParameterType="System.String" Required="true"/>
+            <PlistSource ParameterType="System.String" Required="true"/>
+            <IconSource ParameterType="System.String" Required="true"/>
+        </ParameterGroup>
+        <Task>
+            <Code Type="Fragment" Language="cs"><![CDATA[
+                var bundle = System.IO.Path.Combine(PublishDir, AppName + ".app");
+                if (System.IO.Directory.Exists(bundle)) System.IO.Directory.Delete(bundle, true);
+                var contents = System.IO.Path.Combine(bundle, "Contents");
+                var macOs = System.IO.Path.Combine(contents, "MacOS");
+                var resources = System.IO.Path.Combine(contents, "Resources");
+                System.IO.Directory.CreateDirectory(macOs);
+                System.IO.Directory.CreateDirectory(resources);
+
+                // Move every published entry (except the bundle itself) into Contents/MacOS, preserving
+                // layout. Directory.Move moves whole trees and leaves no empty dirs behind.
+                foreach (var entry in System.IO.Directory.GetFileSystemEntries(PublishDir))
+                {
+                    var name = System.IO.Path.GetFileName(entry);
+                    if (string.Equals(name, AppName + ".app", System.StringComparison.Ordinal)) continue;
+                    var dest = System.IO.Path.Combine(macOs, name);
+                    if (System.IO.Directory.Exists(entry)) System.IO.Directory.Move(entry, dest);
+                    else System.IO.File.Move(entry, dest);
+                }
+
+                System.IO.File.Copy(PlistSource, System.IO.Path.Combine(contents, "Info.plist"), true);
+                System.IO.File.Copy(IconSource, System.IO.Path.Combine(resources, System.IO.Path.GetFileName(IconSource)), true);
+            ]]></Code>
+        </Task>
+    </UsingTask>
+
+    <Target Name="CreateMacAppBundle"
+            AfterTargets="PrunePluginRuntimesInPublishDir;CrossgenPluginsForPublish"
+            Condition="$(RuntimeIdentifier.StartsWith('osx'))">
+        <BundleMacApp PublishDir="$(PublishDir)"
+                      AppName="$(AssemblyName)"
+                      PlistSource="$(MSBuildProjectDirectory)/macOS/Info.plist"
+                      IconSource="$(MSBuildProjectDirectory)/Assets/Aurena.icns"/>
+        <Message Importance="high" Text="Created macOS app bundle: $(PublishDir)$(AssemblyName).app"/>
     </Target>
 </Project>
