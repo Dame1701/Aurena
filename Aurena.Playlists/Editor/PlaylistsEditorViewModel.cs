@@ -5,6 +5,7 @@
 using System.Collections.ObjectModel;
 using System.Net;
 using System.Reactive;
+using System.Reactive.Concurrency;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using System.Windows.Input;
@@ -24,7 +25,6 @@ using DynamicData;
 using Material.Icons;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
-using ReactiveUI.Avalonia;
 
 namespace Aurena.Playlists.Editor;
 
@@ -35,6 +35,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private readonly IMemoryMessageBus _messageBus;
     private readonly Dictionary<string, ITrackSource> _trackSources;
     private readonly IDispatcher _dispatcher;
+    private readonly IScheduler _uiScheduler;
     private readonly Subject<PlaylistViewModel?> _reloadSelectedTracks = new();
     private CancellationTokenSource? _generateCts;
     private bool _isAiPanelOpen;
@@ -46,13 +47,15 @@ public class PlaylistsEditorViewModel : EditorViewModel
         ILogger<PlaylistsEditorViewModel> logger,
         AudioMuseClient audioMuseClient,
         IEnumerable<ITrackSource> trackSources,
-        IDispatcher dispatcher)
+        IDispatcher dispatcher,
+        IScheduler uiScheduler)
     {
         _logger = logger;
         _messageBus = messageBus;
         _audioMuseClient = audioMuseClient;
         _trackSources = trackSources.ToDictionary(ts => ts.SourceId);
         _dispatcher = dispatcher;
+        _uiScheduler = uiScheduler;
 
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
         CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
@@ -76,7 +79,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         // stale rows into the list the newer load owns — no manual generation/lock needed.
         this.WhenAnyValue(x => x.SelectedPlaylist)
             .Merge(_reloadSelectedTracks)
-            .ObserveOn(AvaloniaScheduler.Instance)
+            .ObserveOn(_uiScheduler)
             .Select(playlist => Observable
                 .FromAsync(token => LoadSelectedTracksAsync(playlist, token))
                 .Catch((Exception ex) =>

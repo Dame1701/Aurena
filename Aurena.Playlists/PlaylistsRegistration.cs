@@ -15,8 +15,10 @@ using Aurena.Playlists.TrackList;
 using Aurena.UI;
 using Aurena.UI.Editors;
 using Aurena.UI.Extensions;
+using System.Reactive.Concurrency;
 using Avalonia.Controls.Templates;
 using Microsoft.Extensions.DependencyInjection;
+using ReactiveUI.Avalonia;
 
 namespace Aurena.Playlists;
 
@@ -25,6 +27,9 @@ public static class PlaylistsRegistration
     public static IServiceCollection AddPlaylists(this IServiceCollection services)
     {
         services
+            // The UI scheduler the editor's track-load pipeline marshals onto. Registered explicitly so
+            // the editor takes it as a required dependency rather than reaching for a static singleton.
+            .AddSingleton<IScheduler>(AvaloniaScheduler.Instance)
             .AddSingleton<AudioMuseClient>()
             .AddDbContext<PlaylistContext>()
             .AddUnitOfWork<PlaylistContext>()
