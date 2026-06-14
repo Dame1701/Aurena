@@ -105,8 +105,6 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     public override bool Resizable => true;
 
-    public override double MinWidth => 610;
-
     public ObservableCollection<PlaylistViewModel> Playlists { get; } = [];
 
     public PlaylistViewModel? SelectedPlaylist

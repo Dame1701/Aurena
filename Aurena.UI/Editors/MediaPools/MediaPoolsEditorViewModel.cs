@@ -53,7 +53,6 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     public override IconDescriptor Icon => MaterialIconKind.Harddisk;
     public override string FriendlyName => "Media Pools";
     public override string EditorName => "MediaPools";
-    public override double MinWidth => 610;
 
     public override bool Resizable => true;
 

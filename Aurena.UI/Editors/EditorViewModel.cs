@@ -30,7 +30,7 @@ public abstract class EditorViewModel : ReactiveObject, IActivatableViewModel
 
     public abstract string EditorName { get; }
 
-    public virtual double MinWidth => 520;
+    public virtual double MinWidth => 660;
 
     public virtual bool Resizable => false;
 

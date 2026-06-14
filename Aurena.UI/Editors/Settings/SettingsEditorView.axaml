@@ -14,7 +14,10 @@
         <editors:SettingsEditorViewModel />
     </Design.DataContext>
 
-    <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+    <ScrollViewer
+        HorizontalScrollBarVisibility="Disabled"
+        Padding="0,0,12,0"
+        VerticalScrollBarVisibility="Auto">
         <StackPanel Spacing="12">
             <editors:SubsonicServerSettingsView DataContext="{CompiledBinding Subsonic}" />
             <editors:AudioMuseSettingsView DataContext="{CompiledBinding AudioMuse}" />
