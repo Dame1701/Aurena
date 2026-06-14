@@ -6,9 +6,9 @@ using ReactiveUI.Avalonia;
 
 namespace Aurena.Playlists;
 
-public partial class PlaylistsPluginView : ReactiveUserControl<PlaylistsPluginViewModel>
+public partial class PlaylistsView : ReactiveUserControl<PlaylistsViewModel>
 {
-    public PlaylistsPluginView()
+    public PlaylistsView()
     {
         InitializeComponent();
     }

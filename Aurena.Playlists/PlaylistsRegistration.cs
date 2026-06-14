@@ -29,8 +29,8 @@ public static class PlaylistsRegistration
             .AddDbContext<PlaylistContext>()
             .AddUnitOfWork<PlaylistContext>()
             .AddScoped<PlaylistRepository>()
-            .AddSingleton<PlaylistsPluginViewModel>()
-            .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<PlaylistsPluginViewModel>())
+            .AddSingleton<PlaylistsViewModel>()
+            .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<PlaylistsViewModel>())
             .AddSingleton<PlaylistMediaLibrary>()
             .AddHostedService<PlaylistMediaLibrary>(sp => sp.GetRequiredService<PlaylistMediaLibrary>())
             .AddSingleton<PlaylistsEditorViewModel>()
@@ -45,7 +45,7 @@ public static class PlaylistsRegistration
     public static DataTemplates RegisterPlaylistTemplates(this DataTemplates dataTemplates)
     {
         dataTemplates
-            .RegisterTemplate(typeof(PlaylistsPluginViewModel), typeof(PlaylistsPluginView))
+            .RegisterTemplate(typeof(PlaylistsViewModel), typeof(PlaylistsView))
             .RegisterTemplate(typeof(PlaylistsEditorViewModel), typeof(PlaylistsEditorView))
             .RegisterTemplate(typeof(PlaylistTrackListViewModel), typeof(PlaylistTrackListView));
 
