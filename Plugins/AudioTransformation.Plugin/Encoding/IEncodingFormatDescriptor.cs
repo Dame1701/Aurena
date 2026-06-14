@@ -9,8 +9,7 @@ namespace AudioTransformation.Plugin.Encoding;
 
 /// <summary>
 ///     Describes a single encoding format (MP3, FLAC, …).
-///     Implement this interface and drop the class anywhere in this assembly —
-///     <see cref="RegisterPlugin" /> discovers all implementations by reflection.
+///     Implement this interface and register the class in <see cref="RegisterPlugin" />.
 /// </summary>
 internal interface IEncodingFormatDescriptor
 {
@@ -22,12 +21,6 @@ internal interface IEncodingFormatDescriptor
 
     /// <summary>File extension for ripped output files, without the dot, e.g. "mp3".</summary>
     string FileExtension { get; }
-
-    /// <summary>Concrete type of the settings ViewModel (used for DataTemplate registration).</summary>
-    Type ViewModelType { get; }
-
-    /// <summary>Concrete type of the settings View UserControl (used for DataTemplate registration).</summary>
-    Type ViewType { get; }
 
     // ── Settings ViewModel lifecycle ─────────────────────────────────────────
 
