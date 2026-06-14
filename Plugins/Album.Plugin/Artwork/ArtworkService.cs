@@ -10,6 +10,7 @@ using Aurena.Core;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
+using Aurena.Core.Services.RateLimiting;
 using Aurena.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
@@ -23,6 +24,7 @@ internal sealed class ArtworkService : IArtworkService
     private readonly ILogger<ArtworkService> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IRateLimiterRegistry _rateLimiters;
     private readonly IServiceScopeFactory _scopeFactory;
     private readonly ISidecarService _sidecarService;
 
@@ -31,6 +33,7 @@ internal sealed class ArtworkService : IArtworkService
         IMediaPoolService mediaPoolService,
         IMemoryMessageBus messageBus,
         ISidecarService sidecarService,
+        IRateLimiterRegistry rateLimiters,
         ILogger<ArtworkService> logger)
     {
         _httpClient = httpClient;
@@ -39,6 +42,7 @@ internal sealed class ArtworkService : IArtworkService
         _mediaPoolService = mediaPoolService;
         _messageBus = messageBus;
         _messageBus.SubscribeAsync<AlbumArtworkRequestEvent>(AlbumArtworkRequest).BindToApplicationLifetime();
+        _rateLimiters = rateLimiters;
         _scopeFactory = scopeFactory;
         _sidecarService = sidecarService;
     }
@@ -166,8 +170,9 @@ internal sealed class ArtworkService : IArtworkService
     {
         try
         {
-            var imageData = await _httpClient.GetByteArrayAsync(
-                ArtworkUrls.GetCoverArtArchiveUrl(mbReleaseId), cancellationToken);
+            var imageData = await _rateLimiters.Get(WellKnownRateLimits.CoverArtArchive.Key)
+                .ExecuteAsync(ct => _httpClient.GetByteArrayAsync(
+                    ArtworkUrls.GetCoverArtArchiveUrl(mbReleaseId), ct), cancellationToken);
             await File.WriteAllBytesAsync(outputFilename, imageData, cancellationToken);
             return true;
         }
@@ -183,8 +188,9 @@ internal sealed class ArtworkService : IArtworkService
     {
         try
         {
-            var imageData = await _httpClient.GetByteArrayAsync(
-                ArtworkUrls.GetCoverArtArchiveByReleaseGroupUrl(mbReleaseGroupId), cancellationToken);
+            var imageData = await _rateLimiters.Get(WellKnownRateLimits.CoverArtArchive.Key)
+                .ExecuteAsync(ct => _httpClient.GetByteArrayAsync(
+                    ArtworkUrls.GetCoverArtArchiveByReleaseGroupUrl(mbReleaseGroupId), ct), cancellationToken);
             await File.WriteAllBytesAsync(outputFilename, imageData, cancellationToken);
             return true;
         }
@@ -298,8 +304,9 @@ internal sealed class ArtworkService : IArtworkService
         try
         {
             albumName = albumName.SanatiseName();
-            var response = await _httpClient.GetAsync(ArtworkUrls.GetItunesUrl(albumName, 10), cancellationToken);
-            await Task.Delay(500, cancellationToken);
+            var response = await _rateLimiters.Get(WellKnownRateLimits.ITunes.Key)
+                .ExecuteAsync(ct => _httpClient.GetAsync(ArtworkUrls.GetItunesUrl(albumName, 10), ct),
+                    cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -338,10 +345,11 @@ internal sealed class ArtworkService : IArtworkService
             albumName = albumName.SanatiseName();
             artist = artist.SanatiseName();
 
-            var response =
-                await _httpClient.GetAsync(ArtworkUrls.GetMusicBrainzUrl(albumName, artist, 5), cancellationToken);
-            // MusicBrainz enforces 1 req/sec on their search API — delay after every call, hit or miss.
-            await Task.Delay(1100, cancellationToken);
+            // Shares the "musicbrainz" limiter with the metadata client, so all callers respect the
+            // single 1 req/sec budget MusicBrainz enforces per IP.
+            var response = await _rateLimiters.Get(WellKnownRateLimits.MusicBrainz.Key)
+                .ExecuteAsync(ct => _httpClient.GetAsync(
+                    ArtworkUrls.GetMusicBrainzUrl(albumName, artist, 5), ct), cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {
@@ -363,8 +371,9 @@ internal sealed class ArtworkService : IArtworkService
                 return false;
             }
 
-            var imageData =
-                await _httpClient.GetByteArrayAsync(ArtworkUrls.GetCoverArtArchiveUrl(release.Id), cancellationToken);
+            var imageData = await _rateLimiters.Get(WellKnownRateLimits.CoverArtArchive.Key)
+                .ExecuteAsync(ct => _httpClient.GetByteArrayAsync(
+                    ArtworkUrls.GetCoverArtArchiveUrl(release.Id), ct), cancellationToken);
             await File.WriteAllBytesAsync(outputFilename, imageData, cancellationToken);
             return true;
         }
@@ -383,9 +392,9 @@ internal sealed class ArtworkService : IArtworkService
             albumName = albumName.SanatiseName();
             artist = artist.SanatiseName();
 
-            var response =
-                await _httpClient.GetAsync(ArtworkUrls.GetDeezerUrl(albumName, artist, 10), cancellationToken);
-            await Task.Delay(500, cancellationToken);
+            var response = await _rateLimiters.Get(WellKnownRateLimits.Deezer.Key)
+                .ExecuteAsync(ct => _httpClient.GetAsync(
+                    ArtworkUrls.GetDeezerUrl(albumName, artist, 10), ct), cancellationToken);
 
             if (!response.IsSuccessStatusCode)
             {

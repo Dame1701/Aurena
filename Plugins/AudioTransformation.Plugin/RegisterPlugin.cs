@@ -16,6 +16,7 @@ using AudioTransformation.Plugin.TrackSplitter.Actions;
 using AudioTransformation.Plugin.TrackSplitter.Services;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Services.RateLimiting;
 using Aurena.Infrastructure.Data;
 using Aurena.Infrastructure.Services;
 using Aurena.UI;
@@ -45,6 +46,9 @@ public class RegisterPlugin : IPluginRegistration
             client.DefaultRequestHeaders.UserAgent.ParseAdd(
                 "Aurena/1.0 (github.com/AurenaMusic/Aurena)");
         });
+
+        // Share MusicBrainz's 1 req/sec budget with every other caller (e.g. Album metadata/artwork).
+        services.AddRateLimiter(WellKnownRateLimits.MusicBrainz);
 
         services
             .AddSingleton<RipperPluginViewModel>(sp => new RipperPluginViewModel(

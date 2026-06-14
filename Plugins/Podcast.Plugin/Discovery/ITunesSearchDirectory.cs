@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Text.Json;
+using Aurena.Core.Services.RateLimiting;
 using Microsoft.Extensions.Logging;
 
 namespace Podcast.Plugin.Discovery;
@@ -11,10 +12,13 @@ internal sealed class ITunesSearchDirectory : IPodcastDirectory
 {
     private readonly IHttpClientFactory _httpClientFactory;
     private readonly ILogger<ITunesSearchDirectory> _logger;
+    private readonly IRateLimiterRegistry _rateLimiters;
 
-    public ITunesSearchDirectory(IHttpClientFactory httpClientFactory, ILogger<ITunesSearchDirectory> logger)
+    public ITunesSearchDirectory(IHttpClientFactory httpClientFactory, IRateLimiterRegistry rateLimiters,
+        ILogger<ITunesSearchDirectory> logger)
     {
         _httpClientFactory = httpClientFactory;
+        _rateLimiters = rateLimiters;
         _logger = logger;
     }
 
@@ -32,9 +36,12 @@ internal sealed class ITunesSearchDirectory : IPodcastDirectory
             var client = _httpClientFactory.CreateClient(PodcastHttpClient.Name);
             var url = $"https://itunes.apple.com/search?media=podcast&limit=50&term={Uri.EscapeDataString(term)}";
 
-            await using var stream = await client.GetStreamAsync(url, cancellationToken);
-            var response = await JsonSerializer.DeserializeAsync(
-                stream, PodcastJsonContext.Default.ITunesSearchResponse, cancellationToken);
+            var response = await _rateLimiters.Get(WellKnownRateLimits.ITunes.Key).ExecuteAsync(async ct =>
+            {
+                await using var stream = await client.GetStreamAsync(url, ct);
+                return await JsonSerializer.DeserializeAsync(
+                    stream, PodcastJsonContext.Default.ITunesSearchResponse, ct);
+            }, cancellationToken);
 
             if (response?.Results is null)
             {
