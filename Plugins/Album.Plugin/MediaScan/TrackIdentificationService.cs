@@ -23,7 +23,7 @@ internal interface ITrackIdentificationService
     IReadOnlyList<string> GetCachedReleaseGroupGenres(string releaseGroupId);
 
     Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber,
-        CancellationToken ct = default);
+        string? mbRecordingId, CancellationToken ct = default);
 
     Task UpdateTrackFilePathsAsync(IReadOnlyDictionary<TrackId, string> newRelativePaths,
         CancellationToken ct = default);
@@ -94,11 +94,11 @@ internal sealed class TrackIdentificationService(
     }
 
     public Task UpdateTrackDetailsAsync(TrackId trackId, string name, int index, int discNumber,
-        CancellationToken ct = default)
+        string? mbRecordingId, CancellationToken ct = default)
     {
         return WithRepositoryAsync(async (repo, unitOfWork) =>
         {
-            await repo.UpdateTrackDetailsAsync(trackId, name, index, discNumber);
+            await repo.UpdateTrackDetailsAsync(trackId, name, index, discNumber, mbRecordingId);
             await unitOfWork.SaveChangesAsync(ct);
         });
     }
@@ -282,11 +282,6 @@ internal sealed class TrackIdentificationService(
             }
 
             recording = result.Recording;
-        }
-
-        if (!string.IsNullOrEmpty(recording.MbRecordingId))
-        {
-            messageBus.Publish(new TrackFingerprintedEvent(absolutePath, recording.MbRecordingId));
         }
 
         var scanStatus = recording.Confidence >= settings.MinimumConfidence

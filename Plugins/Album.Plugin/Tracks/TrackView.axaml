@@ -27,10 +27,14 @@
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
+                <!--  View-mode right block: fingerprint, info, rating, duration.  -->
+                <ColumnDefinition Width="Auto" />
+                <!--
+                    Edit-only columns: Auto so they collapse in view mode; their wrappers reserve a
+                    fixed width in edit mode to keep the icons aligned across rows.
+                -->
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="Auto" />
-                <ColumnDefinition Width="32" />
-                <ColumnDefinition Width="30" />
                 <ColumnDefinition Width="Auto" />
             </Grid.ColumnDefinitions>
             <!--  View mode: track index  -->
@@ -84,38 +88,31 @@
                     Margin="0,0,2,0"
                     Text="{CompiledBinding EditName}"
                     VerticalAlignment="Center" />
-                <!--  Fingerprint badge overlay (edit mode, already identified)  -->
-                <common:LazyIcon
-                    Foreground="{DynamicResource SemiColorPrimary}"
-                    HorizontalAlignment="Right"
-                    IconSize="13"
-                    IsActive="{CompiledBinding ShowFingerprintBadge}"
-                    Kind="Fingerprint"
-                    Margin="0,0,10,0"
-                    Tip="Track has been identified via MusicBrainz fingerprinting"
-                    VerticalAlignment="Center"
-                    ZIndex="1" />
             </Panel>
 
-            <!--  Star rating (view mode only)  -->
-            <common:StarRatingControl
-                Grid.Column="2"
-                IconSize="14"
-                IsVisible="{CompiledBinding IsNotEditMode}"
-                Margin="12,0,0,0"
-                Rating="{CompiledBinding Rating,
-                                         Mode=TwoWay}"
-                Spacing="4"
-                VerticalAlignment="Stretch" />
-
-            <!--  Duration + fingerprint indicator (view mode only)  -->
+            <!--  View-mode right block: fingerprint, info, rating, duration  -->
             <StackPanel
-                Grid.Column="3"
+                Grid.Column="2"
                 IsVisible="{CompiledBinding IsNotEditMode}"
                 Margin="10,0,0,0"
                 Orientation="Horizontal"
                 Spacing="6"
                 VerticalAlignment="Center">
+                <!--
+                    Fingerprint indicator in a fixed-width slot so its presence/absence never shifts the
+                    info/rating/duration that follow — they stay aligned across rows.
+                -->
+                <Panel VerticalAlignment="Center" Width="16">
+                    <common:AppIcon
+                        Foreground="{DynamicResource SemiColorPrimary}"
+                        Height="13"
+                        HorizontalAlignment="Center"
+                        IsVisible="{CompiledBinding IsFingerprinted}"
+                        Kind="Fingerprint"
+                        Width="13">
+                        <ToolTip.Tip>Track has been identified via MusicBrainz fingerprinting</ToolTip.Tip>
+                    </common:AppIcon>
+                </Panel>
                 <!--  Track info button  -->
                 <Button
                     Background="Transparent"
@@ -133,17 +130,14 @@
                         Kind="InformationOutline"
                         Width="14" />
                 </Button>
-                <Border
-                    Background="Transparent"
-                    IsVisible="{CompiledBinding IsFingerprinted}"
-                    VerticalAlignment="Center">
-                    <ToolTip.Tip>Track has been identified via MusicBrainz fingerprinting</ToolTip.Tip>
-                    <common:AppIcon
-                        Foreground="{DynamicResource SemiColorPrimary}"
-                        Height="13"
-                        Kind="Fingerprint"
-                        Width="13" />
-                </Border>
+                <!--  Star rating  -->
+                <common:StarRatingControl
+                    IconSize="14"
+                    Rating="{CompiledBinding Rating,
+                                             Mode=TwoWay}"
+                    Spacing="4"
+                    VerticalAlignment="Center" />
+                <!--  Duration  -->
                 <TextBlock
                     FontFamily="{StaticResource SpaceMono-Bold}"
                     FontSize="13"
@@ -152,44 +146,57 @@
                     VerticalAlignment="Center" />
             </StackPanel>
 
-            <!--  Sidecar editor button (edit mode only, when at least one sidecar exists)  -->
-            <Button
-                Command="{CompiledBinding OpenTrackSidecarEditorCommand}"
-                Grid.Column="4"
-                Height="28"
-                IsEnabled="{CompiledBinding !IsScanRunning}"
-                IsTabStop="False"
-                IsVisible="{CompiledBinding ShowTrackSidecarEditor}"
-                Margin="4,0,0,0"
-                Padding="0"
+            <!--
+                Sidecar editor button (edit mode only, when at least one sidecar exists). The wrapper
+                reserves a fixed slot in edit mode so the column stays aligned across rows; in view
+                mode it is hidden and the Auto column collapses to nothing.
+            -->
+            <Border
+                Grid.Column="3"
+                IsVisible="{CompiledBinding IsEditMode}"
                 VerticalAlignment="Center"
-                Width="28">
-                <ToolTip.Tip>
-                    <StackPanel>
-                        <TextBlock FontWeight="Bold" Text="Edit Metadata" />
-                        <TextBlock Text="{CompiledBinding TrackSidecarEditorTooltip}" />
-                    </StackPanel>
-                </ToolTip.Tip>
-                <Panel>
-                    <common:AppIcon
-                        Height="18"
-                        IsVisible="{CompiledBinding !HasSidecarChanges}"
-                        Kind="FileDocumentEditOutline"
-                        Width="18" />
-                    <common:AppIcon
-                        Foreground="{DynamicResource AurenaWarningForegroundBrush}"
-                        Height="18"
-                        IsVisible="{CompiledBinding HasSidecarChanges}"
-                        Kind="FileDocumentEditOutline"
-                        Width="18" />
-                </Panel>
-            </Button>
+                Width="32">
+                <Button
+                    Command="{CompiledBinding OpenTrackSidecarEditorCommand}"
+                    Height="28"
+                    HorizontalAlignment="Right"
+                    IsEnabled="{CompiledBinding !IsScanRunning}"
+                    IsTabStop="False"
+                    IsVisible="{CompiledBinding ShowTrackSidecarEditor}"
+                    Padding="0"
+                    VerticalAlignment="Center"
+                    Width="28">
+                    <ToolTip.Tip>
+                        <StackPanel>
+                            <TextBlock FontWeight="Bold" Text="Edit Metadata" />
+                            <TextBlock Text="{CompiledBinding TrackSidecarEditorTooltip}" />
+                        </StackPanel>
+                    </ToolTip.Tip>
+                    <Panel>
+                        <common:AppIcon
+                            Height="18"
+                            IsVisible="{CompiledBinding !HasSidecarChanges}"
+                            Kind="FileDocumentEditOutline"
+                            Width="18" />
+                        <common:AppIcon
+                            Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+                            Height="18"
+                            IsVisible="{CompiledBinding HasSidecarChanges}"
+                            Kind="FileDocumentEditOutline"
+                            Width="18" />
+                    </Panel>
+                </Button>
+            </Border>
 
-            <!--  Fingerprint result icon (edit mode only, when a result is available)  -->
+            <!--
+                Fingerprint result icon. The panel reserves a fixed slot whenever editing so the
+                column stays aligned across rows; the inner icons show only when a result exists.
+                In view mode the panel is hidden and the Auto column collapses.
+            -->
             <Panel
-                Grid.Column="5"
+                Grid.Column="4"
                 HorizontalAlignment="Center"
-                IsVisible="{CompiledBinding ShowFingerprintPanel}"
+                IsVisible="{CompiledBinding IsEditMode}"
                 Margin="4,0,4,0"
                 VerticalAlignment="Center"
                 Width="22">
@@ -227,7 +234,7 @@
 
             <!--  Reorder buttons (edit mode only)  -->
             <StackPanel
-                Grid.Column="6"
+                Grid.Column="5"
                 IsVisible="{CompiledBinding IsEditMode}"
                 Margin="4,0,8,0"
                 Orientation="Horizontal"
