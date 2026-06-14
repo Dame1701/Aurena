@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core.Abstractions;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
 using Aurena.Infrastructure.Data;
@@ -48,6 +49,8 @@ public class RegisterPlugin : IPluginRegistration
         services.AddDbContext<RetroContext>();
         services.AddScoped<RetroRepository>();
         services.AddUnitOfWork<RetroContext>();
+
+        services.AddSingleton<ITrackSource, RetroTrackSource>();
 
         services.AddSingleton<RetroAgentRegistry>();
         services.AddSingleton<RetroScanService>();
