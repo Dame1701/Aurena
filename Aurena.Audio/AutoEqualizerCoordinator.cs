@@ -43,6 +43,25 @@ internal sealed class AutoEqualizerCoordinator
 
         _messageBus.Subscribe<MediaEngineTrackChangedEvent>(OnTrackChanged).BindToApplicationLifetime();
         _messageBus.Subscribe<EqualizerSettingsChangedEvent>(OnSettingsChanged).BindToApplicationLifetime();
+        _messageBus.Subscribe<PlayingCollectionGenresChangedEvent>(OnGenresChanged).BindToApplicationLifetime();
+    }
+
+    private void OnGenresChanged(PlayingCollectionGenresChangedEvent e)
+    {
+        TrackCollection? collection;
+        bool shouldApply;
+        lock (_lock)
+        {
+            collection = _currentCollection;
+            // The genres were mutated in place on this same instance, so re-resolving picks them up.
+            // The de-dupe in Apply absorbs the no-op case where the resolved curve is unchanged.
+            shouldApply = _mode == EqualizerMode.Auto && collection?.CollectionId == e.CollectionId;
+        }
+
+        if (shouldApply)
+        {
+            Apply(collection!, false);
+        }
     }
 
     private void OnSettingsChanged(EqualizerSettingsChangedEvent e)

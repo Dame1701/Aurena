@@ -464,6 +464,15 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
             if (SelectedTrackCollection is Models.Album current)
             {
                 current.Version = e.Album.Version;
+
+                // Genres can be filled in after the album opened (a MusicBrainz scan aggregates and
+                // persists them on save). Mirror them onto the in-memory instance — which is also the
+                // playing collection — so auto-mode EQ re-resolves without the album being reopened.
+                if (!current.Genres.SequenceEqual(e.Album.Genres, StringComparer.OrdinalIgnoreCase))
+                {
+                    current.Genres = [..e.Album.Genres];
+                    _messageBus.Publish(new PlayingCollectionGenresChangedEvent(current.CollectionId));
+                }
             }
 
             SyncCollectionHeader();
