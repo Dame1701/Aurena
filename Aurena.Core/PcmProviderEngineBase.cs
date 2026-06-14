@@ -20,7 +20,6 @@ public abstract class PcmProviderEngineBase : IPcmProviderEngine, IDisposable
     private readonly Lock _stateLock = new();
     private ITrack? _currentTrack;
     private bool _isDisposed;
-    private bool _isMuted;
     private DateTime _lastPositionReport = DateTime.MinValue;
     private DateTime _lastSeekTime = DateTime.MinValue;
     private IPcmSampleProvider? _provider;
@@ -190,23 +189,9 @@ public abstract class PcmProviderEngineBase : IPcmProviderEngine, IDisposable
         }
     }
 
-    public virtual bool IsMuted
-    {
-        get
-        {
-            lock (_stateLock)
-            {
-                return _isMuted;
-            }
-        }
-        set
-        {
-            lock (_stateLock)
-            {
-                _isMuted = value;
-            }
-        }
-    }
+    // Mute is applied as the master output gain on the shared bridge (see RoutingMediaPlayerEngine),
+    // not per provider engine. This member only exists to satisfy IMediaPlayerEngine and is inert.
+    public virtual bool IsMuted { get; set; }
 
     public virtual bool IsSeeking => false;
 
