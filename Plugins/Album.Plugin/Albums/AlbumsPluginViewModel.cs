@@ -231,7 +231,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
     public int AlbumCount => _albums.Count;
 
-    public string AlbumCountLabel => $"{AlbumCount} album{(AlbumCount == 1 ? string.Empty : "s")}";
+    public string AlbumCountLabel => $"{AlbumCount} Album{(AlbumCount == 1 ? string.Empty : "s")}";
 
     public override bool OwnsCollection(TrackCollection collection)
     {
