@@ -124,7 +124,7 @@ internal sealed class RetroAgentRegistry
         var moduleStream = new ModuleStream(stream, false);
         var fileInfo = new PlayerFileInfo(filePath, moduleStream, loader);
 
-        var agent = (IModulePlayerAgent)new SidPlay().CreateInstance(Guid.Empty);
+        var agent = (IModulePlayerAgent)new SidPlay(NostalgicPlayerBootstrap.AgentWorkerFactory).CreateInstance(Guid.Empty);
         return agent.Identify(fileInfo) == AgentResult.Ok ? agent : null;
     }
 

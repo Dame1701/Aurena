@@ -14,7 +14,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="SimpleInjector"/>
         <PackageReference Include="System.Drawing.Common"/>
         <PackageReference Include="Avalonia">
             <ExcludeAssets>runtime;native</ExcludeAssets>

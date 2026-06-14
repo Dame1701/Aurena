@@ -6,6 +6,8 @@ using System;
 using System.Collections.Generic;
 using System.Diagnostics;
 using System.Globalization;
+using System.IO;
+using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
 using Avalonia;
@@ -19,6 +21,8 @@ internal sealed class Program
     [STAThread]
     public static void Main(string[] args)
     {
+        EnsureMacGStreamerLibraryPath(args);
+
         // Avalonia's Linux platform integration (Tmds.DBus) disposes its D-Bus
         // connection during shutdown and attempts to notify observers via the
         // Avalonia sync context. By that point the dispatcher is already cancelled,
@@ -60,10 +64,81 @@ internal sealed class Program
             .StartWithClassicDesktopLifetime(args);
     }
 
+    // macOS playback uses the system (Homebrew) GStreamer, the same model as Linux. gstreamer-sharp
+    // loads its dylibs by leaf name — via .NET P/Invoke AND its own manual dlopen() FuncLoader — and
+    // dyld only searches Homebrew's libdir if it is on DYLD_FALLBACK_LIBRARY_PATH. That variable is
+    // captured by dyld at process start, so setting it from managed code is too late, and an IDE or
+    // macOS can strip DYLD_* from the launched environment. So when it is not already in place, set it
+    // on the real (libc) environment and re-exec this process once — guarded by a marker var to avoid
+    // looping. No-op on Linux/Windows. Skipped under a debugger so the exec never detaches the session
+    // (the run config supplies the variable for that path instead).
+    private static void EnsureMacGStreamerLibraryPath(string[] args)
+    {
+        if (!OperatingSystem.IsMacOS() || Debugger.IsAttached)
+        {
+            return;
+        }
+
+        const string marker = "AURENA_GSTREAMER_DYLD_REEXEC";
+        if (Environment.GetEnvironmentVariable(marker) is not null)
+        {
+            return;
+        }
+
+        // Apple Silicon: /opt/homebrew/lib. Intel: /usr/local/lib.
+        var libDir = Array.Find(["/opt/homebrew/lib", "/usr/local/lib"], Directory.Exists);
+        if (libDir is null)
+        {
+            return;
+        }
+
+        var fallback = Environment.GetEnvironmentVariable("DYLD_FALLBACK_LIBRARY_PATH");
+        if (fallback is not null && Array.IndexOf(fallback.Split(':'), libDir) >= 0)
+        {
+            return;
+        }
+
+        var exe = Environment.ProcessPath;
+        if (exe is null)
+        {
+            return;
+        }
+
+        // setenv updates the real libc environment (Environment.SetEnvironmentVariable only touches a
+        // managed cache), so the re-exec'd image inherits the new search path.
+        setenv("DYLD_FALLBACK_LIBRARY_PATH", string.IsNullOrEmpty(fallback) ? libDir : $"{libDir}:{fallback}", 1);
+        setenv(marker, "1", 1);
+
+        // Build a null-terminated argv (program path first) and pin it for the execv call.
+        string[] argv = [exe, .. args];
+        var argvPtrs = new IntPtr[argv.Length + 1];
+        for (var i = 0; i < argv.Length; i++)
+        {
+            argvPtrs[i] = Marshal.StringToCoTaskMemUTF8(argv[i]);
+        }
+
+        var pinned = GCHandle.Alloc(argvPtrs, GCHandleType.Pinned);
+        Console.Out.Flush();
+        Console.Error.Flush();
+
+        // Replaces the process image (same PID); only returns if it fails, in which case startup
+        // continues and surfaces a clear GStreamer load error rather than aborting here.
+        execv(exe, pinned.AddrOfPinnedObject());
+    }
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern int execv(string path, IntPtr argv);
+
+    [DllImport("libc", SetLastError = true)]
+    private static extern int setenv(string name, string value, int overwrite);
+
     private static AppBuilder BuildAvaloniaApp()
     {
         var renderingMode = ResolveRenderingMode();
-        Console.Error.WriteLine($"[Aurena] X11 rendering mode: {string.Join(", ", renderingMode)}");
+        if (OperatingSystem.IsLinux())
+        {
+            Console.Error.WriteLine($"[Aurena] X11 rendering mode: {string.Join(", ", renderingMode)}");
+        }
 
         return AppBuilder.Configure<App>()
             .UsePlatformDetect()
