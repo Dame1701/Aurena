@@ -104,6 +104,82 @@ public class TrackFingerprintCoordinatorTests
         Assert.Equal(["Rock"], track.ProposedSidecar.Genres); // recording had none, falls back to release group
     }
     
+    [Fact]
+    public void DescribePersistedMatch_AboveThreshold_MatchedWithScanDate()
+    {
+        var coordinator = Build(Substitute.For<ITrackIdentificationService>());
+        var sidecar = new TrackSidecar
+        {
+            MbRecordingId = "r1",
+            Confidence = 0.97,
+            FingerprintedAt = new DateTimeOffset(2026, 6, 14, 9, 0, 0, TimeSpan.Zero)
+        };
+
+        var (status, tooltip) = coordinator.DescribePersistedMatch(sidecar);
+
+        Assert.Equal(TrackFingerprintStatus.Matched, status);
+        Assert.Contains("97", tooltip);
+        Assert.Contains($"Last scan: {sidecar.FingerprintedAt.ToLocalTime():yyyy-MM-dd}", tooltip);
+    }
+
+    [Fact]
+    public void DescribePersistedMatch_BelowThreshold_LowConfidence()
+    {
+        var coordinator = Build(Substitute.For<ITrackIdentificationService>());
+        var sidecar = new TrackSidecar
+        {
+            MbRecordingId = "r1", Confidence = 0.5, FingerprintedAt = DateTimeOffset.UtcNow
+        };
+
+        var (status, tooltip) = coordinator.DescribePersistedMatch(sidecar);
+
+        Assert.Equal(TrackFingerprintStatus.LowConfidence, status);
+        Assert.Contains("threshold", tooltip);
+    }
+
+    [Fact]
+    public void DescribePersistedMatch_NoRecordingId_None()
+    {
+        var coordinator = Build(Substitute.For<ITrackIdentificationService>());
+        var sidecar = new TrackSidecar { Confidence = 0.97, FingerprintedAt = DateTimeOffset.UtcNow };
+
+        var (status, tooltip) = coordinator.DescribePersistedMatch(sidecar);
+
+        Assert.Equal(TrackFingerprintStatus.None, status);
+        Assert.Empty(tooltip);
+    }
+
+    [Fact]
+    public void DescribePersistedMatch_LegacySidecarWithoutConfidence_None()
+    {
+        var coordinator = Build(Substitute.For<ITrackIdentificationService>());
+        var sidecar = new TrackSidecar { MbRecordingId = "r1" }; // Confidence 0, FingerprintedAt default
+
+        var (status, _) = coordinator.DescribePersistedMatch(sidecar);
+
+        Assert.Equal(TrackFingerprintStatus.None, status);
+    }
+
+    [Fact]
+    public void DescribePersistedMatch_VerdictFollowsThreshold()
+    {
+        // The same stored confidence flips verdict when the minimum-confidence setting changes.
+        var sidecar = new TrackSidecar
+        {
+            MbRecordingId = "r1", Confidence = 0.7, FingerprintedAt = DateTimeOffset.UtcNow
+        };
+        var matcher = new AlbumReleaseMatcher();
+        var identification = Substitute.For<ITrackIdentificationService>();
+
+        var strict = new TrackFingerprintCoordinator(
+            identification, matcher, new AcoustIdSettings { MinimumConfidence = 0.8 });
+        var lenient = new TrackFingerprintCoordinator(
+            identification, matcher, new AcoustIdSettings { MinimumConfidence = 0.6 });
+
+        Assert.Equal(TrackFingerprintStatus.LowConfidence, strict.DescribePersistedMatch(sidecar).Status);
+        Assert.Equal(TrackFingerprintStatus.Matched, lenient.DescribePersistedMatch(sidecar).Status);
+    }
+
     private static readonly AcoustIdSettings Settings = new() { MinimumConfidence = 0.8 };
 
     private static TrackFingerprintCoordinator Build(ITrackIdentificationService identification)
