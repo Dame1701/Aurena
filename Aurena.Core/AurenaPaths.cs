@@ -12,8 +12,22 @@ public static class AurenaPaths
     public static string DatabasePath { get; } =
         Path.Combine(DataDirectory, "aurena-datastore.db");
 
+    // User-editable settings, kept in the shared data folder alongside the database. On first launch
+    // it is seeded from the default shipped next to the executable (see App startup).
+    public static string SettingsFilePath { get; } =
+        Path.Combine(DataDirectory, "appsettings.json");
+
     // Persistent on-disk search indexes (one subdirectory per Lucene index) so they survive a
     // restart and need not be rebuilt from the whole library on every launch.
     public static string SearchIndexDirectory { get; } =
         Path.Combine(DataDirectory, "search");
+
+    public static string LogDirectory { get; } =
+        Path.Combine(DataDirectory, "logs");
+
+    // Captures failures that happen before the configured logger exists (it is built from
+    // appsettings.json, so a settings load failure has no other sink). Retired once the real
+    // logger is up — see App startup.
+    public static string BootstrapLogFilePath { get; } =
+        Path.Combine(LogDirectory, "bootstrap.log");
 }

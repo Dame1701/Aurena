@@ -10,6 +10,7 @@ using System.IO;
 using System.Runtime.InteropServices;
 using System.Threading;
 using System.Threading.Tasks;
+using Aurena.Core;
 using Avalonia;
 using ReactiveUI.Avalonia;
 using Serilog;
@@ -41,6 +42,15 @@ internal sealed class Program
         Thread.CurrentThread.CurrentCulture = culture;
         Thread.CurrentThread.CurrentUICulture = culture;
 
+        // Bootstrap logger: gives the very early startup path (and the handler below) a real sink before
+        // the configured logger exists — that one is built from appsettings.json, so a settings load
+        // failure would otherwise vanish. App startup swaps in the configured logger and deletes this
+        // file once it is up, so bootstrap.log only survives when something failed this early.
+        Directory.CreateDirectory(AurenaPaths.LogDirectory);
+        Log.Logger = new LoggerConfiguration()
+            .WriteTo.File(AurenaPaths.BootstrapLogFilePath)
+            .CreateLogger();
+
         AppDomain.CurrentDomain.UnhandledException += (_, e) =>
         {
             if (e.ExceptionObject is TaskCanceledException ||
@@ -50,9 +60,8 @@ internal sealed class Program
                 return;
             }
 
-            // Log fatal exceptions. Log.Logger may be a no-op if the crash happened
-            // before App.axaml.cs configured the logger, but if it is set up the
-            // exception will land in the file.
+            // Log fatal exceptions. With the bootstrap logger above (or the configured logger once
+            // startup wires it up) the exception lands in a file rather than vanishing.
             if (e.ExceptionObject is Exception ex)
             {
                 Log.Fatal(ex, "Unhandled exception — terminating: {IsTerminating}", e.IsTerminating);
