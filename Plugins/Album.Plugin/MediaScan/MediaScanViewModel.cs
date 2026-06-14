@@ -116,38 +116,47 @@ internal class MediaScanViewModel : MediaPluginViewModel
     {
         _ = Task.Run(async () =>
         {
-            var pools = await _mediaPoolService.GetAllAsync();
-
-            if (pools.Count == 0)
+            try
             {
+                var pools = await _mediaPoolService.GetAllAsync();
+
+                if (pools.Count == 0)
+                {
+                    _dispatcher.Post(() =>
+                        ErrorMessage = "No media pools configured. Add one in Settings → Media Pools.");
+                    return;
+                }
+
+                var validPools = pools.Where(p => Directory.Exists(p.RootPath)).ToList();
+
+                if (validPools.Count == 0)
+                {
+                    _dispatcher.Post(() =>
+                        ErrorMessage =
+                            "No media pool directories are accessible. Check the paths in Settings → Media Pools.");
+                    return;
+                }
+
+                var total = validPools.Sum(p => CollectAudioFiles(p.RootPath).Count());
+
                 _dispatcher.Post(() =>
-                    ErrorMessage = "No media pools configured. Add one in Settings → Media Pools.");
-                return;
+                {
+                    ErrorMessage = string.Empty;
+                    Total = total;
+                    Processed = 0;
+                    AlbumsFound = 0;
+                    IsScanning = true;
+                    ScannedAlbums.Clear();
+                });
+
+                _messageBus.Publish(new MediaLibraryScanItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
             }
-
-            var validPools = pools.Where(p => Directory.Exists(p.RootPath)).ToList();
-
-            if (validPools.Count == 0)
+            catch (Exception ex)
             {
-                _dispatcher.Post(() =>
-                    ErrorMessage =
-                        "No media pool directories are accessible. Check the paths in Settings → Media Pools.");
-                return;
+                // Surface the failure rather than faulting the task silently — IsScanning was never set,
+                // so the scan simply never started and the user would otherwise see nothing happen.
+                _dispatcher.Post(() => ErrorMessage = $"Could not start the scan: {ex.Message}");
             }
-
-            var total = validPools.Sum(p => CollectAudioFiles(p.RootPath).Count());
-
-            _dispatcher.Post(() =>
-            {
-                ErrorMessage = string.Empty;
-                Total = total;
-                Processed = 0;
-                AlbumsFound = 0;
-                IsScanning = true;
-                ScannedAlbums.Clear();
-            });
-
-            _messageBus.Publish(new MediaLibraryScanItemsEvent(MediaLibraryIds.AlbumMediaLibraryId));
         });
     }
 
@@ -183,12 +192,31 @@ internal class MediaScanViewModel : MediaPluginViewModel
             {
                 IsScanning = false;
                 IsCancelling = false;
+
+                if (e.Errors is { Count: > 0 })
+                {
+                    ErrorMessage = FormatScanErrors(e.Errors);
+                }
             });
         }
         else
         {
             _dispatcher.Post(() => Processed++);
         }
+    }
+
+    // Keep the banner readable: a full library scan can collect one error per unreadable file, so show a
+    // count plus the first few rather than a wall of text.
+    private static string FormatScanErrors(IReadOnlyList<string> errors)
+    {
+        const int maxShown = 5;
+        var heading = errors.Count == 1
+            ? "Scan finished with 1 problem:"
+            : $"Scan finished with {errors.Count} problems:";
+        var shown = string.Join("\n", errors.Take(maxShown));
+        return errors.Count > maxShown
+            ? $"{heading}\n{shown}\n…and {errors.Count - maxShown} more (see the log)."
+            : $"{heading}\n{shown}";
     }
 
     private void CancelScan()

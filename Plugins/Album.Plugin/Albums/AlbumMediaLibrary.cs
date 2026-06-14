@@ -252,11 +252,20 @@ internal sealed class AlbumMediaLibrary : IHostedService
                         continue;
                     }
 
-                    await _scanner.ScanDirectoryAsync(
-                        albumRepository, unitOfWork, pool, pool.RootPath, newAlbums, errors, token);
+                    // Scope the catch per-pool so an inaccessible pool root (permissions, an unmounted
+                    // network share) is recorded and skipped instead of aborting the whole scan — and
+                    // never escapes to leave the scan without its completion signal.
+                    try
+                    {
+                        await _scanner.ScanDirectoryAsync(
+                            albumRepository, unitOfWork, pool, pool.RootPath, newAlbums, errors, token);
+                    }
+                    catch (Exception ex) when (ex is not OperationCanceledException)
+                    {
+                        errors.Add($"Media pool '{pool.Name}': {ex.Message}");
+                        _logger.LogError(ex, "Media scan failed for pool {PoolName}", pool.Name);
+                    }
                 }
-
-                _messageBus.Publish(new MediaEngineFileScannedEvent(null));
 
                 if (errors.Count > 0)
                 {
@@ -276,12 +285,19 @@ internal sealed class AlbumMediaLibrary : IHostedService
             }
             catch (Exception ex) when (ex is not OperationCanceledException)
             {
+                errors.Add($"Media scan failed unexpectedly: {ex.Message}");
                 _logger.LogError(ex, "Media scan failed unexpectedly");
             }
             finally
             {
                 Errors = errors;
                 State = ScannerState.Idle;
+
+                // The completion signal (null FilePath) must fire on every exit path — success, error,
+                // or cancellation — otherwise the scan view's IsScanning never clears and the UI looks
+                // frozen with no way to cancel. Errors ride along so the view can surface them.
+                _messageBus.Publish(new MediaEngineFileScannedEvent(
+                    null, errors.Count > 0 ? errors.ToArray() : null));
             }
         }, token);
     }

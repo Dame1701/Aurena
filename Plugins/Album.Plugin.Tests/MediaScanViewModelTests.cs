@@ -71,6 +71,22 @@ public sealed class MediaScanViewModelTests
         Assert.False(vm.IsScanning);
     }
 
+    [Fact]
+    public void CompletionSignal_WithErrors_SurfacesThemAndStopsScanning()
+    {
+        // Arrange
+        var vm = CreateViewModel();
+
+        // Act — completion carrying scan errors (e.g. an inaccessible media pool).
+        _bus.Publish(new MediaEngineFileScannedEvent(null,
+            ["Media pool 'Main': directory not found at '/missing'"]));
+
+        // Assert — scanning clears (so the view is never frozen) and the error reaches the banner.
+        Assert.False(vm.IsScanning);
+        Assert.False(vm.IsCancelling);
+        Assert.Contains("Media pool 'Main'", vm.ErrorMessage);
+    }
+
     // ── Album added ──────────────────────────────────────────────────────────────
 
     [Fact]
