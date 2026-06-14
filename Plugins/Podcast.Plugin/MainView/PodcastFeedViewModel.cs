@@ -23,6 +23,7 @@ internal sealed class PodcastFeedViewModel : ReactiveObject
         Func<PodcastFeed, Task> onUnsubscribe,
         Func<PodcastFeed, MediaPoolId, Task> onChangeMediaPool,
         Func<Task<IReadOnlyList<MediaPoolItem>>> getMediaPools,
+        Action<PodcastFeed> onRevealLocation,
         IPodcastArtworkCache artworkCache)
     {
         Feed = feed;
@@ -32,6 +33,7 @@ internal sealed class PodcastFeedViewModel : ReactiveObject
         SelectCommand = ReactiveCommand.Create(() => onSelect(Feed));
         UnsubscribeCommand = ReactiveCommand.CreateFromTask(UnsubscribeAsync);
         ChangeMediaPoolCommand = ReactiveCommand.CreateFromTask(ChangeMediaPoolAsync);
+        RevealLocationCommand = ReactiveCommand.Create(() => onRevealLocation(Feed));
         _ = LoadArtworkAsync(artworkCache);
     }
 
@@ -58,6 +60,8 @@ internal sealed class PodcastFeedViewModel : ReactiveObject
     public ICommand UnsubscribeCommand { get; }
 
     public ICommand ChangeMediaPoolCommand { get; }
+
+    public ICommand RevealLocationCommand { get; }
 
     public Func<Task<bool>>? ConfirmUnsubscribe { get; set; }
 

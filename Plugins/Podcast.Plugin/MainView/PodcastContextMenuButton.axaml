@@ -41,6 +41,14 @@
                             Width="16" />
                     </MenuItem.Icon>
                 </MenuItem>
+                <MenuItem Command="{CompiledBinding RevealLocationCommand}" Header="Locate in file system">
+                    <MenuItem.Icon>
+                        <common:AppIcon
+                            Height="16"
+                            Kind="FolderOpen"
+                            Width="16" />
+                    </MenuItem.Icon>
+                </MenuItem>
                 <Separator />
                 <MenuItem Command="{CompiledBinding UnsubscribeCommand}" Header="Unsubscribe">
                     <MenuItem.Icon>

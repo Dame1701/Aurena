@@ -26,7 +26,7 @@ internal sealed class MediaPoolService(IServiceScopeFactory scopeFactory, IMemor
     public async Task<IReadOnlyList<MediaPool>> GetAllAsync()
     {
         await EnsureLoadedAsync().ConfigureAwait(false);
-        return _cache!.Values.ToList();
+        return _cache!.Values.InDisplayOrder().ToList();
     }
 
     public MediaPool? GetById(MediaPoolId id)

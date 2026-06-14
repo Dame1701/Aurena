@@ -17,6 +17,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Download;
+using Podcast.Plugin.Events;
 using Podcast.Plugin.Models;
 using ReactiveUI;
 
@@ -214,6 +215,12 @@ internal sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsVi
             var progress = new Progress<double>(p => row.DownloadProgress = p);
             var path = await _downloadService.DownloadAsync(row.Episode, progress, cts.Token);
             row.IsDownloaded = path is not null;
+            if (path is not null)
+            {
+                // Refresh the subscriptions grid so its "Locate in file system" action picks up
+                // that this feed now has episodes on disk.
+                _messageBus.Publish(new PodcastLibraryUpdatedEvent());
+            }
         }
         catch (OperationCanceledException)
         {
