@@ -309,6 +309,57 @@ public sealed class AlbumRepositoryTests : IDisposable
         Assert.Equal(TimeSpan.FromSeconds(212), loaded!.Tracks[0].Duration);
     }
 
+    [Fact]
+    public async Task UpdateTrackDetails_PersistsNameIndexDiscAndRecordingId()
+    {
+        // Arrange
+        var album = Album("Details");
+        var track = new TrackEntity("Details/t.flac") { Name = "Old", Index = 1, DiscNumber = 1 };
+        album.Tracks.Add(track);
+        await SeedAsync(album);
+
+        // Act
+        await using (var context = NewContext())
+        {
+            await new AlbumRepository(context)
+                .UpdateTrackDetailsAsync(track.Id, "New", 3, 2, "rec-42");
+            await context.SaveChangesAsync();
+        }
+
+        // Assert
+        await using var verify = NewContext();
+        var loaded = (await new AlbumRepository(verify).GetAlbumByIdReadOnlyAsync(album.Id))!.Tracks[0];
+        Assert.Equal("New", loaded.Name);
+        Assert.Equal(3, loaded.Index);
+        Assert.Equal(2, loaded.DiscNumber);
+        Assert.Equal("rec-42", loaded.MbRecordingId);
+    }
+
+    [Fact]
+    public async Task UpdateTrackDetails_NullRecordingId_LeavesExistingRecordingIdIntact()
+    {
+        // Regression: a plain metadata save (no sidecar) must not wipe a recording id already on the row
+        // from a scan import. UpdateTrackDetailsAsync only stamps the id when one is supplied.
+        var album = Album("Keep");
+        var track = new TrackEntity("Keep/t.flac") { Name = "T", Index = 1, MbRecordingId = "rec-keep" };
+        album.Tracks.Add(track);
+        await SeedAsync(album);
+
+        // Act — update details with a null recording id.
+        await using (var context = NewContext())
+        {
+            await new AlbumRepository(context)
+                .UpdateTrackDetailsAsync(track.Id, "Renamed", 1, 1, null);
+            await context.SaveChangesAsync();
+        }
+
+        // Assert — the name changed but the existing recording id survived.
+        await using var verify = NewContext();
+        var loaded = (await new AlbumRepository(verify).GetAlbumByIdReadOnlyAsync(album.Id))!.Tracks[0];
+        Assert.Equal("Renamed", loaded.Name);
+        Assert.Equal("rec-keep", loaded.MbRecordingId);
+    }
+
     // ── Delete ───────────────────────────────────────────────────────────────────
 
     [Fact]
