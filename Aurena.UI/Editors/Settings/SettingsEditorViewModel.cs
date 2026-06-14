@@ -33,7 +33,6 @@ public class SettingsEditorViewModel : EditorViewModel
     public override IconDescriptor Icon => MaterialIconKind.Cog;
     public override string FriendlyName => "Settings";
     public override string EditorName => "Settings";
-    public override double MinWidth => 660;
 
     public SubsonicSettingsViewModel Subsonic { get; }
     public AudioMuseSettingsViewModel AudioMuse { get; }

@@ -73,7 +73,6 @@ public class ThemesEditorViewModel : EditorViewModel
     public override IconDescriptor Icon => MaterialIconKind.ThemeLightDark;
     public override string FriendlyName => "Themes";
     public override string EditorName => "Themes";
-    public override double MinWidth => 610;
 
     // ── Theme mode ───────────────────────────────────────────────────────
 

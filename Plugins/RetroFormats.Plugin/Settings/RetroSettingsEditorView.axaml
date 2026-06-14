@@ -8,7 +8,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:settings="using:RetroFormats.Plugin.Settings"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <ScrollViewer>
+    <ScrollViewer Padding="0,0,12,0">
         <StackPanel Spacing="12">
 
             <!--  SID Emulator  -->
@@ -172,7 +172,8 @@
                                 FontSize="10"
                                 Foreground="{DynamicResource SemiColorSecondary}"
                                 Margin="0,2,0,0"
-                                Text="Amiga voices are hard-panned L/R; lower this to blend them (100% = authentic)" />
+                                Text="Amiga voices are hard-panned L/R; lower this to blend them (100% = authentic)"
+                                TextWrapping="Wrap" />
                         </StackPanel>
                         <Grid
                             ColumnDefinitions="*,Auto"
