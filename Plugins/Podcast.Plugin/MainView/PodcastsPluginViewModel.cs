@@ -33,6 +33,7 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
     private readonly IPodcastArtworkCache _artworkCache;
     private readonly PodcastDetailsViewModel _detailsViewModel;
     private readonly IDispatcher _dispatcher;
+    private readonly IEpisodeDownloadService _downloadService;
     private readonly ILogger<PodcastsPluginViewModel> _logger;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
@@ -48,6 +49,7 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
         IPodcastSearch search,
         IPodcastArtworkCache artworkCache,
         IMediaPoolService mediaPoolService,
+        IEpisodeDownloadService downloadService,
         PodcastSettings settings,
         PodcastDetailsViewModel detailsViewModel,
         IDispatcher dispatcher,
@@ -58,6 +60,7 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
         _search = search;
         _artworkCache = artworkCache;
         _mediaPoolService = mediaPoolService;
+        _downloadService = downloadService;
         _settings = settings;
         _detailsViewModel = detailsViewModel;
         _dispatcher = dispatcher;
@@ -266,6 +269,10 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
             await repository.SubscribeAsync(feed);
             await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PodcastContext>>().SaveChangesAsync();
             resultViewModel.IsSubscribed = true;
+
+            // Close the host's search-results view and return to the subscriptions grid so the user
+            // sees the podcast they just added. The host clears the search box and shows the panels.
+            _messageBus.Publish(new RequestPluginTabChangeEvent(PluginName));
         }
         catch (Exception ex)
         {
@@ -317,6 +324,17 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
         {
             IsBusy = false;
             await LoadSubscriptionsAsync();
+        }
+    }
+
+    // Opens the feed's download folder in the OS file manager. Guarded by the same on-disk check
+    // that gates the menu item, so a folder that vanished since the grid loaded is a no-op.
+    private void RevealFeedLocation(PodcastFeed feed)
+    {
+        var directory = _downloadService.GetDownloadDirectory(feed.CollectionId, feed.DownloadPoolId);
+        if (directory is not null && Directory.Exists(directory))
+        {
+            FileUtilities.OpenFolder(directory);
         }
     }
 
@@ -391,6 +409,7 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
                         UnsubscribeFeedAsync,
                         ChangeFeedPoolAsync,
                         GetMediaPoolItemsAsync,
+                        RevealFeedLocation,
                         _artworkCache));
                 }
             });

@@ -6,7 +6,7 @@ using Aurena.Core.TypedIds;
 
 namespace Aurena.Core.Models;
 
-public sealed class MediaPool
+public sealed class MediaPool : IMediaPoolSortable
 {
     public MediaPoolId Id { get; set; } = MediaPoolId.Generate();
     public string Name { get; set; } = string.Empty;

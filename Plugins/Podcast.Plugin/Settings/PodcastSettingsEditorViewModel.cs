@@ -5,10 +5,13 @@
 using System.Collections.ObjectModel;
 using System.Reactive;
 using Aurena.Core;
+using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
 using Aurena.UI.Editors;
 using Aurena.UI.Icons;
+using Aurena.UI.Threading;
+using Avalonia.Threading;
 using Material.Icons;
 using ReactiveUI;
 
@@ -16,6 +19,7 @@ namespace Podcast.Plugin.Settings;
 
 internal class PodcastSettingsEditorViewModel : EditorViewModel
 {
+    private readonly IDispatcher _dispatcher;
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly PodcastSettings _settings;
@@ -23,10 +27,12 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
     public PodcastSettingsEditorViewModel(
         IMemoryMessageBus messageBus,
         IMediaPoolService mediaPoolService,
+        IDispatcher dispatcher,
         PodcastSettings settings)
     {
         _messageBus = messageBus;
         _mediaPoolService = mediaPoolService;
+        _dispatcher = dispatcher;
         _settings = settings;
 
         ApiKey = settings.ApiKey;
@@ -35,6 +41,9 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
         AutoDownload = settings.AutoDownload;
 
         ApplyCommand = ReactiveCommand.Create(Apply);
+
+        _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(_ => LoadPoolsAsync())
+            .BindToApplicationLifetime();
 
         _ = LoadPoolsAsync();
     }
@@ -81,22 +90,27 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
     {
         var pools = await _mediaPoolService.GetAllAsync();
 
-        AvailablePools.Clear();
-        foreach (var pool in pools)
-        {
-            AvailablePools.Add(new MediaPoolItem
-            {
-                Id = pool.Id,
-                Name = pool.Name,
-                RootPath = pool.RootPath,
-                IsDefault = pool.IsDefault
-            });
-        }
+        // Preserve the in-flight selection across a live reload; fall back to the saved default.
+        var currentId = SelectedPool?.Id ?? _settings.DefaultPoolId;
 
-        var current = _settings.DefaultPoolId;
-        SelectedPool = current is { } id
-            ? AvailablePools.FirstOrDefault(p => p.Id == id)
-            : null;
+        await _dispatcher.InvokeAsync(() =>
+        {
+            AvailablePools.Clear();
+            foreach (var pool in pools)
+            {
+                AvailablePools.Add(new MediaPoolItem
+                {
+                    Id = pool.Id,
+                    Name = pool.Name,
+                    RootPath = pool.RootPath,
+                    IsDefault = pool.IsDefault
+                });
+            }
+
+            SelectedPool = currentId is { } id
+                ? AvailablePools.FirstOrDefault(p => p.Id == id)
+                : null;
+        });
     }
 
     private void Apply()

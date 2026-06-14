@@ -2,12 +2,13 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core;
 using Aurena.Core.TypedIds;
 using ReactiveUI;
 
 namespace Aurena.UI;
 
-public class MediaPoolItem : ReactiveObject
+public class MediaPoolItem : ReactiveObject, IMediaPoolSortable
 {
     public MediaPoolId Id { get; set; }
     public string Name { get; set; } = string.Empty;

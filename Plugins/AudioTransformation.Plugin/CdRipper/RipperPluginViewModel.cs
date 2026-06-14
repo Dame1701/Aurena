@@ -216,10 +216,13 @@ internal class RipperPluginViewModel : MediaPluginViewModel
 
     protected override async Task InitialiseAsync()
     {
-        await LoadOptionsAsync(_encodingProfileService, _mediaPoolService);
+        await ReloadProfilesAsync(_encodingProfileService);
+        await ReloadPoolsAsync(_mediaPoolService);
 
         _messageBus.SubscribeAsync<EncodingProfilesChangedEvent>(async _ =>
             await ReloadProfilesAsync(_encodingProfileService)).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<MediaPoolsChangedEvent>(async _ =>
+            await ReloadPoolsAsync(_mediaPoolService)).BindToApplicationLifetime();
     }
 
     private void UpdateAllTracksSelected()
@@ -274,25 +277,25 @@ internal class RipperPluginViewModel : MediaPluginViewModel
         });
     }
 
-    private async Task LoadOptionsAsync(
-        IEncodingProfileService encodingProfileService,
-        IMediaPoolService mediaPoolService)
+    private async Task ReloadPoolsAsync(IMediaPoolService mediaPoolService)
     {
-        var profiles = await encodingProfileService.GetAllAsync();
-        foreach (var p in profiles)
-        {
-            AvailableProfiles.Add(p);
-        }
-
-        SelectedProfile = AvailableProfiles.FirstOrDefault();
-
         var pools = await mediaPoolService.GetAllAsync();
-        foreach (var p in pools)
-        {
-            AvailablePools.Add(p);
-        }
+        var currentId = SelectedPool?.Id;
 
-        SelectedPool = AvailablePools.FirstOrDefault(p => p.IsDefault) ?? AvailablePools.FirstOrDefault();
+        await _dispatcher.InvokeAsync(() =>
+        {
+            AvailablePools.Clear();
+            foreach (var p in pools)
+            {
+                AvailablePools.Add(p);
+            }
+
+            SelectedPool = (currentId.HasValue
+                               ? AvailablePools.FirstOrDefault(p => p.Id == currentId.Value)
+                               : null)
+                           ?? AvailablePools.FirstOrDefault(p => p.IsDefault)
+                           ?? AvailablePools.FirstOrDefault();
+        });
     }
 
     private async Task LoadDiscAsync()

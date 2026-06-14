@@ -157,6 +157,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     {
         var added = ToItem(await _mediaPoolService.AddAsync("New Pool", string.Empty, Pools.Count == 0));
         Pools.Add(added);
+        SortPools();
         SelectedPool = added;
     }
 
@@ -238,6 +239,21 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     public void ApplyBrowsedPath(string path)
     {
         EditRootPath = path;
+    }
+
+    // Reorders the live collection in place to the shared display order without rebuilding it,
+    // so the selected item's identity is preserved.
+    private void SortPools()
+    {
+        var ordered = Pools.InDisplayOrder().ToList();
+        for (var target = 0; target < ordered.Count; target++)
+        {
+            var current = Pools.IndexOf(ordered[target]);
+            if (current != target)
+            {
+                Pools.Move(current, target);
+            }
+        }
     }
 
     private async Task EnforceDefaultAsync()
