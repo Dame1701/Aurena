@@ -88,8 +88,14 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
 
         BackToMainViewCommand = ReactiveCommand.Create(BackToAlbums);
         ItemDoubleClickedCommand = ReactiveCommand.Create<int>(ItemDoubleClicked);
-        RenumberCommand = ReactiveCommand.Create(RenumberTracks);
-        ResortTracksCommand = ReactiveCommand.Create(ResortTracks, this.WhenAnyValue(x => x.IsEditMode));
+        // Reordering mutates track index/order, which a running fingerprint scan is about to overwrite,
+        // so it's disabled while the edit session is locked, like the editor's other mutating commands.
+        var notLocked = this.WhenAnyValue(x => x.Editor.EditSession.IsLocked, locked => !locked);
+        RenumberCommand = ReactiveCommand.Create(RenumberTracks, notLocked);
+        ResortTracksCommand = ReactiveCommand.Create(
+            ResortTracks,
+            this.WhenAnyValue(
+                x => x.IsEditMode, x => x.Editor.EditSession.IsLocked, (edit, locked) => edit && !locked));
     }
 
     public AlbumMetadataEditorViewModel Editor { get; }
@@ -253,8 +259,9 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
             .Select(a => new TrackContextActionViewModel(a, track))
             .ToList();
         var vm = new TrackViewModel(track) { ContextActions = actions };
-        vm.MoveUpCommand = ReactiveCommand.Create(() => MoveTrackUp(vm));
-        vm.MoveDownCommand = ReactiveCommand.Create(() => MoveTrackDown(vm));
+        var notLocked = this.WhenAnyValue(x => x.Editor.EditSession.IsLocked, locked => !locked);
+        vm.MoveUpCommand = ReactiveCommand.Create(() => MoveTrackUp(vm), notLocked);
+        vm.MoveDownCommand = ReactiveCommand.Create(() => MoveTrackDown(vm), notLocked);
         vm.OpenTrackSidecarEditorCommand = ReactiveCommand.Create(() => Editor.OpenTrackSidecarEditor(vm));
         vm.ShowInfoCommand = ReactiveCommand.CreateFromTask(async () =>
         {
