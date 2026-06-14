@@ -10,9 +10,26 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:settings="using:Podcast.Plugin.Settings"
     xmlns:ui="using:Aurena.UI"
+    xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <ScrollViewer Padding="0,0,12,0">
+    <UserControl.Resources>
+        <valueConverters:ScrollBarGapConverter x:Key="ScrollBarGapConverter" />
+    </UserControl.Resources>
+    <ScrollViewer x:Name="Scroller">
+        <!--  Right margin appears (animated) only while the overlay scrollbar is showing, so
+              content stays symmetric when it fits and slides clear of the bar when it doesn't.  -->
         <StackPanel Spacing="12">
+            <StackPanel.Margin>
+                <MultiBinding Converter="{StaticResource ScrollBarGapConverter}">
+                    <Binding ElementName="Scroller" Path="Extent" />
+                    <Binding ElementName="Scroller" Path="Viewport" />
+                </MultiBinding>
+            </StackPanel.Margin>
+            <StackPanel.Transitions>
+                <Transitions>
+                    <ThicknessTransition Duration="0:0:0.25" Easing="CubicEaseOut" Property="Margin" />
+                </Transitions>
+            </StackPanel.Transitions>
 
             <!--  Podcast Index  -->
             <common:SectionPanel IsExpandable="False" Title="Podcast Index">

@@ -7,9 +7,26 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:settings="using:RetroFormats.Plugin.Settings"
+    xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <ScrollViewer Padding="0,0,12,0">
+    <UserControl.Resources>
+        <valueConverters:ScrollBarGapConverter x:Key="ScrollBarGapConverter" />
+    </UserControl.Resources>
+    <ScrollViewer x:Name="Scroller">
+        <!--  Right margin appears (animated) only while the overlay scrollbar is showing, so
+              content stays symmetric when it fits and slides clear of the bar when it doesn't.  -->
         <StackPanel Spacing="12">
+            <StackPanel.Margin>
+                <MultiBinding Converter="{StaticResource ScrollBarGapConverter}">
+                    <Binding ElementName="Scroller" Path="Extent" />
+                    <Binding ElementName="Scroller" Path="Viewport" />
+                </MultiBinding>
+            </StackPanel.Margin>
+            <StackPanel.Transitions>
+                <Transitions>
+                    <ThicknessTransition Duration="0:0:0.25" Easing="CubicEaseOut" Property="Margin" />
+                </Transitions>
+            </StackPanel.Transitions>
 
             <!--  SID Emulator  -->
             <common:SectionPanel Title="SID Emulator">
