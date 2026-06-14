@@ -56,24 +56,38 @@ public class LazyIcon : ContentControl
         set => SetValue(TipProperty, value);
     }
 
+    protected override void OnAttachedToVisualTree(VisualTreeAttachmentEventArgs e)
+    {
+        base.OnAttachedToVisualTree(e);
+
+        // Apply the current IsActive on attach (including container reuse), so a badge that is already
+        // active on first render shows without waiting for a transition — OnPropertyChanged only fires
+        // on a *change*, which never happens when the bound value is true from the moment the row is built.
+        ApplyActiveState();
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
 
         if (change.Property == IsActiveProperty)
         {
-            var active = change.GetNewValue<bool>();
-            if (active)
-            {
-                EnsureIcon();
-            }
-
-            IsVisible = active;
+            ApplyActiveState();
         }
         else if (change.Property == TipProperty)
         {
             ToolTip.SetTip(this, Tip);
         }
+    }
+
+    private void ApplyActiveState()
+    {
+        if (IsActive)
+        {
+            EnsureIcon();
+        }
+
+        IsVisible = IsActive;
     }
 
     private void EnsureIcon()

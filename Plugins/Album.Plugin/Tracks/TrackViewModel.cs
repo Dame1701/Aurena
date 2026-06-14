@@ -33,8 +33,6 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject
             this.RaiseAndSetIfChanged(ref _isEditMode, value);
             this.RaisePropertyChanged(nameof(IsNotEditMode));
             this.RaisePropertyChanged(nameof(ShowTrackSidecarEditor));
-            this.RaisePropertyChanged(nameof(ShowFingerprintPanel));
-            this.RaisePropertyChanged(nameof(ShowFingerprintBadge));
         }
     }
 
@@ -106,6 +104,20 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject
 
     public bool IsFingerprinted => !string.IsNullOrEmpty(Track.MbRecordingId);
 
+    // Stamps a recording id onto the underlying track in memory and refreshes the computed
+    // IsFingerprinted flag, so the view-mode badge appears immediately after a save rather than only
+    // after the album is re-hydrated from the database.
+    public void ApplyMbRecordingId(string? mbRecordingId)
+    {
+        if (string.IsNullOrEmpty(mbRecordingId) || mbRecordingId == Track.MbRecordingId)
+        {
+            return;
+        }
+
+        Track.MbRecordingId = mbRecordingId;
+        this.RaisePropertyChanged(nameof(IsFingerprinted));
+    }
+
     public TrackFingerprintStatus FingerprintStatus
     {
         get;
@@ -115,18 +127,13 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject
             this.RaisePropertyChanged(nameof(ShowFingerprintMatched));
             this.RaisePropertyChanged(nameof(ShowFingerprintLowConfidence));
             this.RaisePropertyChanged(nameof(ShowFingerprintFailed));
-            this.RaisePropertyChanged(nameof(ShowFingerprintPanel));
         }
     }
 
     public bool IsFingerprintScanning
     {
         get;
-        set
-        {
-            this.RaiseAndSetIfChanged(ref field, value);
-            this.RaisePropertyChanged(nameof(ShowFingerprintPanel));
-        }
+        set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
     public bool IsScanRunning
@@ -217,14 +224,6 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject
 
     public bool ShowFingerprintFailed =>
         FingerprintStatus is TrackFingerprintStatus.Failed or TrackFingerprintStatus.NoMatch;
-
-    public bool ShowFingerprintBadge => _isEditMode && IsFingerprinted;
-
-    public bool ShowFingerprintPanel => _isEditMode && (IsFingerprintScanning || FingerprintStatus is
-        TrackFingerprintStatus.Matched or
-        TrackFingerprintStatus.LowConfidence or
-        TrackFingerprintStatus.Failed or
-        TrackFingerprintStatus.NoMatch);
 
     public IReadOnlyList<TrackContextActionViewModel> ContextActions { get; init; } = [];
     public bool HasContextActions => ContextActions.Count > 0;

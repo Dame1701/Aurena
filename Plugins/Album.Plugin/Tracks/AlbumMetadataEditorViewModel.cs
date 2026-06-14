@@ -422,6 +422,10 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
             {
                 vm.Track.DiscNumber = disc;
             }
+
+            // Mirror the just-saved recording id onto the in-memory track so the view-mode fingerprint
+            // badge shows on exit without waiting for a re-hydration from the database.
+            vm.ApplyMbRecordingId((vm.ProposedSidecar ?? vm.OriginalSidecar)?.MbRecordingId);
         }
 
         _host.RebuildItems();
@@ -602,7 +606,8 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
                 s.Id,
                 s.Sidecar!.Title,
                 (int)s.Sidecar.TrackNumber,
-                (int)s.Sidecar.DiscNumber)));
+                (int)s.Sidecar.DiscNumber,
+                s.Sidecar.MbRecordingId)));
     }
 
     private async Task SyncFilenamesAsync()

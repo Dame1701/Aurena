@@ -82,7 +82,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _messageBus.SubscribeAsync<AlbumRipCompletedEvent>(OnAlbumRipCompletedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<AlbumMergeCompletedEvent>(OnAlbumMergeCompletedAsync).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<SaveTrackTagsRequestedEvent>(SaveTagsAsync).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<TrackFingerprintedEvent>(OnTrackFingerprintedAsync).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumAddedEvent>(OnAlbumAdded).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumSortChangedEvent>(OnSortChanged).BindToApplicationLifetime();
@@ -459,21 +458,6 @@ internal sealed class AlbumMediaLibrary : IHostedService
         await _artworkService.GetArtwork(finalAlbum);
 
         _messageBus.Publish(new OpenCollectionEvent(finalAlbum));
-    }
-
-    private async Task OnTrackFingerprintedAsync(TrackFingerprintedEvent e)
-    {
-        await WithRepositoryAsync(async (albumRepository, unitOfWork) =>
-        {
-            var track = await albumRepository.FindTrackByFilePathAsync(e.FilePath);
-            if (track is null)
-            {
-                return;
-            }
-
-            await albumRepository.UpdateTrackMbRecordingIdAsync(track.Id, e.MbRecordingId);
-            await unitOfWork.SaveChangesAsync();
-        });
     }
 
     private void OnAlbumAdded(AlbumAddedEvent e)

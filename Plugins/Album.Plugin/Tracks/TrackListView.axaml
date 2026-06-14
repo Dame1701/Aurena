@@ -467,10 +467,12 @@
                             Kind="ContentSave"
                             Width="25" />
                     </Button>
-                    <!--  Exit edit mode button  -->
+                    <!--  Exit edit mode button (disabled mid-scan so the user can't leave while a
+                          fingerprint scan is running; re-enabled when it completes or is cancelled).  -->
                     <Button
                         Command="{CompiledBinding Editor.ExitEditCommand}"
                         Height="40"
+                        IsEnabled="{CompiledBinding !Editor.IsFingerprintRunning}"
                         IsVisible="{CompiledBinding IsEditMode}"
                         Margin="12,0,0,0"
                         Width="40">
