@@ -39,6 +39,12 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     private string? _outputDevice;
     private float _primaryFactor = 1f;
 
+    // Per-slot carry-over from sample-aligning the crossfade mix: a provider pulled past the block
+    // boundary leaves its surplus here for the next callback (see FitToBlock). Only ever non-empty
+    // mid-crossfade; cleared whenever a slot's provider changes.
+    private byte[] _primaryLeftover = [];
+    private byte[] _fadeLeftover = [];
+
     private IPcmSampleProvider? _primaryProvider;
     private bool _recovering;
     private Timer? _recoveryRetryTimer;
@@ -177,6 +183,8 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             _fadeProvider = null;
             _primaryFactor = 1f;
             _fadeFactor = 0f;
+            _primaryLeftover = [];
+            _fadeLeftover = [];
         }
     }
 
@@ -210,6 +218,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         lock (_lock)
         {
             _primaryProvider = provider;
+            _primaryLeftover = [];
             if (provider != null)
             {
                 _discont = true;
@@ -222,6 +231,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         lock (_lock)
         {
             _fadeProvider = provider;
+            _fadeLeftover = [];
             if (provider != null)
             {
                 _discont = true;
@@ -235,6 +245,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         {
             _fadeProvider = null;
             _fadeFactor = 0f;
+            _fadeLeftover = [];
         }
     }
 
@@ -270,6 +281,8 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         {
             _samplesWritten = 0;
             _discont = true;
+            _primaryLeftover = [];
+            _fadeLeftover = [];
         }
     }
 
@@ -291,6 +304,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         IPcmSampleProvider? primary, fade;
         float primaryFactor, fadeFactor, volume;
         bool muted;
+        byte[] primaryLeftover, fadeLeftover;
         lock (_lock)
         {
             primary = _primaryProvider;
@@ -299,6 +313,8 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             fadeFactor = _fadeFactor;
             volume = _volumeLevel;
             muted = _isMuted;
+            primaryLeftover = _primaryLeftover;
+            fadeLeftover = _fadeLeftover;
         }
 
         var isDiscont = _discont;
@@ -334,7 +350,30 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
         else
         {
             var (fadeData, _) = fade.FillBuffer();
+
+            // Both streams contribute to this block, but they arrive at different granularities — a
+            // decoder hands over large buffers while the retro synth emits one small tick per call.
+            // Coalesce the finer side up to the coarser side's length (caching any surplus) so each
+            // callback consumes the same number of samples from both. Without this the fine side is
+            // under-pulled: its audio stutters and its byte-derived position lags the real timeline.
+            var blockBytes = Math.Max(primaryData.Length, fadeData.Length);
+            var fadeEnded = false;
+            primaryData = FitToBlock(primary, primaryData, ref primaryEnded, ref primaryLeftover, blockBytes);
+            fadeData = FitToBlock(fade, fadeData, ref fadeEnded, ref fadeLeftover, blockBytes);
             output = MixS16Le(primaryData, primaryFactor, fadeData, fadeFactor);
+
+            lock (_lock)
+            {
+                if (_primaryProvider == primary)
+                {
+                    _primaryLeftover = primaryLeftover;
+                }
+
+                if (_fadeProvider == fade)
+                {
+                    _fadeLeftover = fadeLeftover;
+                }
+            }
         }
 
         if (output.Length > 0)
@@ -581,6 +620,46 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             data[i] = (byte)(scaled & 0xFF);
             data[i + 1] = (byte)((scaled >> 8) & 0xFF);
         }
+    }
+
+    // Grow `head` to at least `blockBytes` by pulling further chunks from `provider`, carrying any
+    // surplus beyond the block into `leftover` for the next callback (and consuming any surplus left
+    // there last time first). Keeps a fine-grained provider sample-aligned with a coarse co-playing
+    // one during a crossfade. Stops short if the stream ends or momentarily has nothing buffered —
+    // the mix tolerates a short block, and the next callback resumes from the leftover.
+    private static byte[] FitToBlock(IPcmSampleProvider provider, byte[] head, ref bool ended,
+        ref byte[] leftover, int blockBytes)
+    {
+        var block = leftover.Length > 0 ? Concat(leftover, head) : head;
+        leftover = [];
+
+        while (block.Length < blockBytes && !ended)
+        {
+            var (more, moreEnded) = provider.FillBuffer();
+            ended |= moreEnded;
+            if (more.Length == 0)
+            {
+                break;
+            }
+
+            block = Concat(block, more);
+        }
+
+        if (block.Length > blockBytes)
+        {
+            leftover = block[blockBytes..];
+            block = block[..blockBytes];
+        }
+
+        return block;
+    }
+
+    private static byte[] Concat(byte[] first, byte[] second)
+    {
+        var result = new byte[first.Length + second.Length];
+        Array.Copy(first, 0, result, 0, first.Length);
+        Array.Copy(second, 0, result, first.Length, second.Length);
+        return result;
     }
 
     private static byte[] MixS16Le(byte[] primary, float primaryFactor, byte[] fade, float fadeFactor)
