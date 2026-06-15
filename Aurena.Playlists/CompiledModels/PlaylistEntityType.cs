@@ -22,7 +22,7 @@ namespace Aurena.Playlists.CompiledModels
                 "Aurena.Playlists.Models.Playlist",
                 typeof(Playlist),
                 baseEntityType,
-                propertyCount: 6,
+                propertyCount: 7,
                 navigationCount: 1,
                 keyCount: 1);
 
@@ -46,6 +46,13 @@ namespace Aurena.Playlists.CompiledModels
                 typeof(string),
                 propertyInfo: typeof(Playlist).GetProperty("ArtworkPath", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(Playlist).GetField("<ArtworkPath>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                nullable: true);
+
+            var definitionJson = runtimeEntityType.AddProperty(
+                "DefinitionJson",
+                typeof(string),
+                propertyInfo: typeof(Playlist).GetProperty("DefinitionJson", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(Playlist).GetField("<DefinitionJson>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 nullable: true);
 
             var name = runtimeEntityType.AddProperty(

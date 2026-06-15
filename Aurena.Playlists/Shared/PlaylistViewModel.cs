@@ -9,6 +9,8 @@ using Aurena.Core.MessageBus;
 using Aurena.Playlists.Editor;
 using Aurena.Playlists.Events;
 using Aurena.Playlists.Models;
+using Aurena.UI.Icons;
+using Material.Icons;
 using ReactiveUI;
 
 namespace Aurena.Playlists;
@@ -38,6 +40,10 @@ public class PlaylistViewModel : ReactiveObject
             _playlist = value;
             this.RaisePropertyChanged();
             this.RaisePropertyChanged(nameof(Name));
+            this.RaisePropertyChanged(nameof(IsSmart));
+            this.RaisePropertyChanged(nameof(IsBuiltIn));
+            this.RaisePropertyChanged(nameof(CanEditDefinition));
+            this.RaisePropertyChanged(nameof(TypeIcon));
         }
     }
 
@@ -62,6 +68,21 @@ public class PlaylistViewModel : ReactiveObject
     } = string.Empty;
 
     public string Name => Playlist.Name;
+
+    public bool IsSmart => Playlist.IsSmart;
+
+    public bool IsBuiltIn => Playlist.IsBuiltIn;
+
+    // Only user-defined smart playlists can have their query edited; built-ins are read-only.
+    public bool CanEditDefinition => Playlist.IsSmart && !Playlist.IsBuiltIn;
+
+    // The list glyph that distinguishes manual / user-smart / built-in playlists at a glance.
+    public IconDescriptor TypeIcon => Playlist switch
+    {
+        { IsBuiltIn: true } => MaterialIconKind.Star,
+        { IsSmart: true } => MaterialIconKind.Cog,
+        _ => MaterialIconKind.PlaylistMusic
+    };
 
     public void SyncTracks(ObservableCollection<TrackItemViewModel> tracks)
     {

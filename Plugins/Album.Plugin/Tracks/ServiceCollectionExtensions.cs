@@ -15,6 +15,8 @@ internal static class ServiceCollectionExtensions
         services
             .AddSingleton<ITrackStore, AlbumTrackStore>()
             .AddSingleton<ITrackSource, AlbumTrackSource>()
+            // Pushes album tracks into the smart-playlist facet index as albums change.
+            .AddHostedService<AlbumTrackIndexer>()
             .AddSingleton<IAlbumReleaseMatcher, AlbumReleaseMatcher>()
             .AddSingleton<ITrackFingerprintCoordinator, TrackFingerprintCoordinator>()
             .AddSingleton<IAlbumSaveCoordinator, AlbumSaveCoordinator>()

@@ -35,6 +35,7 @@ internal class PlaylistRepository
                 Version = playlist.Version,
                 Artist = playlist.Artist,
                 ArtworkPath = playlist.ArtworkPath,
+                DefinitionJson = playlist.DefinitionJson,
                 PlaylistTracks = playlist.PlaylistTracks
                     .Select(pt => new PlaylistTrack(pt.SourceId, pt.TrackId) { Id = pt.Id, Index = pt.Index })
                     .ToList()

@@ -57,6 +57,7 @@
                         Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                         Height="30"
                         HorizontalAlignment="Left"
+                        IsVisible="{CompiledBinding IsEditable}"
                         Width="30">
                         <ToolTip.Tip>
                             <StackPanel>
