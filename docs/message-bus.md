@@ -1,0 +1,57 @@
+# The in-process message bus
+
+`IMemoryMessageBus` (implemented by `WeakMemoryMessageBus` in `Aurena.Infrastructure`) is the
+in-process publish/subscribe backbone that the host and plugins use to stay decoupled. Most of it is
+unremarkable pub/sub; this note exists for the one property that is **load-bearing and not enforced by
+the compiler**, so it is easy to break by accident.
+
+## The invariant: per-subscriber serial dispatch
+
+Every subscriber **instance** gets its own serial FIFO queue. The bus:
+
+- delivers events to that subscriber **one at a time**, in **publish order**;
+- never starts the next event for a subscriber until the current handler's `Task` has completed;
+- never re-enters a subscriber's own handlers;
+- runs **independent** subscribers concurrently (a slow handler only delays its own queue).
+
+This is deliberate. It means a stateful subscriber can run a **read-modify-write without its own
+lock**, because the bus already guarantees its handlers never overlap.
+
+## Why it matters — a worked example
+
+`PlaylistMediaLibrary` (`Aurena.Playlists`) handles `AddPlaylistEvent`, `SavePlaylistEvent`,
+`RemovePlaylistEvent`, `TracksRemovedEvent`, … Several of these load a playlist, mutate it, and save it
+back. If two of them ran concurrently for the same playlist, the second read could miss the first
+write (lost update).
+
+There is no lock in that class. The bus's serial dispatch **is** the lock: each handler completes — DB
+commit and all — before the next one for that subscriber begins. The class documents this at its
+handler block ("the message bus runs them on this subscriber's serial FIFO queue … that ordering is the
+concurrency guard"), and it is the reason those handlers are `async Task` and `await` their work.
+
+## The rules for handlers
+
+1. **A mutation handler must be awaitable** — register it with `SubscribeAsync<T>(Func<T, Task>)` and let
+   its `Task` represent *all* of its work, including the DB commit.
+2. **A mutation handler must not offload its work.** Wrapping the body in `Task.Run(...)`, or kicking off
+   fire-and-forget work and returning early, makes the handler's `Task` complete before the work does.
+   The bus then releases the next event while the previous one is still running — the serialization
+   guarantee is gone and the race is back. Run the work inline.
+3. **Background, genuinely independent work is fine** *only* if it shares no state with other handlers on
+   the same subscriber (e.g. a one-time startup backfill kicked off with `Task.Run` that touches a
+   different table). When in doubt, keep it inline.
+
+## `PublishSync` caveat
+
+`PublishSync<T>` exists for high-frequency callers (e.g. audio callbacks) that cannot afford the
+`Task.Run` scheduling hop. It runs **synchronous** handlers inline on the calling thread; **async**
+handlers are still routed to their serial queue exactly like `Publish`.
+
+Because the inline sync handlers bypass the queues, `PublishSync` offers **no ordering guarantee
+relative to `Publish`**. Only use it for subscribers that share no state with `Publish` handlers.
+
+## Lifetime
+
+Subscribers are keyed **weakly** (`ConditionalWeakTable`), so a subscriber's dispatcher is collected
+with it — there is no unsubscribe leak if a transient subscriber is dropped. Long-lived subscribers
+still call `.BindToApplicationLifetime()` to document that they intentionally live for the whole session.

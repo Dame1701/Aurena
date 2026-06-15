@@ -98,18 +98,15 @@ namespace Aurena.Infrastructure.CompiledModels
                 new[] { albumName });
 
             var index0 = runtimeEntityType.AddIndex(
-                new[] { artistId });
-
-            var index1 = runtimeEntityType.AddIndex(
                 new[] { artistName });
 
-            var index2 = runtimeEntityType.AddIndex(
+            var index1 = runtimeEntityType.AddIndex(
                 new[] { dateAddedUtc });
 
-            var index3 = runtimeEntityType.AddIndex(
+            var index2 = runtimeEntityType.AddIndex(
                 new[] { name });
 
-            var index4 = runtimeEntityType.AddIndex(
+            var index3 = runtimeEntityType.AddIndex(
                 new[] { trackType });
 
             return runtimeEntityType;

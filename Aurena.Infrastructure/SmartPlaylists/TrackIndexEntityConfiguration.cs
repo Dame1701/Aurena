@@ -22,7 +22,8 @@ internal sealed class TrackIndexEntityConfiguration : IEntityTypeConfiguration<T
         builder.HasIndex(x => x.DateAddedUtc);
         builder.HasIndex(x => x.TrackType);
 
-        // Targets the future artist-rename re-sync: UPDATE ... WHERE ArtistId = @id.
-        builder.HasIndex(x => x.ArtistId);
+        // No index on ArtistId yet. The column is populated for a future artist-rename re-sync, but until
+        // that feature queries by it (UPDATE ... WHERE ArtistId = @id) an index would only add write cost on
+        // every upsert. Add it alongside the feature that reads it.
     }
 }

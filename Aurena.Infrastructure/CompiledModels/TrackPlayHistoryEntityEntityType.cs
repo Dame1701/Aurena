@@ -60,12 +60,6 @@ namespace Aurena.Infrastructure.CompiledModels
                 new[] { sourceId, trackId });
             runtimeEntityType.SetPrimaryKey(key);
 
-            var index = runtimeEntityType.AddIndex(
-                new[] { lastPlayedUtc });
-
-            var index0 = runtimeEntityType.AddIndex(
-                new[] { playCount });
-
             return runtimeEntityType;
         }
 

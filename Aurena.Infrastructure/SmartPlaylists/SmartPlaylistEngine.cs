@@ -19,6 +19,12 @@ internal sealed class SmartPlaylistEngine(
     SmartPlaylistValidator validator,
     QueryTranslator translator) : ISmartPlaylistEngine
 {
+    // Hard ceiling on the materialized result, applied even when a definition sets no MaxTracks (or a
+    // larger one). Playback and the UI can't consume an unbounded set, and a broad definition over a large
+    // library would otherwise build the whole matching set into memory on every open/refresh. ~600 hours of
+    // audio — beyond any listening session — while keeping the row set bounded. CountAsync still reports the
+    // true total, so a caller can surface "showing first N of M".
+    private const int MaxMaterializedTracks = 10_000;
     public async Task<int> CountAsync(SmartPlaylistDefinition definition, CancellationToken cancellationToken = default)
     {
         Validate(definition);
@@ -34,11 +40,8 @@ internal sealed class SmartPlaylistEngine(
         using var scope = scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
 
-        var query = ApplySorts(Filtered(context, definition), definition.Sorts);
-        if (definition.MaxTracks is { } max)
-        {
-            query = query.Take(max);
-        }
+        var query = ApplySorts(Filtered(context, definition), definition.Sorts)
+            .Take(ResolveLimit(definition.MaxTracks));
 
         var rows = await query
             .Select(x => new { x.SourceId, x.TrackId, x.Name, x.ArtistName, x.AlbumName, x.DurationTicks })
@@ -128,6 +131,12 @@ internal sealed class SmartPlaylistEngine(
                 LastPlayedUtc = p != null ? p.LastPlayedUtc : null
             };
     }
+
+    // The number of rows to materialize: a definition's MaxTracks, clamped down to the hard ceiling, or the
+    // ceiling itself when the definition is uncapped. internal so the boundary is unit-tested without
+    // seeding ten thousand rows.
+    internal static int ResolveLimit(int? maxTracks) =>
+        maxTracks is { } max ? Math.Min(max, MaxMaterializedTracks) : MaxMaterializedTracks;
 
     private static IQueryable<TrackQueryRow> ApplySorts(
         IQueryable<TrackQueryRow> query, IReadOnlyList<SortDefinition> sorts)

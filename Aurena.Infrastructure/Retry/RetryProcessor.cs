@@ -86,16 +86,66 @@ internal sealed class RetryProcessor : IHostedService, IDisposable
                 entry.Attempts += 1;
                 entry.LastAttemptUtc = DateTime.UtcNow;
                 entry.LastError = ex.Message;
-                _logger.LogWarning(ex, "Retry {Kind}/{TargetId} failed (attempt {Attempts})",
-                    entry.Kind, entry.TargetId, entry.Attempts);
+
+                // The increment that reaches the cap is the one that parks the entry: later passes skip it
+                // (Attempts < MaxAttempts), so its target stays unprocessed for good. Log that transition at
+                // Error so a permanent failure surfaces, rather than being buried among the per-attempt
+                // warnings that look identical to a failure that will still be retried.
+                if (entry.Attempts >= MaxAttempts)
+                {
+                    _logger.LogError(ex,
+                        "Retry {Kind}/{TargetId} parked after {Attempts} failed attempts; it will no longer be retried",
+                        entry.Kind, entry.TargetId, entry.Attempts);
+                }
+                else
+                {
+                    _logger.LogWarning(ex, "Retry {Kind}/{TargetId} failed (attempt {Attempts})",
+                        entry.Kind, entry.TargetId, entry.Attempts);
+                }
             }
         }
 
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
     }
 
+    // Parked entries (those at the attempt cap) are never reloaded by a drain, so a failure that persists
+    // across restarts would otherwise leave no trace after the session that parked it. Summarise the parked
+    // backlog once at startup so it stays visible — the index rows (etc.) for those targets are stale until
+    // the underlying problem is fixed. Exposed for a deterministic test, like DrainAsync.
+    public async Task LogParkedSummaryAsync(CancellationToken cancellationToken = default)
+    {
+        try
+        {
+            using var scope = _scopeFactory.CreateScope();
+            var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
+
+            var parked = await context.PendingRetries
+                .Where(x => x.Attempts >= MaxAttempts)
+                .GroupBy(x => x.Kind)
+                .Select(g => new { Kind = g.Key, Count = g.Count() })
+                .ToListAsync(cancellationToken)
+                .ConfigureAwait(false);
+
+            if (parked.Count == 0)
+            {
+                return;
+            }
+
+            _logger.LogWarning(
+                "{Total} retry operation(s) parked after {MaxAttempts} failed attempts and will not be retried: {Breakdown}",
+                parked.Sum(p => p.Count), MaxAttempts,
+                string.Join(", ", parked.Select(p => $"{p.Kind}={p.Count}")));
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to summarise parked retries");
+        }
+    }
+
     private async Task RunAsync(CancellationToken cancellationToken)
     {
+        await LogParkedSummaryAsync(cancellationToken).ConfigureAwait(false);
+
         using var timer = new PeriodicTimer(Interval);
         do
         {

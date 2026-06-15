@@ -114,8 +114,6 @@ namespace Aurena.Data.Migrations
 
                     b.HasIndex("AlbumName");
 
-                    b.HasIndex("ArtistId");
-
                     b.HasIndex("ArtistName");
 
                     b.HasIndex("DateAddedUtc");
@@ -142,10 +140,6 @@ namespace Aurena.Data.Migrations
                         .HasColumnType("INTEGER");
 
                     b.HasKey("SourceId", "TrackId");
-
-                    b.HasIndex("LastPlayedUtc");
-
-                    b.HasIndex("PlayCount");
 
                     b.ToTable("Aur_TrackPlayHistory", (string)null);
                 });

@@ -105,21 +105,21 @@ internal sealed class AlbumTrackIndexer : IHostedService
     }
 
     // Re-project the whole library into the index. Idempotent upserts, so it doubles as the one-time
-    // backfill for libraries that pre-date the index. Batches are album-aligned (an album is never split
-    // across a transaction); a failed batch queues its albums for per-album retry and the loop carries on,
-    // so one bad album can't stop the rest of the library from indexing.
+    // backfill for libraries that pre-date the index. The source is streamed album-by-album rather than
+    // loaded whole, so memory stays bounded to one batch even on a million-track library. Batches are
+    // album-aligned (an album is never split across a transaction); a failed batch queues its albums for
+    // per-album retry and the loop carries on, so one bad album can't stop the rest of the library indexing.
     private async Task ReconcileAsync()
     {
         try
         {
             using var scope = _scopeFactory.CreateScope();
             var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-            var albums = await repository.GetAllAlbumsAsync().ConfigureAwait(false);
 
             var batch = new List<TrackFacets>();
             var batchAlbums = new List<Models.Album>();
 
-            foreach (var album in albums)
+            await foreach (var album in repository.GetAllAlbumsWithTracksAsyncEnumerable().ConfigureAwait(false))
             {
                 batch.AddRange(AlbumFacetMapper.ToFacets(album));
                 batchAlbums.Add(album);

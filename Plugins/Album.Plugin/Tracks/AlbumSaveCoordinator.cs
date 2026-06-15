@@ -155,30 +155,23 @@ internal sealed class AlbumSaveCoordinator(
                 ? Path.GetDirectoryName(newRelativePaths.Values.First())
                 : null;
 
-            // Carry the version the editor loaded (albumDb is the edit-session album) so the DB update is
-            // rejected if another writer changed the row since the user opened it.
-            var outcome = await trackIdentificationService.UpdateAlbumDetailsAsync(
+            var trackUpdates = snapshots.Select(s => new TrackDetailUpdate(
+                    s.Id, s.EditName, int.TryParse(s.EditIndex, out var i) ? i : 0, s.DiscNumber,
+                    s.Sidecar?.MbRecordingId))
+                .ToList();
+
+            // Album fields, every track's details and any moved paths commit as one transaction, gated by
+            // the version the editor loaded (albumDb is the edit-session album). A conflict — another writer
+            // changed the row since the user opened it — rolls the whole edit back rather than leaving the
+            // album renamed but its tracks half-updated, and we skip the dependent search writes below.
+            var outcome = await trackIdentificationService.SaveAlbumEditAsync(
                 albumDb.Id, request.CollectionName, request.CollectionArtist, request.ParsedYear, allPaths,
-                albumDb.Version, newDirectoryPath);
+                trackUpdates, newRelativePaths, albumDb.Version, newDirectoryPath);
 
             if (outcome == AlbumUpdateOutcome.Conflict)
             {
-                // The album was reconciled to the current row; skip the dependent track/search writes that
-                // would re-stamp the rejected values, and report the conflict to the editor.
                 reporter.CompleteStage(SaveAlbumStage.UpdatingDatabase);
                 return new AlbumSaveResult(writtenAlbumSidecar, Conflict: true);
-            }
-
-            await Task.WhenAll(snapshots.Select(s =>
-            {
-                var index = int.TryParse(s.EditIndex, out var i) ? i : 0;
-                return trackIdentificationService.UpdateTrackDetailsAsync(
-                    s.Id, s.EditName, index, s.DiscNumber, s.Sidecar?.MbRecordingId);
-            }));
-
-            if (newRelativePaths is not null)
-            {
-                await trackIdentificationService.UpdateTrackFilePathsAsync(newRelativePaths);
             }
 
             // The Lucene index is otherwise only written during a scan/rip, so an edited title would

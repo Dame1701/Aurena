@@ -4,7 +4,7 @@ using Aurena.Infrastructure.Retry;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
-using Microsoft.Extensions.Logging.Abstractions;
+using Microsoft.Extensions.Logging;
 
 namespace Aurena.Tests.Retry;
 
@@ -14,6 +14,7 @@ public sealed class RetryQueueAndProcessorTests : IDisposable
 
     private readonly SqliteConnection _connection;
     private readonly ServiceProvider _provider;
+    private readonly CapturingLogger<RetryProcessor> _log = new();
 
     public RetryQueueAndProcessorTests()
     {
@@ -49,9 +50,13 @@ public sealed class RetryQueueAndProcessorTests : IDisposable
         }
 
         var provider = services.BuildServiceProvider();
-        return new RetryProcessor(
-            provider.GetRequiredService<IServiceScopeFactory>(), NullLogger<RetryProcessor>.Instance);
+        return new RetryProcessor(provider.GetRequiredService<IServiceScopeFactory>(), _log);
     }
+
+    private List<string> ParkedMessages() => _log.Entries
+        .Where(e => e is { Level: LogLevel.Error or LogLevel.Warning } && e.Message.Contains("parked"))
+        .Select(e => e.Message)
+        .ToList();
 
     private async Task<int> PendingCountAsync()
     {
@@ -123,6 +128,53 @@ public sealed class RetryQueueAndProcessorTests : IDisposable
     }
 
     [Fact]
+    public async Task Drain_logs_an_error_naming_the_entry_when_it_parks_at_the_cap()
+    {
+        await NewQueue().EnqueueAsync(Kind, "target-1");
+        var processor = NewProcessor(new ThrowingHandler(Kind));
+
+        // Five failures reach the cap; the fifth is the one that parks it.
+        for (var i = 0; i < 5; i++)
+        {
+            await processor.DrainAsync();
+        }
+
+        // Exactly one parked Error (the transition), naming the target — not one per failed attempt.
+        var parked = _log.Entries
+            .Where(e => e.Level == LogLevel.Error && e.Message.Contains("parked"))
+            .ToList();
+        var message = Assert.Single(parked).Message;
+        Assert.Contains("target-1", message);
+    }
+
+    [Fact]
+    public async Task ParkedSummary_warns_with_a_per_kind_count_when_entries_are_parked()
+    {
+        await NewQueue().EnqueueAsync(Kind, "target-1");
+        var processor = NewProcessor(new ThrowingHandler(Kind));
+        for (var i = 0; i < 5; i++)
+        {
+            await processor.DrainAsync();
+        }
+
+        _log.Entries.Clear();
+        await processor.LogParkedSummaryAsync();
+
+        var summary = Assert.Single(ParkedMessages());
+        Assert.Contains($"{Kind}=1", summary);
+    }
+
+    [Fact]
+    public async Task ParkedSummary_is_silent_when_nothing_is_parked()
+    {
+        await NewQueue().EnqueueAsync(Kind, "target-1");
+
+        await NewProcessor(new RecordingHandler(Kind)).LogParkedSummaryAsync();
+
+        Assert.Empty(ParkedMessages());
+    }
+
+    [Fact]
     public async Task Drain_leaves_an_entry_with_no_registered_handler_untouched()
     {
         await NewQueue().EnqueueAsync("UnknownKind", "target-1");
@@ -150,5 +202,24 @@ public sealed class RetryQueueAndProcessorTests : IDisposable
 
         public Task RetryAsync(string targetId, CancellationToken cancellationToken = default) =>
             throw new InvalidOperationException("retry failed");
+    }
+
+    // Captures emitted log entries so a test can assert on level and rendered message.
+    private sealed class CapturingLogger<T> : ILogger<T>
+    {
+        public List<(LogLevel Level, string Message)> Entries { get; } = [];
+
+        public IDisposable BeginScope<TState>(TState state) where TState : notnull => NullScope.Instance;
+        public bool IsEnabled(LogLevel logLevel) => true;
+
+        public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
+            Func<TState, Exception?, string> formatter) =>
+            Entries.Add((logLevel, formatter(state, exception)));
+
+        private sealed class NullScope : IDisposable
+        {
+            public static readonly NullScope Instance = new();
+            public void Dispose() { }
+        }
     }
 }

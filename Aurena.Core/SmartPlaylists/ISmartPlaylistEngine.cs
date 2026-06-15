@@ -13,7 +13,9 @@ public interface ISmartPlaylistEngine
     // How many tracks the definition matches. Cheap (COUNT) — used by the editor's preview/test.
     Task<int> CountAsync(SmartPlaylistDefinition definition, CancellationToken cancellationToken = default);
 
-    // The matching tracks in sort order, capped by the definition's MaxTracks.
+    // The matching tracks in sort order, capped by the definition's MaxTracks and, regardless, by an
+    // internal materialization ceiling so a broad definition can't return an unbounded set. CountAsync
+    // reports the true match total.
     Task<IReadOnlyList<SmartTrackRow>> ExecuteAsync(
         SmartPlaylistDefinition definition, CancellationToken cancellationToken = default);
 

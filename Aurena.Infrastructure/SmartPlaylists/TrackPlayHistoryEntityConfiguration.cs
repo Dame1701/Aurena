@@ -14,7 +14,10 @@ internal sealed class TrackPlayHistoryEntityConfiguration : IEntityTypeConfigura
         builder.ToTable("Aur_TrackPlayHistory");
         builder.HasKey(x => new { x.SourceId, x.TrackId });
 
-        builder.HasIndex(x => x.PlayCount);
-        builder.HasIndex(x => x.LastPlayedUtc);
+        // No secondary index on PlayCount / LastPlayedUtc. The smart-playlist engine joins this table from
+        // Aur_TrackIndex on (SourceId, TrackId) — served by the primary key — and its play-count / last-played
+        // sorts and filters run over that join's projection, which a column index here cannot satisfy (verified
+        // via EXPLAIN QUERY PLAN: the sorts use a temp B-tree, never these indexes). Add one only with a query
+        // that scans this table directly in PlayCount / LastPlayedUtc order.
     }
 }
