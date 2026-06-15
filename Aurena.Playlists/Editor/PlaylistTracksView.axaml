@@ -11,6 +11,7 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid>
         <ListBox
+            Classes="track-list"
             CornerRadius="5"
             DragDrop.AllowDrop="True"
             DragDrop.DragLeave="OnDragLeave"
