@@ -270,6 +270,38 @@ public sealed class PlaylistRepositoryTests : IDisposable
         Assert.Single(reloaded.PlaylistTracks); // only the kept track remains
     }
 
+    [Fact]
+    public async Task RemoveTracksFromAllPlaylists_RemovesAcrossPlaylists_AndKeepsOtherTracks()
+    {
+        // Arrange — a track shared by two playlists, each of which also has tracks that must survive.
+        var shared = TrackId.Generate();
+        var keepA = TrackId.Generate();
+        var keepB = TrackId.Generate();
+        var untouched = TrackId.Generate();
+        var a = await SeedPlaylistAsync("A", keepA.ToString(), shared.ToString());
+        var b = await SeedPlaylistAsync("B", shared.ToString(), keepB.ToString());
+        var c = await SeedPlaylistAsync("C", untouched.ToString());
+
+        // Act
+        await using var context = NewContext();
+        var affected = await new PlaylistRepository(context).RemoveTracksFromAllPlaylistsAsync([shared]);
+        await context.SaveChangesAsync();
+
+        // Assert — both playlists holding the shared track are reported, the third is not.
+        Assert.Equal(2, affected.Count);
+        Assert.Contains(a.Id, affected);
+        Assert.Contains(b.Id, affected);
+        Assert.DoesNotContain(c.Id, affected);
+
+        // The shared track is gone from both, the other tracks remain.
+        await using var read = NewContext();
+        var repo = new PlaylistRepository(read);
+        var reloadedA = await repo.GetPlaylistByIdAsync(a.Id);
+        var reloadedB = await repo.GetPlaylistByIdAsync(b.Id);
+        Assert.Equal([keepA.ToString()], reloadedA!.PlaylistTracks.Select(t => t.TrackId));
+        Assert.Equal([keepB.ToString()], reloadedB!.PlaylistTracks.Select(t => t.TrackId));
+    }
+
     // ── Delete ───────────────────────────────────────────────────────────────────
 
     [Fact]

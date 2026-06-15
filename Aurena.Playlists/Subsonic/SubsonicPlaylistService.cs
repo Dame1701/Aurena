@@ -134,13 +134,19 @@ public class SubsonicPlaylistService : ISubsonicPlaylistService
             return [];
         }
 
+        var resolved = await albumSource.ResolveManyAsync(songIds);
+        var byId = resolved
+            .GroupBy(t => t.Id.ToString())
+            .ToDictionary(g => g.Key, g => g.First());
+
+        // Keep the caller's requested order (the batched resolve returns tracks unordered), and skip any
+        // id that did not resolve — same contract as the previous per-id loop.
         var result = new List<PlaylistTrack>();
         var index = 0;
 
         foreach (var songId in songIds)
         {
-            var track = await albumSource.ResolveAsync(songId);
-            if (track is not null)
+            if (byId.TryGetValue(songId, out var track))
             {
                 result.Add(new PlaylistTrack(track.SourceId, track.Id.ToString())
                 {

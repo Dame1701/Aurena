@@ -223,10 +223,17 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             reordered.Insert(Math.Clamp(insertIndex, 0, reordered.Count), oldItem);
         }
 
+        // Re-derive each track's Index from its new row position in one pass. Build a lookup once instead
+        // of scanning PlaylistTracks per row (the old nested FirstOrDefault was O(n²) on every drag). A
+        // track id can appear once in the list, so keying on the first occurrence preserves the prior
+        // match semantics.
+        var byTrackId = playlist.PlaylistTracks
+            .GroupBy(p => p.TrackId)
+            .ToDictionary(g => g.Key, g => g.First());
+
         for (var i = 0; i < reordered.Count; i++)
         {
-            var pt = playlist.PlaylistTracks.FirstOrDefault(p => p.TrackId == reordered[i].Track.Id.ToString());
-            if (pt is not null)
+            if (byTrackId.TryGetValue(reordered[i].Track.Id.ToString(), out var pt))
             {
                 pt.Index = i;
             }

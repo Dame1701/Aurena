@@ -61,6 +61,26 @@ public sealed class AlbumTrackSourceTests : IDisposable
         return track;
     }
 
+    private async Task<IReadOnlyList<TrackEntity>> SeedAlbumAsync(params string[] trackNames)
+    {
+        var album = new AlbumEntity("Paranoid", "Black Sabbath", 1970);
+        var tracks = new List<TrackEntity>();
+        for (var i = 0; i < trackNames.Length; i++)
+        {
+            var track = new TrackEntity($"Black Sabbath/Paranoid/{i + 1:00}.flac")
+            {
+                AlbumId = album.Id, Name = trackNames[i], Index = i + 1, DiscNumber = 1
+            };
+            album.Tracks.Add(track);
+            tracks.Add(track);
+        }
+
+        using var scope = _provider.CreateScope();
+        await scope.ServiceProvider.GetRequiredService<IAlbumRepository>().AddOrUpdateAsync(album);
+        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<AlbumContext>>().SaveChangesAsync();
+        return tracks;
+    }
+
     [Fact]
     public async Task ResolveAsync_populates_album_and_artist_for_display()
     {
@@ -78,5 +98,48 @@ public sealed class AlbumTrackSourceTests : IDisposable
     public async Task ResolveAsync_unknown_id_returns_null()
     {
         Assert.Null(await NewSource().ResolveAsync(Aurena.Core.TypedIds.TrackId.Generate().ToString()));
+    }
+
+    [Fact]
+    public async Task ResolveManyAsync_resolves_a_batch_with_display_fields()
+    {
+        var tracks = await SeedAlbumAsync("War Pigs", "Paranoid", "Iron Man");
+        var ids = tracks.Select(t => t.Id.ToString()).ToList();
+
+        var resolved = await NewSource().ResolveManyAsync(ids);
+
+        Assert.Equal(3, resolved.Count);
+        Assert.Equal(
+            ["Iron Man", "Paranoid", "War Pigs"],
+            resolved.Select(t => t.Name).OrderBy(n => n));
+        var described = Assert.IsAssignableFrom<IDescribedTrack>(resolved[0]);
+        Assert.Equal("Paranoid", described.AlbumName);
+        Assert.Equal("Black Sabbath", described.ArtistName);
+    }
+
+    [Fact]
+    public async Task ResolveManyAsync_omits_unresolvable_ids()
+    {
+        var tracks = await SeedAlbumAsync("War Pigs", "Paranoid");
+        var ids = new List<string>
+        {
+            tracks[0].Id.ToString(),
+            Aurena.Core.TypedIds.TrackId.Generate().ToString(), // valid id, no such track
+            "not-a-track-id", // unparseable
+            tracks[1].Id.ToString()
+        };
+
+        var resolved = await NewSource().ResolveManyAsync(ids);
+
+        Assert.Equal(2, resolved.Count);
+        Assert.Equal(
+            new[] { tracks[0].Id, tracks[1].Id }.OrderBy(id => id.ToString()),
+            resolved.Select(t => t.Id).OrderBy(id => id.ToString()));
+    }
+
+    [Fact]
+    public async Task ResolveManyAsync_empty_input_returns_empty()
+    {
+        Assert.Empty(await NewSource().ResolveManyAsync([]));
     }
 }

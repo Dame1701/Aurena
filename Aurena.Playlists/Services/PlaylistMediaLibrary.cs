@@ -326,14 +326,27 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
     {
         await MaterializeSmartPlaylistAsync(playlist);
 
-        foreach (var pt in playlist.PlaylistTracks)
+        // Resolve per source in one batched call rather than one round trip per track, so opening or
+        // loading a large playlist scales with the number of sources, not the number of tracks. Resolved
+        // tracks come back unordered and possibly short (unresolvable ids dropped), so match them back to
+        // their PlaylistTracks by id; an unmatched track stays null and surfaces as an UnresolvedTrack.
+        foreach (var group in playlist.PlaylistTracks.GroupBy(pt => pt.SourceId))
         {
-            if (!_trackSources.TryGetValue(pt.SourceId, out var source))
+            if (!_trackSources.TryGetValue(group.Key, out var source))
             {
                 continue;
             }
 
-            pt.ResolvedTrack = await source.ResolveAsync(pt.TrackId);
+            var pending = group.ToList();
+            var resolved = await source.ResolveManyAsync(pending.ConvertAll(pt => pt.TrackId));
+            var byId = resolved
+                .GroupBy(t => t.Id.ToString())
+                .ToDictionary(g => g.Key, g => g.First());
+
+            foreach (var pt in pending)
+            {
+                pt.ResolvedTrack = byId.GetValueOrDefault(pt.TrackId);
+            }
         }
     }
 

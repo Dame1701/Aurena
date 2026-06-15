@@ -25,7 +25,7 @@ namespace Aurena.Playlists.CompiledModels
                 baseEntityType,
                 propertyCount: 5,
                 foreignKeyCount: 1,
-                unnamedIndexCount: 1,
+                unnamedIndexCount: 2,
                 keyCount: 1);
 
             var id = runtimeEntityType.AddProperty(
@@ -68,6 +68,9 @@ namespace Aurena.Playlists.CompiledModels
 
             var index0 = runtimeEntityType.AddIndex(
                 new[] { playlistId });
+
+            var index1 = runtimeEntityType.AddIndex(
+                new[] { trackId });
 
             return runtimeEntityType;
         }
