@@ -126,6 +126,7 @@
 
         <!--  ── Edit panel ──────────────────────────────────────────────────────  -->
         <common:SectionPanel
+            Classes="flush"
             Grid.Row="1"
             IsExpandable="False"
             Title="Settings">
