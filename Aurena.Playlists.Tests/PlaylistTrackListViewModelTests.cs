@@ -1,5 +1,4 @@
 using Aurena.Core;
-using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
 using Aurena.Playlists.Events;
 using Aurena.Playlists.Models;
@@ -24,7 +23,7 @@ public sealed class PlaylistTrackListViewModelTests
             playlist.PlaylistTracks.Add(new PlaylistTrack("album", trackIds[i].ToString())
             {
                 Index = i,
-                ResolvedTrack = new FakeTrack(trackIds[i])
+                Name = $"Track {i}"
             });
         }
 
@@ -55,17 +54,5 @@ public sealed class PlaylistTrackListViewModelTests
         Assert.Equal(1, indexById[c.ToString()]);
         Assert.Equal(2, indexById[a.ToString()]);
         Assert.Equal(3, indexById[d.ToString()]);
-    }
-
-    private sealed class FakeTrack(TrackId id) : ITrack
-    {
-        public TrackId Id { get; } = id;
-        public string SourceId => "album";
-        public string Name => "track";
-        public int Index => 0;
-        public int DiscNumber => 0;
-        public TimeSpan Duration => TimeSpan.Zero;
-        public string FilePath => string.Empty;
-        public int SubsongIndex => 0;
     }
 }

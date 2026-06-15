@@ -302,6 +302,64 @@ public sealed class PlaylistRepositoryTests : IDisposable
         Assert.Equal([keepB.ToString()], reloadedB!.PlaylistTracks.Select(t => t.TrackId));
     }
 
+    // ── Denormalised display columns ─────────────────────────────────────────────
+
+    [Fact]
+    public async Task AddOrUpdate_PersistsAndRoundTripsDisplayColumns()
+    {
+        // Arrange — a row carrying full display facts (the shape Describing produces).
+        var playlist = new Playlist("Mix");
+        playlist.PlaylistTracks.Add(new PlaylistTrack("album", "t1")
+        {
+            Index = 0,
+            Name = "War Pigs",
+            ArtistName = "Black Sabbath",
+            AlbumName = "Paranoid",
+            DurationTicks = TimeSpan.FromMinutes(7).Ticks,
+            TrackNumber = 1
+        });
+
+        await using (var context = NewContext())
+        {
+            await new PlaylistRepository(context).AddOrUpdateAsync(playlist);
+            await context.SaveChangesAsync();
+        }
+
+        // Act
+        await using var read = NewContext();
+        var loaded = await new PlaylistRepository(read).GetPlaylistByIdAsync(playlist.Id);
+
+        // Assert — the columns survive the round trip, so the row renders without resolution.
+        var track = Assert.Single(loaded!.PlaylistTracks);
+        Assert.Equal("War Pigs", track.Name);
+        Assert.Equal("Black Sabbath", track.ArtistName);
+        Assert.Equal("Paranoid", track.AlbumName);
+        Assert.Equal(TimeSpan.FromMinutes(7).Ticks, track.DurationTicks);
+        Assert.Equal(1, track.TrackNumber);
+    }
+
+    [Fact]
+    public async Task BackfillQuery_ReturnsOnlyPlaylistsWithUndescribedRows()
+    {
+        // Arrange — one playlist with a described row, one with an empty-Name row.
+        var described = new Playlist("Described");
+        described.PlaylistTracks.Add(new PlaylistTrack("album", "t1") { Index = 0, Name = "Has Name" });
+        var bare = await SeedPlaylistAsync("Bare", "t2"); // SeedPlaylistAsync leaves Name empty
+
+        await using (var context = NewContext())
+        {
+            await new PlaylistRepository(context).AddOrUpdateAsync(described);
+            await context.SaveChangesAsync();
+        }
+
+        // Act
+        await using var read = NewContext();
+        var needsBackfill = await new PlaylistRepository(read).GetPlaylistsNeedingDisplayBackfillAsync();
+
+        // Assert — only the playlist with an empty-Name row is returned.
+        Assert.Equal([bare.Id], needsBackfill.Select(p => p.Id));
+    }
+
     // ── Delete ───────────────────────────────────────────────────────────────────
 
     [Fact]

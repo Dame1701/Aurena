@@ -198,14 +198,20 @@ public sealed class SmartPlaylistEngineTests : SmartPlaylistEngineTestBase
     }
 
     [Fact]
-    public async Task Execute_returns_resolvable_keys()
+    public async Task Execute_returns_resolvable_keys_with_display_facets()
     {
-        var id = SeedTrack("One");
+        var id = SeedTrack("One", album: "Album X", artist: "Artist Y", duration: TimeSpan.FromMinutes(4));
 
-        var keys = await NewEngine().ExecuteAsync(new SmartPlaylistDefinition(RuleGroup.Empty(), [], null));
+        var rows = await NewEngine().ExecuteAsync(new SmartPlaylistDefinition(RuleGroup.Empty(), [], null));
 
-        var key = Assert.Single(keys);
-        Assert.Equal(Source, key.SourceId);
-        Assert.Equal(id.ToString(), key.TrackId);
+        var row = Assert.Single(rows);
+        Assert.Equal(Source, row.SourceId);
+        Assert.Equal(id.ToString(), row.TrackId);
+        // The denormalised display facts come back on the row, so a smart playlist renders without
+        // re-resolving against the owning plugin.
+        Assert.Equal("One", row.Name);
+        Assert.Equal("Album X", row.AlbumName);
+        Assert.Equal("Artist Y", row.ArtistName);
+        Assert.Equal(TimeSpan.FromMinutes(4).Ticks, row.DurationTicks);
     }
 }

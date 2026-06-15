@@ -27,7 +27,7 @@ internal sealed class SmartPlaylistEngine(
         return await Filtered(context, definition).CountAsync(cancellationToken).ConfigureAwait(false);
     }
 
-    public async Task<IReadOnlyList<SmartTrackKey>> ExecuteAsync(
+    public async Task<IReadOnlyList<SmartTrackRow>> ExecuteAsync(
         SmartPlaylistDefinition definition, CancellationToken cancellationToken = default)
     {
         Validate(definition);
@@ -41,11 +41,12 @@ internal sealed class SmartPlaylistEngine(
         }
 
         var rows = await query
-            .Select(x => new { x.SourceId, x.TrackId })
+            .Select(x => new { x.SourceId, x.TrackId, x.Name, x.ArtistName, x.AlbumName, x.DurationTicks })
             .ToListAsync(cancellationToken)
             .ConfigureAwait(false);
 
-        return rows.ConvertAll(r => new SmartTrackKey(r.SourceId, r.TrackId.ToString()));
+        return rows.ConvertAll(r =>
+            new SmartTrackRow(r.SourceId, r.TrackId.ToString(), r.Name, r.ArtistName, r.AlbumName, r.DurationTicks));
     }
 
     public async Task<IReadOnlyList<SmartPreviewRow>> PreviewAsync(

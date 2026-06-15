@@ -91,9 +91,9 @@ public sealed class SmartPlaylistEditorViewModelTests
         public Task<int> CountAsync(SmartPlaylistDefinition definition, CancellationToken cancellationToken = default) =>
             Task.FromResult(0);
 
-        public Task<IReadOnlyList<SmartTrackKey>> ExecuteAsync(
+        public Task<IReadOnlyList<SmartTrackRow>> ExecuteAsync(
             SmartPlaylistDefinition definition, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<SmartTrackKey>>([]);
+            Task.FromResult<IReadOnlyList<SmartTrackRow>>([]);
 
         public Task<IReadOnlyList<SmartPreviewRow>> PreviewAsync(
             SmartPlaylistDefinition definition, int take, CancellationToken cancellationToken = default) =>

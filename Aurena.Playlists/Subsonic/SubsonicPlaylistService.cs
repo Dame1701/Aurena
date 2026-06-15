@@ -148,11 +148,9 @@ public class SubsonicPlaylistService : ISubsonicPlaylistService
         {
             if (byId.TryGetValue(songId, out var track))
             {
-                result.Add(new PlaylistTrack(track.SourceId, track.Id.ToString())
-                {
-                    Index = index++,
-                    ResolvedTrack = track
-                });
+                var row = PlaylistTrack.Describing(track);
+                row.Index = index++;
+                result.Add(row);
             }
         }
 
