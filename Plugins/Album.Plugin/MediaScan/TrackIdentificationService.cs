@@ -31,13 +31,21 @@ internal interface ITrackIdentificationService
     // The album's current concurrency token, for a pre-save conflict check; null if it's gone.
     Task<Guid?> GetAlbumVersionAsync(AlbumId albumId, CancellationToken ct = default);
 
-    Task<AlbumUpdateOutcome> UpdateAlbumDetailsAsync(AlbumId albumId, string name, string artist, uint year,
-        IReadOnlyList<string> absoluteTrackPaths, Guid expectedVersion = default, string? directoryPath = null,
-        CancellationToken ct = default);
+    // The whole album edit — album fields, every track's details, and any moved file paths — committed as
+    // one transaction under the album's optimistic-concurrency check, so a rejected or failed save can't
+    // leave the album renamed but its tracks half-updated.
+    Task<AlbumUpdateOutcome> SaveAlbumEditAsync(AlbumId albumId, string name, string artist, uint year,
+        IReadOnlyList<string> absoluteTrackPaths, IReadOnlyList<TrackDetailUpdate> trackUpdates,
+        IReadOnlyDictionary<TrackId, string>? newRelativePaths = null, Guid expectedVersion = default,
+        string? directoryPath = null, CancellationToken ct = default);
 
     Task IdentifyTracksAsync(IReadOnlyList<string> absolutePaths, MediaPoolItem? pool, bool forceRescan,
         Action<FileScanResult>? onResult, CancellationToken ct = default);
 }
+
+// One track's staged detail edit, applied to the album's loaded track graph within SaveAlbumEditAsync.
+internal sealed record TrackDetailUpdate(
+    TrackId TrackId, string Name, int Index, int DiscNumber, string? MbRecordingId);
 
 // Result of a concurrency-checked album metadata update.
 internal enum AlbumUpdateOutcome
@@ -124,12 +132,14 @@ internal sealed class TrackIdentificationService(
         return await repo.GetAlbumVersionAsync(albumId);
     }
 
-    public async Task<AlbumUpdateOutcome> UpdateAlbumDetailsAsync(
+    public async Task<AlbumUpdateOutcome> SaveAlbumEditAsync(
         AlbumId albumId,
         string name,
         string artist,
         uint year,
         IReadOnlyList<string> absoluteTrackPaths,
+        IReadOnlyList<TrackDetailUpdate> trackUpdates,
+        IReadOnlyDictionary<TrackId, string>? newRelativePaths = null,
         Guid expectedVersion = default,
         string? directoryPath = null,
         CancellationToken ct = default)
@@ -169,6 +179,21 @@ internal sealed class TrackIdentificationService(
             repo.ExpectVersion(album, expectedVersion);
         }
 
+        // Stage the track edits on the same context (the album's tracks are already loaded and tracked by
+        // GetAlbumByIdAsync), so the album row, its tracks and their moved paths persist in one SaveChanges
+        // — one transaction — rather than the album plus N per-track commits. The album concurrency check
+        // then gates the entire edit: a conflict rolls every staged change back together.
+        foreach (var update in trackUpdates)
+        {
+            await repo.UpdateTrackDetailsAsync(
+                update.TrackId, update.Name, update.Index, update.DiscNumber, update.MbRecordingId);
+        }
+
+        if (newRelativePaths is { Count: > 0 })
+        {
+            await repo.UpdateTrackFilePathsAsync(newRelativePaths);
+        }
+
         try
         {
             await unitOfWork.SaveChangesAsync(ct);
@@ -185,7 +210,7 @@ internal sealed class TrackIdentificationService(
         }
         catch (Exception ex)
         {
-            logger.LogWarning(ex, "Failed to update details for album {Id}", albumId);
+            logger.LogWarning(ex, "Failed to save album edit for {Id}", albumId);
             return AlbumUpdateOutcome.NotFound;
         }
     }

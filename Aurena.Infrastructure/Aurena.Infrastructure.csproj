@@ -7,6 +7,10 @@
         <RootNamespace>Aurena.Infrastructure</RootNamespace>
         <IsAotCompatible>true</IsAotCompatible>
         <EnableConfigurationBindingGenerator>true</EnableConfigurationBindingGenerator>
+        <!-- When generating migrations / regenerating the compiled model (EfTooling=true), skip UseModel
+             in AurenaContext so EF builds the model from OnModelCreating rather than the stale compiled
+             model. Mirrors the plugin contexts' EF_TOOLING guard. -->
+        <DefineConstants Condition="'$(EfTooling)' == 'true'">$(DefineConstants);EF_TOOLING</DefineConstants>
     </PropertyGroup>
 
     <ItemGroup>

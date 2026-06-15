@@ -1,11 +1,11 @@
 using System.Reactive.Concurrency;
-using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;
-using Aurena.Core.TypedIds;
 using Aurena.Playlists.AudioMuse;
 using Aurena.Playlists.Editor;
 using Aurena.Playlists.Events;
 using Aurena.Playlists.Models;
+using Aurena.Playlists.Services;
+using Aurena.Playlists.SmartPlaylists;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -14,8 +14,10 @@ namespace Aurena.Playlists.Tests;
 // Tests for PlaylistsEditorViewModel. Every test builds the view model through CreateEditor, which wires
 // it to a deterministic SyncBus (inline dispatch) + ImmediateDispatcher + CurrentThreadScheduler, so the
 // event handlers and the track-load pipeline (including its Switch()/cancellation) all run synchronously
-// on the test thread. Track resolves are gated (GatedTrackSource) so a load can be suspended exactly at
-// its await and completed on demand — the lever the rapid-switching tests use to force interleavings.
+// on the test thread. Display now comes from each row's denormalised columns, so the load's only async
+// suspension point is the smart-playlist refresh; that refresh is gated (GatedRefresher) so a load can be
+// suspended exactly at its await and completed on demand — the lever the rapid-switching tests use to
+// force interleavings.
 public sealed class PlaylistsEditorViewModelTests
 {
     public PlaylistsEditorViewModelTests()
@@ -28,8 +30,8 @@ public sealed class PlaylistsEditorViewModelTests
     // ---------------------------------------------------------------------------------------------
     //  Rapid switching — the Switch()/cancellation pipeline that drives the bottom track list.
     //
-    //  A slow ITrack resolve must never write rows belonging to a superseded selection into the list
-    //  the newer selection owns. Determinism comes from the gated source (a load suspends at its await
+    //  A slow load must never write rows belonging to a superseded selection into the list the newer
+    //  selection owns. Determinism comes from the gated refresher (a load suspends at its refresh await
     //  and its late completion is forced *after* a switch) plus the CurrentThreadScheduler seam (the
     //  Switch() disposal that cancels the in-flight load runs synchronously on the test thread).
     // ---------------------------------------------------------------------------------------------
@@ -37,30 +39,30 @@ public sealed class PlaylistsEditorViewModelTests
     [Fact]
     public void SwitchingMidResolve_DiscardsSupersededLoad_AndShowsOnlyTheNewSelection()
     {
-        var (vm, source, playlists, _) = CreateEditor(
+        var (vm, refresher, playlists, _) = CreateEditor(
             ("Home", 0),
             ("A", 2),
             ("B", 1));
 
-        // Setup auto-selects the first (empty) playlist, so nothing is pending.
+        // Setup auto-selects the first playlist and its refresh is released, so nothing is pending.
         var a = playlists["A"];
         var b = playlists["B"];
 
-        // Start loading A — it suspends awaiting A's first track resolve.
+        // Start loading A — it suspends awaiting A's refresh.
         vm.SelectedPlaylist = a;
-        Assert.Equal(1, source.PendingCount);
+        Assert.Equal(1, refresher.PendingCount);
         Assert.Empty(vm.PlaylistTracks);
 
-        // Switch to B before A resolves. Switch() cancels A's token; B's load starts and suspends.
+        // Switch to B before A refreshes. Switch() cancels A's token; B's load starts and suspends.
         vm.SelectedPlaylist = b;
-        Assert.Equal(2, source.PendingCount); // A's stale resolve + B's first resolve
+        Assert.Equal(2, refresher.PendingCount); // A's stale refresh + B's refresh
 
-        // Complete A's now-cancelled resolve. The guard must drop it — no foreign row appears.
-        source.ReleaseNext();
+        // Complete A's now-cancelled refresh. The guard must drop it — no foreign row appears.
+        refresher.ReleaseNext();
         Assert.Empty(vm.PlaylistTracks);
 
-        // Complete B's resolve. Only B's track lands.
-        source.ReleaseNext();
+        // Complete B's refresh. Only B's tracks land.
+        refresher.ReleaseNext();
         var row = Assert.Single(vm.PlaylistTracks);
         Assert.Equal(TrackId(b, 0), row.PlaylistTrack.TrackId);
 
@@ -77,7 +79,7 @@ public sealed class PlaylistsEditorViewModelTests
     [InlineData(int.MaxValue)]
     public void RapidSwitchingWithInterleavedResolves_NeverCorruptsTheTrackList(int seed)
     {
-        var (vm, source, playlists, _) = CreateEditor(
+        var (vm, refresher, playlists, _) = CreateEditor(
             ("Empty", 0),
             ("One", 1),
             ("Few", 3),
@@ -95,12 +97,12 @@ public sealed class PlaylistsEditorViewModelTests
             {
                 vm.SelectedPlaylist = choices[rng.Next(choices.Length)];
             }
-            else if (source.PendingCount > 0)
+            else if (refresher.PendingCount > 0)
             {
-                var toRelease = rng.Next(1, source.PendingCount + 1);
+                var toRelease = rng.Next(1, refresher.PendingCount + 1);
                 for (var r = 0; r < toRelease; r++)
                 {
-                    source.ReleaseNext();
+                    refresher.ReleaseNext();
                 }
             }
 
@@ -110,7 +112,7 @@ public sealed class PlaylistsEditorViewModelTests
         }
 
         // Drain every outstanding resolve; the current selection's load runs to completion.
-        source.ReleaseAll();
+        refresher.ReleaseAll();
         AssertTracksMatchSelection(vm);
     }
 
@@ -130,8 +132,8 @@ public sealed class PlaylistsEditorViewModelTests
     public void MoveTrack_ReordersTracksAndRequestsSave(int from, int target, bool insertBefore,
         int[] expectedOrder)
     {
-        var (vm, source, playlists, bus) = CreateEditor(("List", 4));
-        source.ReleaseAll(); // finish loading the auto-selected playlist's four rows
+        var (vm, refresher, playlists, bus) = CreateEditor(("List", 4));
+        refresher.ReleaseAll(); // finish loading the auto-selected playlist's four rows
         var rows = vm.PlaylistTracks.ToList();
 
         vm.MoveTrack(rows[from], target < 0 ? null : rows[target], insertBefore);
@@ -149,8 +151,8 @@ public sealed class PlaylistsEditorViewModelTests
     [Fact]
     public void MoveTrack_OntoItself_IsANoOpAndDoesNotSave()
     {
-        var (vm, source, _, bus) = CreateEditor(("List", 3));
-        source.ReleaseAll();
+        var (vm, refresher, _, bus) = CreateEditor(("List", 3));
+        refresher.ReleaseAll();
         var rows = vm.PlaylistTracks.ToList();
 
         vm.MoveTrack(rows[1], rows[1], insertBefore: true);
@@ -162,8 +164,8 @@ public sealed class PlaylistsEditorViewModelTests
     [Fact]
     public void MoveTrack_LastTrackToEnd_IsANoOpAndDoesNotSave()
     {
-        var (vm, source, _, bus) = CreateEditor(("List", 3));
-        source.ReleaseAll();
+        var (vm, refresher, _, bus) = CreateEditor(("List", 3));
+        refresher.ReleaseAll();
         var rows = vm.PlaylistTracks.ToList();
 
         // Dropping the last row into empty space leaves it where it is.
@@ -233,9 +235,9 @@ public sealed class PlaylistsEditorViewModelTests
     [Fact]
     public void PlaylistUpdated_ForSelectedPlaylist_AdoptsRefreshedSnapshotAndReloadsTracks()
     {
-        var (vm, source, playlists, bus) = CreateEditor(("P", 1));
+        var (vm, refresher, playlists, bus) = CreateEditor(("P", 1));
         vm.SelectedPlaylist = playlists["P"];
-        source.ReleaseAll(); // the original single track is shown
+        refresher.ReleaseAll(); // the original single track is shown
         Assert.Single(vm.PlaylistTracks);
 
         // A refreshed copy of the same playlist (same Id) with a new version and different tracks —
@@ -248,7 +250,7 @@ public sealed class PlaylistsEditorViewModelTests
         ]);
 
         bus.Publish(new PlaylistUpdatedEvent(refreshed));
-        source.ReleaseAll(); // resolve the reloaded tracks
+        refresher.ReleaseAll(); // resolve the reloaded tracks
 
         Assert.Same(refreshed, vm.SelectedPlaylist!.Playlist);          // adopted the new snapshot
         Assert.Equal(refreshed.Version, vm.SelectedPlaylist!.Playlist.Version);
@@ -259,9 +261,9 @@ public sealed class PlaylistsEditorViewModelTests
     [Fact]
     public void PlaylistUpdated_ForUnselectedPlaylist_IsIgnored()
     {
-        var (vm, source, playlists, bus) = CreateEditor(("P0", 1), ("P1", 1));
+        var (vm, refresher, playlists, bus) = CreateEditor(("P0", 1), ("P1", 1));
         vm.SelectedPlaylist = playlists["P0"];
-        source.ReleaseAll();
+        refresher.ReleaseAll();
         var snapshotBefore = vm.SelectedPlaylist!.Playlist;
         var shownBefore = vm.PlaylistTracks.ToList();
 
@@ -272,7 +274,7 @@ public sealed class PlaylistsEditorViewModelTests
 
         Assert.Same(snapshotBefore, vm.SelectedPlaylist!.Playlist); // selection's snapshot untouched
         Assert.Equal(shownBefore, vm.PlaylistTracks);               // track list untouched
-        Assert.Equal(0, source.PendingCount);                       // no reload was triggered
+        Assert.Equal(0, refresher.PendingCount);                       // no reload was triggered
     }
 
     private static void AssertTracksArePrefixOfSelection(PlaylistsEditorViewModel vm)
@@ -306,24 +308,26 @@ public sealed class PlaylistsEditorViewModelTests
 
     private sealed record EditorHarness(
         PlaylistsEditorViewModel Vm,
-        GatedTrackSource Source,
+        GatedRefresher Refresher,
         Dictionary<string, PlaylistViewModel> Playlists,
         SyncBus Bus);
 
-    // Builds an editor wired to a SyncBus + ImmediateDispatcher and the gated source, then publishes the
-    // requested playlists. Each (name, trackCount) becomes a playlist whose tracks resolve through the
-    // gated source. The pipeline runs on CurrentThreadScheduler so everything is synchronous.
+    // Builds an editor wired to a SyncBus + ImmediateDispatcher and the gated refresher, then publishes the
+    // requested playlists. Each (name, trackCount) becomes a playlist with that many rows. The track list
+    // loads through the refresh-gated pipeline on CurrentThreadScheduler, so everything is synchronous.
     private static EditorHarness CreateEditor(params (string name, int trackCount)[] specs)
     {
         var bus = new SyncBus();
-        var source = new GatedTrackSource("album");
+        var refresher = new GatedRefresher();
         var audioMuse = new AudioMuseClient(new AudioMuseSettings(), bus, NullLogger<AudioMuseClient>.Instance);
 
         var vm = new PlaylistsEditorViewModel(
             bus,
             NullLogger<PlaylistsEditorViewModel>.Instance,
             audioMuse,
-            [source],
+            [],
+            new StubSmartPlaylistEditorLauncher(),
+            refresher,
             new ImmediateDispatcher(),
             CurrentThreadScheduler.Instance);
 
@@ -331,38 +335,39 @@ public sealed class PlaylistsEditorViewModelTests
         {
             var playlist = new Playlist(spec.name);
             playlist.SyncTracks(Enumerable.Range(0, spec.trackCount)
-                .Select(_ => new PlaylistTrack(source.SourceId, Guid.NewGuid().ToString("N")))
+                .Select(i => new PlaylistTrack("album", Guid.NewGuid().ToString("N")) { Name = $"Track {i}" })
                 .ToList());
             return playlist;
         }).ToList();
 
-        // PlaylistsAddedEvent auto-selects the first playlist (here the empty one), so its load finishes
-        // immediately with nothing pending — a clean starting point.
+        // PlaylistsAddedEvent auto-selects the first playlist; release its refresh so setup ends with a
+        // fully-loaded selection and nothing pending — a clean starting point.
         bus.Publish(new PlaylistsAddedEvent(models));
+        refresher.ReleaseAll();
 
         var byName = vm.Playlists.ToDictionary(p => p.Playlist.Name);
-        return new EditorHarness(vm, source, byName, bus);
+        return new EditorHarness(vm, refresher, byName, bus);
     }
 
-    // An ITrackSource whose resolves are completed by the test, in FIFO order, instead of returning
-    // immediately. PendingCount exposes how many loads are suspended awaiting a resolve.
-    private sealed class GatedTrackSource(string sourceId) : ITrackSource
+    // An ISmartPlaylistRefresher whose refreshes are completed by the test, in FIFO order, instead of
+    // returning immediately — the load's one async suspension point. PendingCount exposes how many loads
+    // are suspended awaiting their refresh.
+    private sealed class GatedRefresher : ISmartPlaylistRefresher
     {
-        private readonly Queue<(string trackId, TaskCompletionSource<ITrack?> tcs)> _pending = new();
-
-        public string SourceId { get; } = sourceId;
+        private readonly Queue<TaskCompletionSource> _pending = new();
 
         public int PendingCount => _pending.Count;
 
-        public Task<ITrack?> ResolveAsync(string trackId)
+        public Task RefreshAsync(Playlist playlist)
         {
-            var tcs = new TaskCompletionSource<ITrack?>();
-            _pending.Enqueue((trackId, tcs));
+            // Continuations run inline on the thread that calls SetResult, keeping the pipeline synchronous.
+            var tcs = new TaskCompletionSource();
+            _pending.Enqueue(tcs);
             return tcs.Task;
         }
 
-        // Completes the oldest suspended resolve; its awaiting load resumes inline. Returns false when
-        // none are pending.
+        // Completes the oldest suspended refresh; its awaiting load resumes inline. Returns false when none
+        // are pending.
         public bool ReleaseNext()
         {
             if (_pending.Count == 0)
@@ -370,13 +375,10 @@ public sealed class PlaylistsEditorViewModelTests
                 return false;
             }
 
-            var (trackId, tcs) = _pending.Dequeue();
-            tcs.SetResult(new FakeTrack(trackId));
+            _pending.Dequeue().SetResult();
             return true;
         }
 
-        // Drains to quiescence. A resumed load may enqueue its next resolve, so this keeps going until
-        // no load is left waiting.
         public void ReleaseAll()
         {
             while (ReleaseNext())
@@ -385,14 +387,10 @@ public sealed class PlaylistsEditorViewModelTests
         }
     }
 
-    private sealed record FakeTrack(string Name) : ITrack
+    // The editor tests don't exercise the smart-playlist dialog; this stub satisfies the dependency.
+    private sealed class StubSmartPlaylistEditorLauncher : ISmartPlaylistEditorLauncher
     {
-        public TrackId Id => default;
-        public string SourceId => "album";
-        public int Index => 0;
-        public int DiscNumber => 0;
-        public TimeSpan Duration => TimeSpan.Zero;
-        public string FilePath => string.Empty;
-        public int SubsongIndex => 0;
+        public Task<SmartPlaylistEditResult?> LaunchAsync(string name, string? definitionJson) =>
+            Task.FromResult<SmartPlaylistEditResult?>(null);
     }
 }

@@ -16,6 +16,10 @@ internal class PlaylistTrackEntityConfiguration : IEntityTypeConfiguration<Playl
         builder.Property(x => x.Id).ValueGeneratedNever();
         builder.ToTable("Pls_PlaylistTrack");
 
-        builder.Ignore(pt => pt.ResolvedTrack);
+        // Cross-playlist track removal (RemoveTracksFromAllPlaylistsAsync) filters on TrackId; without this
+        // index that is a full table scan over every playlist's tracks.
+        builder.HasIndex(x => x.TrackId);
+
+        builder.Ignore(pt => pt.RowTrack);
     }
 }

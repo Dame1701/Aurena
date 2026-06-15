@@ -7,6 +7,7 @@
     x:DataType="plugin:PlaylistViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:behaviors="using:Aurena.UI.Behaviors"
+    xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:plugin="using:Aurena.Playlists"
@@ -15,17 +16,28 @@
         Background="Transparent"
         BorderThickness="0"
         Command="{CompiledBinding PlaylistSelectedCommand}"
-        Height="{CompiledBinding CalculatedHeight,
-                                 RelativeSource={RelativeSource AncestorType=plugin:PlaylistGridItemView}}"
         HorizontalAlignment="Stretch"
+        HorizontalContentAlignment="Stretch"
         Padding="0">
         <Border>
-            <Grid RowDefinitions="*,Auto">
+            <Grid RowDefinitions="Auto,Auto">
                 <Border
-                    Background="{DynamicResource ArtworkBackgroundBrush}"
+                    Background="{DynamicResource AurenaArtworkBackgroundTranslucentBrush}"
                     ClipToBounds="True"
                     CornerRadius="5"
-                    Grid.Row="0" />
+                    Grid.Row="0"
+                    Height="{CompiledBinding CalculatedHeight,
+                                             RelativeSource={RelativeSource AncestorType=plugin:PlaylistGridItemView}}"
+                    HorizontalAlignment="Stretch"
+                    VerticalAlignment="Stretch">
+                    <Viewbox Margin="24" Stretch="Uniform">
+                        <common:AppIcon
+                            Foreground="{DynamicResource AurenaArtworkGlyphBrush}"
+                            Height="48"
+                            Kind="{CompiledBinding TypeIcon}"
+                            Width="48" />
+                    </Viewbox>
+                </Border>
                 <Grid
                     Grid.Row="1"
                     Margin="0,5,0,0"
@@ -36,6 +48,7 @@
                             FontWeight="Bold"
                             IsVisible="{CompiledBinding !IsRenaming}"
                             Text="{CompiledBinding Name}"
+                            TextTrimming="CharacterEllipsis"
                             behaviors:DoubleClickedBehavior.Command="{CompiledBinding BeginRenameCommand}" />
                         <TextBox
                             FontWeight="Bold"

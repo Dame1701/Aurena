@@ -105,9 +105,20 @@ Describe a vibe; get a playlist built from the actual sound of your tracks.
 
 ## 📝 Playlists
 
+Hand-built or rule-driven — and the rule-driven ones keep themselves current.
+
 - **Manual playlists** — build and curate playlists by hand with drag-and-drop reordering.
+- **Smart playlists** — define a playlist as a *query* instead of a fixed list. Combine rules over **track name, album, artist, genre, duration, rating, play count, last played, and date added**, matching **all** rules (AND) or **any** of them (OR), then **sort** by one or more of those properties and **cap** the result (50/100/500 or unlimited).
+- **Auto-refreshing membership** — a smart playlist re-runs its query every time it's opened or selected, so it always reflects the current library: newly added tracks appear, play counts and ratings update, and relative date windows ("added in the last 14 days", "not played in 6 months") roll forward on their own.
+- **Live preview while editing** — the editor tests a definition as you build it, showing a running **match count** and a sample of the tracks it selects before you save.
+- **Built-in smart playlists** — ready-to-use, read-only sets that work out of the box: **Most Played**, **Recently Played**, **Never Played**, **Highest Rated**, **Forgotten Favourites** (loved but not heard in a while), and **Recently Added**.
+- **Convert to a static playlist** — snapshot a smart (or built-in) playlist's current tracks into an ordinary manual playlist you can reorder and prune.
+- **Copy any playlist** — duplicate a manual playlist's tracks, or a smart playlist's query, as an editable starting point.
+- **Automatic play history** — play counts and last-played times are recorded as you listen and feed the play-count and last-played rules, with no manual upkeep.
 - **Mixed-source** — combine regular library tracks and retro/chiptune tracks in the same playlist.
 - **Exposed remotely** — playlists are available over the web UI and the Subsonic API, not just on the desktop.
+
+> Looking for natural-language, sound-aware generation? See **🤖 AI playlists** above.
 
 ## 🌐 Remote, web & streaming
 

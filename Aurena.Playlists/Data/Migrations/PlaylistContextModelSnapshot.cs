@@ -22,11 +22,10 @@ namespace Aurena.Playlists.Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Artist")
-                        .IsRequired()
+                    b.Property<string>("ArtworkPath")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("ArtworkPath")
+                    b.Property<string>("DefinitionJson")
                         .HasColumnType("TEXT");
 
                     b.Property<string>("Name")
@@ -36,9 +35,6 @@ namespace Aurena.Playlists.Data.Migrations
                     b.Property<Guid>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("TEXT");
-
-                    b.Property<uint>("Year")
-                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 
@@ -50,8 +46,23 @@ namespace Aurena.Playlists.Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AlbumName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ArtistName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("DurationTicks")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Index")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<Guid>("PlaylistId")
                         .HasColumnType("TEXT");
@@ -64,9 +75,14 @@ namespace Aurena.Playlists.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<int>("TrackNumber")
+                        .HasColumnType("INTEGER");
+
                     b.HasKey("Id");
 
                     b.HasIndex("PlaylistId");
+
+                    b.HasIndex("TrackId");
 
                     b.ToTable("Pls_PlaylistTrack", (string)null);
                 });

@@ -33,15 +33,24 @@
                     FontSize="13"
                     Grid.Column="0"
                     Margin="0,0,10,0"
-                    Text="{CompiledBinding Index}"
+                    Text="{CompiledBinding Number}"
                     TextAlignment="Right"
                     VerticalAlignment="Center"
-                    Width="16" />
-                <TextBlock
-                    FontSize="13"
+                    Width="52" />
+                <StackPanel
                     Grid.Column="1"
-                    Text="{CompiledBinding Name}"
-                    VerticalAlignment="Center" />
+                    VerticalAlignment="Center">
+                    <TextBlock
+                        FontSize="13"
+                        Text="{CompiledBinding Name}" />
+                    <TextBlock
+                        FontSize="11"
+                        Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                        IsVisible="{CompiledBinding Subtitle,
+                                                   Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Text="{CompiledBinding Subtitle}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
                 <TextBlock
                     FontFamily="{StaticResource SpaceMono-Bold}"
                     FontSize="13"
@@ -57,6 +66,7 @@
                         Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                         Height="30"
                         HorizontalAlignment="Left"
+                        IsVisible="{CompiledBinding IsEditable}"
                         Width="30">
                         <ToolTip.Tip>
                             <StackPanel>

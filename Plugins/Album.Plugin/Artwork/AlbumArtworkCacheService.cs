@@ -2,6 +2,7 @@ using System.Reactive;
 using System.Reactive.Linq;
 using System.Reactive.Subjects;
 using Aurena.Core;
+using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Aurena.UI.Utilities;
@@ -80,13 +81,14 @@ internal class AlbumArtworkCacheService : IAlbumArtworkCacheService
             }
 
             var album = _trackStore.GetItem((Guid)albumId);
-            if (album is null || !File.Exists(album.ArtworkPath))
+            var albumArtworkPath = (album as IArtworkCollection)?.ArtworkPath;
+            if (albumArtworkPath is null || !File.Exists(albumArtworkPath))
             {
                 _evictionTrigger.OnNext(Unit.Default);
                 return null;
             }
 
-            artworkPath = album.ArtworkPath;
+            artworkPath = albumArtworkPath;
         }
 
         // Bitmap decode is the only thing that happens outside the lock.

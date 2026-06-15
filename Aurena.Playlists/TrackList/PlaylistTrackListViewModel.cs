@@ -124,7 +124,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         {
             SelectedTrackCollection = playlist;
             SelectedPlaylistName = playlist.Name;
-            SetItems(playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
+            SetItems(playlist.OrderedTracks.Select((t, i) => new PlaylistTrackItemViewModel(t, i + 1)));
         }
 
         var targetIndex = focusTrackId.HasValue
@@ -164,11 +164,8 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             return;
         }
 
-        var playlistTrack = new PlaylistTrack(track.SourceId, track.Id.ToString())
-        {
-            Index = playlist.PlaylistTracks.Count,
-            ResolvedTrack = track
-        };
+        var playlistTrack = PlaylistTrack.Describing(track);
+        playlistTrack.Index = playlist.PlaylistTracks.Count;
         playlist.PlaylistTracks.Add(playlistTrack);
         _messageBus.Publish(new SavePlaylistEvent(playlist));
     }
@@ -180,53 +177,26 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             return;
         }
 
-        var oldIndex = _items.IndexOf(oldItem);
-        if (oldIndex < 0)
+        if (TrackReorder.Plan(_items, oldItem, targetItem, insertBefore) is not { } move)
         {
             return;
         }
 
         var reordered = _items.ToList();
+        reordered.RemoveAt(move.OldIndex);
+        reordered.Insert(move.NewIndex, oldItem);
 
-        if (targetItem is null || targetItem == oldItem)
-        {
-            if (targetItem is null)
-            {
-                if (oldIndex == reordered.Count - 1)
-                {
-                    return;
-                }
-
-                reordered.RemoveAt(oldIndex);
-                reordered.Add(oldItem);
-            }
-            else
-            {
-                return;
-            }
-        }
-        else
-        {
-            var targetIndex = _items.IndexOf(targetItem);
-            if (targetIndex < 0)
-            {
-                return;
-            }
-
-            var insertIndex = insertBefore ? targetIndex : targetIndex + 1;
-            reordered.RemoveAt(oldIndex);
-            if (oldIndex < insertIndex)
-            {
-                insertIndex--;
-            }
-
-            reordered.Insert(Math.Clamp(insertIndex, 0, reordered.Count), oldItem);
-        }
+        // Re-derive each track's Index from its new row position in one pass. Build a lookup once instead
+        // of scanning PlaylistTracks per row (the old nested FirstOrDefault was O(n²) on every drag). A
+        // track id can appear once in the list, so keying on the first occurrence preserves the prior
+        // match semantics.
+        var byTrackId = playlist.PlaylistTracks
+            .GroupBy(p => p.TrackId)
+            .ToDictionary(g => g.Key, g => g.First());
 
         for (var i = 0; i < reordered.Count; i++)
         {
-            var pt = playlist.PlaylistTracks.FirstOrDefault(p => p.TrackId == reordered[i].Track.Id.ToString());
-            if (pt is not null)
+            if (byTrackId.TryGetValue(reordered[i].Track.Id.ToString(), out var pt))
             {
                 pt.Index = i;
             }
@@ -249,7 +219,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             SelectedTrackCollection = playlist;
             SelectedPlaylistName = playlist.Name;
             this.RaisePropertyChanged(nameof(SelectedTrackCollection));
-            SetItems(playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
+            SetItems(playlist.OrderedTracks.Select((t, i) => new PlaylistTrackItemViewModel(t, i + 1)));
 
             if (_audioPlayService.PlayingTrackCollection?.CollectionId == playlist.CollectionId)
             {

@@ -44,13 +44,19 @@
                     <SolidColorBrush Color="#F7F7F7" x:Key="ArtworkBackgroundBrush" />
                     <SolidColorBrush Color="#dddddd" x:Key="IconBarBackgroundBrush" />
 
+                    <!--  Subtle glyph drawn over the artwork background (e.g. playlist grid placeholder).  -->
+                    <SolidColorBrush Color="#80303030" x:Key="AurenaArtworkGlyphBrush" />
+
+                    <!--  Translucent artwork fill so a selection highlight shows through (album / playlist grid items).  -->
+                    <SolidColorBrush Color="#CCF7F7F7" x:Key="AurenaArtworkBackgroundTranslucentBrush" />
+
                     <SolidColorBrush Color="#EEEEEE" x:Key="ThemeBackgroundBrush" />
                     <SolidColorBrush Color="#FFFFFF" x:Key="ThemeEditorBackgroundBrush" />
                     <SolidColorBrush Color="#CCCCCC" x:Key="ThemeEditorBackgroundDecorationBrush" />
 
                     <SolidColorBrush Color="#F5F5F5" x:Key="AurenaWindowBackgroundBrush" />
                     <SolidColorBrush Color="#FFFFFF" x:Key="AurenaPanelBackgroundBrush" />
-                    <SolidColorBrush Color="#FFFFFF" x:Key="AurenaWindowDialogBackgroundBrush" />
+                    <SolidColorBrush Color="#EDEDF2" x:Key="AurenaWindowDialogBackgroundBrush" />
                     <SolidColorBrush Color="#CCCCCC" x:Key="AurenaWindowDialogBorderBrush" />
 
                     <SolidColorBrush Color="#D5D5D6" x:Key="AurenaWindowDialogTitleBackgroundBrush" />
@@ -114,13 +120,19 @@
                     <SolidColorBrush Color="#070707" x:Key="ArtworkBackgroundBrush" />
                     <SolidColorBrush Color="#1B1B1D" x:Key="IconBarBackgroundBrush" />
 
+                    <!--  Subtle glyph drawn over the artwork background (e.g. playlist grid placeholder).  -->
+                    <SolidColorBrush Color="#80606060" x:Key="AurenaArtworkGlyphBrush" />
+
+                    <!--  Translucent artwork fill so a selection highlight shows through (album / playlist grid items).  -->
+                    <SolidColorBrush Color="#CC070707" x:Key="AurenaArtworkBackgroundTranslucentBrush" />
+
                     <SolidColorBrush Color="#111111" x:Key="ThemeBackgroundBrush" />
                     <SolidColorBrush Color="#0b0b0b" x:Key="ThemeEditorBackgroundBrush" />
                     <SolidColorBrush Color="#0f0f0f" x:Key="ThemeEditorBackgroundDecorationBrush" />
 
                     <SolidColorBrush Color="#000000" x:Key="AurenaWindowBackgroundBrush" />
                     <SolidColorBrush Color="#0e0e0f" x:Key="AurenaPanelBackgroundBrush" />
-                    <SolidColorBrush Color="#222222" x:Key="AurenaWindowDialogBackgroundBrush" />
+                    <SolidColorBrush Color="#1C1C1F" x:Key="AurenaWindowDialogBackgroundBrush" />
                     <SolidColorBrush Color="#595c62" x:Key="AurenaWindowDialogBorderBrush" />
 
                     <SolidColorBrush Color="#363638" x:Key="AurenaWindowDialogTitleBackgroundBrush" />

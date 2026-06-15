@@ -10,17 +10,39 @@ namespace Aurena.Playlists.Editor;
 
 public class TrackItemViewModel : ReactiveObject
 {
-    public TrackItemViewModel(PlaylistTrack playlistTrack, Action<TrackItemViewModel> onDelete)
+    public TrackItemViewModel(PlaylistTrack playlistTrack, Action<TrackItemViewModel> onDelete, bool isEditable = true)
     {
         PlaylistTrack = playlistTrack;
+        IsEditable = isEditable;
         DeleteTrackCommand = ReactiveCommand.Create(() => onDelete(this));
     }
 
-    public string Name => PlaylistTrack.ResolvedTrack?.Name ?? PlaylistTrack.TrackId;
+    // False for tracks of a smart playlist: membership and order come from the query, so the row hides
+    // its delete button and can't be dragged or reordered.
+    public bool IsEditable { get; }
 
-    public TimeSpan Duration => PlaylistTrack.ResolvedTrack?.Duration ?? TimeSpan.Zero;
+    // Display reads straight from the row's denormalised columns — no resolution needed. Name falls back
+    // to the raw id only if the columns were never populated.
+    public string Name => string.IsNullOrEmpty(PlaylistTrack.Name) ? PlaylistTrack.TrackId : PlaylistTrack.Name;
 
-    public int Index => PlaylistTrack.ResolvedTrack?.Index ?? PlaylistTrack.Index;
+    public string ArtistName => PlaylistTrack.ArtistName;
+
+    public string AlbumName => PlaylistTrack.AlbumName;
+
+    // "Artist — Album" for the row's second line, collapsing gracefully when one or both are missing.
+    public string Subtitle => string.Join(
+        " — ", new[] { ArtistName, AlbumName }.Where(s => !string.IsNullOrWhiteSpace(s)));
+
+    public TimeSpan Duration => TimeSpan.FromTicks(PlaylistTrack.DurationTicks);
+
+    // The track's position within the playlist (1-based).
+    public int Position => PlaylistTrack.Index + 1;
+
+    // The leading number: the playlist position, with the track's album track-number in brackets when
+    // known (e.g. "3 (7)" = third in the playlist, track 7 on its album).
+    public string Number => PlaylistTrack.TrackNumber > 0
+        ? $"{Position} ({PlaylistTrack.TrackNumber})"
+        : Position.ToString();
 
     public PlaylistTrack PlaylistTrack { get; }
 

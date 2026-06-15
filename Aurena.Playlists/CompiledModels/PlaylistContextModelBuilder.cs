@@ -11,7 +11,7 @@ namespace Aurena.Playlists.CompiledModels
     public partial class PlaylistContextModel
     {
         private PlaylistContextModel()
-            : base(skipDetectChanges: false, modelId: new Guid("1c5463d0-9c33-4342-99f2-ac911d03b787"), entityTypeCount: 2)
+            : base(skipDetectChanges: false, modelId: new Guid("80900be8-cb29-47f5-acc5-438e2e0acae7"), entityTypeCount: 2)
         {
         }
 

@@ -287,8 +287,9 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
         FolderSyncRequired = false;
 
         EditSession.EditCollectionName = collection.Name;
-        EditSession.EditCollectionArtist = collection.Artist;
-        EditSession.EditCollectionYear = collection.Year > 0 ? collection.Year.ToString() : string.Empty;
+        EditSession.EditCollectionArtist = (collection as Models.Album)?.Artist ?? string.Empty;
+        var collectionYear = (collection as Models.Album)?.Year ?? 0;
+        EditSession.EditCollectionYear = collectionYear > 0 ? collectionYear.ToString() : string.Empty;
 
         EditSession.OriginalAlbumSidecar = null;
         EditSession.ProposedAlbumSidecar = null;
@@ -383,7 +384,9 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
 
         _host.ResortTracks();
 
-        var parsedYear = uint.TryParse(EditSession.EditCollectionYear, out var yr) ? yr : collection.Year;
+        var parsedYear = uint.TryParse(EditSession.EditCollectionYear, out var yr)
+            ? yr
+            : (collection as Models.Album)?.Year ?? 0;
         var name = EditSession.EditCollectionName;
         var artist = EditSession.EditCollectionArtist;
 
@@ -586,37 +589,47 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
             workItems.Count,
             (progress, ct) => _albumTagWriter.WriteTagsFromSidecarsAsync(workItems, albumSidecar, progress, ct));
 
-        if (_host.SelectedTrackCollection is Models.Album album && albumSidecar is not null)
+        var trackUpdates = dbSnapshots
+            .Where(s => s.Sidecar is not null)
+            .Select(s => new TrackDetailUpdate(
+                s.Id, s.Sidecar!.Title, (int)s.Sidecar.TrackNumber, (int)s.Sidecar.DiscNumber,
+                s.Sidecar.MbRecordingId))
+            .ToList();
+
+        if (_host.SelectedTrackCollection is Models.Album album)
         {
-            var parsedYear = albumSidecar.ReleaseDate.Length >= 4
+            // Album fields (from the album sidecar when there is one, otherwise unchanged) and every track's
+            // details persist in one transaction under the album's concurrency check — rather than an album
+            // update followed by N per-track commits — so a rejected save can't half-apply the sidecar data.
+            var parsedYear = albumSidecar is not null
+                             && albumSidecar.ReleaseDate.Length >= 4
                              && uint.TryParse(albumSidecar.ReleaseDate[..4], out var yr)
                 ? yr
                 : 0u;
 
-            var outcome = await _trackIdentificationService.UpdateAlbumDetailsAsync(
+            var outcome = await _trackIdentificationService.SaveAlbumEditAsync(
                 album.Id,
-                string.IsNullOrEmpty(albumSidecar.ReleaseName) ? album.Name : albumSidecar.ReleaseName,
-                string.IsNullOrEmpty(albumSidecar.ArtistName) ? album.Artist : albumSidecar.ArtistName,
+                albumSidecar is { ReleaseName.Length: > 0 } ? albumSidecar.ReleaseName : album.Name,
+                albumSidecar is { ArtistName.Length: > 0 } ? albumSidecar.ArtistName : album.Artist,
                 parsedYear > 0 ? parsedYear : album.Year,
                 workItems.Select(w => w.AbsPath).ToList(),
-                album.Version);
+                trackUpdates,
+                expectedVersion: album.Version);
+
             if (outcome == AlbumUpdateOutcome.Conflict)
             {
                 SaveConflictNotice =
                     "This album was changed elsewhere while you were editing, so it wasn't updated in the " +
                     "library. It's been reloaded to the latest version — review and save again to re-apply.";
-                return;
             }
+
+            return;
         }
 
-        await Task.WhenAll(dbSnapshots
-            .Where(s => s.Sidecar is not null)
-            .Select(s => _trackIdentificationService.UpdateTrackDetailsAsync(
-                s.Id,
-                s.Sidecar!.Title,
-                (int)s.Sidecar.TrackNumber,
-                (int)s.Sidecar.DiscNumber,
-                s.Sidecar.MbRecordingId)));
+        // Not an album collection, so there is no album row to gate the edit against: apply the track
+        // details directly.
+        await Task.WhenAll(trackUpdates.Select(u => _trackIdentificationService.UpdateTrackDetailsAsync(
+            u.TrackId, u.Name, u.Index, u.DiscNumber, u.MbRecordingId)));
     }
 
     private async Task SyncFilenamesAsync()

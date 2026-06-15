@@ -22,7 +22,7 @@ public class AudioPlayServiceAdvanceTests
 
     private AudioPlayService CreateService(Random? random = null)
     {
-        return new AudioPlayService(_bus, _engine, _crossfade, NullLogger<AudioPlayService>.Instance, random);
+        return new AudioPlayService(_bus, _engine, [], _crossfade, NullLogger<AudioPlayService>.Instance, random);
     }
 
     private static (TrackCollection Collection, FakeTrack[] Tracks) Collection(int count = 3)

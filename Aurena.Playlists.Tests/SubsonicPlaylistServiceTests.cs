@@ -53,8 +53,12 @@ public sealed class SubsonicPlaylistServiceTests : IDisposable
             _provider.GetRequiredService<IServiceScopeFactory>(), [_albumSource], _messageBus);
     }
 
+    private readonly Dictionary<string, ITrack> _resolvable = new();
+
     // Makes the album source resolve each given id to a track carrying that same id, so created
-    // playlists end up with predictable PlaylistTrack.TrackId values.
+    // playlists end up with predictable PlaylistTrack.TrackId values. The service resolves through the
+    // batched ResolveManyAsync, so the fake honours it (returning the registered tracks for the requested
+    // ids); the per-id ResolveAsync stub is kept for any single-resolve callers.
     private void SetupResolvableTracks(params string[] trackIds)
     {
         foreach (var id in trackIds)
@@ -62,8 +66,15 @@ public sealed class SubsonicPlaylistServiceTests : IDisposable
             var track = Substitute.For<ITrack>();
             track.SourceId.Returns("album");
             track.Id.Returns(TrackId.Parse(id));
+            _resolvable[id] = track;
             _albumSource.ResolveAsync(id).Returns(track);
         }
+
+        _albumSource.ResolveManyAsync(Arg.Any<IReadOnlyList<string>>()).Returns(ci =>
+            (IReadOnlyList<ITrack>)((IReadOnlyList<string>)ci[0])
+            .Where(_resolvable.ContainsKey)
+            .Select(id => _resolvable[id])
+            .ToList());
     }
 
     private async Task<PlaylistId> SeedPlaylistAsync(string name, params string[] trackIds)
