@@ -177,48 +177,14 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             return;
         }
 
-        var oldIndex = _items.IndexOf(oldItem);
-        if (oldIndex < 0)
+        if (TrackReorder.Plan(_items, oldItem, targetItem, insertBefore) is not { } move)
         {
             return;
         }
 
         var reordered = _items.ToList();
-
-        if (targetItem is null || targetItem == oldItem)
-        {
-            if (targetItem is null)
-            {
-                if (oldIndex == reordered.Count - 1)
-                {
-                    return;
-                }
-
-                reordered.RemoveAt(oldIndex);
-                reordered.Add(oldItem);
-            }
-            else
-            {
-                return;
-            }
-        }
-        else
-        {
-            var targetIndex = _items.IndexOf(targetItem);
-            if (targetIndex < 0)
-            {
-                return;
-            }
-
-            var insertIndex = insertBefore ? targetIndex : targetIndex + 1;
-            reordered.RemoveAt(oldIndex);
-            if (oldIndex < insertIndex)
-            {
-                insertIndex--;
-            }
-
-            reordered.Insert(Math.Clamp(insertIndex, 0, reordered.Count), oldItem);
-        }
+        reordered.RemoveAt(move.OldIndex);
+        reordered.Insert(move.NewIndex, oldItem);
 
         // Re-derive each track's Index from its new row position in one pass. Build a lookup once instead
         // of scanning PlaylistTracks per row (the old nested FirstOrDefault was O(n²) on every drag). A

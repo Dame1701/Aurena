@@ -269,47 +269,12 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     public void MoveTrack(TrackItemViewModel oldTrackPosition, TrackItemViewModel? newTrackPosition, bool insertBefore)
     {
-        var oldIndex = PlaylistTracks.IndexOf(oldTrackPosition);
-        if (oldIndex < 0)
+        if (TrackReorder.Plan(PlaylistTracks, oldTrackPosition, newTrackPosition, insertBefore) is not { } move)
         {
             return;
         }
 
-        if (newTrackPosition is null || newTrackPosition == oldTrackPosition)
-        {
-            if (newTrackPosition is null)
-            {
-                // Dropped in empty space → move to end
-                if (oldIndex == PlaylistTracks.Count - 1)
-                {
-                    return;
-                }
-
-                PlaylistTracks.RemoveAt(oldIndex);
-                PlaylistTracks.Add(oldTrackPosition);
-            }
-            else
-            {
-                return;
-            }
-        }
-        else
-        {
-            var targetIndex = PlaylistTracks.IndexOf(newTrackPosition);
-            if (targetIndex < 0)
-            {
-                return;
-            }
-
-            var insertIndex = insertBefore ? targetIndex : targetIndex + 1;
-            PlaylistTracks.RemoveAt(oldIndex);
-            if (oldIndex < insertIndex)
-            {
-                insertIndex--;
-            }
-
-            PlaylistTracks.Insert(Math.Clamp(insertIndex, 0, PlaylistTracks.Count), oldTrackPosition);
-        }
+        PlaylistTracks.Move(move.OldIndex, move.NewIndex);
 
         if (_selectedPlaylist is not null)
         {
