@@ -8,7 +8,7 @@ namespace AudioTransformation.Plugin.Tests;
 public sealed class SilenceAnalyzerTests
 {
     private const int Rate = 44100;
-    private const int WindowSamples = Rate / 10;        // 100 ms silence window
+    private const int WindowSamples = Rate / 10; // 100 ms silence window
     private const int WaveformWindowSamples = Rate / 100; // 10 ms peak window
 
     // Builds a signal where each value fills one 100 ms silence window (loud = amplitude, silent = 0).

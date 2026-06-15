@@ -1,7 +1,6 @@
 using Album.Plugin.Events;
 using Album.Plugin.MediaScan;
 using Aurena.Core;
-using Aurena.Core.Events;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.Testing;

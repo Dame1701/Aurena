@@ -1,6 +1,7 @@
 using System.Reactive.Concurrency;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Configuration;
+using Aurena.Core.TypedIds;
 using Aurena.Playlists.AudioMuse;
 using Aurena.Playlists.Editor;
 using Aurena.Playlists.Events;
@@ -136,12 +137,16 @@ public sealed class SmartPlaylistEditorBehaviorTests
     private sealed class StubTrackSource : ITrackSource
     {
         public string SourceId => "album";
-        public Task<ITrack?> ResolveAsync(string trackId) => Task.FromResult<ITrack?>(new StubTrack(trackId));
+
+        public Task<ITrack?> ResolveAsync(string trackId)
+        {
+            return Task.FromResult<ITrack?>(new StubTrack(trackId));
+        }
     }
 
     private sealed class StubTrack(string name) : ITrack
     {
-        public Core.TypedIds.TrackId Id { get; } = Core.TypedIds.TrackId.Generate();
+        public TrackId Id { get; } = TrackId.Generate();
         public string SourceId => "album";
         public string Name { get; } = name;
         public int Index => 0;
@@ -153,7 +158,9 @@ public sealed class SmartPlaylistEditorBehaviorTests
 
     private sealed class StubSmartPlaylistEditorLauncher : ISmartPlaylistEditorLauncher
     {
-        public Task<SmartPlaylistEditResult?> LaunchAsync(string name, string? definitionJson) =>
-            Task.FromResult<SmartPlaylistEditResult?>(null);
+        public Task<SmartPlaylistEditResult?> LaunchAsync(string name, string? definitionJson)
+        {
+            return Task.FromResult<SmartPlaylistEditResult?>(null);
+        }
     }
 }

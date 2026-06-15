@@ -171,7 +171,7 @@ internal sealed class AlbumSaveCoordinator(
             if (outcome == AlbumUpdateOutcome.Conflict)
             {
                 reporter.CompleteStage(SaveAlbumStage.UpdatingDatabase);
-                return new AlbumSaveResult(writtenAlbumSidecar, Conflict: true);
+                return new AlbumSaveResult(writtenAlbumSidecar, true);
             }
 
             // The Lucene index is otherwise only written during a scan/rip, so an edited title would

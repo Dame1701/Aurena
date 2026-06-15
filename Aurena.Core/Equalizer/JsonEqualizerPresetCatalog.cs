@@ -17,7 +17,8 @@ public sealed class JsonEqualizerPresetCatalog : IEqualizerPresetCatalog
     {
         var assembly = typeof(JsonEqualizerPresetCatalog).Assembly;
         using var stream = assembly.GetManifestResourceStream(ResourceName)
-                           ?? throw new InvalidOperationException($"Embedded preset catalog '{ResourceName}' not found.");
+                           ?? throw new InvalidOperationException(
+                               $"Embedded preset catalog '{ResourceName}' not found.");
 
         var presets = JsonSerializer.Deserialize(stream, EqualizerPresetJsonContext.Default.EqualizerPresetArray)
                       ?? throw new InvalidOperationException("Preset catalog deserialized to null.");

@@ -1,5 +1,5 @@
-using Aurena.Infrastructure.Data;
 using Aurena.Core;
+using Aurena.Infrastructure.Data;
 using Aurena.Testing;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -19,9 +19,9 @@ namespace Podcast.Plugin.Tests;
 // run inline, so after awaiting it the Episodes are observable against an in-memory PodcastContext.
 public sealed class PodcastDetailsViewModelTests : IDisposable
 {
+    private readonly SyncBus _bus = new();
     private readonly SqliteConnection _connection;
     private readonly ServiceProvider _provider;
-    private readonly SyncBus _bus = new();
 
     public PodcastDetailsViewModelTests()
     {
@@ -72,7 +72,7 @@ public sealed class PodcastDetailsViewModelTests : IDisposable
     public async Task LoadFeed_PopulatesEpisodesAndHeaderFromTheDatabase()
     {
         // Arrange
-        var feed = await SubscribeFeedAsync("The Show", "The Host", episodeCount: 3);
+        var feed = await SubscribeFeedAsync("The Show", "The Host", 3);
         var vm = CreateViewModel();
 
         // Act
@@ -88,7 +88,7 @@ public sealed class PodcastDetailsViewModelTests : IDisposable
     public async Task LoadFeed_AppliesPersistedListenState_ToEpisodeRows()
     {
         // Arrange — a feed whose first episode has a saved "played" listen state.
-        var feed = await SubscribeFeedAsync("Show", "Host", episodeCount: 2);
+        var feed = await SubscribeFeedAsync("Show", "Host", 2);
         using (var scope = _provider.CreateScope())
         {
             await scope.ServiceProvider.GetRequiredService<IPodcastRepository>()
@@ -125,8 +125,8 @@ public sealed class PodcastDetailsViewModelTests : IDisposable
     public async Task LoadFeed_CalledAgain_ReplacesPreviousEpisodes()
     {
         // Arrange
-        var first = await SubscribeFeedAsync("First", "A", episodeCount: 2);
-        var second = await SubscribeFeedAsync("Second", "B", episodeCount: 1);
+        var first = await SubscribeFeedAsync("First", "A", 2);
+        var second = await SubscribeFeedAsync("Second", "B", 1);
         var vm = CreateViewModel();
         await vm.LoadFeedAsync(first);
 

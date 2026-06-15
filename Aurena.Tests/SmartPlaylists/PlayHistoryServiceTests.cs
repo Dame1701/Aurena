@@ -34,8 +34,10 @@ public sealed class PlayHistoryServiceTests : IDisposable
         _connection.Dispose();
     }
 
-    private IPlayHistoryService NewService() =>
-        new PlayHistoryService(_provider.GetRequiredService<IServiceScopeFactory>());
+    private IPlayHistoryService NewService()
+    {
+        return new PlayHistoryService(_provider.GetRequiredService<IServiceScopeFactory>());
+    }
 
     [Fact]
     public async Task RecordPlay_creates_then_increments_count()

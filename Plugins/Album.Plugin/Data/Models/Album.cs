@@ -50,19 +50,13 @@ internal sealed class Album : TrackCollection, IGenredCollection, IReleasedColle
     // until their first save stamps a real value (graceful, no spurious conflicts).
     public Guid Version { get; set; }
 
-    [NotMapped] public string Artist { get; set; } = string.Empty;
-
     public ArtistId ArtistId { get; set; }
 
     public Artist? ArtistRef { get; set; }
 
-    public uint Year { get; set; }
-
     public string? MbReleaseGroupId { get; set; }
 
     public List<string> Genres { get; set; } = [];
-
-    IReadOnlyList<string> IGenredCollection.Genres => Genres;
 
     public DateTime DateAdded { get; set; }
 
@@ -73,13 +67,6 @@ internal sealed class Album : TrackCollection, IGenredCollection, IReleasedColle
     public MediaPoolId MediaPoolId { get; set; }
 
     [NotMapped] public MediaPool? MediaPool { get; set; }
-
-    [NotMapped]
-    public string? ArtworkPath
-    {
-        get => MediaPool is not null ? FileTypes.GetArtworkStorePath(MediaPool.RootPath, Id) : null;
-        set { }
-    }
 
     public override List<ITrack> OrderedTracks
     {
@@ -96,4 +83,17 @@ internal sealed class Album : TrackCollection, IGenredCollection, IReleasedColle
     public override bool IsEditable => true;
 
     public override string SourcePluginName => "Albums";
+
+    [NotMapped]
+    public string? ArtworkPath
+    {
+        get => MediaPool is not null ? FileTypes.GetArtworkStorePath(MediaPool.RootPath, Id) : null;
+        set { }
+    }
+
+    IReadOnlyList<string> IGenredCollection.Genres => Genres;
+
+    [NotMapped] public string Artist { get; set; } = string.Empty;
+
+    public uint Year { get; set; }
 }

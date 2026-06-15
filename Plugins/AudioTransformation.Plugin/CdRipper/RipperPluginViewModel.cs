@@ -34,6 +34,7 @@ internal enum RipperState
 internal class RipperPluginViewModel : MediaPluginViewModel
 {
     private readonly IDiscService _discService;
+    private readonly IDispatcher _dispatcher;
     private readonly IEncodingProfileService _encodingProfileService;
     private readonly IReadOnlyList<IEncodingFormatDescriptor> _formatDescriptors;
     private readonly ObservableAsPropertyHelper<bool> _isDiscReady;
@@ -45,7 +46,6 @@ internal class RipperPluginViewModel : MediaPluginViewModel
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IMemoryMessageBus _messageBus;
     private readonly CdRipperSettings _settings;
-    private readonly IDispatcher _dispatcher;
     private readonly SerialDisposable _trackSubscriptions = new();
 
     private bool? _allTracksSelected;

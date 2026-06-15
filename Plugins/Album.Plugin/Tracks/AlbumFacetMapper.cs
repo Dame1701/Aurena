@@ -14,8 +14,9 @@ internal static class AlbumFacetMapper
 {
     public const string SourceId = "album";
 
-    public static List<TrackFacets> ToFacets(Models.Album album) =>
-        album.Tracks.ConvertAll(track => new TrackFacets(
+    public static List<TrackFacets> ToFacets(Models.Album album)
+    {
+        return album.Tracks.ConvertAll(track => new TrackFacets(
             SourceId,
             track.Id,
             track.Name,
@@ -26,4 +27,5 @@ internal static class AlbumFacetMapper
             track.Duration,
             album.DateAdded,
             TrackType.Music));
+    }
 }

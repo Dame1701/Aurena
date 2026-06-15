@@ -12,16 +12,16 @@ namespace Aurena.Playlists.Models;
 // resolved ITrack — display no longer requires hitting the owning plugin; only the path does.
 public sealed class PlaylistRowTrack : IDescribedTrack
 {
-    private readonly TrackId _id;
     private readonly PlaylistTrack _row;
 
     public PlaylistRowTrack(PlaylistTrack row)
     {
         _row = row;
-        _id = TrackId.TryParse(row.TrackId, out var id) ? id : default;
+        Id = TrackId.TryParse(row.TrackId, out var id) ? id : default;
     }
 
-    public TrackId Id => _id;
+    public TrackId Id { get; }
+
     public string SourceId => _row.SourceId;
     public string Name => _row.Name;
     public int Index => _row.TrackNumber;

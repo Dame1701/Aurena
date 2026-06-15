@@ -143,44 +143,6 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
         private set => this.RaiseAndSetIfChanged(ref field, value);
     }
 
-    public void DismissSaveConflictNotice()
-    {
-        SaveConflictNotice = null;
-    }
-
-    // Pre-save conflict gate: before any sidecars are written or folders moved, check whether the album's
-    // DB row changed since the editor loaded it. If so, ask the user — continuing overwrites the other
-    // writer's changes; cancelling aborts having touched nothing. Returns true to proceed. Adopting the
-    // current version on "continue" lets the version-checked DB write through. An Empty loaded version
-    // (pre-token row) opts out of the check.
-    private async Task<bool> ConfirmNoConflictAsync(Models.Album album)
-    {
-        if (album.Version == Guid.Empty)
-        {
-            return true;
-        }
-
-        var current = await _trackIdentificationService.GetAlbumVersionAsync(album.Id);
-        if (current is not { } currentVersion || currentVersion == album.Version)
-        {
-            return true;
-        }
-
-        var overwrite = await ConfirmDialog.ShowAsync(
-            "Album Changed Elsewhere",
-            "This album was modified by another process since you opened it. Continuing will overwrite " +
-            "those changes. Continue?",
-            "Overwrite");
-        if (!overwrite)
-        {
-            return false;
-        }
-
-        // The user accepted overwriting; adopt the current version so the save's concurrency check passes.
-        album.Version = currentVersion;
-        return true;
-    }
-
     public TrackSidecarEditorViewModel? ActiveTrackSidecarEditor
     {
         get;
@@ -240,6 +202,44 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
     } = string.Empty;
+
+    public void DismissSaveConflictNotice()
+    {
+        SaveConflictNotice = null;
+    }
+
+    // Pre-save conflict gate: before any sidecars are written or folders moved, check whether the album's
+    // DB row changed since the editor loaded it. If so, ask the user — continuing overwrites the other
+    // writer's changes; cancelling aborts having touched nothing. Returns true to proceed. Adopting the
+    // current version on "continue" lets the version-checked DB write through. An Empty loaded version
+    // (pre-token row) opts out of the check.
+    private async Task<bool> ConfirmNoConflictAsync(Models.Album album)
+    {
+        if (album.Version == Guid.Empty)
+        {
+            return true;
+        }
+
+        var current = await _trackIdentificationService.GetAlbumVersionAsync(album.Id);
+        if (current is not { } currentVersion || currentVersion == album.Version)
+        {
+            return true;
+        }
+
+        var overwrite = await ConfirmDialog.ShowAsync(
+            "Album Changed Elsewhere",
+            "This album was modified by another process since you opened it. Continuing will overwrite " +
+            "those changes. Continue?",
+            "Overwrite");
+        if (!overwrite)
+        {
+            return false;
+        }
+
+        // The user accepted overwriting; adopt the current version so the save's concurrency check passes.
+        album.Version = currentVersion;
+        return true;
+    }
 
     // Forced exit when the list navigates to a different album (no unsaved-changes prompt — the new
     // album's tracks have already replaced the editable set).

@@ -201,7 +201,7 @@ public sealed class SmartPlaylistEngineTests : SmartPlaylistEngineTestBase
     [Fact]
     public async Task Execute_returns_resolvable_keys_with_display_facets()
     {
-        var id = SeedTrack("One", album: "Album X", artist: "Artist Y", duration: TimeSpan.FromMinutes(4));
+        var id = SeedTrack("One", "Album X", "Artist Y", TimeSpan.FromMinutes(4));
 
         var rows = await NewEngine().ExecuteAsync(new SmartPlaylistDefinition(RuleGroup.Empty(), [], null));
 

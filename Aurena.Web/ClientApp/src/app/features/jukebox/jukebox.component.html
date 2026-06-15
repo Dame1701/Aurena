@@ -6,24 +6,32 @@
   @if (!auth.currentUser()) {
     <!-- ---------------- Login ---------------- -->
     <div class="login">
-      <div class="badge"><mat-icon>groups</mat-icon></div>
+      <div class="badge">
+        <mat-icon>groups</mat-icon>
+      </div>
       <h2>Join the Jukebox</h2>
       <p class="lede">Add tracks to the room’s shared queue. Everyone takes a turn.</p>
 
       <div class="field">
         <label>Your name</label>
-        <input [formControl]="nameControl" placeholder="How should we call you?"
-               (keydown.enter)="onLogin()"/>
+        <input (keydown.enter)="onLogin()" [formControl]="nameControl"
+               placeholder="How should we call you?"/>
       </div>
       <div class="field">
         <label>Email — optional</label>
         <input [formControl]="emailControl" placeholder="Keeps your spot across devices" type="email"/>
       </div>
 
-      @if (loginError()) { <p class="login-error">{{ loginError() }}</p> }
+      @if (loginError()) {
+        <p class="login-error">{{ loginError() }}</p>
+      }
 
       <button (click)="onLogin()" [disabled]="loginBusy()" class="btn-primary">
-        @if (loginBusy()) { <span class="spin"></span> } @else { Join the room }
+        @if (loginBusy()) {
+          <span class="spin"></span>
+        } @else {
+          Join the room
+        }
       </button>
     </div>
 
@@ -39,7 +47,9 @@
           <div class="name">{{ auth.currentUser()!.name }}</div>
         </div>
       </div>
-      <button (click)="auth.logout()" aria-label="Log out" class="iconbtn"><mat-icon>logout</mat-icon></button>
+      <button (click)="auth.logout()" aria-label="Log out" class="iconbtn">
+        <mat-icon>logout</mat-icon>
+      </button>
     </div>
 
     <div class="scroll">
@@ -68,7 +78,10 @@
 
       <!-- Non-cooldown feedback -->
       @if (addFeedback() && !inCooldown()) {
-        <div class="toast"><mat-icon>info</mat-icon>{{ addFeedback() }}</div>
+        <div class="toast">
+          <mat-icon>info</mat-icon>
+          {{ addFeedback() }}
+        </div>
       }
 
       <!-- Now playing -->
@@ -78,11 +91,16 @@
         </div>
         <div class="np-card">
           <div class="np-art">
-            @if (artworkFor(np.collectionId); as art) { <img [src]="art" alt=""/> }
+            @if (artworkFor(np.collectionId); as art) {
+              <img [src]="art" alt=""/>
+            }
           </div>
           <div class="np-main">
             <div class="np-title">{{ np.trackTitle }}</div>
-            <div class="np-meta">@if (np.artist) { {{ np.artist }} · }{{ np.collectionName }}</div>
+            <div class="np-meta">@if (np.artist) {
+              {{ np.artist }} ·
+            }{{ np.collectionName }}
+            </div>
             <div class="np-by">
               <span [style.--h]="hue(np.username)" class="au-avatar" style="width:16px;height:16px;font-size:8px">
                 {{ initial(np.username) }}
@@ -101,7 +119,8 @@
 
       <!-- Queue -->
       @if (jukebox.queue().length > 0) {
-        <div class="sec-label">Up next<span class="line"></span><span class="cnt">{{ jukebox.queue().length }}</span></div>
+        <div class="sec-label">Up next<span class="line"></span><span class="cnt">{{ jukebox.queue().length }}</span>
+        </div>
         <div class="queue">
           @for (entry of jukebox.queue(); track entry.entryId; let i = $index) {
             <app-queue-entry
@@ -131,12 +150,16 @@
             @for (result of searchResults(); track result.id) {
               <button (click)="onAddTrack(result)" class="add-row">
                 <div class="thumb">
-                  @if (artworkFor(result.collectionId); as art) { <img [src]="art" alt=""/> }
+                  @if (artworkFor(result.collectionId); as art) {
+                    <img [src]="art" alt=""/>
+                  }
                 </div>
                 <div class="a-main">
                   <div class="a-title">{{ result.title }}</div>
                   @if (result.artist) {
-                    <div class="a-sub">{{ result.artist }}@if (result.subtitle) { · {{ result.subtitle }} }</div>
+                    <div class="a-sub">{{ result.artist }}@if (result.subtitle) {
+                      · {{ result.subtitle }}
+                    }</div>
                   }
                 </div>
                 <mat-icon>add_circle</mat-icon>

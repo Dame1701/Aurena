@@ -104,20 +104,6 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject
 
     public bool IsFingerprinted => !string.IsNullOrEmpty(Track.MbRecordingId);
 
-    // Stamps a recording id onto the underlying track in memory and refreshes the computed
-    // IsFingerprinted flag, so the view-mode badge appears immediately after a save rather than only
-    // after the album is re-hydrated from the database.
-    public void ApplyMbRecordingId(string? mbRecordingId)
-    {
-        if (string.IsNullOrEmpty(mbRecordingId) || mbRecordingId == Track.MbRecordingId)
-        {
-            return;
-        }
-
-        Track.MbRecordingId = mbRecordingId;
-        this.RaisePropertyChanged(nameof(IsFingerprinted));
-    }
-
     public TrackFingerprintStatus FingerprintStatus
     {
         get;
@@ -227,6 +213,20 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject
 
     public IReadOnlyList<TrackContextActionViewModel> ContextActions { get; init; } = [];
     public bool HasContextActions => ContextActions.Count > 0;
+
+    // Stamps a recording id onto the underlying track in memory and refreshes the computed
+    // IsFingerprinted flag, so the view-mode badge appears immediately after a save rather than only
+    // after the album is re-hydrated from the database.
+    public void ApplyMbRecordingId(string? mbRecordingId)
+    {
+        if (string.IsNullOrEmpty(mbRecordingId) || mbRecordingId == Track.MbRecordingId)
+        {
+            return;
+        }
+
+        Track.MbRecordingId = mbRecordingId;
+        this.RaisePropertyChanged(nameof(IsFingerprinted));
+    }
 
     public void ResetEditFields()
     {

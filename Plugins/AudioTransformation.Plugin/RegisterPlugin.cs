@@ -23,6 +23,7 @@ using Aurena.UI;
 using Aurena.UI.Editors;
 using Aurena.UI.Extensions;
 using Avalonia.Controls.Templates;
+using Avalonia.Threading;
 using JetBrains.Annotations;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -58,7 +59,7 @@ public class RegisterPlugin : IPluginRegistration
                 sp.GetRequiredService<IMemoryMessageBus>(),
                 sp.GetRequiredService<CdRipperSettings>(),
                 sp.GetRequiredService<IEnumerable<IEncodingFormatDescriptor>>(),
-                sp.GetRequiredService<Avalonia.Threading.IDispatcher>()))
+                sp.GetRequiredService<IDispatcher>()))
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<RipperPluginViewModel>());
 
         services
@@ -94,16 +95,6 @@ public class RegisterPlugin : IPluginRegistration
         RegisterEncodingFormats(services);
     }
 
-    // Register every IEncodingFormatDescriptor explicitly (alphabetical) so the
-    // trimmer/AOT can see each concrete type. Add a new format here when you implement one.
-    private static void RegisterEncodingFormats(ServiceCollection services)
-    {
-        services.AddSingleton<IEncodingFormatDescriptor, AacFormatDescriptor>();
-        services.AddSingleton<IEncodingFormatDescriptor, FlacFormatDescriptor>();
-        services.AddSingleton<IEncodingFormatDescriptor, Mp3FormatDescriptor>();
-        services.AddSingleton<IEncodingFormatDescriptor, OggFormatDescriptor>();
-    }
-
     public void RegisterDataTemplates(DataTemplates globalDataTemplates)
     {
         globalDataTemplates
@@ -119,5 +110,15 @@ public class RegisterPlugin : IPluginRegistration
             .RegisterTemplate(typeof(FlacSettingsViewModel), typeof(FlacSettingsView))
             .RegisterTemplate(typeof(Mp3SettingsViewModel), typeof(Mp3SettingsView))
             .RegisterTemplate(typeof(OggSettingsViewModel), typeof(OggSettingsView));
+    }
+
+    // Register every IEncodingFormatDescriptor explicitly (alphabetical) so the
+    // trimmer/AOT can see each concrete type. Add a new format here when you implement one.
+    private static void RegisterEncodingFormats(ServiceCollection services)
+    {
+        services.AddSingleton<IEncodingFormatDescriptor, AacFormatDescriptor>();
+        services.AddSingleton<IEncodingFormatDescriptor, FlacFormatDescriptor>();
+        services.AddSingleton<IEncodingFormatDescriptor, Mp3FormatDescriptor>();
+        services.AddSingleton<IEncodingFormatDescriptor, OggFormatDescriptor>();
     }
 }

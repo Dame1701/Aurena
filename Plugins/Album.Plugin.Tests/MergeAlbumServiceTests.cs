@@ -24,7 +24,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
     {
         if (Directory.Exists(_root))
         {
-            Directory.Delete(_root, recursive: true);
+            Directory.Delete(_root, true);
         }
     }
 
@@ -43,7 +43,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
 
     private static MergeTrackViewModel SourceTrack(string dir, string fileName, int trackNumber, string title)
     {
-        return new MergeTrackViewModel(Path.Combine(dir, fileName), isFromSource: true)
+        return new MergeTrackViewModel(Path.Combine(dir, fileName), true)
         {
             TrackNumber = trackNumber, DiscNumber = 1, TrackName = title
         };
@@ -52,7 +52,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
     private static MergeTrackViewModel AddedTrack(
         string dir, string originalFileName, string newFileName, int trackNumber, string title)
     {
-        return new MergeTrackViewModel(Path.Combine(dir, originalFileName), isFromSource: false)
+        return new MergeTrackViewModel(Path.Combine(dir, originalFileName), false)
         {
             FileName = newFileName, TrackNumber = trackNumber, DiscNumber = 1, TrackName = title
         };
@@ -110,8 +110,8 @@ public sealed class MergeAlbumServiceTests : IDisposable
         var finalDir = await _service.MergeAsync(source, [extra], tracks, "Album", "Artist", "2000");
 
         // Assert
-        Assert.True(File.Exists(Path.Combine(finalDir, "01.flac")));         // source name preserved
-        Assert.True(File.Exists(Path.Combine(finalDir, "02 - Bonus.flac")));  // added track renamed
+        Assert.True(File.Exists(Path.Combine(finalDir, "01.flac"))); // source name preserved
+        Assert.True(File.Exists(Path.Combine(finalDir, "02 - Bonus.flac"))); // added track renamed
     }
 
     [Fact]
@@ -193,9 +193,9 @@ public sealed class MergeAlbumServiceTests : IDisposable
         // Assert
         var sidecar = await new SidecarService().ReadAsync(Path.Combine(finalDir, "01.flac"));
         Assert.Equal("rec-keep", sidecar!.MbRecordingId); // preserved from the copied sidecar
-        Assert.Equal(["Rock"], sidecar.Genres);           // preserved
-        Assert.Equal("New Title", sidecar.Title);          // overlaid
-        Assert.Equal(3u, sidecar.TrackNumber);             // overlaid
+        Assert.Equal(["Rock"], sidecar.Genres); // preserved
+        Assert.Equal("New Title", sidecar.Title); // overlaid
+        Assert.Equal(3u, sidecar.TrackNumber); // overlaid
     }
 
     // ── Artwork ──────────────────────────────────────────────────────────────────

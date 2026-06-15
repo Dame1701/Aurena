@@ -98,7 +98,7 @@ public sealed class MinIntervalRateLimiterTests
         });
         await firstRunning.Task;
 
-        var second = limiter.ExecuteAsync<int>(_ =>
+        var second = limiter.ExecuteAsync(_ =>
         {
             secondStarted = true;
             return Task.FromResult(0);

@@ -190,13 +190,6 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         }
     }
 
-    // The gain actually driven onto the bridge: the user's level, or silence while muted.
-    // Caller must hold _lock.
-    private float EffectiveVolumeLocked()
-    {
-        return _isMuted ? 0f : _userVolume;
-    }
-
     public void Load(ITrack track)
     {
         _orchestrator.Cancel();
@@ -347,6 +340,13 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
     public void CommitCrossfade()
     {
         _orchestrator.ForceComplete();
+    }
+
+    // The gain actually driven onto the bridge: the user's level, or silence while muted.
+    // Caller must hold _lock.
+    private float EffectiveVolumeLocked()
+    {
+        return _isMuted ? 0f : _userVolume;
     }
 
     // Tracks carry a pool-relative FilePath. Resolve to an absolute path only here, at the

@@ -19,10 +19,12 @@ namespace Aurena.Playlists.Tests;
 // behaviour and the id-parse guards the Subsonic endpoints rely on.
 public sealed class SubsonicPlaylistServiceTests : IDisposable
 {
-    private readonly SqliteConnection _connection;
-    private readonly ServiceProvider _provider;
     private readonly ITrackSource _albumSource = Substitute.For<ITrackSource>();
+    private readonly SqliteConnection _connection;
     private readonly IMemoryMessageBus _messageBus = Substitute.For<IMemoryMessageBus>();
+    private readonly ServiceProvider _provider;
+
+    private readonly Dictionary<string, ITrack> _resolvable = new();
 
     public SubsonicPlaylistServiceTests()
     {
@@ -53,8 +55,6 @@ public sealed class SubsonicPlaylistServiceTests : IDisposable
             _provider.GetRequiredService<IServiceScopeFactory>(), [_albumSource], _messageBus);
     }
 
-    private readonly Dictionary<string, ITrack> _resolvable = new();
-
     // Makes the album source resolve each given id to a track carrying that same id, so created
     // playlists end up with predictable PlaylistTrack.TrackId values. The service resolves through the
     // batched ResolveManyAsync, so the fake honours it (returning the registered tracks for the requested
@@ -71,7 +71,7 @@ public sealed class SubsonicPlaylistServiceTests : IDisposable
         }
 
         _albumSource.ResolveManyAsync(Arg.Any<IReadOnlyList<string>>()).Returns(ci =>
-            (IReadOnlyList<ITrack>)((IReadOnlyList<string>)ci[0])
+            ((IReadOnlyList<string>)ci[0])
             .Where(_resolvable.ContainsKey)
             .Select(id => _resolvable[id])
             .ToList());

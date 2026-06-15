@@ -1,6 +1,4 @@
 using Aurena.Core;
-using Aurena.Core.Jukebox;
-using Aurena.Core.Services;
 using Aurena.Testing;
 using Jukebox.Plugin.Jukebox;
 using Microsoft.Extensions.DependencyInjection;

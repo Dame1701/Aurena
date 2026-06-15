@@ -12,7 +12,6 @@ using Aurena.Core.TypedIds;
 using Aurena.Playlists.Events;
 using Aurena.Playlists.Models;
 using Aurena.UI;
-using Aurena.UI.Threading;
 using Avalonia.Threading;
 using ReactiveUI;
 
@@ -21,8 +20,8 @@ namespace Aurena.Playlists.TrackList;
 public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewModel
 {
     private readonly IAudioPlayService _audioPlayService;
-    private readonly IMemoryMessageBus _messageBus;
     private readonly IDispatcher _dispatcher;
+    private readonly IMemoryMessageBus _messageBus;
     private string _editingPlaylistName = string.Empty;
     private bool _isRenamingPlaylist;
 

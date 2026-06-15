@@ -11,8 +11,8 @@ namespace Album.Plugin.Tests;
 // token-overlap scoring that gates a confident match.
 public sealed class MetadataManagementServiceTests
 {
-    private readonly IFpcalcService _fpcalc = Substitute.For<IFpcalcService>();
     private readonly IAcoustIdClient _acoustId = Substitute.For<IAcoustIdClient>();
+    private readonly IFpcalcService _fpcalc = Substitute.For<IFpcalcService>();
     private readonly IMusicBrainzClient _musicBrainz = Substitute.For<IMusicBrainzClient>();
 
     private MetadataManagementService CreateService()

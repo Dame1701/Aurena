@@ -9,6 +9,25 @@ namespace Album.Plugin.Tests;
 // a temp folder.
 public sealed class SearchIndexResumeTests : IDisposable
 {
+    private readonly string _indexRoot =
+        Path.Combine(Path.GetTempPath(), "AurenaSearchTest_" + Guid.NewGuid().ToString("N"));
+
+    private readonly SearchService _searchService;
+
+    public SearchIndexResumeTests()
+    {
+        _searchService = new SearchService(_indexRoot);
+    }
+
+    public void Dispose()
+    {
+        _searchService.Dispose();
+        if (Directory.Exists(_indexRoot))
+        {
+            Directory.Delete(_indexRoot, true);
+        }
+    }
+
     [Fact]
     public void GetIndexedAlbumIds_EmptyIndex_ReturnsNonePresent()
     {
@@ -82,25 +101,6 @@ public sealed class SearchIndexResumeTests : IDisposable
         Assert.Equal(
             albums.Select(a => a.Id).ToHashSet(),
             reopened.GetIndexedAlbumIds(albums.Select(a => a.Id).ToList()));
-    }
-    
-    private readonly string _indexRoot =
-        Path.Combine(Path.GetTempPath(), "AurenaSearchTest_" + Guid.NewGuid().ToString("N"));
-
-    private readonly SearchService _searchService;
-
-    public SearchIndexResumeTests()
-    {
-        _searchService = new SearchService(_indexRoot);
-    }
-
-    public void Dispose()
-    {
-        _searchService.Dispose();
-        if (Directory.Exists(_indexRoot))
-        {
-            Directory.Delete(_indexRoot, true);
-        }
     }
 
     private static AlbumEntity MakeAlbum(string name)

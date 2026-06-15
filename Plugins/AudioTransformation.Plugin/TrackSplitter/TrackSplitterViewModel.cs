@@ -30,16 +30,16 @@ internal enum SplitterState
 
 internal class TrackSplitterViewModel : ReactiveObject, IActivatableViewModel
 {
+    private const int NoTrackPlaying = -1;
     private readonly IObservable<bool> _canPlaySegment;
+    private readonly IDispatcher _dispatcher;
     private readonly IEncodingProfileService _encodingProfileService;
     private readonly TrackPreviewService _previewService;
     private readonly SilenceDetectionService _silenceDetection;
     private readonly TrackExtractionService _trackExtraction;
-    private readonly IDispatcher _dispatcher;
     private List<TrackSegmentViewModel> _allSegments = [];
 
     private CancellationTokenSource? _cts;
-    private const int NoTrackPlaying = -1;
 
     private string _filePath = string.Empty;
     private TimeSpan? _pendingSeekOffset; // position to start from on next play (nothing-playing case)

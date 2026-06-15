@@ -10,13 +10,6 @@ namespace Podcast.Plugin.Models;
 
 internal sealed class PodcastFeed : TrackCollection, IAttributedCollection, IArtworkCollection
 {
-    // Artist (the iTunes feed author) and ArtworkPath (the feed cover) used to be inherited from the
-    // TrackCollection base; they are declared here now that the base carries only the universal members.
-    // Both are persisted columns on Pod_Feed.
-    public string Artist { get; set; } = string.Empty;
-
-    public string? ArtworkPath { get; set; }
-
     public string FeedUrl { get; set; } = string.Empty;
 
     // The media pool this feed's episodes download into ({pool}/Podcasts/{feedId}).
@@ -38,4 +31,11 @@ internal sealed class PodcastFeed : TrackCollection, IAttributedCollection, IArt
     public override List<ITrack> OrderedTracks => Episodes.OrderBy(e => e.Index).Cast<ITrack>().ToList();
 
     public override string SourcePluginName => "Podcasts";
+
+    public string? ArtworkPath { get; set; }
+
+    // Artist (the iTunes feed author) and ArtworkPath (the feed cover) used to be inherited from the
+    // TrackCollection base; they are declared here now that the base carries only the universal members.
+    // Both are persisted columns on Pod_Feed.
+    public string Artist { get; set; } = string.Empty;
 }

@@ -8,13 +8,19 @@ namespace Album.Plugin.Tests;
 
 public class TrackFingerprintCoordinatorTests
 {
-    [Fact]
-    public void BuildTooltip_NoMatch_UsesFallbackText() =>
-        AssertTooltipFallback(FileScanStatus.NoMatch, "No match found in MusicBrainz");
+    private static readonly AcoustIdSettings Settings = new() { MinimumConfidence = 0.8 };
 
     [Fact]
-    public void BuildTooltip_Failed_UsesFallbackText() =>
+    public void BuildTooltip_NoMatch_UsesFallbackText()
+    {
+        AssertTooltipFallback(FileScanStatus.NoMatch, "No match found in MusicBrainz");
+    }
+
+    [Fact]
+    public void BuildTooltip_Failed_UsesFallbackText()
+    {
         AssertTooltipFallback(FileScanStatus.Failed, "Fingerprinting failed");
+    }
 
     // FileScanStatus is internal; a private helper keeps it out of the public [Fact] signatures.
     private void AssertTooltipFallback(FileScanStatus status, string expected)
@@ -103,7 +109,7 @@ public class TrackFingerprintCoordinatorTests
         Assert.Equal(5u, track.ProposedSidecar.TrackNumber); // from EditIndex
         Assert.Equal(["Rock"], track.ProposedSidecar.Genres); // recording had none, falls back to release group
     }
-    
+
     [Fact]
     public void DescribePersistedMatch_AboveThreshold_MatchedWithScanDate()
     {
@@ -179,8 +185,6 @@ public class TrackFingerprintCoordinatorTests
         Assert.Equal(TrackFingerprintStatus.LowConfidence, strict.DescribePersistedMatch(sidecar).Status);
         Assert.Equal(TrackFingerprintStatus.Matched, lenient.DescribePersistedMatch(sidecar).Status);
     }
-
-    private static readonly AcoustIdSettings Settings = new() { MinimumConfidence = 0.8 };
 
     private static TrackFingerprintCoordinator Build(ITrackIdentificationService identification)
     {

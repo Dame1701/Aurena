@@ -68,7 +68,10 @@ internal static class MacDockIcon
         }
     }
 
-    private static IntPtr Sel(string name) => sel_registerName(name);
+    private static IntPtr Sel(string name)
+    {
+        return sel_registerName(name);
+    }
 
     [DllImport(ObjC)]
     private static extern IntPtr objc_getClass(string name);

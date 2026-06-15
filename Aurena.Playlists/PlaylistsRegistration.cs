@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Reactive.Concurrency;
 using Aurena.Core.Remote;
 using Aurena.Core.Subsonic;
 using Aurena.Infrastructure.Data;
@@ -10,12 +11,12 @@ using Aurena.Playlists.Editor;
 using Aurena.Playlists.Remote;
 using Aurena.Playlists.Repository;
 using Aurena.Playlists.Services;
+using Aurena.Playlists.SmartPlaylists;
 using Aurena.Playlists.Subsonic;
 using Aurena.Playlists.TrackList;
 using Aurena.UI;
 using Aurena.UI.Editors;
 using Aurena.UI.Extensions;
-using System.Reactive.Concurrency;
 using Avalonia.Controls.Templates;
 using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI.Avalonia;
@@ -31,11 +32,11 @@ public static class PlaylistsRegistration
             // the editor takes it as a required dependency rather than reaching for a static singleton.
             .AddSingleton<IScheduler>(AvaloniaScheduler.Instance)
             .AddSingleton<AudioMuseClient>()
-            .AddSingleton<SmartPlaylists.BuiltInSmartPlaylists>()
-            .AddTransient<SmartPlaylists.SmartPlaylistEditorViewModel>()
-            .AddSingleton<Func<SmartPlaylists.SmartPlaylistEditorViewModel>>(sp =>
-                sp.GetRequiredService<SmartPlaylists.SmartPlaylistEditorViewModel>)
-            .AddSingleton<SmartPlaylists.ISmartPlaylistEditorLauncher, SmartPlaylists.SmartPlaylistEditorLauncher>()
+            .AddSingleton<BuiltInSmartPlaylists>()
+            .AddTransient<SmartPlaylistEditorViewModel>()
+            .AddSingleton<Func<SmartPlaylistEditorViewModel>>(sp =>
+                sp.GetRequiredService<SmartPlaylistEditorViewModel>)
+            .AddSingleton<ISmartPlaylistEditorLauncher, SmartPlaylistEditorLauncher>()
             .AddDbContext<PlaylistContext>()
             .AddUnitOfWork<PlaylistContext>()
             .AddScoped<PlaylistRepository>()
@@ -43,7 +44,7 @@ public static class PlaylistsRegistration
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<PlaylistsViewModel>())
             .AddSingleton<PlaylistMediaLibrary>()
             .AddHostedService<PlaylistMediaLibrary>(sp => sp.GetRequiredService<PlaylistMediaLibrary>())
-            .AddSingleton<Services.ISmartPlaylistRefresher>(sp => sp.GetRequiredService<PlaylistMediaLibrary>())
+            .AddSingleton<ISmartPlaylistRefresher>(sp => sp.GetRequiredService<PlaylistMediaLibrary>())
             .AddSingleton<PlaylistsEditorViewModel>()
             .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<PlaylistsEditorViewModel>())
             .AddSingleton<PlaylistTrackListViewModel>()

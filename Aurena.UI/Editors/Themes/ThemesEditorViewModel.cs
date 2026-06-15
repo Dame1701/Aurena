@@ -40,36 +40,6 @@ public class ThemesEditorViewModel : EditorViewModel
             .ToProperty(this, x => x.CustomAccentBrush);
     }
 
-    private void RestorePersistedThemeMode(ThemeSettings themeSettings)
-    {
-        _selectedMode = Enum.TryParse<ThemeMode>(themeSettings.Mode, out var mode)
-            ? mode
-            : ThemeMode.Dark;
-
-        // Apply at Application level so it works before the main window exists
-        ApplyThemeVariant(_selectedMode);
-    }
-
-    private void RestorePersistedAccent(ThemeSettings themeSettings)
-    {
-        _selectedAccentMode = themeSettings.AccentSource == "Custom"
-            ? AccentMode.Custom
-            : AccentMode.System;
-
-        if (_selectedAccentMode == AccentMode.Custom
-            && themeSettings.CustomAccentColour is { } hex
-            && TryParseColour(hex, out var saved))
-        {
-            _customAccentColor = saved;
-            _accentService.ApplyAccent(_customAccentColor);
-        }
-        else
-        {
-            _customAccentColor = _accentService.TryReadSystemAccent() ?? Colors.CornflowerBlue;
-            _selectedAccentMode = AccentMode.System;
-        }
-    }
-
     public override IconDescriptor Icon => MaterialIconKind.ThemeLightDark;
     public override string FriendlyName => "Themes";
     public override string EditorName => "Themes";
@@ -190,6 +160,36 @@ public class ThemesEditorViewModel : EditorViewModel
     }
 
     public IBrush CustomAccentBrush => _customAccentBrush.Value;
+
+    private void RestorePersistedThemeMode(ThemeSettings themeSettings)
+    {
+        _selectedMode = Enum.TryParse<ThemeMode>(themeSettings.Mode, out var mode)
+            ? mode
+            : ThemeMode.Dark;
+
+        // Apply at Application level so it works before the main window exists
+        ApplyThemeVariant(_selectedMode);
+    }
+
+    private void RestorePersistedAccent(ThemeSettings themeSettings)
+    {
+        _selectedAccentMode = themeSettings.AccentSource == "Custom"
+            ? AccentMode.Custom
+            : AccentMode.System;
+
+        if (_selectedAccentMode == AccentMode.Custom
+            && themeSettings.CustomAccentColour is { } hex
+            && TryParseColour(hex, out var saved))
+        {
+            _customAccentColor = saved;
+            _accentService.ApplyAccent(_customAccentColor);
+        }
+        else
+        {
+            _customAccentColor = _accentService.TryReadSystemAccent() ?? Colors.CornflowerBlue;
+            _selectedAccentMode = AccentMode.System;
+        }
+    }
 
     // ── Private helpers ──────────────────────────────────────────────────
 

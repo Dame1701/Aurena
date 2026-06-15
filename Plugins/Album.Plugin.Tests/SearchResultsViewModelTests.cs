@@ -1,6 +1,5 @@
 using Album.Plugin.Events;
 using Album.Plugin.Search;
-using Aurena.Core.Events;
 using Aurena.Testing;
 using Aurena.UI;
 using Microsoft.Extensions.Logging.Abstractions;

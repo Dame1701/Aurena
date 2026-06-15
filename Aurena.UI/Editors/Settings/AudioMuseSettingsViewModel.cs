@@ -17,8 +17,8 @@ namespace Aurena.UI.Editors;
 
 public class AudioMuseSettingsViewModel : ReactiveObject
 {
-    private readonly IMemoryMessageBus _messageBus;
     private readonly IDispatcher _dispatcher;
+    private readonly IMemoryMessageBus _messageBus;
     private readonly HttpClient _verifyHttp = new() { Timeout = TimeSpan.FromSeconds(10) };
     private string _audioMuseAiModel;
     private string _audioMuseAiProvider;

@@ -10,7 +10,6 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.Retry;
 using Aurena.Core.Serializers;
 using Aurena.Core.Services;
-using Aurena.Core.SmartPlaylists;
 using Aurena.Infrastructure.Data;
 using Aurena.Infrastructure.MessageBus;
 using Aurena.Infrastructure.Repository;
@@ -24,38 +23,6 @@ namespace Aurena.Infrastructure;
 
 public static class ServiceCollectionExtensions
 {
-    extension(IServiceCollection services)
-    {
-        public void AddInfrastructure()
-        {
-            services
-                .AddSingleton(new JsonSerializerOptions
-                {
-                    PropertyNameCaseInsensitive = true
-                })
-                .AddHttpClient()
-                .AddDbContext<AurenaContext>()
-                .AddUnitOfWork<AurenaContext>()
-                .AddScoped<IMediaPoolRepository, MediaPoolRepository>()
-                .AddSingleton<IMediaPoolService, MediaPoolService>()
-                .AddSingleton<IRatingService, RatingService>()
-                .AddSmartPlaylists()
-                .AddSingleton<IRetryQueue, RetryQueue>()
-                .AddSingleton<RetryProcessor>()
-                .AddHostedService(sp => sp.GetRequiredService<RetryProcessor>())
-                .AddSingleton<AurenaDbInitializer>()
-                .AddHostedService<AurenaDbInitializer>(sp => sp.GetRequiredService<AurenaDbInitializer>());
-        }
-
-        public void AddServices(IConfiguration configuration)
-        {
-            RegisterMessagingAndSettingsServices(services);
-            RegisterConfiguredSettings(services, configuration);
-
-            // The audio engine itself lives in Aurena.Audio; the host wires it via AddAudioEngine().
-        }
-    }
-
     private static void RegisterMessagingAndSettingsServices(IServiceCollection services)
     {
         services
@@ -110,5 +77,37 @@ public static class ServiceCollectionExtensions
         services.AddSingleton(audioMuseSettings);
         services.AddSingleton(smtpSettings);
         services.AddSingleton(equalizerSettings);
+    }
+
+    extension(IServiceCollection services)
+    {
+        public void AddInfrastructure()
+        {
+            services
+                .AddSingleton(new JsonSerializerOptions
+                {
+                    PropertyNameCaseInsensitive = true
+                })
+                .AddHttpClient()
+                .AddDbContext<AurenaContext>()
+                .AddUnitOfWork<AurenaContext>()
+                .AddScoped<IMediaPoolRepository, MediaPoolRepository>()
+                .AddSingleton<IMediaPoolService, MediaPoolService>()
+                .AddSingleton<IRatingService, RatingService>()
+                .AddSmartPlaylists()
+                .AddSingleton<IRetryQueue, RetryQueue>()
+                .AddSingleton<RetryProcessor>()
+                .AddHostedService(sp => sp.GetRequiredService<RetryProcessor>())
+                .AddSingleton<AurenaDbInitializer>()
+                .AddHostedService<AurenaDbInitializer>(sp => sp.GetRequiredService<AurenaDbInitializer>());
+        }
+
+        public void AddServices(IConfiguration configuration)
+        {
+            RegisterMessagingAndSettingsServices(services);
+            RegisterConfiguredSettings(services, configuration);
+
+            // The audio engine itself lives in Aurena.Audio; the host wires it via AddAudioEngine().
+        }
     }
 }

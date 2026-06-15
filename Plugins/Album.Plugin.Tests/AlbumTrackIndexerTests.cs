@@ -1,7 +1,5 @@
 using Album.Plugin.Events;
 using Album.Plugin.Tracks;
-using AlbumModel = Album.Plugin.Data.Models.Album;
-using AlbumTrack = Album.Plugin.Data.Models.AlbumTrack;
 using Aurena.Core.Events;
 using Aurena.Core.Retry;
 using Aurena.Core.SmartPlaylists;
@@ -9,11 +7,14 @@ using Aurena.Core.TypedIds;
 using Aurena.Testing;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
+using AlbumModel = Album.Plugin.Data.Models.Album;
+using AlbumTrack = Album.Plugin.Data.Models.AlbumTrack;
 
 namespace Album.Plugin.Tests;
 
 public sealed class AlbumTrackIndexerTests
 {
+    private static readonly ArtistId SabbathId = ArtistId.Generate();
     private readonly SyncBus _bus = new();
     private readonly FakeTrackIndex _index = new();
     private readonly FakeRetryQueue _retryQueue = new();
@@ -29,8 +30,6 @@ public sealed class AlbumTrackIndexerTests
         indexer.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
         return indexer;
     }
-
-    private static readonly ArtistId SabbathId = ArtistId.Generate();
 
     private static AlbumModel AlbumWithTrack(out AlbumTrack track)
     {
@@ -132,8 +131,10 @@ public sealed class AlbumTrackIndexerTests
             return Task.CompletedTask;
         }
 
-        public Task<int> CountAsync(string sourceId, CancellationToken cancellationToken = default) =>
-            Task.FromResult(Count);
+        public Task<int> CountAsync(string sourceId, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(Count);
+        }
     }
 
     private sealed class FakeRetryQueue : IRetryQueue

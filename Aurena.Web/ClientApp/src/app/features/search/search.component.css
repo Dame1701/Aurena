@@ -1,20 +1,65 @@
 /* Drop-in replacement for src/app/features/search/search.component.css */
 
-:host { display: flex; flex-direction: column; height: 100%; overflow: hidden; }
+:host {
+  display: flex;
+  flex-direction: column;
+  height: 100%;
+  overflow: hidden;
+}
 
-.topbar { padding: 10px 20px 4px; }
-.eyebrow { font-size: 11px; font-weight: 700; letter-spacing: 0.16em; text-transform: uppercase; color: var(--text-low); }
-.where { font-family: var(--font-display); font-size: 22px; font-weight: 600; letter-spacing: -0.01em; color: var(--text); margin-top: 2px; }
+.topbar {
+  padding: 10px 20px 4px;
+}
 
-.search-container { flex: 1; min-height: 0; overflow: hidden; padding: 8px 18px 16px; display: flex; flex-direction: column; gap: 4px; }
+.eyebrow {
+  font-size: 11px;
+  font-weight: 700;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  color: var(--text-low);
+}
 
-.search-field { width: 100%; flex-shrink: 0; }
+.where {
+  font-family: var(--font-display);
+  font-size: 22px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+  color: var(--text);
+  margin-top: 2px;
+}
+
+.search-container {
+  flex: 1;
+  min-height: 0;
+  overflow: hidden;
+  padding: 8px 18px 16px;
+  display: flex;
+  flex-direction: column;
+  gap: 4px;
+}
+
+.search-field {
+  width: 100%;
+  flex-shrink: 0;
+}
 
 /* search field + filter chips stay pinned; only the results region scrolls */
-.search-body { flex: 1; min-height: 0; overflow-y: auto; }
+.search-body {
+  flex: 1;
+  min-height: 0;
+  overflow-y: auto;
+}
 
 /* filter pills (restyles the mat-stroked-buttons) */
-.filter-chips { display: flex; gap: 8px; flex-wrap: nowrap; flex-shrink: 0; overflow-x: auto; padding: 6px 0 10px; }
+.filter-chips {
+  display: flex;
+  gap: 8px;
+  flex-wrap: nowrap;
+  flex-shrink: 0;
+  overflow-x: auto;
+  padding: 6px 0 10px;
+}
+
 .filter-chips button {
   flex-shrink: 0;
   padding: 8px 16px;
@@ -25,29 +70,64 @@
   border: 1px solid var(--line);
   background: transparent;
   color: var(--text-mid);
-  font-family: var(--font-ui); font-size: 13px; font-weight: 600;
+  font-family: var(--font-ui);
+  font-size: 13px;
+  font-weight: 600;
   cursor: pointer;
   transition: all 0.18s;
 }
+
 .filter-chips button.active {
   background: var(--accent);
   border-color: var(--accent);
   color: var(--accent-ink);
 }
 
-.loading { display: flex; justify-content: center; padding: 40px; }
+.loading {
+  display: flex;
+  justify-content: center;
+  padding: 40px;
+}
 
-.results { display: flex; flex-direction: column; }
+.results {
+  display: flex;
+  flex-direction: column;
+}
 
 .no-results {
-  text-align: center; color: var(--text-low); padding: 40px 24px; margin: 0;
+  text-align: center;
+  color: var(--text-low);
+  padding: 40px 24px;
+  margin: 0;
 }
 
 /* empty / prompt state */
 .empty {
-  display: flex; flex-direction: column; align-items: center; justify-content: center;
-  gap: 10px; text-align: center; padding: 56px 32px; color: var(--text-low);
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 10px;
+  text-align: center;
+  padding: 56px 32px;
+  color: var(--text-low);
 }
-.empty mat-icon { font-size: 44px; width: 44px; height: 44px; opacity: 0.5; }
-.empty .big { font-size: 17px; font-weight: 600; color: var(--text-mid); }
-.empty p { margin: 0; font-size: 14px; max-width: 230px; }
+
+.empty mat-icon {
+  font-size: 44px;
+  width: 44px;
+  height: 44px;
+  opacity: 0.5;
+}
+
+.empty .big {
+  font-size: 17px;
+  font-weight: 600;
+  color: var(--text-mid);
+}
+
+.empty p {
+  margin: 0;
+  font-size: 14px;
+  max-width: 230px;
+}

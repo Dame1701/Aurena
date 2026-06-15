@@ -11,6 +11,7 @@ using System.Reflection;
 using System.Security.Cryptography;
 using System.Text;
 using System.Text.Json;
+using System.Text.RegularExpressions;
 using System.Threading;
 using System.Threading.Tasks;
 using Aurena.Core;
@@ -25,6 +26,7 @@ using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
 using Microsoft.Extensions.Options;
+using Microsoft.Extensions.Primitives;
 
 namespace Aurena.Subsonic;
 
@@ -45,10 +47,10 @@ public class SubsonicHostedService : IHostedService
     private readonly ILogger<SubsonicHostedService> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly IServiceProvider _serviceProvider;
-    private SubsonicSettings _settings;
 
     private WebApplication? _app;
     private CancellationTokenSource? _cts;
+    private SubsonicSettings _settings;
 
     public SubsonicHostedService(
         IOptions<SubsonicSettings> settings,
@@ -202,10 +204,10 @@ public class SubsonicHostedService : IHostedService
         }
 
         // Strip the values of credential params so the log is safe to share.
-        foreach (var key in (string[]) ["p", "t", "s", "apiKey"])
+        foreach (var key in (string[])["p", "t", "s", "apiKey"])
         {
             var pattern = $"(?i)([?&]{key}=)[^&]*";
-            queryString = System.Text.RegularExpressions.Regex.Replace(queryString, pattern, $"$1***");
+            queryString = Regex.Replace(queryString, pattern, "$1***");
         }
 
         return queryString;
@@ -601,7 +603,8 @@ public class SubsonicHostedService : IHostedService
         await WriteSubsonicAsync(ctx, Ok() with
         {
             Genres = new SubsonicGenres(genres
-                .Select(g => new SubsonicGenreDto { Value = g.Name, SongCount = g.SongCount, AlbumCount = g.AlbumCount })
+                .Select(g => new SubsonicGenreDto
+                    { Value = g.Name, SongCount = g.SongCount, AlbumCount = g.AlbumCount })
                 .ToArray())
         });
     }
@@ -980,7 +983,7 @@ public class SubsonicHostedService : IHostedService
             JsonSerializer.Serialize(envelope, SubsonicJsonContext.Default.SubsonicEnvelope));
     }
 
-    private static int ParseInt(Microsoft.Extensions.Primitives.StringValues value, int fallback)
+    private static int ParseInt(StringValues value, int fallback)
     {
         return int.TryParse(value.FirstOrDefault(), out var parsed) ? parsed : fallback;
     }

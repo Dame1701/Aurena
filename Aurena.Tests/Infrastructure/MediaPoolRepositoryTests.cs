@@ -131,7 +131,7 @@ public sealed class MediaPoolRepositoryTests : IDisposable
     public async Task SetDefault_MakesExactlyOnePoolDefault()
     {
         // Arrange
-        var a = await SeedAsync("A", "/a", isDefault: true);
+        var a = await SeedAsync("A", "/a", true);
         var b = await SeedAsync("B", "/b");
         var c = await SeedAsync("C", "/c");
 

@@ -4,7 +4,6 @@ using Album.Plugin.Metadata;
 using Album.Plugin.Search;
 using Album.Plugin.Tracks;
 using Aurena.Core;
-using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using NSubstitute;
@@ -23,15 +22,15 @@ namespace Album.Plugin.Tests;
 // substituted.
 public sealed class AlbumSaveCoordinatorTests : IDisposable
 {
-    private readonly string _root;
-    private readonly MediaPool _pool;
-    private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
-    private readonly SidecarService _sidecar = new();
     private readonly IAlbumFolderSyncService _folderSync = Substitute.For<IAlbumFolderSyncService>();
-    private readonly ITrackIdentificationService _trackId = Substitute.For<ITrackIdentificationService>();
     private readonly string _indexRoot;
-    private readonly SearchService _search;
+    private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
+    private readonly MediaPool _pool;
     private readonly RecordingReporter _reporter = new();
+    private readonly string _root;
+    private readonly SearchService _search;
+    private readonly SidecarService _sidecar = new();
+    private readonly ITrackIdentificationService _trackId = Substitute.For<ITrackIdentificationService>();
 
     public AlbumSaveCoordinatorTests()
     {
@@ -48,12 +47,12 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         _search.Dispose();
         if (Directory.Exists(_root))
         {
-            Directory.Delete(_root, recursive: true);
+            Directory.Delete(_root, true);
         }
 
         if (Directory.Exists(_indexRoot))
         {
-            Directory.Delete(_indexRoot, recursive: true);
+            Directory.Delete(_indexRoot, true);
         }
     }
 
@@ -167,7 +166,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
 
         // Act
         var result = await CreateCoordinator().ExecuteAsync(
-            _reporter, Request([snap], name: "Greatest Hits", artist: "The Band", year: 1991));
+            _reporter, Request([snap], "Greatest Hits", "The Band", 1991));
 
         // Assert — both the returned sidecar and the one on disk reflect the collection details.
         Assert.NotNull(result.WrittenAlbumSidecar);
@@ -275,12 +274,12 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     {
         // Arrange — an album renamed in the editor must become findable under its new name.
         var album = new AlbumEntity("Untitled Bootleg", "Artist", 2000);
-        _search.AddAlbumsToSearchIndex([album]);
+        _search.AddAlbumsToSearchIndex(album);
         var snap = Snapshot("Artist/Album/01.flac", "T", "1", new TrackSidecar { DiscNumber = 1 });
 
         // Act
         await CreateCoordinator().ExecuteAsync(
-            _reporter, Request([snap], name: "Definitely Maybe", album: album));
+            _reporter, Request([snap], "Definitely Maybe", album: album));
 
         // Assert — found under the new name; the distinctive old word no longer matches.
         Assert.Contains(album.Id, _search.SearchAlbums("Definitely Maybe"));
@@ -348,9 +347,23 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     {
         public List<string> Events { get; } = [];
 
-        public void BeginStage(SaveAlbumStage stage) => Events.Add($"begin:{stage}");
-        public void CompleteStage(SaveAlbumStage stage) => Events.Add($"complete:{stage}");
-        public void FailStage(SaveAlbumStage stage, string error) => Events.Add($"fail:{stage}:{error}");
-        public void ReportMoveProgress(int current, int total, string fileName) { }
+        public void BeginStage(SaveAlbumStage stage)
+        {
+            Events.Add($"begin:{stage}");
+        }
+
+        public void CompleteStage(SaveAlbumStage stage)
+        {
+            Events.Add($"complete:{stage}");
+        }
+
+        public void FailStage(SaveAlbumStage stage, string error)
+        {
+            Events.Add($"fail:{stage}:{error}");
+        }
+
+        public void ReportMoveProgress(int current, int total, string fileName)
+        {
+        }
     }
 }

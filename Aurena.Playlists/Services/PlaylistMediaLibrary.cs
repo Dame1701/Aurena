@@ -27,8 +27,8 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
     private readonly BuiltInSmartPlaylists _builtIns;
     private readonly ILogger<PlaylistMediaLibrary> _logger;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly ISmartPlaylistEngine _smartEngine;
     private readonly IServiceScopeFactory _serviceScopeFactory;
+    private readonly ISmartPlaylistEngine _smartEngine;
     private readonly Dictionary<string, ITrackSource> _trackSources;
 
     // Cancelled and replaced each time a new load request arrives, so an
@@ -73,6 +73,21 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
         // One-time fill of the denormalised display columns for rows created before they existed. Runs in
         // the background so it never blocks host startup; ongoing adds populate the columns at write time.
         _ = Task.Run(() => BackfillDisplayColumnsAsync(cancellationToken), CancellationToken.None);
+    }
+
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        _loadCts.Cancel();
+        return Task.CompletedTask;
+    }
+
+    // ISmartPlaylistRefresher: re-run a smart playlist's query so opening or selecting it reflects the
+    // current library and starts on the fresh set. A manual playlist keeps its stored rows (a no-op here).
+    // Track FilePaths are not resolved here — the engine resolves the playing track and its preload
+    // neighbour on demand at the load/preroll boundary, so opening a playlist touches no album data.
+    public Task RefreshAsync(Playlist playlist)
+    {
+        return MaterializeSmartPlaylistAsync(playlist);
     }
 
     // Resolves the tracks of any manual playlist whose rows lack display columns and writes those columns
@@ -131,12 +146,6 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
                 }
             }
         }
-    }
-
-    public Task StopAsync(CancellationToken cancellationToken)
-    {
-        _loadCts.Cancel();
-        return Task.CompletedTask;
     }
 
     public Playlist GetPlaylist(PlaylistId id)
@@ -369,15 +378,6 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
         {
             _logger.LogError(ex, "Failed to remove orphaned tracks from playlists");
         }
-    }
-
-    // ISmartPlaylistRefresher: re-run a smart playlist's query so opening or selecting it reflects the
-    // current library and starts on the fresh set. A manual playlist keeps its stored rows (a no-op here).
-    // Track FilePaths are not resolved here — the engine resolves the playing track and its preload
-    // neighbour on demand at the load/preroll boundary, so opening a playlist touches no album data.
-    public Task RefreshAsync(Playlist playlist)
-    {
-        return MaterializeSmartPlaylistAsync(playlist);
     }
 
     // A smart playlist stores a query, not tracks: run it now to produce its rows — keys plus denormalised

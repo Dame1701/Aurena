@@ -18,9 +18,9 @@ namespace Aurena.Tests.Infrastructure;
 // cache priming, the path-resolution helpers, and the reload-and-publish behaviour after each mutation.
 public sealed class MediaPoolServiceTests : IDisposable
 {
+    private readonly SyncBus _bus = new();
     private readonly SqliteConnection _connection;
     private readonly ServiceProvider _provider;
-    private readonly SyncBus _bus = new();
 
     public MediaPoolServiceTests()
     {
@@ -62,7 +62,7 @@ public sealed class MediaPoolServiceTests : IDisposable
         var service = CreateService();
 
         // Act
-        var pool = await service.AddAsync("Main", "/music", isDefault: false);
+        var pool = await service.AddAsync("Main", "/music", false);
 
         // Assert
         Assert.NotEqual(MediaPoolId.Empty, pool.Id);
@@ -77,7 +77,7 @@ public sealed class MediaPoolServiceTests : IDisposable
     {
         // Arrange
         var service = CreateService();
-        var pool = await service.AddAsync("Main", "/music", isDefault: false);
+        var pool = await service.AddAsync("Main", "/music", false);
 
         // Act / Assert
         Assert.Equal("Main", service.GetById(pool.Id)!.Name);
@@ -110,10 +110,10 @@ public sealed class MediaPoolServiceTests : IDisposable
     {
         // Arrange
         var service = CreateService();
-        var first = await service.AddAsync("First", "/a", isDefault: true);
+        var first = await service.AddAsync("First", "/a", true);
 
         // Act — a second default add demotes the first.
-        var second = await service.AddAsync("Second", "/b", isDefault: true);
+        var second = await service.AddAsync("Second", "/b", true);
 
         // Assert
         var all = await service.GetAllAsync();
@@ -128,7 +128,7 @@ public sealed class MediaPoolServiceTests : IDisposable
     {
         // Arrange
         var service = CreateService();
-        var pool = await service.AddAsync("Main", "/music", isDefault: false);
+        var pool = await service.AddAsync("Main", "/music", false);
 
         // Act
         var resolved = service.Resolve(pool.Id, "Artist/Album/01.flac");
@@ -149,7 +149,7 @@ public sealed class MediaPoolServiceTests : IDisposable
     {
         // Arrange
         var service = CreateService();
-        var pool = await service.AddAsync("Main", "/music", isDefault: false);
+        var pool = await service.AddAsync("Main", "/music", false);
 
         // Act
         var relative = service.ToRelative(pool.Id, Path.Combine("/music", "Artist/Album/01.flac"));
@@ -163,7 +163,7 @@ public sealed class MediaPoolServiceTests : IDisposable
     {
         // Arrange
         var service = CreateService();
-        var pool = await service.AddAsync("Main", "/music", isDefault: false);
+        var pool = await service.AddAsync("Main", "/music", false);
         var track = Substitute.For<IFileTrack>();
         track.MediaPoolId.Returns(pool.Id);
         track.FilePath.Returns("Artist/Album/01.flac");
@@ -193,7 +193,7 @@ public sealed class MediaPoolServiceTests : IDisposable
     {
         // Arrange
         var service = CreateService();
-        var pool = await service.AddAsync("Old", "/old", isDefault: false);
+        var pool = await service.AddAsync("Old", "/old", false);
         _bus.Published.Clear();
 
         pool.Name = "New";
@@ -213,7 +213,7 @@ public sealed class MediaPoolServiceTests : IDisposable
     {
         // Arrange
         var service = CreateService();
-        var pool = await service.AddAsync("Doomed", "/doomed", isDefault: false);
+        var pool = await service.AddAsync("Doomed", "/doomed", false);
         _bus.Published.Clear();
 
         // Act
@@ -229,8 +229,8 @@ public sealed class MediaPoolServiceTests : IDisposable
     {
         // Arrange
         var service = CreateService();
-        var a = await service.AddAsync("A", "/a", isDefault: false);
-        var b = await service.AddAsync("B", "/b", isDefault: false);
+        var a = await service.AddAsync("A", "/a", false);
+        var b = await service.AddAsync("B", "/b", false);
         _bus.Published.Clear();
 
         // Act

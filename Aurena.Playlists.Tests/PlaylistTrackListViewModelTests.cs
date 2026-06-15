@@ -12,8 +12,10 @@ public sealed class PlaylistTrackListViewModelTests
 {
     private readonly SyncBus _bus = new();
 
-    private PlaylistTrackListViewModel NewViewModel() =>
-        new(_bus, Substitute.For<IAudioPlayService>(), new ImmediateDispatcher());
+    private PlaylistTrackListViewModel NewViewModel()
+    {
+        return new PlaylistTrackListViewModel(_bus, Substitute.For<IAudioPlayService>(), new ImmediateDispatcher());
+    }
 
     private static Playlist PlaylistWithTracks(params TrackId[] trackIds)
     {
@@ -45,7 +47,7 @@ public sealed class PlaylistTrackListViewModelTests
         var items = vm.Items;
 
         // Act
-        vm.MoveTrack(items[0], items[2], insertBefore: false);
+        vm.MoveTrack(items[0], items[2], false);
 
         // Assert — the saved playlist carries the new contiguous indices.
         var saved = Assert.IsType<SavePlaylistEvent>(_bus.Published.Last());

@@ -10,7 +10,10 @@
     xmlns:editors="using:Aurena.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <common:SectionPanel IsExpandable="False" Padding="12,12" Title="Equaliser">
+    <common:SectionPanel
+        IsExpandable="False"
+        Padding="12,12"
+        Title="Equaliser">
         <StackPanel Spacing="6">
             <!--  EQ area: dB scale + sliders, side by side  -->
             <StackPanel Orientation="Horizontal">
@@ -121,7 +124,10 @@
                 </ToggleButton>
 
                 <!--  Mode: Off / Manual / Auto  -->
-                <StackPanel Grid.Column="1" Orientation="Horizontal" Spacing="4">
+                <StackPanel
+                    Grid.Column="1"
+                    Orientation="Horizontal"
+                    Spacing="4">
                     <ToggleButton
                         Command="{CompiledBinding SetModeCommand}"
                         CommandParameter="{x:Static cfg:EqualizerMode.Off}"
@@ -129,7 +135,10 @@
                         IsChecked="{CompiledBinding IsOff,
                                                     Mode=OneWay}"
                         Width="35">
-                        <common:AppIcon Height="22" Kind="VolumeOff" Width="22" />
+                        <common:AppIcon
+                            Height="22"
+                            Kind="VolumeOff"
+                            Width="22" />
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Off" />
@@ -144,7 +153,10 @@
                         IsChecked="{CompiledBinding IsManual,
                                                     Mode=OneWay}"
                         Width="35">
-                        <common:AppIcon Height="22" Kind="TuneVariant" Width="22" />
+                        <common:AppIcon
+                            Height="22"
+                            Kind="TuneVariant"
+                            Width="22" />
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Manual" />
@@ -159,7 +171,10 @@
                         IsChecked="{CompiledBinding IsAuto,
                                                     Mode=OneWay}"
                         Width="35">
-                        <common:AppIcon Height="22" Kind="AutoFix" Width="22" />
+                        <common:AppIcon
+                            Height="22"
+                            Kind="AutoFix"
+                            Width="22" />
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Auto" />
@@ -169,8 +184,10 @@
                     </ToggleButton>
                 </StackPanel>
 
-                <!--  Stretches between the mode buttons and Reset. Preset picker (Manual) and strategy
-                      selector (Auto) are mutually exclusive, so they share this cell.  -->
+                <!--
+                    Stretches between the mode buttons and Reset. Preset picker (Manual) and strategy
+                    selector (Auto) are mutually exclusive, so they share this cell.
+                -->
                 <ComboBox
                     Grid.Column="2"
                     Height="35"

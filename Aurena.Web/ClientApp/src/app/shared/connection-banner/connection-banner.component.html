@@ -1,6 +1,6 @@
 <!-- Drop-in replacement for src/app/shared/connection-banner/connection-banner.component.html -->
-<div [class.visible]="signalR.connectionStatus() !== 'connected'"
-     [class.disconnected]="signalR.connectionStatus() === 'disconnected'"
+<div [class.disconnected]="signalR.connectionStatus() === 'disconnected'"
+     [class.visible]="signalR.connectionStatus() !== 'connected'"
      class="conn">
   @if (signalR.connectionStatus() === 'connecting') {
     <span class="spin"></span>

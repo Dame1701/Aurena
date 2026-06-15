@@ -45,50 +45,48 @@ internal class PlaylistRepository
             _dbSet.Add(newPlaylist);
             return true;
         }
-        else
+
+        _context.Entry(playlistToUpdate).CurrentValues.SetValues(playlist);
+
+        // Optimistic concurrency: compare against the version the caller loaded (carried on the
+        // incoming playlist), not the row we just re-read — otherwise a write that landed between
+        // our read and save would go undetected. Stamp a fresh version on success and write it back
+        // so the caller's in-memory copy stays current. A caller that supplied no version (Empty)
+        // opts out of the check (last-write-wins) rather than always conflicting against the row.
+        var versionProperty = _context.Entry(playlistToUpdate).Property(p => p.Version);
+        if (playlist.Version != Guid.Empty)
         {
-            _context.Entry(playlistToUpdate).CurrentValues.SetValues(playlist);
-
-            // Optimistic concurrency: compare against the version the caller loaded (carried on the
-            // incoming playlist), not the row we just re-read — otherwise a write that landed between
-            // our read and save would go undetected. Stamp a fresh version on success and write it back
-            // so the caller's in-memory copy stays current. A caller that supplied no version (Empty)
-            // opts out of the check (last-write-wins) rather than always conflicting against the row.
-            var versionProperty = _context.Entry(playlistToUpdate).Property(p => p.Version);
-            if (playlist.Version != Guid.Empty)
-            {
-                versionProperty.OriginalValue = playlist.Version;
-            }
-
-            var newVersion = Guid.NewGuid();
-            versionProperty.CurrentValue = newVersion;
-            playlist.Version = newVersion;
-
-            var existingTracksMap = playlistToUpdate.PlaylistTracks.ToDictionary(t => t.Id);
-            var updatedPlaylistTracks = new List<PlaylistTrack>();
-
-            foreach (var playlistTrack in playlist.PlaylistTracks)
-            {
-                if (existingTracksMap.TryGetValue(playlistTrack.Id, out var existingTrack))
-                {
-                    existingTrack.Index = playlistTrack.Index;
-                    existingTrack.Name = playlistTrack.Name;
-                    existingTrack.ArtistName = playlistTrack.ArtistName;
-                    existingTrack.AlbumName = playlistTrack.AlbumName;
-                    existingTrack.DurationTicks = playlistTrack.DurationTicks;
-                    existingTrack.TrackNumber = playlistTrack.TrackNumber;
-                    updatedPlaylistTracks.Add(existingTrack);
-                }
-                else
-                {
-                    updatedPlaylistTracks.Add(playlistTrack.CopyPersistent());
-                }
-            }
-
-            playlistToUpdate.PlaylistTracks.Clear();
-            playlistToUpdate.PlaylistTracks.AddRange(updatedPlaylistTracks);
-            return false;
+            versionProperty.OriginalValue = playlist.Version;
         }
+
+        var newVersion = Guid.NewGuid();
+        versionProperty.CurrentValue = newVersion;
+        playlist.Version = newVersion;
+
+        var existingTracksMap = playlistToUpdate.PlaylistTracks.ToDictionary(t => t.Id);
+        var updatedPlaylistTracks = new List<PlaylistTrack>();
+
+        foreach (var playlistTrack in playlist.PlaylistTracks)
+        {
+            if (existingTracksMap.TryGetValue(playlistTrack.Id, out var existingTrack))
+            {
+                existingTrack.Index = playlistTrack.Index;
+                existingTrack.Name = playlistTrack.Name;
+                existingTrack.ArtistName = playlistTrack.ArtistName;
+                existingTrack.AlbumName = playlistTrack.AlbumName;
+                existingTrack.DurationTicks = playlistTrack.DurationTicks;
+                existingTrack.TrackNumber = playlistTrack.TrackNumber;
+                updatedPlaylistTracks.Add(existingTrack);
+            }
+            else
+            {
+                updatedPlaylistTracks.Add(playlistTrack.CopyPersistent());
+            }
+        }
+
+        playlistToUpdate.PlaylistTracks.Clear();
+        playlistToUpdate.PlaylistTracks.AddRange(updatedPlaylistTracks);
+        return false;
     }
 
     public async Task<Playlist?> GetPlaylistByIdAsync(PlaylistId id)

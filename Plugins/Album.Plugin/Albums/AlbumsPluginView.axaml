@@ -42,9 +42,11 @@
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>
         </ScrollViewer>
-        <!--  Footer: the count spans the full width and centres on the panel, so it stays in the same
-              place across tabs regardless of the side controls; the action buttons sit on the left, the
-              scan/operation status fills the centre column, and the sort control sits on the right.  -->
+        <!--
+            Footer: the count spans the full width and centres on the panel, so it stays in the same
+            place across tabs regardless of the side controls; the action buttons sit on the left, the
+            scan/operation status fills the centre column, and the sort control sits on the right.
+        -->
         <Grid
             ColumnDefinitions="Auto,*,Auto"
             Grid.Row="2"
@@ -137,9 +139,7 @@
                 </ItemsControl>
             </StackPanel>
             <!--  Centre column: scan/operation status, with the album count overlaid on top.  -->
-            <Grid
-                Grid.Column="1"
-                IsVisible="{CompiledBinding !ShowScanner}">
+            <Grid Grid.Column="1" IsVisible="{CompiledBinding !ShowScanner}">
                 <TextBlock
                     IsVisible="{CompiledBinding !IsArtworkScanning}"
                     Opacity="{CompiledBinding ShowOperationInfoMessage,

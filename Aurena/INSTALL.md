@@ -124,19 +124,19 @@ explicit path — see *Overriding the fpcalc path* below.
 
 By default Aurena locates `fpcalc` automatically, in this order:
 
-| Platform | Locations checked |
-|----------|-------------------|
-| All | A copy next to the Aurena executable, then your `PATH` (`fpcalc`, or `fpcalc.exe` on Windows) |
-| macOS | Additionally `/opt/homebrew/bin/fpcalc` (Apple Silicon) and `/usr/local/bin/fpcalc` (Intel) |
+| Platform | Locations checked                                                                             |
+|----------|-----------------------------------------------------------------------------------------------|
+| All      | A copy next to the Aurena executable, then your `PATH` (`fpcalc`, or `fpcalc.exe` on Windows) |
+| macOS    | Additionally `/opt/homebrew/bin/fpcalc` (Apple Silicon) and `/usr/local/bin/fpcalc` (Intel)   |
 
 If none of those match your install, set an explicit path in the **shared** `appsettings.json`
 (the one in your data folder next to the database — *not* the copy beside the executable):
 
-| Platform | Shared appsettings.json |
-|----------|-------------------------|
-| Linux | `~/.local/share/Aurena/appsettings.json` |
-| macOS | `~/Library/Application Support/Aurena/appsettings.json` |
-| Windows | `%LOCALAPPDATA%\Aurena\appsettings.json` |
+| Platform | Shared appsettings.json                                 |
+|----------|---------------------------------------------------------|
+| Linux    | `~/.local/share/Aurena/appsettings.json`                |
+| macOS    | `~/Library/Application Support/Aurena/appsettings.json` |
+| Windows  | `%LOCALAPPDATA%\Aurena\appsettings.json`                |
 
 Add a `Fingerprinting` entry under `Album.Plugin` (merge it into the existing `Album.Plugin`
 object if one is already there). macOS example:

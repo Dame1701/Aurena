@@ -2,15 +2,15 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Album.Plugin.Data.Models;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.EntityFrameworkCore.Metadata.Builders;
-using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Data.Repository;
 
-internal class AlbumGenreEntityConfiguration : IEntityTypeConfiguration<Models.AlbumGenre>
+internal class AlbumGenreEntityConfiguration : IEntityTypeConfiguration<AlbumGenre>
 {
-    public void Configure(EntityTypeBuilder<Models.AlbumGenre> builder)
+    public void Configure(EntityTypeBuilder<AlbumGenre> builder)
     {
         builder.ToTable("Alb_AlbumGenre");
 

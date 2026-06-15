@@ -49,13 +49,15 @@ internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
         return body is null ? null : Expression.Lambda<Func<TrackIndexEntity, bool>>(body, row);
     }
 
-    private Expression? BuildNode(QueryNode node, ParameterExpression row, QuerySources sources, DateTime nowUtc) =>
-        node switch
+    private Expression? BuildNode(QueryNode node, ParameterExpression row, QuerySources sources, DateTime nowUtc)
+    {
+        return node switch
         {
             Rule rule => BuildRule(rule, row, sources, nowUtc),
             RuleGroup group => BuildGroup(group, row, sources, nowUtc),
             _ => null
         };
+    }
 
     private Expression? BuildGroup(RuleGroup group, ParameterExpression row, QuerySources sources, DateTime nowUtc)
     {
@@ -96,14 +98,16 @@ internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
 
     // -- String ------------------------------------------------------------------------------------
 
-    private static MemberExpression StringMember(TrackProperty property, ParameterExpression row) =>
-        Expression.Property(row, property switch
+    private static MemberExpression StringMember(TrackProperty property, ParameterExpression row)
+    {
+        return Expression.Property(row, property switch
         {
             TrackProperty.TrackName => nameof(TrackIndexEntity.Name),
             TrackProperty.AlbumName => nameof(TrackIndexEntity.AlbumName),
             TrackProperty.ArtistName => nameof(TrackIndexEntity.ArtistName),
             _ => nameof(TrackIndexEntity.Name)
         });
+    }
 
     private static Expression BuildString(Expression member, FilterOperator op, string value)
     {
@@ -119,7 +123,8 @@ internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
         var constant = Expression.Constant(value.ToLowerInvariant(), typeof(string));
         return op switch
         {
-            FilterOperator.Contains or FilterOperator.DoesNotContain => Expression.Call(lowered, StringContains, constant),
+            FilterOperator.Contains or FilterOperator.DoesNotContain => Expression.Call(lowered, StringContains,
+                constant),
             FilterOperator.StartsWith => Expression.Call(lowered, StringStartsWith, constant),
             FilterOperator.EndsWith => Expression.Call(lowered, StringEndsWith, constant),
             FilterOperator.Equals or FilterOperator.NotEquals => Expression.Equal(lowered, constant),
@@ -127,8 +132,10 @@ internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
         };
     }
 
-    private static bool IsNegative(FilterOperator op) =>
-        op is FilterOperator.DoesNotContain or FilterOperator.NotEquals;
+    private static bool IsNegative(FilterOperator op)
+    {
+        return op is FilterOperator.DoesNotContain or FilterOperator.NotEquals;
+    }
 
     // "Genre <op> X" means "the track has a genre matching X" (negated for DoesNotContain/NotEquals → no
     // genre matches). Compiles to an EXISTS over the genre table correlated on (SourceId, TrackId).
@@ -163,16 +170,19 @@ internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
         };
     }
 
-    private static Expression Compare(Expression member, Expression constant, FilterOperator op) => op switch
+    private static Expression Compare(Expression member, Expression constant, FilterOperator op)
     {
-        FilterOperator.Equals => Expression.Equal(member, constant),
-        FilterOperator.NotEquals => Expression.NotEqual(member, constant),
-        FilterOperator.GreaterThan => Expression.GreaterThan(member, constant),
-        FilterOperator.GreaterThanOrEqual => Expression.GreaterThanOrEqual(member, constant),
-        FilterOperator.LessThan => Expression.LessThan(member, constant),
-        FilterOperator.LessThanOrEqual => Expression.LessThanOrEqual(member, constant),
-        _ => Expression.Constant(true)
-    };
+        return op switch
+        {
+            FilterOperator.Equals => Expression.Equal(member, constant),
+            FilterOperator.NotEquals => Expression.NotEqual(member, constant),
+            FilterOperator.GreaterThan => Expression.GreaterThan(member, constant),
+            FilterOperator.GreaterThanOrEqual => Expression.GreaterThanOrEqual(member, constant),
+            FilterOperator.LessThan => Expression.LessThan(member, constant),
+            FilterOperator.LessThanOrEqual => Expression.LessThanOrEqual(member, constant),
+            _ => Expression.Constant(true)
+        };
+    }
 
     // -- Date --------------------------------------------------------------------------------------
 
@@ -191,7 +201,8 @@ internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
             {
                 FilterOperator.Before => Expression.LessThan(member, constant),
                 FilterOperator.After => Expression.GreaterThan(member, constant),
-                FilterOperator.WithinLast => Expression.AndAlso(notNull, Expression.GreaterThanOrEqual(member, constant)),
+                FilterOperator.WithinLast => Expression.AndAlso(notNull,
+                    Expression.GreaterThanOrEqual(member, constant)),
                 // Not within the window also matches never-played (null last-played).
                 FilterOperator.NotWithinLast => Expression.OrElse(isNull, Expression.LessThan(member, constant)),
                 _ => Expression.Constant(true)
@@ -210,19 +221,22 @@ internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
         };
     }
 
-    private static DateTime ResolveDate(QueryValue value, DateTime nowUtc) => value switch
+    private static DateTime ResolveDate(QueryValue value, DateTime nowUtc)
     {
-        AbsoluteDateValue absolute => absolute.DateUtc,
-        RelativeDateValue relative => relative.Unit switch
+        return value switch
         {
-            DateUnit.Days => nowUtc.AddDays(-relative.Amount),
-            DateUnit.Weeks => nowUtc.AddDays(-7 * relative.Amount),
-            DateUnit.Months => nowUtc.AddMonths(-relative.Amount),
-            DateUnit.Years => nowUtc.AddYears(-relative.Amount),
+            AbsoluteDateValue absolute => absolute.DateUtc,
+            RelativeDateValue relative => relative.Unit switch
+            {
+                DateUnit.Days => nowUtc.AddDays(-relative.Amount),
+                DateUnit.Weeks => nowUtc.AddDays(-7 * relative.Amount),
+                DateUnit.Months => nowUtc.AddMonths(-relative.Amount),
+                DateUnit.Years => nowUtc.AddYears(-relative.Amount),
+                _ => nowUtc
+            },
             _ => nowUtc
-        },
-        _ => nowUtc
-    };
+        };
+    }
 
     // -- Correlated facet values -------------------------------------------------------------------
 
@@ -256,16 +270,26 @@ internal sealed class QueryTranslator(ITrackPropertyCatalog catalog)
         return Rebind(selector, row);
     }
 
-    private static Expression Rebind<T>(Expression<Func<TrackIndexEntity, T>> lambda, ParameterExpression row) =>
-        new ParameterReplacer(lambda.Parameters[0], row).Visit(lambda.Body);
+    private static Expression Rebind<T>(Expression<Func<TrackIndexEntity, T>> lambda, ParameterExpression row)
+    {
+        return new ParameterReplacer(lambda.Parameters[0], row).Visit(lambda.Body);
+    }
 
-    private static string Text(QueryValue value) => value is TextValue text ? text.Text : string.Empty;
+    private static string Text(QueryValue value)
+    {
+        return value is TextValue text ? text.Text : string.Empty;
+    }
 
-    private static double Number(QueryValue value) => value is NumberValue number ? number.Number : 0;
+    private static double Number(QueryValue value)
+    {
+        return value is NumberValue number ? number.Number : 0;
+    }
 
     private sealed class ParameterReplacer(ParameterExpression from, Expression to) : ExpressionVisitor
     {
-        protected override Expression VisitParameter(ParameterExpression node) =>
-            node == from ? to : base.VisitParameter(node);
+        protected override Expression VisitParameter(ParameterExpression node)
+        {
+            return node == from ? to : base.VisitParameter(node);
+        }
     }
 }

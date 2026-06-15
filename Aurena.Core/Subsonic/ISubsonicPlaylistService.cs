@@ -13,7 +13,10 @@ public sealed record SubsonicPlaylistSummary(string Id, string Name, int SongCou
 ///     and unresolvable ids (e.g. from a source other than the album library) are simply skipped.
 /// </summary>
 public sealed record SubsonicPlaylistDetail(
-    string Id, string Name, int SongCount, IReadOnlyList<string> SongIds);
+    string Id,
+    string Name,
+    int SongCount,
+    IReadOnlyList<string> SongIds);
 
 /// <summary>
 ///     Provides playlist CRUD for the embedded Subsonic server.

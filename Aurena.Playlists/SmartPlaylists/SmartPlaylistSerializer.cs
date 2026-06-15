@@ -10,8 +10,10 @@ namespace Aurena.Playlists.SmartPlaylists;
 // The single place definitions cross the JSON boundary stored on Playlist.DefinitionJson.
 internal static class SmartPlaylistSerializer
 {
-    public static string Serialize(SmartPlaylistDefinition definition) =>
-        JsonSerializer.Serialize(definition, SmartPlaylistJsonContext.Default.SmartPlaylistDefinition);
+    public static string Serialize(SmartPlaylistDefinition definition)
+    {
+        return JsonSerializer.Serialize(definition, SmartPlaylistJsonContext.Default.SmartPlaylistDefinition);
+    }
 
     public static SmartPlaylistDefinition? Deserialize(string? json)
     {

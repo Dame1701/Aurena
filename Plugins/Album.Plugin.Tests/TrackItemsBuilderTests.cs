@@ -127,10 +127,10 @@ public class TrackItemsBuilderTests
         }
     }
 
-    private sealed record FakeTrack(int Disc, string Name);
-    
     private static int DiscOf(FakeTrack t)
     {
         return t.Disc;
     }
+
+    private sealed record FakeTrack(int Disc, string Name);
 }

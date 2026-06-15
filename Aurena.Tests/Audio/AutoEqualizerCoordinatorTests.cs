@@ -4,7 +4,6 @@ using Aurena.Core.Configuration;
 using Aurena.Core.Equalizer;
 using Aurena.Core.Events;
 using Aurena.Core.Models;
-using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Aurena.Tests.Audio;

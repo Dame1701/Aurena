@@ -32,6 +32,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     private Element _audioSink = null!;
     private volatile bool _discont;
     private float _fadeFactor;
+    private byte[] _fadeLeftover = [];
     private IPcmSampleProvider? _fadeProvider;
     private bool _isDisposed;
     private bool _isMuted;
@@ -43,7 +44,6 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
     // boundary leaves its surplus here for the next callback (see FitToBlock). Only ever non-empty
     // mid-crossfade; cleared whenever a slot's provider changes.
     private byte[] _primaryLeftover = [];
-    private byte[] _fadeLeftover = [];
 
     private IPcmSampleProvider? _primaryProvider;
     private bool _recovering;

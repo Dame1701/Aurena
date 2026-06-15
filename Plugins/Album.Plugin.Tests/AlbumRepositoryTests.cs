@@ -32,7 +32,12 @@ public sealed class AlbumRepositoryTests : IDisposable
         using var context = new AlbumContext(_options);
         context.Database.EnsureCreated();
     }
-    
+
+    public void Dispose()
+    {
+        _connection.Dispose();
+    }
+
     // ── Album-name sort (default mode) ───────────────────────────────────────────
 
     [Fact]
@@ -411,11 +416,6 @@ public sealed class AlbumRepositoryTests : IDisposable
         var loaded = await new AlbumRepository(verify).GetAlbumByIdAsync(album.Id);
         Assert.Equal("backfill", loaded!.SortName);
     }
-    
-    public void Dispose()
-    {
-        _connection.Dispose();
-    }
 
     private AlbumContext NewContext()
     {
@@ -482,6 +482,7 @@ public sealed class AlbumRepositoryTests : IDisposable
         {
             staleVersion = (await new AlbumRepository(read).GetAlbumByIdAsync(album.Id))!.Version;
         }
+
         Assert.NotEqual(Guid.Empty, staleVersion);
 
         // A first writer saves, moving the row to a new version.

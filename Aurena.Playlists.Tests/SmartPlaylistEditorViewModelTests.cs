@@ -88,18 +88,26 @@ public sealed class SmartPlaylistEditorViewModelTests
 
     private sealed class StubEngine : ISmartPlaylistEngine
     {
-        public Task<int> CountAsync(SmartPlaylistDefinition definition, CancellationToken cancellationToken = default) =>
-            Task.FromResult(0);
+        public Task<int> CountAsync(SmartPlaylistDefinition definition, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult(0);
+        }
 
         public Task<IReadOnlyList<SmartTrackRow>> ExecuteAsync(
-            SmartPlaylistDefinition definition, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<SmartTrackRow>>([]);
+            SmartPlaylistDefinition definition, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult<IReadOnlyList<SmartTrackRow>>([]);
+        }
 
         public Task<IReadOnlyList<SmartPreviewRow>> PreviewAsync(
-            SmartPlaylistDefinition definition, int take, CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<SmartPreviewRow>>([]);
+            SmartPlaylistDefinition definition, int take, CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult<IReadOnlyList<SmartPreviewRow>>([]);
+        }
 
-        public Task<IReadOnlyList<string>> GetGenresAsync(CancellationToken cancellationToken = default) =>
-            Task.FromResult<IReadOnlyList<string>>(["Rock", "Metal", "Jazz"]);
+        public Task<IReadOnlyList<string>> GetGenresAsync(CancellationToken cancellationToken = default)
+        {
+            return Task.FromResult<IReadOnlyList<string>>(["Rock", "Metal", "Jazz"]);
+        }
     }
 }

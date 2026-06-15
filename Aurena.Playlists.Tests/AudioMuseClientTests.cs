@@ -1,4 +1,5 @@
 using System.Net;
+using System.Net.Sockets;
 using System.Text;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
@@ -43,15 +44,15 @@ public sealed class AudioMuseClientTests : IDisposable
     {
         // Arrange
         _server.RespondWith(HttpStatusCode.OK, """
-            {
-              "response": {
-                "query_results": [
-                  { "item_id": "11", "title": "First",  "artist": "Alpha" },
-                  { "item_id": "22", "title": "Second", "artist": "Beta" }
-                ]
-              }
-            }
-            """);
+                                               {
+                                                 "response": {
+                                                   "query_results": [
+                                                     { "item_id": "11", "title": "First",  "artist": "Alpha" },
+                                                     { "item_id": "22", "title": "Second", "artist": "Beta" }
+                                                   ]
+                                                 }
+                                               }
+                                               """);
         var client = CreateClient(new AudioMuseSettings { Url = _server.BaseUrl }, new SyncBus());
 
         // Act
@@ -111,8 +112,8 @@ public sealed class AudioMuseClientTests : IDisposable
     private sealed class LoopbackServer : IDisposable
     {
         private readonly HttpListener _listener = new();
-        private HttpStatusCode _status = HttpStatusCode.OK;
         private string _body = "{}";
+        private HttpStatusCode _status = HttpStatusCode.OK;
 
         public LoopbackServer()
         {
@@ -127,6 +128,11 @@ public sealed class AudioMuseClientTests : IDisposable
         public string LastPath { get; private set; } = "";
         public string? LastAuthorization { get; private set; }
         public string LastBody { get; private set; } = "";
+
+        public void Dispose()
+        {
+            _listener.Close();
+        }
 
         public void RespondWith(HttpStatusCode status, string body)
         {
@@ -165,16 +171,11 @@ public sealed class AudioMuseClientTests : IDisposable
 
         private static int FreeLoopbackPort()
         {
-            var probe = new System.Net.Sockets.TcpListener(IPAddress.Loopback, 0);
+            var probe = new TcpListener(IPAddress.Loopback, 0);
             probe.Start();
             var port = ((IPEndPoint)probe.LocalEndpoint).Port;
             probe.Stop();
             return port;
-        }
-
-        public void Dispose()
-        {
-            _listener.Close();
         }
     }
 }

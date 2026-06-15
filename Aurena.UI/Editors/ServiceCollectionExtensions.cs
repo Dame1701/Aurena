@@ -8,6 +8,7 @@ using Aurena.Core.Equalizer;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
 using Aurena.UI.Common;
+using Avalonia.Threading;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Aurena.UI.Editors;
@@ -24,7 +25,7 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<EqualizerSettings>(),
                 sp.GetRequiredService<IEqualizerPresetCatalog>(),
                 sp.GetRequiredService<VuMeterViewModel>(),
-                sp.GetRequiredService<Avalonia.Threading.IDispatcher>()));
+                sp.GetRequiredService<IDispatcher>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<AudioProcessingEditorViewModel>());
 
         services.AddSingleton<MediaPoolsEditorViewModel>(sp =>
@@ -40,7 +41,7 @@ public static class ServiceCollectionExtensions
             new AudioMuseSettingsViewModel(
                 sp.GetRequiredService<IMemoryMessageBus>(),
                 sp.GetRequiredService<AudioMuseSettings>(),
-                sp.GetRequiredService<Avalonia.Threading.IDispatcher>()));
+                sp.GetRequiredService<IDispatcher>()));
         services.AddSingleton<RemoteApiSettingsViewModel>(sp =>
             new RemoteApiSettingsViewModel(
                 sp.GetRequiredService<IMemoryMessageBus>(),

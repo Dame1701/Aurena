@@ -14,22 +14,25 @@ internal sealed record LimitOption(string Label, int? Value);
 
 internal static class FilterOptionLabels
 {
-    public static string Describe(FilterOperator op) => op switch
+    public static string Describe(FilterOperator op)
     {
-        FilterOperator.Contains => "contains",
-        FilterOperator.DoesNotContain => "does not contain",
-        FilterOperator.StartsWith => "starts with",
-        FilterOperator.EndsWith => "ends with",
-        FilterOperator.Equals => "is",
-        FilterOperator.NotEquals => "is not",
-        FilterOperator.GreaterThan => "greater than",
-        FilterOperator.GreaterThanOrEqual => "at least",
-        FilterOperator.LessThan => "less than",
-        FilterOperator.LessThanOrEqual => "at most",
-        FilterOperator.Before => "before",
-        FilterOperator.After => "after",
-        FilterOperator.WithinLast => "in the last",
-        FilterOperator.NotWithinLast => "not in the last",
-        _ => op.ToString()
-    };
+        return op switch
+        {
+            FilterOperator.Contains => "contains",
+            FilterOperator.DoesNotContain => "does not contain",
+            FilterOperator.StartsWith => "starts with",
+            FilterOperator.EndsWith => "ends with",
+            FilterOperator.Equals => "is",
+            FilterOperator.NotEquals => "is not",
+            FilterOperator.GreaterThan => "greater than",
+            FilterOperator.GreaterThanOrEqual => "at least",
+            FilterOperator.LessThan => "less than",
+            FilterOperator.LessThanOrEqual => "at most",
+            FilterOperator.Before => "before",
+            FilterOperator.After => "after",
+            FilterOperator.WithinLast => "in the last",
+            FilterOperator.NotWithinLast => "not in the last",
+            _ => op.ToString()
+        };
+    }
 }

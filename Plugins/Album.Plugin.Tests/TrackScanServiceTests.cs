@@ -88,16 +88,6 @@ public sealed class TrackScanServiceTests : IDisposable
         return await new AlbumRepository(ctx).GetAllAlbumsAsync();
     }
 
-    // Commits the same context the repository stages onto, standing in for the DI-provided
-    // IUnitOfWork<AlbumContext> (whose implementation is internal to Aurena.Infrastructure).
-    private sealed class TestUnitOfWork(AlbumContext context) : IUnitOfWork<AlbumContext>
-    {
-        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
-        {
-            return context.SaveChangesAsync(cancellationToken);
-        }
-    }
-
     [Fact]
     public async Task Scan_TagDrivenAlbum_CreatesOneAlbumWithAllTracks()
     {
@@ -232,5 +222,15 @@ public sealed class TrackScanServiceTests : IDisposable
                 s.ReleaseName == "Greatest Hits" &&
                 s.ArtistName == "The Band" &&
                 s.ReleaseDate == "1985"));
+    }
+
+    // Commits the same context the repository stages onto, standing in for the DI-provided
+    // IUnitOfWork<AlbumContext> (whose implementation is internal to Aurena.Infrastructure).
+    private sealed class TestUnitOfWork(AlbumContext context) : IUnitOfWork<AlbumContext>
+    {
+        public Task<int> SaveChangesAsync(CancellationToken cancellationToken = default)
+        {
+            return context.SaveChangesAsync(cancellationToken);
+        }
     }
 }

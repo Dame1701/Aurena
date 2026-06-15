@@ -1,6 +1,5 @@
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
-using Aurena.Testing;
 using Aurena.UI.Common;
 
 namespace Aurena.Tests.UI;
@@ -44,7 +43,7 @@ public sealed class VuMeterViewModelTests
     public void SpectrumEvent_WithPinkNoiseCorrection_BoostsHigherBands()
     {
         // Arrange — pink-noise boost for band i is (i × 3 dB)/80; band 4 → +0.15.
-        using var vm = CreateViewModel(pinkNoise: true);
+        using var vm = CreateViewModel(true);
 
         // Act
         _bus.Publish(new SpectrumLevelChangedEvent(Levels(4, 0.5f)));
@@ -57,7 +56,7 @@ public sealed class VuMeterViewModelTests
     public void SpectrumEvent_NoCorrection_LeavesLevelsUnboosted()
     {
         // Arrange
-        using var vm = CreateViewModel(pinkNoise: false);
+        using var vm = CreateViewModel(false);
 
         // Act
         _bus.Publish(new SpectrumLevelChangedEvent(Levels(4, 0.5f)));
@@ -85,7 +84,7 @@ public sealed class VuMeterViewModelTests
     public void SettingsChangedEvent_TogglesPinkNoiseCorrection_ForSubsequentFrames()
     {
         // Arrange — correction starts off.
-        using var vm = CreateViewModel(pinkNoise: false);
+        using var vm = CreateViewModel(false);
 
         // Act — turn correction on, then send a frame.
         _bus.Publish(new VuMeterSettingsChangedEvent(true, false));

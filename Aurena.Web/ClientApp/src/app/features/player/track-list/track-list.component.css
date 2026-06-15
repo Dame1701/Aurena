@@ -1,7 +1,10 @@
 /* New file: src/app/features/player/track-list/track-list.component.css
    (the original component had no separate stylesheet; add styleUrl to the @Component) */
 
-.track-list { display: flex; flex-direction: column; }
+.track-list {
+  display: flex;
+  flex-direction: column;
+}
 
 .trackrow {
   display: flex;
@@ -12,25 +15,52 @@
   cursor: pointer;
   transition: background 0.16s;
 }
-.trackrow:nth-child(odd) { background: var(--track-row-alt); }
-.trackrow:hover { background: var(--surface-1); }
+
+.trackrow:nth-child(odd) {
+  background: var(--track-row-alt);
+}
+
+.trackrow:hover {
+  background: var(--surface-1);
+}
 
 .trackrow .idx {
-  width: 22px; text-align: center; flex-shrink: 0;
-  font-family: var(--font-display); font-size: 13px; font-variant-numeric: tabular-nums;
+  width: 22px;
+  text-align: center;
+  flex-shrink: 0;
+  font-family: var(--font-display);
+  font-size: 13px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-low);
 }
-.trackrow .eqwrap { width: 22px; display: grid; place-items: center; flex-shrink: 0; }
+
+.trackrow .eqwrap {
+  width: 22px;
+  display: grid;
+  place-items: center;
+  flex-shrink: 0;
+}
 
 .trackrow .t-name {
-  flex: 1; min-width: 0;
-  font-size: 15px; font-weight: 500; color: var(--text);
-  white-space: nowrap; overflow: hidden; text-overflow: ellipsis;
+  flex: 1;
+  min-width: 0;
+  font-size: 15px;
+  font-weight: 500;
+  color: var(--text);
+  white-space: nowrap;
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
-.trackrow.active .t-name { color: var(--accent); font-weight: 600; }
+
+.trackrow.active .t-name {
+  color: var(--accent);
+  font-weight: 600;
+}
 
 .trackrow .t-dur {
   flex-shrink: 0;
-  font-family: var(--font-display); font-size: 12px; font-variant-numeric: tabular-nums;
+  font-family: var(--font-display);
+  font-size: 12px;
+  font-variant-numeric: tabular-nums;
   color: var(--text-low);
 }

@@ -13,8 +13,8 @@ public sealed class RetryQueueAndProcessorTests : IDisposable
     private const string Kind = "TestKind";
 
     private readonly SqliteConnection _connection;
-    private readonly ServiceProvider _provider;
     private readonly CapturingLogger<RetryProcessor> _log = new();
+    private readonly ServiceProvider _provider;
 
     public RetryQueueAndProcessorTests()
     {
@@ -29,15 +29,18 @@ public sealed class RetryQueueAndProcessorTests : IDisposable
         scope.ServiceProvider.GetRequiredService<AurenaContext>().Database.EnsureCreated();
     }
 
+    private IServiceScopeFactory ScopeFactory => _provider.GetRequiredService<IServiceScopeFactory>();
+
     public void Dispose()
     {
         _provider.Dispose();
         _connection.Dispose();
     }
 
-    private IServiceScopeFactory ScopeFactory => _provider.GetRequiredService<IServiceScopeFactory>();
-
-    private RetryQueue NewQueue() => new(ScopeFactory);
+    private RetryQueue NewQueue()
+    {
+        return new RetryQueue(ScopeFactory);
+    }
 
     private RetryProcessor NewProcessor(params IRetryHandler[] handlers)
     {
@@ -53,10 +56,13 @@ public sealed class RetryQueueAndProcessorTests : IDisposable
         return new RetryProcessor(provider.GetRequiredService<IServiceScopeFactory>(), _log);
     }
 
-    private List<string> ParkedMessages() => _log.Entries
-        .Where(e => e is { Level: LogLevel.Error or LogLevel.Warning } && e.Message.Contains("parked"))
-        .Select(e => e.Message)
-        .ToList();
+    private List<string> ParkedMessages()
+    {
+        return _log.Entries
+            .Where(e => e is { Level: LogLevel.Error or LogLevel.Warning } && e.Message.Contains("parked"))
+            .Select(e => e.Message)
+            .ToList();
+    }
 
     private async Task<int> PendingCountAsync()
     {
@@ -200,8 +206,10 @@ public sealed class RetryQueueAndProcessorTests : IDisposable
     {
         public string Kind { get; } = kind;
 
-        public Task RetryAsync(string targetId, CancellationToken cancellationToken = default) =>
+        public Task RetryAsync(string targetId, CancellationToken cancellationToken = default)
+        {
             throw new InvalidOperationException("retry failed");
+        }
     }
 
     // Captures emitted log entries so a test can assert on level and rendered message.
@@ -209,17 +217,29 @@ public sealed class RetryQueueAndProcessorTests : IDisposable
     {
         public List<(LogLevel Level, string Message)> Entries { get; } = [];
 
-        public IDisposable BeginScope<TState>(TState state) where TState : notnull => NullScope.Instance;
-        public bool IsEnabled(LogLevel logLevel) => true;
+        public IDisposable BeginScope<TState>(TState state) where TState : notnull
+        {
+            return NullScope.Instance;
+        }
+
+        public bool IsEnabled(LogLevel logLevel)
+        {
+            return true;
+        }
 
         public void Log<TState>(LogLevel logLevel, EventId eventId, TState state, Exception? exception,
-            Func<TState, Exception?, string> formatter) =>
+            Func<TState, Exception?, string> formatter)
+        {
             Entries.Add((logLevel, formatter(state, exception)));
+        }
 
         private sealed class NullScope : IDisposable
         {
             public static readonly NullScope Instance = new();
-            public void Dispose() { }
+
+            public void Dispose()
+            {
+            }
         }
     }
 }
