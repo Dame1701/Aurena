@@ -19,6 +19,11 @@ internal class PlaylistEntityConfiguration : IEntityTypeConfiguration<Playlist>
 
         builder.Ignore(x => x.OrderedTracks);
 
+        // Inherited from TrackCollection but meaningless for playlists; not persisted. ArtworkPath is kept
+        // (mapped) for future playlist cover art.
+        builder.Ignore(x => x.Artist);
+        builder.Ignore(x => x.Year);
+
         builder.HasMany(x => x.PlaylistTracks)
             .WithOne()
             .IsRequired()

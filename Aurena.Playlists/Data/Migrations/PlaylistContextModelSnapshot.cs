@@ -22,10 +22,6 @@ namespace Aurena.Playlists.Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
-                    b.Property<string>("Artist")
-                        .IsRequired()
-                        .HasColumnType("TEXT");
-
                     b.Property<string>("ArtworkPath")
                         .HasColumnType("TEXT");
 
@@ -39,9 +35,6 @@ namespace Aurena.Playlists.Data.Migrations
                     b.Property<Guid>("Version")
                         .IsConcurrencyToken()
                         .HasColumnType("TEXT");
-
-                    b.Property<uint>("Year")
-                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 

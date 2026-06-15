@@ -4,6 +4,7 @@
 
 using Aurena.Core;
 using Aurena.Core.Abstractions;
+using Aurena.Core.Retry;
 using Microsoft.Extensions.DependencyInjection;
 
 namespace Album.Plugin.Tracks;
@@ -17,6 +18,8 @@ internal static class ServiceCollectionExtensions
             .AddSingleton<ITrackSource, AlbumTrackSource>()
             // Pushes album tracks into the smart-playlist facet index as albums change.
             .AddHostedService<AlbumTrackIndexer>()
+            // Retries indexing an album after a failed push/reconcile batch (durable queue).
+            .AddSingleton<IRetryHandler, AlbumIndexRetryHandler>()
             .AddSingleton<IAlbumReleaseMatcher, AlbumReleaseMatcher>()
             .AddSingleton<ITrackFingerprintCoordinator, TrackFingerprintCoordinator>()
             .AddSingleton<IAlbumSaveCoordinator, AlbumSaveCoordinator>()

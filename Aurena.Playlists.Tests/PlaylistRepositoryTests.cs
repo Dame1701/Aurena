@@ -105,7 +105,7 @@ public sealed class PlaylistRepositoryTests : IDisposable
     {
         // Arrange
         var seeded = await SeedPlaylistAsync("Original");
-        var revised = new Playlist("Renamed") { Id = seeded.Id, Artist = "DJ Test" };
+        var revised = new Playlist("Renamed") { Id = seeded.Id, ArtworkPath = "cover.jpg" };
 
         // Act
         await using (var context = NewContext())
@@ -118,7 +118,7 @@ public sealed class PlaylistRepositoryTests : IDisposable
         await using var read = NewContext();
         var loaded = await new PlaylistRepository(read).GetPlaylistByIdAsync(seeded.Id);
         Assert.Equal("Renamed", loaded!.Name);
-        Assert.Equal("DJ Test", loaded.Artist);
+        Assert.Equal("cover.jpg", loaded.ArtworkPath);
     }
 
     // ── Optimistic concurrency ───────────────────────────────────────────────────

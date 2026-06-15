@@ -48,7 +48,9 @@ public sealed class Playlist : TrackCollection
 
     public override string Name { get; set; }
 
-    public override string Artist { get; set; } = string.Empty;
+    // Artist and Year (from TrackCollection) don't apply to playlists — not overridden here and not
+    // persisted (ignored in PlaylistEntityConfiguration). They remain inherited only to satisfy the
+    // polymorphic collection contract the host media browser and remote serialization rely on.
 
     public override List<ITrack> OrderedTracks
     {

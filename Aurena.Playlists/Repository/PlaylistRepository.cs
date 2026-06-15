@@ -33,7 +33,6 @@ internal class PlaylistRepository
             {
                 Id = playlist.Id,
                 Version = playlist.Version,
-                Artist = playlist.Artist,
                 ArtworkPath = playlist.ArtworkPath,
                 DefinitionJson = playlist.DefinitionJson,
                 PlaylistTracks = playlist.PlaylistTracks

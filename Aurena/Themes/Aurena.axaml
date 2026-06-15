@@ -50,7 +50,7 @@
 
                     <SolidColorBrush Color="#F5F5F5" x:Key="AurenaWindowBackgroundBrush" />
                     <SolidColorBrush Color="#FFFFFF" x:Key="AurenaPanelBackgroundBrush" />
-                    <SolidColorBrush Color="#FFFFFF" x:Key="AurenaWindowDialogBackgroundBrush" />
+                    <SolidColorBrush Color="#EDEDF2" x:Key="AurenaWindowDialogBackgroundBrush" />
                     <SolidColorBrush Color="#CCCCCC" x:Key="AurenaWindowDialogBorderBrush" />
 
                     <SolidColorBrush Color="#D5D5D6" x:Key="AurenaWindowDialogTitleBackgroundBrush" />
@@ -120,7 +120,7 @@
 
                     <SolidColorBrush Color="#000000" x:Key="AurenaWindowBackgroundBrush" />
                     <SolidColorBrush Color="#0e0e0f" x:Key="AurenaPanelBackgroundBrush" />
-                    <SolidColorBrush Color="#222222" x:Key="AurenaWindowDialogBackgroundBrush" />
+                    <SolidColorBrush Color="#1C1C1F" x:Key="AurenaWindowDialogBackgroundBrush" />
                     <SolidColorBrush Color="#595c62" x:Key="AurenaWindowDialogBorderBrush" />
 
                     <SolidColorBrush Color="#363638" x:Key="AurenaWindowDialogTitleBackgroundBrush" />

@@ -7,12 +7,14 @@ using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Equalizer;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Retry;
 using Aurena.Core.Serializers;
 using Aurena.Core.Services;
 using Aurena.Core.SmartPlaylists;
 using Aurena.Infrastructure.Data;
 using Aurena.Infrastructure.MessageBus;
 using Aurena.Infrastructure.Repository;
+using Aurena.Infrastructure.Retry;
 using Aurena.Infrastructure.Services;
 using Aurena.Infrastructure.SmartPlaylists;
 using Microsoft.Extensions.Configuration;
@@ -38,6 +40,9 @@ public static class ServiceCollectionExtensions
                 .AddSingleton<IMediaPoolService, MediaPoolService>()
                 .AddSingleton<IRatingService, RatingService>()
                 .AddSmartPlaylists()
+                .AddSingleton<IRetryQueue, RetryQueue>()
+                .AddSingleton<RetryProcessor>()
+                .AddHostedService(sp => sp.GetRequiredService<RetryProcessor>())
                 .AddSingleton<AurenaDbInitializer>()
                 .AddHostedService<AurenaDbInitializer>(sp => sp.GetRequiredService<AurenaDbInitializer>());
         }

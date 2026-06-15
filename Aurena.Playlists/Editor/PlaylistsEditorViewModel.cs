@@ -17,6 +17,7 @@ using Aurena.Core.TypedIds;
 using Aurena.Playlists.AudioMuse;
 using Aurena.Playlists.Events;
 using Aurena.Playlists.Models;
+using Aurena.Playlists.Services;
 using Aurena.Playlists.SmartPlaylists;
 using Aurena.UI.Editors;
 using Aurena.UI.Icons;
@@ -35,6 +36,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private readonly ILogger<PlaylistsEditorViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly ISmartPlaylistEditorLauncher _smartEditorLauncher;
+    private readonly ISmartPlaylistRefresher _refresher;
     private readonly Dictionary<string, ITrackSource> _trackSources;
     private readonly IDispatcher _dispatcher;
     private readonly Subject<PlaylistViewModel?> _reloadSelectedTracks = new();
@@ -49,6 +51,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         AudioMuseClient audioMuseClient,
         IEnumerable<ITrackSource> trackSources,
         ISmartPlaylistEditorLauncher smartEditorLauncher,
+        ISmartPlaylistRefresher refresher,
         IDispatcher dispatcher,
         IScheduler uiScheduler)
     {
@@ -57,6 +60,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         _audioMuseClient = audioMuseClient;
         _trackSources = trackSources.ToDictionary(ts => ts.SourceId);
         _smartEditorLauncher = smartEditorLauncher;
+        _refresher = refresher;
         _dispatcher = dispatcher;
 
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
@@ -225,6 +229,12 @@ public class PlaylistsEditorViewModel : EditorViewModel
         {
             return;
         }
+
+        // Re-run a smart playlist's query each time it's selected so the track list reflects the current
+        // library; a no-op for manual playlists. The resolve below then sees the freshly materialised
+        // tracks (already resolved by the refresher, so it won't re-resolve them).
+        await _refresher.RefreshAsync(playlist.Playlist);
+        token.ThrowIfCancellationRequested();
 
         // Smart-playlist rows are read-only (no delete, no drag): their membership comes from the query.
         var editable = !playlist.IsSmart;
@@ -541,7 +551,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
             {
                 Playlists.AddRange(e.Playlists
                     .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
-                    .Select(a => new PlaylistViewModel(_messageBus, a)));
+                    .Select(a => new PlaylistViewModel(_messageBus, _refresher, a)));
 
                 if (SelectedPlaylist is null)
                 {
@@ -559,7 +569,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     {
         _dispatcher.InvokeAsync(() =>
         {
-            var playlistVm = new PlaylistViewModel(_messageBus, e.Playlist);
+            var playlistVm = new PlaylistViewModel(_messageBus, _refresher, e.Playlist);
             Playlists.Add(playlistVm);
 
             SelectedPlaylist = playlistVm;

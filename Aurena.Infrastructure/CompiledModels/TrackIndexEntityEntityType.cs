@@ -22,8 +22,8 @@ namespace Aurena.Infrastructure.CompiledModels
                 "Aurena.Infrastructure.SmartPlaylists.TrackIndexEntity",
                 typeof(TrackIndexEntity),
                 baseEntityType,
-                propertyCount: 8,
-                unnamedIndexCount: 5,
+                propertyCount: 9,
+                unnamedIndexCount: 6,
                 keyCount: 1);
 
             var sourceId = runtimeEntityType.AddProperty(
@@ -47,6 +47,14 @@ namespace Aurena.Infrastructure.CompiledModels
                 typeof(string),
                 propertyInfo: typeof(TrackIndexEntity).GetProperty("AlbumName", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(TrackIndexEntity).GetField("<AlbumName>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+            var artistId = runtimeEntityType.AddProperty(
+                "ArtistId",
+                typeof(ArtistId),
+                propertyInfo: typeof(TrackIndexEntity).GetProperty("ArtistId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(TrackIndexEntity).GetField("<ArtistId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                valueConverter: new ArtistIdValueConverter());
+            artistId.SetSentinelFromProviderValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
             var artistName = runtimeEntityType.AddProperty(
                 "ArtistName",
@@ -90,15 +98,18 @@ namespace Aurena.Infrastructure.CompiledModels
                 new[] { albumName });
 
             var index0 = runtimeEntityType.AddIndex(
-                new[] { artistName });
+                new[] { artistId });
 
             var index1 = runtimeEntityType.AddIndex(
-                new[] { dateAddedUtc });
+                new[] { artistName });
 
             var index2 = runtimeEntityType.AddIndex(
-                new[] { name });
+                new[] { dateAddedUtc });
 
             var index3 = runtimeEntityType.AddIndex(
+                new[] { name });
+
+            var index4 = runtimeEntityType.AddIndex(
                 new[] { trackType });
 
             return runtimeEntityType;

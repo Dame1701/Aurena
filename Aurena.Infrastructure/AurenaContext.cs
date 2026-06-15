@@ -7,6 +7,7 @@ using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.CompiledModels;
 using Aurena.Infrastructure.Data;
 using Aurena.Infrastructure.EntityConfiguration;
+using Aurena.Infrastructure.Retry;
 using Aurena.Infrastructure.SmartPlaylists;
 using Microsoft.EntityFrameworkCore;
 
@@ -35,6 +36,8 @@ public class AurenaContext : DbContext
 
     internal DbSet<TrackPlayHistoryEntity> TrackPlayHistory => Set<TrackPlayHistoryEntity>();
 
+    internal DbSet<PendingRetry> PendingRetries => Set<PendingRetry>();
+
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
         if (options.IsConfigured)
@@ -55,6 +58,7 @@ public class AurenaContext : DbContext
         modelBuilder.ApplyConfiguration(new TrackIndexEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackGenreEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackPlayHistoryEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new PendingRetryEntityConfiguration());
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)
@@ -62,6 +66,9 @@ public class AurenaContext : DbContext
         configurationBuilder
             .Properties<TrackId>()
             .HaveConversion<TrackIdValueConverter>();
+        configurationBuilder
+            .Properties<ArtistId>()
+            .HaveConversion<ArtistIdValueConverter>();
         configurationBuilder
             .Properties<MediaPoolId>()
             .HaveConversion<MediaPoolIdValueConverter>();

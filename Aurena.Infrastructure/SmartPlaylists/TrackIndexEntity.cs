@@ -18,6 +18,10 @@ internal sealed class TrackIndexEntity
     public string Name { get; set; } = string.Empty;
     public string AlbumName { get; set; } = string.Empty;
     public string ArtistName { get; set; } = string.Empty;
+
+    // The source key for the artist, kept alongside the denormalized ArtistName so a future artist rename
+    // can refresh the affected rows by id. Empty for sources without an artist table.
+    public ArtistId ArtistId { get; set; }
     public long DurationTicks { get; set; }
     public DateTime DateAddedUtc { get; set; }
     public TrackType TrackType { get; set; }

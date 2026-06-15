@@ -6,8 +6,8 @@ using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
+using Aurena.Core.Retry;
 using Aurena.Core.SmartPlaylists;
-using Aurena.Core.TypedIds;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
@@ -18,25 +18,29 @@ namespace Album.Plugin.Tracks;
 // The Album supplier for the smart-playlist facet read model. Maps the plugin's own model down to the
 // shared TrackFacets contract and pushes it through ITrackIndex whenever albums change — the
 // anti-corruption boundary lives here, on the supplier side, so the index never sees an AlbumTrack. A
-// full reconcile on scan-completed backfills existing libraries (idempotent upserts).
+// full reconcile on scan-completed backfills existing libraries (idempotent upserts); a failed reconcile
+// batch queues its albums for durable per-album retry rather than aborting the whole library.
 internal sealed class AlbumTrackIndexer : IHostedService
 {
-    private const string SourceId = "album";
+    private const string SourceId = AlbumFacetMapper.SourceId;
     private const int UpsertBatchSize = 500;
 
     private readonly ITrackIndex _index;
     private readonly ILogger<AlbumTrackIndexer> _logger;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly IRetryQueue _retryQueue;
     private readonly IServiceScopeFactory _scopeFactory;
 
     public AlbumTrackIndexer(
         IMemoryMessageBus messageBus,
         ITrackIndex index,
+        IRetryQueue retryQueue,
         IServiceScopeFactory scopeFactory,
         ILogger<AlbumTrackIndexer> logger)
     {
         _messageBus = messageBus;
         _index = index;
+        _retryQueue = retryQueue;
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
@@ -76,11 +80,15 @@ internal sealed class AlbumTrackIndexer : IHostedService
     {
         try
         {
-            await _index.UpsertAsync(ToFacets(album)).ConfigureAwait(false);
+            await _index.UpsertAsync(AlbumFacetMapper.ToFacets(album)).ConfigureAwait(false);
         }
         catch (Exception ex)
         {
-            _logger.LogWarning(ex, "Failed to index album {AlbumId} for smart playlists", album.Id);
+            _logger.LogWarning(ex, "Failed to index album {AlbumId} for smart playlists; queuing for retry",
+                album.Id);
+            await _retryQueue
+                .EnqueueAsync(AlbumIndexRetryHandler.RetryKind, album.Id.ToString(), ex.Message)
+                .ConfigureAwait(false);
         }
     }
 
@@ -97,7 +105,9 @@ internal sealed class AlbumTrackIndexer : IHostedService
     }
 
     // Re-project the whole library into the index. Idempotent upserts, so it doubles as the one-time
-    // backfill for libraries that pre-date the index.
+    // backfill for libraries that pre-date the index. Batches are album-aligned (an album is never split
+    // across a transaction); a failed batch queues its albums for per-album retry and the loop carries on,
+    // so one bad album can't stop the rest of the library from indexing.
     private async Task ReconcileAsync()
     {
         try
@@ -106,11 +116,25 @@ internal sealed class AlbumTrackIndexer : IHostedService
             var repository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
             var albums = await repository.GetAllAlbumsAsync().ConfigureAwait(false);
 
-            var facets = albums.SelectMany(ToFacets).ToList();
-            for (var i = 0; i < facets.Count; i += UpsertBatchSize)
+            var batch = new List<TrackFacets>();
+            var batchAlbums = new List<Models.Album>();
+
+            foreach (var album in albums)
             {
-                var batch = facets.GetRange(i, Math.Min(UpsertBatchSize, facets.Count - i));
-                await _index.UpsertAsync(batch).ConfigureAwait(false);
+                batch.AddRange(AlbumFacetMapper.ToFacets(album));
+                batchAlbums.Add(album);
+
+                if (batch.Count >= UpsertBatchSize)
+                {
+                    await FlushBatchAsync(batch, batchAlbums).ConfigureAwait(false);
+                    batch = [];
+                    batchAlbums = [];
+                }
+            }
+
+            if (batch.Count > 0)
+            {
+                await FlushBatchAsync(batch, batchAlbums).ConfigureAwait(false);
             }
         }
         catch (Exception ex)
@@ -119,15 +143,25 @@ internal sealed class AlbumTrackIndexer : IHostedService
         }
     }
 
-    private static List<TrackFacets> ToFacets(Models.Album album) =>
-        album.Tracks.ConvertAll(track => new TrackFacets(
-            SourceId,
-            track.Id,
-            track.Name,
-            album.Name,
-            album.Artist,
-            album.Genres,
-            track.Duration,
-            album.DateAdded,
-            TrackType.Music));
+    private async Task FlushBatchAsync(List<TrackFacets> facets, List<Models.Album> albums)
+    {
+        try
+        {
+            await _index.UpsertAsync(facets).ConfigureAwait(false);
+        }
+        catch (Exception ex)
+        {
+            // The whole batch rolled back, so every album in it may be unindexed. Queue each for durable
+            // per-album retry — the good ones succeed on retry and self-remove; only a genuinely bad album
+            // keeps failing until it parks at the attempt cap.
+            _logger.LogWarning(ex, "Failed to index a batch of {Count} albums; queuing them for retry",
+                albums.Count);
+            foreach (var album in albums)
+            {
+                await _retryQueue
+                    .EnqueueAsync(AlbumIndexRetryHandler.RetryKind, album.Id.ToString(), ex.Message)
+                    .ConfigureAwait(false);
+            }
+        }
+    }
 }

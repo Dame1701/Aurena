@@ -3,6 +3,7 @@ using Album.Plugin.Tracks;
 using AlbumModel = Album.Plugin.Data.Models.Album;
 using AlbumTrack = Album.Plugin.Data.Models.AlbumTrack;
 using Aurena.Core.Events;
+using Aurena.Core.Retry;
 using Aurena.Core.SmartPlaylists;
 using Aurena.Core.TypedIds;
 using Aurena.Testing;
@@ -15,6 +16,7 @@ public sealed class AlbumTrackIndexerTests
 {
     private readonly SyncBus _bus = new();
     private readonly FakeTrackIndex _index = new();
+    private readonly FakeRetryQueue _retryQueue = new();
 
     private AlbumTrackIndexer NewIndexer()
     {
@@ -22,14 +24,21 @@ public sealed class AlbumTrackIndexerTests
         // event-driven push path, and a racing reconcile would otherwise touch the (empty) scope factory.
         _index.Count = 1;
         var scopeFactory = new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
-        var indexer = new AlbumTrackIndexer(_bus, _index, scopeFactory, NullLogger<AlbumTrackIndexer>.Instance);
+        var indexer = new AlbumTrackIndexer(
+            _bus, _index, _retryQueue, scopeFactory, NullLogger<AlbumTrackIndexer>.Instance);
         indexer.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
         return indexer;
     }
 
+    private static readonly ArtistId SabbathId = ArtistId.Generate();
+
     private static AlbumModel AlbumWithTrack(out AlbumTrack track)
     {
-        var album = new AlbumModel("Paranoid", "Black Sabbath", 1970) { DateAdded = DateTime.UtcNow };
+        var album = new AlbumModel("Paranoid", "Black Sabbath", 1970)
+        {
+            DateAdded = DateTime.UtcNow,
+            ArtistId = SabbathId
+        };
         album.Genres.Add("Metal");
         track = new AlbumTrack("war-pigs.flac") { Name = "War Pigs", Duration = TimeSpan.FromMinutes(7) };
         album.Tracks.Add(track);
@@ -50,6 +59,7 @@ public sealed class AlbumTrackIndexerTests
         Assert.Equal("War Pigs", facet.Name);
         Assert.Equal("Paranoid", facet.AlbumName);
         Assert.Equal("Black Sabbath", facet.ArtistName);
+        Assert.Equal(SabbathId, facet.ArtistId);
         Assert.Equal(["Metal"], facet.Genres);
         Assert.Equal(TimeSpan.FromMinutes(7), facet.Duration);
         Assert.Equal(TrackType.Music, facet.TrackType);
@@ -79,6 +89,20 @@ public sealed class AlbumTrackIndexerTests
         Assert.Equal(ids, removed);
     }
 
+    [Fact]
+    public async Task A_failed_push_queues_the_album_for_retry()
+    {
+        _index.FailOnUpsert = true;
+        NewIndexer();
+        var album = AlbumWithTrack(out _);
+
+        _bus.Publish(new AlbumAddedEvent(album));
+
+        var (kind, targetId) = Assert.Single(_retryQueue.Enqueued);
+        Assert.Equal("AlbumIndex", kind);
+        Assert.Equal(album.Id.ToString(), targetId);
+    }
+
     private sealed class FakeTrackIndex : ITrackIndex
     {
         public List<TrackFacets> Upserted { get; } = [];
@@ -87,8 +111,16 @@ public sealed class AlbumTrackIndexerTests
         // Reported by CountAsync so a test can pretend the index is already warm (skip the startup backfill).
         public int Count { get; set; }
 
+        // When set, UpsertAsync throws so a test can exercise the failure → retry-queue path.
+        public bool FailOnUpsert { get; set; }
+
         public Task UpsertAsync(IReadOnlyList<TrackFacets> facets, CancellationToken cancellationToken = default)
         {
+            if (FailOnUpsert)
+            {
+                throw new InvalidOperationException("simulated index failure");
+            }
+
             Upserted.AddRange(facets);
             return Task.CompletedTask;
         }
@@ -102,5 +134,17 @@ public sealed class AlbumTrackIndexerTests
 
         public Task<int> CountAsync(string sourceId, CancellationToken cancellationToken = default) =>
             Task.FromResult(Count);
+    }
+
+    private sealed class FakeRetryQueue : IRetryQueue
+    {
+        public List<(string Kind, string TargetId)> Enqueued { get; } = [];
+
+        public Task EnqueueAsync(
+            string kind, string targetId, string? error = null, CancellationToken cancellationToken = default)
+        {
+            Enqueued.Add((kind, targetId));
+            return Task.CompletedTask;
+        }
     }
 }
