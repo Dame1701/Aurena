@@ -134,9 +134,14 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
         // Act
         await CreateCoordinator().ExecuteAsync(_reporter, Request([snap], album: album));
 
-        // Assert — the track detail update carried the sidecar's recording id.
-        await _trackId.Received(1).UpdateTrackDetailsAsync(
-            snap.Id, "New Title", 1, snap.DiscNumber, "rec-99", Arg.Any<CancellationToken>());
+        // Assert — the consolidated album save carried the sidecar's recording id on the track's update.
+        await _trackId.Received(1).SaveAlbumEditAsync(
+            album.Id, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<uint>(), Arg.Any<IReadOnlyList<string>>(),
+            Arg.Is<IReadOnlyList<TrackDetailUpdate>>(updates =>
+                updates.Any(u => u.TrackId == snap.Id && u.Name == "New Title" && u.Index == 1
+                                 && u.DiscNumber == snap.DiscNumber && u.MbRecordingId == "rec-99")),
+            Arg.Any<IReadOnlyDictionary<TrackId, string>?>(), Arg.Any<Guid>(), Arg.Any<string?>(),
+            Arg.Any<CancellationToken>());
     }
 
     [Fact]
@@ -305,6 +310,14 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
 
         // Assert — the track's path was re-pointed to the moved location...
         Assert.Equal("New Artist/New Album/01.flac", track.FilePath);
+        // ...the moved paths reached the DB through the single consolidated save (one transaction, not a
+        // separate file-path commit)...
+        await _trackId.Received(1).SaveAlbumEditAsync(
+            album.Id, Arg.Any<string>(), Arg.Any<string>(), Arg.Any<uint>(), Arg.Any<IReadOnlyList<string>>(),
+            Arg.Any<IReadOnlyList<TrackDetailUpdate>>(),
+            Arg.Is<IReadOnlyDictionary<TrackId, string>?>(paths =>
+                paths != null && paths[track.Id] == "New Artist/New Album/01.flac"),
+            Arg.Any<Guid>(), Arg.Any<string?>(), Arg.Any<CancellationToken>());
         // ...and the old folder was queued for deletion (a real, queued side effect of the move).
         await _folderSync.Received(1).QueueFolderDeletionAsync(Path.Combine(_root, "Artist/Album"));
         Assert.Contains("begin:MovingFiles", _reporter.Events);

@@ -1,4 +1,5 @@
 using Aurena.Core.SmartPlaylists;
+using Aurena.Infrastructure.SmartPlaylists;
 
 namespace Aurena.Tests.SmartPlaylists;
 
@@ -213,5 +214,26 @@ public sealed class SmartPlaylistEngineTests : SmartPlaylistEngineTestBase
         Assert.Equal("Album X", row.AlbumName);
         Assert.Equal("Artist Y", row.ArtistName);
         Assert.Equal(TimeSpan.FromMinutes(4).Ticks, row.DurationTicks);
+    }
+
+    // ── Materialization ceiling ──────────────────────────────────────────────────
+
+    [Fact]
+    public void ResolveLimit_UncappedDefinition_FallsBackToCeiling()
+    {
+        // No MaxTracks: the result is still bounded so a broad definition can't materialize the whole library.
+        Assert.Equal(10_000, SmartPlaylistEngine.ResolveLimit(null));
+    }
+
+    [Fact]
+    public void ResolveLimit_MaxTracksBelowCeiling_IsHonoured()
+    {
+        Assert.Equal(50, SmartPlaylistEngine.ResolveLimit(50));
+    }
+
+    [Fact]
+    public void ResolveLimit_MaxTracksAboveCeiling_IsClampedToCeiling()
+    {
+        Assert.Equal(10_000, SmartPlaylistEngine.ResolveLimit(1_000_000));
     }
 }

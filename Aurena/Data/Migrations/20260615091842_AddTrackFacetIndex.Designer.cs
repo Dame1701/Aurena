@@ -138,10 +138,6 @@ namespace Aurena.Data.Migrations
 
                     b.HasKey("SourceId", "TrackId");
 
-                    b.HasIndex("LastPlayedUtc");
-
-                    b.HasIndex("PlayCount");
-
                     b.ToTable("Aur_TrackPlayHistory", (string)null);
                 });
 #pragma warning restore 612, 618

@@ -20,6 +20,7 @@ internal interface IAlbumRepository
     Task<List<AlbumTrack>> GetTracksByIdsAsync(IReadOnlyCollection<TrackId> ids);
     Task<List<Models.Album>> GetAllAlbumsAsync();
     IAsyncEnumerable<Models.Album> GetAllAlbumSummariesAsyncEnumerable(AlbumSortMode mode, bool descending);
+    IAsyncEnumerable<Models.Album> GetAllAlbumsWithTracksAsyncEnumerable();
     Task BackfillSortKeysAsync();
     Task BackfillGenreIndexAsync();
     void ExpectVersion(Models.Album album, Guid expectedVersion);
@@ -163,6 +164,22 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
     {
         await foreach (var album in OrderAlbums(_dbSet.Include(a => a.ArtistRef), mode, descending)
                            .AsNoTracking()
+                           .AsAsyncEnumerable())
+        {
+            SyncArtistName(album);
+            yield return album;
+        }
+    }
+
+    // Streams every album with its tracks (and artist) one at a time instead of materializing the whole
+    // library at once, so a full reconcile/backfill stays bounded in memory on large libraries. Mirrors the
+    // summary enumerable but carries tracks, because the facet projection is per-track. Ordered by id so EF
+    // builds each album's track graph from a contiguous run of rows as it streams (single query, not split).
+    public async IAsyncEnumerable<Models.Album> GetAllAlbumsWithTracksAsyncEnumerable()
+    {
+        await foreach (var album in AlbumsWithIncludes()
+                           .AsNoTracking()
+                           .OrderBy(a => a.Id)
                            .AsAsyncEnumerable())
         {
             SyncArtistName(album);

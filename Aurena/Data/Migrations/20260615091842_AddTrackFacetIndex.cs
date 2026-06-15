@@ -85,16 +85,6 @@ namespace Aurena.Data.Migrations
                 name: "IX_Aur_TrackIndex_TrackType",
                 table: "Aur_TrackIndex",
                 column: "TrackType");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Aur_TrackPlayHistory_LastPlayedUtc",
-                table: "Aur_TrackPlayHistory",
-                column: "LastPlayedUtc");
-
-            migrationBuilder.CreateIndex(
-                name: "IX_Aur_TrackPlayHistory_PlayCount",
-                table: "Aur_TrackPlayHistory",
-                column: "PlayCount");
         }
 
         /// <inheritdoc />
