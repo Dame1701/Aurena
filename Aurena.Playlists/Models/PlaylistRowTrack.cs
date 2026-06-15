@@ -28,7 +28,9 @@ public sealed class PlaylistRowTrack : IDescribedTrack
     public int DiscNumber => 0;
     public TimeSpan Duration => TimeSpan.FromTicks(_row.DurationTicks);
 
-    // Empty until resolved at playback by PlaylistMediaLibrary.EnsurePlayablePathsAsync.
+    // Captured at add time for a row created this session (PlaylistTrack.Describing); empty for a row
+    // loaded from the database or produced by a smart-playlist query. AudioPlayService resolves an empty
+    // path on demand at the load/preroll boundary, so a playlist need not resolve its tracks up front.
     public string FilePath { get; set; } = string.Empty;
 
     public int SubsongIndex => 0;
