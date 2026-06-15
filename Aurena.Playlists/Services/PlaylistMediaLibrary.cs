@@ -247,23 +247,23 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
             using var scope = _serviceScopeFactory.CreateScope();
             var playlistRepository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
 
-            var existingPlaylist = await playlistRepository.GetPlaylistByIdAsync(e.Playlist.Id);
-
-            await playlistRepository.AddOrUpdateAsync(e.Playlist);
+            // AddOrUpdateAsync already reads the existing row to diff its tracks; it reports whether this
+            // was an insert, so we don't need a separate existence query to choose the event below.
+            var inserted = await playlistRepository.AddOrUpdateAsync(e.Playlist);
             await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
 
             // Re-run a smart playlist's query so an edited definition refreshes its tracks in place.
             await MaterializeSmartPlaylistAsync(e.Playlist);
 
-            if (existingPlaylist is not null)
-            {
-                Playlists[existingPlaylist.Id] = e.Playlist;
-                _messageBus.Publish(new PlaylistUpdatedEvent(e.Playlist));
-            }
-            else
+            if (inserted)
             {
                 Playlists.TryAdd(e.Playlist.Id, e.Playlist);
                 _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
+            }
+            else
+            {
+                Playlists[e.Playlist.Id] = e.Playlist;
+                _messageBus.Publish(new PlaylistUpdatedEvent(e.Playlist));
             }
         }
         catch (DbUpdateConcurrencyException ex)

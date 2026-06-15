@@ -20,7 +20,10 @@ internal class PlaylistRepository
         _dbSet = context.Set<Playlist>();
     }
 
-    public async Task AddOrUpdateAsync(Playlist playlist)
+    // Returns true when the playlist did not exist and was inserted, false when an existing row was
+    // updated — so a caller can tell an add from an update without a second existence query. Stages only;
+    // the caller commits via IUnitOfWork.
+    public async Task<bool> AddOrUpdateAsync(Playlist playlist)
     {
         var playlistToUpdate = await _dbSet
             .Include(a => a.PlaylistTracks)
@@ -40,6 +43,7 @@ internal class PlaylistRepository
                     .ToList()
             };
             _dbSet.Add(newPlaylist);
+            return true;
         }
         else
         {
@@ -83,6 +87,7 @@ internal class PlaylistRepository
 
             playlistToUpdate.PlaylistTracks.Clear();
             playlistToUpdate.PlaylistTracks.AddRange(updatedPlaylistTracks);
+            return false;
         }
     }
 
