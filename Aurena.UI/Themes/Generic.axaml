@@ -171,4 +171,9 @@
         <Setter Property="Margin" Value="0,0,0,20" />
     </Style>
 
+    <!--  flush — opt out of the bottom margin (e.g. the last panel in a column, sitting at the window edge)  -->
+    <Style Selector="common|SectionPanel.flush /template/ Grid#PART_RootGrid">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+
 </Styles>
