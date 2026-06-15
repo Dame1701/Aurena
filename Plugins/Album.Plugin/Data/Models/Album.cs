@@ -10,7 +10,7 @@ using Aurena.Core.TypedIds;
 
 namespace Album.Plugin.Data.Models;
 
-internal sealed class Album : TrackCollection, IGenredCollection
+internal sealed class Album : TrackCollection, IGenredCollection, IReleasedCollection, IArtworkCollection
 {
     // Artist is stored as a FK to Alb_Artist; this backing field holds the name
     // in memory for display and event payloads.
@@ -50,13 +50,13 @@ internal sealed class Album : TrackCollection, IGenredCollection
     // until their first save stamps a real value (graceful, no spurious conflicts).
     public Guid Version { get; set; }
 
-    [NotMapped] public override string Artist { get; set; } = string.Empty;
+    [NotMapped] public string Artist { get; set; } = string.Empty;
 
     public ArtistId ArtistId { get; set; }
 
     public Artist? ArtistRef { get; set; }
 
-    public override uint Year { get; set; }
+    public uint Year { get; set; }
 
     public string? MbReleaseGroupId { get; set; }
 
@@ -75,7 +75,7 @@ internal sealed class Album : TrackCollection, IGenredCollection
     [NotMapped] public MediaPool? MediaPool { get; set; }
 
     [NotMapped]
-    public override string? ArtworkPath
+    public string? ArtworkPath
     {
         get => MediaPool is not null ? FileTypes.GetArtworkStorePath(MediaPool.RootPath, Id) : null;
         set { }

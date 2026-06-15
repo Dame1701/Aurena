@@ -22,7 +22,7 @@ namespace Podcast.Plugin.CompiledModels
                 "Podcast.Plugin.Models.PodcastFeed",
                 typeof(PodcastFeed),
                 baseEntityType,
-                propertyCount: 12,
+                propertyCount: 11,
                 navigationCount: 1,
                 keyCount: 1);
 
@@ -37,14 +37,14 @@ namespace Podcast.Plugin.CompiledModels
             var artist = runtimeEntityType.AddProperty(
                 "Artist",
                 typeof(string),
-                propertyInfo: typeof(TrackCollection).GetProperty("Artist", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                fieldInfo: typeof(TrackCollection).GetField("<Artist>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+                propertyInfo: typeof(PodcastFeed).GetProperty("Artist", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(PodcastFeed).GetField("<Artist>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
             var artworkPath = runtimeEntityType.AddProperty(
                 "ArtworkPath",
                 typeof(string),
-                propertyInfo: typeof(TrackCollection).GetProperty("ArtworkPath", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                fieldInfo: typeof(TrackCollection).GetField("<ArtworkPath>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                propertyInfo: typeof(PodcastFeed).GetProperty("ArtworkPath", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(PodcastFeed).GetField("<ArtworkPath>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 nullable: true);
 
             var category = runtimeEntityType.AddProperty(
@@ -102,13 +102,6 @@ namespace Podcast.Plugin.CompiledModels
                 typeof(string),
                 propertyInfo: typeof(TrackCollection).GetProperty("Name", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(TrackCollection).GetField("<Name>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
-
-            var year = runtimeEntityType.AddProperty(
-                "Year",
-                typeof(uint),
-                propertyInfo: typeof(TrackCollection).GetProperty("Year", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                fieldInfo: typeof(TrackCollection).GetField("<Year>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
-                sentinel: 0u);
 
             var key = runtimeEntityType.AddKey(
                 new[] { collectionId });

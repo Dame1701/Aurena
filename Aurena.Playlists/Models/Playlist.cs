@@ -11,7 +11,7 @@ using MessagePack;
 namespace Aurena.Playlists.Models;
 
 [MessagePackObject(true)]
-public sealed class Playlist : TrackCollection
+public sealed class Playlist : TrackCollection, IArtworkCollection
 {
     public Playlist(string name)
     {
@@ -48,10 +48,6 @@ public sealed class Playlist : TrackCollection
 
     public override string Name { get; set; }
 
-    // Artist and Year (from TrackCollection) don't apply to playlists — not overridden here and not
-    // persisted (ignored in PlaylistEntityConfiguration). They remain inherited only to satisfy the
-    // polymorphic collection contract the host media browser and remote serialization rely on.
-
     public override List<ITrack> OrderedTracks =>
         PlaylistTracks
             .OrderBy(x => x.Index)
@@ -62,7 +58,9 @@ public sealed class Playlist : TrackCollection
 
     public override string SourcePluginName => "Playlists";
 
-    public override string? ArtworkPath { get; set; }
+    // Carried for future playlist cover art (IArtworkCollection); persisted, unlike artist/year which
+    // playlists genuinely don't have and so are no longer on the base.
+    public string? ArtworkPath { get; set; }
 
     public void SyncTracks(List<PlaylistTrack> playlistTracks)
     {

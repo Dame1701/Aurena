@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Core;
+using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
@@ -32,7 +33,7 @@ internal static class RemoteApiHandlers
             audioService.PlayingTrackIndex,
             track?.Name,
             audioService.PlayingTrackCollection?.Name,
-            audioService.PlayingTrackCollection?.Artist,
+            (audioService.PlayingTrackCollection as IAttributedCollection)?.Artist,
             audioService.Position,
             track?.Duration.TotalSeconds));
     }
@@ -224,13 +225,14 @@ internal static class RemoteApiHandlers
             }
         }
 
-        if (collection?.ArtworkPath is null || !File.Exists(collection.ArtworkPath))
+        var artworkPath = (collection as IArtworkCollection)?.ArtworkPath;
+        if (artworkPath is null || !File.Exists(artworkPath))
         {
             return TypedResults.NotFound();
         }
 
         var ms = new MemoryStream();
-        using (var image = await Image.LoadAsync(collection.ArtworkPath))
+        using (var image = await Image.LoadAsync(artworkPath))
         {
             image.Mutate(x => x.Resize(new ResizeOptions
             {
