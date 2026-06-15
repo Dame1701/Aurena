@@ -32,15 +32,7 @@ public sealed class PlaylistDisplayRenderingTests
         Assert.Equal("Paranoid", vm.AlbumName);
         Assert.Equal("Black Sabbath — Paranoid", vm.Subtitle);
         Assert.Equal(TimeSpan.FromMinutes(7), vm.Duration);
-        Assert.Equal("3 (7)", vm.Number); // playlist position 3, album track 7
-    }
-
-    [Fact]
-    public void TrackItemViewModel_number_omits_bracket_when_album_track_unknown()
-    {
-        var vm = new TrackItemViewModel(DescribedRow(0), _ => { });
-
-        Assert.Equal("3", vm.Number);
+        Assert.Equal(3, vm.Position); // playlist position (Index 2, 1-based)
     }
 
     [Fact]

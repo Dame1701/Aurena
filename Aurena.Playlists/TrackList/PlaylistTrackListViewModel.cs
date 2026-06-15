@@ -12,7 +12,9 @@ using Aurena.Core.TypedIds;
 using Aurena.Playlists.Events;
 using Aurena.Playlists.Models;
 using Aurena.UI;
+using Aurena.UI.Icons;
 using Avalonia.Threading;
+using Material.Icons;
 using ReactiveUI;
 
 namespace Aurena.Playlists.TrackList;
@@ -106,6 +108,16 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
     public TrackCollection? SelectedTrackCollection { get; private set; }
     public IReadOnlyList<PlaylistTrackItemViewModel> Items => _items;
 
+    // The header glyph mirrors the grid tile: built-in → star, smart → cog, manual → playlist-music.
+    public IconDescriptor TypeIcon => SelectedTrackCollection is Playlist playlist
+        ? playlist switch
+        {
+            { IsBuiltIn: true } => MaterialIconKind.Star,
+            { IsSmart: true } => MaterialIconKind.Cog,
+            _ => MaterialIconKind.PlaylistMusic
+        }
+        : MaterialIconKind.PlaylistMusic;
+
     // Navigation load: the host calls this directly (on the UI thread) so the playlist is loaded
     // before the Tracks view is shown.
     public void ShowCollection(TrackCollection collection, TrackId? focusTrackId)
@@ -123,6 +135,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         {
             SelectedTrackCollection = playlist;
             SelectedPlaylistName = playlist.Name;
+            this.RaisePropertyChanged(nameof(TypeIcon));
             SetItems(playlist.OrderedTracks.Select((t, i) => new PlaylistTrackItemViewModel(t, i + 1)));
         }
 
