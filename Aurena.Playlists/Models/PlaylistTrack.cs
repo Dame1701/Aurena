@@ -52,8 +52,9 @@ public sealed class PlaylistTrack
     public int TrackNumber { get; set; }
 
     // The playable/display view of this row: display straight from the columns above, with FilePath filled
-    // in lazily when the playlist is about to play (PlaylistMediaLibrary.EnsurePlayablePathsAsync). One
-    // stable instance per row, so a resolved FilePath sticks across OrderedTracks reads. Transient.
+    // in lazily at the load/preroll boundary when the playlist is about to play
+    // (AudioPlayService.EnsurePlayableAsync). One stable instance per row, so a resolved FilePath sticks
+    // across OrderedTracks reads. Transient.
     [NotMapped] [IgnoreMember] public PlaylistRowTrack RowTrack => _rowTrack ??= new PlaylistRowTrack(this);
 
     // Builds a row from a freshly resolved track, capturing its display facts and its already-known
