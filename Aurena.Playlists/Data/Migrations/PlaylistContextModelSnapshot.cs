@@ -64,6 +64,8 @@ namespace Aurena.Playlists.Data.Migrations
 
                     b.HasIndex("PlaylistId");
 
+                    b.HasIndex("TrackId");
+
                     b.ToTable("Pls_PlaylistTrack", (string)null);
                 });
 

@@ -125,17 +125,23 @@ internal class PlaylistRepository
     public async Task<IReadOnlyList<PlaylistId>> RemoveTracksFromAllPlaylistsAsync(IReadOnlyList<TrackId> trackIds)
     {
         var trackIdStrings = trackIds.Select(t => t.ToString()).ToList();
+
+        // The playlists referencing any removed track, fetched as ids only — no need to hydrate every
+        // affected playlist's full track list just to prune a few rows (the old Include scaled with each
+        // playlist's total tracks rather than the few being removed).
         var affectedPlaylists = await _dbSet
-            .Include(p => p.PlaylistTracks)
             .Where(p => p.PlaylistTracks.Any(pt => trackIdStrings.Contains(pt.TrackId)))
+            .Select(p => p.Id)
             .ToListAsync();
 
-        foreach (var playlist in affectedPlaylists)
-        {
-            playlist.PlaylistTracks.RemoveAll(pt => trackIdStrings.Contains(pt.TrackId));
-        }
+        // Stage the matching join rows for deletion; the TrackId index makes this a seek. Stage only — the
+        // caller commits via IUnitOfWork.
+        var tracksToRemove = await _context.Set<PlaylistTrack>()
+            .Where(pt => trackIdStrings.Contains(pt.TrackId))
+            .ToListAsync();
+        _context.Set<PlaylistTrack>().RemoveRange(tracksToRemove);
 
-        return affectedPlaylists.ConvertAll(p => p.Id);
+        return affectedPlaylists;
     }
 
     public async Task DeletePlaylistAsync(PlaylistId id)

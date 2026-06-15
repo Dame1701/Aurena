@@ -15,6 +15,9 @@ namespace Album.Plugin.Tracks;
 
 internal class AlbumTrackSource : ITrackSource
 {
+    // SQLite caps host parameters (~999), so a many-id resolve queries in chunks rather than one IN list.
+    private const int ResolveChunkSize = 500;
+
     private readonly IMediaPoolService _mediaPoolService;
     private readonly IServiceScopeFactory _scopeFactory;
 
@@ -28,46 +31,67 @@ internal class AlbumTrackSource : ITrackSource
 
     public async Task<ITrack?> ResolveAsync(string trackId)
     {
-        if (!TrackId.TryParse(trackId, out var id))
+        var resolved = await ResolveManyAsync([trackId]);
+        return resolved.Count > 0 ? resolved[0] : null;
+    }
+
+    // Resolves a whole batch of track ids in one (chunked) query so building a large playlist costs a
+    // handful of round trips instead of one per track. Mirrors the single-id projection: each track joins
+    // its parent album (+artist) so it carries its album/artist for display (IDescribedTrack), read live so
+    // a renamed album/artist shows correctly on the next resolve.
+    public async Task<IReadOnlyList<ITrack>> ResolveManyAsync(IReadOnlyList<string> trackIds)
+    {
+        var ids = new List<TrackId>(trackIds.Count);
+        foreach (var raw in trackIds)
         {
-            return null;
+            if (TrackId.TryParse(raw, out var id))
+            {
+                ids.Add(id);
+            }
+        }
+
+        if (ids.Count == 0)
+        {
+            return [];
         }
 
         await using var scope = _scopeFactory.CreateAsyncScope();
         var context = scope.ServiceProvider.GetRequiredService<AlbumContext>();
 
-        // Join the parent album (+artist) in one query so the resolved track carries its album/artist for
-        // display (IDescribedTrack). Read live, so a renamed album/artist shows correctly on next resolve.
-        var row = await (
-                from t in context.Set<AlbumTrack>().AsNoTracking()
-                where t.Id == id
-                join a in context.Set<Models.Album>().AsNoTracking() on t.AlbumId equals a.Id into albums
-                from a in albums.DefaultIfEmpty()
-                select new
+        var resolved = new List<ITrack>(ids.Count);
+        foreach (var chunk in ids.Chunk(ResolveChunkSize))
+        {
+            var rows = await (
+                    from t in context.Set<AlbumTrack>().AsNoTracking()
+                    where chunk.Contains(t.Id)
+                    join a in context.Set<Models.Album>().AsNoTracking() on t.AlbumId equals a.Id into albums
+                    from a in albums.DefaultIfEmpty()
+                    select new
+                    {
+                        Track = t,
+                        AlbumName = a != null ? a.Name : string.Empty,
+                        ArtistName = a != null && a.ArtistRef != null ? a.ArtistRef.Name : string.Empty
+                    })
+                .ToListAsync();
+
+            foreach (var row in rows)
+            {
+                var track = row.Track;
+                track.AlbumName = row.AlbumName;
+                track.ArtistName = row.ArtistName;
+
+                // Resolve the pool-relative path to absolute via the track's own MediaPoolId. Works for any
+                // track regardless of whether its album has been hydrated/opened (the old route through
+                // ITrackStore only resolved albums already in the hydration index).
+                if (!Path.IsPathRooted(track.FilePath))
                 {
-                    Track = t,
-                    AlbumName = a != null ? a.Name : string.Empty,
-                    ArtistName = a != null && a.ArtistRef != null ? a.ArtistRef.Name : string.Empty
-                })
-            .FirstOrDefaultAsync();
+                    track.FilePath = _mediaPoolService.ResolvePath(track);
+                }
 
-        if (row is null)
-        {
-            return null;
+                resolved.Add(track);
+            }
         }
 
-        var track = row.Track;
-        track.AlbumName = row.AlbumName;
-        track.ArtistName = row.ArtistName;
-
-        // Resolve the pool-relative path to absolute via the track's own MediaPoolId. Works for any
-        // track regardless of whether its album has been hydrated/opened (the old route through
-        // ITrackStore only resolved albums already in the hydration index).
-        if (!Path.IsPathRooted(track.FilePath))
-        {
-            track.FilePath = _mediaPoolService.ResolvePath(track);
-        }
-
-        return track;
+        return resolved;
     }
 }
