@@ -38,12 +38,6 @@ public class TrackItemViewModel : ReactiveObject
     // The track's position within the playlist (1-based).
     public int Position => PlaylistTrack.Index + 1;
 
-    // The leading number: the playlist position, with the track's album track-number in brackets when
-    // known (e.g. "3 (7)" = third in the playlist, track 7 on its album).
-    public string Number => PlaylistTrack.TrackNumber > 0
-        ? $"{Position} ({PlaylistTrack.TrackNumber})"
-        : Position.ToString();
-
     public PlaylistTrack PlaylistTrack { get; }
 
     public ICommand DeleteTrackCommand { get; }
