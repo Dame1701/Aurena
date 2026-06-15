@@ -4,6 +4,7 @@
 
 using Album.Plugin.MediaScan;
 using Aurena.Core.Models;
+using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Tracks;
 
@@ -36,8 +37,11 @@ internal static class AlbumEditOperations
         uint year)
     {
         collection.Name = name;
-        collection.Artist = artist;
-        collection.Year = year;
+        if (collection is Models.Album album)
+        {
+            album.Artist = artist;
+            album.Year = year;
+        }
 
         foreach (var vm in tracks)
         {

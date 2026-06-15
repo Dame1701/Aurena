@@ -287,8 +287,9 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
         FolderSyncRequired = false;
 
         EditSession.EditCollectionName = collection.Name;
-        EditSession.EditCollectionArtist = collection.Artist;
-        EditSession.EditCollectionYear = collection.Year > 0 ? collection.Year.ToString() : string.Empty;
+        EditSession.EditCollectionArtist = (collection as Models.Album)?.Artist ?? string.Empty;
+        var collectionYear = (collection as Models.Album)?.Year ?? 0;
+        EditSession.EditCollectionYear = collectionYear > 0 ? collectionYear.ToString() : string.Empty;
 
         EditSession.OriginalAlbumSidecar = null;
         EditSession.ProposedAlbumSidecar = null;
@@ -383,7 +384,9 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
 
         _host.ResortTracks();
 
-        var parsedYear = uint.TryParse(EditSession.EditCollectionYear, out var yr) ? yr : collection.Year;
+        var parsedYear = uint.TryParse(EditSession.EditCollectionYear, out var yr)
+            ? yr
+            : (collection as Models.Album)?.Year ?? 0;
         var name = EditSession.EditCollectionName;
         var artist = EditSession.EditCollectionArtist;
 

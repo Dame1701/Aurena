@@ -5,6 +5,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Aurena.Core;
+using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.Jukebox;
 using Aurena.Core.MessageBus;
@@ -117,15 +118,16 @@ internal sealed class JukeboxPluginViewModel : MediaPluginViewModel
         }
 
         CollectionName = collection.Name;
-        Artist = collection.Artist;
+        Artist = (collection as IAttributedCollection)?.Artist ?? string.Empty;
         CurrentTrackName = state.NowPlaying.TrackTitle;
-        ArtworkBitmap = LoadBitmap(collection.ArtworkPath);
+        ArtworkBitmap = LoadBitmap((collection as IArtworkCollection)?.ArtworkPath);
 
         PendingQueue.Clear();
         foreach (var entry in state.Queue)
         {
             var entryCollection = ResolveCollection(entry.CollectionId);
-            PendingQueue.Add(new JukeboxQueueItemViewModel(entry, LoadBitmap(entryCollection?.ArtworkPath)));
+            PendingQueue.Add(new JukeboxQueueItemViewModel(entry,
+                LoadBitmap((entryCollection as IArtworkCollection)?.ArtworkPath)));
         }
 
         HasPendingQueue = PendingQueue.Count > 0;

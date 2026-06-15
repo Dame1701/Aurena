@@ -196,8 +196,8 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
     public void SyncCollectionHeader()
     {
         CollectionName = SelectedTrackCollection?.Name ?? string.Empty;
-        CollectionArtist = SelectedTrackCollection?.Artist ?? string.Empty;
-        CollectionYear = SelectedTrackCollection?.Year ?? 0;
+        CollectionArtist = (SelectedTrackCollection as Models.Album)?.Artist ?? string.Empty;
+        CollectionYear = (SelectedTrackCollection as Models.Album)?.Year ?? 0;
     }
 
     public void ResortTracks()
@@ -456,13 +456,14 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
             // resolved absolute file paths. DB-fetched albums carry relative paths and
             // replacing SelectedTrackCollection with one breaks playback.
             SelectedTrackCollection.Name = e.Album.Name;
-            SelectedTrackCollection.Artist = e.Album.Artist;
-            SelectedTrackCollection.Year = e.Album.Year;
 
             // Adopt the latest concurrency version so the next save checks against it — essential after a
             // conflict reload, otherwise the editor keeps its stale version and would conflict forever.
+            // Artist/Year are album-only descriptors, so they're mirrored inside the Album cast too.
             if (SelectedTrackCollection is Models.Album current)
             {
+                current.Artist = e.Album.Artist;
+                current.Year = e.Album.Year;
                 current.Version = e.Album.Version;
 
                 // Genres can be filled in after the album opened (a MusicBrainz scan aggregates and

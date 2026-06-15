@@ -4,6 +4,7 @@
 
 using System.Text.Json;
 using Aurena.Core;
+using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
 using Aurena.Infrastructure.Data;
 using Aurena.Remote;
@@ -135,7 +136,8 @@ internal sealed class JukeboxRemotePlugin : IRemoteApiPlugin
             var result = await jukebox.AddTrackAsync(
                 user.Id, user.Name,
                 collection.CollectionId, trackIndex,
-                track.Name ?? string.Empty, collection.Artist, collection.Name,
+                track.Name ?? string.Empty, (collection as IAttributedCollection)?.Artist ?? string.Empty,
+                collection.Name,
                 track.Duration.TotalSeconds);
 
             if (!result.Success)

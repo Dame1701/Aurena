@@ -14,12 +14,6 @@ public class TrackCollection
 
     public virtual string Name { get; set; } = string.Empty;
 
-    public virtual string Artist { get; set; } = string.Empty;
-
-    public virtual uint Year { get; set; } = 0;
-
-    public virtual string? ArtworkPath { get; set; }
-
     [IgnoreMember] public virtual List<ITrack> OrderedTracks { get; set; } = [];
 
     public virtual bool IsEditable => false;
