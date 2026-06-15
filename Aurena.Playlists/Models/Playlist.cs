@@ -36,6 +36,16 @@ public sealed class Playlist : TrackCollection
     // configured as the concurrency token in PlaylistEntityConfiguration.
     public Guid Version { get; set; }
 
+    // Non-null marks a smart playlist: its tracks are computed from this serialised SmartPlaylistDefinition
+    // rather than stored as PlaylistTracks rows. Null for ordinary manual playlists.
+    public string? DefinitionJson { get; set; }
+
+    // True for the code-defined built-in smart playlists, which are surfaced read-only and never
+    // persisted. Transient; not a database column.
+    [NotMapped] [IgnoreMember] public bool IsBuiltIn { get; set; }
+
+    [NotMapped] [IgnoreMember] public bool IsSmart => DefinitionJson is not null;
+
     public override string Name { get; set; }
 
     public override string Artist { get; set; } = string.Empty;

@@ -7,11 +7,13 @@ using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
+using Aurena.Core.SmartPlaylists;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Aurena.Playlists.Events;
 using Aurena.Playlists.Models;
 using Aurena.Playlists.Repository;
+using Aurena.Playlists.SmartPlaylists;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -22,8 +24,10 @@ namespace Aurena.Playlists.Services;
 internal sealed class PlaylistMediaLibrary : IHostedService
 {
     private const int BatchRetrieveCount = 10;
+    private readonly BuiltInSmartPlaylists _builtIns;
     private readonly ILogger<PlaylistMediaLibrary> _logger;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly ISmartPlaylistEngine _smartEngine;
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly Dictionary<string, ITrackSource> _trackSources;
 
@@ -35,11 +39,15 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         IServiceScopeFactory serviceScopeFactory,
         IMemoryMessageBus messageBus,
         IEnumerable<ITrackSource> trackSources,
+        ISmartPlaylistEngine smartEngine,
+        BuiltInSmartPlaylists builtIns,
         ILogger<PlaylistMediaLibrary> logger)
     {
         _logger = logger;
         _serviceScopeFactory = serviceScopeFactory;
         _trackSources = trackSources.ToDictionary(ts => ts.SourceId);
+        _smartEngine = smartEngine;
+        _builtIns = builtIns;
 
         _messageBus = messageBus;
         _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync).BindToApplicationLifetime();
@@ -126,6 +134,8 @@ internal sealed class PlaylistMediaLibrary : IHostedService
             {
                 AddAndPublishPlaylists(retrievedBatch);
             }
+
+            await AddBuiltInSmartPlaylistsAsync(cts.Token);
         }
         catch (OperationCanceledException)
         {
@@ -151,6 +161,11 @@ internal sealed class PlaylistMediaLibrary : IHostedService
 
             await playlistRepository.AddOrUpdateAsync(e.Playlist);
             await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
+
+            // A smart playlist is saved as a query with no stored tracks, so run it now to populate the
+            // shared instance before publishing — otherwise the editor list and the main grid show it
+            // empty until the next full load.
+            await MaterializeIfSmartAsync(e.Playlist);
             Playlists.TryAdd(e.Playlist.Id, e.Playlist);
 
             _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
@@ -172,6 +187,9 @@ internal sealed class PlaylistMediaLibrary : IHostedService
 
             await playlistRepository.AddOrUpdateAsync(e.Playlist);
             await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
+
+            // Re-run a smart playlist's query so an edited definition refreshes its tracks in place.
+            await MaterializeIfSmartAsync(e.Playlist);
 
             if (existingPlaylist is not null)
             {
@@ -288,8 +306,21 @@ internal sealed class PlaylistMediaLibrary : IHostedService
         }
     }
 
+    // Materialises + resolves a smart playlist (no-op for manual playlists, whose tracks the caller
+    // already supplied). Used on add/save so a freshly created or edited smart playlist shows its tracks
+    // immediately, without waiting for the next full library load.
+    private async Task MaterializeIfSmartAsync(Playlist playlist)
+    {
+        if (playlist.IsSmart)
+        {
+            await ResolvePlaylistTracksAsync(playlist);
+        }
+    }
+
     private async Task ResolvePlaylistTracksAsync(Playlist playlist)
     {
+        await MaterializeSmartPlaylistAsync(playlist);
+
         foreach (var pt in playlist.PlaylistTracks)
         {
             if (!_trackSources.TryGetValue(pt.SourceId, out var source))
@@ -299,6 +330,50 @@ internal sealed class PlaylistMediaLibrary : IHostedService
 
             pt.ResolvedTrack = await source.ResolveAsync(pt.TrackId);
         }
+    }
+
+    // A smart playlist stores a query, not tracks: run it now to produce the (SourceId, TrackId) keys as
+    // transient PlaylistTracks, which the normal resolve loop then turns into playable tracks. Re-running
+    // on each load is what makes a smart playlist track the library. A failed query yields an empty list
+    // rather than breaking the load.
+    private async Task MaterializeSmartPlaylistAsync(Playlist playlist)
+    {
+        var definition = SmartPlaylistSerializer.Deserialize(playlist.DefinitionJson);
+        if (definition is null)
+        {
+            return;
+        }
+
+        try
+        {
+            var keys = await _smartEngine.ExecuteAsync(definition);
+            playlist.SyncTracks(keys
+                .Select(k => new PlaylistTrack(k.SourceId, k.TrackId))
+                .ToList());
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to evaluate smart playlist '{Name}'", playlist.Name);
+            playlist.SyncTracks([]);
+        }
+    }
+
+    // The built-in smart playlists are not persisted, so they are evaluated and surfaced on every load
+    // alongside the user's playlists.
+    private async Task AddBuiltInSmartPlaylistsAsync(CancellationToken cancellationToken)
+    {
+        var builtIns = _builtIns.CreateAll();
+        foreach (var playlist in builtIns)
+        {
+            if (cancellationToken.IsCancellationRequested)
+            {
+                return;
+            }
+
+            await ResolvePlaylistTracksAsync(playlist);
+        }
+
+        AddAndPublishPlaylists([.. builtIns]);
     }
 
     private void AddAndPublishPlaylists(params List<Playlist> playlists)

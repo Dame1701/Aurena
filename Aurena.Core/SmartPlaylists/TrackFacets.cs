@@ -1,0 +1,33 @@
+// --------------------------------------------------------------
+//  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
+// --------------------------------------------------------------
+
+using Aurena.Core.TypedIds;
+
+namespace Aurena.Core.SmartPlaylists;
+
+// The published language a track-owning plugin maps its own model down to and pushes into the
+// track-facet index via ITrackIndex. Deliberately small and stable: the only type shared across the
+// plugin boundary for smart-playlist querying. A plugin translates its rich model into this shape on
+// its own side (the anti-corruption boundary lives with the supplier); the index never sees the
+// plugin's model.
+public sealed record TrackFacets(
+    string SourceId,
+    TrackId TrackId,
+    string Name,
+    string AlbumName,
+    string ArtistName,
+    IReadOnlyList<string> Genres,
+    TimeSpan Duration,
+    DateTime DateAddedUtc,
+    TrackType TrackType);
+
+// What kind of track a facet row describes, so queries can filter by media type. Extended as further
+// sources (retro, podcast) start pushing facets.
+public enum TrackType
+{
+    Music,
+    Module,
+    Sid,
+    Podcast
+}

@@ -6,6 +6,7 @@ using Aurena.Playlists.AudioMuse;
 using Aurena.Playlists.Editor;
 using Aurena.Playlists.Events;
 using Aurena.Playlists.Models;
+using Aurena.Playlists.SmartPlaylists;
 using Aurena.Testing;
 using Microsoft.Extensions.Logging.Abstractions;
 
@@ -324,6 +325,7 @@ public sealed class PlaylistsEditorViewModelTests
             NullLogger<PlaylistsEditorViewModel>.Instance,
             audioMuse,
             [source],
+            new StubSmartPlaylistEditorLauncher(),
             new ImmediateDispatcher(),
             CurrentThreadScheduler.Instance);
 
@@ -394,5 +396,12 @@ public sealed class PlaylistsEditorViewModelTests
         public TimeSpan Duration => TimeSpan.Zero;
         public string FilePath => string.Empty;
         public int SubsongIndex => 0;
+    }
+
+    // The editor tests don't exercise the smart-playlist dialog; this stub satisfies the dependency.
+    private sealed class StubSmartPlaylistEditorLauncher : ISmartPlaylistEditorLauncher
+    {
+        public Task<SmartPlaylistEditResult?> LaunchAsync(string name, string? definitionJson) =>
+            Task.FromResult<SmartPlaylistEditResult?>(null);
     }
 }

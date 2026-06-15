@@ -56,6 +56,91 @@ namespace Aurena.Data.Migrations
 
                     b.ToTable("Aud_TrackRating", (string)null);
                 });
+
+            modelBuilder.Entity("Aurena.Infrastructure.SmartPlaylists.TrackGenreEntity", b =>
+                {
+                    b.Property<string>("SourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Genre")
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("SourceId", "TrackId", "Genre");
+
+                    b.HasIndex("Genre");
+
+                    b.ToTable("Aur_TrackGenre", (string)null);
+                });
+
+            modelBuilder.Entity("Aurena.Infrastructure.SmartPlaylists.TrackIndexEntity", b =>
+                {
+                    b.Property<string>("SourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("AlbumName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ArtistName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("DateAddedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("DurationTicks")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("TrackType")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("SourceId", "TrackId");
+
+                    b.HasIndex("AlbumName");
+
+                    b.HasIndex("ArtistName");
+
+                    b.HasIndex("DateAddedUtc");
+
+                    b.HasIndex("Name");
+
+                    b.HasIndex("TrackType");
+
+                    b.ToTable("Aur_TrackIndex", (string)null);
+                });
+
+            modelBuilder.Entity("Aurena.Infrastructure.SmartPlaylists.TrackPlayHistoryEntity", b =>
+                {
+                    b.Property<string>("SourceId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<Guid>("TrackId")
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime>("LastPlayedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("PlayCount")
+                        .HasColumnType("INTEGER");
+
+                    b.HasKey("SourceId", "TrackId");
+
+                    b.HasIndex("LastPlayedUtc");
+
+                    b.HasIndex("PlayCount");
+
+                    b.ToTable("Aur_TrackPlayHistory", (string)null);
+                });
 #pragma warning restore 612, 618
         }
     }

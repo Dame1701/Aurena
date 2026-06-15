@@ -9,10 +9,12 @@ using Aurena.Core.Equalizer;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Serializers;
 using Aurena.Core.Services;
+using Aurena.Core.SmartPlaylists;
 using Aurena.Infrastructure.Data;
 using Aurena.Infrastructure.MessageBus;
 using Aurena.Infrastructure.Repository;
 using Aurena.Infrastructure.Services;
+using Aurena.Infrastructure.SmartPlaylists;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
 
@@ -35,6 +37,7 @@ public static class ServiceCollectionExtensions
                 .AddScoped<IMediaPoolRepository, MediaPoolRepository>()
                 .AddSingleton<IMediaPoolService, MediaPoolService>()
                 .AddSingleton<IRatingService, RatingService>()
+                .AddSmartPlaylists()
                 .AddSingleton<AurenaDbInitializer>()
                 .AddHostedService<AurenaDbInitializer>(sp => sp.GetRequiredService<AurenaDbInitializer>());
         }
