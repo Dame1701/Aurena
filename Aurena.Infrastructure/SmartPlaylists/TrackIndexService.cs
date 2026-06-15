@@ -25,28 +25,46 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory) : ITr
         using var scope = scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
 
-        foreach (var facet in facets)
+        // Load the existing index and genre rows for the whole batch in one query each (grouped by source
+        // so the key filter stays a simple SourceId + TrackId-IN), rather than a FindAsync and a genre
+        // read per facet — the old per-facet round-trips dominated a full-library re-index.
+        foreach (var group in facets.GroupBy(f => f.SourceId))
         {
-            var existing = await context.TrackIndex
-                .FindAsync([facet.SourceId, facet.TrackId], cancellationToken)
+            var sourceId = group.Key;
+            var trackIds = group.Select(f => f.TrackId).ToList();
+
+            var existingIndex = await context.TrackIndex
+                .Where(x => x.SourceId == sourceId && trackIds.Contains(x.TrackId))
+                .ToDictionaryAsync(x => x.TrackId, cancellationToken)
                 .ConfigureAwait(false);
 
-            if (existing is null)
-            {
-                context.TrackIndex.Add(ToEntity(facet));
-            }
-            else
-            {
-                existing.Name = facet.Name;
-                existing.AlbumName = facet.AlbumName;
-                existing.ArtistName = facet.ArtistName;
-                existing.ArtistId = facet.ArtistId;
-                existing.DurationTicks = facet.Duration.Ticks;
-                existing.DateAddedUtc = facet.DateAddedUtc;
-                existing.TrackType = facet.TrackType;
-            }
+            var existingGenres = (await context.TrackGenres
+                    .Where(g => g.SourceId == sourceId && trackIds.Contains(g.TrackId))
+                    .ToListAsync(cancellationToken)
+                    .ConfigureAwait(false))
+                .GroupBy(g => g.TrackId)
+                .ToDictionary(g => g.Key, g => (IReadOnlyList<TrackGenreEntity>)g.ToList());
 
-            await RebuildGenresAsync(context, facet, cancellationToken).ConfigureAwait(false);
+            foreach (var facet in group)
+            {
+                if (existingIndex.TryGetValue(facet.TrackId, out var existing))
+                {
+                    existing.Name = facet.Name;
+                    existing.AlbumName = facet.AlbumName;
+                    existing.ArtistName = facet.ArtistName;
+                    existing.ArtistId = facet.ArtistId;
+                    existing.DurationTicks = facet.Duration.Ticks;
+                    existing.DateAddedUtc = facet.DateAddedUtc;
+                    existing.TrackType = facet.TrackType;
+                }
+                else
+                {
+                    context.TrackIndex.Add(ToEntity(facet));
+                }
+
+                SyncGenres(context, facet,
+                    existingGenres.TryGetValue(facet.TrackId, out var rows) ? rows : []);
+            }
         }
 
         await context.SaveChangesAsync(cancellationToken).ConfigureAwait(false);
@@ -92,19 +110,27 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory) : ITr
             .ConfigureAwait(false);
     }
 
-    private static async Task RebuildGenresAsync(
-        AurenaContext context, TrackFacets facet, CancellationToken cancellationToken)
+    // Reconcile a track's genre rows to its pushed set, touching only the difference: an unchanged set
+    // (the common re-scan case) produces no writes, where the old unconditional delete-all + re-insert
+    // rewrote every genre row on every upsert. Genres are trimmed and de-duplicated case-insensitively,
+    // and an existing row whose casing differs from the pushed value is left as-is rather than churned.
+    private static void SyncGenres(
+        AurenaContext context, TrackFacets facet, IReadOnlyList<TrackGenreEntity> existing)
     {
-        var existing = await context.TrackGenres
-            .Where(g => g.SourceId == facet.SourceId && g.TrackId == facet.TrackId)
-            .ToListAsync(cancellationToken)
-            .ConfigureAwait(false);
-        context.TrackGenres.RemoveRange(existing);
+        var desired = facet.Genres
+            .Where(g => !string.IsNullOrWhiteSpace(g))
+            .Select(g => g.Trim())
+            .Distinct(StringComparer.OrdinalIgnoreCase)
+            .ToList();
 
-        foreach (var genre in facet.Genres
-                     .Where(g => !string.IsNullOrWhiteSpace(g))
-                     .Select(g => g.Trim())
-                     .Distinct(StringComparer.OrdinalIgnoreCase))
+        context.TrackGenres.RemoveRange(
+            existing.Where(row => !desired.Contains(row.Genre, StringComparer.OrdinalIgnoreCase)));
+
+        var present = existing
+            .Select(row => row.Genre)
+            .ToHashSet(StringComparer.OrdinalIgnoreCase);
+
+        foreach (var genre in desired.Where(g => !present.Contains(g)))
         {
             context.TrackGenres.Add(new TrackGenreEntity
             {
