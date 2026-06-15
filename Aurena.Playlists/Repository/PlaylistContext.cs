@@ -28,7 +28,9 @@ public class PlaylistContext : DbContext
         }
 
         options.UseAurenaSqlite(PlaylistMigrationsHistory.TableName);
+#if !EF_TOOLING
         options.UseModel(PlaylistContextModel.Instance);
+#endif
 #if DEBUG
         options.EnableSensitiveDataLogging();
 #endif

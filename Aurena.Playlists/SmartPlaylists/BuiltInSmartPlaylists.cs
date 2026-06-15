@@ -32,7 +32,7 @@ internal sealed class BuiltInSmartPlaylists
         Build("Never Played",
             new SmartPlaylistDefinition(
                 Group(new Rule(TrackProperty.PlayCount, FilterOperator.Equals, new NumberValue(0))),
-                [], null)),
+                [new SortDefinition(TrackProperty.DateAdded, true)], 100)),
 
         Build("Highest Rated",
             new SmartPlaylistDefinition(
@@ -45,7 +45,7 @@ internal sealed class BuiltInSmartPlaylists
                     new Rule(TrackProperty.Rating, FilterOperator.GreaterThanOrEqual, new NumberValue(4)),
                     new Rule(TrackProperty.LastPlayed, FilterOperator.NotWithinLast,
                         new RelativeDateValue(6, DateUnit.Months))),
-                [], null)),
+                [new SortDefinition(TrackProperty.Rating, true)], 100)),
 
         Build("Recently Added",
             new SmartPlaylistDefinition(

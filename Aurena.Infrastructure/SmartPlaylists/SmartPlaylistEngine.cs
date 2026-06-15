@@ -143,7 +143,14 @@ internal sealed class SmartPlaylistEngine(
             ordered = ApplyOrder(ordered ?? query, member, sort.Descending, ordered is null);
         }
 
-        return ordered ?? query;
+        // Always finish on the primary key so the order is fully deterministic. Without it a Take (a
+        // MaxTracks cap or a preview limit) over an unsorted — or non-unique-sorted — set returns an
+        // arbitrary subset that can differ from run to run.
+        ordered = ApplyOrder(
+            ordered ?? query, nameof(TrackQueryRow.SourceId), descending: false, first: ordered is null);
+        ordered = ApplyOrder(ordered, nameof(TrackQueryRow.TrackId), descending: false, first: false);
+
+        return ordered;
     }
 
     // Genre has no scalar column to sort on; other properties map to their row member.

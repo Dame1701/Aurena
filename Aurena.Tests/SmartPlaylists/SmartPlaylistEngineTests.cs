@@ -163,6 +163,30 @@ public sealed class SmartPlaylistEngineTests : SmartPlaylistEngineTestBase
     }
 
     [Fact]
+    public async Task MaxTracks_without_a_user_sort_returns_a_deterministic_subset()
+    {
+        // Identical facets and no user sort: the cap must still pick the same rows every run (PK
+        // tiebreaker) rather than an arbitrary subset that differs from execution to execution.
+        for (var i = 0; i < 6; i++)
+        {
+            SeedTrack("Same", rating: 5);
+        }
+
+        var def = new SmartPlaylistDefinition(
+            new RuleGroup(LogicalOperator.And,
+                [Rule(TrackProperty.Rating, FilterOperator.GreaterThanOrEqual, new NumberValue(1))]),
+            [],
+            3);
+
+        var engine = NewEngine();
+        var first = (await engine.ExecuteAsync(def)).Select(k => k.TrackId).ToList();
+        var second = (await engine.ExecuteAsync(def)).Select(k => k.TrackId).ToList();
+
+        Assert.Equal(3, first.Count);
+        Assert.Equal(first, second);
+    }
+
+    [Fact]
     public async Task Empty_definition_matches_everything()
     {
         SeedTrack("One");

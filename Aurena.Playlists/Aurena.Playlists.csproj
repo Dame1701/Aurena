@@ -5,6 +5,10 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <IsAotCompatible>true</IsAotCompatible>
+        <!-- When generating migrations / regenerating the compiled model (EfTooling=true), skip UseModel
+             in PlaylistContext so EF builds the model from OnModelCreating rather than the stale compiled
+             model. Mirrors the plugin contexts' EF_TOOLING guard. -->
+        <DefineConstants Condition="'$(EfTooling)' == 'true'">$(DefineConstants);EF_TOOLING</DefineConstants>
     </PropertyGroup>
 
     <ItemGroup>
