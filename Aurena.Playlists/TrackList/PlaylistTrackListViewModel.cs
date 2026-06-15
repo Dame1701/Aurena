@@ -164,11 +164,8 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             return;
         }
 
-        var playlistTrack = new PlaylistTrack(track.SourceId, track.Id.ToString())
-        {
-            Index = playlist.PlaylistTracks.Count,
-            ResolvedTrack = track
-        };
+        var playlistTrack = PlaylistTrack.Describing(track);
+        playlistTrack.Index = playlist.PlaylistTracks.Count;
         playlist.PlaylistTracks.Add(playlistTrack);
         _messageBus.Publish(new SavePlaylistEvent(playlist));
     }

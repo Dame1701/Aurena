@@ -36,7 +36,7 @@ internal class PlaylistRepository
                 ArtworkPath = playlist.ArtworkPath,
                 DefinitionJson = playlist.DefinitionJson,
                 PlaylistTracks = playlist.PlaylistTracks
-                    .Select(pt => new PlaylistTrack(pt.SourceId, pt.TrackId) { Id = pt.Id, Index = pt.Index })
+                    .Select(pt => pt.CopyPersistent())
                     .ToList()
             };
             _dbSet.Add(newPlaylist);
@@ -68,16 +68,16 @@ internal class PlaylistRepository
                 if (existingTracksMap.TryGetValue(playlistTrack.Id, out var existingTrack))
                 {
                     existingTrack.Index = playlistTrack.Index;
+                    existingTrack.Name = playlistTrack.Name;
+                    existingTrack.ArtistName = playlistTrack.ArtistName;
+                    existingTrack.AlbumName = playlistTrack.AlbumName;
+                    existingTrack.DurationTicks = playlistTrack.DurationTicks;
+                    existingTrack.TrackNumber = playlistTrack.TrackNumber;
                     updatedPlaylistTracks.Add(existingTrack);
                 }
                 else
                 {
-                    updatedPlaylistTracks.Add(
-                        new PlaylistTrack(playlistTrack.SourceId, playlistTrack.TrackId)
-                        {
-                            Id = playlistTrack.Id,
-                            Index = playlistTrack.Index
-                        });
+                    updatedPlaylistTracks.Add(playlistTrack.CopyPersistent());
                 }
             }
 
@@ -112,6 +112,17 @@ internal class PlaylistRepository
         {
             yield return entity;
         }
+    }
+
+    // Manual playlists holding at least one row whose denormalised display columns were never populated
+    // (rows created before the columns existed). Tracked (not AsNoTracking) so the caller can fill the
+    // columns and commit. Smart playlists store no rows, so they're naturally excluded.
+    public async Task<List<Playlist>> GetPlaylistsNeedingDisplayBackfillAsync()
+    {
+        return await _dbSet
+            .Include(x => x.PlaylistTracks)
+            .Where(p => p.PlaylistTracks.Any(pt => pt.Name == string.Empty))
+            .ToListAsync();
     }
 
     public async Task<Playlist?> FindPlaylistByNameAsync(string name)

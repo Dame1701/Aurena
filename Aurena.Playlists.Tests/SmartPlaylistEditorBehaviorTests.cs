@@ -41,7 +41,7 @@ public sealed class SmartPlaylistEditorBehaviorTests
             .Select(i => new PlaylistTrack("album", Guid.NewGuid().ToString("N"))
             {
                 Index = i,
-                ResolvedTrack = new StubTrack($"Track {i}")
+                Name = $"Track {i}"
             })
             .ToList());
         return playlist;

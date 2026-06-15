@@ -231,8 +231,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
         }
 
         // Re-run a smart playlist's query each time it's selected so the track list reflects the current
-        // library; a no-op for manual playlists. The resolve below then sees the freshly materialised
-        // tracks (already resolved by the refresher, so it won't re-resolve them).
+        // library; a no-op for manual playlists. Display comes from each row's denormalised columns, so no
+        // per-track resolution is needed here — the refresher also makes the rows playable.
         await _refresher.RefreshAsync(playlist.Playlist);
         token.ThrowIfCancellationRequested();
 
@@ -241,13 +241,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
         foreach (var track in playlist.Playlist.PlaylistTracks.OrderBy(x => x.Index))
         {
-            if (track.ResolvedTrack is null && _trackSources.TryGetValue(track.SourceId, out var source))
-            {
-                track.ResolvedTrack = await source.ResolveAsync(track.TrackId);
-            }
-
             token.ThrowIfCancellationRequested();
-
             PlaylistTracks.Add(new TrackItemViewModel(track, DeleteTrack, editable));
         }
     }
@@ -381,21 +375,25 @@ public class PlaylistsEditorViewModel : EditorViewModel
                 return;
             }
 
-            var resolvedTracks = await Task.WhenAll(
-                trackIds.Select(id => albumSource.ResolveAsync(id.ToString())));
+            var resolvedTracks = await albumSource.ResolveManyAsync(trackIds.ConvertAll(id => id.ToString()));
 
-            var trackMap = resolvedTracks
-                .Where(t => t is not null)
-                .Select(t => t!)
-                .ToDictionary(t => t.Id.ToString());
+            var trackMap = resolvedTracks.ToDictionary(t => t.Id.ToString());
 
             _logger.LogInformation("Resolved {Found}/{Requested} tracks from database",
                 trackMap.Count, trackIds.Count);
 
             var playlistTracks = songIds
-                .Select((id, i) => trackMap.TryGetValue(id, out var t)
-                    ? new PlaylistTrack(t.SourceId, t.Id.ToString()) { Index = i, ResolvedTrack = t }
-                    : null)
+                .Select((id, i) =>
+                {
+                    if (!trackMap.TryGetValue(id, out var t))
+                    {
+                        return null;
+                    }
+
+                    var row = PlaylistTrack.Describing(t);
+                    row.Index = i;
+                    return row;
+                })
                 .Where(pt => pt is not null)
                 .Cast<PlaylistTrack>()
                 .ToList();
@@ -494,7 +492,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         var copy = new Playlist($"{source.Name} (static)");
         copy.SyncTracks(source.PlaylistTracks
             .OrderBy(x => x.Index)
-            .Select(x => new PlaylistTrack(x.SourceId, x.TrackId) { Index = x.Index, ResolvedTrack = x.ResolvedTrack })
+            .Select(x => x.CloneRow())
             .ToList());
 
         _messageBus.Publish(new AddPlaylistEvent(copy));
@@ -516,8 +514,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
         {
             copy.SyncTracks(source.PlaylistTracks
                 .OrderBy(x => x.Index)
-                .Select(x => new PlaylistTrack(x.SourceId, x.TrackId)
-                    { Index = x.Index, ResolvedTrack = x.ResolvedTrack })
+                .Select(x => x.CloneRow())
                 .ToList());
         }
 

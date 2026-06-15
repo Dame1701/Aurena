@@ -3,7 +3,6 @@
 // --------------------------------------------------------------
 
 using System.Windows.Input;
-using Aurena.Core.Abstractions;
 using Aurena.Playlists.Models;
 using ReactiveUI;
 
@@ -22,27 +21,27 @@ public class TrackItemViewModel : ReactiveObject
     // its delete button and can't be dragged or reordered.
     public bool IsEditable { get; }
 
-    public string Name => PlaylistTrack.ResolvedTrack?.Name ?? PlaylistTrack.TrackId;
+    // Display reads straight from the row's denormalised columns — no resolution needed. Name falls back
+    // to the raw id only if the columns were never populated.
+    public string Name => string.IsNullOrEmpty(PlaylistTrack.Name) ? PlaylistTrack.TrackId : PlaylistTrack.Name;
 
-    // Album/artist for display, populated by the source when the track resolved. Empty for tracks whose
-    // source doesn't carry them (or that aren't resolved yet).
-    public string ArtistName => (PlaylistTrack.ResolvedTrack as IDescribedTrack)?.ArtistName ?? string.Empty;
+    public string ArtistName => PlaylistTrack.ArtistName;
 
-    public string AlbumName => (PlaylistTrack.ResolvedTrack as IDescribedTrack)?.AlbumName ?? string.Empty;
+    public string AlbumName => PlaylistTrack.AlbumName;
 
     // "Artist — Album" for the row's second line, collapsing gracefully when one or both are missing.
     public string Subtitle => string.Join(
         " — ", new[] { ArtistName, AlbumName }.Where(s => !string.IsNullOrWhiteSpace(s)));
 
-    public TimeSpan Duration => PlaylistTrack.ResolvedTrack?.Duration ?? TimeSpan.Zero;
+    public TimeSpan Duration => TimeSpan.FromTicks(PlaylistTrack.DurationTicks);
 
     // The track's position within the playlist (1-based).
     public int Position => PlaylistTrack.Index + 1;
 
-    // The leading number: the playlist position, with the track's album track-number in brackets when the
-    // track is resolved (e.g. "3 (7)" = third in the playlist, track 7 on its album).
-    public string Number => PlaylistTrack.ResolvedTrack is { } track
-        ? $"{Position} ({track.Index})"
+    // The leading number: the playlist position, with the track's album track-number in brackets when
+    // known (e.g. "3 (7)" = third in the playlist, track 7 on its album).
+    public string Number => PlaylistTrack.TrackNumber > 0
+        ? $"{Position} ({PlaylistTrack.TrackNumber})"
         : Position.ToString();
 
     public PlaylistTrack PlaylistTrack { get; }

@@ -52,16 +52,11 @@ public sealed class Playlist : TrackCollection
     // persisted (ignored in PlaylistEntityConfiguration). They remain inherited only to satisfy the
     // polymorphic collection contract the host media browser and remote serialization rely on.
 
-    public override List<ITrack> OrderedTracks
-    {
-        get
-        {
-            return PlaylistTracks
-                .OrderBy(x => x.Index)
-                .Select(x => x.ResolvedTrack ?? new UnresolvedTrack(x.TrackId))
-                .ToList();
-        }
-    }
+    public override List<ITrack> OrderedTracks =>
+        PlaylistTracks
+            .OrderBy(x => x.Index)
+            .Select(x => (ITrack)x.RowTrack)
+            .ToList();
 
     public List<PlaylistTrack> PlaylistTracks { get; init; } = [];
 

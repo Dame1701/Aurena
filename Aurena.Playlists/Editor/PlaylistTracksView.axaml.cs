@@ -119,7 +119,7 @@ public partial class PlaylistTracksView : ReactiveUserControl<PlaylistsEditorVie
             }
 
             var (itemView, insertBefore) = FindInsertionTarget(target, e);
-            var playlistTrack = new PlaylistTrack(track.SourceId, track.Id.ToString()) { ResolvedTrack = track };
+            var playlistTrack = PlaylistTrack.Describing(track);
 
             if (itemView?.DataContext is TrackItemViewModel targetTrackItemVm)
             {

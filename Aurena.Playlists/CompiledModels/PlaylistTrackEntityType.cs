@@ -23,7 +23,7 @@ namespace Aurena.Playlists.CompiledModels
                 "Aurena.Playlists.Models.PlaylistTrack",
                 typeof(PlaylistTrack),
                 baseEntityType,
-                propertyCount: 5,
+                propertyCount: 10,
                 foreignKeyCount: 1,
                 unnamedIndexCount: 2,
                 keyCount: 1);
@@ -37,12 +37,37 @@ namespace Aurena.Playlists.CompiledModels
                 valueConverter: new PlaylistTrackIdValueConverter());
             id.SetSentinelFromProviderValue(new Guid("00000000-0000-0000-0000-000000000000"));
 
+            var albumName = runtimeEntityType.AddProperty(
+                "AlbumName",
+                typeof(string),
+                propertyInfo: typeof(PlaylistTrack).GetProperty("AlbumName", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(PlaylistTrack).GetField("<AlbumName>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+            var artistName = runtimeEntityType.AddProperty(
+                "ArtistName",
+                typeof(string),
+                propertyInfo: typeof(PlaylistTrack).GetProperty("ArtistName", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(PlaylistTrack).GetField("<ArtistName>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+            var durationTicks = runtimeEntityType.AddProperty(
+                "DurationTicks",
+                typeof(long),
+                propertyInfo: typeof(PlaylistTrack).GetProperty("DurationTicks", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(PlaylistTrack).GetField("<DurationTicks>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                sentinel: 0L);
+
             var index = runtimeEntityType.AddProperty(
                 "Index",
                 typeof(int),
                 propertyInfo: typeof(PlaylistTrack).GetProperty("Index", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(PlaylistTrack).GetField("<Index>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 sentinel: 0);
+
+            var name = runtimeEntityType.AddProperty(
+                "Name",
+                typeof(string),
+                propertyInfo: typeof(PlaylistTrack).GetProperty("Name", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(PlaylistTrack).GetField("<Name>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
 
             var playlistId = runtimeEntityType.AddProperty(
                 "PlaylistId",
@@ -61,6 +86,13 @@ namespace Aurena.Playlists.CompiledModels
                 typeof(string),
                 propertyInfo: typeof(PlaylistTrack).GetProperty("TrackId", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
                 fieldInfo: typeof(PlaylistTrack).GetField("<TrackId>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly));
+
+            var trackNumber = runtimeEntityType.AddProperty(
+                "TrackNumber",
+                typeof(int),
+                propertyInfo: typeof(PlaylistTrack).GetProperty("TrackNumber", BindingFlags.Public | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                fieldInfo: typeof(PlaylistTrack).GetField("<TrackNumber>k__BackingField", BindingFlags.NonPublic | BindingFlags.Instance | BindingFlags.DeclaredOnly),
+                sentinel: 0);
 
             var key = runtimeEntityType.AddKey(
                 new[] { id });

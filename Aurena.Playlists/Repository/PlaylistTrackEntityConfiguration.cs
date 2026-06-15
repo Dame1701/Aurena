@@ -20,6 +20,6 @@ internal class PlaylistTrackEntityConfiguration : IEntityTypeConfiguration<Playl
         // index that is a full table scan over every playlist's tracks.
         builder.HasIndex(x => x.TrackId);
 
-        builder.Ignore(pt => pt.ResolvedTrack);
+        builder.Ignore(pt => pt.RowTrack);
     }
 }

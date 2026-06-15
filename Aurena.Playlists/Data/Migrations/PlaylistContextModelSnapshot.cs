@@ -46,8 +46,23 @@ namespace Aurena.Playlists.Data.Migrations
                     b.Property<Guid>("Id")
                         .HasColumnType("TEXT");
 
+                    b.Property<string>("AlbumName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("ArtistName")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<long>("DurationTicks")
+                        .HasColumnType("INTEGER");
+
                     b.Property<int>("Index")
                         .HasColumnType("INTEGER");
+
+                    b.Property<string>("Name")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
 
                     b.Property<Guid>("PlaylistId")
                         .HasColumnType("TEXT");
@@ -59,6 +74,9 @@ namespace Aurena.Playlists.Data.Migrations
                     b.Property<string>("TrackId")
                         .IsRequired()
                         .HasColumnType("TEXT");
+
+                    b.Property<int>("TrackNumber")
+                        .HasColumnType("INTEGER");
 
                     b.HasKey("Id");
 

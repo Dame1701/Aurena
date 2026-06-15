@@ -5,15 +5,16 @@
 namespace Aurena.Core.SmartPlaylists;
 
 // The read seam: turns a definition into matching tracks via a single database query against the
-// track-facet read model. Returns lightweight (SourceId, TrackId) keys — the same shape a manual
-// PlaylistTrack holds — so results flow into the existing ITrackSource resolve pipeline for playback.
+// track-facet read model. Returns each match's keys plus its denormalised display facts, so a smart
+// playlist's rows render without re-resolving against the owning plugin — only FilePath is resolved later,
+// at playback, through the ITrackSource pipeline.
 public interface ISmartPlaylistEngine
 {
     // How many tracks the definition matches. Cheap (COUNT) — used by the editor's preview/test.
     Task<int> CountAsync(SmartPlaylistDefinition definition, CancellationToken cancellationToken = default);
 
-    // The matching track keys in sort order, capped by the definition's MaxTracks.
-    Task<IReadOnlyList<SmartTrackKey>> ExecuteAsync(
+    // The matching tracks in sort order, capped by the definition's MaxTracks.
+    Task<IReadOnlyList<SmartTrackRow>> ExecuteAsync(
         SmartPlaylistDefinition definition, CancellationToken cancellationToken = default);
 
     // The first <paramref name="take" /> matches as display rows, for the editor preview.
@@ -25,8 +26,11 @@ public interface ISmartPlaylistEngine
     Task<IReadOnlyList<string>> GetGenresAsync(CancellationToken cancellationToken = default);
 }
 
-// A track identity in the form the resolve pipeline consumes: SourceId names the owning plugin,
-// TrackId is its string id (TrackId.ToString()).
-public sealed record SmartTrackKey(string SourceId, string TrackId);
+// A matching track in the form the playlist consumes: SourceId names the owning plugin and TrackId is its
+// string id (TrackId.ToString()) — the keys the resolve pipeline uses for playback — plus the denormalised
+// display facts so the row renders without re-resolving. The album track number is not in the facet model,
+// so smart-playlist rows show a position-only number.
+public sealed record SmartTrackRow(
+    string SourceId, string TrackId, string Name, string ArtistName, string AlbumName, long DurationTicks);
 
 public sealed record SmartPreviewRow(string Name, string ArtistName, string AlbumName);

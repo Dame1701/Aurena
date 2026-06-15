@@ -69,6 +69,68 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
         var context = scope.ServiceProvider.GetRequiredService<PlaylistContext>();
         await PlaylistMigrationsHistory.RenameLegacyTableAsync(context, cancellationToken);
         await context.Database.MigrateAsync(cancellationToken);
+
+        // One-time fill of the denormalised display columns for rows created before they existed. Runs in
+        // the background so it never blocks host startup; ongoing adds populate the columns at write time.
+        _ = Task.Run(() => BackfillDisplayColumnsAsync(cancellationToken), CancellationToken.None);
+    }
+
+    // Resolves the tracks of any manual playlist whose rows lack display columns and writes those columns
+    // back, so a library that pre-dates the denormalisation renders without per-load resolution. Idempotent:
+    // once filled, a playlist is no longer returned by the query, so this is a no-op on subsequent starts.
+    private async Task BackfillDisplayColumnsAsync(CancellationToken cancellationToken)
+    {
+        try
+        {
+            using var scope = _serviceScopeFactory.CreateScope();
+            var repository = scope.ServiceProvider.GetRequiredService<PlaylistRepository>();
+            var playlists = await repository.GetPlaylistsNeedingDisplayBackfillAsync();
+            if (playlists.Count == 0)
+            {
+                return;
+            }
+
+            foreach (var playlist in playlists)
+            {
+                cancellationToken.ThrowIfCancellationRequested();
+                await BackfillRowsAsync(playlist);
+            }
+
+            await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>()
+                .SaveChangesAsync(cancellationToken);
+        }
+        catch (OperationCanceledException)
+        {
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to back-fill playlist display columns");
+        }
+    }
+
+    private async Task BackfillRowsAsync(Playlist playlist)
+    {
+        foreach (var group in playlist.PlaylistTracks.GroupBy(pt => pt.SourceId))
+        {
+            if (!_trackSources.TryGetValue(group.Key, out var source))
+            {
+                continue;
+            }
+
+            var pending = group.Where(pt => string.IsNullOrEmpty(pt.Name)).ToList();
+            var resolved = await source.ResolveManyAsync(pending.ConvertAll(pt => pt.TrackId));
+            var byId = resolved
+                .GroupBy(t => t.Id.ToString())
+                .ToDictionary(g => g.Key, g => g.First());
+
+            foreach (var pt in pending)
+            {
+                if (byId.TryGetValue(pt.TrackId, out var track))
+                {
+                    pt.ApplyDisplay(track);
+                }
+            }
+        }
     }
 
     public Task StopAsync(CancellationToken cancellationToken)
@@ -116,7 +178,9 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
                     return;
                 }
 
-                await ResolvePlaylistTracksAsync(playlist);
+                // Display only — rows render from their stored columns. Paths are warmed in the background
+                // below so the load doesn't block on resolving every track of every playlist.
+                await MaterializeSmartPlaylistAsync(playlist);
 
                 if (counter > 0 && counter % BatchRetrieveCount == 0)
                 {
@@ -136,6 +200,8 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
             }
 
             await AddBuiltInSmartPlaylistsAsync(cts.Token);
+
+            WarmPlayablePathsInBackground(cts.Token);
         }
         catch (OperationCanceledException)
         {
@@ -164,8 +230,9 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
 
             // A smart playlist is saved as a query with no stored tracks, so run it now to populate the
             // shared instance before publishing — otherwise the editor list and the main grid show it
-            // empty until the next full load.
-            await MaterializeIfSmartAsync(e.Playlist);
+            // empty until the next full load. Resolve paths so it's immediately playable too.
+            await MaterializeSmartPlaylistAsync(e.Playlist);
+            await EnsurePlayablePathsAsync(e.Playlist);
             Playlists.TryAdd(e.Playlist.Id, e.Playlist);
 
             _messageBus.Publish(new PlaylistAddedEvent(e.Playlist));
@@ -188,8 +255,10 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
             await playlistRepository.AddOrUpdateAsync(e.Playlist);
             await scope.ServiceProvider.GetRequiredService<IUnitOfWork<PlaylistContext>>().SaveChangesAsync();
 
-            // Re-run a smart playlist's query so an edited definition refreshes its tracks in place.
-            await MaterializeIfSmartAsync(e.Playlist);
+            // Re-run a smart playlist's query so an edited definition refreshes its tracks in place, and
+            // resolve paths so the saved playlist stays playable.
+            await MaterializeSmartPlaylistAsync(e.Playlist);
+            await EnsurePlayablePathsAsync(e.Playlist);
 
             if (existingPlaylist is not null)
             {
@@ -243,7 +312,10 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
             return;
         }
 
-        await ResolvePlaylistTracksAsync(current);
+        // A reloaded row came straight from the DB with its display columns; a smart playlist still needs
+        // its query run. Then make it playable.
+        await MaterializeSmartPlaylistAsync(current);
+        await EnsurePlayablePathsAsync(current);
         var isNew = !Playlists.ContainsKey(id);
         Playlists[id] = current;
 
@@ -294,7 +366,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
                 var updated = await playlistRepository.GetPlaylistByIdAsync(playlistId);
                 if (updated is not null)
                 {
-                    await ResolvePlaylistTracksAsync(updated);
+                    await EnsurePlayablePathsAsync(updated);
                     Playlists[playlistId] = updated;
                     _messageBus.Publish(new PlaylistUpdatedEvent(updated));
                 }
@@ -306,38 +378,36 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
         }
     }
 
-    // Materialises + resolves a smart playlist (no-op for manual playlists, whose tracks the caller
-    // already supplied). Used on add/save so a freshly created or edited smart playlist shows its tracks
-    // immediately, without waiting for the next full library load.
-    private async Task MaterializeIfSmartAsync(Playlist playlist)
-    {
-        if (playlist.IsSmart)
-        {
-            await ResolvePlaylistTracksAsync(playlist);
-        }
-    }
-
-    // ISmartPlaylistRefresher: re-run a smart playlist's query in place so opening/selecting it reflects
-    // the current library. Awaited before the open so playback starts on the fresh set. Manual playlists
-    // keep their stored tracks untouched.
-    public Task RefreshAsync(Playlist playlist) => MaterializeIfSmartAsync(playlist);
-
-    private async Task ResolvePlaylistTracksAsync(Playlist playlist)
+    // ISmartPlaylistRefresher: re-run a smart playlist's query and make the playlist play-ready in place,
+    // so opening or selecting it reflects the current library and starts on the fresh set. A manual
+    // playlist keeps its stored rows; either way only the (lazily resolved) FilePaths are filled in.
+    public async Task RefreshAsync(Playlist playlist)
     {
         await MaterializeSmartPlaylistAsync(playlist);
+        await EnsurePlayablePathsAsync(playlist);
+    }
 
-        // Resolve per source in one batched call rather than one round trip per track, so opening or
-        // loading a large playlist scales with the number of sources, not the number of tracks. Resolved
-        // tracks come back unordered and possibly short (unresolvable ids dropped), so match them back to
-        // their PlaylistTracks by id; an unmatched track stays null and surfaces as an UnresolvedTrack.
+    // Resolves FilePath for the playlist's tracks so it can play, filling each row's transient RowTrack.
+    // Display already came from the denormalised columns, so this only touches rows whose path isn't known
+    // yet — making it idempotent and cheap to call repeatedly (on open, on save, and from the background
+    // warm-up after a load). Phase 2 narrows this to the current track + its preload neighbour.
+    private async Task EnsurePlayablePathsAsync(Playlist playlist, CancellationToken cancellationToken = default)
+    {
         foreach (var group in playlist.PlaylistTracks.GroupBy(pt => pt.SourceId))
         {
+            cancellationToken.ThrowIfCancellationRequested();
+
             if (!_trackSources.TryGetValue(group.Key, out var source))
             {
                 continue;
             }
 
-            var pending = group.ToList();
+            var pending = group.Where(pt => string.IsNullOrEmpty(pt.RowTrack.FilePath)).ToList();
+            if (pending.Count == 0)
+            {
+                continue;
+            }
+
             var resolved = await source.ResolveManyAsync(pending.ConvertAll(pt => pt.TrackId));
             var byId = resolved
                 .GroupBy(t => t.Id.ToString())
@@ -345,15 +415,40 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
 
             foreach (var pt in pending)
             {
-                pt.ResolvedTrack = byId.GetValueOrDefault(pt.TrackId);
+                pt.RowTrack.FilePath = byId.GetValueOrDefault(pt.TrackId)?.FilePath ?? string.Empty;
             }
         }
     }
 
-    // A smart playlist stores a query, not tracks: run it now to produce the (SourceId, TrackId) keys as
-    // transient PlaylistTracks, which the normal resolve loop then turns into playable tracks. Re-running
-    // on each load is what makes a smart playlist track the library. A failed query yields an empty list
-    // rather than breaking the load.
+    // After the display rows are on screen, resolve their FilePaths off the critical path so any playlist —
+    // including one played from the remote API or jukebox without being opened on the desktop — is
+    // play-ready shortly after load, without the eager per-track resolve blocking startup. A playlist opened
+    // before this reaches it is still made ready synchronously by RefreshAsync.
+    private void WarmPlayablePathsInBackground(CancellationToken cancellationToken)
+    {
+        _ = Task.Run(async () =>
+        {
+            try
+            {
+                foreach (var playlist in Playlists.Values)
+                {
+                    await EnsurePlayablePathsAsync(playlist, cancellationToken).ConfigureAwait(false);
+                }
+            }
+            catch (OperationCanceledException)
+            {
+            }
+            catch (Exception ex)
+            {
+                _logger.LogWarning(ex, "Background playlist path warm-up failed");
+            }
+        }, cancellationToken);
+    }
+
+    // A smart playlist stores a query, not tracks: run it now to produce its rows — keys plus denormalised
+    // display facts — as transient PlaylistTracks. Re-running on each load/refresh is what makes a smart
+    // playlist track the library. A manual playlist (no definition) is left untouched. A failed query
+    // yields an empty list rather than breaking the load.
     private async Task MaterializeSmartPlaylistAsync(Playlist playlist)
     {
         var definition = SmartPlaylistSerializer.Deserialize(playlist.DefinitionJson);
@@ -364,9 +459,15 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
 
         try
         {
-            var keys = await _smartEngine.ExecuteAsync(definition);
-            playlist.SyncTracks(keys
-                .Select(k => new PlaylistTrack(k.SourceId, k.TrackId))
+            var rows = await _smartEngine.ExecuteAsync(definition);
+            playlist.SyncTracks(rows
+                .Select(r => new PlaylistTrack(r.SourceId, r.TrackId)
+                {
+                    Name = r.Name,
+                    ArtistName = r.ArtistName,
+                    AlbumName = r.AlbumName,
+                    DurationTicks = r.DurationTicks
+                })
                 .ToList());
         }
         catch (Exception ex)
@@ -388,7 +489,7 @@ internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefre
                 return;
             }
 
-            await ResolvePlaylistTracksAsync(playlist);
+            await MaterializeSmartPlaylistAsync(playlist);
         }
 
         AddAndPublishPlaylists([.. builtIns]);
