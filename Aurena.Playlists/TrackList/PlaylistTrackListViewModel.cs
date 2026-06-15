@@ -124,7 +124,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
         {
             SelectedTrackCollection = playlist;
             SelectedPlaylistName = playlist.Name;
-            SetItems(playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
+            SetItems(playlist.OrderedTracks.Select((t, i) => new PlaylistTrackItemViewModel(t, i + 1)));
         }
 
         var targetIndex = focusTrackId.HasValue
@@ -249,7 +249,7 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
             SelectedTrackCollection = playlist;
             SelectedPlaylistName = playlist.Name;
             this.RaisePropertyChanged(nameof(SelectedTrackCollection));
-            SetItems(playlist.OrderedTracks.Select(t => new PlaylistTrackItemViewModel(t)));
+            SetItems(playlist.OrderedTracks.Select((t, i) => new PlaylistTrackItemViewModel(t, i + 1)));
 
             if (_audioPlayService.PlayingTrackCollection?.CollectionId == playlist.CollectionId)
             {
