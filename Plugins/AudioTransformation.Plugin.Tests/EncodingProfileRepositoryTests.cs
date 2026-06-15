@@ -86,7 +86,7 @@ public sealed class EncodingProfileRepositoryTests : IDisposable
         EncodingProfile profile;
         await using (var context = NewContext())
         {
-            profile = new EncodingProfileRepository(context).Add(Profile("Old", EncodingFormat.Flac));
+            profile = new EncodingProfileRepository(context).Add(Profile("Old"));
             await context.SaveChangesAsync();
         }
 

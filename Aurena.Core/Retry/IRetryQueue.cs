@@ -11,5 +11,6 @@ namespace Aurena.Core.Retry;
 // restart. Generic by design — new retryable operations add a Kind and a handler, not a new table.
 public interface IRetryQueue
 {
-    Task EnqueueAsync(string kind, string targetId, string? error = null, CancellationToken cancellationToken = default);
+    Task EnqueueAsync(string kind, string targetId, string? error = null,
+        CancellationToken cancellationToken = default);
 }

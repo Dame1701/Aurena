@@ -230,7 +230,7 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
         // grouped queries merged by the lowercase key.
         var albumCounts = await context.Set<Models.AlbumGenre>().AsNoTracking()
             .GroupBy(g => g.Name.ToLower())
-            .Select(g => new { Key = g.Key, Display = g.Min(x => x.Name)!, AlbumCount = g.Count() })
+            .Select(g => new { g.Key, Display = g.Min(x => x.Name)!, AlbumCount = g.Count() })
             .ToListAsync();
 
         var songCounts = await (
@@ -238,7 +238,7 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
                 join t in context.Set<Models.AlbumTrack>().AsNoTracking() on g.AlbumId equals t.AlbumId
                 group t by g.Name.ToLower()
                 into grp
-                select new { Key = grp.Key, SongCount = grp.Count() })
+                select new { grp.Key, SongCount = grp.Count() })
             .ToListAsync();
         var songByKey = songCounts.ToDictionary(x => x.Key, x => x.SongCount);
 
@@ -280,7 +280,7 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
         Models.Album? album = null;
         if (AlbumId.TryParse(id, out var albumId))
         {
-            album = await context.Set<Models.	Album>().AsNoTracking().FirstOrDefaultAsync(a => a.Id == albumId);
+            album = await context.Set<Models.Album>().AsNoTracking().FirstOrDefaultAsync(a => a.Id == albumId);
         }
         else if (TrackId.TryParse(id, out var trackId))
         {
@@ -314,8 +314,8 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
     {
         if (fromYear is not null && toYear is not null)
         {
-            var lo = (uint) Math.Min(fromYear.Value, toYear.Value);
-            var hi = (uint) Math.Max(fromYear.Value, toYear.Value);
+            var lo = (uint)Math.Min(fromYear.Value, toYear.Value);
+            var hi = (uint)Math.Max(fromYear.Value, toYear.Value);
             query = query.Where(a => a.Year >= lo && a.Year <= hi);
 
             // Subsonic convention: fromYear > toYear requests descending.
@@ -326,12 +326,12 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
 
         if (fromYear is not null)
         {
-            var lo = (uint) fromYear.Value;
+            var lo = (uint)fromYear.Value;
             query = query.Where(a => a.Year >= lo);
         }
         else if (toYear is not null)
         {
-            var hi = (uint) toYear.Value;
+            var hi = (uint)toYear.Value;
             query = query.Where(a => a.Year <= hi);
         }
 
@@ -433,7 +433,7 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
             album.Artist,
             album.ArtistId.ToString(),
             album.Tracks.Count,
-            (int) album.Tracks.Sum(t => t.Duration.TotalSeconds),
+            (int)album.Tracks.Sum(t => t.Duration.TotalSeconds),
             album.Year,
             album.DateAdded,
             album.Genres,
@@ -467,7 +467,7 @@ internal class SubsonicAlbumService(IServiceScopeFactory scopeFactory, IMediaPoo
             album.Id.ToString(),
             path,
             album.Year,
-            (int) track.Duration.TotalSeconds,
+            (int)track.Duration.TotalSeconds,
             track.Index,
             track.DiscNumber,
             album.DateAdded,

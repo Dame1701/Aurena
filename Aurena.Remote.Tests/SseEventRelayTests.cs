@@ -4,7 +4,6 @@ using Aurena.Core.Configuration;
 using Aurena.Core.Enums;
 using Aurena.Core.Events;
 using Aurena.Core.Remote;
-using Aurena.Core.Services;
 using Aurena.Remote.Dtos;
 using Aurena.Remote.Sse;
 using Aurena.Testing;
@@ -17,6 +16,13 @@ namespace Aurena.Remote.Tests;
 // from a registered connection channel — exercising the full event→manager→channel path.
 public class SseEventRelayTests
 {
+    // The relay wires its bus subscriptions in ExecuteAsync. BackgroundService.StartAsync does NOT
+    // guarantee ExecuteAsync has run before it returns (it only kicks it off), so awaiting StartAsync
+    // races the subscription wiring against the publish below. Invoke ExecuteAsync directly so the
+    // subscriptions are provably in place before we publish.
+    private static readonly MethodInfo ExecuteAsyncMethod =
+        typeof(SseEventRelay).GetMethod("ExecuteAsync", BindingFlags.NonPublic | BindingFlags.Instance)!;
+
     private readonly IAudioPlayService _audio = Substitute.For<IAudioPlayService>();
     private readonly SyncBus _bus = new();
     private readonly SseConnectionManager _manager;
@@ -26,13 +32,6 @@ public class SseEventRelayTests
         _manager = new SseConnectionManager(
             _audio, [], [], new RemoteApiSettings(), Substitute.For<IAccentColorResolver>());
     }
-
-    // The relay wires its bus subscriptions in ExecuteAsync. BackgroundService.StartAsync does NOT
-    // guarantee ExecuteAsync has run before it returns (it only kicks it off), so awaiting StartAsync
-    // races the subscription wiring against the publish below. Invoke ExecuteAsync directly so the
-    // subscriptions are provably in place before we publish.
-    private static readonly MethodInfo ExecuteAsyncMethod =
-        typeof(SseEventRelay).GetMethod("ExecuteAsync", BindingFlags.NonPublic | BindingFlags.Instance)!;
 
     private async Task<SseConnection> StartRelayWithConnectionAsync()
     {

@@ -15,8 +15,8 @@ namespace Album.Plugin.Tests;
 // the rename execution (locked-file skip, sidecar move, failure capture).
 public sealed class AlbumFolderSyncServiceTests : IDisposable
 {
-    private readonly string _root;
     private readonly IPendingDeletesService _pendingDeletes = Substitute.For<IPendingDeletesService>();
+    private readonly string _root;
 
     public AlbumFolderSyncServiceTests()
     {
@@ -28,7 +28,7 @@ public sealed class AlbumFolderSyncServiceTests : IDisposable
     {
         if (Directory.Exists(_root))
         {
-            Directory.Delete(_root, recursive: true);
+            Directory.Delete(_root, true);
         }
     }
 

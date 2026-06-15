@@ -30,6 +30,11 @@ internal sealed class RetryProcessor : IHostedService, IDisposable
         _logger = logger;
     }
 
+    public void Dispose()
+    {
+        _cts?.Dispose();
+    }
+
     public Task StartAsync(CancellationToken cancellationToken)
     {
         _cts = new CancellationTokenSource();
@@ -50,8 +55,6 @@ internal sealed class RetryProcessor : IHostedService, IDisposable
             await _loop.ConfigureAwait(false);
         }
     }
-
-    public void Dispose() => _cts?.Dispose();
 
     // Processes every pending entry once. Exposed so a test can drive a deterministic pass without the
     // timer. Handlers are resolved per pass so a plugin that registers one late is still picked up.

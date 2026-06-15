@@ -3,12 +3,9 @@ using Aurena.Core.Events;
 using Aurena.Core.Models;
 using Aurena.Core.Remote;
 using Aurena.Core.Remote.Dtos;
-using Aurena.Core.Services;
 using Aurena.Core.TypedIds;
-using Aurena.Remote;
 using Aurena.Remote.Dtos;
 using Aurena.Testing;
-using Microsoft.AspNetCore.Http;
 using Microsoft.AspNetCore.Http.HttpResults;
 using NSubstitute;
 
@@ -64,7 +61,7 @@ public sealed class RemoteApiHandlersTests
     public void GetPlaybackCollection_MapsCollectionWithArtworkUrl()
     {
         // Arrange
-        var collection = FakeCollection.With("Album", tracks: new FakeTrack { Name = "T1" });
+        var collection = FakeCollection.With(tracks: new FakeTrack { Name = "T1" });
         _audio.PlayingTrackCollection.Returns(collection);
 
         // Act

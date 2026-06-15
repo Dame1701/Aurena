@@ -141,16 +141,19 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory) : ITr
         }
     }
 
-    private static TrackIndexEntity ToEntity(TrackFacets facet) => new()
+    private static TrackIndexEntity ToEntity(TrackFacets facet)
     {
-        SourceId = facet.SourceId,
-        TrackId = facet.TrackId,
-        Name = facet.Name,
-        AlbumName = facet.AlbumName,
-        ArtistName = facet.ArtistName,
-        ArtistId = facet.ArtistId,
-        DurationTicks = facet.Duration.Ticks,
-        DateAddedUtc = facet.DateAddedUtc,
-        TrackType = facet.TrackType
-    };
+        return new TrackIndexEntity
+        {
+            SourceId = facet.SourceId,
+            TrackId = facet.TrackId,
+            Name = facet.Name,
+            AlbumName = facet.AlbumName,
+            ArtistName = facet.ArtistName,
+            ArtistId = facet.ArtistId,
+            DurationTicks = facet.Duration.Ticks,
+            DateAddedUtc = facet.DateAddedUtc,
+            TrackType = facet.TrackType
+        };
+    }
 }

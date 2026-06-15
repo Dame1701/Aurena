@@ -79,7 +79,7 @@ internal sealed class TrackFingerprintCoordinator(
     {
         // No recording id, or a legacy sidecar predating the confidence fields, carries no match to show.
         if (sidecar is null || string.IsNullOrEmpty(sidecar.MbRecordingId)
-            || (sidecar.Confidence <= 0 && sidecar.FingerprintedAt.Ticks == 0))
+                            || (sidecar.Confidence <= 0 && sidecar.FingerprintedAt.Ticks == 0))
         {
             return (TrackFingerprintStatus.None, string.Empty);
         }

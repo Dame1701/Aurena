@@ -18,7 +18,10 @@ public abstract record QueryNode;
 
 public sealed record RuleGroup(LogicalOperator Operator, IReadOnlyList<QueryNode> Children) : QueryNode
 {
-    public static RuleGroup Empty(LogicalOperator op = LogicalOperator.And) => new(op, []);
+    public static RuleGroup Empty(LogicalOperator op = LogicalOperator.And)
+    {
+        return new RuleGroup(op, []);
+    }
 }
 
 public sealed record Rule(TrackProperty Property, FilterOperator Operator, QueryValue Value) : QueryNode;

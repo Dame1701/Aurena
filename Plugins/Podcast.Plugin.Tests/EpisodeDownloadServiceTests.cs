@@ -1,8 +1,8 @@
-using Aurena.Infrastructure.Data;
 using System.Net;
 using Aurena.Core;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
+using Aurena.Infrastructure.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
@@ -21,12 +21,12 @@ namespace Podcast.Plugin.Tests;
 // returned path / persisted local path / progress are asserted.
 public sealed class EpisodeDownloadServiceTests : IDisposable
 {
-    private readonly string _root;
-    private readonly MediaPool _pool;
-    private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
-    private readonly IFileCopyService _fileCopy = Substitute.For<IFileCopyService>();
     private readonly SqliteConnection _connection;
+    private readonly IFileCopyService _fileCopy = Substitute.For<IFileCopyService>();
+    private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
+    private readonly MediaPool _pool;
     private readonly ServiceProvider _provider;
+    private readonly string _root;
     private FakeHttpHandler _handler = new(HttpStatusCode.OK, [1, 2, 3, 4]);
 
     public EpisodeDownloadServiceTests()
@@ -53,7 +53,7 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
         _connection.Dispose();
         if (Directory.Exists(_root))
         {
-            Directory.Delete(_root, recursive: true);
+            Directory.Delete(_root, true);
         }
     }
 
@@ -113,7 +113,7 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
     public async Task Download_DerivesExtensionFromEnclosureUrl()
     {
         // Arrange
-        var feed = await SubscribeFeedAsync(_pool.Id, Episode(Guid.NewGuid(), url: "https://cdn/show.ogg"));
+        var feed = await SubscribeFeedAsync(_pool.Id, Episode(Guid.NewGuid(), "https://cdn/show.ogg"));
 
         // Act
         var path = await CreateService().DownloadAsync(feed.Episodes[0]);
@@ -126,7 +126,7 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
     public async Task Download_UrlWithoutExtension_DefaultsToMp3()
     {
         // Arrange
-        var feed = await SubscribeFeedAsync(_pool.Id, Episode(Guid.NewGuid(), url: "https://cdn/stream"));
+        var feed = await SubscribeFeedAsync(_pool.Id, Episode(Guid.NewGuid(), "https://cdn/stream"));
 
         // Act
         var path = await CreateService().DownloadAsync(feed.Episodes[0]);
@@ -139,7 +139,7 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
     public async Task Download_ReportsProgress_WhenContentLengthKnown()
     {
         // Arrange — the fake handler sets Content-Length so progress can be computed.
-        _handler = new FakeHttpHandler(HttpStatusCode.OK, new byte[2048], withContentLength: true);
+        _handler = new FakeHttpHandler(HttpStatusCode.OK, new byte[2048], true);
         var feed = await SubscribeFeedAsync(_pool.Id, Episode(Guid.NewGuid()));
         var reports = new List<double>();
 
@@ -240,7 +240,10 @@ public sealed class EpisodeDownloadServiceTests : IDisposable
     // Records progress callbacks synchronously for assertion.
     private sealed class RecordingProgress(List<double> sink) : IProgress<double>
     {
-        public void Report(double value) => sink.Add(value);
+        public void Report(double value)
+        {
+            sink.Add(value);
+        }
     }
 
     // A test HttpMessageHandler returning a fixed status + body, counting requests.

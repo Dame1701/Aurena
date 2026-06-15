@@ -11,6 +11,7 @@ public sealed class SearchServiceQueryTests : IDisposable
 {
     private readonly string _indexRoot =
         Path.Combine(Path.GetTempPath(), $"AurenaSearchQuery_{Guid.NewGuid():N}");
+
     private readonly SearchService _search;
 
     public SearchServiceQueryTests()
@@ -44,7 +45,7 @@ public sealed class SearchServiceQueryTests : IDisposable
     {
         // Arrange
         var album = Album("Rumours");
-        _search.AddAlbumsToSearchIndex([album]);
+        _search.AddAlbumsToSearchIndex(album);
 
         // Act
         var results = _search.SearchAlbums("Rumours");
@@ -58,7 +59,7 @@ public sealed class SearchServiceQueryTests : IDisposable
     {
         // Arrange
         var album = Album("Nevermind");
-        _search.AddAlbumsToSearchIndex([album]);
+        _search.AddAlbumsToSearchIndex(album);
 
         // Act — a leading fragment matches via the prefix query.
         var results = _search.SearchAlbums("Never");
@@ -72,7 +73,7 @@ public sealed class SearchServiceQueryTests : IDisposable
     {
         // Arrange
         var album = Album("Thriller");
-        _search.AddAlbumsToSearchIndex([album]);
+        _search.AddAlbumsToSearchIndex(album);
 
         // Act — "Thrillar" is edit-distance 1, within the fuzzy query's tolerance.
         var results = _search.SearchAlbums("Thrillar");
@@ -85,8 +86,8 @@ public sealed class SearchServiceQueryTests : IDisposable
     public void SearchAlbums_MatchesOnArtistField()
     {
         // Arrange
-        var album = Album("Some Record", artist: "Fleetwood Mac");
-        _search.AddAlbumsToSearchIndex([album]);
+        var album = Album("Some Record", "Fleetwood Mac");
+        _search.AddAlbumsToSearchIndex(album);
 
         // Act
         var results = _search.SearchAlbums("Fleetwood");
@@ -100,7 +101,7 @@ public sealed class SearchServiceQueryTests : IDisposable
     {
         // Arrange
         var album = Album("Rumours");
-        _search.AddAlbumsToSearchIndex([album]);
+        _search.AddAlbumsToSearchIndex(album);
 
         // Act — an all-caps query must still match a normally-cased album (the index is lowercased,
         // so the query is lowercased to match).
@@ -114,7 +115,7 @@ public sealed class SearchServiceQueryTests : IDisposable
     public void SearchAlbums_NoMatch_ReturnsEmpty()
     {
         // Arrange
-        _search.AddAlbumsToSearchIndex([Album("Rumours")]);
+        _search.AddAlbumsToSearchIndex(Album("Rumours"));
 
         // Act / Assert
         Assert.Empty(_search.SearchAlbums("Zzzqqq"));
@@ -126,7 +127,7 @@ public sealed class SearchServiceQueryTests : IDisposable
     public void SearchAlbums_BlankQuery_ReturnsEmpty(string query)
     {
         // Arrange
-        _search.AddAlbumsToSearchIndex([Album("Rumours")]);
+        _search.AddAlbumsToSearchIndex(Album("Rumours"));
 
         // Act / Assert
         Assert.Empty(_search.SearchAlbums(query));
@@ -137,10 +138,10 @@ public sealed class SearchServiceQueryTests : IDisposable
     {
         // Arrange
         var album = Album("Removable");
-        _search.AddAlbumsToSearchIndex([album]);
+        _search.AddAlbumsToSearchIndex(album);
 
         // Act
-        _search.RemoveAlbumsFromSearchIndex([album]);
+        _search.RemoveAlbumsFromSearchIndex(album);
 
         // Assert
         Assert.DoesNotContain(album.Id, _search.SearchAlbums("Removable"));
@@ -167,7 +168,7 @@ public sealed class SearchServiceQueryTests : IDisposable
     public void SearchTracks_MatchesOnAlbumAndArtistFields()
     {
         // Arrange
-        var album = Album("Greatest Hits", artist: "Queen");
+        var album = Album("Greatest Hits", "Queen");
         var track = Track("Bohemian Rhapsody");
         _search.AddTracksToSearchIndex([(track, album)]);
 
@@ -241,11 +242,11 @@ public sealed class SearchServiceQueryTests : IDisposable
     {
         // Arrange — index an album, then re-add the same id with a new name.
         var album = Album("Old Name");
-        _search.AddAlbumsToSearchIndex([album]);
+        _search.AddAlbumsToSearchIndex(album);
         album.Name = "Brand New Name";
 
         // Act
-        _search.AddAlbumsToSearchIndex([album]);
+        _search.AddAlbumsToSearchIndex(album);
 
         // Assert — the new name is found and the old one no longer matches (update, not duplicate).
         Assert.Contains(album.Id, _search.SearchAlbums("Brand"));

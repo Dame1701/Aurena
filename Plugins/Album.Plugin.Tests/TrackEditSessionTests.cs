@@ -466,7 +466,7 @@ public class TrackEditSessionTests
         Assert.NotNull(track.ProposedSidecar);
         Assert.Equal("renamed", track.ProposedSidecar.Title);
     }
-    
+
     private static TrackViewModel Track(string name, int index = 1, int disc = 1, string path = "/pool/song.flac")
     {
         return new TrackViewModel(new AlbumTrack(path) { Name = name, Index = index, DiscNumber = disc });

@@ -148,12 +148,14 @@ public class VuBarsControl : Control
         }
     }
 
-    private static void DrawBackgroundTrack(DrawingContext context, IBrush brush, double x, double barW, double barAreaH)
+    private static void DrawBackgroundTrack(DrawingContext context, IBrush brush, double x, double barW,
+        double barAreaH)
     {
         context.DrawRectangle(brush, null, new RoundedRect(new Rect(x, 0, barW, barAreaH), BarRadius));
     }
 
-    private static void DrawFillBar(DrawingContext context, IBrush brush, double x, double barW, double barAreaH, float level)
+    private static void DrawFillBar(DrawingContext context, IBrush brush, double x, double barW, double barAreaH,
+        float level)
     {
         var fillH = barAreaH * Math.Clamp(level, 0f, 1f);
         if (fillH < 1.0) // skip sub-pixel heights — they produce AA smear artifacts
@@ -165,7 +167,8 @@ public class VuBarsControl : Control
         context.DrawRectangle(brush, null, new RoundedRect(new Rect(x, barAreaH - fillH, barW, fillH), fillRadius));
     }
 
-    private static void DrawPeakMarker(DrawingContext context, IBrush brush, double x, double barW, double barAreaH, float peak)
+    private static void DrawPeakMarker(DrawingContext context, IBrush brush, double x, double barW, double barAreaH,
+        float peak)
     {
         var peakFrac = Math.Clamp(peak, 0f, 1f);
         if (peakFrac <= 0f)

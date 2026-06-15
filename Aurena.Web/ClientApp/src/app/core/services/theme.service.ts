@@ -16,7 +16,8 @@ export class ThemeService {
   constructor() {
     this.api.getTheme().subscribe({
       next: t => this.applyAccent(t.accent),
-      error: () => { /* leave the stylesheet default in place */ }
+      error: () => { /* leave the stylesheet default in place */
+      }
     });
 
     effect(() => {
@@ -39,7 +40,7 @@ export class ThemeService {
     root.setProperty('--accent-ink', this.isLight(r, g, b) ? '#0d0c15' : '#fcfbff');
   }
 
-  private parseHex(hex: string): {r: number; g: number; b: number} | null {
+  private parseHex(hex: string): { r: number; g: number; b: number } | null {
     const m = /^#?([0-9a-f]{2})([0-9a-f]{2})([0-9a-f]{2})$/i.exec(hex.trim());
     if (!m) return null;
     return {r: parseInt(m[1], 16), g: parseInt(m[2], 16), b: parseInt(m[3], 16)};

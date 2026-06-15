@@ -11,21 +11,20 @@ namespace AudioTransformation.Plugin.TrackSplitter.Services;
 // detection) and peaks over 10 ms windows (waveform display), exactly as the original did.
 internal sealed class SilenceAnalyzer
 {
-    private readonly int _sampleRate;
-    private readonly double _thresholdDb;
     private readonly TimeSpan _minimumSilenceDuration;
-    private readonly int _windowSamples;
-    private readonly int _waveformWindowSamples;
-
-    private readonly float[] _sampleBuffer;
-    private readonly float[] _waveformBuffer;
-    private readonly List<(TimeSpan Start, TimeSpan End)> _silenceRegions = [];
     private readonly List<float> _peaks = [];
 
+    private readonly float[] _sampleBuffer;
+    private readonly int _sampleRate;
+    private readonly List<(TimeSpan Start, TimeSpan End)> _silenceRegions = [];
+    private readonly double _thresholdDb;
+    private readonly float[] _waveformBuffer;
+    private readonly int _waveformWindowSamples;
+    private readonly int _windowSamples;
+
     private int _accumulated;
-    private int _waveformAccumulated;
-    private TimeSpan _samplePosition;
     private TimeSpan? _silenceStart;
+    private int _waveformAccumulated;
 
     public SilenceAnalyzer(int sampleRate, double thresholdDb, TimeSpan minimumSilenceDuration)
     {
@@ -39,7 +38,7 @@ internal sealed class SilenceAnalyzer
     }
 
     // How far through the audio the silence windows have advanced (drives progress reporting).
-    public TimeSpan Position => _samplePosition;
+    public TimeSpan Position { get; private set; }
 
     public float[] WaveformPeaks => _peaks.ToArray();
 
@@ -68,7 +67,7 @@ internal sealed class SilenceAnalyzer
             {
                 FlushWindow(_sampleBuffer, _accumulated);
                 _accumulated = 0;
-                _samplePosition += TimeSpan.FromSeconds(_windowSamples / (double)_sampleRate);
+                Position += TimeSpan.FromSeconds(_windowSamples / (double)_sampleRate);
             }
         }
     }
@@ -102,13 +101,13 @@ internal sealed class SilenceAnalyzer
 
         if (isSilent && _silenceStart is null)
         {
-            _silenceStart = _samplePosition;
+            _silenceStart = Position;
         }
         else if (!isSilent && _silenceStart is not null)
         {
-            if (_samplePosition - _silenceStart.Value >= _minimumSilenceDuration)
+            if (Position - _silenceStart.Value >= _minimumSilenceDuration)
             {
-                _silenceRegions.Add((_silenceStart.Value, _samplePosition));
+                _silenceRegions.Add((_silenceStart.Value, Position));
             }
 
             _silenceStart = null;

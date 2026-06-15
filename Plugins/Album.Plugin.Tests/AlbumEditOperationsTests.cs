@@ -1,3 +1,4 @@
+using System.Collections.ObjectModel;
 using Album.Plugin.MediaScan;
 using Album.Plugin.Metadata;
 using Album.Plugin.Tracks;
@@ -19,7 +20,7 @@ public class AlbumEditOperationsTests
     public void BuildSnapshots_CarriesEditedFields()
     {
         // Arrange
-        var vm = Track("song", index: 3, disc: 2);
+        var vm = Track("song", 3, 2);
         vm.EditName = "Renamed";
         vm.EditIndex = "5";
         vm.EditDiscNumber = "2";
@@ -69,7 +70,7 @@ public class AlbumEditOperationsTests
     {
         // Arrange
         var collection = new AlbumEntity("Old", "Old Artist", 1990);
-        var vm = Track("song", index: 1, disc: 1);
+        var vm = Track("song", 1, 1);
         vm.EditName = "New Title";
         vm.EditIndex = "7";
         vm.EditDiscNumber = "2";
@@ -91,7 +92,7 @@ public class AlbumEditOperationsTests
     {
         // Arrange
         var collection = new AlbumEntity("Album", "Artist", 2000);
-        var vm = Track("song", index: 9);
+        var vm = Track("song", 9);
         vm.EditIndex = string.Empty;
 
         // Act
@@ -134,7 +135,7 @@ public class AlbumEditOperationsTests
         var results = new Dictionary<string, FileScanResult>
         {
             ["/pool/a.flac"] = ScanResult("/pool/a.flac", Recording("rec-a")),
-            ["/pool/b.flac"] = ScanResult("/pool/b.flac", recording: null)
+            ["/pool/b.flac"] = ScanResult("/pool/b.flac", null)
         };
 
         // Act
@@ -170,15 +171,14 @@ public class AlbumEditOperationsTests
         // Arrange
         var (session, vm) = ActiveSession("/pool/a.flac");
         var outcome = new FingerprintOutcome(
-            CollectionName: "Resolved Album",
-            CollectionArtist: "Resolved Artist",
-            CollectionYear: "1999",
-            AlbumSidecar: new AlbumSidecar { ReleaseName = "Resolved Album" },
-            Tracks:
+            "Resolved Album",
+            "Resolved Artist",
+            "1999",
+            new AlbumSidecar { ReleaseName = "Resolved Album" },
             [
                 new FingerprintTrackOutcome(
-                    "/pool/a.flac", ChosenRelease: null, Name: "Resolved Title",
-                    ProposedSidecar: new TrackSidecar { Title = "Resolved Title" })
+                    "/pool/a.flac", null, "Resolved Title",
+                    new TrackSidecar { Title = "Resolved Title" })
             ]);
 
         // Act
@@ -201,12 +201,11 @@ public class AlbumEditOperationsTests
         var (session, vm) = ActiveSession("/pool/a.flac");
         var originalName = session.EditCollectionName;
         var outcome = new FingerprintOutcome(
-            CollectionName: null, CollectionArtist: null, CollectionYear: null, AlbumSidecar: null,
-            Tracks:
+            null, null, null, null,
             [
                 new FingerprintTrackOutcome(
-                    "/pool/a.flac", ChosenRelease: null, Name: "Track Only",
-                    ProposedSidecar: new TrackSidecar { Title = "Track Only" })
+                    "/pool/a.flac", null, "Track Only",
+                    new TrackSidecar { Title = "Track Only" })
             ]);
 
         // Act
@@ -262,7 +261,7 @@ public class AlbumEditOperationsTests
     private static (TrackEditSession Session, TrackViewModel Vm) ActiveSession(string path)
     {
         var vm = new TrackViewModel(new TrackEntity(path) { Name = "song", Index = 1, DiscNumber = 1 });
-        var tracks = new System.Collections.ObjectModel.ObservableCollection<TrackViewModel> { vm };
+        var tracks = new ObservableCollection<TrackViewModel> { vm };
         var session = new TrackEditSession(tracks);
         session.EditCollectionName = "Album";
         session.EditCollectionArtist = "Artist";

@@ -1,6 +1,6 @@
 <!-- Drop-in replacement for src/app/features/search/search-result-item/search-result-item.component.html -->
 <div class="result-row">
-  <div class="thumb" [class.round]="result().type === 'playlist'">
+  <div [class.round]="result().type === 'playlist'" class="thumb">
     @if (artworkUrl() && !artworkError()) {
       <img (error)="artworkError.set(true)" [src]="artworkUrl()!" alt=""/>
     } @else {
@@ -11,7 +11,10 @@
   <div class="r-main">
     <div class="r-title">{{ result().title }}</div>
     @if (result().artist || result().subtitle) {
-      <div class="r-sub">{{ result().artist }}@if (result().artist && result().subtitle) { · }{{ result().subtitle }}</div>
+      <div class="r-sub">{{ result().artist }}@if (result().artist && result().subtitle) {
+        ·
+      }{{ result().subtitle }}
+      </div>
     }
   </div>
   <span class="r-type">{{ result().type }}</span>

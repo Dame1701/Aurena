@@ -57,8 +57,8 @@ internal partial class TrackView : ReactiveUserControl<TrackViewModel>
     {
         base.OnPointerMoved(e);
         if (_pressPosition is null || _pressArgs is null
-            || this.FindAncestorOfType<ListBox>() is not { } parentListBox
-            || DataContext is not TrackViewModel draggedItem)
+                                   || this.FindAncestorOfType<ListBox>() is not { } parentListBox
+                                   || DataContext is not TrackViewModel draggedItem)
         {
             return;
         }

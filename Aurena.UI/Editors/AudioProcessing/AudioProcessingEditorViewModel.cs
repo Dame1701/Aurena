@@ -2,8 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System;
-using System.Linq;
 using System.Reactive;
 using System.Reactive.Disposables;
 using System.Reactive.Linq;
@@ -58,7 +56,9 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     private EqualizerMode _mode;
     private bool _pinkNoiseCorrection;
     private string? _selectedPresetName;
+
     private bool _showVuMeter;
+
     // True while we set SelectedPresetName ourselves (clearing it on a manual drag), so the setter
     // doesn't treat it as the user choosing a preset and re-apply a curve.
     private bool _suppressPresetApply;
@@ -174,11 +174,6 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
     public ICommand SetModeCommand { get; }
 
-    private static double GainAt(double[] gains, int index)
-    {
-        return index >= 0 && index < gains.Length ? gains[index] : 0;
-    }
-
     public VuMeterViewModel VuMeter { get; }
 
     public override IconDescriptor Icon => MaterialIconKind.EqualiserVertical;
@@ -232,6 +227,11 @@ public class AudioProcessingEditorViewModel : EditorViewModel
             this.RaiseAndSetIfChanged(ref _crossfadeDurationSeconds, clamped);
             PublishCrossfadeSettings();
         }
+    }
+
+    private static double GainAt(double[] gains, int index)
+    {
+        return index >= 0 && index < gains.Length ? gains[index] : 0;
     }
 
     private void OnBandGainChanged(int bandIndex, double gain)

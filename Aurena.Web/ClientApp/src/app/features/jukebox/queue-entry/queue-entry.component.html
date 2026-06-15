@@ -6,7 +6,9 @@
   <div class="q-main">
     <div class="q-title">{{ entry().trackTitle }}</div>
     <div class="q-meta">
-      @if (entry().artist) { {{ entry().artist }} · }added by {{ isOwn() ? 'you' : entry().username }}
+      @if (entry().artist) {
+        {{ entry().artist }} ·
+      }added by {{ isOwn() ? 'you' : entry().username }}
     </div>
   </div>
 
@@ -18,7 +20,9 @@
       <span class="q-dur">{{ formatDuration(entry().durationSeconds) }}</span>
     }
     @if (isOwn()) {
-      <button (click)="onRemove()" aria-label="Remove" class="q-remove"><mat-icon>close</mat-icon></button>
+      <button (click)="onRemove()" aria-label="Remove" class="q-remove">
+        <mat-icon>close</mat-icon>
+      </button>
     }
   </div>
 </div>

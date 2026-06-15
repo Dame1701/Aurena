@@ -3,8 +3,6 @@ using Aurena.Core.Configuration;
 using Aurena.Core.Enums;
 using Aurena.Core.Models;
 using Aurena.Core.Remote;
-using Aurena.Core.Services;
-using Aurena.Remote;
 using Aurena.Remote.Dtos;
 using Aurena.Remote.Sse;
 using NSubstitute;

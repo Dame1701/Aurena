@@ -33,13 +33,13 @@ namespace Aurena.Playlists.Editor;
 public class PlaylistsEditorViewModel : EditorViewModel
 {
     private readonly AudioMuseClient _audioMuseClient;
+    private readonly IDispatcher _dispatcher;
     private readonly ILogger<PlaylistsEditorViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly ISmartPlaylistEditorLauncher _smartEditorLauncher;
     private readonly ISmartPlaylistRefresher _refresher;
-    private readonly Dictionary<string, ITrackSource> _trackSources;
-    private readonly IDispatcher _dispatcher;
     private readonly Subject<PlaylistViewModel?> _reloadSelectedTracks = new();
+    private readonly ISmartPlaylistEditorLauncher _smartEditorLauncher;
+    private readonly Dictionary<string, ITrackSource> _trackSources;
     private CancellationTokenSource? _generateCts;
     private bool _isAiPanelOpen;
 

@@ -126,7 +126,7 @@ public class TrackReorderControllerTests
         Assert.Equal("2", d1b.EditIndex);
         Assert.Equal("1", d2a.EditIndex);
     }
-    
+
     private static TrackViewModel Track(int disc, int index)
     {
         return new TrackViewModel(new AlbumTrack($"d{disc}t{index}.flac") { DiscNumber = disc, Index = index });

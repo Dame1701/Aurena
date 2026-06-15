@@ -28,7 +28,9 @@
 
   <div class="search-body">
     @if (searchService.loading()) {
-      <div class="loading"><mat-spinner diameter="32"/></div>
+      <div class="loading">
+        <mat-spinner diameter="32"/>
+      </div>
     } @else if (results().length > 0) {
       <div class="results">
         @for (result of results(); track result.id) {

@@ -8,7 +8,6 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.Remote;
-using Aurena.Core.Services;
 using Aurena.Core.TypedIds;
 using Aurena.Remote.Dtos;
 using Microsoft.AspNetCore.Http;

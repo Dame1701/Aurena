@@ -23,11 +23,11 @@ namespace Aurena.Playlists;
 
 public class PlaylistsViewModel : MediaPluginViewModel
 {
+    private readonly IDispatcher _dispatcher;
     private readonly ILogger<PlaylistsViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly ISmartPlaylistRefresher _refresher;
     private readonly PlaylistTrackListViewModel _trackListViewModel;
-    private readonly IDispatcher _dispatcher;
 
     public PlaylistsViewModel(
         IMemoryMessageBus messageBus,

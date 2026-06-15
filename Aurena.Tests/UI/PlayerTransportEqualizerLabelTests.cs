@@ -1,7 +1,6 @@
 using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
-using Aurena.Testing;
 using Aurena.UI.Common;
 using NSubstitute;
 

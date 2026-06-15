@@ -14,7 +14,6 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
-using Aurena.UI.Threading;
 using Avalonia.Threading;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
@@ -24,8 +23,8 @@ namespace Aurena;
 
 public class MediaPluginsHostViewModel : ReactiveObject
 {
-    private readonly IMemoryMessageBus _messageBus;
     private readonly IDispatcher _dispatcher;
+    private readonly IMemoryMessageBus _messageBus;
     private readonly ObservableAsPropertyHelper<string> _selectedPluginFriendlyName;
 
     private readonly ObservableAsPropertyHelper<bool> _showMediaPanels;

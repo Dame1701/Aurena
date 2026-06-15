@@ -76,15 +76,15 @@ public sealed class AcoustIdClientTests
         // Arrange — a low-score result, a high-score result carrying a blank id to filter, and a
         // result with no recordings to ignore.
         _handler.Configure(HttpStatusCode.OK, """
-            {
-              "status": "ok",
-              "results": [
-                { "score": 0.70, "recordings": [ { "id": "rec-low" } ] },
-                { "score": 0.95, "recordings": [ { "id": "rec-high" }, { "id": "" } ] },
-                { "score": 0.85, "recordings": [] }
-              ]
-            }
-            """);
+                                              {
+                                                "status": "ok",
+                                                "results": [
+                                                  { "score": 0.70, "recordings": [ { "id": "rec-low" } ] },
+                                                  { "score": 0.95, "recordings": [ { "id": "rec-high" }, { "id": "" } ] },
+                                                  { "score": 0.85, "recordings": [] }
+                                                ]
+                                              }
+                                              """);
         var client = CreateClient();
 
         // Act
@@ -116,8 +116,8 @@ public sealed class AcoustIdClientTests
 
     private sealed class StringResponseHandler(HttpStatusCode status, string body) : HttpMessageHandler
     {
-        private HttpStatusCode _status = status;
         private string _body = body;
+        private HttpStatusCode _status = status;
 
         public int RequestCount { get; private set; }
         public string? LastRequestBody { get; private set; }

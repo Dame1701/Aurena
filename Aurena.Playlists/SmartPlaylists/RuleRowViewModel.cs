@@ -16,8 +16,8 @@ namespace Aurena.Playlists.SmartPlaylists;
 internal sealed class RuleRowViewModel : ReactiveObject
 {
     private readonly ITrackPropertyCatalog _catalog;
-    private PropertyDescriptor _selectedProperty;
     private FilterOption _selectedFilter = null!;
+    private PropertyDescriptor _selectedProperty;
 
     public RuleRowViewModel(
         ITrackPropertyCatalog catalog, IReadOnlyList<string> genres, Action<RuleRowViewModel> remove)

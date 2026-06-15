@@ -63,11 +63,14 @@ public sealed class SmartPlaylistValidator(ITrackPropertyCatalog catalog)
         }
     }
 
-    private static bool ValueMatchesType(QueryValue value, PropertyDataType type) => type switch
+    private static bool ValueMatchesType(QueryValue value, PropertyDataType type)
     {
-        PropertyDataType.String => value is TextValue,
-        PropertyDataType.Numeric => value is NumberValue,
-        PropertyDataType.Date => value is AbsoluteDateValue or RelativeDateValue,
-        _ => false
-    };
+        return type switch
+        {
+            PropertyDataType.String => value is TextValue,
+            PropertyDataType.Numeric => value is NumberValue,
+            PropertyDataType.Date => value is AbsoluteDateValue or RelativeDateValue,
+            _ => false
+        };
+    }
 }

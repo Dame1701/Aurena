@@ -11,13 +11,14 @@ namespace Aurena.UI;
 public class MediaPoolItem : ReactiveObject, IMediaPoolSortable
 {
     public MediaPoolId Id { get; set; }
-    public string Name { get; set; } = string.Empty;
     public string RootPath { get; set; } = string.Empty;
-    public bool IsDefault { get; set; }
 
     public bool IsPathValid
     {
         get;
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = true;
+
+    public string Name { get; set; } = string.Empty;
+    public bool IsDefault { get; set; }
 }

@@ -19,7 +19,7 @@ public sealed class VirtualizingAlbumCollectionTests
     private readonly IMemoryMessageBus _bus = Substitute.For<IMemoryMessageBus>();
     private readonly List<AlbumId> _created = [];
     private readonly IMediaPoolService _mediaPool = Substitute.For<IMediaPoolService>();
-    
+
     [Fact]
     public void ResetTo_ExposesCountWithoutMaterializingAnyViewModel()
     {
@@ -210,7 +210,7 @@ public sealed class VirtualizingAlbumCollectionTests
         sut.CollectionChanged += (_, e) => events.Add(e);
         return events;
     }
-    
+
     private VirtualizingAlbumCollection CreateSut()
     {
         return new VirtualizingAlbumCollection(album =>

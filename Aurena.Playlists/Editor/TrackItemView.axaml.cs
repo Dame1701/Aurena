@@ -38,8 +38,8 @@ public partial class TrackItemView : ReactiveUserControl<TrackItemViewModel>
         base.OnPointerMoved(e);
         // A smart playlist's tracks can't be reordered (order comes from the query), so don't start a drag.
         if (_pressPosition is null || _pressArgs is null
-            || this.FindAncestorOfType<ListBox>() is not { } parentListBox
-            || DataContext is not TrackItemViewModel { IsEditable: true } draggedItem)
+                                   || this.FindAncestorOfType<ListBox>() is not { } parentListBox
+                                   || DataContext is not TrackItemViewModel { IsEditable: true } draggedItem)
         {
             return;
         }

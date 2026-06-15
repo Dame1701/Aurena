@@ -29,14 +29,14 @@ public sealed class MusicBrainzClientTests
     {
         // Arrange
         _handler.Configure(HttpStatusCode.OK, """
-            {
-              "first-release-date": "1979-09-14",
-              "genres": [
-                { "name": "rock", "count": 5 },
-                { "name": "post-punk", "count": 12 }
-              ]
-            }
-            """);
+                                              {
+                                                "first-release-date": "1979-09-14",
+                                                "genres": [
+                                                  { "name": "rock", "count": 5 },
+                                                  { "name": "post-punk", "count": 12 }
+                                                ]
+                                              }
+                                              """);
         var client = CreateClient();
 
         // Act
@@ -68,13 +68,13 @@ public sealed class MusicBrainzClientTests
     {
         // Arrange
         _handler.Configure(HttpStatusCode.OK, """
-            {
-              "release-group": {
-                "id": "rg-99",
-                "first-release-date": "2003-01-01"
-              }
-            }
-            """);
+                                              {
+                                                "release-group": {
+                                                  "id": "rg-99",
+                                                  "first-release-date": "2003-01-01"
+                                                }
+                                              }
+                                              """);
         var client = CreateClient();
 
         // Act
@@ -120,24 +120,24 @@ public sealed class MusicBrainzClientTests
         // Arrange — two recordings reference the same release "shared"; only one candidate should
         // survive, plus the distinct "other" release.
         _handler.Configure(HttpStatusCode.OK, """
-            {
-              "recordings": [
-                {
-                  "artist-credit": [ { "artist": { "name": "Artist" } } ],
-                  "releases": [
-                    { "id": "shared", "title": "Album One" },
-                    { "id": "other",  "title": "Album Two" }
-                  ]
-                },
-                {
-                  "artist-credit": [ { "artist": { "name": "Artist" } } ],
-                  "releases": [
-                    { "id": "shared", "title": "Album One (dup)" }
-                  ]
-                }
-              ]
-            }
-            """);
+                                              {
+                                                "recordings": [
+                                                  {
+                                                    "artist-credit": [ { "artist": { "name": "Artist" } } ],
+                                                    "releases": [
+                                                      { "id": "shared", "title": "Album One" },
+                                                      { "id": "other",  "title": "Album Two" }
+                                                    ]
+                                                  },
+                                                  {
+                                                    "artist-credit": [ { "artist": { "name": "Artist" } } ],
+                                                    "releases": [
+                                                      { "id": "shared", "title": "Album One (dup)" }
+                                                    ]
+                                                  }
+                                                ]
+                                              }
+                                              """);
         var client = CreateClient();
 
         // Act
@@ -153,28 +153,28 @@ public sealed class MusicBrainzClientTests
     {
         // Arrange — two releases; the earlier one ("Debut", 1999) supplies the album/year/track number.
         _handler.Configure(HttpStatusCode.OK, """
-            {
-              "title": "The Song",
-              "artist-credit": [
-                { "artist": { "name": "Foo" }, "joinphrase": " & " },
-                { "artist": { "name": "Bar" } }
-              ],
-              "genres": [
-                { "name": "pop",  "count": 3 },
-                { "name": "indie", "count": 9 }
-              ],
-              "releases": [
-                {
-                  "id": "rel-later", "title": "Later", "date": "2005",
-                  "media": [ { "position": 1, "track-count": 11, "tracks": [ { "number": "7" } ] } ]
-                },
-                {
-                  "id": "rel-debut", "title": "Debut", "date": "1999",
-                  "media": [ { "position": 1, "track-count": 10, "tracks": [ { "number": "3" } ] } ]
-                }
-              ]
-            }
-            """);
+                                              {
+                                                "title": "The Song",
+                                                "artist-credit": [
+                                                  { "artist": { "name": "Foo" }, "joinphrase": " & " },
+                                                  { "artist": { "name": "Bar" } }
+                                                ],
+                                                "genres": [
+                                                  { "name": "pop",  "count": 3 },
+                                                  { "name": "indie", "count": 9 }
+                                                ],
+                                                "releases": [
+                                                  {
+                                                    "id": "rel-later", "title": "Later", "date": "2005",
+                                                    "media": [ { "position": 1, "track-count": 11, "tracks": [ { "number": "7" } ] } ]
+                                                  },
+                                                  {
+                                                    "id": "rel-debut", "title": "Debut", "date": "1999",
+                                                    "media": [ { "position": 1, "track-count": 10, "tracks": [ { "number": "3" } ] } ]
+                                                  }
+                                                ]
+                                              }
+                                              """);
         var client = CreateClient();
 
         // Act
@@ -209,8 +209,8 @@ public sealed class MusicBrainzClientTests
 
     private sealed class StringResponseHandler(HttpStatusCode status, string body) : HttpMessageHandler
     {
-        private HttpStatusCode _status = status;
         private string _body = body;
+        private HttpStatusCode _status = status;
 
         public int RequestCount { get; private set; }
 

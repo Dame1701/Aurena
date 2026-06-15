@@ -59,6 +59,11 @@ internal sealed class AlbumTrackIndexer : IHostedService
         return Task.CompletedTask;
     }
 
+    public Task StopAsync(CancellationToken cancellationToken)
+    {
+        return Task.CompletedTask;
+    }
+
     private async Task BackfillIfEmptyAsync()
     {
         try
@@ -73,8 +78,6 @@ internal sealed class AlbumTrackIndexer : IHostedService
             _logger.LogWarning(ex, "Failed to back-fill the smart-playlist index on startup");
         }
     }
-
-    public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
 
     private async Task UpsertAsync(Models.Album album)
     {

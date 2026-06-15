@@ -33,6 +33,11 @@ public interface ISmartPlaylistEngine
 // display facts so the row renders without re-resolving. The album track number is not in the facet model,
 // so smart-playlist rows show a position-only number.
 public sealed record SmartTrackRow(
-    string SourceId, string TrackId, string Name, string ArtistName, string AlbumName, long DurationTicks);
+    string SourceId,
+    string TrackId,
+    string Name,
+    string ArtistName,
+    string AlbumName,
+    long DurationTicks);
 
 public sealed record SmartPreviewRow(string Name, string ArtistName, string AlbumName);

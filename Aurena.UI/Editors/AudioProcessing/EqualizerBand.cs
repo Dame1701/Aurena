@@ -40,17 +40,6 @@ public class EqualizerBand : ReactiveObject
         }
     }
 
-    /// <summary>
-    ///     Move the slider to reflect a preset/auto curve without firing the change callback — the
-    ///     engine already received those gains via the unified gains event, so re-publishing per band
-    ///     would be redundant (and would clobber the selected-preset name as if the user had dragged).
-    /// </summary>
-    public void SetGainSilent(double gain)
-    {
-        this.RaiseAndSetIfChanged(ref _gain, gain, nameof(Gain));
-        this.RaisePropertyChanged(nameof(GainLabel));
-    }
-
     // e.g. "+6" or "-3" — shown above each slider
     // Round to int first to avoid floating-point "-0" / "+0" artefacts.
     public string GainLabel
@@ -60,5 +49,16 @@ public class EqualizerBand : ReactiveObject
             var n = (int)Math.Round(_gain);
             return n > 0 ? $"+{n}" : n < 0 ? $"{n}" : "0";
         }
+    }
+
+    /// <summary>
+    ///     Move the slider to reflect a preset/auto curve without firing the change callback — the
+    ///     engine already received those gains via the unified gains event, so re-publishing per band
+    ///     would be redundant (and would clobber the selected-preset name as if the user had dragged).
+    /// </summary>
+    public void SetGainSilent(double gain)
+    {
+        this.RaiseAndSetIfChanged(ref _gain, gain, nameof(Gain));
+        this.RaisePropertyChanged(nameof(GainLabel));
     }
 }

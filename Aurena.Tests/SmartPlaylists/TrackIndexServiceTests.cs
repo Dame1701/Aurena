@@ -34,14 +34,22 @@ public sealed class TrackIndexServiceTests : IDisposable
         _connection.Dispose();
     }
 
-    private ITrackIndex NewIndex() => new TrackIndexService(_provider.GetRequiredService<IServiceScopeFactory>());
+    private ITrackIndex NewIndex()
+    {
+        return new TrackIndexService(_provider.GetRequiredService<IServiceScopeFactory>());
+    }
 
-    private AurenaContext NewContext() =>
-        new(new DbContextOptionsBuilder<AurenaContext>().UseSqlite(_connection).Options);
+    private AurenaContext NewContext()
+    {
+        return new AurenaContext(new DbContextOptionsBuilder<AurenaContext>().UseSqlite(_connection).Options);
+    }
 
-    private static TrackFacets Facet(TrackId id, string name, params string[] genres) =>
-        new(Source, id, name, "Album", "Artist", ArtistId.Generate(), genres, TimeSpan.FromMinutes(3),
+    private static TrackFacets Facet(TrackId id, string name, params string[] genres)
+    {
+        return new TrackFacets(Source, id, name, "Album", "Artist", ArtistId.Generate(), genres,
+            TimeSpan.FromMinutes(3),
             DateTime.UtcNow, TrackType.Music);
+    }
 
     [Fact]
     public async Task Upsert_inserts_index_and_genre_rows()

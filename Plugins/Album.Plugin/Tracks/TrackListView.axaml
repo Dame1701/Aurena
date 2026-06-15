@@ -21,7 +21,8 @@
             BorderThickness="1"
             CornerRadius="4"
             HorizontalAlignment="Stretch"
-            IsVisible="{CompiledBinding Editor.SaveConflictNotice, Converter={x:Static ObjectConverters.IsNotNull}}"
+            IsVisible="{CompiledBinding Editor.SaveConflictNotice,
+                                        Converter={x:Static ObjectConverters.IsNotNull}}"
             Margin="8"
             Padding="12,8"
             VerticalAlignment="Top"
@@ -467,8 +468,10 @@
                             Kind="ContentSave"
                             Width="25" />
                     </Button>
-                    <!--  Exit edit mode button (disabled mid-scan so the user can't leave while a
-                          fingerprint scan is running; re-enabled when it completes or is cancelled).  -->
+                    <!--
+                        Exit edit mode button (disabled mid-scan so the user can't leave while a
+                        fingerprint scan is running; re-enabled when it completes or is cancelled).
+                    -->
                     <Button
                         Command="{CompiledBinding Editor.ExitEditCommand}"
                         Height="40"

@@ -31,7 +31,6 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private float _anchorPosition; // last confirmed position (0–100 in UI space)
     private DateTime _anchorTime; // when _anchorPosition was confirmed
     private AppMode _appMode;
-    private bool _jukeboxHasNext;
     private int _crossfadeDurationSeconds;
 
     // Crossfade settings — kept in sync via CrossfadeSettingsChangedEvent
@@ -46,6 +45,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     private TrackId _currentTrackId;
     private TimeSpan _currentTrackRealDuration; // actual track duration from the engine
     private IDisposable? _interpolationSubscription;
+    private bool _jukeboxHasNext;
     private DateTime _lastSeekTime = DateTime.MinValue;
     private float _lastSeekUiPosition;
     private bool _pauseSmoothUpdates;

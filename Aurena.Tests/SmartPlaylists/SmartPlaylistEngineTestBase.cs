@@ -103,9 +103,13 @@ public abstract class SmartPlaylistEngineTestBase : IDisposable
         return trackId;
     }
 
-    protected static SmartPlaylistDefinition Where(params QueryNode[] rules) =>
-        new(new RuleGroup(LogicalOperator.And, rules), [], null);
+    protected static SmartPlaylistDefinition Where(params QueryNode[] rules)
+    {
+        return new SmartPlaylistDefinition(new RuleGroup(LogicalOperator.And, rules), [], null);
+    }
 
-    protected static Rule Rule(TrackProperty property, FilterOperator op, QueryValue value) =>
-        new(property, op, value);
+    protected static Rule Rule(TrackProperty property, FilterOperator op, QueryValue value)
+    {
+        return new Rule(property, op, value);
+    }
 }

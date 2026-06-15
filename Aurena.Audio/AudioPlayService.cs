@@ -20,23 +20,17 @@ internal class AudioPlayService : IAudioPlayService
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaPlayerEngine _playerEngine;
 
-    // Sources keyed by SourceId, used to fill in a track's FilePath on demand the instant before the
-    // engine loads or prerolls it. An album track already carries a rooted path, so this is a no-op for
-    // it; a playlist row arrives path-less and is resolved here — see EnsurePlayableAsync.
-    private readonly Dictionary<string, ITrackSource> _trackSources;
-
     private readonly Random _random;
 
     // Guards _shuffleQueue — TransitionStartedEvent (dequeue) and the various PreloadNextAsync
     // callers (peek) can access the queue from different threads.
     private readonly Lock _shuffleLock = new();
 
-    // Track that will become current after the next crossfade or provider-based advancement.
-    private volatile ITrack? _pendingNextTrack;
-    private volatile ITrack? _playingTrack;
-
-    private volatile int _playingTrackIndex;
-    private Queue<int> _shuffleQueue = new();
+    // Sources keyed by SourceId, used to fill in a track's FilePath on demand the instant before the
+    // engine loads or prerolls it. An album track already carries a rooted path, so this is a no-op for
+    // it; a playlist row arrives path-less and is resolved here — see EnsurePlayableAsync.
+    private readonly Dictionary<string, ITrackSource> _trackSources;
+    private IReadOnlyList<ITrack> _orderedTracks = [];
 
     // TrackCollection.OrderedTracks sorts and allocates a fresh list on every read, and the
     // navigation/preload paths read it several times per operation. The playing collection is
@@ -44,7 +38,13 @@ internal class AudioPlayService : IAudioPlayService
     // MediaEngineTrackChangedEvent — so we cache the snapshot and refresh only when the collection
     // instance changes. Keeps the hot PlayingTrackIndex and next-track reads allocation-free.
     private TrackCollection? _orderedTracksSource;
-    private IReadOnlyList<ITrack> _orderedTracks = [];
+
+    // Track that will become current after the next crossfade or provider-based advancement.
+    private volatile ITrack? _pendingNextTrack;
+    private volatile ITrack? _playingTrack;
+
+    private volatile int _playingTrackIndex;
+    private Queue<int> _shuffleQueue = new();
 
     public AudioPlayService(
         IMemoryMessageBus messageBus,
@@ -67,7 +67,26 @@ internal class AudioPlayService : IAudioPlayService
         // Preloading the next track resolves its path on demand, so these advance/settings handlers are
         // async — they run on this subscriber's serial queue alongside MediaTrackChanged.
         _messageBus.SubscribeAsync<TransitionCompletedEvent>(OnTransitionCompleted).BindToApplicationLifetime();
-        _messageBus.SubscribeAsync<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged)
+            .BindToApplicationLifetime();
+    }
+
+    // The playing collection's ordered tracks, snapshotted once per collection instance. Refreshes
+    // automatically when PlayingTrackCollection is swapped (including a reload with the same id, via
+    // reference comparison); empty when nothing is playing.
+    private IReadOnlyList<ITrack> OrderedTracks
+    {
+        get
+        {
+            var collection = PlayingTrackCollection;
+            if (!ReferenceEquals(collection, _orderedTracksSource))
+            {
+                _orderedTracksSource = collection;
+                _orderedTracks = collection?.OrderedTracks ?? [];
+            }
+
+            return _orderedTracks;
+        }
     }
 
     public void UpdateNextTrack()
@@ -119,24 +138,6 @@ internal class AudioPlayService : IAudioPlayService
     }
 
     public TrackCollection? PlayingTrackCollection { get; private set; }
-
-    // The playing collection's ordered tracks, snapshotted once per collection instance. Refreshes
-    // automatically when PlayingTrackCollection is swapped (including a reload with the same id, via
-    // reference comparison); empty when nothing is playing.
-    private IReadOnlyList<ITrack> OrderedTracks
-    {
-        get
-        {
-            var collection = PlayingTrackCollection;
-            if (!ReferenceEquals(collection, _orderedTracksSource))
-            {
-                _orderedTracksSource = collection;
-                _orderedTracks = collection?.OrderedTracks ?? [];
-            }
-
-            return _orderedTracks;
-        }
-    }
 
     public ITrack? GetTrackFromIndex(int index)
     {

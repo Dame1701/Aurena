@@ -9,8 +9,8 @@ namespace Aurena.Core.Models;
 public sealed class MediaPool : IMediaPoolSortable
 {
     public MediaPoolId Id { get; set; } = MediaPoolId.Generate();
-    public string Name { get; set; } = string.Empty;
     public string RootPath { get; set; } = string.Empty;
+    public string Name { get; set; } = string.Empty;
     public bool IsDefault { get; set; }
 
     public string ToAbsolute(string path)

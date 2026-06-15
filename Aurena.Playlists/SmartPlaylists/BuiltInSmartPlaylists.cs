@@ -17,52 +17,60 @@ namespace Aurena.Playlists.SmartPlaylists;
 internal sealed class BuiltInSmartPlaylists
 {
     // Fresh instances each call: materialisation mutates PlaylistTracks, so built-ins must not share state.
-    public IReadOnlyList<Playlist> CreateAll() =>
-    [
-        Build("Most Played",
-            new SmartPlaylistDefinition(RuleGroup.Empty(),
-                [new SortDefinition(TrackProperty.PlayCount, true)], 100)),
+    public IReadOnlyList<Playlist> CreateAll()
+    {
+        return
+        [
+            Build("Most Played",
+                new SmartPlaylistDefinition(RuleGroup.Empty(),
+                    [new SortDefinition(TrackProperty.PlayCount, true)], 100)),
 
-        Build("Recently Played",
-            new SmartPlaylistDefinition(
-                Group(new Rule(TrackProperty.LastPlayed, FilterOperator.WithinLast,
-                    new RelativeDateValue(30, DateUnit.Days))),
-                [new SortDefinition(TrackProperty.LastPlayed, true)], 100)),
+            Build("Recently Played",
+                new SmartPlaylistDefinition(
+                    Group(new Rule(TrackProperty.LastPlayed, FilterOperator.WithinLast,
+                        new RelativeDateValue(30, DateUnit.Days))),
+                    [new SortDefinition(TrackProperty.LastPlayed, true)], 100)),
 
-        Build("Never Played",
-            new SmartPlaylistDefinition(
-                Group(new Rule(TrackProperty.PlayCount, FilterOperator.Equals, new NumberValue(0))),
-                [new SortDefinition(TrackProperty.DateAdded, true)], 100)),
+            Build("Never Played",
+                new SmartPlaylistDefinition(
+                    Group(new Rule(TrackProperty.PlayCount, FilterOperator.Equals, new NumberValue(0))),
+                    [new SortDefinition(TrackProperty.DateAdded, true)], 100)),
 
-        Build("Highest Rated",
-            new SmartPlaylistDefinition(
-                Group(new Rule(TrackProperty.Rating, FilterOperator.GreaterThanOrEqual, new NumberValue(4))),
-                [new SortDefinition(TrackProperty.Rating, true)], 100)),
+            Build("Highest Rated",
+                new SmartPlaylistDefinition(
+                    Group(new Rule(TrackProperty.Rating, FilterOperator.GreaterThanOrEqual, new NumberValue(4))),
+                    [new SortDefinition(TrackProperty.Rating, true)], 100)),
 
-        Build("Forgotten Favourites",
-            new SmartPlaylistDefinition(
-                Group(
-                    new Rule(TrackProperty.Rating, FilterOperator.GreaterThanOrEqual, new NumberValue(4)),
-                    new Rule(TrackProperty.LastPlayed, FilterOperator.NotWithinLast,
-                        new RelativeDateValue(6, DateUnit.Months))),
-                [new SortDefinition(TrackProperty.Rating, true)], 100)),
+            Build("Forgotten Favourites",
+                new SmartPlaylistDefinition(
+                    Group(
+                        new Rule(TrackProperty.Rating, FilterOperator.GreaterThanOrEqual, new NumberValue(4)),
+                        new Rule(TrackProperty.LastPlayed, FilterOperator.NotWithinLast,
+                            new RelativeDateValue(6, DateUnit.Months))),
+                    [new SortDefinition(TrackProperty.Rating, true)], 100)),
 
-        Build("Recently Added",
-            new SmartPlaylistDefinition(
-                Group(new Rule(TrackProperty.DateAdded, FilterOperator.WithinLast,
-                    new RelativeDateValue(14, DateUnit.Days))),
-                [new SortDefinition(TrackProperty.DateAdded, true)], 100))
-    ];
+            Build("Recently Added",
+                new SmartPlaylistDefinition(
+                    Group(new Rule(TrackProperty.DateAdded, FilterOperator.WithinLast,
+                        new RelativeDateValue(14, DateUnit.Days))),
+                    [new SortDefinition(TrackProperty.DateAdded, true)], 100))
+        ];
+    }
 
-    private static RuleGroup Group(params QueryNode[] rules) => new(LogicalOperator.And, rules);
+    private static RuleGroup Group(params QueryNode[] rules)
+    {
+        return new RuleGroup(LogicalOperator.And, rules);
+    }
 
-    private static Playlist Build(string name, SmartPlaylistDefinition definition) =>
-        new(name)
+    private static Playlist Build(string name, SmartPlaylistDefinition definition)
+    {
+        return new Playlist(name)
         {
             Id = StableId(name),
             DefinitionJson = SmartPlaylistSerializer.Serialize(definition),
             IsBuiltIn = true
         };
+    }
 
     private static PlaylistId StableId(string name)
     {

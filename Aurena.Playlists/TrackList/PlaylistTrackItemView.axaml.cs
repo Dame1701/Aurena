@@ -37,8 +37,8 @@ public partial class PlaylistTrackItemView : ReactiveUserControl<PlaylistTrackIt
     {
         base.OnPointerMoved(e);
         if (_pressPosition is null || _pressArgs is null
-            || this.FindAncestorOfType<ListBox>() is not { } parentListBox
-            || DataContext is not PlaylistTrackItemViewModel draggedItem)
+                                   || this.FindAncestorOfType<ListBox>() is not { } parentListBox
+                                   || DataContext is not PlaylistTrackItemViewModel draggedItem)
         {
             return;
         }

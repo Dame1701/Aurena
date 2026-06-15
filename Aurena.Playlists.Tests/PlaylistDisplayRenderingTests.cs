@@ -9,15 +9,18 @@ namespace Aurena.Playlists.Tests;
 // no resolution. This is the property that lets the list/editor/remote render a playlist at zero query cost.
 public sealed class PlaylistDisplayRenderingTests
 {
-    private static PlaylistTrack DescribedRow(int trackNumber = 7) => new("album", TrackId.Generate().ToString())
+    private static PlaylistTrack DescribedRow(int trackNumber = 7)
     {
-        Index = 2,
-        Name = "War Pigs",
-        ArtistName = "Black Sabbath",
-        AlbumName = "Paranoid",
-        DurationTicks = TimeSpan.FromMinutes(7).Ticks,
-        TrackNumber = trackNumber
-    };
+        return new PlaylistTrack("album", TrackId.Generate().ToString())
+        {
+            Index = 2,
+            Name = "War Pigs",
+            ArtistName = "Black Sabbath",
+            AlbumName = "Paranoid",
+            DurationTicks = TimeSpan.FromMinutes(7).Ticks,
+            TrackNumber = trackNumber
+        };
+    }
 
     [Fact]
     public void TrackItemViewModel_renders_entirely_from_columns()
@@ -35,7 +38,7 @@ public sealed class PlaylistDisplayRenderingTests
     [Fact]
     public void TrackItemViewModel_number_omits_bracket_when_album_track_unknown()
     {
-        var vm = new TrackItemViewModel(DescribedRow(trackNumber: 0), _ => { });
+        var vm = new TrackItemViewModel(DescribedRow(0), _ => { });
 
         Assert.Equal("3", vm.Number);
     }
@@ -50,7 +53,7 @@ public sealed class PlaylistDisplayRenderingTests
         Assert.IsAssignableFrom<IDescribedTrack>(track);
         Assert.Equal(row.TrackId, track.Id.ToString());
         Assert.Equal("War Pigs", track.Name);
-        Assert.Equal("Paranoid", ((IDescribedTrack)track).AlbumName);
+        Assert.Equal("Paranoid", track.AlbumName);
         Assert.Equal(7, track.Index); // album track number
         Assert.Equal(string.Empty, track.FilePath); // not resolved until playback
     }

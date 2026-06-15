@@ -160,7 +160,10 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
         SelectedLimit = Limits.FirstOrDefault(l => l.Value == definition.MaxTracks) ?? Limits[^1];
     }
 
-    public string BuildDefinitionJson() => SmartPlaylistSerializer.Serialize(BuildDefinition());
+    public string BuildDefinitionJson()
+    {
+        return SmartPlaylistSerializer.Serialize(BuildDefinition());
+    }
 
     private SmartPlaylistDefinition BuildDefinition()
     {
@@ -170,15 +173,30 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
         return new SmartPlaylistDefinition(new RuleGroup(op, rules), sorts, SelectedLimit.Value);
     }
 
-    private RuleRowViewModel NewRuleRow() => new(_catalog, _genres, RemoveRule);
+    private RuleRowViewModel NewRuleRow()
+    {
+        return new RuleRowViewModel(_catalog, _genres, RemoveRule);
+    }
 
-    private void AddRule() => Rules.Add(NewRuleRow());
+    private void AddRule()
+    {
+        Rules.Add(NewRuleRow());
+    }
 
-    private void RemoveRule(RuleRowViewModel row) => Rules.Remove(row);
+    private void RemoveRule(RuleRowViewModel row)
+    {
+        Rules.Remove(row);
+    }
 
-    private void AddSort() => Sorts.Add(new SortRowViewModel(SortableProperties, RemoveSort));
+    private void AddSort()
+    {
+        Sorts.Add(new SortRowViewModel(SortableProperties, RemoveSort));
+    }
 
-    private void RemoveSort(SortRowViewModel row) => Sorts.Remove(row);
+    private void RemoveSort(SortRowViewModel row)
+    {
+        Sorts.Remove(row);
+    }
 
     private async Task TestAsync()
     {

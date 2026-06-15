@@ -72,25 +72,6 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
         context.Entry(album).Property(a => a.Version).OriginalValue = expectedVersion;
     }
 
-    // Rebuilds the album's rows in the AlbumGenre index from album.Genres (the source of truth). Works
-    // for both a brand-new album (no existing rows) and an edited one (genres may have changed): delete
-    // what's there, stage the current set. Staged only — the caller commits via the unit of work.
-    private async Task SyncGenreIndexAsync(Models.Album album)
-    {
-        var genreSet = context.Set<AlbumGenre>();
-        var existing = await genreSet.Where(g => g.AlbumId == album.Id).ToListAsync();
-        if (existing.Count > 0)
-        {
-            genreSet.RemoveRange(existing);
-        }
-
-        foreach (var name in album.Genres.Where(g => !string.IsNullOrWhiteSpace(g))
-                     .Distinct(StringComparer.OrdinalIgnoreCase))
-        {
-            genreSet.Add(new AlbumGenre { AlbumId = album.Id, Name = name });
-        }
-    }
-
     public Task<Models.Album?> GetAlbumByIdAsync(AlbumId id)
     {
         return FindAlbumAsync(a => a.Id == id);
@@ -331,6 +312,25 @@ internal class AlbumRepository(AlbumContext context) : IAlbumRepository
     public Task<Models.Album?> FindByReleaseGroupIdAsync(string mbReleaseGroupId)
     {
         return FindAlbumAsync(a => a.MbReleaseGroupId == mbReleaseGroupId);
+    }
+
+    // Rebuilds the album's rows in the AlbumGenre index from album.Genres (the source of truth). Works
+    // for both a brand-new album (no existing rows) and an edited one (genres may have changed): delete
+    // what's there, stage the current set. Staged only — the caller commits via the unit of work.
+    private async Task SyncGenreIndexAsync(Models.Album album)
+    {
+        var genreSet = context.Set<AlbumGenre>();
+        var existing = await genreSet.Where(g => g.AlbumId == album.Id).ToListAsync();
+        if (existing.Count > 0)
+        {
+            genreSet.RemoveRange(existing);
+        }
+
+        foreach (var name in album.Genres.Where(g => !string.IsNullOrWhiteSpace(g))
+                     .Distinct(StringComparer.OrdinalIgnoreCase))
+        {
+            genreSet.Add(new AlbumGenre { AlbumId = album.Id, Name = name });
+        }
     }
 
     private async Task<Artist> FindOrCreateArtistAsync(string name)

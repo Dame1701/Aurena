@@ -155,7 +155,7 @@ public sealed class PlaylistsEditorViewModelTests
         refresher.ReleaseAll();
         var rows = vm.PlaylistTracks.ToList();
 
-        vm.MoveTrack(rows[1], rows[1], insertBefore: true);
+        vm.MoveTrack(rows[1], rows[1], true);
 
         Assert.Equal(rows, vm.PlaylistTracks);
         Assert.Empty(bus.Published.OfType<SavePlaylistEvent>());
@@ -169,7 +169,7 @@ public sealed class PlaylistsEditorViewModelTests
         var rows = vm.PlaylistTracks.ToList();
 
         // Dropping the last row into empty space leaves it where it is.
-        vm.MoveTrack(rows[2], null, insertBefore: false);
+        vm.MoveTrack(rows[2], null, false);
 
         Assert.Equal(rows, vm.PlaylistTracks);
         Assert.Empty(bus.Published.OfType<SavePlaylistEvent>());
@@ -252,9 +252,9 @@ public sealed class PlaylistsEditorViewModelTests
         bus.Publish(new PlaylistUpdatedEvent(refreshed));
         refresher.ReleaseAll(); // resolve the reloaded tracks
 
-        Assert.Same(refreshed, vm.SelectedPlaylist!.Playlist);          // adopted the new snapshot
+        Assert.Same(refreshed, vm.SelectedPlaylist!.Playlist); // adopted the new snapshot
         Assert.Equal(refreshed.Version, vm.SelectedPlaylist!.Playlist.Version);
-        Assert.Equal(2, vm.PlaylistTracks.Count);                       // reloaded from the refreshed copy
+        Assert.Equal(2, vm.PlaylistTracks.Count); // reloaded from the refreshed copy
         AssertTracksMatchSelection(vm);
     }
 
@@ -273,8 +273,8 @@ public sealed class PlaylistsEditorViewModelTests
         bus.Publish(new PlaylistUpdatedEvent(refreshed));
 
         Assert.Same(snapshotBefore, vm.SelectedPlaylist!.Playlist); // selection's snapshot untouched
-        Assert.Equal(shownBefore, vm.PlaylistTracks);               // track list untouched
-        Assert.Equal(0, refresher.PendingCount);                       // no reload was triggered
+        Assert.Equal(shownBefore, vm.PlaylistTracks); // track list untouched
+        Assert.Equal(0, refresher.PendingCount); // no reload was triggered
     }
 
     private static void AssertTracksArePrefixOfSelection(PlaylistsEditorViewModel vm)
@@ -305,12 +305,6 @@ public sealed class PlaylistsEditorViewModelTests
     {
         return playlist.Playlist.PlaylistTracks.OrderBy(t => t.Index).ElementAt(index).TrackId;
     }
-
-    private sealed record EditorHarness(
-        PlaylistsEditorViewModel Vm,
-        GatedRefresher Refresher,
-        Dictionary<string, PlaylistViewModel> Playlists,
-        SyncBus Bus);
 
     // Builds an editor wired to a SyncBus + ImmediateDispatcher and the gated refresher, then publishes the
     // requested playlists. Each (name, trackCount) becomes a playlist with that many rows. The track list
@@ -348,6 +342,12 @@ public sealed class PlaylistsEditorViewModelTests
         var byName = vm.Playlists.ToDictionary(p => p.Playlist.Name);
         return new EditorHarness(vm, refresher, byName, bus);
     }
+
+    private sealed record EditorHarness(
+        PlaylistsEditorViewModel Vm,
+        GatedRefresher Refresher,
+        Dictionary<string, PlaylistViewModel> Playlists,
+        SyncBus Bus);
 
     // An ISmartPlaylistRefresher whose refreshes are completed by the test, in FIFO order, instead of
     // returning immediately — the load's one async suspension point. PendingCount exposes how many loads
@@ -390,7 +390,9 @@ public sealed class PlaylistsEditorViewModelTests
     // The editor tests don't exercise the smart-playlist dialog; this stub satisfies the dependency.
     private sealed class StubSmartPlaylistEditorLauncher : ISmartPlaylistEditorLauncher
     {
-        public Task<SmartPlaylistEditResult?> LaunchAsync(string name, string? definitionJson) =>
-            Task.FromResult<SmartPlaylistEditResult?>(null);
+        public Task<SmartPlaylistEditResult?> LaunchAsync(string name, string? definitionJson)
+        {
+            return Task.FromResult<SmartPlaylistEditResult?>(null);
+        }
     }
 }

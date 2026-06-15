@@ -49,9 +49,9 @@ internal static class FakeCollection
     // An album-like collection: carries the artist/year/artwork capabilities the remote mapper reads.
     private sealed class FakeAlbumCollection : TrackCollection, IReleasedCollection, IArtworkCollection
     {
+        public string? ArtworkPath { get; init; }
         public string Artist { get; init; } = string.Empty;
         public uint Year { get; init; }
-        public string? ArtworkPath { get; init; }
     }
 }
 

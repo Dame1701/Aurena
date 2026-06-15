@@ -7,8 +7,10 @@ using MessagePack;
 
 namespace Aurena.Core.Events;
 
-/// <summary>Persisted EQ state — written to the "Equalizer" settings section. Distinct from the
-///     transient <see cref="EqualizerGainsChangedEvent" /> used to apply a curve at runtime.</summary>
+/// <summary>
+///     Persisted EQ state — written to the "Equalizer" settings section. Distinct from the
+///     transient <see cref="EqualizerGainsChangedEvent" /> used to apply a curve at runtime.
+/// </summary>
 [MessagePackObject(true)]
 public sealed record EqualizerSettingsChangedEvent(
     EqualizerMode Mode,

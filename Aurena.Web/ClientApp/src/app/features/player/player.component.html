@@ -21,7 +21,9 @@
         @if (artworkUrl() && !artworkError()) {
           <img (error)="artworkError.set(true)" [alt]="collectionName()" [src]="artworkUrl()!"/>
         } @else {
-          <div class="art-fallback"><mat-icon>album</mat-icon></div>
+          <div class="art-fallback">
+            <mat-icon>album</mat-icon>
+          </div>
         }
       </div>
 
@@ -29,10 +31,13 @@
       <div class="meta">
         <div class="titles">
           <div class="track">{{ trackName() }}</div>
-          <div class="sub">{{ artist() }}@if (artist() && collectionName()) { · }{{ collectionName() }}</div>
+          <div class="sub">{{ artist() }}@if (artist() && collectionName()) {
+            ·
+          }{{ collectionName() }}
+          </div>
         </div>
-        <button (click)="liked.set(!liked())" [class.on]="liked()"
-                [attr.aria-label]="liked() ? 'Unlike' : 'Like'" class="like">
+        <button (click)="liked.set(!liked())" [attr.aria-label]="liked() ? 'Unlike' : 'Like'"
+                [class.on]="liked()" class="like">
           <mat-icon>{{ liked() ? 'favorite' : 'favorite_border' }}</mat-icon>
         </button>
       </div>

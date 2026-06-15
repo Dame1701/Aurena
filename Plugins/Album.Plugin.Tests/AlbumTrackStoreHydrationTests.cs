@@ -39,7 +39,13 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
         using var scope = _provider.CreateScope();
         scope.ServiceProvider.GetRequiredService<AlbumContext>().Database.EnsureCreated();
     }
-    
+
+    public void Dispose()
+    {
+        _provider.Dispose();
+        _connection.Dispose();
+    }
+
     [Fact]
     public async Task GetHydratedItemAsync_LoadsTracksFromDb_WhenSummaryIsTrackLess()
     {
@@ -99,12 +105,6 @@ public sealed class AlbumTrackStoreHydrationTests : IDisposable
         // Assert: a fresh instance was hydrated (cache was invalidated), still with the tracks.
         Assert.NotSame(first, second);
         Assert.Equal(5, second!.OrderedTracks.Count);
-    }
-    
-    public void Dispose()
-    {
-        _provider.Dispose();
-        _connection.Dispose();
     }
 
     private AlbumTrackStore CreateStore()

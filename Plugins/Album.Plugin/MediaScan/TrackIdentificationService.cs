@@ -45,7 +45,11 @@ internal interface ITrackIdentificationService
 
 // One track's staged detail edit, applied to the album's loaded track graph within SaveAlbumEditAsync.
 internal sealed record TrackDetailUpdate(
-    TrackId TrackId, string Name, int Index, int DiscNumber, string? MbRecordingId);
+    TrackId TrackId,
+    string Name,
+    int Index,
+    int DiscNumber,
+    string? MbRecordingId);
 
 // Result of a concurrency-checked album metadata update.
 internal enum AlbumUpdateOutcome
@@ -215,17 +219,6 @@ internal sealed class TrackIdentificationService(
         }
     }
 
-    private async Task ReconcileAlbumAsync(AlbumId albumId)
-    {
-        using var scope = scopeFactory.CreateScope();
-        var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
-        var current = await repo.GetAlbumByIdReadOnlyAsync(albumId);
-        if (current is not null)
-        {
-            messageBus.Publish(new AlbumUpdatedEvent(current));
-        }
-    }
-
     public async Task IdentifyTracksAsync(
         IReadOnlyList<string> absolutePaths,
         MediaPoolItem? pool,
@@ -245,6 +238,17 @@ internal sealed class TrackIdentificationService(
                 var result = await IdentifyFileAsync(path, pool, forceRescan, token);
                 onResult?.Invoke(result);
             });
+    }
+
+    private async Task ReconcileAlbumAsync(AlbumId albumId)
+    {
+        using var scope = scopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+        var current = await repo.GetAlbumByIdReadOnlyAsync(albumId);
+        if (current is not null)
+        {
+            messageBus.Publish(new AlbumUpdatedEvent(current));
+        }
     }
 
     private async Task<FileScanResult> IdentifyFileAsync(

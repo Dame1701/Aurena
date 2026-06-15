@@ -10,8 +10,8 @@ namespace Album.Plugin.Tests;
 // rules, and the genre-frequency aggregation.
 public sealed class SidecarServiceTests : IDisposable
 {
-    private readonly string _tempDir;
     private readonly SidecarService _service = new();
+    private readonly string _tempDir;
 
     public SidecarServiceTests()
     {
@@ -23,7 +23,7 @@ public sealed class SidecarServiceTests : IDisposable
     {
         if (Directory.Exists(_tempDir))
         {
-            Directory.Delete(_tempDir, recursive: true);
+            Directory.Delete(_tempDir, true);
         }
     }
 
@@ -86,7 +86,7 @@ public sealed class SidecarServiceTests : IDisposable
     public async Task WriteBaseline_DefaultsDiscNumberToOne_WhenTagsHaveNone()
     {
         // Arrange
-        var tags = Tags(disc: 0);
+        var tags = Tags(0);
 
         // Act
         await _service.WriteBaselineAsync(TrackPath(), tags);
@@ -100,7 +100,7 @@ public sealed class SidecarServiceTests : IDisposable
     public async Task WriteBaseline_KeepsDiscNumber_WhenPositive()
     {
         // Arrange
-        var tags = Tags(disc: 2);
+        var tags = Tags(2);
 
         // Act
         await _service.WriteBaselineAsync(TrackPath(), tags);

@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Album.Plugin.Data.Models;
 using Album.Plugin.Data.Repository;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
@@ -62,7 +61,7 @@ internal class AlbumTrackSource : ITrackSource
         foreach (var chunk in ids.Chunk(ResolveChunkSize))
         {
             var rows = await (
-                    from t in context.Set<AlbumTrack>().AsNoTracking()
+                    from t in context.Set<Models.AlbumTrack>().AsNoTracking()
                     where chunk.Contains(t.Id)
                     join a in context.Set<Models.Album>().AsNoTracking() on t.AlbumId equals a.Id into albums
                     from a in albums.DefaultIfEmpty()

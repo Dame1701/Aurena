@@ -54,9 +54,7 @@ public sealed class PlaylistTrack
     // The playable/display view of this row: display straight from the columns above, with FilePath filled
     // in lazily when the playlist is about to play (PlaylistMediaLibrary.EnsurePlayablePathsAsync). One
     // stable instance per row, so a resolved FilePath sticks across OrderedTracks reads. Transient.
-    [NotMapped]
-    [IgnoreMember]
-    public PlaylistRowTrack RowTrack => _rowTrack ??= new PlaylistRowTrack(this);
+    [NotMapped] [IgnoreMember] public PlaylistRowTrack RowTrack => _rowTrack ??= new PlaylistRowTrack(this);
 
     // Builds a row from a freshly resolved track, capturing its display facts and its already-known
     // FilePath so a just-added track is immediately playable.
@@ -80,20 +78,29 @@ public sealed class PlaylistTrack
     }
 
     // A fresh copy of this row (new identity, same keys + display facts), for duplicating a playlist.
-    public PlaylistTrack CloneRow() => CopyWith(PlaylistTrackId.Generate());
+    public PlaylistTrack CloneRow()
+    {
+        return CopyWith(PlaylistTrackId.Generate());
+    }
 
     // A persistence copy that keeps this row's identity and all its fields — used by the repository when
     // rebuilding the tracked collection so the denormalised display columns survive a save.
-    public PlaylistTrack CopyPersistent() => CopyWith(Id);
-
-    private PlaylistTrack CopyWith(PlaylistTrackId id) => new(SourceId, TrackId)
+    public PlaylistTrack CopyPersistent()
     {
-        Id = id,
-        Index = Index,
-        Name = Name,
-        ArtistName = ArtistName,
-        AlbumName = AlbumName,
-        DurationTicks = DurationTicks,
-        TrackNumber = TrackNumber
-    };
+        return CopyWith(Id);
+    }
+
+    private PlaylistTrack CopyWith(PlaylistTrackId id)
+    {
+        return new PlaylistTrack(SourceId, TrackId)
+        {
+            Id = id,
+            Index = Index,
+            Name = Name,
+            ArtistName = ArtistName,
+            AlbumName = AlbumName,
+            DurationTicks = DurationTicks,
+            TrackNumber = TrackNumber
+        };
+    }
 }

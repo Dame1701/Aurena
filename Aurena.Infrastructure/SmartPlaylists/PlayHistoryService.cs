@@ -16,14 +16,19 @@ namespace Aurena.Infrastructure.SmartPlaylists;
 internal sealed class PlayHistoryService(IServiceScopeFactory scopeFactory) : IPlayHistoryService
 {
     private readonly SemaphoreSlim _gate = new(1, 1);
+
     private volatile ConcurrentDictionary<(string SourceId, TrackId TrackId), (int PlayCount, DateTime LastPlayedUtc)>?
         _cache;
 
-    public int GetPlayCount(string sourceId, TrackId trackId) =>
-        EnsureLoaded().TryGetValue((sourceId, trackId), out var entry) ? entry.PlayCount : 0;
+    public int GetPlayCount(string sourceId, TrackId trackId)
+    {
+        return EnsureLoaded().TryGetValue((sourceId, trackId), out var entry) ? entry.PlayCount : 0;
+    }
 
-    public DateTime? GetLastPlayed(string sourceId, TrackId trackId) =>
-        EnsureLoaded().TryGetValue((sourceId, trackId), out var entry) ? entry.LastPlayedUtc : null;
+    public DateTime? GetLastPlayed(string sourceId, TrackId trackId)
+    {
+        return EnsureLoaded().TryGetValue((sourceId, trackId), out var entry) ? entry.LastPlayedUtc : null;
+    }
 
     public async Task RecordPlayAsync(string sourceId, TrackId trackId)
     {
@@ -97,7 +102,8 @@ internal sealed class PlayHistoryService(IServiceScopeFactory scopeFactory) : IP
         }
     }
 
-    private async Task<ConcurrentDictionary<(string SourceId, TrackId TrackId), (int PlayCount, DateTime LastPlayedUtc)>>
+    private async
+        Task<ConcurrentDictionary<(string SourceId, TrackId TrackId), (int PlayCount, DateTime LastPlayedUtc)>>
         LoadFromDbAsync()
     {
         using var scope = scopeFactory.CreateScope();

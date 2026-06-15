@@ -1,7 +1,6 @@
 using Aurena.Core.Configuration;
 using Aurena.Core.Equalizer;
 using Aurena.Core.Events;
-using Aurena.Testing;
 using Aurena.UI.Editors;
 
 namespace Aurena.Tests.UI;

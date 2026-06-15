@@ -48,7 +48,8 @@
                 Height="38"
                 Margin="0,0,0,16"
                 PlaceholderText="Playlist name"
-                Text="{CompiledBinding Name, Mode=TwoWay}" />
+                Text="{CompiledBinding Name,
+                                       Mode=TwoWay}" />
 
             <!--  Rules  -->
             <common:SectionPanel IsExpandable="False" Title="Rules">
@@ -63,14 +64,16 @@
                                         HorizontalAlignment="Stretch"
                                         ItemsSource="{CompiledBinding Properties}"
                                         Margin="0,2,0,0"
-                                        SelectedItem="{CompiledBinding SelectedProperty, Mode=TwoWay}" />
+                                        SelectedItem="{CompiledBinding SelectedProperty,
+                                                                       Mode=TwoWay}" />
                                     <ComboBox
                                         DisplayMemberBinding="{CompiledBinding Label}"
                                         Grid.Column="1"
                                         HorizontalAlignment="Stretch"
                                         ItemsSource="{CompiledBinding Filters}"
                                         Margin="8,2,0,0"
-                                        SelectedItem="{CompiledBinding SelectedFilter, Mode=TwoWay}" />
+                                        SelectedItem="{CompiledBinding SelectedFilter,
+                                                                       Mode=TwoWay}" />
 
                                     <!--  Value editor — exactly one shows for the chosen property  -->
                                     <Panel Grid.Column="2" Margin="8,0,0,0">
@@ -78,20 +81,23 @@
                                             IsVisible="{CompiledBinding IsText}"
                                             Margin="0"
                                             PlaceholderText="value"
-                                            Text="{CompiledBinding TextInput, Mode=TwoWay}" />
+                                            Text="{CompiledBinding TextInput,
+                                                                   Mode=TwoWay}" />
                                         <ComboBox
                                             HorizontalAlignment="Stretch"
                                             IsVisible="{CompiledBinding IsGenre}"
                                             ItemsSource="{CompiledBinding Genres}"
                                             Margin="0"
-                                            SelectedItem="{CompiledBinding SelectedGenre, Mode=TwoWay}" />
+                                            SelectedItem="{CompiledBinding SelectedGenre,
+                                                                           Mode=TwoWay}" />
                                         <NumericUpDown
                                             FormatString="0"
                                             IsVisible="{CompiledBinding IsRating}"
                                             Margin="0"
                                             Maximum="5"
                                             Minimum="0"
-                                            Value="{CompiledBinding RatingValue, Mode=TwoWay}" />
+                                            Value="{CompiledBinding RatingValue,
+                                                                    Mode=TwoWay}" />
                                         <StackPanel
                                             IsVisible="{CompiledBinding IsDuration}"
                                             Margin="0"
@@ -100,7 +106,8 @@
                                             <NumericUpDown
                                                 FormatString="0.0"
                                                 Minimum="0"
-                                                Value="{CompiledBinding DurationMinutes, Mode=TwoWay}"
+                                                Value="{CompiledBinding DurationMinutes,
+                                                                        Mode=TwoWay}"
                                                 Width="120" />
                                             <TextBlock Text="minutes" VerticalAlignment="Center" />
                                         </StackPanel>
@@ -109,7 +116,8 @@
                                             IsVisible="{CompiledBinding IsNumber}"
                                             Margin="0"
                                             Minimum="0"
-                                            Value="{CompiledBinding NumberInput, Mode=TwoWay}" />
+                                            Value="{CompiledBinding NumberInput,
+                                                                    Mode=TwoWay}" />
                                         <StackPanel
                                             IsVisible="{CompiledBinding IsRelativeDate}"
                                             Margin="0"
@@ -118,7 +126,8 @@
                                             <NumericUpDown
                                                 FormatString="0"
                                                 Minimum="1"
-                                                Value="{CompiledBinding RelativeAmount, Mode=TwoWay}"
+                                                Value="{CompiledBinding RelativeAmount,
+                                                                        Mode=TwoWay}"
                                                 Width="100" />
                                             <ComboBox ItemsSource="{CompiledBinding Units}" SelectedItem="{CompiledBinding SelectedUnit, Mode=TwoWay}" />
                                         </StackPanel>
@@ -150,7 +159,8 @@
                         <ComboBox
                             Grid.Column="2"
                             MinWidth="170"
-                            SelectedIndex="{CompiledBinding MatchModeIndex, Mode=TwoWay}">
+                            SelectedIndex="{CompiledBinding MatchModeIndex,
+                                                            Mode=TwoWay}">
                             <ComboBoxItem>Match all rules</ComboBoxItem>
                             <ComboBoxItem>Match any rule</ComboBoxItem>
                         </ComboBox>
@@ -171,8 +181,9 @@
                                         Grid.Column="0"
                                         HorizontalAlignment="Stretch"
                                         ItemsSource="{CompiledBinding Properties}"
-                                        SelectedItem="{CompiledBinding SelectedProperty, Mode=TwoWay}" 
-                                        Margin="0,2,0,0"/>
+                                        Margin="0,2,0,0"
+                                        SelectedItem="{CompiledBinding SelectedProperty,
+                                                                       Mode=TwoWay}" />
 
                                     <!--  Segmented direction control — exactly one active  -->
                                     <StackPanel
@@ -182,11 +193,13 @@
                                         Spacing="8">
                                         <ToggleButton
                                             Content="Ascending"
-                                            IsChecked="{CompiledBinding Ascending, Mode=TwoWay}"
+                                            IsChecked="{CompiledBinding Ascending,
+                                                                        Mode=TwoWay}"
                                             MinWidth="118" />
                                         <ToggleButton
                                             Content="Descending"
-                                            IsChecked="{CompiledBinding Descending, Mode=TwoWay}"
+                                            IsChecked="{CompiledBinding Descending,
+                                                                        Mode=TwoWay}"
                                             MinWidth="118" />
                                     </StackPanel>
 
@@ -226,7 +239,8 @@
                         Grid.Column="1"
                         ItemsSource="{CompiledBinding Limits}"
                         MinWidth="160"
-                        SelectedItem="{CompiledBinding SelectedLimit, Mode=TwoWay}" />
+                        SelectedItem="{CompiledBinding SelectedLimit,
+                                                       Mode=TwoWay}" />
                 </Grid>
             </common:SectionPanel>
 
@@ -265,7 +279,8 @@
 
             <TextBlock
                 Foreground="{DynamicResource AurenaErrorForegroundBrush}"
-                IsVisible="{CompiledBinding ValidationError, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                IsVisible="{CompiledBinding ValidationError,
+                                            Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                 Text="{CompiledBinding ValidationError}"
                 TextWrapping="Wrap" />
         </StackPanel>

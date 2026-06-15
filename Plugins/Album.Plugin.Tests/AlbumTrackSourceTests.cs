@@ -1,6 +1,7 @@
 using Album.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
+using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
@@ -43,8 +44,10 @@ public sealed class AlbumTrackSourceTests : IDisposable
         _connection.Dispose();
     }
 
-    private AlbumTrackSource NewSource() =>
-        new(_provider.GetRequiredService<IServiceScopeFactory>(), _mediaPool);
+    private AlbumTrackSource NewSource()
+    {
+        return new AlbumTrackSource(_provider.GetRequiredService<IServiceScopeFactory>(), _mediaPool);
+    }
 
     private async Task<TrackEntity> SeedTrackAsync()
     {
@@ -97,7 +100,7 @@ public sealed class AlbumTrackSourceTests : IDisposable
     [Fact]
     public async Task ResolveAsync_unknown_id_returns_null()
     {
-        Assert.Null(await NewSource().ResolveAsync(Aurena.Core.TypedIds.TrackId.Generate().ToString()));
+        Assert.Null(await NewSource().ResolveAsync(TrackId.Generate().ToString()));
     }
 
     [Fact]
@@ -124,7 +127,7 @@ public sealed class AlbumTrackSourceTests : IDisposable
         var ids = new List<string>
         {
             tracks[0].Id.ToString(),
-            Aurena.Core.TypedIds.TrackId.Generate().ToString(), // valid id, no such track
+            TrackId.Generate().ToString(), // valid id, no such track
             "not-a-track-id", // unparseable
             tracks[1].Id.ToString()
         };

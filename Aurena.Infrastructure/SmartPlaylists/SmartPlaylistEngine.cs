@@ -25,6 +25,7 @@ internal sealed class SmartPlaylistEngine(
     // audio — beyond any listening session — while keeping the row set bounded. CountAsync still reports the
     // true total, so a caller can surface "showing first N of M".
     private const int MaxMaterializedTracks = 10_000;
+
     public async Task<int> CountAsync(SmartPlaylistDefinition definition, CancellationToken cancellationToken = default)
     {
         Validate(definition);
@@ -135,8 +136,10 @@ internal sealed class SmartPlaylistEngine(
     // The number of rows to materialize: a definition's MaxTracks, clamped down to the hard ceiling, or the
     // ceiling itself when the definition is uncapped. internal so the boundary is unit-tested without
     // seeding ten thousand rows.
-    internal static int ResolveLimit(int? maxTracks) =>
-        maxTracks is { } max ? Math.Min(max, MaxMaterializedTracks) : MaxMaterializedTracks;
+    internal static int ResolveLimit(int? maxTracks)
+    {
+        return maxTracks is { } max ? Math.Min(max, MaxMaterializedTracks) : MaxMaterializedTracks;
+    }
 
     private static IQueryable<TrackQueryRow> ApplySorts(
         IQueryable<TrackQueryRow> query, IReadOnlyList<SortDefinition> sorts)
@@ -157,25 +160,28 @@ internal sealed class SmartPlaylistEngine(
         // MaxTracks cap or a preview limit) over an unsorted — or non-unique-sorted — set returns an
         // arbitrary subset that can differ from run to run.
         ordered = ApplyOrder(
-            ordered ?? query, nameof(TrackQueryRow.SourceId), descending: false, first: ordered is null);
-        ordered = ApplyOrder(ordered, nameof(TrackQueryRow.TrackId), descending: false, first: false);
+            ordered ?? query, nameof(TrackQueryRow.SourceId), false, ordered is null);
+        ordered = ApplyOrder(ordered, nameof(TrackQueryRow.TrackId), false, false);
 
         return ordered;
     }
 
     // Genre has no scalar column to sort on; other properties map to their row member.
-    private static string? SortMember(TrackProperty property) => property switch
+    private static string? SortMember(TrackProperty property)
     {
-        TrackProperty.TrackName => nameof(TrackQueryRow.Name),
-        TrackProperty.AlbumName => nameof(TrackQueryRow.AlbumName),
-        TrackProperty.ArtistName => nameof(TrackQueryRow.ArtistName),
-        TrackProperty.Duration => nameof(TrackQueryRow.DurationTicks),
-        TrackProperty.Rating => nameof(TrackQueryRow.Rating),
-        TrackProperty.PlayCount => nameof(TrackQueryRow.PlayCount),
-        TrackProperty.LastPlayed => nameof(TrackQueryRow.LastPlayedUtc),
-        TrackProperty.DateAdded => nameof(TrackQueryRow.DateAddedUtc),
-        _ => null
-    };
+        return property switch
+        {
+            TrackProperty.TrackName => nameof(TrackQueryRow.Name),
+            TrackProperty.AlbumName => nameof(TrackQueryRow.AlbumName),
+            TrackProperty.ArtistName => nameof(TrackQueryRow.ArtistName),
+            TrackProperty.Duration => nameof(TrackQueryRow.DurationTicks),
+            TrackProperty.Rating => nameof(TrackQueryRow.Rating),
+            TrackProperty.PlayCount => nameof(TrackQueryRow.PlayCount),
+            TrackProperty.LastPlayed => nameof(TrackQueryRow.LastPlayedUtc),
+            TrackProperty.DateAdded => nameof(TrackQueryRow.DateAddedUtc),
+            _ => null
+        };
+    }
 
     private static IOrderedQueryable<TrackQueryRow> ApplyOrder(
         IQueryable<TrackQueryRow> query, string memberName, bool descending, bool first)
