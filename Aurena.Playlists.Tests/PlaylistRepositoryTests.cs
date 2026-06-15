@@ -105,7 +105,7 @@ public sealed class PlaylistRepositoryTests : IDisposable
     {
         // Arrange
         var seeded = await SeedPlaylistAsync("Original");
-        var revised = new Playlist("Renamed") { Id = seeded.Id, Artist = "DJ Test" };
+        var revised = new Playlist("Renamed") { Id = seeded.Id, ArtworkPath = "cover.jpg" };
 
         // Act
         await using (var context = NewContext())
@@ -118,7 +118,7 @@ public sealed class PlaylistRepositoryTests : IDisposable
         await using var read = NewContext();
         var loaded = await new PlaylistRepository(read).GetPlaylistByIdAsync(seeded.Id);
         Assert.Equal("Renamed", loaded!.Name);
-        Assert.Equal("DJ Test", loaded.Artist);
+        Assert.Equal("cover.jpg", loaded.ArtworkPath);
     }
 
     // ── Optimistic concurrency ───────────────────────────────────────────────────
@@ -268,6 +268,96 @@ public sealed class PlaylistRepositoryTests : IDisposable
         var reloaded = await new PlaylistRepository(read).GetPlaylistByIdAsync(withTarget.Id);
         Assert.DoesNotContain(reloaded!.PlaylistTracks, t => t.TrackId == target.ToString());
         Assert.Single(reloaded.PlaylistTracks); // only the kept track remains
+    }
+
+    [Fact]
+    public async Task RemoveTracksFromAllPlaylists_RemovesAcrossPlaylists_AndKeepsOtherTracks()
+    {
+        // Arrange — a track shared by two playlists, each of which also has tracks that must survive.
+        var shared = TrackId.Generate();
+        var keepA = TrackId.Generate();
+        var keepB = TrackId.Generate();
+        var untouched = TrackId.Generate();
+        var a = await SeedPlaylistAsync("A", keepA.ToString(), shared.ToString());
+        var b = await SeedPlaylistAsync("B", shared.ToString(), keepB.ToString());
+        var c = await SeedPlaylistAsync("C", untouched.ToString());
+
+        // Act
+        await using var context = NewContext();
+        var affected = await new PlaylistRepository(context).RemoveTracksFromAllPlaylistsAsync([shared]);
+        await context.SaveChangesAsync();
+
+        // Assert — both playlists holding the shared track are reported, the third is not.
+        Assert.Equal(2, affected.Count);
+        Assert.Contains(a.Id, affected);
+        Assert.Contains(b.Id, affected);
+        Assert.DoesNotContain(c.Id, affected);
+
+        // The shared track is gone from both, the other tracks remain.
+        await using var read = NewContext();
+        var repo = new PlaylistRepository(read);
+        var reloadedA = await repo.GetPlaylistByIdAsync(a.Id);
+        var reloadedB = await repo.GetPlaylistByIdAsync(b.Id);
+        Assert.Equal([keepA.ToString()], reloadedA!.PlaylistTracks.Select(t => t.TrackId));
+        Assert.Equal([keepB.ToString()], reloadedB!.PlaylistTracks.Select(t => t.TrackId));
+    }
+
+    // ── Denormalised display columns ─────────────────────────────────────────────
+
+    [Fact]
+    public async Task AddOrUpdate_PersistsAndRoundTripsDisplayColumns()
+    {
+        // Arrange — a row carrying full display facts (the shape Describing produces).
+        var playlist = new Playlist("Mix");
+        playlist.PlaylistTracks.Add(new PlaylistTrack("album", "t1")
+        {
+            Index = 0,
+            Name = "War Pigs",
+            ArtistName = "Black Sabbath",
+            AlbumName = "Paranoid",
+            DurationTicks = TimeSpan.FromMinutes(7).Ticks,
+            TrackNumber = 1
+        });
+
+        await using (var context = NewContext())
+        {
+            await new PlaylistRepository(context).AddOrUpdateAsync(playlist);
+            await context.SaveChangesAsync();
+        }
+
+        // Act
+        await using var read = NewContext();
+        var loaded = await new PlaylistRepository(read).GetPlaylistByIdAsync(playlist.Id);
+
+        // Assert — the columns survive the round trip, so the row renders without resolution.
+        var track = Assert.Single(loaded!.PlaylistTracks);
+        Assert.Equal("War Pigs", track.Name);
+        Assert.Equal("Black Sabbath", track.ArtistName);
+        Assert.Equal("Paranoid", track.AlbumName);
+        Assert.Equal(TimeSpan.FromMinutes(7).Ticks, track.DurationTicks);
+        Assert.Equal(1, track.TrackNumber);
+    }
+
+    [Fact]
+    public async Task BackfillQuery_ReturnsOnlyPlaylistsWithUndescribedRows()
+    {
+        // Arrange — one playlist with a described row, one with an empty-Name row.
+        var described = new Playlist("Described");
+        described.PlaylistTracks.Add(new PlaylistTrack("album", "t1") { Index = 0, Name = "Has Name" });
+        var bare = await SeedPlaylistAsync("Bare", "t2"); // SeedPlaylistAsync leaves Name empty
+
+        await using (var context = NewContext())
+        {
+            await new PlaylistRepository(context).AddOrUpdateAsync(described);
+            await context.SaveChangesAsync();
+        }
+
+        // Act
+        await using var read = NewContext();
+        var needsBackfill = await new PlaylistRepository(read).GetPlaylistsNeedingDisplayBackfillAsync();
+
+        // Assert — only the playlist with an empty-Name row is returned.
+        Assert.Equal([bare.Id], needsBackfill.Select(p => p.Id));
     }
 
     // ── Delete ───────────────────────────────────────────────────────────────────

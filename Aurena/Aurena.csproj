@@ -89,6 +89,26 @@
         <Copy SourceFiles="@(_WebFilesPublish)" DestinationFolder="$(PublishDir)wwwroot\%(RecursiveDir)" SkipUnchangedFiles="true" Condition="'@(_WebFilesPublish)' != ''" />
     </Target>
 
+    <!-- Defensively prune `*.Tests` directories from the host Plugins output.
+         Test projects sit under Plugins/ but are not plugins; the CopyPluginAfterBuild gate
+         (Plugins/Directory.Build.targets) stops new test output being staged, but it cannot
+         remove dirs left behind by a pre-gate build or a branch switch to an older commit.
+         A stale `*.Plugin.Tests` dir carries a full-closure copy of its plugin-under-test, which
+         the scanner then loads from the test dir's path — colliding with the real plugin in the
+         default load context ("Assembly with same name is already loaded") and dropping its tab.
+         Pruning on every build keeps the debug-run folder clean and stops the stale dirs from
+         being globbed into the publish output by CopyPluginsToPublishDir. -->
+    <Target Name="PruneTestDirsFromPluginsOutput" AfterTargets="Build">
+        <PropertyGroup>
+            <_HostPluginsDir>$(MSBuildProjectDirectory)/bin/$(Configuration)/$(TargetFramework)/Plugins</_HostPluginsDir>
+        </PropertyGroup>
+        <ItemGroup Condition="Exists('$(_HostPluginsDir)')">
+            <_StaleTestPluginDir Include="$([System.IO.Directory]::GetDirectories('$(_HostPluginsDir)', '*.Tests'))" />
+        </ItemGroup>
+        <Message Condition="'@(_StaleTestPluginDir)' != ''" Importance="high" Text="Pruning stale test dirs from Plugins output: @(_StaleTestPluginDir->'%(Filename)%(Extension)')" />
+        <RemoveDir Directories="@(_StaleTestPluginDir)" />
+    </Target>
+
     <!-- Build plugins as part of the main app build without referencing their output.
          This ensures plugin changes are picked up whenever Aurena is built/run in the IDE.
          UndefineProperties stops a RID/R2R host publish from leaking those global properties into

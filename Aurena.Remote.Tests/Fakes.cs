@@ -36,7 +36,7 @@ internal static class FakeCollection
     public static TrackCollection With(string name = "Album", string artist = "Artist", uint year = 2000,
         params ITrack[] tracks)
     {
-        return new TrackCollection
+        return new FakeAlbumCollection
         {
             CollectionId = Guid.NewGuid(),
             Name = name,
@@ -44,6 +44,14 @@ internal static class FakeCollection
             Year = year,
             OrderedTracks = tracks.ToList()
         };
+    }
+
+    // An album-like collection: carries the artist/year/artwork capabilities the remote mapper reads.
+    private sealed class FakeAlbumCollection : TrackCollection, IReleasedCollection, IArtworkCollection
+    {
+        public string Artist { get; init; } = string.Empty;
+        public uint Year { get; init; }
+        public string? ArtworkPath { get; init; }
     }
 }
 

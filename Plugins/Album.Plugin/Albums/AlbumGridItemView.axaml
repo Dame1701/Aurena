@@ -29,7 +29,7 @@
                         </Style>
                     </Panel.Styles>
                     <Border
-                        Background="{DynamicResource ArtworkBackgroundBrush}"
+                        Background="{DynamicResource AurenaArtworkBackgroundTranslucentBrush}"
                         ClipToBounds="True"
                         CornerRadius="5"
                         HorizontalAlignment="Stretch"

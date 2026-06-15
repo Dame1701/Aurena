@@ -27,11 +27,12 @@ public partial class PlaylistTracksView : ReactiveUserControl<PlaylistsEditorVie
         var draggingTrack = e.DataTransfer.TryGetValue(PlaylistDragFormats.TrackItem) is not null ||
                             e.DataTransfer.TryGetValue(DragFormats.AlbumTrack) is not null;
 
-        // A track can only be dropped when a playlist is selected to receive it; with none selected
-        // AddTrack would silently discard the drop, so show the "not allowed" cursor instead.
+        // A track can only be dropped when an editable playlist is selected to receive it. With none
+        // selected AddTrack would silently discard the drop, and a smart playlist's contents come from
+        // its query — so in both cases show the "not allowed" cursor instead.
         if (!draggingTrack ||
             sender is not ListBox listBox ||
-            listBox.DataContext is not PlaylistsEditorViewModel { SelectedPlaylist: not null })
+            listBox.DataContext is not PlaylistsEditorViewModel { IsSelectedPlaylistEditable: true })
         {
             e.DragEffects = DragDropEffects.None;
             return;
@@ -88,6 +89,12 @@ public partial class PlaylistTracksView : ReactiveUserControl<PlaylistsEditorVie
             return;
         }
 
+        // Never mutate a smart playlist's tracks via drop — its contents are defined by its query.
+        if (!playlistsEditorViewModel.IsSelectedPlaylistEditable)
+        {
+            return;
+        }
+
         var source = e.DataTransfer.TryGetValue(DragFormats.Source);
 
         var isInternalReorder = source == target;
@@ -112,7 +119,7 @@ public partial class PlaylistTracksView : ReactiveUserControl<PlaylistsEditorVie
             }
 
             var (itemView, insertBefore) = FindInsertionTarget(target, e);
-            var playlistTrack = new PlaylistTrack(track.SourceId, track.Id.ToString()) { ResolvedTrack = track };
+            var playlistTrack = PlaylistTrack.Describing(track);
 
             if (itemView?.DataContext is TrackItemViewModel targetTrackItemVm)
             {

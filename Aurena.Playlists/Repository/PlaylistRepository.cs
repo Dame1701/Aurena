@@ -20,7 +20,10 @@ internal class PlaylistRepository
         _dbSet = context.Set<Playlist>();
     }
 
-    public async Task AddOrUpdateAsync(Playlist playlist)
+    // Returns true when the playlist did not exist and was inserted, false when an existing row was
+    // updated — so a caller can tell an add from an update without a second existence query. Stages only;
+    // the caller commits via IUnitOfWork.
+    public async Task<bool> AddOrUpdateAsync(Playlist playlist)
     {
         var playlistToUpdate = await _dbSet
             .Include(a => a.PlaylistTracks)
@@ -33,13 +36,14 @@ internal class PlaylistRepository
             {
                 Id = playlist.Id,
                 Version = playlist.Version,
-                Artist = playlist.Artist,
                 ArtworkPath = playlist.ArtworkPath,
+                DefinitionJson = playlist.DefinitionJson,
                 PlaylistTracks = playlist.PlaylistTracks
-                    .Select(pt => new PlaylistTrack(pt.SourceId, pt.TrackId) { Id = pt.Id, Index = pt.Index })
+                    .Select(pt => pt.CopyPersistent())
                     .ToList()
             };
             _dbSet.Add(newPlaylist);
+            return true;
         }
         else
         {
@@ -68,21 +72,22 @@ internal class PlaylistRepository
                 if (existingTracksMap.TryGetValue(playlistTrack.Id, out var existingTrack))
                 {
                     existingTrack.Index = playlistTrack.Index;
+                    existingTrack.Name = playlistTrack.Name;
+                    existingTrack.ArtistName = playlistTrack.ArtistName;
+                    existingTrack.AlbumName = playlistTrack.AlbumName;
+                    existingTrack.DurationTicks = playlistTrack.DurationTicks;
+                    existingTrack.TrackNumber = playlistTrack.TrackNumber;
                     updatedPlaylistTracks.Add(existingTrack);
                 }
                 else
                 {
-                    updatedPlaylistTracks.Add(
-                        new PlaylistTrack(playlistTrack.SourceId, playlistTrack.TrackId)
-                        {
-                            Id = playlistTrack.Id,
-                            Index = playlistTrack.Index
-                        });
+                    updatedPlaylistTracks.Add(playlistTrack.CopyPersistent());
                 }
             }
 
             playlistToUpdate.PlaylistTracks.Clear();
             playlistToUpdate.PlaylistTracks.AddRange(updatedPlaylistTracks);
+            return false;
         }
     }
 
@@ -114,6 +119,17 @@ internal class PlaylistRepository
         }
     }
 
+    // Manual playlists holding at least one row whose denormalised display columns were never populated
+    // (rows created before the columns existed). Tracked (not AsNoTracking) so the caller can fill the
+    // columns and commit. Smart playlists store no rows, so they're naturally excluded.
+    public async Task<List<Playlist>> GetPlaylistsNeedingDisplayBackfillAsync()
+    {
+        return await _dbSet
+            .Include(x => x.PlaylistTracks)
+            .Where(p => p.PlaylistTracks.Any(pt => pt.Name == string.Empty))
+            .ToListAsync();
+    }
+
     public async Task<Playlist?> FindPlaylistByNameAsync(string name)
     {
         return await _dbSet
@@ -125,17 +141,23 @@ internal class PlaylistRepository
     public async Task<IReadOnlyList<PlaylistId>> RemoveTracksFromAllPlaylistsAsync(IReadOnlyList<TrackId> trackIds)
     {
         var trackIdStrings = trackIds.Select(t => t.ToString()).ToList();
+
+        // The playlists referencing any removed track, fetched as ids only — no need to hydrate every
+        // affected playlist's full track list just to prune a few rows (the old Include scaled with each
+        // playlist's total tracks rather than the few being removed).
         var affectedPlaylists = await _dbSet
-            .Include(p => p.PlaylistTracks)
             .Where(p => p.PlaylistTracks.Any(pt => trackIdStrings.Contains(pt.TrackId)))
+            .Select(p => p.Id)
             .ToListAsync();
 
-        foreach (var playlist in affectedPlaylists)
-        {
-            playlist.PlaylistTracks.RemoveAll(pt => trackIdStrings.Contains(pt.TrackId));
-        }
+        // Stage the matching join rows for deletion; the TrackId index makes this a seek. Stage only — the
+        // caller commits via IUnitOfWork.
+        var tracksToRemove = await _context.Set<PlaylistTrack>()
+            .Where(pt => trackIdStrings.Contains(pt.TrackId))
+            .ToListAsync();
+        _context.Set<PlaylistTrack>().RemoveRange(tracksToRemove);
 
-        return affectedPlaylists.ConvertAll(p => p.Id);
+        return affectedPlaylists;
     }
 
     public async Task DeletePlaylistAsync(PlaylistId id)

@@ -25,7 +25,8 @@
         <Border
             BorderThickness="0,0,0,1"
             Margin="0,0,12,0"
-            Padding="0,10,0,10"
+            MinHeight="48"
+            Padding="0,8,0,8"
             VerticalAlignment="Stretch">
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <TextBlock
@@ -33,15 +34,24 @@
                     FontSize="13"
                     Grid.Column="0"
                     Margin="0,0,10,0"
-                    Text="{CompiledBinding Track.Index}"
+                    Text="{CompiledBinding Number}"
                     TextAlignment="Right"
                     VerticalAlignment="Center"
-                    Width="24" />
-                <TextBlock
-                    FontSize="13"
+                    Width="52" />
+                <StackPanel
                     Grid.Column="1"
-                    Text="{CompiledBinding Track.Name}"
-                    VerticalAlignment="Center" />
+                    VerticalAlignment="Center">
+                    <TextBlock
+                        FontSize="13"
+                        Text="{CompiledBinding Track.Name}" />
+                    <TextBlock
+                        FontSize="11"
+                        Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                        IsVisible="{CompiledBinding Subtitle,
+                                                   Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        Text="{CompiledBinding Subtitle}"
+                        TextTrimming="CharacterEllipsis" />
+                </StackPanel>
                 <TextBlock
                     FontFamily="{StaticResource SpaceMono-Bold}"
                     FontSize="13"

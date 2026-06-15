@@ -31,6 +31,11 @@ public static class PlaylistsRegistration
             // the editor takes it as a required dependency rather than reaching for a static singleton.
             .AddSingleton<IScheduler>(AvaloniaScheduler.Instance)
             .AddSingleton<AudioMuseClient>()
+            .AddSingleton<SmartPlaylists.BuiltInSmartPlaylists>()
+            .AddTransient<SmartPlaylists.SmartPlaylistEditorViewModel>()
+            .AddSingleton<Func<SmartPlaylists.SmartPlaylistEditorViewModel>>(sp =>
+                sp.GetRequiredService<SmartPlaylists.SmartPlaylistEditorViewModel>)
+            .AddSingleton<SmartPlaylists.ISmartPlaylistEditorLauncher, SmartPlaylists.SmartPlaylistEditorLauncher>()
             .AddDbContext<PlaylistContext>()
             .AddUnitOfWork<PlaylistContext>()
             .AddScoped<PlaylistRepository>()
@@ -38,6 +43,7 @@ public static class PlaylistsRegistration
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<PlaylistsViewModel>())
             .AddSingleton<PlaylistMediaLibrary>()
             .AddHostedService<PlaylistMediaLibrary>(sp => sp.GetRequiredService<PlaylistMediaLibrary>())
+            .AddSingleton<Services.ISmartPlaylistRefresher>(sp => sp.GetRequiredService<PlaylistMediaLibrary>())
             .AddSingleton<PlaylistsEditorViewModel>()
             .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<PlaylistsEditorViewModel>())
             .AddSingleton<PlaylistTrackListViewModel>()

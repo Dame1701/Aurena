@@ -11,7 +11,7 @@ using MessagePack;
 namespace Aurena.Playlists.Models;
 
 [MessagePackObject(true)]
-public sealed class Playlist : TrackCollection
+public sealed class Playlist : TrackCollection, IArtworkCollection
 {
     public Playlist(string name)
     {
@@ -36,26 +36,31 @@ public sealed class Playlist : TrackCollection
     // configured as the concurrency token in PlaylistEntityConfiguration.
     public Guid Version { get; set; }
 
+    // Non-null marks a smart playlist: its tracks are computed from this serialised SmartPlaylistDefinition
+    // rather than stored as PlaylistTracks rows. Null for ordinary manual playlists.
+    public string? DefinitionJson { get; set; }
+
+    // True for the code-defined built-in smart playlists, which are surfaced read-only and never
+    // persisted. Transient; not a database column.
+    [NotMapped] [IgnoreMember] public bool IsBuiltIn { get; set; }
+
+    [NotMapped] [IgnoreMember] public bool IsSmart => DefinitionJson is not null;
+
     public override string Name { get; set; }
 
-    public override string Artist { get; set; } = string.Empty;
-
-    public override List<ITrack> OrderedTracks
-    {
-        get
-        {
-            return PlaylistTracks
-                .OrderBy(x => x.Index)
-                .Select(x => x.ResolvedTrack ?? new UnresolvedTrack(x.TrackId))
-                .ToList();
-        }
-    }
+    public override List<ITrack> OrderedTracks =>
+        PlaylistTracks
+            .OrderBy(x => x.Index)
+            .Select(x => (ITrack)x.RowTrack)
+            .ToList();
 
     public List<PlaylistTrack> PlaylistTracks { get; init; } = [];
 
     public override string SourcePluginName => "Playlists";
 
-    public override string? ArtworkPath { get; set; }
+    // Carried for future playlist cover art (IArtworkCollection); persisted, unlike artist/year which
+    // playlists genuinely don't have and so are no longer on the base.
+    public string? ArtworkPath { get; set; }
 
     public void SyncTracks(List<PlaylistTrack> playlistTracks)
     {

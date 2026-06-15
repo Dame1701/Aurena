@@ -8,6 +8,7 @@ using Aurena.Core.Extensions;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Playlists.Events;
+using Aurena.Playlists.Services;
 using Aurena.Playlists.TrackList;
 using Aurena.UI;
 using Aurena.UI.Icons;
@@ -24,17 +25,20 @@ public class PlaylistsViewModel : MediaPluginViewModel
 {
     private readonly ILogger<PlaylistsViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly ISmartPlaylistRefresher _refresher;
     private readonly PlaylistTrackListViewModel _trackListViewModel;
     private readonly IDispatcher _dispatcher;
 
     public PlaylistsViewModel(
         IMemoryMessageBus messageBus,
         PlaylistTrackListViewModel trackListViewModel,
+        ISmartPlaylistRefresher refresher,
         IDispatcher dispatcher,
         ILogger<PlaylistsViewModel> logger)
     {
         _logger = logger;
         _messageBus = messageBus;
+        _refresher = refresher;
         _trackListViewModel = trackListViewModel;
         _dispatcher = dispatcher;
         _messageBus.Subscribe<PlaylistsAddedEvent>(PlaylistsAdded).BindToApplicationLifetime();
@@ -90,7 +94,7 @@ public class PlaylistsViewModel : MediaPluginViewModel
             {
                 Playlists.AddRange(e.Playlists
                     .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
-                    .Select(a => new PlaylistViewModel(_messageBus, a)));
+                    .Select(a => new PlaylistViewModel(_messageBus, _refresher, a)));
             }
             catch (Exception exception)
             {
@@ -105,7 +109,7 @@ public class PlaylistsViewModel : MediaPluginViewModel
         {
             try
             {
-                Playlists.Add(new PlaylistViewModel(_messageBus, e.Playlist));
+                Playlists.Add(new PlaylistViewModel(_messageBus, _refresher, e.Playlist));
             }
             catch (Exception exception)
             {

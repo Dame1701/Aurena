@@ -17,6 +17,8 @@ using Aurena.Core.TypedIds;
 using Aurena.Playlists.AudioMuse;
 using Aurena.Playlists.Events;
 using Aurena.Playlists.Models;
+using Aurena.Playlists.Services;
+using Aurena.Playlists.SmartPlaylists;
 using Aurena.UI.Editors;
 using Aurena.UI.Icons;
 using Aurena.UI.Threading;
@@ -33,6 +35,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
     private readonly AudioMuseClient _audioMuseClient;
     private readonly ILogger<PlaylistsEditorViewModel> _logger;
     private readonly IMemoryMessageBus _messageBus;
+    private readonly ISmartPlaylistEditorLauncher _smartEditorLauncher;
+    private readonly ISmartPlaylistRefresher _refresher;
     private readonly Dictionary<string, ITrackSource> _trackSources;
     private readonly IDispatcher _dispatcher;
     private readonly Subject<PlaylistViewModel?> _reloadSelectedTracks = new();
@@ -46,6 +50,8 @@ public class PlaylistsEditorViewModel : EditorViewModel
         ILogger<PlaylistsEditorViewModel> logger,
         AudioMuseClient audioMuseClient,
         IEnumerable<ITrackSource> trackSources,
+        ISmartPlaylistEditorLauncher smartEditorLauncher,
+        ISmartPlaylistRefresher refresher,
         IDispatcher dispatcher,
         IScheduler uiScheduler)
     {
@@ -53,12 +59,22 @@ public class PlaylistsEditorViewModel : EditorViewModel
         _messageBus = messageBus;
         _audioMuseClient = audioMuseClient;
         _trackSources = trackSources.ToDictionary(ts => ts.SourceId);
+        _smartEditorLauncher = smartEditorLauncher;
+        _refresher = refresher;
         _dispatcher = dispatcher;
 
         NewPlaylistCommand = ReactiveCommand.Create(NewPlaylist);
+        NewSmartPlaylistCommand = ReactiveCommand.CreateFromTask(NewSmartPlaylistAsync);
         CopyPlaylistCommand = ReactiveCommand.Create(CopyPlaylist);
         RemovePlaylistCommand = ReactiveCommand.CreateFromTask(RemovePlaylistAsync);
         ToggleAiPanelCommand = ReactiveCommand.Create(ToggleAiPanel);
+
+        var canEditSmart = this.WhenAnyValue(x => x.SelectedPlaylist)
+            .Select(p => p?.CanEditDefinition ?? false);
+        EditSmartPlaylistCommand = ReactiveCommand.CreateFromTask(EditSmartPlaylistAsync, canEditSmart);
+
+        var isSmartSelected = this.WhenAnyValue(x => x.SelectedPlaylist).Select(p => p?.IsSmart ?? false);
+        ConvertToStaticPlaylistCommand = ReactiveCommand.Create(ConvertToStaticPlaylist, isSmartSelected);
 
         var canGenerate = this.WhenAnyValue(
             x => x.AiPrompt,
@@ -113,8 +129,16 @@ public class PlaylistsEditorViewModel : EditorViewModel
         // RaiseAndSetIfChanged ignores no-op writes (the ListBox re-asserts SelectedItem while recycling
         // containers during a scroll), so the load pipeline driven off this property only fires on a
         // genuine selection change.
-        set => this.RaiseAndSetIfChanged(ref _selectedPlaylist, value);
+        set
+        {
+            this.RaiseAndSetIfChanged(ref _selectedPlaylist, value);
+            this.RaisePropertyChanged(nameof(IsSelectedPlaylistEditable));
+        }
     }
+
+    // A manual playlist accepts track edits (add/remove/reorder); a smart playlist's tracks come from its
+    // query, so its track list is read-only. Drives the drop target and the per-track delete button.
+    public bool IsSelectedPlaylistEditable => _selectedPlaylist is { IsSmart: false };
 
     public ObservableCollection<TrackItemViewModel> PlaylistTracks { get; } = [];
 
@@ -133,6 +157,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     ///     Set by the View to focus the AI prompt TextBox when the panel opens.
     /// </summary>
     public Action? FocusAiPrompt { get; set; }
+
 
     // Internal panel-open state. The view doesn't bind this directly — it binds AiPanelMaxHeight, which
     // this setter notifies — so it stays private.
@@ -169,6 +194,12 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     public ICommand NewPlaylistCommand { get; }
 
+    public ICommand NewSmartPlaylistCommand { get; }
+
+    public ICommand EditSmartPlaylistCommand { get; }
+
+    public ICommand ConvertToStaticPlaylistCommand { get; }
+
     public ICommand CopyPlaylistCommand { get; }
 
     public ICommand RemovePlaylistCommand { get; }
@@ -199,16 +230,19 @@ public class PlaylistsEditorViewModel : EditorViewModel
             return;
         }
 
+        // Re-run a smart playlist's query each time it's selected so the track list reflects the current
+        // library; a no-op for manual playlists. Display comes from each row's denormalised columns, so no
+        // per-track resolution is needed here — the refresher also makes the rows playable.
+        await _refresher.RefreshAsync(playlist.Playlist);
+        token.ThrowIfCancellationRequested();
+
+        // Smart-playlist rows are read-only (no delete, no drag): their membership comes from the query.
+        var editable = !playlist.IsSmart;
+
         foreach (var track in playlist.Playlist.PlaylistTracks.OrderBy(x => x.Index))
         {
-            if (track.ResolvedTrack is null && _trackSources.TryGetValue(track.SourceId, out var source))
-            {
-                track.ResolvedTrack = await source.ResolveAsync(track.TrackId);
-            }
-
             token.ThrowIfCancellationRequested();
-
-            PlaylistTracks.Add(new TrackItemViewModel(track, DeleteTrack));
+            PlaylistTracks.Add(new TrackItemViewModel(track, DeleteTrack, editable));
         }
     }
 
@@ -235,47 +269,12 @@ public class PlaylistsEditorViewModel : EditorViewModel
 
     public void MoveTrack(TrackItemViewModel oldTrackPosition, TrackItemViewModel? newTrackPosition, bool insertBefore)
     {
-        var oldIndex = PlaylistTracks.IndexOf(oldTrackPosition);
-        if (oldIndex < 0)
+        if (TrackReorder.Plan(PlaylistTracks, oldTrackPosition, newTrackPosition, insertBefore) is not { } move)
         {
             return;
         }
 
-        if (newTrackPosition is null || newTrackPosition == oldTrackPosition)
-        {
-            if (newTrackPosition is null)
-            {
-                // Dropped in empty space → move to end
-                if (oldIndex == PlaylistTracks.Count - 1)
-                {
-                    return;
-                }
-
-                PlaylistTracks.RemoveAt(oldIndex);
-                PlaylistTracks.Add(oldTrackPosition);
-            }
-            else
-            {
-                return;
-            }
-        }
-        else
-        {
-            var targetIndex = PlaylistTracks.IndexOf(newTrackPosition);
-            if (targetIndex < 0)
-            {
-                return;
-            }
-
-            var insertIndex = insertBefore ? targetIndex : targetIndex + 1;
-            PlaylistTracks.RemoveAt(oldIndex);
-            if (oldIndex < insertIndex)
-            {
-                insertIndex--;
-            }
-
-            PlaylistTracks.Insert(Math.Clamp(insertIndex, 0, PlaylistTracks.Count), oldTrackPosition);
-        }
+        PlaylistTracks.Move(move.OldIndex, move.NewIndex);
 
         if (_selectedPlaylist is not null)
         {
@@ -341,21 +340,25 @@ public class PlaylistsEditorViewModel : EditorViewModel
                 return;
             }
 
-            var resolvedTracks = await Task.WhenAll(
-                trackIds.Select(id => albumSource.ResolveAsync(id.ToString())));
+            var resolvedTracks = await albumSource.ResolveManyAsync(trackIds.ConvertAll(id => id.ToString()));
 
-            var trackMap = resolvedTracks
-                .Where(t => t is not null)
-                .Select(t => t!)
-                .ToDictionary(t => t.Id.ToString());
+            var trackMap = resolvedTracks.ToDictionary(t => t.Id.ToString());
 
             _logger.LogInformation("Resolved {Found}/{Requested} tracks from database",
                 trackMap.Count, trackIds.Count);
 
             var playlistTracks = songIds
-                .Select((id, i) => trackMap.TryGetValue(id, out var t)
-                    ? new PlaylistTrack(t.SourceId, t.Id.ToString()) { Index = i, ResolvedTrack = t }
-                    : null)
+                .Select((id, i) =>
+                {
+                    if (!trackMap.TryGetValue(id, out var t))
+                    {
+                        return null;
+                    }
+
+                    var row = PlaylistTrack.Describing(t);
+                    row.Index = i;
+                    return row;
+                })
                 .Where(pt => pt is not null)
                 .Cast<PlaylistTrack>()
                 .ToList();
@@ -409,6 +412,57 @@ public class PlaylistsEditorViewModel : EditorViewModel
         _messageBus.Publish(new AddPlaylistEvent(playlist));
     }
 
+    private async Task NewSmartPlaylistAsync()
+    {
+        var result = await _smartEditorLauncher.LaunchAsync("New Smart Playlist", null);
+        if (result is null)
+        {
+            return;
+        }
+
+        var playlist = new Playlist(result.Name) { DefinitionJson = result.DefinitionJson };
+        _messageBus.Publish(new AddPlaylistEvent(playlist));
+    }
+
+    private async Task EditSmartPlaylistAsync()
+    {
+        if (SelectedPlaylist is not { CanEditDefinition: true } selected)
+        {
+            return;
+        }
+
+        var playlist = selected.Playlist;
+        var result = await _smartEditorLauncher.LaunchAsync(playlist.Name, playlist.DefinitionJson);
+        if (result is null)
+        {
+            return;
+        }
+
+        playlist.Name = result.Name;
+        playlist.DefinitionJson = result.DefinitionJson;
+        _messageBus.Publish(new SavePlaylistEvent(playlist));
+    }
+
+    // Snapshots a smart (or built-in) playlist's current tracks into a new manual playlist, giving the
+    // user an editable starting point they can reorder and prune. The copy has no definition, so it is
+    // an ordinary static playlist.
+    private void ConvertToStaticPlaylist()
+    {
+        if (SelectedPlaylist is not { IsSmart: true } selected)
+        {
+            return;
+        }
+
+        var source = selected.Playlist;
+        var copy = new Playlist($"{source.Name} (static)");
+        copy.SyncTracks(source.PlaylistTracks
+            .OrderBy(x => x.Index)
+            .Select(x => x.CloneRow())
+            .ToList());
+
+        _messageBus.Publish(new AddPlaylistEvent(copy));
+    }
+
     private void CopyPlaylist()
     {
         if (SelectedPlaylist is null)
@@ -417,11 +471,17 @@ public class PlaylistsEditorViewModel : EditorViewModel
         }
 
         var source = SelectedPlaylist.Playlist;
-        var copy = new Playlist($"{source.Name} (copy)");
-        copy.SyncTracks(source.PlaylistTracks
-            .OrderBy(x => x.Index)
-            .Select(x => new PlaylistTrack(x.SourceId, x.TrackId) { Index = x.Index, ResolvedTrack = x.ResolvedTrack })
-            .ToList());
+
+        // A smart playlist (including a built-in) copies its query; a manual playlist copies its tracks.
+        // Either way the copy is a fresh, editable, non-built-in playlist.
+        var copy = new Playlist($"{source.Name} (copy)") { DefinitionJson = source.DefinitionJson };
+        if (!source.IsSmart)
+        {
+            copy.SyncTracks(source.PlaylistTracks
+                .OrderBy(x => x.Index)
+                .Select(x => x.CloneRow())
+                .ToList());
+        }
 
         _messageBus.Publish(new AddPlaylistEvent(copy));
     }
@@ -453,7 +513,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
             {
                 Playlists.AddRange(e.Playlists
                     .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
-                    .Select(a => new PlaylistViewModel(_messageBus, a)));
+                    .Select(a => new PlaylistViewModel(_messageBus, _refresher, a)));
 
                 if (SelectedPlaylist is null)
                 {
@@ -471,7 +531,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
     {
         _dispatcher.InvokeAsync(() =>
         {
-            var playlistVm = new PlaylistViewModel(_messageBus, e.Playlist);
+            var playlistVm = new PlaylistViewModel(_messageBus, _refresher, e.Playlist);
             Playlists.Add(playlistVm);
 
             SelectedPlaylist = playlistVm;

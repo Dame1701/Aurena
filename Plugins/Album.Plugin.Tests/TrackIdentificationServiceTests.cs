@@ -19,7 +19,7 @@ namespace Album.Plugin.Tests;
 // TrackIdentificationService is the per-file scan decision tree: try the existing sidecar, fall back to
 // a tag search, then the fingerprint (AcoustID→MusicBrainz) pipeline, mapping the outcome to a
 // FileScanStatus + reason. Metadata clients and the sidecar are substituted; tag reading uses real
-// WAV files (WavFixture). UpdateAlbumDetailsAsync runs against an in-memory AlbumContext.
+// WAV files (WavFixture). SaveAlbumEditAsync runs against an in-memory AlbumContext.
 public sealed class TrackIdentificationServiceTests : IDisposable
 {
     private readonly IMetadataManagementService _metadata = Substitute.For<IMetadataManagementService>();
@@ -241,10 +241,10 @@ public sealed class TrackIdentificationServiceTests : IDisposable
         Assert.Equal(2, results.Count);
     }
 
-    // ── UpdateAlbumDetails (DB) ──────────────────────────────────────────────────
+    // ── SaveAlbumEdit: album fields (DB) ─────────────────────────────────────────
 
     [Fact]
-    public async Task UpdateAlbumDetails_PersistsFields_AggregatesGenres_AndPublishes()
+    public async Task SaveAlbumEdit_PersistsFields_AggregatesGenres_AndPublishes()
     {
         // Arrange
         var album = new AlbumEntity("Old Name", "Old Artist", 1990);
@@ -258,9 +258,9 @@ public sealed class TrackIdentificationServiceTests : IDisposable
         _sidecar.AggregateGenresAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
             .Returns(["Rock", "Indie"]);
 
-        // Act
-        await CreateService().UpdateAlbumDetailsAsync(
-            album.Id, "New Name", "New Artist", 2005, ["/a.flac", "/b.flac"]);
+        // Act — an album-fields-only edit (no track updates).
+        await CreateService().SaveAlbumEditAsync(
+            album.Id, "New Name", "New Artist", 2005, ["/a.flac", "/b.flac"], []);
 
         // Assert
         using var verify = _provider.CreateScope();
@@ -273,7 +273,7 @@ public sealed class TrackIdentificationServiceTests : IDisposable
     }
 
     [Fact]
-    public async Task UpdateAlbumDetails_UnknownAlbum_IsNoOp()
+    public async Task SaveAlbumEdit_UnknownAlbum_IsNoOp()
     {
         // Arrange
         _sidecar.AggregateGenresAsync(Arg.Any<IReadOnlyList<string>>(), Arg.Any<CancellationToken>())
@@ -281,7 +281,7 @@ public sealed class TrackIdentificationServiceTests : IDisposable
 
         // Act — an album id that was never persisted must not throw or publish.
         var unknownId = new AlbumEntity("ghost", "ghost", 2000).Id;
-        await CreateService().UpdateAlbumDetailsAsync(unknownId, "X", "Y", 2000, []);
+        await CreateService().SaveAlbumEditAsync(unknownId, "X", "Y", 2000, [], []);
 
         // Assert
         Assert.Empty(_bus.Published.OfType<AlbumUpdatedEvent>());

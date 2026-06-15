@@ -583,6 +583,33 @@ public sealed class AlbumRepositoryTests : IDisposable
         Assert.Empty(rows);
     }
 
+    // ── Streaming reconcile source ───────────────────────────────────────────────
+
+    [Fact]
+    public async Task GetAllAlbumsWithTracksAsyncEnumerable_StreamsAlbumsWithTracksAndArtist()
+    {
+        var paranoid = Album("Paranoid", "Black Sabbath");
+        paranoid.Tracks.Add(new TrackEntity("war-pigs.flac") { Name = "War Pigs" });
+        paranoid.Tracks.Add(new TrackEntity("iron-man.flac") { Name = "Iron Man" });
+        var berlin = Album("Berlin", "Lou Reed");
+        berlin.Tracks.Add(new TrackEntity("berlin.flac") { Name = "Berlin" });
+        await SeedAsync(paranoid, berlin);
+
+        await using var context = NewContext();
+        var repo = new AlbumRepository(context);
+
+        var byName = new Dictionary<string, AlbumEntity>();
+        await foreach (var album in repo.GetAllAlbumsWithTracksAsyncEnumerable())
+        {
+            byName[album.Name] = album;
+        }
+
+        Assert.Equal(2, byName.Count);
+        Assert.Equal("Black Sabbath", byName["Paranoid"].Artist); // ArtistRef projected onto Artist
+        Assert.Equal(["Iron Man", "War Pigs"], byName["Paranoid"].Tracks.Select(t => t.Name).OrderBy(n => n));
+        Assert.Equal(["Berlin"], byName["Berlin"].Tracks.Select(t => t.Name));
+    }
+
     private async Task SeedAsync(params AlbumEntity[] albums)
     {
         await using var context = NewContext();
