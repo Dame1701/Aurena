@@ -20,9 +20,14 @@ internal class AudioPlayService : IAudioPlayService
     private readonly IMemoryMessageBus _messageBus;
     private readonly IMediaPlayerEngine _playerEngine;
 
+    // Sources keyed by SourceId, used to fill in a track's FilePath on demand the instant before the
+    // engine loads or prerolls it. An album track already carries a rooted path, so this is a no-op for
+    // it; a playlist row arrives path-less and is resolved here — see EnsurePlayableAsync.
+    private readonly Dictionary<string, ITrackSource> _trackSources;
+
     private readonly Random _random;
 
-    // Guards _shuffleQueue — TransitionStartedEvent (dequeue) and the various PreloadNext
+    // Guards _shuffleQueue — TransitionStartedEvent (dequeue) and the various PreloadNextAsync
     // callers (peek) can access the queue from different threads.
     private readonly Lock _shuffleLock = new();
 
@@ -44,6 +49,7 @@ internal class AudioPlayService : IAudioPlayService
     public AudioPlayService(
         IMemoryMessageBus messageBus,
         IMediaPlayerEngine playerEngine,
+        IEnumerable<ITrackSource> trackSources,
         CrossfadeSettings crossfadeSettings,
         ILogger<AudioPlayService> logger,
         Random? random = null)
@@ -51,19 +57,22 @@ internal class AudioPlayService : IAudioPlayService
         _logger = logger;
         _messageBus = messageBus;
         _playerEngine = playerEngine;
+        _trackSources = trackSources.ToDictionary(ts => ts.SourceId);
         _crossfadeSettings = crossfadeSettings;
         _random = random ?? new Random((int)DateTime.Now.Ticks);
 
         _messageBus.SubscribeAsync<MediaEngineTrackChangedEvent>(MediaTrackChanged).BindToApplicationLifetime();
         _messageBus.Subscribe<PlaybackEndedEvent>(OnPlaybackEnded).BindToApplicationLifetime();
         _messageBus.SubscribeAsync<TransitionStartedEvent>(OnTransitionStarted).BindToApplicationLifetime();
-        _messageBus.Subscribe<TransitionCompletedEvent>(OnTransitionCompleted).BindToApplicationLifetime();
-        _messageBus.Subscribe<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged).BindToApplicationLifetime();
+        // Preloading the next track resolves its path on demand, so these advance/settings handlers are
+        // async — they run on this subscriber's serial queue alongside MediaTrackChanged.
+        _messageBus.SubscribeAsync<TransitionCompletedEvent>(OnTransitionCompleted).BindToApplicationLifetime();
+        _messageBus.SubscribeAsync<CrossfadeSettingsChangedEvent>(OnCrossfadeSettingsChanged).BindToApplicationLifetime();
     }
 
     public void UpdateNextTrack()
     {
-        PreloadNext();
+        _ = PreloadNextAsync();
     }
 
     public Func<ITrack?>? NextTrackProvider { get; set; }
@@ -282,8 +291,10 @@ internal class AudioPlayService : IAudioPlayService
     // Pre-loads the track that should play next so the engine can transition to it (faded or
     // instant). In Repeat mode with no external provider there is no "next" — we preload nothing
     // and let the engine's PlaybackEndedEvent drive a seek-to-zero loop, avoiding a needless
-    // pipeline rebuild.
-    private void PreloadNext()
+    // pipeline rebuild. The next track is whatever the active play mode chose (sequential, shuffle or
+    // an external provider); its FilePath is resolved here, one track ahead, before it is handed to
+    // the engine — so a path-less playlist row is made playable without resolving the whole list.
+    private async Task PreloadNextAsync()
     {
         if (NextTrackProvider is null && TrackPlayMode == TrackPlayMode.Repeat)
         {
@@ -292,8 +303,38 @@ internal class AudioPlayService : IAudioPlayService
             return;
         }
 
-        _pendingNextTrack = NextTrackProvider is not null ? NextTrackProvider() : BuiltInNextTrack();
-        _playerEngine.PreloadNextTrack(_pendingNextTrack);
+        var next = NextTrackProvider is not null ? NextTrackProvider() : BuiltInNextTrack();
+        _pendingNextTrack = next;
+        _playerEngine.PreloadNextTrack(await EnsurePlayableAsync(next));
+    }
+
+    // Ensures a track can be opened by the engine: a track that already carries a FilePath (every album
+    // track, and any playlist row added this session) is returned unchanged; a path-less row is resolved
+    // through its owning source, which yields a track with an absolute path. Resolution failures fall back
+    // to the original track so a transient source error degrades to "this one track won't play" rather
+    // than faulting the transition. Called at the load/preroll boundary, after the play mode has already
+    // chosen the track, so it is mode-agnostic.
+    private async Task<ITrack?> EnsurePlayableAsync(ITrack? track)
+    {
+        if (track is null || !string.IsNullOrEmpty(track.FilePath))
+        {
+            return track;
+        }
+
+        try
+        {
+            if (_trackSources.TryGetValue(track.SourceId, out var source)
+                && await source.ResolveAsync(track.Id.ToString()) is { } resolved)
+            {
+                return resolved;
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogWarning(ex, "Failed to resolve playable path for track '{Name}'", track.Name);
+        }
+
+        return track;
     }
 
     // Shared logical-advance commit. Caller owns engine load / pre-loading — they differ
@@ -331,11 +372,11 @@ internal class AudioPlayService : IAudioPlayService
     //  Event handlers
     // ─────────────────────────────────────────────────────────────────────────
 
-    private Task MediaTrackChanged(MediaEngineTrackChangedEvent e)
+    private async Task MediaTrackChanged(MediaEngineTrackChangedEvent e)
     {
         if (e.NewTrackIndex < 0)
         {
-            return Task.CompletedTask;
+            return;
         }
 
         // Defensive: this event is published from many places (every plugin's track lists, the remote
@@ -347,7 +388,7 @@ internal class AudioPlayService : IAudioPlayService
             _logger.LogWarning(
                 "Ignoring track-changed event: index {Index} is out of range for collection '{Collection}' with {Count} track(s)",
                 e.NewTrackIndex, e.TrackCollection.Name, e.TrackCollection.OrderedTracks.Count);
-            return Task.CompletedTask;
+            return;
         }
 
         // MediaTrackChanged and OnTransitionStarted both mutate _playingTrack/_playingTrackIndex,
@@ -367,13 +408,12 @@ internal class AudioPlayService : IAudioPlayService
         _logger.LogDebug("Loading track [{Index}] '{Name}' from collection '{Collection}'",
             _playingTrackIndex, track.Name, PlayingTrackCollection.Name);
 
-        LoadTrack(track);
+        LoadTrack(await EnsurePlayableAsync(track) ?? track);
 
         _messageBus.Publish(new TrackChangedEvent(PlayingTrackIndex));
 
         // Pre-load the following track so the engine is ready to transition (fade or instant).
-        PreloadNext();
-        return Task.CompletedTask;
+        await PreloadNextAsync();
     }
 
     // Fired when the stream ended and the engine had nothing prerolled to transition to.
@@ -420,20 +460,20 @@ internal class AudioPlayService : IAudioPlayService
         return Task.CompletedTask;
     }
 
-    private void OnTransitionCompleted(TransitionCompletedEvent e)
+    private async Task OnTransitionCompleted(TransitionCompletedEvent e)
     {
         // The UI and state were already advanced when the transition started.
         // Now that the old pipeline is torn down, the next-track slot is free
         // so we can pre-load the track that follows the one now playing.
         _pendingNextTrack = null;
-        PreloadNext();
+        await PreloadNextAsync();
     }
 
-    private void OnCrossfadeSettingsChanged(CrossfadeSettingsChangedEvent e)
+    private async Task OnCrossfadeSettingsChanged(CrossfadeSettingsChangedEvent e)
     {
         // The engine always keeps a prerolled next (gapless needs it for the instant swap),
         // so just re-evaluate what that next track should be under the new setting.
         _crossfadeSettings.Apply(e.Enabled, e.DurationSeconds);
-        PreloadNext();
+        await PreloadNextAsync();
     }
 }
