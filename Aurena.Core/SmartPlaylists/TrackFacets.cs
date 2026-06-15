@@ -11,12 +11,18 @@ namespace Aurena.Core.SmartPlaylists;
 // plugin boundary for smart-playlist querying. A plugin translates its rich model into this shape on
 // its own side (the anti-corruption boundary lives with the supplier); the index never sees the
 // plugin's model.
+//
+// ArtistName is the denormalized display/query value; ArtistId is the stable source key alongside it, so
+// a future artist rename can re-sync the affected index rows by id (set-based, no album re-push) instead
+// of matching on the name that just changed. Sources without an artist table (retro, podcast) leave
+// ArtistId as the default Empty.
 public sealed record TrackFacets(
     string SourceId,
     TrackId TrackId,
     string Name,
     string AlbumName,
     string ArtistName,
+    ArtistId ArtistId,
     IReadOnlyList<string> Genres,
     TimeSpan Duration,
     DateTime DateAddedUtc,

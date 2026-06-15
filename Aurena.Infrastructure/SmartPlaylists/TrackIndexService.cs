@@ -40,6 +40,7 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory) : ITr
                 existing.Name = facet.Name;
                 existing.AlbumName = facet.AlbumName;
                 existing.ArtistName = facet.ArtistName;
+                existing.ArtistId = facet.ArtistId;
                 existing.DurationTicks = facet.Duration.Ticks;
                 existing.DateAddedUtc = facet.DateAddedUtc;
                 existing.TrackType = facet.TrackType;
@@ -62,6 +63,13 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory) : ITr
         using var scope = scopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<AurenaContext>();
 
+        // ExecuteDelete runs immediately as its own statement (outside the change tracker), so the index
+        // and genre deletes would otherwise be two separate transactions — a crash between them could
+        // leave orphan genre rows. Wrap both in one transaction so the removal is all-or-nothing.
+        await using var transaction = await context.Database
+            .BeginTransactionAsync(cancellationToken)
+            .ConfigureAwait(false);
+
         await context.TrackIndex
             .Where(x => x.SourceId == sourceId && trackIds.Contains(x.TrackId))
             .ExecuteDeleteAsync(cancellationToken)
@@ -71,6 +79,8 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory) : ITr
             .Where(x => x.SourceId == sourceId && trackIds.Contains(x.TrackId))
             .ExecuteDeleteAsync(cancellationToken)
             .ConfigureAwait(false);
+
+        await transaction.CommitAsync(cancellationToken).ConfigureAwait(false);
     }
 
     public async Task<int> CountAsync(string sourceId, CancellationToken cancellationToken = default)
@@ -112,6 +122,7 @@ internal sealed class TrackIndexService(IServiceScopeFactory scopeFactory) : ITr
         Name = facet.Name,
         AlbumName = facet.AlbumName,
         ArtistName = facet.ArtistName,
+        ArtistId = facet.ArtistId,
         DurationTicks = facet.Duration.Ticks,
         DateAddedUtc = facet.DateAddedUtc,
         TrackType = facet.TrackType

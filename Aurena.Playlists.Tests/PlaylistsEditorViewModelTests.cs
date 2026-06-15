@@ -326,6 +326,7 @@ public sealed class PlaylistsEditorViewModelTests
             audioMuse,
             [source],
             new StubSmartPlaylistEditorLauncher(),
+            new StubSmartPlaylistRefresher(),
             new ImmediateDispatcher(),
             CurrentThreadScheduler.Instance);
 

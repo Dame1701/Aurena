@@ -57,6 +57,40 @@ namespace Aurena.Data.Migrations
                     b.ToTable("Aud_TrackRating", (string)null);
                 });
 
+            modelBuilder.Entity("Aurena.Infrastructure.Retry.PendingRetry", b =>
+                {
+                    b.Property<Guid>("Id")
+                        .ValueGeneratedOnAdd()
+                        .HasColumnType("TEXT");
+
+                    b.Property<int>("Attempts")
+                        .HasColumnType("INTEGER");
+
+                    b.Property<DateTime>("CreatedUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("Kind")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.Property<DateTime?>("LastAttemptUtc")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("LastError")
+                        .HasColumnType("TEXT");
+
+                    b.Property<string>("TargetId")
+                        .IsRequired()
+                        .HasColumnType("TEXT");
+
+                    b.HasKey("Id");
+
+                    b.HasIndex("Kind", "TargetId")
+                        .IsUnique();
+
+                    b.ToTable("Aur_PendingRetry", (string)null);
+                });
+
             modelBuilder.Entity("Aurena.Infrastructure.SmartPlaylists.TrackGenreEntity", b =>
                 {
                     b.Property<string>("SourceId")
@@ -87,6 +121,9 @@ namespace Aurena.Data.Migrations
                         .IsRequired()
                         .HasColumnType("TEXT");
 
+                    b.Property<Guid>("ArtistId")
+                        .HasColumnType("TEXT");
+
                     b.Property<string>("ArtistName")
                         .IsRequired()
                         .HasColumnType("TEXT");
@@ -107,6 +144,8 @@ namespace Aurena.Data.Migrations
                     b.HasKey("SourceId", "TrackId");
 
                     b.HasIndex("AlbumName");
+
+                    b.HasIndex("ArtistId");
 
                     b.HasIndex("ArtistName");
 

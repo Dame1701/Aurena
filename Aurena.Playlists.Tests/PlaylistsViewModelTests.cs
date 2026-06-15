@@ -21,7 +21,8 @@ public sealed class PlaylistsViewModelTests
         var trackList = new PlaylistTrackListViewModel(
             _bus, Substitute.For<IAudioPlayService>(), new ImmediateDispatcher());
         return new PlaylistsViewModel(
-            _bus, trackList, new ImmediateDispatcher(), NullLogger<PlaylistsViewModel>.Instance);
+            _bus, trackList, new StubSmartPlaylistRefresher(), new ImmediateDispatcher(),
+            NullLogger<PlaylistsViewModel>.Instance);
     }
 
     private static Playlist Playlist(string name)

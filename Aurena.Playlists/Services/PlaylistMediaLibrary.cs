@@ -21,7 +21,7 @@ using Microsoft.Extensions.Logging;
 
 namespace Aurena.Playlists.Services;
 
-internal sealed class PlaylistMediaLibrary : IHostedService
+internal sealed class PlaylistMediaLibrary : IHostedService, ISmartPlaylistRefresher
 {
     private const int BatchRetrieveCount = 10;
     private readonly BuiltInSmartPlaylists _builtIns;
@@ -316,6 +316,11 @@ internal sealed class PlaylistMediaLibrary : IHostedService
             await ResolvePlaylistTracksAsync(playlist);
         }
     }
+
+    // ISmartPlaylistRefresher: re-run a smart playlist's query in place so opening/selecting it reflects
+    // the current library. Awaited before the open so playback starts on the fresh set. Manual playlists
+    // keep their stored tracks untouched.
+    public Task RefreshAsync(Playlist playlist) => MaterializeIfSmartAsync(playlist);
 
     private async Task ResolvePlaylistTracksAsync(Playlist playlist)
     {

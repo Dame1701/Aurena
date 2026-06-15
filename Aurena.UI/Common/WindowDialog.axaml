@@ -34,7 +34,7 @@
                                 Content="{TemplateBinding Content}"
                                 ContentTemplate="{TemplateBinding ContentTemplate}"
                                 Grid.Row="1"
-                                Padding="10" />
+                                Padding="20" />
                             <Border
                                 Background="Transparent"
                                 Cursor="BottomRightCorner"

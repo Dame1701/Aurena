@@ -43,6 +43,7 @@ public static class PlaylistsRegistration
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<PlaylistsViewModel>())
             .AddSingleton<PlaylistMediaLibrary>()
             .AddHostedService<PlaylistMediaLibrary>(sp => sp.GetRequiredService<PlaylistMediaLibrary>())
+            .AddSingleton<Services.ISmartPlaylistRefresher>(sp => sp.GetRequiredService<PlaylistMediaLibrary>())
             .AddSingleton<PlaylistsEditorViewModel>()
             .AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<PlaylistsEditorViewModel>())
             .AddSingleton<PlaylistTrackListViewModel>()

@@ -7,7 +7,7 @@ using Aurena.Core.TypedIds;
 
 namespace Album.Plugin.Data.Models;
 
-internal sealed class AlbumTrack : IFileTrack, IRatableTrack
+internal sealed class AlbumTrack : IFileTrack, IRatableTrack, IDescribedTrack
 {
     public AlbumTrack(string filePath)
     {
@@ -48,4 +48,10 @@ internal sealed class AlbumTrack : IFileTrack, IRatableTrack
 
     // Hydrated from IRatingService; not persisted on the track row (lives in Aud_TrackRating).
     public int Rating { get; set; }
+
+    // Hydrated from the parent album when the track is resolved (AlbumTrackSource); the album/artist live
+    // on Album, not the track row, so these are display conveniences rather than columns.
+    public string AlbumName { get; set; } = string.Empty;
+
+    public string ArtistName { get; set; } = string.Empty;
 }

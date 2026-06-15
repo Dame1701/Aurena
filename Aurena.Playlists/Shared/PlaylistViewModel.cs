@@ -9,6 +9,7 @@ using Aurena.Core.MessageBus;
 using Aurena.Playlists.Editor;
 using Aurena.Playlists.Events;
 using Aurena.Playlists.Models;
+using Aurena.Playlists.Services;
 using Aurena.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
@@ -18,15 +19,17 @@ namespace Aurena.Playlists;
 public class PlaylistViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
+    private readonly ISmartPlaylistRefresher _refresher;
 
     private Playlist _playlist;
 
-    public PlaylistViewModel(IMemoryMessageBus messageBus, Playlist playlist)
+    public PlaylistViewModel(IMemoryMessageBus messageBus, ISmartPlaylistRefresher refresher, Playlist playlist)
     {
         _messageBus = messageBus;
+        _refresher = refresher;
 
         _playlist = playlist;
-        PlaylistSelectedCommand = ReactiveCommand.Create(PlaylistSelected);
+        PlaylistSelectedCommand = ReactiveCommand.CreateFromTask(PlaylistSelectedAsync);
         BeginRenameCommand = ReactiveCommand.Create(BeginRename);
         CommitRenameCommand = ReactiveCommand.Create(CommitRename);
         CancelRenameCommand = ReactiveCommand.Create(CancelRename);
@@ -89,8 +92,13 @@ public class PlaylistViewModel : ReactiveObject
         _playlist.SyncTracks(tracks.Select(x => x.PlaylistTrack).ToList());
     }
 
-    private void PlaylistSelected()
+    private async Task PlaylistSelectedAsync()
     {
+        // Re-run a smart playlist's query before opening so it reflects the current library (new tracks,
+        // changed play counts, rolled-forward relative dates). Awaited so the open lands on the fresh set;
+        // a no-op for manual playlists.
+        await _refresher.RefreshAsync(Playlist);
+
         // One orchestrated navigation: the host loads the playlist into the detail view and switches
         // the view in sequence, so the tracks view never briefly shows the previously-opened playlist.
         _messageBus.Publish(new OpenCollectionEvent(Playlist));

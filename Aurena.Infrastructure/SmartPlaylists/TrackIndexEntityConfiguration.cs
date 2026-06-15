@@ -21,5 +21,8 @@ internal sealed class TrackIndexEntityConfiguration : IEntityTypeConfiguration<T
         builder.HasIndex(x => x.ArtistName);
         builder.HasIndex(x => x.DateAddedUtc);
         builder.HasIndex(x => x.TrackType);
+
+        // Targets the future artist-rename re-sync: UPDATE ... WHERE ArtistId = @id.
+        builder.HasIndex(x => x.ArtistId);
     }
 }

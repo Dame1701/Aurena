@@ -28,6 +28,7 @@ public sealed class SmartPlaylistEditorBehaviorTests
             audioMuse,
             [new StubTrackSource()],
             new StubSmartPlaylistEditorLauncher(),
+            new StubSmartPlaylistRefresher(),
             new ImmediateDispatcher(),
             CurrentThreadScheduler.Instance);
         return (vm, bus);
@@ -95,6 +96,29 @@ public sealed class SmartPlaylistEditorBehaviorTests
         Assert.False(added.Playlist.IsSmart);
         Assert.Equal("My Smart (static)", added.Playlist.Name);
         Assert.Equal(3, added.Playlist.PlaylistTracks.Count);
+    }
+
+    [Fact]
+    public void Selecting_a_smart_playlist_re_runs_its_query()
+    {
+        var bus = new SyncBus();
+        var refresher = new StubSmartPlaylistRefresher();
+        var audioMuse = new AudioMuseClient(new AudioMuseSettings(), bus, NullLogger<AudioMuseClient>.Instance);
+        var vm = new PlaylistsEditorViewModel(
+            bus,
+            NullLogger<PlaylistsEditorViewModel>.Instance,
+            audioMuse,
+            [new StubTrackSource()],
+            new StubSmartPlaylistEditorLauncher(),
+            refresher,
+            new ImmediateDispatcher(),
+            CurrentThreadScheduler.Instance);
+        bus.Publish(new PlaylistAddedEvent(SmartPlaylistWithTracks(2)));
+
+        vm.SelectedPlaylist = vm.Playlists.Single();
+
+        // Selecting the smart playlist re-runs its query (refreshes in place) before the track list loads.
+        Assert.Contains(refresher.RefreshedPlaylists, p => p.IsSmart);
     }
 
     [Fact]
