@@ -9,7 +9,7 @@ using Material.Icons;
 
 namespace Aurena.UI.Common;
 
-public sealed partial class ConfirmMessageDialogWindow : WindowDialog
+internal sealed partial class ConfirmMessageDialogWindow : WindowDialog
 {
     public ConfirmMessageDialogWindow() : this("Title", "Message text goes here")
     {

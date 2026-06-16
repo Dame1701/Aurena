@@ -16,7 +16,7 @@ namespace Aurena.UI.Common;
 ///     The control subscribes to each band's level / peak and calls
 ///     <see cref="Avalonia.Visual.InvalidateVisual" /> automatically.
 /// </summary>
-public class VuBarsControl : Control
+internal class VuBarsControl : Control
 {
     private const double BarRadius = 2.0;
     private const double LabelFontSize = 8.5;

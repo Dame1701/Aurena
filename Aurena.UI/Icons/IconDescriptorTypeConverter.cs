@@ -8,7 +8,7 @@ using Material.Icons;
 
 namespace Aurena.UI.Icons;
 
-public sealed class IconDescriptorTypeConverter : TypeConverter
+internal sealed class IconDescriptorTypeConverter : TypeConverter
 {
     public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
     {

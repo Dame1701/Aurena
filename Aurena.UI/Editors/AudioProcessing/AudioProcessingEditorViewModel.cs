@@ -180,7 +180,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     public override string FriendlyName => "Audio Processing";
     public override string EditorName => "AudioProcessing";
 
-    public EqualizerBand[] Bands { get; }
+    internal EqualizerBand[] Bands { get; }
 
     public ICommand ResetCommand { get; }
     public ICommand DecrementDurationCommand { get; }

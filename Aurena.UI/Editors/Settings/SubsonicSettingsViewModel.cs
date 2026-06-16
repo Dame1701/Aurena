@@ -10,7 +10,7 @@ using ReactiveUI;
 
 namespace Aurena.UI.Editors;
 
-public class SubsonicSettingsViewModel : ReactiveObject
+internal class SubsonicSettingsViewModel : ReactiveObject
 {
     private readonly IMemoryMessageBus _messageBus;
     private string _subsonicApiKey;

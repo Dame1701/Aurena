@@ -6,7 +6,7 @@ using ReactiveUI.Avalonia;
 
 namespace Aurena.UI.Editors;
 
-public partial class VuMeterSettingsView : ReactiveUserControl<AudioProcessingEditorViewModel>
+internal partial class VuMeterSettingsView : ReactiveUserControl<AudioProcessingEditorViewModel>
 {
     public VuMeterSettingsView()
     {

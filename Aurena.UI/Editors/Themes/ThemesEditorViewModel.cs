@@ -46,7 +46,7 @@ public class ThemesEditorViewModel : EditorViewModel
 
     // ── Theme mode ───────────────────────────────────────────────────────
 
-    public ThemeMode SelectedMode
+    internal ThemeMode SelectedMode
     {
         get => _selectedMode;
         set
@@ -98,7 +98,7 @@ public class ThemesEditorViewModel : EditorViewModel
 
     // ── Accent mode ──────────────────────────────────────────────────────
 
-    public AccentMode SelectedAccentMode
+    internal AccentMode SelectedAccentMode
     {
         get => _selectedAccentMode;
         set
@@ -234,14 +234,14 @@ public class ThemesEditorViewModel : EditorViewModel
     }
 }
 
-public enum ThemeMode
+internal enum ThemeMode
 {
     System = 1,
     Light = 2,
     Dark = 3
 }
 
-public enum AccentMode
+internal enum AccentMode
 {
     System = 1,
     Custom = 2

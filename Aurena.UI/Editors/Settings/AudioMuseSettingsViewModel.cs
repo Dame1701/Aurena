@@ -15,7 +15,7 @@ using ReactiveUI;
 
 namespace Aurena.UI.Editors;
 
-public class AudioMuseSettingsViewModel : ReactiveObject
+internal class AudioMuseSettingsViewModel : ReactiveObject
 {
     private readonly IDispatcher _dispatcher;
     private readonly IMemoryMessageBus _messageBus;

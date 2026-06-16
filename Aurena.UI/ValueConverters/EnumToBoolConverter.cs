@@ -8,7 +8,7 @@ using Avalonia.Data.Converters;
 
 namespace Aurena.UI.ValueConverters;
 
-public abstract class EnumToBoolConverter<TEnum> : IValueConverter where TEnum : struct, Enum
+internal abstract class EnumToBoolConverter<TEnum> : IValueConverter where TEnum : struct, Enum
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {

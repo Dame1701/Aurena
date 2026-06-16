@@ -7,7 +7,7 @@ using Avalonia.Media;
 
 namespace Aurena.UI.Common;
 
-public sealed partial class ColourPickerDialogWindow : WindowDialog
+internal sealed partial class ColourPickerDialogWindow : WindowDialog
 {
     public ColourPickerDialogWindow() : this(Colors.CornflowerBlue)
     {

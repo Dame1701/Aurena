@@ -7,7 +7,7 @@ using Avalonia.Markup.Xaml;
 
 namespace Aurena.UI.Editors.Settings;
 
-public partial class SmtpSettingsView : UserControl
+internal partial class SmtpSettingsView : UserControl
 {
     public SmtpSettingsView()
     {

@@ -9,7 +9,7 @@ using System.Security.Cryptography.X509Certificates;
 
 namespace Aurena.UI.Certificates;
 
-public static class CertificateGenerator
+internal static class CertificateGenerator
 {
     public static Result Generate(string outputFolder, string? pfxPassword)
     {
@@ -84,5 +84,5 @@ public static class CertificateGenerator
                 !IPAddress.IsLoopback(ip));
     }
 
-    public record Result(string CaCertPath, string ServerPfxPath);
+    internal record Result(string CaCertPath, string ServerPfxPath);
 }

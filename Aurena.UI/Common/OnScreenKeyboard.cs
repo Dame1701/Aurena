@@ -10,7 +10,7 @@ namespace Aurena.UI.Common;
 // A touch on-screen keyboard for kiosks where no physical keyboard is attached. Keys are not
 // focusable, so the target TextBox keeps focus; each key edits the currently-focused TextBox at its
 // caret. Toggles between letters and symbols, with a sticky shift for capitals.
-public sealed class OnScreenKeyboard : UserControl
+internal sealed class OnScreenKeyboard : UserControl
 {
     private static readonly string[] LetterRows = ["qwertyuiop", "asdfghjkl", "zxcvbnm"];
     private static readonly string[] SymbolRows = ["1234567890", "@#$_&-+()/", "*\"':;!?,."];

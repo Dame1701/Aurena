@@ -6,7 +6,7 @@ using ReactiveUI;
 
 namespace Aurena.UI.Editors;
 
-public class EqualizerBand : ReactiveObject
+internal class EqualizerBand : ReactiveObject
 {
     private readonly Action<int, double> _onGainChanged;
     private double _gain;

@@ -4,7 +4,7 @@
 
 namespace Aurena.UI.Editors;
 
-public sealed class VerificationCheck
+internal sealed class VerificationCheck
 {
     public VerificationCheck(string label, bool passed, string detail)
     {

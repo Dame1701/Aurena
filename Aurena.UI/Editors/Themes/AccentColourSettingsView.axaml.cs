@@ -12,7 +12,7 @@ using Serilog;
 
 namespace Aurena.UI.Editors;
 
-public partial class AccentColourSettingsView : ReactiveUserControl<ThemesEditorViewModel>
+internal partial class AccentColourSettingsView : ReactiveUserControl<ThemesEditorViewModel>
 {
     public AccentColourSettingsView()
     {

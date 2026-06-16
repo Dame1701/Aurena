@@ -8,7 +8,7 @@ using ReactiveUI.Avalonia;
 
 namespace Aurena.UI.Editors;
 
-public partial class EqualiserSettingsView : ReactiveUserControl<AudioProcessingEditorViewModel>
+internal partial class EqualiserSettingsView : ReactiveUserControl<AudioProcessingEditorViewModel>
 {
     public EqualiserSettingsView()
     {

@@ -10,7 +10,7 @@ namespace Aurena.UI.Editors;
 public class SettingsEditorViewModel : EditorViewModel
 {
     // Designer constructor
-    public SettingsEditorViewModel() : this(
+    internal SettingsEditorViewModel() : this(
         new SubsonicSettingsViewModel(),
         new AudioMuseSettingsViewModel(),
         new RemoteApiSettingsViewModel(),
@@ -18,7 +18,7 @@ public class SettingsEditorViewModel : EditorViewModel
     {
     }
 
-    public SettingsEditorViewModel(
+    internal SettingsEditorViewModel(
         SubsonicSettingsViewModel subsonic,
         AudioMuseSettingsViewModel audioMuse,
         RemoteApiSettingsViewModel remoteApi,
@@ -34,10 +34,10 @@ public class SettingsEditorViewModel : EditorViewModel
     public override string FriendlyName => "Settings";
     public override string EditorName => "Settings";
 
-    public SubsonicSettingsViewModel Subsonic { get; }
-    public AudioMuseSettingsViewModel AudioMuse { get; }
-    public RemoteApiSettingsViewModel RemoteApi { get; }
-    public SmtpSettingsViewModel Smtp { get; }
+    internal SubsonicSettingsViewModel Subsonic { get; }
+    internal AudioMuseSettingsViewModel AudioMuse { get; }
+    internal RemoteApiSettingsViewModel RemoteApi { get; }
+    internal SmtpSettingsViewModel Smtp { get; }
 
     public override Task InitialiseAsync()
     {

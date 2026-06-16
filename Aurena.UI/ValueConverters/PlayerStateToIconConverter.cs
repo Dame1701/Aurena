@@ -10,7 +10,7 @@ using Material.Icons;
 
 namespace Aurena.UI.ValueConverters;
 
-public class PlayerStateToIconConverter : IValueConverter
+internal class PlayerStateToIconConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {

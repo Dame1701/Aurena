@@ -13,7 +13,7 @@ using ReactiveUI;
 
 namespace Aurena.UI.Editors.Settings;
 
-public partial class RemoteApiSettingsView : UserControl
+internal partial class RemoteApiSettingsView : UserControl
 {
     private IDisposable? _interactions;
 
