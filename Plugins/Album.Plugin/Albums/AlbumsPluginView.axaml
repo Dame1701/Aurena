@@ -53,7 +53,7 @@
             BorderBrush="{DynamicResource DividerForegroundBrush}"
             BorderThickness="0,1,0,0"
             Grid.Row="2"
-            Margin="0,3,0,0"
+            Margin="0,2,0,0"
             Padding="9">
             <Grid ColumnDefinitions="Auto,*,Auto">
             <Button

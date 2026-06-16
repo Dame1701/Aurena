@@ -21,7 +21,7 @@
               not collapse this row and shift the album grid up; in the track view the detail overlay
               below covers it. Hidden from hit-testing while the detail is shown.  -->
         <Border
-            Background="{DynamicResource IconBarBackgroundBrush}"
+            Background="Transparent"
             BorderBrush="{DynamicResource DividerForegroundBrush}"
             BorderThickness="0,0,0,1"
             CornerRadius="5,5,0,0"
