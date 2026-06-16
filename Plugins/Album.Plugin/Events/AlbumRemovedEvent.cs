@@ -7,4 +7,4 @@ using Aurena.Core.TypedIds;
 
 namespace Album.Plugin.Events;
 
-internal sealed record AlbumRemovedEvent(AlbumId Id) : AppEvent;
+internal sealed record AlbumRemovedEvent(AlbumId Id) : AppEvent, IDomainEvent;

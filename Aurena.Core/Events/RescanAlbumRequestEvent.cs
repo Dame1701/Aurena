@@ -3,9 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.TypedIds;
-using MessagePack;
 
 namespace Aurena.Core.Events;
 
-[MessagePackObject(true)]
-public sealed record RescanAlbumRequestEvent(AlbumId Id) : AppEvent;
+public sealed record RescanAlbumRequestEvent(AlbumId Id) : AppEvent, IDomainEvent;

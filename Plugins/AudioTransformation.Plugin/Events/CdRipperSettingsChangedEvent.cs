@@ -7,4 +7,4 @@ using Aurena.Core.Events;
 
 namespace AudioTransformation.Plugin.Events;
 
-internal record CdRipperSettingsChangedEvent(string Device, ParanoiaMode ParanoiaMode) : AppEvent;
+internal record CdRipperSettingsChangedEvent(string Device, ParanoiaMode ParanoiaMode) : AppEvent, IDomainEvent;

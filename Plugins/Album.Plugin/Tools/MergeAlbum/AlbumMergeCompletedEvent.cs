@@ -7,4 +7,4 @@ using Aurena.Core.TypedIds;
 
 namespace Album.Plugin.Tools.MergeAlbum;
 
-internal sealed record AlbumMergeCompletedEvent(string OutputDirectory, MediaPoolId PoolId) : AppEvent;
+internal sealed record AlbumMergeCompletedEvent(string OutputDirectory, MediaPoolId PoolId) : AppEvent, IDomainEvent;

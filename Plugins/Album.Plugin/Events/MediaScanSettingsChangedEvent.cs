@@ -8,4 +8,4 @@ namespace Album.Plugin.Events;
 
 internal sealed record MediaScanSettingsChangedEvent(
     string ApiKey,
-    double MinimumConfidence) : AppEvent;
+    double MinimumConfidence) : AppEvent, IDomainEvent;
