@@ -7,7 +7,7 @@ using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.CompiledModels;
 using Aurena.Infrastructure.Data;
 using Aurena.Infrastructure.EntityConfiguration;
-using Aurena.Infrastructure.Retry;
+using Aurena.Infrastructure.Reconciliation;
 using Aurena.Infrastructure.SmartPlaylists;
 using Microsoft.EntityFrameworkCore;
 
@@ -36,7 +36,7 @@ public class AurenaContext : DbContext
 
     internal DbSet<TrackPlayHistoryEntity> TrackPlayHistory => Set<TrackPlayHistoryEntity>();
 
-    internal DbSet<PendingRetry> PendingRetries => Set<PendingRetry>();
+    internal DbSet<PendingReconciliation> PendingReconciliations => Set<PendingReconciliation>();
 
     protected override void OnConfiguring(DbContextOptionsBuilder options)
     {
@@ -58,7 +58,7 @@ public class AurenaContext : DbContext
         modelBuilder.ApplyConfiguration(new TrackIndexEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackGenreEntityConfiguration());
         modelBuilder.ApplyConfiguration(new TrackPlayHistoryEntityConfiguration());
-        modelBuilder.ApplyConfiguration(new PendingRetryEntityConfiguration());
+        modelBuilder.ApplyConfiguration(new PendingReconciliationEntityConfiguration());
     }
 
     protected override void ConfigureConventions(ModelConfigurationBuilder configurationBuilder)

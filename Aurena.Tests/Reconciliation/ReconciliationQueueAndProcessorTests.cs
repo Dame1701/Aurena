@@ -1,22 +1,22 @@
-using Aurena.Core.Retry;
+using Aurena.Core.Reconciliation;
 using Aurena.Infrastructure;
-using Aurena.Infrastructure.Retry;
+using Aurena.Infrastructure.Reconciliation;
 using Microsoft.Data.Sqlite;
 using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 
-namespace Aurena.Tests.Retry;
+namespace Aurena.Tests.Reconciliation;
 
-public sealed class RetryQueueAndProcessorTests : IDisposable
+public sealed class ReconciliationQueueAndProcessorTests : IDisposable
 {
     private const string Kind = "TestKind";
 
     private readonly SqliteConnection _connection;
-    private readonly CapturingLogger<RetryProcessor> _log = new();
+    private readonly CapturingLogger<ReconciliationProcessor> _log = new();
     private readonly ServiceProvider _provider;
 
-    public RetryQueueAndProcessorTests()
+    public ReconciliationQueueAndProcessorTests()
     {
         _connection = new SqliteConnection("DataSource=:memory:;Foreign Keys=False");
         _connection.Open();
@@ -37,12 +37,12 @@ public sealed class RetryQueueAndProcessorTests : IDisposable
         _connection.Dispose();
     }
 
-    private RetryQueue NewQueue()
+    private ReconciliationQueue NewQueue()
     {
-        return new RetryQueue(ScopeFactory);
+        return new ReconciliationQueue(ScopeFactory);
     }
 
-    private RetryProcessor NewProcessor(params IRetryHandler[] handlers)
+    private ReconciliationProcessor NewProcessor(params IReconciliationHandler[] handlers)
     {
         // Re-register the context plus the handlers so the processor resolves both from one provider.
         var services = new ServiceCollection();
@@ -53,7 +53,7 @@ public sealed class RetryQueueAndProcessorTests : IDisposable
         }
 
         var provider = services.BuildServiceProvider();
-        return new RetryProcessor(provider.GetRequiredService<IServiceScopeFactory>(), _log);
+        return new ReconciliationProcessor(provider.GetRequiredService<IServiceScopeFactory>(), _log);
     }
 
     private List<string> ParkedMessages()
@@ -68,7 +68,7 @@ public sealed class RetryQueueAndProcessorTests : IDisposable
     {
         await using var ctx = new AurenaContext(
             new DbContextOptionsBuilder<AurenaContext>().UseSqlite(_connection).Options);
-        return await ctx.PendingRetries.CountAsync();
+        return await ctx.PendingReconciliations.CountAsync();
     }
 
     [Fact]
@@ -110,7 +110,7 @@ public sealed class RetryQueueAndProcessorTests : IDisposable
 
         await using var ctx = new AurenaContext(
             new DbContextOptionsBuilder<AurenaContext>().UseSqlite(_connection).Options);
-        var entry = await ctx.PendingRetries.SingleAsync();
+        var entry = await ctx.PendingReconciliations.SingleAsync();
         Assert.Equal(1, entry.Attempts);
         Assert.NotNull(entry.LastError);
     }
@@ -129,7 +129,7 @@ public sealed class RetryQueueAndProcessorTests : IDisposable
 
         await using var ctx = new AurenaContext(
             new DbContextOptionsBuilder<AurenaContext>().UseSqlite(_connection).Options);
-        var entry = await ctx.PendingRetries.SingleAsync();
+        var entry = await ctx.PendingReconciliations.SingleAsync();
         Assert.Equal(5, entry.Attempts); // capped, not 6
     }
 
@@ -190,23 +190,23 @@ public sealed class RetryQueueAndProcessorTests : IDisposable
         Assert.Equal(1, await PendingCountAsync());
     }
 
-    private sealed class RecordingHandler(string kind) : IRetryHandler
+    private sealed class RecordingHandler(string kind) : IReconciliationHandler
     {
         public List<string> Handled { get; } = [];
         public string Kind { get; } = kind;
 
-        public Task RetryAsync(string targetId, CancellationToken cancellationToken = default)
+        public Task ReconcileAsync(string targetId, CancellationToken cancellationToken = default)
         {
             Handled.Add(targetId);
             return Task.CompletedTask;
         }
     }
 
-    private sealed class ThrowingHandler(string kind) : IRetryHandler
+    private sealed class ThrowingHandler(string kind) : IReconciliationHandler
     {
         public string Kind { get; } = kind;
 
-        public Task RetryAsync(string targetId, CancellationToken cancellationToken = default)
+        public Task ReconcileAsync(string targetId, CancellationToken cancellationToken = default)
         {
             throw new InvalidOperationException("retry failed");
         }

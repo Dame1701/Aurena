@@ -6,7 +6,7 @@ using Album.Plugin.Data.Repository;
 using Album.Plugin.Events;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
-using Aurena.Core.Retry;
+using Aurena.Core.Reconciliation;
 using Aurena.Core.SmartPlaylists;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
@@ -28,19 +28,19 @@ internal sealed class AlbumTrackIndexer : IHostedService
     private readonly ITrackIndex _index;
     private readonly ILogger<AlbumTrackIndexer> _logger;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly IRetryQueue _retryQueue;
+    private readonly IReconciliationQueue _reconciliationQueue;
     private readonly IServiceScopeFactory _scopeFactory;
 
     public AlbumTrackIndexer(
         IMemoryMessageBus messageBus,
         ITrackIndex index,
-        IRetryQueue retryQueue,
+        IReconciliationQueue reconciliationQueue,
         IServiceScopeFactory scopeFactory,
         ILogger<AlbumTrackIndexer> logger)
     {
         _messageBus = messageBus;
         _index = index;
-        _retryQueue = retryQueue;
+        _reconciliationQueue = reconciliationQueue;
         _scopeFactory = scopeFactory;
         _logger = logger;
     }
@@ -89,8 +89,8 @@ internal sealed class AlbumTrackIndexer : IHostedService
         {
             _logger.LogWarning(ex, "Failed to index album {AlbumId} for smart playlists; queuing for retry",
                 album.Id);
-            await _retryQueue
-                .EnqueueAsync(AlbumIndexRetryHandler.RetryKind, album.Id.ToString(), ex.Message)
+            await _reconciliationQueue
+                .EnqueueAsync(AlbumIndexReconciliationHandler.ReconciliationKind, album.Id.ToString(), ex.Message)
                 .ConfigureAwait(false);
         }
     }
@@ -161,8 +161,8 @@ internal sealed class AlbumTrackIndexer : IHostedService
                 albums.Count);
             foreach (var album in albums)
             {
-                await _retryQueue
-                    .EnqueueAsync(AlbumIndexRetryHandler.RetryKind, album.Id.ToString(), ex.Message)
+                await _reconciliationQueue
+                    .EnqueueAsync(AlbumIndexReconciliationHandler.ReconciliationKind, album.Id.ToString(), ex.Message)
                     .ConfigureAwait(false);
             }
         }

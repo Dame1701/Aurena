@@ -57,7 +57,7 @@ namespace Aurena.Data.Migrations
                     b.ToTable("Aud_TrackRating", (string)null);
                 });
 
-            modelBuilder.Entity("Aurena.Infrastructure.Retry.PendingRetry", b =>
+            modelBuilder.Entity("Aurena.Infrastructure.Reconciliation.PendingReconciliation", b =>
                 {
                     b.Property<Guid>("Id")
                         .ValueGeneratedOnAdd()
@@ -88,7 +88,7 @@ namespace Aurena.Data.Migrations
                     b.HasIndex("Kind", "TargetId")
                         .IsUnique();
 
-                    b.ToTable("Aur_PendingRetry", (string)null);
+                    b.ToTable("Aur_PendingReconciliation", (string)null);
                 });
 
             modelBuilder.Entity("Aurena.Infrastructure.SmartPlaylists.TrackGenreEntity", b =>
