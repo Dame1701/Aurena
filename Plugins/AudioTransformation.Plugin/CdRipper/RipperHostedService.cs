@@ -19,6 +19,7 @@ internal sealed class RipperHostedService(
         logger.LogInformation("Applying ripper database migrations");
         using var scope = serviceScopeFactory.CreateScope();
         var context = scope.ServiceProvider.GetRequiredService<EncodingProfileContext>();
+        await EncodingProfileMigrationsHistory.RenameLegacyTableAsync(context, cancellationToken);
         await context.Database.MigrateAsync(cancellationToken);
         logger.LogInformation("Ripper database migrations complete");
     }

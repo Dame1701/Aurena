@@ -29,7 +29,7 @@ internal class EncodingProfileContext : DbContext
             return;
         }
 
-        options.UseAurenaSqlite("__RipperPluginMigrationsHistory");
+        options.UseAurenaSqlite(EncodingProfileMigrationsHistory.TableName);
         options.UseModel(EncodingProfileContextModel.Instance);
     }
 
@@ -38,7 +38,7 @@ internal class EncodingProfileContext : DbContext
         modelBuilder.Entity<EncodingProfile>(e =>
         {
             e.HasKey(p => p.Id);
-            e.ToTable("Rip_EncodingProfile");
+            e.ToTable("Atf_EncodingProfile");
             e.Property(p => p.Name).IsRequired();
             e.Property(p => p.Format).HasConversion<string>();
             e.Property(p => p.Data).IsRequired();
