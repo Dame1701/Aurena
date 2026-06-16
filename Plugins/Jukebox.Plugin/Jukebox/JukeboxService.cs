@@ -283,6 +283,7 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
         lock (_lock)
         {
             _isActive = true;
+            _logger.LogDebug("Jukebox activated (queue depth {QueueDepth})", _queue.Count);
         }
 
         PublishState();
@@ -295,6 +296,7 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
             _isActive = false;
             _audioService.NextTrackProvider = null;
             _audioService.TrackAdvancedByProvider = null;
+            _logger.LogDebug("Jukebox deactivated (queue depth {QueueDepth})", _queue.Count);
         }
 
         PublishState();
@@ -305,6 +307,9 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
         lock (_lock)
         {
             _isActive = true;
+            _logger.LogDebug(
+                "Jukebox take-over: re-queued now-playing={Requeued}, queue depth {QueueDepth}",
+                _nowPlaying is not null, _queue.Count);
 
             if (_nowPlaying is not null)
             {
@@ -327,6 +332,7 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
     {
         lock (_lock)
         {
+            _logger.LogDebug("Jukebox queue cleared ({QueueDepth} entries discarded)", _queue.Count);
             _queue.Clear();
             _nowPlaying = null;
             _isActive = false;
@@ -548,6 +554,9 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
             deactivate = _isActive;
             if (deactivate)
             {
+                _logger.LogDebug(
+                    "Jukebox deactivating: external play detected (collection {CollectionId}, track index {TrackIndex})",
+                    e.TrackCollection.CollectionId, e.NewTrackIndex);
                 _isActive = false;
                 _expectedPlay = null;
                 _audioService.NextTrackProvider = null;
@@ -576,6 +585,7 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
     {
         if (_queue.Count == 0)
         {
+            _logger.LogDebug("Jukebox advance: queue empty, stopping and going idle");
             _nowPlaying = null;
             _isActive = false;
             _audioService.NextTrackProvider = null;
@@ -588,6 +598,9 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
 
         _nowPlaying = _queue[0];
         _queue.RemoveAt(0);
+        _logger.LogDebug(
+            "Jukebox advance to entry {EntryId} '{TrackTitle}' (collection {CollectionId}, track index {TrackIndex}); {QueueDepth} remaining",
+            _nowPlaying.EntryId, _nowPlaying.TrackTitle, _nowPlaying.CollectionId, _nowPlaying.TrackIndex, _queue.Count);
         _audioService.NextTrackProvider = PeekNextJukeboxTrack;
         _audioService.TrackAdvancedByProvider = OnJukeboxTrackAdvanced;
         PlayEntry(_nowPlaying);
@@ -623,9 +636,13 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
             {
                 _nowPlaying = _queue[0];
                 _queue.RemoveAt(0);
+                _logger.LogDebug(
+                    "Jukebox track advanced by provider to entry {EntryId} '{TrackTitle}' (track index {TrackIndex}); {QueueDepth} remaining",
+                    _nowPlaying.EntryId, _nowPlaying.TrackTitle, _nowPlaying.TrackIndex, _queue.Count);
             }
             else
             {
+                _logger.LogDebug("Jukebox track advanced by provider with empty queue; going idle");
                 _nowPlaying = null;
                 _isActive = false;
                 _audioService.NextTrackProvider = null;
@@ -646,11 +663,18 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
         {
             // Collection gone, or resolved only to a track-less summary (hydration gap) — skip to the
             // next entry rather than publish an out-of-range track change that would fault the engine.
+            _logger.LogDebug(
+                "Jukebox skipping entry {EntryId} '{TrackTitle}': collection {CollectionId} {Reason} (track index {TrackIndex})",
+                entry.EntryId, entry.TrackTitle, entry.CollectionId,
+                collection is null ? "unresolved" : "has too few tracks", entry.TrackIndex);
             Advance();
             return;
         }
 
         _expectedPlay = (collection.CollectionId, entry.TrackIndex);
+        _logger.LogDebug(
+            "Jukebox playing entry {EntryId} '{TrackTitle}' (collection {CollectionId}, track index {TrackIndex})",
+            entry.EntryId, entry.TrackTitle, collection.CollectionId, entry.TrackIndex);
         _messageBus.Publish(new MediaEngineTrackChangedEvent(collection, entry.TrackIndex));
     }
 

@@ -1,6 +1,7 @@
 using Album.Plugin.Data.Models;
 using Album.Plugin.Metadata;
 using Aurena.Core;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Album.Plugin.Tests;
 
@@ -10,7 +11,7 @@ namespace Album.Plugin.Tests;
 // rules, and the genre-frequency aggregation.
 public sealed class SidecarServiceTests : IDisposable
 {
-    private readonly SidecarService _service = new();
+    private readonly SidecarService _service = new(NullLogger<SidecarService>.Instance);
     private readonly string _tempDir;
 
     public SidecarServiceTests()

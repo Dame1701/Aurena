@@ -271,6 +271,7 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
         IMediaPlayerEngine? prevNext;
         lock (_lock)
         {
+            _logger.LogInformation("Routing: Stop (engine {Engine})", _activeEngine?.GetType().Name ?? "none");
             prevNext = _orchestrator.NextEngine;
             prevEngine = _activeEngine;
             _activeEngine = null;
@@ -474,6 +475,10 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
     {
         lock (_lock)
         {
+            _logger.LogInformation(
+                "Routing: fade started {Outgoing} -> {Incoming} (track '{Track}')",
+                _activeEngine?.GetType().Name ?? "none", incomingEngine.GetType().Name,
+                _pendingNextTrack?.Name ?? "none");
             _activeEngine = incomingEngine;
             _activeTrack = _pendingNextTrack;
         }
@@ -481,6 +486,8 @@ internal sealed class RoutingMediaPlayerEngine : IMediaPlayerEngine, IDisposable
 
     private void OnFadeCompleted(IMediaPlayerEngine outgoingEngine)
     {
+        _logger.LogInformation("Routing: fade completed, tearing down outgoing {Outgoing}",
+            outgoingEngine.GetType().Name);
         Teardown(outgoingEngine);
 
         float userVol;

@@ -6,6 +6,7 @@ using Album.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
+using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
 using TrackEntity = Album.Plugin.Data.Models.AlbumTrack;
@@ -29,7 +30,7 @@ public sealed class AlbumSaveCoordinatorTests : IDisposable
     private readonly RecordingReporter _reporter = new();
     private readonly string _root;
     private readonly SearchService _search;
-    private readonly SidecarService _sidecar = new();
+    private readonly SidecarService _sidecar = new(NullLogger<SidecarService>.Instance);
     private readonly ITrackIdentificationService _trackId = Substitute.For<ITrackIdentificationService>();
 
     public AlbumSaveCoordinatorTests()

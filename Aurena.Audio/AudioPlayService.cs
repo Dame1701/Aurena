@@ -185,6 +185,7 @@ internal class AudioPlayService : IAudioPlayService
         var newIndex = currentIndex == 0
             ? OrderedTracks.Count - 1
             : currentIndex - 1;
+        _logger.LogDebug("User skip-previous: track index {From} -> {To}", currentIndex, newIndex);
         _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, newIndex));
     }
 
@@ -199,6 +200,7 @@ internal class AudioPlayService : IAudioPlayService
         var newIndex = currentIndex == OrderedTracks.Count - 1
             ? 0
             : currentIndex + 1;
+        _logger.LogDebug("User skip-next: track index {From} -> {To}", currentIndex, newIndex);
         _messageBus.Publish(new MediaEngineTrackChangedEvent(PlayingTrackCollection, newIndex));
     }
 

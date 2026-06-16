@@ -2,6 +2,7 @@ using Album.Plugin.Data.Models;
 using Album.Plugin.Metadata;
 using Album.Plugin.Tools.MergeAlbum;
 using Aurena.Core;
+using Microsoft.Extensions.Logging.Abstractions;
 
 namespace Album.Plugin.Tests;
 
@@ -12,7 +13,7 @@ namespace Album.Plugin.Tests;
 public sealed class MergeAlbumServiceTests : IDisposable
 {
     private readonly string _root;
-    private readonly MergeAlbumService _service = new(new SidecarService());
+    private readonly MergeAlbumService _service = new(new SidecarService(NullLogger<SidecarService>.Instance));
 
     public MergeAlbumServiceTests()
     {
@@ -151,7 +152,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
         var finalDir = await _service.MergeAsync(source, [], tracks, "Greatest Hits", "The Band", "1999");
 
         // Assert
-        var albumSidecar = await new SidecarService().ReadAlbumAsync(finalDir);
+        var albumSidecar = await new SidecarService(NullLogger<SidecarService>.Instance).ReadAlbumAsync(finalDir);
         Assert.NotNull(albumSidecar);
         Assert.Equal("Greatest Hits", albumSidecar!.ReleaseName);
         Assert.Equal("The Band", albumSidecar.ArtistName);
@@ -170,7 +171,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
         var finalDir = await _service.MergeAsync(source, [], tracks, "Album", "Artist", "2000");
 
         // Assert
-        var trackSidecar = await new SidecarService().ReadAsync(Path.Combine(finalDir, "01.flac"));
+        var trackSidecar = await new SidecarService(NullLogger<SidecarService>.Instance).ReadAsync(Path.Combine(finalDir, "01.flac"));
         Assert.NotNull(trackSidecar);
         Assert.Equal(5u, trackSidecar!.TrackNumber);
         Assert.Equal(1u, trackSidecar.DiscNumber);
@@ -183,7 +184,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
         // Arrange — the source track already has a sidecar with a fingerprinted MB id, which must be
         // preserved through the merge (only numbering/title are overlaid).
         var source = SeedAlbumDir("Album", "01.flac");
-        await new SidecarService().WriteAsync(Path.Combine(source, "01.flac"),
+        await new SidecarService(NullLogger<SidecarService>.Instance).WriteAsync(Path.Combine(source, "01.flac"),
             new TrackSidecar { MbRecordingId = "rec-keep", Title = "Old", Genres = ["Rock"] });
         var tracks = new[] { SourceTrack(source, "01.flac", 3, "New Title") };
 
@@ -191,7 +192,7 @@ public sealed class MergeAlbumServiceTests : IDisposable
         var finalDir = await _service.MergeAsync(source, [], tracks, "Album", "Artist", "2000");
 
         // Assert
-        var sidecar = await new SidecarService().ReadAsync(Path.Combine(finalDir, "01.flac"));
+        var sidecar = await new SidecarService(NullLogger<SidecarService>.Instance).ReadAsync(Path.Combine(finalDir, "01.flac"));
         Assert.Equal("rec-keep", sidecar!.MbRecordingId); // preserved from the copied sidecar
         Assert.Equal(["Rock"], sidecar.Genres); // preserved
         Assert.Equal("New Title", sidecar.Title); // overlaid

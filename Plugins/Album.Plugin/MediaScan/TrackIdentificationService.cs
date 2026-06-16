@@ -328,7 +328,7 @@ internal sealed class TrackIdentificationService(
         await work(repo, unitOfWork);
     }
 
-    private static TrackTags ReadCurrentTags(string filePath, double minimumConfidence)
+    private TrackTags ReadCurrentTags(string filePath, double minimumConfidence)
     {
         try
         {
@@ -357,8 +357,9 @@ internal sealed class TrackIdentificationService(
                 genres,
                 minimumConfidence);
         }
-        catch
+        catch (Exception ex)
         {
+            logger.LogWarning(ex, "Failed to read tags from {FilePath}; identifying with empty tags", filePath);
             return TrackTags.Empty;
         }
     }

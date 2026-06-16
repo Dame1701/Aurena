@@ -5,6 +5,7 @@
 using System.Text.Json;
 using Album.Plugin.Data.Models;
 using Aurena.Core;
+using Microsoft.Extensions.Logging;
 
 namespace Album.Plugin.Metadata;
 
@@ -25,7 +26,7 @@ internal interface ISidecarService
         CancellationToken ct = default);
 }
 
-internal class SidecarService : ISidecarService
+internal class SidecarService(ILogger<SidecarService> logger) : ISidecarService
 {
     public async Task<TrackSidecar?> ReadAsync(string trackFilePath)
     {
@@ -40,8 +41,11 @@ internal class SidecarService : ISidecarService
             await using var stream = File.OpenRead(path);
             return await JsonSerializer.DeserializeAsync(stream, SidecarJsonContext.Default.TrackSidecar);
         }
-        catch
+        catch (Exception ex)
         {
+            // A corrupt sidecar is the source of truth silently going missing — surface it rather
+            // than letting the track fall back to DB-derived metadata with no trace.
+            logger.LogWarning(ex, "Failed to read track sidecar {Path}; treating as absent", path);
             return null;
         }
     }
@@ -94,8 +98,9 @@ internal class SidecarService : ISidecarService
             await using var stream = File.OpenRead(path);
             return await JsonSerializer.DeserializeAsync(stream, SidecarJsonContext.Default.AlbumSidecar);
         }
-        catch
+        catch (Exception ex)
         {
+            logger.LogWarning(ex, "Failed to read album sidecar {Path}; treating as absent", path);
             return null;
         }
     }
