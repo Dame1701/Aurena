@@ -9,7 +9,7 @@ using Avalonia.Data.Converters;
 namespace Aurena.UI.ValueConverters;
 
 // One-way display names for the auto-mode strategy dropdown (the enum names read poorly in the UI).
-public sealed class GenreBlendStrategyLabelConverter : IValueConverter
+internal sealed class GenreBlendStrategyLabelConverter : IValueConverter
 {
     public static readonly GenreBlendStrategyLabelConverter Instance = new();
 

@@ -69,7 +69,7 @@ public class VuMeterViewModel : ReactiveObject, IDisposable
             .Subscribe(_ => TickDecay());
     }
 
-    public VuBandViewModel[] Bands { get; }
+    internal VuBandViewModel[] Bands { get; }
 
     public double Opacity
     {

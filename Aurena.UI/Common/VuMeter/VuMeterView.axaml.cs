@@ -7,7 +7,7 @@ using ReactiveUI.Avalonia;
 
 namespace Aurena.UI.Common;
 
-public partial class VuMeterView : ReactiveUserControl<VuMeterViewModel>
+internal partial class VuMeterView : ReactiveUserControl<VuMeterViewModel>
 {
     public static readonly StyledProperty<bool> ShowLabelsProperty =
         AvaloniaProperty.Register<VuMeterView, bool>(nameof(ShowLabels), true);

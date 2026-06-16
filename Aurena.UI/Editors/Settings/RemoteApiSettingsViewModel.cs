@@ -17,7 +17,7 @@ using ReactiveUI;
 
 namespace Aurena.UI.Editors;
 
-public class RemoteApiSettingsViewModel : ReactiveObject
+internal class RemoteApiSettingsViewModel : ReactiveObject
 {
     private readonly IEmailService _emailService;
     private readonly IMemoryMessageBus _messageBus;

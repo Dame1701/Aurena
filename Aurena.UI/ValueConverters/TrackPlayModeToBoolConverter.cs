@@ -6,4 +6,4 @@ using Aurena.Core.Models;
 
 namespace Aurena.UI.ValueConverters;
 
-public class TrackPlayModeToBoolConverter : EnumToBoolConverter<TrackPlayMode>;
+internal class TrackPlayModeToBoolConverter : EnumToBoolConverter<TrackPlayMode>;

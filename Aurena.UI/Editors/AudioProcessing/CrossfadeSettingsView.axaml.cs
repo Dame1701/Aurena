@@ -6,7 +6,7 @@ using ReactiveUI.Avalonia;
 
 namespace Aurena.UI.Editors;
 
-public partial class CrossfadeSettingsView : ReactiveUserControl<AudioProcessingEditorViewModel>
+internal partial class CrossfadeSettingsView : ReactiveUserControl<AudioProcessingEditorViewModel>
 {
     public CrossfadeSettingsView()
     {

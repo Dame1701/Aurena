@@ -6,7 +6,7 @@ using ReactiveUI.Avalonia;
 
 namespace Aurena.UI.Editors;
 
-public partial class AppearanceSettingsView : ReactiveUserControl<ThemesEditorViewModel>
+internal partial class AppearanceSettingsView : ReactiveUserControl<ThemesEditorViewModel>
 {
     public AppearanceSettingsView()
     {

@@ -6,7 +6,7 @@ using Avalonia.Interactivity;
 
 namespace Aurena.UI.Common;
 
-public sealed partial class ConfirmationDialog : WindowDialog
+internal sealed partial class ConfirmationDialog : WindowDialog
 {
     public ConfirmationDialog() : this("Message text goes here")
     {

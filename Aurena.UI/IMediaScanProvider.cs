@@ -6,7 +6,7 @@ using Aurena.UI.Icons;
 
 namespace Aurena.UI;
 
-public interface IMediaScanProvider
+internal interface IMediaScanProvider
 {
     string Label { get; }
     IconDescriptor Icon { get; }

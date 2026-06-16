@@ -6,7 +6,7 @@ using ReactiveUI;
 
 namespace Aurena.UI.Common;
 
-public class VuBandViewModel : ReactiveObject
+internal class VuBandViewModel : ReactiveObject
 {
     private float _level;
     private float _peakLevel;

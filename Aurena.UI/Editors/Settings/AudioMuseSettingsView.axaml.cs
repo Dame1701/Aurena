@@ -6,7 +6,7 @@ using ReactiveUI.Avalonia;
 
 namespace Aurena.UI.Editors;
 
-public partial class AudioMuseSettingsView : ReactiveUserControl<AudioMuseSettingsViewModel>
+internal partial class AudioMuseSettingsView : ReactiveUserControl<AudioMuseSettingsViewModel>
 {
     public AudioMuseSettingsView()
     {

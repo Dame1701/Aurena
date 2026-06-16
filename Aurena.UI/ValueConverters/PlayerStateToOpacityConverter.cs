@@ -8,7 +8,7 @@ using Avalonia.Data.Converters;
 
 namespace Aurena.UI.ValueConverters;
 
-public class PlayerStateToOpacityConverter : IValueConverter
+internal class PlayerStateToOpacityConverter : IValueConverter
 {
     public object Convert(object? value, Type targetType, object? parameter, CultureInfo culture)
     {
