@@ -7,4 +7,4 @@ using Aurena.Core.TypedIds;
 
 namespace Album.Plugin.Events;
 
-internal sealed record MediaLibrarySearchItemsEvent(MediaLibraryId Id, string SearchTerms) : AppEvent, IDomainEvent;
+internal sealed record MediaLibrarySearchItemsEvent(MediaLibraryId Id, string SearchTerms) : AppEvent, IDomainEvent, IAppCommand;

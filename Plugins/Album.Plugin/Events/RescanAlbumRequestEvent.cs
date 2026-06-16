@@ -7,4 +7,4 @@ using Aurena.Core.TypedIds;
 
 namespace Album.Plugin.Events;
 
-internal sealed record RescanAlbumRequestEvent(AlbumId Id) : AppEvent, IDomainEvent;
+internal sealed record RescanAlbumRequestEvent(AlbumId Id) : AppEvent, IDomainEvent, IAppCommand;
