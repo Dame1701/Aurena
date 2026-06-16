@@ -1,6 +1,6 @@
 <Window
     Background="{DynamicResource AurenaWindowBackgroundBrush}"
-    Height="768"
+    Height="900"
     Icon="/Assets/aurena.ico"
     Title="Aurena"
     TransparencyLevelHint="Transparent"
@@ -21,6 +21,8 @@
     <Grid ColumnDefinitions="*" RowDefinitions="Auto,*">
         <common:PlayerTransportView
             Background="{DynamicResource AurenaPanelBackgroundBrush}"
+            BorderBrush="{DynamicResource DividerForegroundBrush}"
+            BorderThickness="1"
             CornerRadius="5"
             DataContext="{CompiledBinding PlayerTransportViewModel}"
             Grid.Row="0"
@@ -34,6 +36,8 @@
             </Grid.ColumnDefinitions>
             <aurena:EditorsHostView
                 Background="{DynamicResource AurenaPanelBackgroundBrush}"
+                BorderBrush="{DynamicResource DividerForegroundBrush}"
+                BorderThickness="1"
                 CornerRadius="5"
                 DataContext="{CompiledBinding EditorsHostViewModel}"
                 Grid.Column="0"
@@ -41,10 +45,13 @@
             <GridSplitter
                 Grid.Column="1"
                 IsEnabled="{CompiledBinding EditorsHostViewModel.SelectedEditorResizable}"
-                IsVisible="{CompiledBinding EditorsHostViewModel.IsCollapsed, Converter={x:Static BoolConverters.Not}}"
+                IsVisible="{CompiledBinding EditorsHostViewModel.IsCollapsed,
+                                            Converter={x:Static BoolConverters.Not}}"
                 Width="7" />
             <aurena:MediaPluginsHostView
                 Background="{DynamicResource AurenaPanelBackgroundBrush}"
+                BorderBrush="{DynamicResource DividerForegroundBrush}"
+                BorderThickness="1"
                 CornerRadius="5"
                 DataContext="{CompiledBinding MediaPluginsHostViewModel}"
                 Grid.Column="2"

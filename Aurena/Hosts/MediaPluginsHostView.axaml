@@ -22,10 +22,12 @@
               below covers it. Hidden from hit-testing while the detail is shown.  -->
         <Border
             Background="{DynamicResource IconBarBackgroundBrush}"
+            BorderBrush="{DynamicResource DividerForegroundBrush}"
+            BorderThickness="0,0,0,1"
             CornerRadius="5,5,0,0"
             Grid.Row="0"
             IsHitTestVisible="{CompiledBinding !ShowTracks}"
-            Padding="5">
+            Padding="9">
             <Grid ColumnDefinitions="Auto,1*,2*">
                 <ItemsControl Grid.Column="0" ItemsSource="{CompiledBinding AvailablePlugins}">
                     <ItemsControl.ItemsPanel>
@@ -61,11 +63,17 @@
                     HorizontalAlignment="Stretch"
                     IsVisible="{CompiledBinding ShowSearch}">
                     <TextBox
+                        Background="{DynamicResource AurenaWindowDialogBackgroundBrush}"
+                        BorderBrush="{DynamicResource DividerForegroundBrush}"
+                        BorderThickness="1"
+                        CornerRadius="9"
+                        Height="36"
                         HorizontalAlignment="Stretch"
-                        Padding="26,0,24,0"
+                        Padding="28,0,26,0"
                         PlaceholderText="Search…"
                         Text="{CompiledBinding SearchText}"
-                        VerticalAlignment="Center" />
+                        VerticalAlignment="Center"
+                        VerticalContentAlignment="Center" />
                     <common:AppIcon
                         Height="16"
                         HorizontalAlignment="Left"
@@ -111,8 +119,7 @@
                 Content="{CompiledBinding SelectedMediaPlugin}"
                 IsHitTestVisible="{CompiledBinding ShowMediaPanels}"
                 Opacity="{CompiledBinding ShowMediaPanels,
-                                          Converter={StaticResource BooleanToOpacityConverter}}"
-                Padding="10">
+                                          Converter={StaticResource BooleanToOpacityConverter}}">
                 <TransitioningContentControl.PageTransition>
                     <CrossFade Duration="0:0:0.35" />
                 </TransitioningContentControl.PageTransition>

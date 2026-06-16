@@ -5,8 +5,8 @@
 
     <!--  ── SectionPanel ────────────────────────────────────────────────────────  -->
     <Style Selector="common|SectionPanel">
-        <!--  Default padding matches the most common usage; override per-instance for others  -->
-        <Setter Property="Padding" Value="10,8" />
+        <!--  Uniform content padding for every section panel — set here, not per-instance.  -->
+        <Setter Property="Padding" Value="24,24" />
         <Setter Property="Template">
             <ControlTemplate TargetType="common:SectionPanel">
                 <!--
@@ -26,14 +26,17 @@
                     <Panel Grid.Row="0" Margin="0,0,0,5">
                         <!--  Background-only border — fades in/out independently of content  -->
                         <Border
-                            Background="{DynamicResource AurenaSectionBorderBrush}"
+                            Background="{DynamicResource IconBarBackgroundBrush}"
+                            BorderBrush="{DynamicResource DividerForegroundBrush}"
+                            BorderThickness="1"
                             CornerRadius="5"
                             Name="PART_HeaderBorder" />
                         <!--  Content always visible above the fading background  -->
                         <Grid ColumnDefinitions="*,Auto" Margin="8,5">
                             <TextBlock
-                                FontSize="11"
+                                FontSize="13"
                                 LetterSpacing="1"
+                                Opacity="0.7"
                                 Text="{TemplateBinding Title}"
                                 VerticalAlignment="Center" />
                             <Button
@@ -89,7 +92,9 @@
 
                     <!--  Content border — collapses via MaxHeight slide animation  -->
                     <Border
-                        Background="{DynamicResource AurenaSectionBorderBrush}"
+                        Background="{DynamicResource IconBarBackgroundBrush}"
+                        BorderBrush="{DynamicResource DividerForegroundBrush}"
+                        BorderThickness="1"
                         ClipToBounds="True"
                         CornerRadius="5"
                         Grid.Row="1"

@@ -9,14 +9,12 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <common:SectionPanel
-        IsExpandable="False"
-        Padding="12,12"
-        Title="VU Meter">
+    <common:SectionPanel IsExpandable="False" Title="VU Meter">
         <Grid ColumnDefinitions="*,Auto">
             <StackPanel Grid.Column="0" VerticalAlignment="Center">
                 <TextBlock FontSize="12" Text="Pink noise correction" />
                 <TextBlock
+                    Classes="setting-description"
                     FontSize="10"
                     Margin="0,2,0,0"
                     Text="Compensate for pink noise's bass-heavy slope (+3 dB/octave)" />

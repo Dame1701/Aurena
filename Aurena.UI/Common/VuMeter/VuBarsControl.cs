@@ -41,6 +41,14 @@ internal class VuBarsControl : Control
     public static readonly StyledProperty<int> BarCountProperty =
         AvaloniaProperty.Register<VuBarsControl, int>(nameof(BarCount));
 
+    /// <summary>
+    ///     Fraction (0–1) of each column slot occupied by the drawn bar; the bar is centred in its
+    ///     slot, so lowering this narrows the bars without changing their spacing or positions.
+    ///     1.0 (default) fills the slot — leave it there for the transport meter.
+    /// </summary>
+    public static readonly StyledProperty<double> BarWidthRatioProperty =
+        AvaloniaProperty.Register<VuBarsControl, double>(nameof(BarWidthRatio), 1.0);
+
     private readonly List<IDisposable> _bandSubscriptions = [];
 
     static VuBarsControl()
@@ -50,6 +58,7 @@ internal class VuBarsControl : Control
         AffectsRender<VuBarsControl>(ShowLabelsProperty);
         AffectsRender<VuBarsControl>(ShowBarBackgroundProperty);
         AffectsRender<VuBarsControl>(BarCountProperty);
+        AffectsRender<VuBarsControl>(BarWidthRatioProperty);
     }
 
     public IReadOnlyList<VuBandViewModel>? Bands
@@ -77,6 +86,13 @@ internal class VuBarsControl : Control
     {
         get => GetValue(BarCountProperty);
         set => SetValue(BarCountProperty, value);
+    }
+
+    /// <inheritdoc cref="BarWidthRatioProperty" />
+    public double BarWidthRatio
+    {
+        get => GetValue(BarWidthRatioProperty);
+        set => SetValue(BarWidthRatioProperty, value);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -113,11 +129,16 @@ internal class VuBarsControl : Control
         var peaks = ResampleLevels(bands, n, true);
 
         var totalGap = BarGap * (n - 1);
-        var barW = (w - totalGap) / n;
-        if (barW <= 0)
+        var slotW = (w - totalGap) / n;
+        if (slotW <= 0)
         {
             return;
         }
+
+        // Bars may occupy only a fraction of their slot (centred), so columns keep their spacing
+        // while the bars themselves narrow.
+        var barW = slotW * Math.Clamp(BarWidthRatio, 0.05, 1.0);
+        var barInset = (slotW - barW) / 2.0;
 
         var accent = (ResolveBrush("SemiColorPrimary") as ISolidColorBrush)?.Color
                      ?? Color.Parse("#6495ED");
@@ -145,7 +166,7 @@ internal class VuBarsControl : Control
 
         for (var i = 0; i < n; i++)
         {
-            var x = i * (barW + BarGap);
+            var x = i * (slotW + BarGap) + barInset;
 
             if (showBarBackground)
             {

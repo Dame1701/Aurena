@@ -34,6 +34,11 @@
         <Setter Property="BorderBrush" Value="{DynamicResource ThemeBackgroundBrush}" />
     </Style>
 
+    <!--  ── Setting / option sub-descriptions ───────────────────────────────────  -->
+    <Style Selector="TextBlock.setting-description">
+        <Setter Property="Foreground" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
+    </Style>
+
     <Styles.Resources>
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>
@@ -69,6 +74,9 @@
 
                     <!--  ── Muted / secondary text ───────────────────────────────────────  -->
                     <SolidColorBrush Color="#888888" x:Key="AurenaMutedForegroundBrush" />
+
+                    <!--  Fainter still than muted — for sub-labels / option descriptions.  -->
+                    <SolidColorBrush Color="#A0A0A0" x:Key="AurenaSubtleForegroundBrush" />
 
                     <!--  ── EQ / slider thumb ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#4A80D9" x:Key="AurenaEqThumbBackgroundBrush" />
@@ -151,6 +159,9 @@
                     <!--  ── Muted / secondary text ───────────────────────────────────────  -->
                     <SolidColorBrush Color="#9aa6a2" x:Key="AurenaMutedForegroundBrush" />
 
+                    <!--  Fainter still than muted — for sub-labels / option descriptions (mockup text-3).  -->
+                    <SolidColorBrush Color="#6b7572" x:Key="AurenaSubtleForegroundBrush" />
+
                     <!--  ── EQ / slider thumb ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#6495ED" x:Key="AurenaEqThumbBackgroundBrush" />
                     <SolidColorBrush Color="#7AAAF5" x:Key="AurenaEqThumbPointerOverBrush" />
@@ -222,10 +233,10 @@
                 <Grid Background="Transparent">
                     <Border
                         Background="{DynamicResource ThemeEditorBackgroundDecorationBrush}"
-                        CornerRadius="5"
+                        CornerRadius="1"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Stretch"
-                        Width="5" />
+                        Width="2" />
                 </Grid>
             </ControlTemplate>
         </Setter>

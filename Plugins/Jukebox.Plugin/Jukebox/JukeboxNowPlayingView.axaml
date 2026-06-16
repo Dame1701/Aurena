@@ -1,4 +1,5 @@
 <rxui:ReactiveUserControl
+    Padding="10"
     d:DesignHeight="600"
     d:DesignWidth="500"
     mc:Ignorable="d"
