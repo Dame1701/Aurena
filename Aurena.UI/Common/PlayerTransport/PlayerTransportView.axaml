@@ -352,7 +352,7 @@
                 Text="{CompiledBinding TrackPlayedDuration}"
                 TextAlignment="Right"
                 VerticalAlignment="Center"
-                Width="100" />
+                Width="120" />
         </Grid>
     </Grid>
 </UserControl>

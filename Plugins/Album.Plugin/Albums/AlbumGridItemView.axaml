@@ -1,5 +1,5 @@
 <UserControl
-    Margin="8"
+    Margin="8,8,8,16"
     d:DesignHeight="450"
     d:DesignWidth="800"
     mc:Ignorable="d"
@@ -45,7 +45,7 @@
                 </Panel>
                 <Grid
                     Grid.Row="1"
-                    Margin="0,5,0,0"
+                    Margin="0,9,0,0"
                     RowDefinitions="Auto,Auto"
                     x:Name="AlbumInfoGrid">
                     <TextBlock
@@ -54,7 +54,10 @@
                         Text="{CompiledBinding Name}"
                         TextTrimming="CharacterEllipsis" />
                     <TextBlock
+                        FontSize="12"
+                        Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                         Grid.Row="1"
+                        Margin="0,4,0,0"
                         Text="{CompiledBinding Artist}"
                         TextTrimming="CharacterEllipsis" />
                 </Grid>
