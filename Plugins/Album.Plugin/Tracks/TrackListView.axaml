@@ -21,7 +21,7 @@
             BorderThickness="1"
             CornerRadius="4"
             HorizontalAlignment="Stretch"
-            IsVisible="{CompiledBinding Editor.Conflict.Notice,
+            IsVisible="{CompiledBinding Editor.Persistence.Conflict.Notice,
                                         Converter={x:Static ObjectConverters.IsNotNull}}"
             Margin="8"
             Padding="12,8"
@@ -37,12 +37,12 @@
                     Width="18" />
                 <TextBlock
                     Grid.Column="1"
-                    Text="{CompiledBinding Editor.Conflict.Notice}"
+                    Text="{CompiledBinding Editor.Persistence.Conflict.Notice}"
                     TextWrapping="Wrap"
                     VerticalAlignment="Center" />
                 <Button
                     Background="Transparent"
-                    Command="{CompiledBinding Editor.Conflict.DismissCommand}"
+                    Command="{CompiledBinding Editor.Persistence.Conflict.DismissCommand}"
                     Grid.Column="2"
                     VerticalAlignment="Center">
                     <common:AppIcon
@@ -120,8 +120,8 @@
                         </Panel>
                     </Button>
                     <Button
-                        Command="{CompiledBinding Editor.SyncFolderNameCommand}"
-                        IsVisible="{CompiledBinding Editor.FolderSyncRequired}"
+                        Command="{CompiledBinding Editor.Persistence.SyncFolderNameCommand}"
+                        IsVisible="{CompiledBinding Editor.Persistence.FolderSyncRequired}"
                         Padding="4">
                         <ToolTip.Tip>
                             <StackPanel>
@@ -415,7 +415,7 @@
                     </Button>
                     <!--  Write tags from sidecars button (edit mode)  -->
                     <Button
-                        Command="{CompiledBinding Editor.WriteTagsFromSidecarsCommand}"
+                        Command="{CompiledBinding Editor.Persistence.WriteTagsCommand}"
                         Height="40"
                         IsVisible="{CompiledBinding IsEditMode}"
                         ToolTip.ShowOnDisabled="True"
@@ -434,7 +434,7 @@
                     </Button>
                     <!--  Sync filenames button (edit mode) — applies saved metadata to disk, like Write Tags  -->
                     <Button
-                        Command="{CompiledBinding Editor.SyncFilenamesCommand}"
+                        Command="{CompiledBinding Editor.Persistence.SyncFilenamesCommand}"
                         Height="40"
                         IsVisible="{CompiledBinding IsEditMode}"
                         ToolTip.ShowOnDisabled="True"
@@ -453,7 +453,7 @@
                     </Button>
                     <!--  Save button (edit mode)  -->
                     <Button
-                        Command="{CompiledBinding Editor.SaveSidecarsCommand}"
+                        Command="{CompiledBinding Editor.Persistence.SaveCommand}"
                         Height="40"
                         IsVisible="{CompiledBinding IsEditMode}"
                         Width="40">
