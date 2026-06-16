@@ -4,7 +4,6 @@
 
 using Aurena.Core.Events;
 using Aurena.Playlists.Models;
-using MessagePack;
 
 namespace Aurena.Playlists.Events;
 
@@ -12,5 +11,4 @@ namespace Aurena.Playlists.Events;
 // handler; after it commits it emits PlaylistUpdatedEvent (or PlaylistAddedEvent) as the notification
 // that views refresh from. Keeping the save request and the change notification as separate events is
 // what stops a refresh from looping back into another persist.
-[MessagePackObject(true)]
-public sealed record SavePlaylistEvent(Playlist Playlist) : AppEvent;
+internal sealed record SavePlaylistEvent(Playlist Playlist) : AppEvent, IDomainEvent, IAppCommand;

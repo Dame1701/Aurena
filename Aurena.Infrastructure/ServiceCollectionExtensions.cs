@@ -8,7 +8,6 @@ using Aurena.Core.Configuration;
 using Aurena.Core.Equalizer;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Retry;
-using Aurena.Core.Serializers;
 using Aurena.Core.Services;
 using Aurena.Infrastructure.Data;
 using Aurena.Infrastructure.MessageBus;
@@ -27,7 +26,6 @@ public static class ServiceCollectionExtensions
     {
         services
             .AddSingleton<IMemoryMessageBus, WeakMemoryMessageBus>()
-            .AddSingleton<IMessageSerializer<byte[]>, MessagePackSerializer>()
             .AddSingleton<SettingsPersistenceService>()
             .AddSingleton<ISettingsPersistenceService>(sp => sp.GetRequiredService<SettingsPersistenceService>())
             .AddSingleton<IEqualizerPresetCatalog, JsonEqualizerPresetCatalog>()

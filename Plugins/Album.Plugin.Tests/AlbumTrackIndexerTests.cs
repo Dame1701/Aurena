@@ -1,3 +1,4 @@
+using System.Collections.Immutable;
 using Album.Plugin.Events;
 using Album.Plugin.Tracks;
 using Aurena.Core.Events;
@@ -81,7 +82,7 @@ public sealed class AlbumTrackIndexerTests
         NewIndexer();
         var ids = new[] { TrackId.Generate(), TrackId.Generate() };
 
-        _bus.Publish(new TracksRemovedEvent(ids));
+        _bus.Publish(new TracksRemovedEvent(ids.ToImmutableArray()));
 
         var (source, removed) = Assert.Single(_index.Removed);
         Assert.Equal("album", source);

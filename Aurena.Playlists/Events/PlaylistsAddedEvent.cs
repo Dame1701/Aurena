@@ -4,9 +4,7 @@
 
 using Aurena.Core.Events;
 using Aurena.Playlists.Models;
-using MessagePack;
 
 namespace Aurena.Playlists.Events;
 
-[MessagePackObject(true)]
-public sealed record PlaylistsAddedEvent(List<Playlist> Playlists) : AppEvent;
+internal sealed record PlaylistsAddedEvent(List<Playlist> Playlists) : AppEvent, IDomainEvent;

@@ -29,7 +29,6 @@
         <PackageReference Include="Lucene.Net"/>
         <PackageReference Include="Lucene.Net.Analysis.Common"/>
         <PackageReference Include="Lucene.Net.QueryParser"/>
-        <PackageReference Include="MessagePack"/>
         <PackageReference Include="Microsoft.EntityFrameworkCore.Design">
             <PrivateAssets>all</PrivateAssets>
             <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
