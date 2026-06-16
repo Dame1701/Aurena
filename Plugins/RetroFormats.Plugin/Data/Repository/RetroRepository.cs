@@ -24,6 +24,19 @@ internal sealed class RetroRepository(RetroContext context)
         return context.Tracks.ToListAsync(ct);
     }
 
+    // Pools that already have at least one track row. A pool absent here is being scanned for the first
+    // time, so the scan can skip the per-subsong existence lookup entirely (there is nothing to find).
+    public async Task<HashSet<MediaPoolId>> GetPoolIdsWithTracksAsync(CancellationToken ct = default)
+    {
+        var ids = await context.Tracks
+            .AsNoTracking()
+            .Where(t => t.MediaPoolId != null)
+            .Select(t => t.MediaPoolId!.Value)
+            .Distinct()
+            .ToListAsync(ct);
+        return ids.ToHashSet();
+    }
+
     // Streams track-less grid summaries ordered for the library view (Name then Id, stable). The
     // per-tile TrackCount matches the min-duration filter the open path applies, so the grid never
     // has to hold a single RetroTrack. When no filter is active that count is a correlated DB COUNT;
