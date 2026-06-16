@@ -8,6 +8,19 @@ namespace Aurena.Core;
 
 public static partial class StringExtensions
 {
+    // Collapses blank (null / empty / whitespace) to null — for optional fields that should carry null
+    // rather than a meaningless empty value.
+    public static string? NullIfBlank(this string? value)
+    {
+        return string.IsNullOrWhiteSpace(value) ? null : value;
+    }
+
+    // Returns the value unless it is blank (null / empty / whitespace), in which case the fallback wins.
+    public static string OrFallback(this string? value, string fallback)
+    {
+        return string.IsNullOrWhiteSpace(value) ? fallback : value;
+    }
+
     public static string SanatiseName(this string str)
     {
         return str.FilterOutTextInParenthesis().FilterOutTextInSquareParenthesis().Trim();

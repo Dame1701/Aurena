@@ -6,6 +6,7 @@ using System.Diagnostics;
 using System.Net;
 using System.Reactive;
 using System.Reactive.Linq;
+using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
@@ -189,8 +190,8 @@ internal class RemoteApiSettingsViewModel : ReactiveObject
             _remoteApiEnabled,
             _remoteApiPort,
             _remoteApiHttpsEnabled,
-            string.IsNullOrWhiteSpace(_remoteApiCertificatePath) ? null : _remoteApiCertificatePath,
-            string.IsNullOrWhiteSpace(_remoteApiCertificatePassword) ? null : _remoteApiCertificatePassword));
+            _remoteApiCertificatePath.NullIfBlank(),
+            _remoteApiCertificatePassword.NullIfBlank()));
         RemoteApiStatus = _remoteApiEnabled ? $"Applying on port {_remoteApiPort}…" : "Stopping…";
     }
 
@@ -293,7 +294,7 @@ internal class RemoteApiSettingsViewModel : ReactiveObject
         {
             var result = CertificateGenerator.Generate(
                 folderPath,
-                string.IsNullOrWhiteSpace(RemoteApiCertificatePassword) ? null : RemoteApiCertificatePassword);
+                RemoteApiCertificatePassword.NullIfBlank());
 
             RemoteApiCertificatePath = result.ServerPfxPath;
             RemoteApiCaCertificatePath = result.CaCertPath;
