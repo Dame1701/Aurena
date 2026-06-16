@@ -18,12 +18,39 @@
     <UserControl.ContextMenu>
         <ContextMenu Opening="OnContextMenuOpening" />
     </UserControl.ContextMenu>
-    <Border
-        BorderThickness="0,0,0,1"
-        Margin="0,0,12,0"
-        Padding="0,8,0,8"
-        VerticalAlignment="Stretch">
-        <Grid>
+    <Panel>
+        <!--  Breathing highlight for the currently-playing track (animates only while playing).  -->
+        <Border
+            Background="{DynamicResource SemiColorPrimary}"
+            Classes.breathing="{CompiledBinding IsBreathing}"
+            CornerRadius="4"
+            IsHitTestVisible="False"
+            Opacity="0">
+            <Border.Styles>
+                <Style Selector="Border.breathing">
+                    <Style.Animations>
+                        <Animation
+                            Duration="0:0:1.8"
+                            Easing="SineEaseInOut"
+                            IterationCount="Infinite"
+                            PlaybackDirection="Alternate">
+                            <KeyFrame Cue="0%">
+                                <Setter Property="Opacity" Value="0" />
+                            </KeyFrame>
+                            <KeyFrame Cue="100%">
+                                <Setter Property="Opacity" Value="0.28" />
+                            </KeyFrame>
+                        </Animation>
+                    </Style.Animations>
+                </Style>
+            </Border.Styles>
+        </Border>
+        <Border
+            BorderThickness="0,0,0,1"
+            Margin="0,0,12,0"
+            Padding="0,8,0,8"
+            VerticalAlignment="Stretch">
+            <Grid>
             <Grid.ColumnDefinitions>
                 <ColumnDefinition Width="Auto" />
                 <ColumnDefinition Width="*" />
@@ -277,6 +304,7 @@
                         Width="20" />
                 </Button>
             </StackPanel>
-        </Grid>
-    </Border>
+            </Grid>
+        </Border>
+    </Panel>
 </UserControl>

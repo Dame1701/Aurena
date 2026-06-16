@@ -56,7 +56,14 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
             .BindToApplicationLifetime();
 
         messageBus.Subscribe<TrackChangedEvent>(e =>
-                _dispatcher.Post(() => SelectedItemIndex = TrackIndexToListIndex(e.TrackIndex)))
+                _dispatcher.Post(() =>
+                {
+                    SelectedItemIndex = TrackIndexToListIndex(e.TrackIndex);
+                    UpdatePlayingHighlight();
+                }))
+            .BindToApplicationLifetime();
+
+        messageBus.Subscribe<MediaPlayerStateChangedEvent>(_ => _dispatcher.Post(UpdatePlayingHighlight))
             .BindToApplicationLifetime();
 
         messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged).BindToApplicationLifetime();
@@ -373,6 +380,26 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         }
 
         SelectedItemIndex = _audioPlayService.PlayingTrackIndex;
+        UpdatePlayingHighlight();
+    }
+
+    // Marks the single playing row as breathing — but only while playback is active and the open
+    // collection is the one being played. Any other state clears every row, so the animation stops
+    // on pause and never runs on a collection that isn't playing.
+    private void UpdatePlayingHighlight()
+    {
+        var breathing = _audioPlayService.State == PlayerState.Playing
+                        && _collection is { } open
+                        && _audioPlayService.PlayingTrackCollection is { } playing
+                        && playing.CollectionId == (Guid)open.Id;
+        var playingIndex = _audioPlayService.PlayingTrackIndex;
+
+        var i = 0;
+        foreach (var item in Items.OfType<RetroTrackItemViewModel>())
+        {
+            item.IsBreathing = breathing && i == playingIndex;
+            i++;
+        }
     }
 
     // Live re-sync when the already-open collection is re-broadcast (e.g. the playing track moved).
@@ -389,6 +416,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
             if (_collection is { } current && retroTrackCollection.CollectionId == (Guid)current.Id)
             {
                 this.RaisePropertyChanged(nameof(SelectedItemIndex));
+                UpdatePlayingHighlight();
             }
         });
     }

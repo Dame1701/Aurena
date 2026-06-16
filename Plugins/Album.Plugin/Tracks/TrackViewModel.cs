@@ -38,6 +38,14 @@ internal class TrackViewModel(AlbumTrack track) : ReactiveObject
 
     public bool IsNotEditMode => !_isEditMode;
 
+    // True only for the row that is the currently-playing track while playback is active and this
+    // is the playing collection. Drives the breathing row-highlight animation in the view.
+    public bool IsBreathing
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public int Rating
     {
         get;
