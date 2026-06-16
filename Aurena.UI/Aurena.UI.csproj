@@ -5,6 +5,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <IsAotCompatible>true</IsAotCompatible>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     </PropertyGroup>
 
     <ItemGroup>
@@ -30,6 +31,9 @@
     <ItemGroup>
         <InternalsVisibleTo Include="Aurena.Tests"/>
     </ItemGroup>
+
+    <!-- Fail the build on any bare `{Binding}` in .axaml; enforces the compiled-binding convention. -->
+    <Import Project="$(MSBuildThisFileDirectory)..\build\CompiledBindingsGuard.targets"/>
 
     <ItemGroup>
         <ProjectReference Include="..\Aurena.Core\Aurena.Core.csproj"/>

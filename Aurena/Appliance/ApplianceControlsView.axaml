@@ -183,9 +183,9 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="appliance:ResolutionOptionViewModel">
                                 <Button
-                                    Classes.current="{Binding IsCurrent}"
-                                    Command="{Binding SelectCommand}"
-                                    Content="{Binding Label}"
+                                    Classes.current="{CompiledBinding IsCurrent}"
+                                    Command="{CompiledBinding SelectCommand}"
+                                    Content="{CompiledBinding Label}"
                                     HorizontalContentAlignment="Center"
                                     Margin="2"
                                     MinWidth="58" />
@@ -227,8 +227,8 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="appliance:AudioDeviceViewModel">
                                 <Button
-                                    Classes.current="{Binding IsCurrent}"
-                                    Command="{Binding SelectCommand}"
+                                    Classes.current="{CompiledBinding IsCurrent}"
+                                    Command="{CompiledBinding SelectCommand}"
                                     HorizontalAlignment="Stretch"
                                     HorizontalContentAlignment="Stretch"
                                     Margin="0,2">
@@ -236,20 +236,20 @@
                                         <common:AppIcon
                                             Grid.Column="0"
                                             Height="18"
-                                            Kind="{Binding Icon}"
+                                            Kind="{CompiledBinding Icon}"
                                             Margin="0,0,8,0"
                                             VerticalAlignment="Center"
                                             Width="18" />
                                         <TextBlock
                                             Grid.Column="1"
-                                            Text="{Binding Name}"
+                                            Text="{CompiledBinding Name}"
                                             TextTrimming="CharacterEllipsis"
                                             VerticalAlignment="Center" />
                                         <common:AppIcon
                                             Foreground="{DynamicResource SemiColorPrimary}"
                                             Grid.Column="2"
                                             Height="16"
-                                            IsVisible="{Binding IsCurrent}"
+                                            IsVisible="{CompiledBinding IsCurrent}"
                                             Kind="CheckCircle"
                                             VerticalAlignment="Center"
                                             Width="16" />
@@ -284,7 +284,7 @@
                         <ItemsControl.ItemTemplate>
                             <DataTemplate x:DataType="appliance:BluetoothDeviceViewModel">
                                 <Button
-                                    Command="{Binding ConnectCommand}"
+                                    Command="{CompiledBinding ConnectCommand}"
                                     HorizontalAlignment="Stretch"
                                     HorizontalContentAlignment="Left"
                                     Margin="0,2">
@@ -298,13 +298,13 @@
                                             Width="18" />
                                         <TextBlock
                                             Grid.Column="1"
-                                            Text="{Binding Name}"
+                                            Text="{CompiledBinding Name}"
                                             TextTrimming="CharacterEllipsis"
                                             VerticalAlignment="Center" />
                                         <ProgressBar
                                             Grid.Column="2"
                                             IsIndeterminate="True"
-                                            IsVisible="{Binding IsConnecting}"
+                                            IsVisible="{CompiledBinding IsConnecting}"
                                             VerticalAlignment="Center"
                                             Width="30" />
                                     </Grid>
@@ -438,7 +438,7 @@
                                             <Border
                                                 Background="{DynamicResource ButtonDefaultBackground}"
                                                 Classes="wifiRow"
-                                                Classes.active="{Binding IsActive}"
+                                                Classes.active="{CompiledBinding IsActive}"
                                                 CornerRadius="6"
                                                 Padding="12,6">
                                                 <!--
@@ -449,44 +449,44 @@
                                                     <common:AppIcon
                                                         Grid.Column="0"
                                                         Height="20"
-                                                        Kind="{Binding SignalIcon}"
+                                                        Kind="{CompiledBinding SignalIcon}"
                                                         Margin="0,0,10,0"
                                                         VerticalAlignment="Center"
                                                         Width="20" />
                                                     <TextBlock
                                                         Classes="ssid"
-                                                        Classes.connected="{Binding IsActive}"
+                                                        Classes.connected="{CompiledBinding IsActive}"
                                                         Grid.Column="1"
-                                                        Text="{Binding Ssid}"
+                                                        Text="{CompiledBinding Ssid}"
                                                         TextTrimming="CharacterEllipsis"
                                                         VerticalAlignment="Center" />
                                                     <common:AppIcon
                                                         Grid.Column="2"
                                                         Height="15"
                                                         HorizontalAlignment="Center"
-                                                        IsVisible="{Binding Secured}"
-                                                        Kind="{Binding LockIcon}"
+                                                        IsVisible="{CompiledBinding Secured}"
+                                                        Kind="{CompiledBinding LockIcon}"
                                                         Opacity="0.7"
                                                         VerticalAlignment="Center"
                                                         Width="15" />
                                                     <Button
                                                         Classes="icon"
-                                                        Command="{Binding ToggleCommand}"
+                                                        Command="{CompiledBinding ToggleCommand}"
                                                         Grid.Column="3"
                                                         HorizontalAlignment="Center"
                                                         ToolTip.Tip="Connect / Disconnect"
                                                         VerticalAlignment="Center">
                                                         <common:AppIcon
                                                             Height="20"
-                                                            Kind="{Binding ToggleIcon}"
+                                                            Kind="{CompiledBinding ToggleIcon}"
                                                             Width="20" />
                                                     </Button>
                                                     <Button
                                                         Classes="icon"
-                                                        Command="{Binding ForgetCommand}"
+                                                        Command="{CompiledBinding ForgetCommand}"
                                                         Grid.Column="4"
                                                         HorizontalAlignment="Center"
-                                                        IsVisible="{Binding IsSaved}"
+                                                        IsVisible="{CompiledBinding IsSaved}"
                                                         ToolTip.Tip="Forget"
                                                         VerticalAlignment="Center">
                                                         <common:AppIcon
@@ -534,7 +534,7 @@
                                 PasswordChar="●"
                                 PlaceholderText="Password"
                                 Text="{CompiledBinding Wifi.Password}" />
-                            <CheckBox Content="Show password" IsChecked="{Binding #WifiPasswordBox.RevealPassword}" />
+                            <CheckBox Content="Show password" IsChecked="{CompiledBinding #WifiPasswordBox.RevealPassword}" />
                             <Grid ColumnDefinitions="*,*" ColumnSpacing="8">
                                 <Button
                                     Command="{CompiledBinding Wifi.CancelConnectCommand}"

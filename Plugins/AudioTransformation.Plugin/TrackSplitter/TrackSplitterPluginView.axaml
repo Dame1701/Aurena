@@ -213,7 +213,7 @@
                                 Text="Encoding profile"
                                 VerticalAlignment="Center" />
                             <ComboBox
-                                DisplayMemberBinding="{Binding Name}"
+                                DisplayMemberBinding="{CompiledBinding Name}"
                                 ItemsSource="{CompiledBinding AvailableProfiles}"
                                 SelectedItem="{CompiledBinding SelectedProfile}" />
                         </DockPanel>

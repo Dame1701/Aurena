@@ -20,6 +20,9 @@
         <InternalsVisibleTo Include="Aurena.Tests"/>
     </ItemGroup>
 
+    <!-- Fail the build on any bare `{Binding}` in .axaml; enforces the compiled-binding convention. -->
+    <Import Project="$(MSBuildThisFileDirectory)..\build\CompiledBindingsGuard.targets"/>
+
     <ItemGroup>
         <FrameworkReference Include="Microsoft.AspNetCore.App"/>
     </ItemGroup>

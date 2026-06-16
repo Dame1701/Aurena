@@ -1,0 +1,55 @@
+<Project>
+
+    <!-- Build guard: every XAML binding must be a compiled binding.
+         The bare `{Binding ...}` markup is forbidden. With AvaloniaUseCompiledBindingsByDefault=true
+         it already *compiles* to a CompiledBinding, but the explicit `{CompiledBinding ...}` form keeps
+         that intent visible and greppable, and stops a copy-pasted `{Binding}` from silently regressing
+         to runtime reflection if the project default is ever turned off.
+         For the rare, deliberate runtime binding, write the explicit `{ReflectionBinding ...}` — it is
+         self-documenting and survives review, so the guard ignores it.
+
+         Imported by every assembly that compiles .axaml (the host, Aurena.UI, Aurena.Playlists, and —
+         via Plugins/Directory.Build.props — each plugin). On projects with no .axaml the file glob is
+         empty and the task is skipped. -->
+
+    <UsingTask TaskName="AssertCompiledBindings" TaskFactory="RoslynCodeTaskFactory" AssemblyFile="$(MSBuildToolsPath)/Microsoft.Build.Tasks.Core.dll">
+        <ParameterGroup>
+            <Files ParameterType="Microsoft.Build.Framework.ITaskItem[]" Required="true"/>
+        </ParameterGroup>
+        <Task>
+            <Code Type="Fragment" Language="cs"><![CDATA[
+                // Matches the bare markup `{Binding` / `{ Binding` only. `{CompiledBinding`,
+                // `{TemplateBinding` and `{ReflectionBinding` all have a non-'B' char after '{',
+                // so they never match.
+                var rx = new System.Text.RegularExpressions.Regex(@"\{\s*Binding[\s}]");
+                var ok = true;
+                foreach (var item in Files)
+                {
+                    var path = item.ItemSpec;
+                    if (!System.IO.File.Exists(path)) continue;
+                    var lines = System.IO.File.ReadAllLines(path);
+                    for (var i = 0; i < lines.Length; i++)
+                    {
+                        var m = rx.Match(lines[i]);
+                        if (!m.Success) continue;
+                        ok = false;
+                        Log.LogError(
+                            subcategory: null, errorCode: "AVB0001", helpKeyword: null,
+                            file: path, lineNumber: i + 1, columnNumber: m.Index + 1, endLineNumber: 0, endColumnNumber: 0,
+                            message: "Bare '{Binding}' is not allowed. Use '{CompiledBinding ...}' (compiled), or the explicit '{ReflectionBinding ...}' if runtime reflection is genuinely required.");
+                    }
+                }
+                return ok;
+            ]]></Code>
+        </Task>
+    </UsingTask>
+
+    <Target Name="AssertCompiledBindings" BeforeTargets="CoreCompile">
+        <ItemGroup>
+            <_AxamlToGuard Include="$(MSBuildProjectDirectory)/**/*.axaml"
+                           Exclude="$(MSBuildProjectDirectory)/bin/**;$(MSBuildProjectDirectory)/obj/**"/>
+        </ItemGroup>
+        <AssertCompiledBindings Files="@(_AxamlToGuard)" Condition="'@(_AxamlToGuard)' != ''"/>
+    </Target>
+
+</Project>

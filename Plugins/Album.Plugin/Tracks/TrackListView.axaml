@@ -258,7 +258,7 @@
                                 FontSize="15"
                                 FontWeight="SemiBold"
                                 Opacity="0.7"
-                                Text="{Binding Label}" />
+                                Text="{CompiledBinding Label}" />
                         </Border>
                     </DataTemplate>
                     <DataTemplate DataType="trackList:TrackViewModel">
