@@ -19,14 +19,14 @@ namespace Aurena.Infrastructure.CompiledModels
         {
             var mediaPool = MediaPoolEntityType.Create(this);
             var trackRating = TrackRatingEntityType.Create(this);
-            var pendingRetry = PendingRetryEntityType.Create(this);
+            var pendingRetry = PendingReconciliationEntityType.Create(this);
             var trackGenreEntity = TrackGenreEntityEntityType.Create(this);
             var trackIndexEntity = TrackIndexEntityEntityType.Create(this);
             var trackPlayHistoryEntity = TrackPlayHistoryEntityEntityType.Create(this);
 
             MediaPoolEntityType.CreateAnnotations(mediaPool);
             TrackRatingEntityType.CreateAnnotations(trackRating);
-            PendingRetryEntityType.CreateAnnotations(pendingRetry);
+            PendingReconciliationEntityType.CreateAnnotations(pendingRetry);
             TrackGenreEntityEntityType.CreateAnnotations(trackGenreEntity);
             TrackIndexEntityEntityType.CreateAnnotations(trackIndexEntity);
             TrackPlayHistoryEntityEntityType.CreateAnnotations(trackPlayHistoryEntity);

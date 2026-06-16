@@ -2,7 +2,7 @@ using System.Collections.Immutable;
 using Album.Plugin.Events;
 using Album.Plugin.Tracks;
 using Aurena.Core.Events;
-using Aurena.Core.Retry;
+using Aurena.Core.Reconciliation;
 using Aurena.Core.SmartPlaylists;
 using Aurena.Core.TypedIds;
 using Aurena.Testing;
@@ -18,7 +18,7 @@ public sealed class AlbumTrackIndexerTests
     private static readonly ArtistId SabbathId = ArtistId.Generate();
     private readonly SyncBus _bus = new();
     private readonly FakeTrackIndex _index = new();
-    private readonly FakeRetryQueue _retryQueue = new();
+    private readonly FakeReconciliationQueue _reconciliationQueue = new();
 
     private AlbumTrackIndexer NewIndexer()
     {
@@ -27,7 +27,7 @@ public sealed class AlbumTrackIndexerTests
         _index.Count = 1;
         var scopeFactory = new ServiceCollection().BuildServiceProvider().GetRequiredService<IServiceScopeFactory>();
         var indexer = new AlbumTrackIndexer(
-            _bus, _index, _retryQueue, scopeFactory, NullLogger<AlbumTrackIndexer>.Instance);
+            _bus, _index, _reconciliationQueue, scopeFactory, NullLogger<AlbumTrackIndexer>.Instance);
         indexer.StartAsync(CancellationToken.None).GetAwaiter().GetResult();
         return indexer;
     }
@@ -98,7 +98,7 @@ public sealed class AlbumTrackIndexerTests
 
         _bus.Publish(new AlbumAddedEvent(album));
 
-        var (kind, targetId) = Assert.Single(_retryQueue.Enqueued);
+        var (kind, targetId) = Assert.Single(_reconciliationQueue.Enqueued);
         Assert.Equal("AlbumIndex", kind);
         Assert.Equal(album.Id.ToString(), targetId);
     }
@@ -138,7 +138,7 @@ public sealed class AlbumTrackIndexerTests
         }
     }
 
-    private sealed class FakeRetryQueue : IRetryQueue
+    private sealed class FakeReconciliationQueue : IReconciliationQueue
     {
         public List<(string Kind, string TargetId)> Enqueued { get; } = [];
 
