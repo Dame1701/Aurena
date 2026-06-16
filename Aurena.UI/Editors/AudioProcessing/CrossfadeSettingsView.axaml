@@ -9,7 +9,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
-    <common:SectionPanel IsExpandable="False" Padding="12,12" Title="Crossfade">
+    <common:SectionPanel IsExpandable="False" Title="Crossfade">
         <StackPanel Spacing="10">
 
             <!--  Enable toggle  -->
@@ -17,6 +17,7 @@
                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                     <TextBlock FontSize="12" Text="Enable crossfade" />
                     <TextBlock
+                        Classes="setting-description"
                         FontSize="10"
                         Margin="0,2,0,0"
                         Text="Blend between tracks for seamless playback" />
@@ -33,6 +34,7 @@
                 <StackPanel Grid.Column="0" VerticalAlignment="Center">
                     <TextBlock FontSize="12" Text="Crossfade duration (seconds)" />
                     <TextBlock
+                        Classes="setting-description"
                         FontSize="10"
                         Margin="0,2,0,0"
                         Text="Seconds before track end to start fading" />

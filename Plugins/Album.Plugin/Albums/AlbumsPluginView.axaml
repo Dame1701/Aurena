@@ -20,12 +20,14 @@
         <ContentControl
             Content="{CompiledBinding ScanViewModel}"
             Grid.Row="1"
-            IsVisible="{CompiledBinding ShowScanner}" />
+            IsVisible="{CompiledBinding ShowScanner}"
+            Margin="10,10,10,0" />
 
         <ScrollViewer
             Grid.Row="1"
             HorizontalScrollBarVisibility="Disabled"
             IsVisible="{CompiledBinding !ShowScanner}"
+            Margin="10,10,10,0"
             VerticalScrollBarVisibility="Auto"
             x:Name="ScrollViewer">
             <ItemsRepeater HorizontalAlignment="Stretch" ItemsSource="{CompiledBinding Albums}">
@@ -47,10 +49,13 @@
             place across tabs regardless of the side controls; the action buttons sit on the left, the
             scan/operation status fills the centre column, and the sort control sits on the right.
         -->
-        <Grid
-            ColumnDefinitions="Auto,*,Auto"
+        <Border
+            BorderBrush="{DynamicResource DividerForegroundBrush}"
+            BorderThickness="0,1,0,0"
             Grid.Row="2"
-            Margin="0,8,0,0">
+            Margin="0,3,0,0"
+            Padding="9">
+            <Grid ColumnDefinitions="Auto,*,Auto">
             <Button
                 Command="{CompiledBinding HideScannerCommand}"
                 Grid.Column="0"
@@ -207,6 +212,7 @@
                 SortDescending="{CompiledBinding SortDescending}"
                 SortOptions="{CompiledBinding SortOptions}"
                 ToggleSortDirectionCommand="{CompiledBinding ToggleSortDirectionCommand}" />
-        </Grid>
+            </Grid>
+        </Border>
     </Grid>
 </UserControl>
