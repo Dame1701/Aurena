@@ -9,6 +9,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Hosting;
 using Microsoft.Extensions.Logging;
+using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Data.Repository;
 using RetroFormats.Plugin.Scan;
 using RetroFormats.Plugin.Settings;
@@ -17,6 +18,9 @@ namespace RetroFormats.Plugin.Library;
 
 internal sealed class RetroMediaLibrary : IHostedService
 {
+    // Summaries stream into the grid in batches; each batch is one UI-thread post + one ItemsRepeater
+    // update, so a tiny batch means thousands of posts at HVSC scale. Large enough to slash that churn.
+    private const int BatchRetrieveCount = 200;
     private readonly ILogger<RetroMediaLibrary> _logger;
     private readonly IMemoryMessageBus _messageBus;
     private readonly Lock _scanLock = new();
@@ -39,6 +43,7 @@ internal sealed class RetroMediaLibrary : IHostedService
         _messageBus = messageBus;
         _logger = logger;
 
+        _messageBus.SubscribeAsync<MediaLibraryRequestItemsEvent>(RequestItemsAsync).BindToApplicationLifetime();
         _messageBus.Subscribe<MediaLibraryScanItemsEvent>(OnScanRequested).BindToApplicationLifetime();
         _messageBus.Subscribe<CancelLibraryScanEvent>(OnCancelRequested).BindToApplicationLifetime();
     }
@@ -100,6 +105,46 @@ internal sealed class RetroMediaLibrary : IHostedService
                 _messageBus.Publish(new RetroLibraryScanCompletedEvent(false));
             }
         }, token);
+    }
+
+    // Streams track-less grid summaries back to the library view in batches, in response to the host's
+    // load request. The grid never holds a single RetroTrack — a collection's tracks are hydrated on
+    // demand when it is opened.
+    private async Task RequestItemsAsync(MediaLibraryRequestItemsEvent e)
+    {
+        if (e.Id != MediaLibraryIds.RetroMediaLibraryId)
+        {
+            return;
+        }
+
+        var batch = new List<RetroCollectionSummary>();
+        var firstBatch = true;
+
+        try
+        {
+            await foreach (var summary in _scanService.StreamCollectionSummariesAsync(
+                               _settings.MinSubsongDurationSeconds))
+            {
+                batch.Add(summary);
+                if (batch.Count >= BatchRetrieveCount)
+                {
+                    _messageBus.Publish(new RetroCollectionsAddedEvent(batch, firstBatch));
+                    firstBatch = false;
+                    batch = [];
+                }
+            }
+
+            // Always publish the final batch — even when empty on the first pass — so an emptied
+            // library resets the grid instead of leaving stale tiles behind.
+            if (batch.Count > 0 || firstBatch)
+            {
+                _messageBus.Publish(new RetroCollectionsAddedEvent(batch, firstBatch));
+            }
+        }
+        catch (Exception ex)
+        {
+            _logger.LogError(ex, "Failed to stream retro collection summaries");
+        }
     }
 
     private void OnCancelRequested(CancelLibraryScanEvent e)
