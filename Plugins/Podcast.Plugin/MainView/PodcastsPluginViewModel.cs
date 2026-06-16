@@ -9,6 +9,7 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Aurena.UI;
+using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
@@ -220,14 +221,11 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
 
             await _dispatcher.InvokeAsync(() =>
             {
-                _searchResults.Results.Clear();
-                foreach (var result in results)
-                {
-                    _searchResults.Results.Add(new PodcastSearchResultViewModel(result, SubscribeToResultAsync)
+                _searchResults.Results.ReplaceWith(results.Select(result =>
+                    new PodcastSearchResultViewModel(result, SubscribeToResultAsync)
                     {
                         IsSubscribed = subscribedUrls.Contains(result.FeedUrl)
-                    });
-                }
+                    }));
             });
         }
         catch (OperationCanceledException)
@@ -404,18 +402,14 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
 
             await _dispatcher.InvokeAsync(() =>
             {
-                Subscriptions.Clear();
-                foreach (var feed in feeds)
-                {
-                    Subscriptions.Add(new PodcastFeedViewModel(
-                        feed,
-                        SelectFeed,
-                        UnsubscribeFeedAsync,
-                        ChangeFeedPoolAsync,
-                        GetMediaPoolItemsAsync,
-                        RevealFeedLocation,
-                        _artworkCache));
-                }
+                Subscriptions.ReplaceWith(feeds.Select(feed => new PodcastFeedViewModel(
+                    feed,
+                    SelectFeed,
+                    UnsubscribeFeedAsync,
+                    ChangeFeedPoolAsync,
+                    GetMediaPoolItemsAsync,
+                    RevealFeedLocation,
+                    _artworkCache)));
             });
         }
         catch (Exception ex)

@@ -9,6 +9,7 @@ using Album.Plugin.Data.Repository;
 using Album.Plugin.Search;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
+using Aurena.UI.Extensions;
 using Microsoft.Extensions.DependencyInjection;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
@@ -57,11 +58,7 @@ internal sealed class AlbumPickerViewModel : ReactiveObject
                 .ObserveOn(AvaloniaScheduler.Instance)
                 .Subscribe(results =>
                 {
-                    Results.Clear();
-                    foreach (var item in results)
-                    {
-                        Results.Add(item);
-                    }
+                    Results.ReplaceWith(results);
 
                     IsLoading = false;
                 });
@@ -162,11 +159,7 @@ internal sealed class AlbumPickerViewModel : ReactiveObject
 
     public void SetResults(IEnumerable<Models.Album> albums)
     {
-        Results.Clear();
-        foreach (var album in albums)
-        {
-            Results.Add(ToItemViewModel(album));
-        }
+        Results.ReplaceWith(albums.Select(ToItemViewModel));
 
         IsLoading = false;
     }

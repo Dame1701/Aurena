@@ -6,6 +6,7 @@ using System.Collections.ObjectModel;
 using System.Reactive;
 using System.Windows.Input;
 using Aurena.Core.SmartPlaylists;
+using Aurena.UI.Extensions;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
 using Microsoft.Extensions.Logging;
@@ -220,11 +221,7 @@ internal sealed class SmartPlaylistEditorViewModel : ReactiveObject
             await _dispatcher.InvokeAsync(() =>
             {
                 MatchCountText = $"Matches {count} track{(count == 1 ? string.Empty : "s")}";
-                PreviewRows.Clear();
-                foreach (var row in preview)
-                {
-                    PreviewRows.Add(row);
-                }
+                PreviewRows.ReplaceWith(preview);
             });
         }
         catch (Exception ex)

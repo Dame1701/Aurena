@@ -14,6 +14,7 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.UI;
+using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
@@ -265,11 +266,7 @@ internal class RipperPluginViewModel : MediaPluginViewModel
 
         await _dispatcher.InvokeAsync(() =>
         {
-            AvailableProfiles.Clear();
-            foreach (var p in profiles)
-            {
-                AvailableProfiles.Add(p);
-            }
+            AvailableProfiles.ReplaceWith(profiles);
 
             SelectedProfile = (currentId.HasValue
                 ? AvailableProfiles.FirstOrDefault(p => p.Id == currentId.Value)
@@ -284,11 +281,7 @@ internal class RipperPluginViewModel : MediaPluginViewModel
 
         await _dispatcher.InvokeAsync(() =>
         {
-            AvailablePools.Clear();
-            foreach (var p in pools)
-            {
-                AvailablePools.Add(p);
-            }
+            AvailablePools.ReplaceWith(pools);
 
             SelectedPool = (currentId.HasValue
                                ? AvailablePools.FirstOrDefault(p => p.Id == currentId.Value)

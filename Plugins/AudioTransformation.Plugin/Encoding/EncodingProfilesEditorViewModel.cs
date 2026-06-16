@@ -12,6 +12,7 @@ using AudioTransformation.Plugin.Encoding.Formats.Ogg;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
 using Aurena.UI.Editors;
+using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
@@ -129,11 +130,7 @@ internal class EncodingProfilesEditorViewModel : EditorViewModel
     private async Task LoadProfilesAsync()
     {
         var profiles = await _service.GetAllAsync();
-        Profiles.Clear();
-        foreach (var p in profiles)
-        {
-            Profiles.Add(p);
-        }
+        Profiles.ReplaceWith(profiles);
 
         SelectedProfile = Profiles.FirstOrDefault();
     }
@@ -167,11 +164,7 @@ internal class EncodingProfilesEditorViewModel : EditorViewModel
 
         var savedId = SelectedProfile.Id;
         var profiles = await _service.GetAllAsync();
-        Profiles.Clear();
-        foreach (var p in profiles)
-        {
-            Profiles.Add(p);
-        }
+        Profiles.ReplaceWith(profiles);
 
         SelectedProfile = Profiles.FirstOrDefault(p => p.Id == savedId);
         _messageBus.Publish(new EncodingProfilesChangedEvent());

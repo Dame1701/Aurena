@@ -3,8 +3,10 @@
 // --------------------------------------------------------------
 
 using System.Collections.ObjectModel;
+using System.Linq;
 using System.Reactive;
 using System.Threading.Tasks;
+using Aurena.UI.Extensions;
 using ReactiveUI;
 
 namespace Aurena.Appliance;
@@ -126,11 +128,8 @@ public sealed class WifiSettingsViewModel : ReactiveObject
         try
         {
             var networks = await _wifiService.ScanAsync();
-            Networks.Clear();
-            foreach (var network in networks)
-            {
-                Networks.Add(new WifiNetworkViewModel(network, OnToggleAsync, OnForgetAsync));
-            }
+            Networks.ReplaceWith(networks.Select(network =>
+                new WifiNetworkViewModel(network, OnToggleAsync, OnForgetAsync)));
         }
         finally
         {
