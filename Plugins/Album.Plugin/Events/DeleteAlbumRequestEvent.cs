@@ -7,4 +7,4 @@ using Aurena.Core.TypedIds;
 
 namespace Album.Plugin.Events;
 
-internal sealed record DeleteAlbumRequestEvent(AlbumId Id, bool DeleteFiles) : AppEvent;
+internal sealed record DeleteAlbumRequestEvent(AlbumId Id, bool DeleteFiles) : AppEvent, IDomainEvent, IAppCommand;

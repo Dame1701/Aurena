@@ -6,11 +6,9 @@ using System.ComponentModel.DataAnnotations.Schema;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Models;
 using Aurena.Core.TypedIds;
-using MessagePack;
 
 namespace Aurena.Playlists.Models;
 
-[MessagePackObject(true)]
 public sealed class Playlist : TrackCollection, IArtworkCollection
 {
     public Playlist(string name)
@@ -31,7 +29,7 @@ public sealed class Playlist : TrackCollection, IArtworkCollection
     public PlaylistId Id { get; init; }
 
     // Optimistic-concurrency token. Travels with the loaded playlist (and round-trips through the
-    // editor and MessagePack/remote serialization), so a save can tell whether another writer changed
+    // editor and remote serialization), so a save can tell whether another writer changed
     // the row since this copy was read. Bumped on every persist in PlaylistRepository.AddOrUpdateAsync;
     // configured as the concurrency token in PlaylistEntityConfiguration.
     public Guid Version { get; set; }
@@ -42,9 +40,9 @@ public sealed class Playlist : TrackCollection, IArtworkCollection
 
     // True for the code-defined built-in smart playlists, which are surfaced read-only and never
     // persisted. Transient; not a database column.
-    [NotMapped] [IgnoreMember] public bool IsBuiltIn { get; set; }
+    [NotMapped] public bool IsBuiltIn { get; set; }
 
-    [NotMapped] [IgnoreMember] public bool IsSmart => DefinitionJson is not null;
+    [NotMapped] public bool IsSmart => DefinitionJson is not null;
 
     public override string Name { get; set; }
 
