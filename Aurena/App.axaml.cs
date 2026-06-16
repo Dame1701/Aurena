@@ -248,7 +248,7 @@ public class App : Application
                         {
                             var percent = progress.Current * 100 / progress.Total;
                             dataContext.Status =
-                                $"Indexing albums {percent}% ({progress.Current:N0} of {progress.Total:N0})";
+                                $"Indexing library {percent}% ({progress.Current:N0} of {progress.Total:N0})";
                         }
                     });
                     services.GetRequiredService<IMemoryMessageBus>().Subscribe(_indexingProgressHandler);
