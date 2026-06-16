@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
@@ -272,6 +273,56 @@ internal sealed class RetroScanService(
         }
 
         state.TouchedCollectionIds.Add(collection.Id);
+        return collection;
+    }
+
+    // Streams track-less grid summaries (no pool lookup needed — summaries carry no file paths).
+    public async IAsyncEnumerable<RetroCollectionSummary> StreamCollectionSummariesAsync(
+        int minSubsongDurationSeconds,
+        [EnumeratorCancellation] CancellationToken ct = default)
+    {
+        using var scope = serviceScopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
+
+        await foreach (var summary in repo
+                           .GetAllCollectionSummariesAsyncEnumerable(minSubsongDurationSeconds)
+                           .WithCancellation(ct))
+        {
+            yield return summary;
+        }
+    }
+
+    // Hydrates one collection on open: loads its tracks, resolves paths to absolute via the pool, and
+    // applies the same ordering + min-duration filter the old load-everything path did per collection.
+    public async Task<RetroCollection?> LoadCollectionWithTracksAsync(RetroCollectionId id,
+        IReadOnlyDictionary<MediaPoolId, MediaPool> pools, int minSubsongDurationSeconds = 0)
+    {
+        using var scope = serviceScopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
+
+        var collection = await repo.GetCollectionWithTracksAsync(id);
+        if (collection is null)
+        {
+            return null;
+        }
+
+        if (collection.MediaPoolId.HasValue && pools.TryGetValue(collection.MediaPoolId.Value, out var pool))
+        {
+            foreach (var track in collection.Tracks)
+            {
+                track.FilePath = pool.ToAbsolute(track.FilePath);
+            }
+        }
+
+        var minDuration = minSubsongDurationSeconds > 0
+            ? TimeSpan.FromSeconds(minSubsongDurationSeconds)
+            : TimeSpan.Zero;
+
+        var ordered = collection.Tracks.OrderBy(t => t.Index).ThenBy(t => t.SubsongIndex);
+        collection.Tracks = minDuration > TimeSpan.Zero
+            ? [.. ordered.Where(t => t.Duration == TimeSpan.Zero || t.Duration >= minDuration)]
+            : [.. ordered];
+
         return collection;
     }
 
