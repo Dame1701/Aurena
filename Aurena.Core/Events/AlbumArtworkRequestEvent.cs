@@ -3,9 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.Core.TypedIds;
-using MessagePack;
 
 namespace Aurena.Core.Events;
 
-[MessagePackObject(true)]
-public sealed record AlbumArtworkRequestEvent(AlbumId Id, bool ForceReplace = false) : AppEvent;
+public sealed record AlbumArtworkRequestEvent(AlbumId Id, bool ForceReplace = false) : AppEvent, IDomainEvent;

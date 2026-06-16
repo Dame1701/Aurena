@@ -6,4 +6,4 @@ using Aurena.Core.Events;
 
 namespace Jukebox.Plugin.Events;
 
-internal sealed record JukeboxSettingsChangedEvent(bool CooldownEnabled, int CooldownDurationSeconds) : AppEvent;
+internal sealed record JukeboxSettingsChangedEvent(bool CooldownEnabled, int CooldownDurationSeconds) : AppEvent, IDomainEvent;

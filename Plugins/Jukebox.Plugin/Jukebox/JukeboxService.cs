@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Collections.Immutable;
 using Aurena.Core;
 using Aurena.Core.Abstractions;
 using Aurena.Core.Enums;
@@ -273,7 +274,7 @@ internal sealed class JukeboxService : IJukeboxService, IHostedService
     {
         lock (_lock)
         {
-            return new JukeboxState(_isActive, _nowPlaying, _queue.ToArray());
+            return new JukeboxState(_isActive, _nowPlaying, _queue.ToImmutableArray());
         }
     }
 

@@ -8,4 +8,4 @@ using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Search;
 
-internal sealed record AlbumSearchResultsEvent(List<Models.Album> Albums) : AppEvent;
+internal sealed record AlbumSearchResultsEvent(List<Models.Album> Albums) : AppEvent, IDomainEvent;

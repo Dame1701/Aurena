@@ -5,11 +5,9 @@
 using System.ComponentModel.DataAnnotations.Schema;
 using Aurena.Core.Abstractions;
 using Aurena.Core.TypedIds;
-using MessagePack;
 
 namespace Aurena.Playlists.Models;
 
-[MessagePackObject(true)]
 public sealed class PlaylistTrack
 {
     private PlaylistRowTrack? _rowTrack;
@@ -55,7 +53,7 @@ public sealed class PlaylistTrack
     // in lazily at the load/preroll boundary when the playlist is about to play
     // (AudioPlayService.EnsurePlayableAsync). One stable instance per row, so a resolved FilePath sticks
     // across OrderedTracks reads. Transient.
-    [NotMapped] [IgnoreMember] public PlaylistRowTrack RowTrack => _rowTrack ??= new PlaylistRowTrack(this);
+    [NotMapped] public PlaylistRowTrack RowTrack => _rowTrack ??= new PlaylistRowTrack(this);
 
     // Builds a row from a freshly resolved track, capturing its display facts and its already-known
     // FilePath so a just-added track is immediately playable.

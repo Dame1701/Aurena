@@ -12,6 +12,6 @@ internal sealed record SaveTrackTagsRequestedEvent(
     string NewCollectionName,
     string NewCollectionArtist,
     uint NewCollectionYear,
-    IReadOnlyList<TrackTagUpdate> TrackUpdates) : AppEvent;
+    IReadOnlyList<TrackTagUpdate> TrackUpdates) : AppEvent, IDomainEvent;
 
 internal sealed record TrackTagUpdate(string FilePath, string TrackName, int TrackIndex);

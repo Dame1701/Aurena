@@ -4,7 +4,7 @@ C#/.NET app: host + plugins sharing one DI container, EF Core per-plugin context
 
 ## Visibility & boundaries
 
-- **`internal` is the default.** Use `public` only when you can name an out-of-assembly consumer — the host, another plugin, a Core-shared event/DI contract, serialization (`[MessagePackObject]`), or XAML/DataTemplate wiring. No such consumer → `internal`.
+- **`internal` is the default.** Use `public` only when you can name an out-of-assembly consumer — the host, another plugin, a Core-shared event/DI contract, serialization (e.g. a JSON DTO crossing the remote API), or XAML/DataTemplate wiring. No such consumer → `internal`.
 - An unjustified `public` usually hides a **boundary leak**: plugin internals escaping into shared surface, or a type reaching across a layer. Treat every `public` as guilty until it names its out-of-assembly caller.
 - **Never widen visibility for tests.** `InternalsVisibleTo` already exposes internals to the test projects — test through the public surface, don't make a detail `public` to reach it.
 - Visibility matches real consumers: trim interface members nothing consumes polymorphically, and delete methods/returns/capabilities no caller uses (code nothing runs is where latent bugs hide).
@@ -14,6 +14,14 @@ C#/.NET app: host + plugins sharing one DI container, EF Core per-plugin context
 - Prefer changes that make the codebase *smaller*; a change that only adds is suspect.
 - When behaviour changes, in the same change delete what it orphans — dead fields, unreachable fallbacks, workarounds for the bug you just fixed.
 - One responsibility per method/class; resolve shared/loop-invariant work once at the right scope.
+
+## Events
+
+- **Every `AppEvent` is classified as exactly one of `IDomainEvent` / `IIntegrationEvent`** (build-checked by `EventClassificationAssert` in `Aurena.Testing`, run from each test project). Adding an unclassified event fails the suite.
+- **Domain event** = published and consumed within one module/assembly. Keep it `internal`, in that module's `Events/` folder. A *generic* host subscriber (e.g. `AddSettingsPersistence<T>` named by the plugin itself) does **not** make an event integration — only a *concrete* cross-assembly subscriber does.
+- **Integration event** = a concrete subscriber in another assembly, or the host names the type concretely (e.g. `SettingsPersistenceService.Register<T>`), or ≥2 modules share the contract. Make it `public`, in `Aurena.Core/Events/Integration/`.
+- **A module subscribes to other modules' `IIntegrationEvent`s only — never their `IDomainEvent`s** (the `internal` visibility enforces this for free).
+- **Integration events are deeply immutable**: carry IDs / value-type DTOs / enums / primitives; collections use `ImmutableArray<T>` with immutable elements — never a mutable aggregate or live EF entity. The one documented exception is `MediaEngineTrackChangedEvent` (a play/collection-distribution event that must carry the live `TrackCollection`); handlers treat it as read-only. **Domain events** may be mutable, but never mutate an event payload inside a handler.
 
 ## Conventions
 

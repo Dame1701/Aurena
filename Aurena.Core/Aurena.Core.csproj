@@ -12,12 +12,6 @@
     </ItemGroup>
 
     <ItemGroup>
-        <PackageReference Include="MessagePack"/>
-        <PackageReference Include="MessagePack.Annotations"/>
-        <PackageReference Include="MessagePackAnalyzer">
-            <PrivateAssets>all</PrivateAssets>
-            <IncludeAssets>runtime; build; native; contentfiles; analyzers; buildtransitive</IncludeAssets>
-        </PackageReference>
         <PackageReference Include="Microsoft.Extensions.DependencyInjection"/>
         <PackageReference Include="Microsoft.Extensions.Logging.Abstractions"/>
     </ItemGroup>
@@ -30,9 +24,6 @@
     <PropertyGroup>
         <EmitCompilerGeneratedFiles>true</EmitCompilerGeneratedFiles>
         <LangVersion>latest</LangVersion>
-        <EnableMessagePackAnalyzer>true</EnableMessagePackAnalyzer>
-        <MessagePackAutoKey>true</MessagePackAutoKey>
-        <MessagePackGeneratorAccessModifier>public</MessagePackGeneratorAccessModifier>
     </PropertyGroup>
 
 </Project>

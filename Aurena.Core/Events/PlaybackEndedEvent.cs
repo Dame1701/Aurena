@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using MessagePack;
 
 namespace Aurena.Core.Events;
 
@@ -11,5 +10,4 @@ namespace Aurena.Core.Events;
 ///     next track to transition to. AudioPlayService decides what to do (repeat the track or
 ///     stop) — the engine itself stays ignorant of play modes and queues.
 /// </summary>
-[MessagePackObject(true)]
-public sealed record PlaybackEndedEvent : AppEvent;
+public sealed record PlaybackEndedEvent : AppEvent, IDomainEvent;

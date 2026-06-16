@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Collections.Concurrent;
+using System.Collections.Immutable;
 using Album.Plugin.Artwork;
 using Album.Plugin.Data;
 using Album.Plugin.Data.Repository;
@@ -543,7 +544,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
             if (removedIds.Count > 0)
             {
                 _searchService.RemoveTracksFromSearchIndex(removedIds);
-                _messageBus.Publish(new TracksRemovedEvent(removedIds.ToArray()));
+                _messageBus.Publish(new TracksRemovedEvent(removedIds.ToImmutableArray()));
             }
         });
     }
