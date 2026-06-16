@@ -258,24 +258,9 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         _messageBus.Publish(new MediaLibrarySearchItemsEvent(MediaLibraryIds.AlbumMediaLibraryId, searchterms));
     }
 
-    private void PostSafe(string operation, Action body)
-    {
-        _dispatcher.Post(() =>
-        {
-            try
-            {
-                body();
-            }
-            catch (Exception exception)
-            {
-                _logger.LogUiOperationFailed(operation, exception);
-            }
-        });
-    }
-
     private void AlbumsAdded(AlbumsAddedEvent e)
     {
-        PostSafe("add albums batch", () =>
+        _dispatcher.PostGuarded(_logger, "add albums batch", () =>
         {
             // A fresh full load starts here (ResetTo drops any partial state from an overlapping
             // earlier load); subsequent streamed batches append in order. No VMs are created here —
@@ -298,7 +283,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
     private void AlbumAdded(AlbumAddedEvent e)
     {
-        PostSafe("add album", () =>
+        _dispatcher.PostGuarded(_logger, "add album", () =>
         {
             _albums.Upsert(e.Album);
             _sortTrigger.OnNext(Unit.Default);
@@ -307,7 +292,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
     private void AlbumUpdated(AlbumUpdatedEvent e)
     {
-        PostSafe("update album", () =>
+        _dispatcher.PostGuarded(_logger, "update album", () =>
         {
             // Upsert updates the model and any cached VM in place (VM.Album setter raises the bound
             // property changes); a brand-new album is appended and needs a re-sort.
@@ -330,7 +315,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
 
     private void AlbumRemoved(AlbumRemovedEvent e)
     {
-        PostSafe("remove album", () => _albums.Remove(e.Id));
+        _dispatcher.PostGuarded(_logger, "remove album", () => _albums.Remove(e.Id));
     }
 
     private void OnAlbumDeleteFailed(AlbumDeleteFailedEvent e)

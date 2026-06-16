@@ -4,7 +4,6 @@
 
 using System.Collections.ObjectModel;
 using Aurena.Core.Events;
-using Aurena.Core.Extensions;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Playlists.Events;
@@ -86,67 +85,27 @@ public class PlaylistsViewModel : MediaPluginViewModel
     {
     }
 
-    private void PlaylistsAdded(PlaylistsAddedEvent e)
-    {
-        _dispatcher.InvokeAsync(() =>
-        {
-            try
-            {
-                Playlists.AddRange(e.Playlists
-                    .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
-                    .Select(a => new PlaylistViewModel(_messageBus, _refresher, a)));
-            }
-            catch (Exception exception)
-            {
-                _logger.LogUiOperationFailed("add playlists batch", exception);
-            }
-        });
-    }
+    private void PlaylistsAdded(PlaylistsAddedEvent e) =>
+        _dispatcher.PostGuarded(_logger, "add playlists batch", () =>
+            Playlists.AddRange(e.Playlists
+                .Where(a => Playlists.All(p => p.Playlist.Id != a.Id))
+                .Select(a => new PlaylistViewModel(_messageBus, _refresher, a))));
 
-    private void PlaylistAdded(PlaylistAddedEvent e)
-    {
-        _dispatcher.InvokeAsync(() =>
-        {
-            try
-            {
-                Playlists.Add(new PlaylistViewModel(_messageBus, _refresher, e.Playlist));
-            }
-            catch (Exception exception)
-            {
-                _logger.LogUiOperationFailed("add playlist", exception);
-            }
-        });
-    }
+    private void PlaylistAdded(PlaylistAddedEvent e) =>
+        _dispatcher.PostGuarded(_logger, "add playlist", () =>
+            Playlists.Add(new PlaylistViewModel(_messageBus, _refresher, e.Playlist)));
 
-    private void PlaylistUpdated(PlaylistUpdatedEvent e)
-    {
-        _dispatcher.InvokeAsync(() =>
+    private void PlaylistUpdated(PlaylistUpdatedEvent e) =>
+        _dispatcher.PostGuarded(_logger, "update playlist", () =>
         {
-            try
-            {
-                var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Playlist.Id);
-                existingPlaylist.Playlist = e.Playlist;
-            }
-            catch (Exception exception)
-            {
-                _logger.LogUiOperationFailed("update playlist", exception);
-            }
+            var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Playlist.Id);
+            existingPlaylist.Playlist = e.Playlist;
         });
-    }
 
-    private void PlaylistRemoved(PlaylistRemovedEvent e)
-    {
-        _dispatcher.InvokeAsync(() =>
+    private void PlaylistRemoved(PlaylistRemovedEvent e) =>
+        _dispatcher.PostGuarded(_logger, "remove playlist", () =>
         {
-            try
-            {
-                var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Id);
-                Playlists.Remove(existingPlaylist);
-            }
-            catch (Exception exception)
-            {
-                _logger.LogUiOperationFailed("remove playlist", exception);
-            }
+            var existingPlaylist = Playlists.Single(x => x.Playlist.Id == e.Id);
+            Playlists.Remove(existingPlaylist);
         });
-    }
 }
