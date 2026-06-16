@@ -4,8 +4,6 @@
 
 using System.Collections;
 using System.Reactive;
-using Aurena.Core;
-using Aurena.Core.Abstractions;
 using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
@@ -19,7 +17,7 @@ using Material.Icons;
 using ReactiveUI;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Events;
-using RetroFormats.Plugin.Scan;
+using RetroFormats.Plugin.Search;
 using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin.Library;
@@ -28,27 +26,27 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
 {
     private readonly VirtualizingItemsSource<RetroCollectionSummary, RetroCollectionViewModel, RetroCollectionId>
         _collections;
-    private readonly IMediaPoolService _mediaPoolService;
+    private readonly RetroCollectionLoader _collectionLoader;
     private readonly IMemoryMessageBus _messageBus;
-    private readonly RetroScanService _scanService;
+    private readonly RetroSearchResultsViewModel _searchResults;
     private readonly RetroFormatsSettings _settings;
     private readonly RetroTrackListViewModel _trackListViewModel;
     private readonly IDispatcher _dispatcher;
 
     public RetroLibraryPluginViewModel(
         IMemoryMessageBus messageBus,
-        RetroScanService scanService,
+        RetroCollectionLoader collectionLoader,
         RetroScanViewModel scanViewModel,
         RetroTrackListViewModel trackListViewModel,
-        IMediaPoolService mediaPoolService,
+        RetroSearchResultsViewModel searchResults,
         RetroFormatsSettings settings,
         IDispatcher dispatcher)
     {
         _messageBus = messageBus;
-        _scanService = scanService;
-        _mediaPoolService = mediaPoolService;
+        _collectionLoader = collectionLoader;
         _settings = settings;
         _trackListViewModel = trackListViewModel;
+        _searchResults = searchResults;
         _dispatcher = dispatcher;
         ScanViewModel = scanViewModel;
 
@@ -102,8 +100,12 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
     public override string FriendlyName => "Retro Modules";
     public override string PluginName => "Retro";
 
+    public override bool SupportsSearch => true;
+    public override ISearchResultsViewModel SearchResultsViewModel => _searchResults;
+
     public override void PerformSearch(string searchTerms)
     {
+        _messageBus.Publish(new RetroLibrarySearchItemsEvent(MediaLibraryIds.RetroMediaLibraryId, searchTerms));
     }
 
     protected override void ScanForMedia()
@@ -154,22 +156,11 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
     {
         try
         {
-            var pools = (await _mediaPoolService.GetAllAsync()).ToDictionary(p => p.Id);
-            var collection = await _scanService.LoadCollectionWithTracksAsync(
-                vm.Id, pools, _settings.MinSubsongDurationSeconds);
-            if (collection is null)
+            var trackCollection = await _collectionLoader.LoadAsync(vm.Id);
+            if (trackCollection is not null)
             {
-                return;
+                _messageBus.Publish(new OpenCollectionEvent(trackCollection));
             }
-
-            var trackCollection = new RetroTrackCollection
-            {
-                CollectionId = (Guid)collection.Id,
-                Name = collection.CustomName ?? collection.Name,
-                OrderedTracks = collection.Tracks.Cast<ITrack>().ToList(),
-                SourceCollection = collection
-            };
-            _messageBus.Publish(new OpenCollectionEvent(trackCollection));
         }
         catch (Exception ex)
         {

@@ -235,7 +235,7 @@ internal sealed class RetroScanService(
         {
             var title = subsongCount > 1 ? agent.SubSongs?.GetSongTitle(i) : null;
             subsongNames[i] = !string.IsNullOrWhiteSpace(title) ? title
-                : subsongCount > 1 ? $"Sub song {i + 1}" : baseName;
+                : subsongCount > 1 ? "Subtune" : baseName;
         }
 
         agent.CleanupPlayer();

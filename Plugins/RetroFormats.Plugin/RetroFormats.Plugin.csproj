@@ -63,6 +63,10 @@
             <DependentUpon>RetroSettingsEditorView.axaml</DependentUpon>
             <SubType>Code</SubType>
         </Compile>
+        <Compile Update="Search\RetroSearchResultsView.axaml.cs">
+            <DependentUpon>RetroSearchResultsView.axaml</DependentUpon>
+            <SubType>Code</SubType>
+        </Compile>
     </ItemGroup>
 
     <!-- NostalgicPlayer references (from source — stays in sync with upstream) -->

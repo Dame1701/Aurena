@@ -88,6 +88,50 @@ internal sealed class RetroRepository(RetroContext context)
         }
     }
 
+    // Cheap id projection driving the resumable search-index build (mirror of GetAllAlbumIdsAsync).
+    public Task<List<RetroCollectionId>> GetAllCollectionIdsAsync(CancellationToken ct = default)
+    {
+        return context.Collections
+            .AsNoTracking()
+            .Select(c => c.Id)
+            .ToListAsync(ct);
+    }
+
+    // Track-less summaries for a bounded set of ids — used to turn search hits back into grid summaries
+    // (the search service stays self-contained and never reaches into the grid VM's resident set).
+    public async Task<List<RetroCollectionSummary>> GetCollectionSummariesByIdsAsync(
+        IReadOnlyCollection<RetroCollectionId> ids, CancellationToken ct = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        return await context.Collections
+            .AsNoTracking()
+            .Where(c => ids.Contains(c.Id))
+            .Select(c => new RetroCollectionSummary(
+                c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.MediaPoolId, c.Tracks.Count))
+            .ToListAsync(ct);
+    }
+
+    // A batch of collections hydrated with their tracks for the search-index build — one query per
+    // chunk instead of one per collection. Untracked: the build only reads them.
+    public async Task<List<RetroCollection>> GetCollectionsWithTracksByIdsAsync(
+        IReadOnlyCollection<RetroCollectionId> ids, CancellationToken ct = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        return await context.Collections
+            .Include(c => c.Tracks)
+            .AsNoTracking()
+            .Where(c => ids.Contains(c.Id))
+            .ToListAsync(ct);
+    }
+
     // The single collection hydrated with its tracks when it's opened.
     public Task<RetroCollection?> GetCollectionWithTracksAsync(RetroCollectionId id,
         CancellationToken ct = default)
@@ -125,6 +169,21 @@ internal sealed class RetroRepository(RetroContext context)
     public ValueTask<RetroTrack?> FindTrackByIdAsync(TrackId id)
     {
         return context.Tracks.FindAsync(id);
+    }
+
+    // Bounded fetch of matched subsong rows for search results (paired with their collection summary).
+    public async Task<List<RetroTrack>> GetTracksByIdsAsync(IReadOnlyCollection<TrackId> ids,
+        CancellationToken ct = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        return await context.Tracks
+            .AsNoTracking()
+            .Where(t => ids.Contains(t.Id))
+            .ToListAsync(ct);
     }
 
     public void AddTrack(RetroTrack track)
