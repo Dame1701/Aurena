@@ -6,4 +6,4 @@ using Aurena.Core.TypedIds;
 
 namespace Aurena.Core.Events;
 
-public sealed record CancelLibraryScanEvent(MediaLibraryId Id) : AppEvent, IIntegrationEvent;
+public sealed record CancelLibraryScanEvent(MediaLibraryId Id) : AppEvent, IIntegrationEvent, IAppCommand;

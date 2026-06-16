@@ -21,4 +21,4 @@ namespace Aurena.Core.Events;
 public sealed record OpenCollectionEvent(
     TrackCollection Collection,
     TrackId? FocusTrackId = null,
-    string? PluginName = null) : AppEvent, IIntegrationEvent;
+    string? PluginName = null) : AppEvent, IIntegrationEvent, IAppCommand;

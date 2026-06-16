@@ -6,7 +6,7 @@ using Aurena.Core.Events;
 
 namespace Podcast.Plugin.Events;
 
-internal sealed record RefreshPodcastsRequestedEvent : AppEvent, IDomainEvent;
+internal sealed record RefreshPodcastsRequestedEvent : AppEvent, IDomainEvent, IAppCommand;
 
 internal sealed record PodcastLibraryUpdatedEvent : AppEvent, IDomainEvent;
 

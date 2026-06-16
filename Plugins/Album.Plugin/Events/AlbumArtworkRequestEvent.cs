@@ -7,4 +7,4 @@ using Aurena.Core.TypedIds;
 
 namespace Album.Plugin.Events;
 
-internal sealed record AlbumArtworkRequestEvent(AlbumId Id, bool ForceReplace = false) : AppEvent, IDomainEvent;
+internal sealed record AlbumArtworkRequestEvent(AlbumId Id, bool ForceReplace = false) : AppEvent, IDomainEvent, IAppCommand;

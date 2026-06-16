@@ -4,4 +4,4 @@
 
 namespace Aurena.Core.Events;
 
-public sealed record RequestPluginTabChangeEvent(string PluginName) : AppEvent, IIntegrationEvent;
+public sealed record RequestPluginTabChangeEvent(string PluginName) : AppEvent, IIntegrationEvent, IAppCommand;
