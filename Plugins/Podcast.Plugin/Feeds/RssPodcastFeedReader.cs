@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Xml.Linq;
+using Aurena.Core;
 using Microsoft.Extensions.Logging;
 using Podcast.Plugin.Models;
 
@@ -85,7 +86,7 @@ internal sealed class RssPodcastFeedReader : IPodcastFeedReader
 
         return new PodcastEpisode
         {
-            EpisodeGuid = string.IsNullOrWhiteSpace(guid) ? enclosureUrl : guid,
+            EpisodeGuid = guid.OrFallback(enclosureUrl),
             Name = title,
             Index = index,
             Duration = ParseDuration((string?)item.Element(Itunes + "duration")),

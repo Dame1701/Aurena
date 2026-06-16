@@ -6,6 +6,7 @@ using System.Net.Http.Headers;
 using System.Net.Http.Json;
 using System.Text.Json;
 using System.Text.Json.Serialization;
+using Aurena.Core;
 using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
@@ -89,8 +90,8 @@ public sealed class AudioMuseClient
         return new ChatPlaylistRequest
         {
             UserInput = prompt,
-            AiModel = string.IsNullOrWhiteSpace(_settings.AiModel) ? null : _settings.AiModel,
-            AiProvider = string.IsNullOrWhiteSpace(_settings.AiProvider) ? null : _settings.AiProvider,
+            AiModel = _settings.AiModel.NullIfBlank(),
+            AiProvider = _settings.AiProvider.NullIfBlank(),
             OllamaServerUrl = string.IsNullOrWhiteSpace(_settings.OllamaServerUrl)
                 ? null
                 : $"{_settings.OllamaServerUrl}/api/generate"

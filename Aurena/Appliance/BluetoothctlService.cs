@@ -7,6 +7,7 @@ using System.Collections.Generic;
 using System.Linq;
 using System.Threading;
 using System.Threading.Tasks;
+using Aurena.Core;
 using Microsoft.Extensions.Logging;
 
 namespace Aurena.Appliance;
@@ -60,7 +61,7 @@ public sealed class BluetoothctlService(ILogger<BluetoothctlService> logger) : I
         var (exitCode, _, stderr) = await ProcessRunner.RunAsync("bluetoothctl", cancellationToken, "connect", mac);
         return exitCode == 0
             ? new BluetoothActionResult(true, null)
-            : new BluetoothActionResult(false, string.IsNullOrWhiteSpace(stderr) ? "Connection failed." : stderr);
+            : new BluetoothActionResult(false, stderr.OrFallback("Connection failed."));
     }
 
     // bluetoothctl device lines read "Device AA:BB:CC:DD:EE:FF Friendly Name". Devices whose name is just

@@ -198,7 +198,7 @@ public sealed class GStreamerPcmBridge : IDisposable, IPcmBridge
             return;
         }
 
-        var normalized = string.IsNullOrWhiteSpace(deviceName) ? null : deviceName;
+        var normalized = deviceName.NullIfBlank();
         lock (_lock)
         {
             if (normalized == _outputDevice)

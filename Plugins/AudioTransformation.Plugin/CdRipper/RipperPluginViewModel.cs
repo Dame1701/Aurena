@@ -356,9 +356,9 @@ internal class RipperPluginViewModel : MediaPluginViewModel
         }
 
         var safeArtist =
-            FileUtilities.SanitizeFileName(string.IsNullOrWhiteSpace(DiscArtist) ? "Unknown Artist" : DiscArtist);
+            FileUtilities.SanitizeFileName(DiscArtist.OrFallback("Unknown Artist"));
         var safeTitle =
-            FileUtilities.SanitizeFileName(string.IsNullOrWhiteSpace(DiscTitle) ? "Unknown Album" : DiscTitle);
+            FileUtilities.SanitizeFileName(DiscTitle.OrFallback("Unknown Album"));
         var outputDir = Path.Combine(SelectedPool.RootPath, safeArtist, safeTitle);
         Directory.CreateDirectory(outputDir);
 
