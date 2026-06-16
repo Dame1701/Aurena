@@ -5,6 +5,7 @@ using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.Core.TypedIds;
 using Aurena.UI;
+using Aurena.UI.Common;
 using NSubstitute;
 using AlbumEntity = Album.Plugin.Data.Models.Album;
 
@@ -204,20 +205,24 @@ public sealed class VirtualizingAlbumCollectionTests
         Assert.False(sut.IsFixedSize);
     }
 
-    private static List<NotifyCollectionChangedEventArgs> CaptureChanges(VirtualizingAlbumCollection sut)
+    private static List<NotifyCollectionChangedEventArgs> CaptureChanges(
+        VirtualizingItemsSource<AlbumEntity, AlbumGridItemViewModel, AlbumId> sut)
     {
         var events = new List<NotifyCollectionChangedEventArgs>();
         sut.CollectionChanged += (_, e) => events.Add(e);
         return events;
     }
 
-    private VirtualizingAlbumCollection CreateSut()
+    private VirtualizingItemsSource<AlbumEntity, AlbumGridItemViewModel, AlbumId> CreateSut()
     {
-        return new VirtualizingAlbumCollection(album =>
-        {
-            _created.Add(album.Id);
-            return new AlbumGridItemViewModel(_artwork, _mediaPool, _bus, [], album);
-        });
+        return new VirtualizingItemsSource<AlbumEntity, AlbumGridItemViewModel, AlbumId>(
+            album =>
+            {
+                _created.Add(album.Id);
+                return new AlbumGridItemViewModel(_artwork, _mediaPool, _bus, [], album);
+            },
+            album => album.Id,
+            (vm, album) => vm.Album = album);
     }
 
     private static List<AlbumEntity> MakeAlbums(int count)

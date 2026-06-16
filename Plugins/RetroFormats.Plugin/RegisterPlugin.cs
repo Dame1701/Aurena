@@ -19,6 +19,7 @@ using RetroFormats.Plugin.Events;
 using RetroFormats.Plugin.Library;
 using RetroFormats.Plugin.Registry;
 using RetroFormats.Plugin.Scan;
+using RetroFormats.Plugin.Search;
 using RetroFormats.Plugin.Settings;
 
 namespace RetroFormats.Plugin;
@@ -53,12 +54,16 @@ public class RegisterPlugin : IPluginRegistration
         services.AddSingleton<ITrackSource, RetroTrackSource>();
 
         services.AddSingleton<RetroAgentRegistry>();
+        services.AddSingleton<RetroSearchService>();
         services.AddSingleton<RetroScanService>();
         services.AddSingleton<RetroMediaPlayerEngineContributor>();
         services.AddSingleton<IEngineContributor>(sp => sp.GetRequiredService<RetroMediaPlayerEngineContributor>());
 
+        services.AddSingleton<RetroCollectionLoader>();
+
         services.AddSingleton<RetroScanViewModel>();
         services.AddSingleton<RetroTrackListViewModel>();
+        services.AddSingleton<RetroSearchResultsViewModel>();
         services.AddSingleton<RetroLibraryPluginViewModel>();
         services.AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<RetroLibraryPluginViewModel>());
 
@@ -77,6 +82,7 @@ public class RegisterPlugin : IPluginRegistration
         globalDataTemplates.RegisterTemplate(typeof(RetroLibraryPluginViewModel), typeof(RetroLibraryView));
         globalDataTemplates.RegisterTemplate(typeof(RetroScanViewModel), typeof(RetroScanView));
         globalDataTemplates.RegisterTemplate(typeof(RetroTrackListViewModel), typeof(RetroTrackListView));
+        globalDataTemplates.RegisterTemplate(typeof(RetroSearchResultsViewModel), typeof(RetroSearchResultsView));
         globalDataTemplates.RegisterTemplate(typeof(RetroSettingsEditorViewModel), typeof(RetroSettingsEditorView));
     }
 }

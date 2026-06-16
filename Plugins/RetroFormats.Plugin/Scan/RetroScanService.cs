@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
@@ -27,10 +28,20 @@ internal sealed class RetroScanService(
     IMemoryMessageBus messageBus,
     ILogger<RetroScanService> logger)
 {
+    // Flush the staged tracks to disk and clear the change tracker this often (in files), so a full
+    // HVSC ingest keeps a small tracked graph instead of accumulating ~58k entities for one final save.
+    private const int FlushInterval = 500;
+
     public async Task ScanAllPoolsAsync(IProgress<int>? progress, CancellationToken ct)
     {
         using var scope = serviceScopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
+        var context = scope.ServiceProvider.GetRequiredService<RetroContext>();
+        var unitOfWork = scope.ServiceProvider.GetRequiredService<IUnitOfWork<RetroContext>>();
+
+        // Bulk-ingest tuning: detect changes manually right before each flush rather than on every Add,
+        // so a 58k-subsong scan doesn't re-scan a growing graph per entity.
+        context.ChangeTracker.AutoDetectChangesEnabled = false;
 
         var pools = (await mediaPoolService.GetAllAsync()).ToList();
 
@@ -45,7 +56,11 @@ internal sealed class RetroScanService(
             .GroupBy(c => (c.DirectoryPath, c.MediaPoolId))
             .ToDictionary(g => g.Key, g => g.First());
 
-        var state = new ScanState(collectionCache, [], []);
+        // A pool with no track rows yet is a first scan, so we can skip the per-subsong existence
+        // lookup for it entirely; pools that already have rows still need find-or-update.
+        var poolsWithTracks = await repo.GetPoolIdsWithTracksAsync(ct);
+
+        var state = new ScanState(collectionCache, context, unitOfWork);
 
         foreach (var pool in pools)
         {
@@ -61,12 +76,25 @@ internal sealed class RetroScanService(
             }
 
             state.ScannedPoolIds.Add(pool.Id);
+            state.SkipFindForCurrentPool = !poolsWithTracks.Contains(pool.Id);
             await ScanPoolAsync(repo, pool, pool.RootPath, progress, ct, state);
         }
 
         await RemoveOrphanedTracksAsync(repo, pools, ct);
         await RemoveOrphanedCollectionsAsync(repo, state, ct);
-        await scope.ServiceProvider.GetRequiredService<IUnitOfWork<RetroContext>>().SaveChangesAsync(ct);
+        context.ChangeTracker.DetectChanges();
+        await unitOfWork.SaveChangesAsync(ct);
+    }
+
+    // Persist what's been staged since the last flush, then detach it so the tracked graph (and thus
+    // the cost of the next DetectChanges) stays bounded. New collections are saved before they are
+    // detached, so later tracks in the same directory still reference them by id from the cache.
+    private static async Task FlushAsync(ScanState state, CancellationToken ct)
+    {
+        state.FilesSinceFlush = 0;
+        state.Context.ChangeTracker.DetectChanges();
+        await state.UnitOfWork.SaveChangesAsync(ct);
+        state.Context.ChangeTracker.Clear();
     }
 
     private static async Task RemoveOrphanedTracksAsync(RetroRepository repo, List<MediaPool> pools,
@@ -119,6 +147,11 @@ internal sealed class RetroScanService(
                 await ScanFileAsync(repo, pool, filePath, ct, state);
                 progress?.Report(1);
                 messageBus.Publish(new RetroFileScannedEvent());
+
+                if (++state.FilesSinceFlush >= FlushInterval)
+                {
+                    await FlushAsync(state, ct);
+                }
             }
             catch (Exception ex)
             {
@@ -202,7 +235,7 @@ internal sealed class RetroScanService(
         {
             var title = subsongCount > 1 ? agent.SubSongs?.GetSongTitle(i) : null;
             subsongNames[i] = !string.IsNullOrWhiteSpace(title) ? title
-                : subsongCount > 1 ? $"Sub song {i + 1}" : baseName;
+                : subsongCount > 1 ? "Subtune" : baseName;
         }
 
         agent.CleanupPlayer();
@@ -223,7 +256,10 @@ internal sealed class RetroScanService(
                 : TimeSpan.Zero;
             var name = subsongNames[i];
 
-            var existing = await repo.FindTrackAsync(pool.Id, relativePath, i, ct);
+            // First scan of this pool: nothing to find, so skip the per-subsong SELECT and just add.
+            var existing = state.SkipFindForCurrentPool
+                ? null
+                : await repo.FindTrackAsync(pool.Id, relativePath, i, ct);
 
             if (existing is null)
             {
@@ -275,44 +311,71 @@ internal sealed class RetroScanService(
         return collection;
     }
 
-    public async Task<List<RetroCollection>> LoadAllCollectionsAsync(IReadOnlyDictionary<MediaPoolId, MediaPool> pools,
-        int minSubsongDurationSeconds = 0)
+    // Streams track-less grid summaries (no pool lookup needed — summaries carry no file paths).
+    public async IAsyncEnumerable<RetroCollectionSummary> StreamCollectionSummariesAsync(
+        int minSubsongDurationSeconds,
+        [EnumeratorCancellation] CancellationToken ct = default)
     {
         using var scope = serviceScopeFactory.CreateScope();
         var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
 
-        var collections = await repo.GetCollectionsWithTracksAsync();
+        await foreach (var summary in repo
+                           .GetAllCollectionSummariesAsyncEnumerable(minSubsongDurationSeconds)
+                           .WithCancellation(ct))
+        {
+            yield return summary;
+        }
+    }
+
+    // Hydrates one collection on open: loads its tracks, resolves paths to absolute via the pool, and
+    // applies the same ordering + min-duration filter the old load-everything path did per collection.
+    public async Task<RetroCollection?> LoadCollectionWithTracksAsync(RetroCollectionId id,
+        IReadOnlyDictionary<MediaPoolId, MediaPool> pools, int minSubsongDurationSeconds = 0)
+    {
+        using var scope = serviceScopeFactory.CreateScope();
+        var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
+
+        var collection = await repo.GetCollectionWithTracksAsync(id);
+        if (collection is null)
+        {
+            return null;
+        }
+
+        if (collection.MediaPoolId.HasValue && pools.TryGetValue(collection.MediaPoolId.Value, out var pool))
+        {
+            foreach (var track in collection.Tracks)
+            {
+                track.FilePath = pool.ToAbsolute(track.FilePath);
+            }
+        }
 
         var minDuration = minSubsongDurationSeconds > 0
             ? TimeSpan.FromSeconds(minSubsongDurationSeconds)
             : TimeSpan.Zero;
 
-        foreach (var collection in collections)
-        {
-            if (collection.MediaPoolId.HasValue && pools.TryGetValue(collection.MediaPoolId.Value, out var pool))
-            {
-                foreach (var track in collection.Tracks)
-                {
-                    track.FilePath = pool.ToAbsolute(track.FilePath);
-                }
-            }
+        var ordered = collection.Tracks.OrderBy(t => t.Index).ThenBy(t => t.SubsongIndex);
+        collection.Tracks = minDuration > TimeSpan.Zero
+            ? [.. ordered.Where(t => t.Duration == TimeSpan.Zero || t.Duration >= minDuration)]
+            : [.. ordered];
 
-            var ordered = collection.Tracks.OrderBy(t => t.Index).ThenBy(t => t.SubsongIndex);
-            collection.Tracks = minDuration > TimeSpan.Zero
-                ? [.. ordered.Where(t => t.Duration == TimeSpan.Zero || t.Duration >= minDuration)]
-                : [.. ordered];
-        }
-
-        return collections;
+        return collection;
     }
 
     private sealed class ScanState(
         Dictionary<(string DirPath, MediaPoolId? PoolId), RetroCollection> collectionCache,
-        HashSet<RetroCollectionId> touchedCollectionIds,
-        HashSet<MediaPoolId> scannedPoolIds)
+        RetroContext context,
+        IUnitOfWork<RetroContext> unitOfWork)
     {
         public Dictionary<(string DirPath, MediaPoolId? PoolId), RetroCollection> CollectionCache => collectionCache;
-        public HashSet<RetroCollectionId> TouchedCollectionIds => touchedCollectionIds;
-        public HashSet<MediaPoolId> ScannedPoolIds => scannedPoolIds;
+        public HashSet<RetroCollectionId> TouchedCollectionIds { get; } = [];
+        public HashSet<MediaPoolId> ScannedPoolIds { get; } = [];
+        public RetroContext Context => context;
+        public IUnitOfWork<RetroContext> UnitOfWork => unitOfWork;
+
+        // Set per pool: true while scanning a pool that has no existing track rows (first scan).
+        public bool SkipFindForCurrentPool { get; set; }
+
+        // Files processed since the last flush; drives the periodic SaveChanges + ChangeTracker.Clear.
+        public int FilesSinceFlush { get; set; }
     }
 }

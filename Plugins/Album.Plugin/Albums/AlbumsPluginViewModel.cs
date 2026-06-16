@@ -16,6 +16,7 @@ using Aurena.Core.Extensions;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
 using Aurena.UI;
 using Aurena.UI.Common;
 using Aurena.UI.Icons;
@@ -32,7 +33,7 @@ namespace Album.Plugin.Albums;
 
 internal class AlbumsPluginViewModel : MediaPluginViewModel
 {
-    private readonly VirtualizingAlbumCollection _albums;
+    private readonly VirtualizingItemsSource<Models.Album, AlbumGridItemViewModel, AlbumId> _albums;
     private readonly IArtworkService _artworkService;
     private readonly IDispatcher _dispatcher;
     private readonly ILogger<AlbumsPluginViewModel> _logger;
@@ -63,7 +64,8 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         _dispatcher = dispatcher;
         _messageBus = messageBus;
         _artworkService = artworkService;
-        _albums = new VirtualizingAlbumCollection(albumGridItemFactory);
+        _albums = new VirtualizingItemsSource<Models.Album, AlbumGridItemViewModel, AlbumId>(
+            albumGridItemFactory, a => a.Id, (vm, album) => vm.Album = album);
         _trackListViewModel = trackListViewModel;
         ScanViewModel = mediaScanViewModel;
         ScanActions = libraryScanActions.Select(a => new LibraryScanActionViewModel(a)).ToList();
