@@ -326,37 +326,6 @@ internal sealed class RetroScanService(
         return collection;
     }
 
-    public async Task<List<RetroCollection>> LoadAllCollectionsAsync(IReadOnlyDictionary<MediaPoolId, MediaPool> pools,
-        int minSubsongDurationSeconds = 0)
-    {
-        using var scope = serviceScopeFactory.CreateScope();
-        var repo = scope.ServiceProvider.GetRequiredService<RetroRepository>();
-
-        var collections = await repo.GetCollectionsWithTracksAsync();
-
-        var minDuration = minSubsongDurationSeconds > 0
-            ? TimeSpan.FromSeconds(minSubsongDurationSeconds)
-            : TimeSpan.Zero;
-
-        foreach (var collection in collections)
-        {
-            if (collection.MediaPoolId.HasValue && pools.TryGetValue(collection.MediaPoolId.Value, out var pool))
-            {
-                foreach (var track in collection.Tracks)
-                {
-                    track.FilePath = pool.ToAbsolute(track.FilePath);
-                }
-            }
-
-            var ordered = collection.Tracks.OrderBy(t => t.Index).ThenBy(t => t.SubsongIndex);
-            collection.Tracks = minDuration > TimeSpan.Zero
-                ? [.. ordered.Where(t => t.Duration == TimeSpan.Zero || t.Duration >= minDuration)]
-                : [.. ordered];
-        }
-
-        return collections;
-    }
-
     private sealed class ScanState(
         Dictionary<(string DirPath, MediaPoolId? PoolId), RetroCollection> collectionCache,
         HashSet<RetroCollectionId> touchedCollectionIds,

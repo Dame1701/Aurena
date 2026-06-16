@@ -24,16 +24,6 @@ internal sealed class RetroRepository(RetroContext context)
         return context.Tracks.ToListAsync(ct);
     }
 
-    // Read-only snapshot for the library view: every collection with its tracks, ordered by name.
-    public Task<List<RetroCollection>> GetCollectionsWithTracksAsync(CancellationToken ct = default)
-    {
-        return context.Collections
-            .Include(c => c.Tracks)
-            .OrderBy(c => c.Name)
-            .AsNoTracking()
-            .ToListAsync(ct);
-    }
-
     // Streams track-less grid summaries ordered for the library view (Name then Id, stable). The
     // per-tile TrackCount matches the min-duration filter the open path applies, so the grid never
     // has to hold a single RetroTrack. When no filter is active that count is a correlated DB COUNT;

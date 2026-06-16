@@ -18,9 +18,10 @@ namespace RetroFormats.Plugin.Tests;
 
 // RetroScanService scans media-pool directories for retro module files and reconciles them against the
 // DB. The module-parsing path needs real tracker/SID files, so these tests focus on the parts that are
-// behaviourally observable without them: LoadAllCollectionsAsync (DB read + ordering + path resolution
-// + duration filtering) and ScanAllPoolsAsync's orphan reconciliation + scan-started count, driven
-// against an in-memory RetroContext with empty or non-retro pool directories (nothing to parse).
+// behaviourally observable without them: the grid summary stream + on-demand single-collection
+// hydrate (DB read + ordering + path resolution + duration filtering) and ScanAllPoolsAsync's orphan
+// reconciliation + scan-started count, driven against an in-memory RetroContext with empty or
+// non-retro pool directories (nothing to parse).
 public sealed class RetroScanServiceTests : IDisposable
 {
     private readonly SqliteConnection _connection;
@@ -93,96 +94,6 @@ public sealed class RetroScanServiceTests : IDisposable
         }
 
         await context.SaveChangesAsync();
-    }
-
-    // ── LoadAllCollectionsAsync ──────────────────────────────────────────────────
-
-    [Fact]
-    public async Task LoadAllCollections_ResolvesTrackPathsToAbsolute_ViaPool()
-    {
-        // Arrange
-        var pool = PoolWithDirectory();
-        var collection = new RetroCollection { Name = "Demos", MediaPoolId = pool.Id };
-        collection.Tracks.Add(new RetroTrack("sub/song.mod") { Name = "Song", Index = 1, MediaPoolId = pool.Id });
-        await SeedAsync(collection);
-
-        // Act
-        var loaded = await CreateService().LoadAllCollectionsAsync(
-            new Dictionary<MediaPoolId, MediaPool> { [pool.Id] = pool });
-
-        // Assert — the stored relative path is resolved against the pool root.
-        var track = loaded.Single().Tracks.Single();
-        Assert.Equal(Path.Combine(pool.RootPath, "sub/song.mod"), track.FilePath);
-    }
-
-    [Fact]
-    public async Task LoadAllCollections_PoolNotProvided_LeavesPathsRelative()
-    {
-        // Arrange
-        var poolId = MediaPoolId.Generate();
-        var collection = new RetroCollection { Name = "Demos", MediaPoolId = poolId };
-        collection.Tracks.Add(new RetroTrack("song.mod") { Name = "Song", Index = 1, MediaPoolId = poolId });
-        await SeedAsync(collection);
-
-        // Act — the pool isn't in the lookup, so paths are returned as stored.
-        var loaded = await CreateService().LoadAllCollectionsAsync(new Dictionary<MediaPoolId, MediaPool>());
-
-        // Assert
-        Assert.Equal("song.mod", loaded.Single().Tracks.Single().FilePath);
-    }
-
-    [Fact]
-    public async Task LoadAllCollections_OrdersCollectionsByName()
-    {
-        // Arrange
-        await SeedAsync(
-            new RetroCollection { Name = "Zeta" },
-            new RetroCollection { Name = "Alpha" },
-            new RetroCollection { Name = "Mu" });
-
-        // Act
-        var loaded = await CreateService().LoadAllCollectionsAsync(new Dictionary<MediaPoolId, MediaPool>());
-
-        // Assert
-        Assert.Equal(["Alpha", "Mu", "Zeta"], loaded.Select(c => c.Name));
-    }
-
-    [Fact]
-    public async Task LoadAllCollections_OrdersTracksByIndexThenSubsong()
-    {
-        // Arrange — interleaved indices/subsongs to prove the ordering.
-        var collection = new RetroCollection { Name = "Tunes" };
-        collection.Tracks.Add(new RetroTrack("b.mod") { Name = "B", Index = 2, SubsongIndex = 0 });
-        collection.Tracks.Add(new RetroTrack("a2.mod") { Name = "A2", Index = 1, SubsongIndex = 1 });
-        collection.Tracks.Add(new RetroTrack("a1.mod") { Name = "A1", Index = 1, SubsongIndex = 0 });
-        await SeedAsync(collection);
-
-        // Act
-        var loaded = await CreateService().LoadAllCollectionsAsync(new Dictionary<MediaPoolId, MediaPool>());
-
-        // Assert
-        Assert.Equal(["A1", "A2", "B"], loaded.Single().Tracks.Select(t => t.Name));
-    }
-
-    [Fact]
-    public async Task LoadAllCollections_MinDuration_FiltersShortSubsongs_ButKeepsUnknownDuration()
-    {
-        // Arrange — a long track, a short track, and one with unknown (zero) duration.
-        var collection = new RetroCollection { Name = "Tunes" };
-        collection.Tracks.Add(new RetroTrack("long.mod")
-            { Name = "Long", Index = 1, Duration = TimeSpan.FromSeconds(120) });
-        collection.Tracks.Add(new RetroTrack("short.mod")
-            { Name = "Short", Index = 2, Duration = TimeSpan.FromSeconds(5) });
-        collection.Tracks.Add(new RetroTrack("unknown.mod")
-            { Name = "Unknown", Index = 3, Duration = TimeSpan.Zero });
-        await SeedAsync(collection);
-
-        // Act — filter out subsongs shorter than 30s (zero/unknown duration is kept).
-        var loaded = await CreateService().LoadAllCollectionsAsync(
-            new Dictionary<MediaPoolId, MediaPool>(), minSubsongDurationSeconds: 30);
-
-        // Assert
-        Assert.Equal(["Long", "Unknown"], loaded.Single().Tracks.Select(t => t.Name));
     }
 
     // ── StreamCollectionSummariesAsync ───────────────────────────────────────────
