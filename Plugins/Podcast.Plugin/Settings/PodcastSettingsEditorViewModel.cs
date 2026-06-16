@@ -9,6 +9,7 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
 using Aurena.UI.Editors;
+using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
@@ -95,17 +96,13 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
 
         await _dispatcher.InvokeAsync(() =>
         {
-            AvailablePools.Clear();
-            foreach (var pool in pools)
+            AvailablePools.ReplaceWith(pools.Select(pool => new MediaPoolItem
             {
-                AvailablePools.Add(new MediaPoolItem
-                {
-                    Id = pool.Id,
-                    Name = pool.Name,
-                    RootPath = pool.RootPath,
-                    IsDefault = pool.IsDefault
-                });
-            }
+                Id = pool.Id,
+                Name = pool.Name,
+                RootPath = pool.RootPath,
+                IsDefault = pool.IsDefault
+            }));
 
             SelectedPool = currentId is { } id
                 ? AvailablePools.FirstOrDefault(p => p.Id == id)

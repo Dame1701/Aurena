@@ -11,6 +11,7 @@ using Aurena.Core.Jukebox;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
 using Aurena.UI;
+using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Avalonia.Media.Imaging;
 using Avalonia.Threading;
@@ -122,13 +123,12 @@ internal sealed class JukeboxPluginViewModel : MediaPluginViewModel
         CurrentTrackName = state.NowPlaying.TrackTitle;
         ArtworkBitmap = LoadBitmap((collection as IArtworkCollection)?.ArtworkPath);
 
-        PendingQueue.Clear();
-        foreach (var entry in state.Queue)
+        PendingQueue.ReplaceWith(state.Queue.Select(entry =>
         {
             var entryCollection = ResolveCollection(entry.CollectionId);
-            PendingQueue.Add(new JukeboxQueueItemViewModel(entry,
-                LoadBitmap((entryCollection as IArtworkCollection)?.ArtworkPath)));
-        }
+            return new JukeboxQueueItemViewModel(entry,
+                LoadBitmap((entryCollection as IArtworkCollection)?.ArtworkPath));
+        }));
 
         HasPendingQueue = PendingQueue.Count > 0;
     }

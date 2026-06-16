@@ -5,6 +5,7 @@
 using System.Collections.ObjectModel;
 using System.Windows.Input;
 using Aurena.Core.SmartPlaylists;
+using Aurena.UI.Extensions;
 using ReactiveUI;
 
 namespace Aurena.Playlists.SmartPlaylists;
@@ -159,11 +160,8 @@ internal sealed class RuleRowViewModel : ReactiveObject
 
     private void ApplyProperty(PropertyDescriptor descriptor)
     {
-        Filters.Clear();
-        foreach (var op in descriptor.ValidFilters)
-        {
-            Filters.Add(new FilterOption(op, FilterOptionLabels.Describe(op)));
-        }
+        Filters.ReplaceWith(descriptor.ValidFilters.Select(op =>
+            new FilterOption(op, FilterOptionLabels.Describe(op))));
 
         SelectedFilter = Filters[0];
 

@@ -8,6 +8,7 @@ using System.Reactive.Linq;
 using System.Windows.Input;
 using Aurena.Core;
 using Aurena.Core.Models;
+using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
@@ -141,11 +142,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
     private async Task LoadPoolsAsync()
     {
         var pools = await _mediaPoolService.GetAllAsync();
-        Pools.Clear();
-        foreach (var pool in pools)
-        {
-            Pools.Add(ToItem(pool));
-        }
+        Pools.ReplaceWith(pools.Select(ToItem));
 
         await EnforceDefaultAsync();
         SelectedPool = Pools.FirstOrDefault();
@@ -197,11 +194,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
         await _mediaPoolService.UpdateAsync(ToModel(SelectedPool));
 
         var pools = await _mediaPoolService.GetAllAsync();
-        Pools.Clear();
-        foreach (var pool in pools)
-        {
-            Pools.Add(ToItem(pool));
-        }
+        Pools.ReplaceWith(pools.Select(ToItem));
 
         SelectedPool = Pools.FirstOrDefault(p => p.Id == savedId);
         StartPathValidation();

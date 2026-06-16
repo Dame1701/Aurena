@@ -11,6 +11,7 @@ using System.Reactive.Linq;
 using System.Threading.Tasks;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
+using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Material.Icons;
 using ReactiveUI;
@@ -131,11 +132,8 @@ public sealed class AudioOutputViewModel : ReactiveObject
             ? _selectedSinkId
             : outputs.FirstOrDefault(o => o.IsDefault)?.Id;
 
-        Outputs.Clear();
-        foreach (var output in outputs)
-        {
-            Outputs.Add(new AudioDeviceViewModel(output with { IsDefault = output.Id == currentId }, OnSelectAsync));
-        }
+        Outputs.ReplaceWith(outputs.Select(output =>
+            new AudioDeviceViewModel(output with { IsDefault = output.Id == currentId }, OnSelectAsync)));
 
         IsSupported = Outputs.Count > 0;
 
@@ -200,11 +198,8 @@ public sealed class AudioOutputViewModel : ReactiveObject
         try
         {
             var devices = await _bluetoothService.ScanAsync();
-            BluetoothDevices.Clear();
-            foreach (var device in devices.Where(d => !d.Connected))
-            {
-                BluetoothDevices.Add(new BluetoothDeviceViewModel(device, OnConnectBluetoothAsync));
-            }
+            BluetoothDevices.ReplaceWith(devices.Where(d => !d.Connected)
+                .Select(device => new BluetoothDeviceViewModel(device, OnConnectBluetoothAsync)));
 
             StatusMessage = BluetoothDevices.Count == 0 ? "No new Bluetooth devices found." : string.Empty;
         }
