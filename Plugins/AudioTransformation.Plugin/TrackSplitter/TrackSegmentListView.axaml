@@ -64,8 +64,8 @@
         <!--  Track segment list  -->
         <ListBox
             Grid.Row="1"
-            ItemsSource="{CompiledBinding VisibleTrackSegments}"
-            SelectedItem="{CompiledBinding SelectedSegment}">
+            ItemsSource="{CompiledBinding Segments.VisibleTrackSegments}"
+            SelectedItem="{CompiledBinding Segments.SelectedSegment}">
             <ListBox.Styles>
                 <Style Selector="ListBoxItem">
                     <Setter Property="Padding" Value="0,0.5" />

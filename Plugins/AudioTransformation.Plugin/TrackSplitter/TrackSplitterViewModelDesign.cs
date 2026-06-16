@@ -15,7 +15,7 @@ internal class TrackSplitterViewModelDesign : TrackSplitterViewModel
         : base(new SilenceDetectionService(), new TrackExtractionService(), new TrackPreviewService(),
             new NullEncodingProfileService(), Dispatcher.UIThread)
     {
-        VisibleTrackSegments =
+        Segments.VisibleTrackSegments =
         [
             MakeSegment(1, "Dark Side Of The Moon 01", "00:00:00.0", "00:03:52.0"),
             MakeSegment(2, "Dark Side Of The Moon 02", "00:03:52.0", "00:07:05.0"),
