@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
 using Aurena.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 using RetroFormats.Plugin.Data.Models;
@@ -31,6 +32,67 @@ internal sealed class RetroRepository(RetroContext context)
             .OrderBy(c => c.Name)
             .AsNoTracking()
             .ToListAsync(ct);
+    }
+
+    // Streams track-less grid summaries ordered for the library view (Name then Id, stable). The
+    // per-tile TrackCount matches the min-duration filter the open path applies, so the grid never
+    // has to hold a single RetroTrack. When no filter is active that count is a correlated DB COUNT;
+    // when one is active, TimeSpan range can't be compared in SQLite (durations are stored as TEXT),
+    // so we pull only (collectionId, duration) pairs — far cheaper than whole track entities — and
+    // aggregate the filtered counts in memory once, transiently.
+    public async IAsyncEnumerable<RetroCollectionSummary> GetAllCollectionSummariesAsyncEnumerable(
+        int minDurationSeconds, [EnumeratorCancellation] CancellationToken ct = default)
+    {
+        var query = context.Collections
+            .AsNoTracking()
+            .OrderBy(c => c.Name)
+            .ThenBy(c => c.Id);
+
+        if (minDurationSeconds <= 0)
+        {
+            var summaries = query
+                .Select(c => new RetroCollectionSummary(
+                    c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.MediaPoolId,
+                    c.Tracks.Count))
+                .AsAsyncEnumerable();
+            await foreach (var summary in summaries.WithCancellation(ct))
+            {
+                yield return summary;
+            }
+
+            yield break;
+        }
+
+        var minDuration = TimeSpan.FromSeconds(minDurationSeconds);
+        var pairs = await context.Tracks
+            .AsNoTracking()
+            .Where(t => t.CollectionId != null)
+            .Select(t => new { t.CollectionId, t.Duration })
+            .ToListAsync(ct);
+        var filteredCounts = pairs
+            .Where(p => p.Duration == TimeSpan.Zero || p.Duration >= minDuration)
+            .GroupBy(p => p.CollectionId!.Value)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        var rows = query
+            .Select(c => new { c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.MediaPoolId })
+            .AsAsyncEnumerable();
+        await foreach (var c in rows.WithCancellation(ct))
+        {
+            yield return new RetroCollectionSummary(
+                c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.MediaPoolId,
+                filteredCounts.GetValueOrDefault(c.Id));
+        }
+    }
+
+    // The single collection hydrated with its tracks when it's opened.
+    public Task<RetroCollection?> GetCollectionWithTracksAsync(RetroCollectionId id,
+        CancellationToken ct = default)
+    {
+        return context.Collections
+            .Include(c => c.Tracks)
+            .AsNoTracking()
+            .FirstOrDefaultAsync(c => c.Id == id, ct);
     }
 
     // Collections in a scanned pool that the current scan never touched — i.e. gone from disk.
