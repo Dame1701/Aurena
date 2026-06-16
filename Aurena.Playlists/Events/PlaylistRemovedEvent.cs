@@ -7,4 +7,4 @@ using Aurena.Core.TypedIds;
 
 namespace Aurena.Playlists.Events;
 
-public sealed record PlaylistRemovedEvent(PlaylistId Id) : AppEvent, IDomainEvent;
+internal sealed record PlaylistRemovedEvent(PlaylistId Id) : AppEvent, IDomainEvent;

@@ -3,11 +3,13 @@
 // --------------------------------------------------------------
 
 
-namespace Aurena.Core.Events;
+using Aurena.Core.Events;
+
+namespace Aurena.Audio;
 
 /// <summary>
 ///     Published when a track transition has fully completed and the outgoing pipeline has
 ///     been torn down. AudioPlayService listens to this to pre-load the following track now
 ///     that the next-track slot is free.
 /// </summary>
-public sealed record TransitionCompletedEvent : AppEvent, IDomainEvent;
+internal sealed record TransitionCompletedEvent : AppEvent, IDomainEvent;
