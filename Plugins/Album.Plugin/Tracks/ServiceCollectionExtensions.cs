@@ -27,6 +27,14 @@ internal static class ServiceCollectionExtensions
             // factory that supplies the host alongside its DI dependencies — avoids a ctor cycle.
             .AddSingleton<Func<IAlbumEditorHost, AlbumMetadataEditorViewModel>>(sp =>
                 host => ActivatorUtilities.CreateInstance<AlbumMetadataEditorViewModel>(sp, host))
+            // The fingerprint and persistence children share the editor's host and edit session, so they
+            // too are built through factories that supply those alongside their DI dependencies.
+            .AddSingleton<Func<IAlbumEditorHost, TrackEditSession, TrackFingerprintViewModel>>(sp =>
+                (host, session) =>
+                    ActivatorUtilities.CreateInstance<TrackFingerprintViewModel>(sp, host, session))
+            .AddSingleton<Func<IAlbumEditorHost, TrackEditSession, AlbumPersistenceViewModel>>(sp =>
+                (host, session) =>
+                    ActivatorUtilities.CreateInstance<AlbumPersistenceViewModel>(sp, host, session))
             .AddSingleton<TrackListViewModel>();
     }
 }

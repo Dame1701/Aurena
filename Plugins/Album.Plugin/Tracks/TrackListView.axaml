@@ -21,7 +21,7 @@
             BorderThickness="1"
             CornerRadius="4"
             HorizontalAlignment="Stretch"
-            IsVisible="{CompiledBinding Editor.SaveConflictNotice,
+            IsVisible="{CompiledBinding Editor.Persistence.Conflict.Notice,
                                         Converter={x:Static ObjectConverters.IsNotNull}}"
             Margin="8"
             Padding="12,8"
@@ -37,12 +37,12 @@
                     Width="18" />
                 <TextBlock
                     Grid.Column="1"
-                    Text="{CompiledBinding Editor.SaveConflictNotice}"
+                    Text="{CompiledBinding Editor.Persistence.Conflict.Notice}"
                     TextWrapping="Wrap"
                     VerticalAlignment="Center" />
                 <Button
                     Background="Transparent"
-                    Command="{CompiledBinding Editor.DismissSaveConflictNoticeCommand}"
+                    Command="{CompiledBinding Editor.Persistence.Conflict.DismissCommand}"
                     Grid.Column="2"
                     VerticalAlignment="Center">
                     <common:AppIcon
@@ -97,7 +97,7 @@
                     VerticalAlignment="Top">
                     <Button
                         Command="{CompiledBinding Editor.OpenAlbumSidecarEditorCommand}"
-                        IsEnabled="{CompiledBinding !Editor.IsFingerprintRunning}"
+                        IsEnabled="{CompiledBinding !Editor.Fingerprint.IsRunning}"
                         Padding="4">
                         <ToolTip.Tip>
                             <StackPanel>
@@ -120,8 +120,8 @@
                         </Panel>
                     </Button>
                     <Button
-                        Command="{CompiledBinding Editor.SyncFolderNameCommand}"
-                        IsVisible="{CompiledBinding Editor.FolderSyncRequired}"
+                        Command="{CompiledBinding Editor.Persistence.SyncFolderNameCommand}"
+                        IsVisible="{CompiledBinding Editor.Persistence.FolderSyncRequired}"
                         Padding="4">
                         <ToolTip.Tip>
                             <StackPanel>
@@ -137,8 +137,8 @@
                     </Button>
                     <common:SpinningIcon
                         Height="18"
-                        IsSpinning="{CompiledBinding Editor.IsFingerprintRunning}"
-                        IsVisible="{CompiledBinding Editor.IsFingerprintRunning}"
+                        IsSpinning="{CompiledBinding Editor.Fingerprint.IsRunning}"
+                        IsVisible="{CompiledBinding Editor.Fingerprint.IsRunning}"
                         Kind="Sync"
                         Opacity="0.5"
                         VerticalAlignment="Center"
@@ -270,19 +270,19 @@
             <Grid
                 ColumnDefinitions="*, Auto"
                 Grid.Row="2"
-                IsVisible="{CompiledBinding Editor.IsFingerprintRunning}"
+                IsVisible="{CompiledBinding Editor.Fingerprint.IsRunning}"
                 Margin="0,8,0,0"
                 RowDefinitions="Auto, Auto">
                 <ProgressBar
                     Grid.Column="0"
                     Grid.Row="0"
-                    IsIndeterminate="{CompiledBinding Editor.IsFingerprintIndeterminate}"
-                    Maximum="{CompiledBinding Editor.FingerprintTotal}"
+                    IsIndeterminate="{CompiledBinding Editor.Fingerprint.IsIndeterminate}"
+                    Maximum="{CompiledBinding Editor.Fingerprint.Total}"
                     Minimum="0"
-                    Value="{CompiledBinding Editor.FingerprintProgress}"
+                    Value="{CompiledBinding Editor.Fingerprint.Progress}"
                     VerticalAlignment="Center" />
                 <Button
-                    Command="{CompiledBinding Editor.CancelFingerprintCommand}"
+                    Command="{CompiledBinding Editor.Fingerprint.CancelCommand}"
                     Grid.Column="1"
                     Grid.Row="0"
                     Grid.RowSpan="2"
@@ -305,7 +305,7 @@
                     Grid.Row="1"
                     Margin="0,3,0,0"
                     Opacity="0.6"
-                    Text="{CompiledBinding Editor.FingerprintCurrentTrackName}"
+                    Text="{CompiledBinding Editor.Fingerprint.CurrentTrackName}"
                     TextAlignment="Center"
                     TextTrimming="CharacterEllipsis" />
             </Grid>
@@ -373,9 +373,9 @@
                     </Button>
                     <!--  Fingerprint button (edit mode)  -->
                     <Button
-                        Command="{CompiledBinding Editor.FingerprintCommand}"
+                        Command="{CompiledBinding Editor.Fingerprint.RunCommand}"
                         Height="40"
-                        IsEnabled="{CompiledBinding !Editor.IsFingerprintRunning}"
+                        IsEnabled="{CompiledBinding !Editor.Fingerprint.IsRunning}"
                         IsVisible="{CompiledBinding IsEditMode}"
                         Width="40">
                         <ToolTip.Tip>
@@ -415,7 +415,7 @@
                     </Button>
                     <!--  Write tags from sidecars button (edit mode)  -->
                     <Button
-                        Command="{CompiledBinding Editor.WriteTagsFromSidecarsCommand}"
+                        Command="{CompiledBinding Editor.Persistence.WriteTagsCommand}"
                         Height="40"
                         IsVisible="{CompiledBinding IsEditMode}"
                         ToolTip.ShowOnDisabled="True"
@@ -434,7 +434,7 @@
                     </Button>
                     <!--  Sync filenames button (edit mode) — applies saved metadata to disk, like Write Tags  -->
                     <Button
-                        Command="{CompiledBinding Editor.SyncFilenamesCommand}"
+                        Command="{CompiledBinding Editor.Persistence.SyncFilenamesCommand}"
                         Height="40"
                         IsVisible="{CompiledBinding IsEditMode}"
                         ToolTip.ShowOnDisabled="True"
@@ -453,7 +453,7 @@
                     </Button>
                     <!--  Save button (edit mode)  -->
                     <Button
-                        Command="{CompiledBinding Editor.SaveSidecarsCommand}"
+                        Command="{CompiledBinding Editor.Persistence.SaveCommand}"
                         Height="40"
                         IsVisible="{CompiledBinding IsEditMode}"
                         Width="40">
@@ -475,7 +475,7 @@
                     <Button
                         Command="{CompiledBinding Editor.ExitEditCommand}"
                         Height="40"
-                        IsEnabled="{CompiledBinding !Editor.IsFingerprintRunning}"
+                        IsEnabled="{CompiledBinding !Editor.Fingerprint.IsRunning}"
                         IsVisible="{CompiledBinding IsEditMode}"
                         Margin="12,0,0,0"
                         Width="40">
