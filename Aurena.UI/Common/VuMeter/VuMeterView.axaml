@@ -15,11 +15,11 @@
 
     <common:VuBarsControl
         Bands="{CompiledBinding Bands}"
-        BarCount="{Binding BarCount, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
+        BarCount="{CompiledBinding BarCount, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
         HorizontalAlignment="Stretch"
         Opacity="{CompiledBinding Opacity}"
-        ShowBarBackground="{Binding ShowBarBackground, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
-        ShowLabels="{Binding ShowLabels, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
+        ShowBarBackground="{CompiledBinding ShowBarBackground, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
+        ShowLabels="{CompiledBinding ShowLabels, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
         VerticalAlignment="Stretch"
         x:Name="VuBars" />
 </UserControl>

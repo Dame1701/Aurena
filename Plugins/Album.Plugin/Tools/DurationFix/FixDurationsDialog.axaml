@@ -10,40 +10,40 @@
     <StackPanel Spacing="12">
         <TextBlock
             FontWeight="SemiBold"
-            IsVisible="{Binding !IsComplete}"
+            IsVisible="{CompiledBinding !IsComplete}"
             Text="Probing track durations…" />
         <TextBlock
             FontWeight="SemiBold"
-            IsVisible="{Binding IsComplete}"
+            IsVisible="{CompiledBinding IsComplete}"
             Text="Complete" />
 
         <ProgressBar
             IsIndeterminate="False"
             Maximum="100"
             Minimum="0"
-            Value="{Binding Progress}" />
+            Value="{CompiledBinding Progress}" />
 
         <TextBlock
             Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
-            IsVisible="{Binding !IsComplete}"
-            Text="{Binding CurrentTrackName}"
+            IsVisible="{CompiledBinding !IsComplete}"
+            Text="{CompiledBinding CurrentTrackName}"
             TextTrimming="CharacterEllipsis" />
 
-        <TextBlock Text="{Binding StatusText}" />
+        <TextBlock Text="{CompiledBinding StatusText}" />
 
         <StackPanel
             HorizontalAlignment="Right"
             Orientation="Horizontal"
             Spacing="8">
             <Button
-                Command="{Binding CancelCommand}"
+                Command="{CompiledBinding CancelCommand}"
                 Content="Cancel"
-                IsVisible="{Binding !IsComplete}" />
+                IsVisible="{CompiledBinding !IsComplete}" />
             <Button
-                Command="{Binding CloseCommand}"
+                Command="{CompiledBinding CloseCommand}"
                 Content="Close"
                 IsDefault="True"
-                IsVisible="{Binding IsComplete}" />
+                IsVisible="{CompiledBinding IsComplete}" />
         </StackPanel>
     </StackPanel>
 </common:WindowDialog>

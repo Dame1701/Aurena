@@ -13,5 +13,12 @@
         <!-- Bypass UseModel(compiled) during design-time so `dotnet ef migrations add` sees the live
              OnModelCreating model instead of the stale compiled snapshot. -->
         <DefineConstants Condition="'$(EfTooling)' == 'true'">$(DefineConstants);EF_TOOLING</DefineConstants>
+
+        <!-- Compile XAML bindings (vs runtime reflection) by default across all plugins, matching the
+             host. Harmless for the non-UI .Tests projects under Plugins/ (they have no .axaml). -->
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
     </PropertyGroup>
+
+    <!-- Fail the build on any bare `{Binding}` in .axaml; enforces the compiled-binding convention. -->
+    <Import Project="$(MSBuildThisFileDirectory)..\build\CompiledBindingsGuard.targets"/>
 </Project>

@@ -5,6 +5,7 @@
         <ImplicitUsings>enable</ImplicitUsings>
         <Nullable>enable</Nullable>
         <IsAotCompatible>true</IsAotCompatible>
+        <AvaloniaUseCompiledBindingsByDefault>true</AvaloniaUseCompiledBindingsByDefault>
         <!-- When generating migrations / regenerating the compiled model (EfTooling=true), skip UseModel
              in PlaylistContext so EF builds the model from OnModelCreating rather than the stale compiled
              model. Mirrors the plugin contexts' EF_TOOLING guard. -->
@@ -14,6 +15,9 @@
     <ItemGroup>
         <InternalsVisibleTo Include="Aurena.Playlists.Tests"/>
     </ItemGroup>
+
+    <!-- Fail the build on any bare `{Binding}` in .axaml; enforces the compiled-binding convention. -->
+    <Import Project="$(MSBuildThisFileDirectory)..\build\CompiledBindingsGuard.targets"/>
 
     <ItemGroup>
         <PackageReference Include="Avalonia">

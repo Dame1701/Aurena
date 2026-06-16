@@ -107,7 +107,7 @@
                                                    Mode=TwoWay}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
+                            <TextBlock Text="{CompiledBinding Converter={StaticResource ZeroBitrateToDisabled}}" />
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>
@@ -121,7 +121,7 @@
                                                    Mode=TwoWay}">
                     <ComboBox.ItemTemplate>
                         <DataTemplate>
-                            <TextBlock Text="{Binding Converter={StaticResource ZeroBitrateToDisabled}}" />
+                            <TextBlock Text="{CompiledBinding Converter={StaticResource ZeroBitrateToDisabled}}" />
                         </DataTemplate>
                     </ComboBox.ItemTemplate>
                 </ComboBox>

@@ -8,7 +8,7 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <StackPanel Orientation="Horizontal">
-        <ItemsControl ItemsSource="{Binding #Control.SortOptions}">
+        <ItemsControl ItemsSource="{CompiledBinding #Control.SortOptions}">
             <ItemsControl.ItemsPanel>
                 <ItemsPanelTemplate>
                     <StackPanel Orientation="Horizontal" />
@@ -41,7 +41,7 @@
         </ItemsControl>
         <Button
             Background="Transparent"
-            Command="{Binding #Control.ToggleSortDirectionCommand}"
+            Command="{CompiledBinding #Control.ToggleSortDirectionCommand}"
             Height="35"
             Margin="12,0,0,0"
             ToolTip.Tip="Toggle sort direction"
@@ -49,12 +49,12 @@
             <Panel>
                 <common:AppIcon
                     Height="25"
-                    IsVisible="{Binding #Control.SortAscending}"
+                    IsVisible="{CompiledBinding #Control.SortAscending}"
                     Kind="SortAscending"
                     Width="25" />
                 <common:AppIcon
                     Height="25"
-                    IsVisible="{Binding #Control.SortDescending}"
+                    IsVisible="{CompiledBinding #Control.SortDescending}"
                     Kind="SortDescending"
                     Width="25" />
             </Panel>
