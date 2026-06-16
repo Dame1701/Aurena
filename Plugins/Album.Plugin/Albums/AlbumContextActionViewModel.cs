@@ -10,16 +10,9 @@ using ReactiveUI;
 
 namespace Album.Plugin.Albums;
 
-internal class AlbumContextActionViewModel : ReactiveObject
+internal class AlbumContextActionViewModel(IAlbumContextAction action, AlbumContextInfo album) : ReactiveObject
 {
-    public AlbumContextActionViewModel(IAlbumContextAction action, AlbumContextInfo album)
-    {
-        Label = action.Label;
-        IconKind = action.IconKind;
-        Command = ReactiveCommand.Create(() => action.Execute(album));
-    }
-
-    public string Label { get; }
-    public MaterialIconKind? IconKind { get; }
-    public ICommand Command { get; }
+    public string Label { get; } = action.Label;
+    public MaterialIconKind? IconKind { get; } = action.IconKind;
+    public ICommand Command { get; } = ReactiveCommand.Create(() => action.Execute(album));
 }
