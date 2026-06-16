@@ -80,21 +80,21 @@
             <!--  Timeline (shown once file is loaded; waveform fills in async)  -->
             <controls:TrackTimelineControl
                 DockPanel.Dock="Top"
-                Duration="{CompiledBinding Duration}"
+                Duration="{CompiledBinding Segments.Duration}"
                 Height="54"
-                HighlightEnd="{CompiledBinding HighlightEnd}"
-                HighlightStart="{CompiledBinding HighlightStart}"
+                HighlightEnd="{CompiledBinding Segments.HighlightEnd}"
+                HighlightStart="{CompiledBinding Segments.HighlightStart}"
                 IsVisible="{CompiledBinding HasFile}"
                 Margin="0,0,0,4"
-                PlaybackPosition="{CompiledBinding PlaybackPosition}"
+                PlaybackPosition="{CompiledBinding Playback.PlaybackPosition}"
                 RegionSelectedCommand="{CompiledBinding RegionSelectedCommand}"
                 SeekToPositionCommand="{CompiledBinding SeekToPositionCommand}"
-                SelectedSplitIndex="{CompiledBinding SelectedSplitHandleIndex,
+                SelectedSplitIndex="{CompiledBinding Segments.SelectedSplitHandleIndex,
                                                      Mode=TwoWay}"
-                SplitPoints="{CompiledBinding SplitPoints}"
-                ViewEnd="{CompiledBinding ViewEnd,
+                SplitPoints="{CompiledBinding Segments.SplitPoints}"
+                ViewEnd="{CompiledBinding Segments.ViewEnd,
                                           Mode=OneWayToSource}"
-                ViewStart="{CompiledBinding ViewStart,
+                ViewStart="{CompiledBinding Segments.ViewStart,
                                             Mode=OneWayToSource}"
                 WaveformSamples="{CompiledBinding WaveformSamples}" />
 
