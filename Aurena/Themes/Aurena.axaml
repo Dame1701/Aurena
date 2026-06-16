@@ -118,27 +118,29 @@
 
                 <ResourceDictionary x:Key="Dark">
                     <!--  ── App structure ────────────────────────────────────────────────  -->
-                    <SolidColorBrush Color="#252528" x:Key="DividerForegroundBrush" />
+                    <!--  Surfaces follow a lifted, cool-gray tier hierarchy
+                          (bg → panel → card → card-2 → raised) rather than near-black flats.  -->
+                    <SolidColorBrush Color="#262d30" x:Key="DividerForegroundBrush" />
 
-                    <SolidColorBrush Color="#070707" x:Key="ArtworkBackgroundBrush" />
-                    <SolidColorBrush Color="#1B1B1D" x:Key="IconBarBackgroundBrush" />
+                    <SolidColorBrush Color="#0d1011" x:Key="ArtworkBackgroundBrush" />
+                    <SolidColorBrush Color="#161a1c" x:Key="IconBarBackgroundBrush" />
 
                     <!--  Subtle glyph drawn over the artwork background (e.g. playlist grid placeholder).  -->
                     <SolidColorBrush Color="#80606060" x:Key="AurenaArtworkGlyphBrush" />
 
                     <!--  Translucent artwork fill so a selection highlight shows through (album / playlist grid items).  -->
-                    <SolidColorBrush Color="#CC070707" x:Key="AurenaArtworkBackgroundTranslucentBrush" />
+                    <SolidColorBrush Color="#CC0d1011" x:Key="AurenaArtworkBackgroundTranslucentBrush" />
 
-                    <SolidColorBrush Color="#111111" x:Key="ThemeBackgroundBrush" />
-                    <SolidColorBrush Color="#0b0b0b" x:Key="ThemeEditorBackgroundBrush" />
-                    <SolidColorBrush Color="#0f0f0f" x:Key="ThemeEditorBackgroundDecorationBrush" />
+                    <SolidColorBrush Color="#0b0c0d" x:Key="ThemeBackgroundBrush" />
+                    <SolidColorBrush Color="#101315" x:Key="ThemeEditorBackgroundBrush" />
+                    <SolidColorBrush Color="#15191b" x:Key="ThemeEditorBackgroundDecorationBrush" />
 
-                    <SolidColorBrush Color="#000000" x:Key="AurenaWindowBackgroundBrush" />
-                    <SolidColorBrush Color="#0e0e0f" x:Key="AurenaPanelBackgroundBrush" />
-                    <SolidColorBrush Color="#1C1C1F" x:Key="AurenaWindowDialogBackgroundBrush" />
-                    <SolidColorBrush Color="#595c62" x:Key="AurenaWindowDialogBorderBrush" />
+                    <SolidColorBrush Color="#0b0c0d" x:Key="AurenaWindowBackgroundBrush" />
+                    <SolidColorBrush Color="#101315" x:Key="AurenaPanelBackgroundBrush" />
+                    <SolidColorBrush Color="#191d1f" x:Key="AurenaWindowDialogBackgroundBrush" />
+                    <SolidColorBrush Color="#2c3336" x:Key="AurenaWindowDialogBorderBrush" />
 
-                    <SolidColorBrush Color="#363638" x:Key="AurenaWindowDialogTitleBackgroundBrush" />
+                    <SolidColorBrush Color="#1f2427" x:Key="AurenaWindowDialogTitleBackgroundBrush" />
 
                     <!--  ── Status foregrounds ───────────────────────────────────────────  -->
                     <SolidColorBrush Color="#CC4444" x:Key="AurenaErrorForegroundBrush" />
@@ -147,7 +149,7 @@
                     <SolidColorBrush Color="#44BB44" x:Key="AurenaSuccessForegroundBrush" />
 
                     <!--  ── Muted / secondary text ───────────────────────────────────────  -->
-                    <SolidColorBrush Color="#A0A0A8" x:Key="AurenaMutedForegroundBrush" />
+                    <SolidColorBrush Color="#9aa6a2" x:Key="AurenaMutedForegroundBrush" />
 
                     <!--  ── EQ / slider thumb ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#6495ED" x:Key="AurenaEqThumbBackgroundBrush" />
@@ -171,7 +173,7 @@
                     <SolidColorBrush Color="#2A2A2A" x:Key="AurenaDefaultButtonPressedBrush" />
 
                     <!--  ── Section background ────────────────────────────────────────────  -->
-                    <SolidColorBrush Color="#252528" x:Key="AurenaSectionBorderBrush" />
+                    <SolidColorBrush Color="#1f2528" x:Key="AurenaSectionBorderBrush" />
 
                     <!--  ── ListBox selection ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#1E3A5A" x:Key="AurenaListBoxSelectedBrush" />
@@ -180,7 +182,7 @@
                     <SolidColorBrush Color="#384A9EFF" x:Key="AurenaListBoxHoverBrush" />
 
                     <!--  ── VU Meter ────────────────────────────────────────────────────  -->
-                    <SolidColorBrush Color="#2A2A2E" x:Key="AurenaVuMeterBackgroundBrush" />
+                    <SolidColorBrush Color="#222a2c" x:Key="AurenaVuMeterBackgroundBrush" />
 
                     <!--  ── Track splitter timeline ────────────────────────────────────  -->
                     <SolidColorBrush Color="#A0A0A8" x:Key="AurenaTimelineMarkerLineBrush" />
@@ -189,20 +191,28 @@
                     <SolidColorBrush Color="#08FFFFFF" x:Key="AurenaTrackRowAlternateBrush" />
 
                     <!--  ── Tooltip ──────────────────────────────────────────────────────  -->
-                    <SolidColorBrush Color="#252528" x:Key="AurenaToolTipBackgroundBrush" />
-                    <SolidColorBrush Color="#D8D8DC" x:Key="AurenaToolTipForegroundBrush" />
-                    <SolidColorBrush Color="#3E3E46" x:Key="AurenaToolTipBorderBrush" />
+                    <SolidColorBrush Color="#1f2427" x:Key="AurenaToolTipBackgroundBrush" />
+                    <SolidColorBrush Color="#eef2f1" x:Key="AurenaToolTipForegroundBrush" />
+                    <SolidColorBrush Color="#2c3336" x:Key="AurenaToolTipBorderBrush" />
 
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
     </Styles.Resources>
 
+    <!--  ── Global default font ─────────────────────────────────────────────────  -->
+    <!--  Inter as the app-wide UI face. Set on TopLevel so it cascades to windows *and*
+          popup roots (flyouts, tooltips, context menus); per-control FontFamily setters
+          (e.g. monospace track lists) still win locally.  -->
+    <Style Selector="TopLevel">
+        <Setter Property="FontFamily" Value="{DynamicResource AurenaDefaultFont}" />
+    </Style>
+
     <!--  ── Universal window defaults ───────────────────────────────────────────  -->
     <Style Selector="Window">
         <Setter Property="Padding" Value="10" />
         <Setter Property="Background" Value="{DynamicResource AurenaWindowBackgroundBrush}" />
-        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="CornerRadius" Value="12" />
     </Style>
 
     <!--  ── GridSplitter rounded handle ─────────────────────────────────────────  -->

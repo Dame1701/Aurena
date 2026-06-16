@@ -8,6 +8,7 @@
     <Application.Resources>
         <ResourceDictionary>
             <FontFamily x:Key="SpaceMono-Bold">Assets/SpaceMono-Bold.ttf#Space Mono Bold</FontFamily>
+            <FontFamily x:Key="AurenaDefaultFont">Assets/Inter.ttf#Inter</FontFamily>
         </ResourceDictionary>
     </Application.Resources>
 
