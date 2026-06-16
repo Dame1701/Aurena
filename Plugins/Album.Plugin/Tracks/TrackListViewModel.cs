@@ -82,6 +82,7 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
         _messageBus.Subscribe<MediaBrowserTrackCollectionChangedEvent>(TrackCollectionChanged)
             .BindToApplicationLifetime();
         _messageBus.Subscribe<TrackChangedEvent>(TrackChanged).BindToApplicationLifetime();
+        _messageBus.Subscribe<MediaPlayerStateChangedEvent>(OnPlayerStateChanged).BindToApplicationLifetime();
         _messageBus.Subscribe<AlbumUpdatedEvent>(OnAlbumUpdated).BindToApplicationLifetime();
         _messageBus.Subscribe<DeleteAlbumRequestEvent>(OnDeleteAlbumRequested).BindToApplicationLifetime();
         _messageBus.Subscribe<TrackRatingChangedEvent>(OnTrackRatingChanged).BindToApplicationLifetime();
@@ -386,6 +387,7 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
             RebuildItems();
             UpdateCurrentAlbumViewModel();
             ReassertSelection(focusTrackId);
+            UpdatePlayingHighlight();
             TracksOpacity = 1;
         });
     }
@@ -432,7 +434,11 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
         // Restore selection after the ListBox has processed the new items.
         _selectedTrackIndex = -1;
         _dispatcher.Post(
-            () => SelectedTrackIndex = _audioPlayService.PlayingTrackIndex,
+            () =>
+            {
+                SelectedTrackIndex = _audioPlayService.PlayingTrackIndex;
+                UpdatePlayingHighlight();
+            },
             DispatcherPriority.Background);
     }
 
@@ -484,5 +490,27 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
     private void TrackChanged(TrackChangedEvent e)
     {
         SelectedTrackIndex = e.TrackIndex;
+        UpdatePlayingHighlight();
+    }
+
+    private void OnPlayerStateChanged(MediaPlayerStateChangedEvent e)
+    {
+        _dispatcher.Post(UpdatePlayingHighlight);
+    }
+
+    // Marks the single playing row as breathing — but only while playback is active and the open
+    // collection is the one being played. Any other state clears every row, so the animation stops
+    // on pause and never runs on a collection that isn't playing.
+    private void UpdatePlayingHighlight()
+    {
+        var breathing = _audioPlayService.State == PlayerState.Playing
+                        && _audioPlayService.PlayingTrackCollection is { } playing
+                        && playing.CollectionId == SelectedTrackCollection?.CollectionId;
+        var playingIndex = _audioPlayService.PlayingTrackIndex;
+
+        for (var i = 0; i < Tracks.Count; i++)
+        {
+            Tracks[i].IsBreathing = breathing && i == playingIndex;
+        }
     }
 }

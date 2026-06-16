@@ -37,6 +37,14 @@ internal sealed class RetroTrackItemViewModel(RetroTrack track) : ReactiveObject
         set => this.RaiseAndSetIfChanged(ref field, value);
     } = track.Rating;
 
+    // True only for the row that is the currently-playing track while playback is active and this
+    // is the playing collection. Drives the breathing row-highlight animation in the view.
+    public bool IsBreathing
+    {
+        get;
+        set => this.RaiseAndSetIfChanged(ref field, value);
+    }
+
     public int DisplayTrackNumber => Track.SubsongIndex + 1;
 
     public string DisplayName => Track.CustomName ?? SubsongSuffix.Replace(Track.Name, "");

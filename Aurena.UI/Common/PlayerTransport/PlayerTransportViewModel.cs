@@ -508,8 +508,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     private void UpdateTrackPlayedDuration(float position, TimeSpan duration)
     {
-        TrackPlayedDuration =
-            $"{(duration / 100 * Math.Max(0, position)).ToFormattedTime()}/{duration.ToFormattedTime()}";
+        TrackPlayedDuration = $"{(duration / 100 * Math.Max(0, position)).ToFormattedTime()} / {duration.ToFormattedTime()}";
 
         this.RaisePropertyChanged(nameof(TrackPlayedDuration));
     }
