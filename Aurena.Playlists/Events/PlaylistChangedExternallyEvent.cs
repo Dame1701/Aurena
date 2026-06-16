@@ -11,4 +11,4 @@ namespace Aurena.Playlists.Events;
 // web API) committed a change to a playlist directly. Carries only the id: PlaylistMediaLibrary owns
 // track resolution, so it reloads and re-resolves the row itself rather than trusting a partially
 // resolved object from the external writer. This is a pure notification — nothing persists on it.
-public sealed record PlaylistChangedExternallyEvent(PlaylistId Id) : AppEvent, IDomainEvent;
+internal sealed record PlaylistChangedExternallyEvent(PlaylistId Id) : AppEvent, IDomainEvent;

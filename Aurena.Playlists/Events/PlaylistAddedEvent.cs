@@ -7,4 +7,4 @@ using Aurena.Playlists.Models;
 
 namespace Aurena.Playlists.Events;
 
-public sealed record PlaylistAddedEvent(Playlist Playlist) : AppEvent, IDomainEvent;
+internal sealed record PlaylistAddedEvent(Playlist Playlist) : AppEvent, IDomainEvent;

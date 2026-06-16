@@ -3,11 +3,13 @@
 // --------------------------------------------------------------
 
 
-namespace Aurena.Core.Events;
+using Aurena.Core.Events;
+
+namespace Aurena.Audio;
 
 /// <summary>
 ///     Published by the media engine when the current stream ends and there is no prerolled
 ///     next track to transition to. AudioPlayService decides what to do (repeat the track or
 ///     stop) — the engine itself stays ignorant of play modes and queues.
 /// </summary>
-public sealed record PlaybackEndedEvent : AppEvent, IDomainEvent;
+internal sealed record PlaybackEndedEvent : AppEvent, IDomainEvent;

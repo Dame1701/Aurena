@@ -2,8 +2,9 @@
 //  Copyright (c) 2025-2025 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core.Events;
 using Aurena.Core.TypedIds;
 
-namespace Aurena.Core.Events;
+namespace Album.Plugin.Events;
 
-public sealed record AlbumArtworkRequestEvent(AlbumId Id, bool ForceReplace = false) : AppEvent, IDomainEvent;
+internal sealed record AlbumArtworkRequestEvent(AlbumId Id, bool ForceReplace = false) : AppEvent, IDomainEvent;
