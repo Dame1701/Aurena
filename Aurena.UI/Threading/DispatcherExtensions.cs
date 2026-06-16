@@ -2,7 +2,9 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using Aurena.Core.Extensions;
 using Avalonia.Threading;
+using Microsoft.Extensions.Logging;
 
 namespace Aurena.UI.Threading;
 
@@ -47,5 +49,24 @@ public static class DispatcherExtensions
             }
         });
         return tcs.Task;
+    }
+
+    // Fire-and-forget UI mutation from an event handler: marshal to the UI thread, run the action, and
+    // log (rather than throw) if it fails — a faulted Post would otherwise tear down the dispatcher loop.
+    // Collapses the InvokeAsync(() => { try { … } catch { logger.LogUiOperationFailed(…) } }) boilerplate
+    // that every event-driven view model was repeating by hand.
+    public static void PostGuarded(this IDispatcher dispatcher, ILogger logger, string operation, Action action)
+    {
+        dispatcher.Post(() =>
+        {
+            try
+            {
+                action();
+            }
+            catch (Exception ex)
+            {
+                logger.LogUiOperationFailed(operation, ex);
+            }
+        });
     }
 }
