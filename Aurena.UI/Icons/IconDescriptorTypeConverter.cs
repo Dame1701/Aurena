@@ -8,7 +8,9 @@ using Material.Icons;
 
 namespace Aurena.UI.Icons;
 
-internal sealed class IconDescriptorTypeConverter : TypeConverter
+// Instantiated by compiled XAML (!XamlIlPopulate) in the Aurena host assembly via the
+// [TypeConverter] attribute on IconDescriptor, so it must be reachable out-of-assembly.
+public sealed class IconDescriptorTypeConverter : TypeConverter
 {
     public override bool CanConvertFrom(ITypeDescriptorContext? context, Type sourceType)
     {
