@@ -2,7 +2,6 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using System.Collections.Concurrent;
 using System.Windows.Input;
 using Album.Plugin.Albums;
 using Album.Plugin.Events;
@@ -11,7 +10,6 @@ using Album.Plugin.Metadata;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
-using Avalonia.Threading;
 using ReactiveUI;
 using Models = Album.Plugin.Data.Models;
 
@@ -25,7 +23,6 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
 {
     private readonly ISidecarTagWriter _albumTagWriter;
     private readonly IAudioPlayService _audioPlayService;
-    private readonly IDispatcher _dispatcher;
     private readonly ITrackFingerprintCoordinator _fingerprintCoordinator;
     private readonly IAlbumFolderSyncService _folderSyncService;
     private readonly IAlbumEditorHost _host;
@@ -34,25 +31,23 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
     private readonly IAlbumSaveCoordinator _saveCoordinator;
     private readonly ISidecarService _sidecarService;
     private readonly ITrackIdentificationService _trackIdentificationService;
-    private CancellationTokenSource? _fingerprintCts;
 
     public AlbumMetadataEditorViewModel(
         IAlbumEditorHost host,
         IMemoryMessageBus messageBus,
         IAudioPlayService audioPlayService,
-        IDispatcher dispatcher,
         IMediaPoolService mediaPoolService,
         ISidecarService sidecarService,
         ISidecarTagWriter albumTagWriter,
         IAlbumFolderSyncService folderSyncService,
         ITrackFingerprintCoordinator fingerprintCoordinator,
         IAlbumSaveCoordinator saveCoordinator,
-        ITrackIdentificationService trackIdentificationService)
+        ITrackIdentificationService trackIdentificationService,
+        Func<IAlbumEditorHost, TrackEditSession, TrackFingerprintViewModel> fingerprintFactory)
     {
         _host = host;
         _messageBus = messageBus;
         _audioPlayService = audioPlayService;
-        _dispatcher = dispatcher;
         _mediaPoolService = mediaPoolService;
         _sidecarService = sidecarService;
         _albumTagWriter = albumTagWriter;
@@ -62,17 +57,15 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
         _trackIdentificationService = trackIdentificationService;
 
         EditSession = new TrackEditSession(host.Tracks);
+        Fingerprint = fingerprintFactory(host, EditSession);
+        Conflict = new AlbumSaveConflictGate(trackIdentificationService);
 
         EnterCommand = ReactiveCommand.CreateFromTask(EnterEditModeAsync);
         ExitEditCommand = ReactiveCommand.CreateFromTask(ExitEditAsync);
-        var notRunning = this.WhenAnyValue(x => x.IsFingerprintRunning, r => !r);
         // CanSave already folds in the session lock (held while a scan runs), so a header edit that marks
         // the session dirty mid-scan won't re-enable saving.
         SaveSidecarsCommand = ReactiveCommand.CreateFromTask(
             SaveSidecarsAsync, this.WhenAnyValue(x => x.EditSession.CanSave));
-        FingerprintCommand = ReactiveCommand.CreateFromTask(RunFingerprintAsync, notRunning);
-        CancelFingerprintCommand = ReactiveCommand.Create(
-            CancelFingerprint, this.WhenAnyValue(x => x.IsFingerprintRunning));
         OpenAlbumSidecarEditorCommand = ReactiveCommand.Create(
             OpenAlbumSidecarEditor, this.WhenAnyValue(x => x.IsActive));
         // Disabled while the session is locked (a scan is running) alongside the other mutating edit
@@ -94,10 +87,18 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
                 x => x.EditSession.IsLocked,
                 (active, unsaved, locked) => active && !unsaved && !locked));
         SyncFolderNameCommand = ReactiveCommand.Create(SyncFolderName);
-        DismissSaveConflictNoticeCommand = ReactiveCommand.Create(DismissSaveConflictNotice);
     }
 
     public TrackEditSession EditSession { get; }
+
+    // The fingerprint-scan workflow; owns its own progress/cancellation state and locks the session
+    // while running. The view binds to it through Editor.Fingerprint.
+    public TrackFingerprintViewModel Fingerprint { get; }
+
+    // The optimistic-concurrency guard shared by the save and write-tags workflows; owns the pre-write
+    // version check and the dismissable "changed elsewhere" notice. The view binds to it through
+    // Editor.Conflict.
+    public AlbumSaveConflictGate Conflict { get; }
 
     public ICommand EnterCommand { get; }
 
@@ -105,13 +106,7 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
 
     public ICommand SaveSidecarsCommand { get; }
 
-    public ICommand FingerprintCommand { get; }
-
-    public ICommand CancelFingerprintCommand { get; }
-
     public ICommand OpenAlbumSidecarEditorCommand { get; }
-
-    public ICommand DismissSaveConflictNoticeCommand { get; }
 
     public ICommand WriteTagsFromSidecarsCommand { get; }
 
@@ -130,14 +125,6 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
     }
 
     public bool FolderSyncRequired
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    // Set when a save is rejected because another writer changed the album during the edit session. The
-    // view shows it as a dismissable notice; cleared when the next save starts.
-    public string? SaveConflictNotice
     {
         get;
         private set => this.RaiseAndSetIfChanged(ref field, value);
@@ -164,82 +151,6 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
     }
 
     public bool HasActiveOverlay => ActiveTrackSidecarEditor is not null || ActiveAlbumSidecarEditor is not null;
-
-    public bool IsFingerprintRunning
-    {
-        get;
-        private set
-        {
-            this.RaiseAndSetIfChanged(ref field, value);
-            this.RaisePropertyChanged(nameof(IsFingerprintIndeterminate));
-
-            // A running scan is the one thing that currently locks editing, so it drives the session's
-            // single lock that every mutating command observes.
-            EditSession.IsLocked = value;
-        }
-    }
-
-    public int FingerprintProgress
-    {
-        get;
-        private set
-        {
-            this.RaiseAndSetIfChanged(ref field, value);
-            this.RaisePropertyChanged(nameof(IsFingerprintIndeterminate));
-        }
-    }
-
-    public int FingerprintTotal
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    }
-
-    public bool IsFingerprintIndeterminate => IsFingerprintRunning && FingerprintProgress == 0;
-
-    public string FingerprintCurrentTrackName
-    {
-        get;
-        private set => this.RaiseAndSetIfChanged(ref field, value);
-    } = string.Empty;
-
-    public void DismissSaveConflictNotice()
-    {
-        SaveConflictNotice = null;
-    }
-
-    // Pre-save conflict gate: before any sidecars are written or folders moved, check whether the album's
-    // DB row changed since the editor loaded it. If so, ask the user — continuing overwrites the other
-    // writer's changes; cancelling aborts having touched nothing. Returns true to proceed. Adopting the
-    // current version on "continue" lets the version-checked DB write through. An Empty loaded version
-    // (pre-token row) opts out of the check.
-    private async Task<bool> ConfirmNoConflictAsync(Models.Album album)
-    {
-        if (album.Version == Guid.Empty)
-        {
-            return true;
-        }
-
-        var current = await _trackIdentificationService.GetAlbumVersionAsync(album.Id);
-        if (current is not { } currentVersion || currentVersion == album.Version)
-        {
-            return true;
-        }
-
-        var overwrite = await ConfirmDialog.ShowAsync(
-            "Album Changed Elsewhere",
-            "This album was modified by another process since you opened it. Continuing will overwrite " +
-            "those changes. Continue?",
-            "Overwrite");
-        if (!overwrite)
-        {
-            return false;
-        }
-
-        // The user accepted overwriting; adopt the current version so the save's concurrency check passes.
-        album.Version = currentVersion;
-        return true;
-    }
 
     // Forced exit when the list navigates to a different album (no unsaved-changes prompt — the new
     // album's tracks have already replaced the editable set).
@@ -353,7 +264,7 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
             }
         }
 
-        CancelFingerprint();
+        Fingerprint.Cancel();
         EditSession.FolderSyncPending = false;
         FolderSyncRequired = false;
         ActiveAlbumSidecarEditor = null;
@@ -367,11 +278,6 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
         }
 
         IsActive = false;
-    }
-
-    private void CancelFingerprint()
-    {
-        _fingerprintCts?.Cancel();
     }
 
     private async Task SaveSidecarsAsync()
@@ -429,7 +335,7 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
 
         // Conflict gate BEFORE any sidecar/file writes, so a concurrent change is surfaced while nothing
         // has been overwritten yet.
-        return collection is not Models.Album albumToSave || await ConfirmNoConflictAsync(albumToSave);
+        return collection is not Models.Album albumToSave || await Conflict.ConfirmNoConflictAsync(albumToSave);
     }
 
     // Resets the edit session to a clean baseline at the just-saved values: tears down the change
@@ -490,7 +396,7 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
     // folder-sync, recapture track state, and reload each track's saved sidecar.
     private async Task ExecuteSaveAsync(AlbumSaveRequest request)
     {
-        SaveConflictNotice = null;
+        Conflict.Clear();
         AlbumSaveResult? saveResult = null;
         await SaveAlbumProgressDialog.ShowAsync(request.HasFolderMove,
             async reporter => saveResult = await _saveCoordinator.ExecuteAsync(reporter, request));
@@ -500,9 +406,7 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
             // Another writer changed the album while it was open. The library was reloaded to their
             // version (OnAlbumUpdated refreshed the header), so leave the edit session dirty and warn the
             // user instead of recapturing state as if our write had won.
-            SaveConflictNotice =
-                "This album was changed elsewhere while you were editing, so it wasn't updated in the " +
-                "library. It's been reloaded to the latest version — review and save again to re-apply.";
+            Conflict.RaiseReloaded();
             return;
         }
 
@@ -570,7 +474,7 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
         }
 
         // Conflict gate BEFORE writing any tags to files.
-        if (_host.SelectedTrackCollection is Models.Album albumToTag && !await ConfirmNoConflictAsync(albumToTag))
+        if (_host.SelectedTrackCollection is Models.Album albumToTag && !await Conflict.ConfirmNoConflictAsync(albumToTag))
         {
             return;
         }
@@ -618,9 +522,7 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
 
             if (outcome == AlbumUpdateOutcome.Conflict)
             {
-                SaveConflictNotice =
-                    "This album was changed elsewhere while you were editing, so it wasn't updated in the " +
-                    "library. It's been reloaded to the latest version — review and save again to re-apply.";
+                Conflict.RaiseReloaded();
             }
 
             return;
@@ -688,154 +590,5 @@ internal sealed class AlbumMetadataEditorViewModel : ReactiveObject
         await _trackIdentificationService.UpdateTrackFilePathsAsync(result.NewRelativePaths);
         EditSession.RecaptureTrackState();
         _messageBus.Publish(new AlbumUpdatedEvent(album));
-    }
-
-    private async Task RunFingerprintAsync()
-    {
-        _fingerprintCts?.Dispose();
-        _fingerprintCts = new CancellationTokenSource();
-        var ct = _fingerprintCts.Token;
-
-        _trackIdentificationService.ClearCache();
-
-        IsFingerprintRunning = true;
-        FingerprintProgress = 0;
-        FingerprintCurrentTrackName = "Starting scan...";
-
-        try
-        {
-            var trackPaths = PrepareTracksForScan();
-            FingerprintTotal = Math.Max(1, trackPaths.Count);
-
-            var pathToVm = trackPaths.ToDictionary(x => x.AbsPath, x => x.Vm);
-            var results = await ScanTracksAsync(trackPaths, pathToVm, ct);
-
-            ct.ThrowIfCancellationRequested();
-
-            var winner = await PickWinnerAsync(trackPaths, results);
-
-            // Build inputs from the results dictionary (populated synchronously) rather than
-            // vm.FingerprintRecording, which is set via dispatcher.Post and may not have run yet.
-            var inputs = AlbumEditOperations.BuildScanInputs(trackPaths, results);
-            var outcome = await _fingerprintCoordinator.ResolveOutcomeAsync(winner, inputs, ct);
-            AlbumEditOperations.ApplyFingerprintOutcome(outcome, EditSession, pathToVm);
-        }
-        catch (OperationCanceledException)
-        {
-            // Cancelled — leave partial results visible.
-        }
-        finally
-        {
-            FingerprintProgress = FingerprintTotal;
-            FingerprintCurrentTrackName = string.Empty;
-            IsFingerprintRunning = false;
-            _fingerprintCts?.Dispose();
-            _fingerprintCts = null;
-            foreach (var vm in _host.Tracks)
-            {
-                vm.IsFingerprintScanning = false;
-                vm.IsScanRunning = false;
-            }
-        }
-    }
-
-    // Resets each track's fingerprint badge and marks the pooled ones as scanning, returning the
-    // (view model, absolute path) pairs to scan in disc/track order. Tracks whose media pool is missing
-    // are flagged failed and excluded.
-    private List<(TrackViewModel Vm, string AbsPath)> PrepareTracksForScan()
-    {
-        var trackPaths = new List<(TrackViewModel Vm, string AbsPath)>();
-        var sortedTracks = _host.Tracks
-            .OrderBy(vm => vm.Track.DiscNumber)
-            .ThenBy(vm => vm.Track.Index);
-
-        foreach (var vm in sortedTracks)
-        {
-            vm.FingerprintStatus = TrackFingerprintStatus.None;
-            vm.FingerprintTooltip = string.Empty;
-            vm.FingerprintRecording = null;
-            vm.ChosenRelease = null;
-            vm.IsFingerprintScanning = false;
-
-            if (_mediaPoolService.GetById(vm.Track.MediaPoolId) is null)
-            {
-                vm.FingerprintStatus = TrackFingerprintStatus.Failed;
-                vm.FingerprintTooltip = "Track's media pool was not found";
-                continue;
-            }
-
-            vm.IsFingerprintScanning = true;
-            vm.IsScanRunning = true;
-            trackPaths.Add((vm, _mediaPoolService.Resolve(vm.Track.MediaPoolId, vm.Track.FilePath)));
-        }
-
-        return trackPaths;
-    }
-
-    // Runs the identification scan, updating each track's badge and the progress readout on the UI
-    // thread as results arrive, and returns the raw results keyed by absolute path.
-    private async Task<ConcurrentDictionary<string, FileScanResult>> ScanTracksAsync(
-        IReadOnlyList<(TrackViewModel Vm, string AbsPath)> trackPaths,
-        IReadOnlyDictionary<string, TrackViewModel> pathToVm,
-        CancellationToken ct)
-    {
-        var results = new ConcurrentDictionary<string, FileScanResult>();
-
-        await _trackIdentificationService.IdentifyTracksAsync(
-            trackPaths.Select(x => x.AbsPath).ToList(),
-            null,
-            true,
-            result =>
-            {
-                results[result.FilePath] = result;
-                _dispatcher.Post(() =>
-                {
-                    if (!pathToVm.TryGetValue(result.FilePath, out var vm))
-                    {
-                        return;
-                    }
-
-                    vm.IsFingerprintScanning = false;
-                    vm.FingerprintRecording = result.Recording;
-                    vm.FingerprintStatus = result.Status switch
-                    {
-                        FileScanStatus.Matched => TrackFingerprintStatus.Matched,
-                        FileScanStatus.LowConfidence => TrackFingerprintStatus.LowConfidence,
-                        FileScanStatus.NoMatch => TrackFingerprintStatus.NoMatch,
-                        _ => TrackFingerprintStatus.Failed
-                    };
-                    vm.FingerprintTooltip = _fingerprintCoordinator.BuildTooltip(result);
-                    FingerprintCurrentTrackName = $"Currently scanning: {vm.Track.Name}";
-                    FingerprintProgress++;
-                }, DispatcherPriority.Normal);
-            },
-            ct);
-
-        return results;
-    }
-
-    // Ranks release candidates from the matched recordings and, when there are any, asks the user to
-    // pick the winning release (seeded with the current album fields). Returns null when nothing matched.
-    private async Task<Models.ReleaseCandidate?> PickWinnerAsync(
-        IReadOnlyList<(TrackViewModel Vm, string AbsPath)> trackPaths,
-        IReadOnlyDictionary<string, FileScanResult> results)
-    {
-        var recordings = trackPaths
-            .Select(tp => results.TryGetValue(tp.AbsPath, out var r) ? r.Recording : null)
-            .Where(r => r is not null)
-            .Select(r => r!)
-            .ToList();
-
-        var topReleases = _fingerprintCoordinator.FindCandidates(recordings, trackPaths.Count);
-        if (topReleases.Count == 0)
-        {
-            return null;
-        }
-
-        return await AlbumPickerDialog.ShowAsync(
-            topReleases,
-            EditSession.EditCollectionName,
-            EditSession.EditCollectionArtist,
-            EditSession.EditCollectionYear);
     }
 }
