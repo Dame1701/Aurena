@@ -84,18 +84,22 @@ internal class Mp3SettingsViewModel : ReactiveObject, IFormatSettingsViewModel
             this.RaiseAndSetIfChanged(ref field, value);
             this.RaisePropertyChanged(nameof(AvailableMinBitrates));
             this.RaisePropertyChanged(nameof(AvailableMaxBitrates));
-            // Clamp selected values so they stay valid after the target changes.
-            if (VbrMinBitrate > value)
-            {
-                VbrMinBitrate = 0;
-            }
-
-            if (VbrMaxBitrate != 0 && VbrMaxBitrate < value)
-            {
-                VbrMaxBitrate = 0;
-            }
+            ClampBitrateOverridesToTarget(value);
         }
     } = 192;
+
+    private void ClampBitrateOverridesToTarget(int meanBitrate)
+    {
+        if (VbrMinBitrate > meanBitrate)
+        {
+            VbrMinBitrate = 0;
+        }
+
+        if (VbrMaxBitrate != 0 && VbrMaxBitrate < meanBitrate)
+        {
+            VbrMaxBitrate = 0;
+        }
+    }
 
     /// <summary>Min bitrate override options. ABR filters to values at or below the target; VBR uses the full list.</summary>
     public IReadOnlyList<int> AvailableMinBitrates => Mode == Mp3Mode.ABR
