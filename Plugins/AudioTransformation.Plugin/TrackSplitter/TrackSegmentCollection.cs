@@ -322,19 +322,7 @@ internal sealed class TrackSegmentCollection : ReactiveObject
                 .Where(s => s.Start < viewEnd && s.End > viewStart)
                 .ToList();
 
-            // Restore selection
-            if (_selectedSplitHandleIndex >= 0 && _selectedSplitHandleIndex < SplitPoints.Count)
-            {
-                var handleTime = SplitPoints[_selectedSplitHandleIndex];
-                _selectedSegment = _visibleTrackSegments.FirstOrDefault(s => s.Start == handleTime);
-            }
-            else
-            {
-                var prevTrack = _selectedSegment?.TrackNumber ?? -1;
-                _selectedSegment = prevTrack > 0
-                    ? _visibleTrackSegments.FirstOrDefault(s => s.TrackNumber == prevTrack)
-                    : null;
-            }
+            _selectedSegment = RestoreSelectionAfterFilter();
 
             this.RaisePropertyChanged(nameof(SelectedSegment));
             this.RaisePropertyChanged(nameof(HighlightStart));
@@ -344,6 +332,20 @@ internal sealed class TrackSegmentCollection : ReactiveObject
         {
             _syncingSelection = false;
         }
+    }
+
+    private TrackSegmentViewModel? RestoreSelectionAfterFilter()
+    {
+        if (_selectedSplitHandleIndex >= 0 && _selectedSplitHandleIndex < SplitPoints.Count)
+        {
+            var handleTime = SplitPoints[_selectedSplitHandleIndex];
+            return _visibleTrackSegments.FirstOrDefault(s => s.Start == handleTime);
+        }
+
+        var prevTrack = _selectedSegment?.TrackNumber ?? -1;
+        return prevTrack > 0
+            ? _visibleTrackSegments.FirstOrDefault(s => s.TrackNumber == prevTrack)
+            : null;
     }
 
     private static void DisposeSegmentCommands(List<TrackSegmentViewModel> segments)

@@ -195,11 +195,7 @@ internal class TrackPreviewService : IDisposable
                 var msg = bus.TimedPopFiltered(Constants.SECOND / 10,
                     MessageType.Eos | MessageType.Error);
 
-                // Report position every poll cycle
-                if (pipeline.QueryPosition(Format.Time, out var pos) && pos >= 0)
-                {
-                    onPosition(TimeSpan.FromTicks(pos / 100));
-                }
+                ReportPosition(pipeline, onPosition);
 
                 if (msg is null)
                 {
@@ -219,6 +215,14 @@ internal class TrackPreviewService : IDisposable
             pipeline.SetState(State.Null);
             bus.Dispose();
             pipeline.Dispose();
+        }
+    }
+
+    private static void ReportPosition(Pipeline pipeline, Action<TimeSpan> onPosition)
+    {
+        if (pipeline.QueryPosition(Format.Time, out var pos) && pos >= 0)
+        {
+            onPosition(TimeSpan.FromTicks(pos / 100));
         }
     }
 }

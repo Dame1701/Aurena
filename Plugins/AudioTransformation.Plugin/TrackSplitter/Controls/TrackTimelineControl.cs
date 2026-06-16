@@ -75,7 +75,7 @@ internal class TrackTimelineControl : Control
     private IBrush _handleBrush = new SolidColorBrush(Color.FromRgb(74, 158, 255));
     private IBrush _highlightBrush = new SolidColorBrush(Color.FromArgb(55, 100, 160, 220));
     private bool _isPanning;
-    private IBrush _markerLineBrush = new SolidColorBrush(Color.FromRgb(130, 130, 138)); // neutral gray
+    private IBrush _markerLineBrush = new SolidColorBrush(Colors.Gray);
     private double _panStartOffset;
     private double _panStartX;
     private double _viewOffset;
@@ -208,9 +208,7 @@ internal class TrackTimelineControl : Control
         _backgroundBrush = new SolidColorBrush(isDark
             ? Color.FromRgb(30, 30, 38)
             : Color.FromRgb(218, 218, 226));
-        _markerLineBrush = new SolidColorBrush(isDark
-            ? Color.FromRgb(160, 160, 168) // light grey visible on dark bg
-            : Color.FromRgb(100, 100, 108)); // darker grey visible on light bg
+        _markerLineBrush = ResolveThemeBrush("AurenaTimelineMarkerLineBrush") ?? _markerLineBrush;
         _waveformBrush = new SolidColorBrush(Color.FromArgb(180, accent.R, accent.G, accent.B));
         _handleBrush = new SolidColorBrush(accent);
         _highlightBrush = new SolidColorBrush(Color.FromArgb(55, accent.R, accent.G, accent.B));
@@ -234,6 +232,9 @@ internal class TrackTimelineControl : Control
 
         return null;
     }
+
+    private IBrush? ResolveThemeBrush(string key) =>
+        this.TryFindResource(key, ActualThemeVariant, out var val) ? val as IBrush : null;
 
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {

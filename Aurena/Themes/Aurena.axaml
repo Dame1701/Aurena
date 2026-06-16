@@ -103,6 +103,9 @@
                     <!--  ── VU Meter ────────────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#BBBBBB" x:Key="AurenaVuMeterBackgroundBrush" />
 
+                    <!--  ── Track splitter timeline ────────────────────────────────────  -->
+                    <SolidColorBrush Color="#64646C" x:Key="AurenaTimelineMarkerLineBrush" />
+
                     <!--  ── Track list alternate row ──────────────────────────────────  -->
                     <SolidColorBrush Color="#08000000" x:Key="AurenaTrackRowAlternateBrush" />
 
@@ -178,6 +181,9 @@
 
                     <!--  ── VU Meter ────────────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#2A2A2E" x:Key="AurenaVuMeterBackgroundBrush" />
+
+                    <!--  ── Track splitter timeline ────────────────────────────────────  -->
+                    <SolidColorBrush Color="#A0A0A8" x:Key="AurenaTimelineMarkerLineBrush" />
 
                     <!--  ── Track list alternate row ──────────────────────────────────  -->
                     <SolidColorBrush Color="#08FFFFFF" x:Key="AurenaTrackRowAlternateBrush" />
