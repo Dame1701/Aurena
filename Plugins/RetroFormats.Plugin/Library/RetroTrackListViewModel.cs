@@ -309,7 +309,17 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         // just re-assert the selection so the ListBox reflects the playing track.
         if (_collection is { } current && retroTrackCollection.CollectionId == (Guid)current.Id)
         {
-            this.RaisePropertyChanged(nameof(SelectedItemIndex));
+            // Already open: a search "go to subsong" still focuses the requested row; otherwise just
+            // re-assert the playing selection (the ListBox may have reset).
+            if (focusTrackId is not null)
+            {
+                ReassertSelection(focusTrackId);
+            }
+            else
+            {
+                this.RaisePropertyChanged(nameof(SelectedItemIndex));
+            }
+
             return;
         }
 
@@ -346,6 +356,22 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
         EditCollectionYear = _collection?.CustomYear ?? string.Empty;
 
         SyncCollectionHeader();
+        ReassertSelection(focusTrackId);
+    }
+
+    // Selects the focused subsong (search "go to subsong") or, by default, the playing track.
+    private void ReassertSelection(TrackId? focusTrackId)
+    {
+        if (focusTrackId is { } focusId && _orderedTracks is not null)
+        {
+            var trackIndex = _orderedTracks.FindIndex(t => t.Id == focusId);
+            if (trackIndex >= 0)
+            {
+                SelectedItemIndex = TrackIndexToListIndex(trackIndex);
+                return;
+            }
+        }
+
         SelectedItemIndex = _audioPlayService.PlayingTrackIndex;
     }
 

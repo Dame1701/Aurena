@@ -2,6 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
+using System.Runtime.CompilerServices;
 using Aurena.Core.TypedIds;
 using Microsoft.EntityFrameworkCore;
 using RetroFormats.Plugin.Data.Models;
@@ -23,14 +24,122 @@ internal sealed class RetroRepository(RetroContext context)
         return context.Tracks.ToListAsync(ct);
     }
 
-    // Read-only snapshot for the library view: every collection with its tracks, ordered by name.
-    public Task<List<RetroCollection>> GetCollectionsWithTracksAsync(CancellationToken ct = default)
+    // Pools that already have at least one track row. A pool absent here is being scanned for the first
+    // time, so the scan can skip the per-subsong existence lookup entirely (there is nothing to find).
+    public async Task<HashSet<MediaPoolId>> GetPoolIdsWithTracksAsync(CancellationToken ct = default)
+    {
+        var ids = await context.Tracks
+            .AsNoTracking()
+            .Where(t => t.MediaPoolId != null)
+            .Select(t => t.MediaPoolId!.Value)
+            .Distinct()
+            .ToListAsync(ct);
+        return ids.ToHashSet();
+    }
+
+    // Streams track-less grid summaries ordered for the library view (Name then Id, stable). The
+    // per-tile TrackCount matches the min-duration filter the open path applies, so the grid never
+    // has to hold a single RetroTrack. When no filter is active that count is a correlated DB COUNT;
+    // when one is active, TimeSpan range can't be compared in SQLite (durations are stored as TEXT),
+    // so we pull only (collectionId, duration) pairs — far cheaper than whole track entities — and
+    // aggregate the filtered counts in memory once, transiently.
+    public async IAsyncEnumerable<RetroCollectionSummary> GetAllCollectionSummariesAsyncEnumerable(
+        int minDurationSeconds, [EnumeratorCancellation] CancellationToken ct = default)
+    {
+        var query = context.Collections
+            .AsNoTracking()
+            .OrderBy(c => c.Name)
+            .ThenBy(c => c.Id);
+
+        if (minDurationSeconds <= 0)
+        {
+            var summaries = query
+                .Select(c => new RetroCollectionSummary(
+                    c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.MediaPoolId,
+                    c.Tracks.Count))
+                .AsAsyncEnumerable();
+            await foreach (var summary in summaries.WithCancellation(ct))
+            {
+                yield return summary;
+            }
+
+            yield break;
+        }
+
+        var minDuration = TimeSpan.FromSeconds(minDurationSeconds);
+        var pairs = await context.Tracks
+            .AsNoTracking()
+            .Where(t => t.CollectionId != null)
+            .Select(t => new { t.CollectionId, t.Duration })
+            .ToListAsync(ct);
+        var filteredCounts = pairs
+            .Where(p => p.Duration == TimeSpan.Zero || p.Duration >= minDuration)
+            .GroupBy(p => p.CollectionId!.Value)
+            .ToDictionary(g => g.Key, g => g.Count());
+
+        var rows = query
+            .Select(c => new { c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.MediaPoolId })
+            .AsAsyncEnumerable();
+        await foreach (var c in rows.WithCancellation(ct))
+        {
+            yield return new RetroCollectionSummary(
+                c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.MediaPoolId,
+                filteredCounts.GetValueOrDefault(c.Id));
+        }
+    }
+
+    // Cheap id projection driving the resumable search-index build (mirror of GetAllAlbumIdsAsync).
+    public Task<List<RetroCollectionId>> GetAllCollectionIdsAsync(CancellationToken ct = default)
+    {
+        return context.Collections
+            .AsNoTracking()
+            .Select(c => c.Id)
+            .ToListAsync(ct);
+    }
+
+    // Track-less summaries for a bounded set of ids — used to turn search hits back into grid summaries
+    // (the search service stays self-contained and never reaches into the grid VM's resident set).
+    public async Task<List<RetroCollectionSummary>> GetCollectionSummariesByIdsAsync(
+        IReadOnlyCollection<RetroCollectionId> ids, CancellationToken ct = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        return await context.Collections
+            .AsNoTracking()
+            .Where(c => ids.Contains(c.Id))
+            .Select(c => new RetroCollectionSummary(
+                c.Id, c.Name, c.CustomName, c.CustomArtist, c.CustomYear, c.MediaPoolId, c.Tracks.Count))
+            .ToListAsync(ct);
+    }
+
+    // A batch of collections hydrated with their tracks for the search-index build — one query per
+    // chunk instead of one per collection. Untracked: the build only reads them.
+    public async Task<List<RetroCollection>> GetCollectionsWithTracksByIdsAsync(
+        IReadOnlyCollection<RetroCollectionId> ids, CancellationToken ct = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        return await context.Collections
+            .Include(c => c.Tracks)
+            .AsNoTracking()
+            .Where(c => ids.Contains(c.Id))
+            .ToListAsync(ct);
+    }
+
+    // The single collection hydrated with its tracks when it's opened.
+    public Task<RetroCollection?> GetCollectionWithTracksAsync(RetroCollectionId id,
+        CancellationToken ct = default)
     {
         return context.Collections
             .Include(c => c.Tracks)
-            .OrderBy(c => c.Name)
             .AsNoTracking()
-            .ToListAsync(ct);
+            .FirstOrDefaultAsync(c => c.Id == id, ct);
     }
 
     // Collections in a scanned pool that the current scan never touched — i.e. gone from disk.
@@ -60,6 +169,21 @@ internal sealed class RetroRepository(RetroContext context)
     public ValueTask<RetroTrack?> FindTrackByIdAsync(TrackId id)
     {
         return context.Tracks.FindAsync(id);
+    }
+
+    // Bounded fetch of matched subsong rows for search results (paired with their collection summary).
+    public async Task<List<RetroTrack>> GetTracksByIdsAsync(IReadOnlyCollection<TrackId> ids,
+        CancellationToken ct = default)
+    {
+        if (ids.Count == 0)
+        {
+            return [];
+        }
+
+        return await context.Tracks
+            .AsNoTracking()
+            .Where(t => ids.Contains(t.Id))
+            .ToListAsync(ct);
     }
 
     public void AddTrack(RetroTrack track)

@@ -3,6 +3,7 @@
 // --------------------------------------------------------------
 
 using System.Reactive;
+using Aurena.Core.TypedIds;
 using ReactiveUI;
 using RetroFormats.Plugin.Data.Models;
 
@@ -10,14 +11,15 @@ namespace RetroFormats.Plugin.Library;
 
 internal sealed class RetroCollectionViewModel : ReactiveObject
 {
-    public RetroCollectionViewModel(RetroCollection collection)
+    public RetroCollectionViewModel(RetroCollectionSummary summary)
     {
-        Collection = collection;
+        Summary = summary;
         SelectCommand = ReactiveCommand.Create(() => { });
     }
 
-    public RetroCollection Collection { get; }
-    public string Name => Collection.Name;
-    public int TrackCount => Collection.Tracks.Count;
+    public RetroCollectionSummary Summary { get; }
+    public RetroCollectionId Id => Summary.Id;
+    public string Name => Summary.CustomName ?? Summary.Name;
+    public int TrackCount => Summary.TrackCount;
     public ReactiveCommand<Unit, Unit> SelectCommand { get; }
 }

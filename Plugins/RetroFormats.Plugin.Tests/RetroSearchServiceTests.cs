@@ -1,0 +1,206 @@
+using Aurena.Core.TypedIds;
+using RetroFormats.Plugin.Data.Models;
+using RetroFormats.Plugin.Search;
+
+namespace RetroFormats.Plugin.Tests;
+
+// RetroSearchService is retro's own Lucene index (separate retro-collections/ + retro-tracks/ dirs).
+// These run against a real Lucene FSDirectory in a temp folder and cover the query side (prefix/fuzzy/
+// multi-field), removals, and the resumable GetIndexedCollectionIds id-diff the build relies on.
+public sealed class RetroSearchServiceTests : IDisposable
+{
+    private readonly string _indexRoot =
+        Path.Combine(Path.GetTempPath(), $"AurenaRetroSearch_{Guid.NewGuid():N}");
+
+    private readonly RetroSearchService _search;
+
+    public RetroSearchServiceTests()
+    {
+        _search = new RetroSearchService(_indexRoot);
+    }
+
+    public void Dispose()
+    {
+        _search.Dispose();
+        if (Directory.Exists(_indexRoot))
+        {
+            Directory.Delete(_indexRoot, true);
+        }
+    }
+
+    private static RetroCollection Collection(string name, params string[] trackNames)
+    {
+        var collection = new RetroCollection { Name = name };
+        var index = 0;
+        foreach (var trackName in trackNames)
+        {
+            collection.Tracks.Add(new RetroTrack($"{name}/{trackName}.sid")
+            {
+                Name = trackName,
+                Index = ++index,
+                SubsongIndex = index - 1,
+                CollectionId = collection.Id
+            });
+        }
+
+        return collection;
+    }
+
+    // ── SearchCollections ──────────────────────────────────────────────────────────
+
+    [Fact]
+    public void SearchCollections_FindsByName()
+    {
+        var collection = Collection("Hubbard_Rob");
+        _search.IndexCollection(collection);
+
+        Assert.Contains(collection.Id, _search.SearchCollections("Hubbard"));
+    }
+
+    [Fact]
+    public void SearchCollections_ToleratesSingleCharacterTypo()
+    {
+        var collection = Collection("Galway");
+        _search.IndexCollection(collection);
+
+        // "Galwax" is edit-distance 1.
+        Assert.Contains(collection.Id, _search.SearchCollections("Galwax"));
+    }
+
+    [Fact]
+    public void SearchCollections_MatchesOnCustomName()
+    {
+        var collection = new RetroCollection { Name = "Disk001", CustomName = "Commando" };
+        _search.IndexCollection(collection);
+
+        Assert.Contains(collection.Id, _search.SearchCollections("Commando"));
+    }
+
+    [Fact]
+    public void SearchCollections_MatchesOnCustomArtist()
+    {
+        var collection = new RetroCollection { Name = "Disk001", CustomArtist = "Martin Galway" };
+        _search.IndexCollection(collection);
+
+        Assert.Contains(collection.Id, _search.SearchCollections("Galway"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SearchCollections_BlankQuery_ReturnsEmpty(string query)
+    {
+        _search.IndexCollection(Collection("Hubbard_Rob"));
+
+        Assert.Empty(_search.SearchCollections(query));
+    }
+
+    [Fact]
+    public void SearchCollections_DoesNotReturnRemoved()
+    {
+        var collection = Collection("Removable", "Tune");
+        _search.IndexCollection(collection);
+
+        _search.RemoveCollection(collection.Id, collection.Tracks.Select(t => t.Id));
+
+        Assert.DoesNotContain(collection.Id, _search.SearchCollections("Removable"));
+    }
+
+    [Fact]
+    public void IndexCollection_SameId_UpdatesInPlace()
+    {
+        var collection = new RetroCollection { Name = "Disk001", CustomName = "Old Title" };
+        _search.IndexCollection(collection);
+
+        collection.CustomName = "Commando";
+        _search.IndexCollection(collection);
+
+        Assert.Contains(collection.Id, _search.SearchCollections("Commando"));
+        Assert.Empty(_search.SearchCollections("Old"));
+    }
+
+    // ── SearchTracks ───────────────────────────────────────────────────────────────
+
+    [Fact]
+    public void SearchTracks_FindsBySubsongName_AndReturnsTrackAndCollectionIds()
+    {
+        var collection = Collection("Hubbard_Rob", "Commando", "Monty on the Run");
+        _search.IndexCollection(collection);
+
+        var commando = collection.Tracks.Single(t => t.Name == "Commando");
+
+        Assert.Contains((commando.Id, collection.Id), _search.SearchTracks("Commando"));
+    }
+
+    [Fact]
+    public void SearchTracks_MatchesOnCollectionField()
+    {
+        var collection = Collection("Hubbard_Rob", "Commando");
+        _search.IndexCollection(collection);
+
+        var track = collection.Tracks[0];
+
+        Assert.Contains((track.Id, collection.Id), _search.SearchTracks("Hubbard"));
+    }
+
+    [Fact]
+    public void SearchTracks_SkipsBlankNamedSubsongs()
+    {
+        var collection = new RetroCollection { Name = "Findable" };
+        collection.Tracks.Add(new RetroTrack("Findable/blank.sid") { Name = "", CollectionId = collection.Id });
+        _search.IndexCollection(collection);
+
+        Assert.Empty(_search.SearchTracks("Findable"));
+    }
+
+    [Theory]
+    [InlineData("")]
+    [InlineData("   ")]
+    public void SearchTracks_BlankQuery_ReturnsEmpty(string query)
+    {
+        _search.IndexCollection(Collection("Hubbard_Rob", "Commando"));
+
+        Assert.Empty(_search.SearchTracks(query));
+    }
+
+    // ── GetIndexedCollectionIds (resume) ─────────────────────────────────────────────
+
+    [Fact]
+    public void GetIndexedCollectionIds_ReturnsOnlyIndexed()
+    {
+        var a = Collection("A", "t");
+        var b = Collection("B", "t");
+        var notIndexed = Collection("C", "t");
+        _search.IndexCollection(a);
+        _search.IndexCollection(b);
+
+        var present = _search.GetIndexedCollectionIds([a.Id, b.Id, notIndexed.Id]);
+
+        Assert.Equal(new HashSet<RetroCollectionId> { a.Id, b.Id }, present);
+    }
+
+    [Fact]
+    public void GetIndexedCollectionIds_ExcludesRemoved()
+    {
+        var a = Collection("A", "t");
+        var b = Collection("B", "t");
+        _search.IndexCollection(a);
+        _search.IndexCollection(b);
+
+        _search.RemoveCollection(b.Id, b.Tracks.Select(t => t.Id));
+
+        Assert.Equal(new HashSet<RetroCollectionId> { a.Id }, _search.GetIndexedCollectionIds([a.Id, b.Id]));
+    }
+
+    [Fact]
+    public void GetIndexedCollectionIds_SurvivesReopen()
+    {
+        var a = Collection("A", "t");
+        _search.IndexCollection(a);
+        _search.Dispose();
+
+        using var reopened = new RetroSearchService(_indexRoot);
+
+        Assert.Equal(new HashSet<RetroCollectionId> { a.Id }, reopened.GetIndexedCollectionIds([a.Id]));
+    }
+}
