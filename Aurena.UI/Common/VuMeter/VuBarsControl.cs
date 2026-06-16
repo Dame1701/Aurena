@@ -119,8 +119,22 @@ internal class VuBarsControl : Control
             return;
         }
 
-        var fillBrush = ResolveBrush("SemiColorPrimary")
-                        ?? new SolidColorBrush(Color.Parse("#6495ED"));
+        var accent = (ResolveBrush("SemiColorPrimary") as ISolidColorBrush)?.Color
+                     ?? Color.Parse("#6495ED");
+        // Vertical accent gradient per bar: hot at the top of the fill, fading to a dimmer
+        // base. RelativeToBoundingBox maps the gradient onto each drawn rectangle, so every
+        // bar reads top-bright→bottom-dim regardless of its height.
+        var fillBrush = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops =
+            {
+                new GradientStop(Lighten(accent, 0.28), 0.0),
+                new GradientStop(accent, 0.55),
+                new GradientStop(Darken(accent, 0.38), 1.0),
+            },
+        };
         var bgBrush = ResolveBrush("AurenaVuMeterBackgroundBrush")
                       ?? new SolidColorBrush(Color.Parse("#252528"));
         var peakBrush = ResolveBrush("SemiColorPrimaryPointerover")
@@ -269,4 +283,20 @@ internal class VuBarsControl : Control
         this.TryFindResource(resourceKey, ActualThemeVariant, out var obj);
         return obj as IBrush;
     }
+
+    /// <summary>Blends <paramref name="c" /> toward white by <paramref name="amount" /> (0–1).</summary>
+    private static Color Lighten(Color c, double amount) =>
+        Color.FromArgb(
+            c.A,
+            (byte)Math.Clamp(c.R + (255 - c.R) * amount, 0, 255),
+            (byte)Math.Clamp(c.G + (255 - c.G) * amount, 0, 255),
+            (byte)Math.Clamp(c.B + (255 - c.B) * amount, 0, 255));
+
+    /// <summary>Blends <paramref name="c" /> toward black by <paramref name="amount" /> (0–1).</summary>
+    private static Color Darken(Color c, double amount) =>
+        Color.FromArgb(
+            c.A,
+            (byte)Math.Clamp(c.R * (1 - amount), 0, 255),
+            (byte)Math.Clamp(c.G * (1 - amount), 0, 255),
+            (byte)Math.Clamp(c.B * (1 - amount), 0, 255));
 }
