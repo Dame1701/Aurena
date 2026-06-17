@@ -71,12 +71,7 @@
         <!--  Bottom toolbar (full-bleed footer, matches the Album tab): the count spans the full width
               and centres on the panel, so it stays in the same place across tabs regardless of the side
               controls, which sit in their columns.  -->
-        <Border
-            BorderBrush="{DynamicResource DividerForegroundBrush}"
-            BorderThickness="0,1,0,0"
-            Grid.Row="1"
-            Margin="0,2,0,0"
-            Padding="9">
+        <Border Classes="footer-bar" Grid.Row="1">
             <Grid ColumnDefinitions="Auto,*,Auto">
 
             <!--  Back button (scanner only)  -->

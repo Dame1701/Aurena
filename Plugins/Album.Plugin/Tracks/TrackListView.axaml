@@ -233,19 +233,7 @@
                     <Style Selector="ListBoxItem.group-header:disabled">
                         <Setter Property="Opacity" Value="1" />
                     </Style>
-                    <Style Selector="ListBox.editMode ListBoxItem:selected">
-                        <Setter Property="Background" Value="Transparent" />
-                        <Setter Property="BorderBrush" Value="Transparent" />
-                    </Style>
-                    <Style Selector="ListBox.editMode ListBoxItem:selected /template/ ContentPresenter">
-                        <Setter Property="Background" Value="Transparent" />
-                    </Style>
-                    <Style Selector="ListBox.editMode ListBoxItem:pointerover /template/ ContentPresenter">
-                        <Setter Property="Background" Value="Transparent" />
-                    </Style>
-                    <Style Selector="ListBox.editMode ListBoxItem:selected:pointerover /template/ ContentPresenter">
-                        <Setter Property="Background" Value="Transparent" />
-                    </Style>
+                    <!--  editMode selection/hover suppression is centralised in Aurena.axaml (.track-list.editMode)  -->
                 </ListBox.Styles>
                 <ListBox.DataTemplates>
                     <DataTemplate DataType="trackList:DiscGroupHeaderViewModel">

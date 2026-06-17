@@ -50,12 +50,7 @@
             place across tabs regardless of the side controls; the action buttons sit on the left, the
             scan/operation status fills the centre column, and the sort control sits on the right.
         -->
-        <Border
-            BorderBrush="{DynamicResource DividerForegroundBrush}"
-            BorderThickness="0,1,0,0"
-            Grid.Row="2"
-            Margin="0,2,0,0"
-            Padding="9">
+        <Border Classes="footer-bar" Grid.Row="2">
             <Grid ColumnDefinitions="Auto,*,Auto">
             <Button
                 Command="{CompiledBinding HideScannerCommand}"

@@ -16,19 +16,16 @@
             FontSize="12"
             TextWrapping="Wrap"
             x:Name="MessageText" />
-        <StackPanel
-            HorizontalAlignment="Right"
-            Orientation="Horizontal"
-            Spacing="8">
+        <StackPanel Classes="dialog-buttons">
             <Button
                 Click="YesButton_Click"
                 Content="Yes"
-                Width="80" />
+                Theme="{DynamicResource DialogDefaultButtonTheme}" />
             <Button
                 Click="NoButton_Click"
                 Content="No"
                 IsDefault="True"
-                Width="80" />
+                Theme="{DynamicResource DialogDefaultButtonTheme}" />
         </StackPanel>
     </StackPanel>
 </local:WindowDialog>

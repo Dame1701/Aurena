@@ -296,6 +296,44 @@
         </Setter>
     </Style>
 
+    <!--  ── MessageDialogContent ────────────────────────────────────────────────  -->
+    <!--
+        Shared icon + message scaffold for the message / confirm dialogs.  A large
+        severity-coloured icon beside a wrapped muted message, with an optional content
+        slot (Content) below the message for extra controls (e.g. a checkbox).  The
+        severity→icon/colour mapping lives in MessageDialogContent.cs; no per-dialog
+        outer margin — the WindowDialog template already pads the content (20px).
+    -->
+    <Style Selector="common|MessageDialogContent">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:MessageDialogContent">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                    <common:AppIcon
+                        Grid.Column="0"
+                        Name="PART_Icon"
+                        Size="ExtraLarge"
+                        VerticalAlignment="Top" />
+                    <StackPanel
+                        Grid.Column="1"
+                        Spacing="16"
+                        VerticalAlignment="Center">
+                        <TextBlock
+                            FontSize="12"
+                            Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                            LineHeight="18"
+                            Text="{TemplateBinding Message}"
+                            TextWrapping="Wrap" />
+                        <ContentPresenter
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            IsVisible="{TemplateBinding Content,
+                                                       Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
     <!--  ── CollectionGrid ──────────────────────────────────────────────────────  -->
     <!--
         Shared scrolling uniform grid for every collection tab.  The column width,

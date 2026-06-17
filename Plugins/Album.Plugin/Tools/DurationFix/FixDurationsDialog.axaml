@@ -31,10 +31,7 @@
 
         <TextBlock Text="{CompiledBinding StatusText}" />
 
-        <StackPanel
-            HorizontalAlignment="Right"
-            Orientation="Horizontal"
-            Spacing="8">
+        <StackPanel Classes="dialog-buttons">
             <Button
                 Command="{CompiledBinding CancelCommand}"
                 Content="Cancel"
