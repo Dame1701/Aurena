@@ -12,10 +12,20 @@ using Microsoft.Extensions.Logging;
 
 namespace Aurena.Appliance;
 
-// Drives Bluetooth through BlueZ's bluetoothctl one-shot commands. Scan powers the controller on and
-// runs a timed discovery; connect pairs + trusts + connects so A2DP comes up and PipeWire exposes the
-// device as a sink (then selectable via IAudioOutputService).
-public sealed class BluetoothctlService(ILogger<BluetoothctlService> logger) : IBluetoothService
+public interface IBluetoothService
+{
+    Task<bool> IsSupportedAsync(CancellationToken cancellationToken = default);
+    Task<IReadOnlyList<BluetoothDevice>> ScanAsync(CancellationToken cancellationToken = default);
+    Task<BluetoothActionResult> ConnectAsync(string mac, CancellationToken cancellationToken = default);
+}
+
+/// <summary>
+/// Drives Bluetooth through BlueZ's bluetoothctl one-shot commands. Scan powers the controller on and
+/// runs a timed discovery; connect pairs + trusts + connects so A2DP comes up and PipeWire exposes the
+/// device as a sink (then selectable via IAudioOutputService).
+/// </summary>
+/// <param name="logger"></param>
+public sealed class BluetoothService(ILogger<BluetoothService> logger) : IBluetoothService
 {
     private const int ScanSeconds = 8;
 
@@ -90,3 +100,15 @@ public sealed class BluetoothctlService(ILogger<BluetoothctlService> logger) : I
         return ParseDevices(output).Select(d => d.Mac).ToHashSet(StringComparer.OrdinalIgnoreCase);
     }
 }
+
+/// <summary>
+/// A Bluetooth device discovered (or known) by the controller. Mac is the stable address used to
+/// pair/connect; Connected indicates it is already in use (so it shows as an audio output, not a
+/// pairable candidate).
+/// </summary>
+/// <param name="Mac"></param>
+/// <param name="Name"></param>
+/// <param name="Connected"></param>
+public sealed record BluetoothDevice(string Mac, string Name, bool Connected);
+
+public sealed record BluetoothActionResult(bool Success, string? Error);
