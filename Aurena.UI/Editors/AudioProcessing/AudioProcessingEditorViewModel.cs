@@ -109,8 +109,6 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
         ResetCommand = ReactiveCommand.Create(ResetAllBands);
         SetModeCommand = ReactiveCommand.Create<EqualizerMode>(m => Mode = m);
-        DecrementDurationCommand = ReactiveCommand.Create(() => CrossfadeDurationSeconds--);
-        IncrementDurationCommand = ReactiveCommand.Create(() => CrossfadeDurationSeconds++);
     }
 
     public string[] PresetNames { get; }
@@ -183,8 +181,6 @@ public class AudioProcessingEditorViewModel : EditorViewModel
     internal EqualizerBand[] Bands { get; }
 
     public ICommand ResetCommand { get; }
-    public ICommand DecrementDurationCommand { get; }
-    public ICommand IncrementDurationCommand { get; }
 
     public bool PinkNoiseCorrection
     {
