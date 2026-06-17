@@ -5,6 +5,7 @@
     x:Class="Podcast.Plugin.PodcastsPluginView"
     x:DataType="plugin:PodcastsPluginViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -24,11 +25,10 @@
                 Spacing="12"
                 VerticalAlignment="Center">
                 <common:AppIcon
-                    Height="48"
                     HorizontalAlignment="Center"
-                    Kind="DatabaseOff"
-                    Opacity="0.5"
-                    Width="48" />
+                    Kind="{icons:Phosphor Database}"
+                    Size="ExtraLarge"
+                    Opacity="0.5" />
                 <TextBlock
                     FontSize="18"
                     FontWeight="Bold"
@@ -57,13 +57,12 @@
                             <common:CollectionTile.Artwork>
                                 <Panel>
                                     <common:AppIcon
-                                        Height="48"
                                         HorizontalAlignment="Center"
                                         IsVisible="{CompiledBinding !HasArtwork}"
-                                        Kind="Podcast"
+                                        Kind="{icons:Phosphor MicrophoneStage}"
+                                        Size="ExtraLarge"
                                         Opacity="0.6"
-                                        VerticalAlignment="Center"
-                                        Width="48" />
+                                        VerticalAlignment="Center" />
                                     <Image
                                         IsVisible="{CompiledBinding HasArtwork}"
                                         Source="{CompiledBinding ArtworkPath,
@@ -104,10 +103,9 @@
                     </ToolTip.Tip>
                     <Panel>
                         <common:AppIcon
-                            Height="25"
                             IsVisible="{CompiledBinding !IsRefreshing}"
-                            Kind="Refresh"
-                            Width="25" />
+                            Kind="{icons:Phosphor ArrowClockwise}"
+                            Size="Large" />
                         <common:ProgressRing
                             Diameter="22"
                             IsVisible="{CompiledBinding IsRefreshing}"

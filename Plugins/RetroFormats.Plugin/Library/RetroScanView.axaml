@@ -2,6 +2,7 @@
     x:Class="RetroFormats.Plugin.Library.RetroScanView"
     x:DataType="library:RetroScanViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:library="using:RetroFormats.Plugin.Library"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -71,9 +72,8 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Height="25"
-                        Kind="FolderSearch"
-                        Width="25" />
+                        Kind="{icons:Phosphor MagnifyingGlass}"
+                        Size="Large" />
                 </Button>
                 <Button
                     Background="Transparent"
@@ -83,9 +83,8 @@
                     Width="35">
                     <ToolTip.Tip>Stop the current scan</ToolTip.Tip>
                     <common:AppIcon
-                        Height="25"
-                        Kind="StopCircleOutline"
-                        Width="25" />
+                        Kind="{icons:Phosphor StopCircle}"
+                        Size="Large" />
                 </Button>
             </StackPanel>
         </Grid>

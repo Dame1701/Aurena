@@ -5,6 +5,7 @@
     x:Class="Aurena.Playlists.Editor.PlaylistsView"
     x:DataType="editor:PlaylistsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:behaviors="using:Aurena.UI.Behaviors"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -13,27 +14,19 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <common:SectionPanel IsExpandable="False" Title="Playlists">
         <ListBox
-            Classes="track-list"
             ItemsSource="{CompiledBinding Playlists}"
             SelectedItem="{CompiledBinding SelectedPlaylist}"
             x:Name="PlaylistListBox">
-            <ListBox.Styles>
-                <Style Selector="ListBoxItem">
-                    <Setter Property="Padding" Value="0" />
-                </Style>
-            </ListBox.Styles>
             <ListBox.ItemTemplate>
                 <DataTemplate>
                     <Border
                         Background="Transparent"
-                        Padding="5,9,5,9"
                         behaviors:DoubleClickedBehavior.Command="{CompiledBinding BeginRenameCommand}">
                         <Grid ColumnDefinitions="Auto, *">
                             <common:AppIcon
                                 Grid.Column="0"
-                                Height="25"
                                 Kind="{CompiledBinding TypeIcon}"
-                                Width="25" />
+                                Size="Large" />
                             <Panel
                                 Grid.Column="1"
                                 Margin="10,0,0,0"
@@ -79,9 +72,8 @@
                                 </StackPanel>
                             </ToolTip.Tip>
                             <common:AppIcon
-                                Height="25"
-                                Kind="Delete"
-                                Width="25" />
+                                Kind="{icons:Phosphor Trash}"
+                                Size="Large" />
                         </Button>
                     </StackPanel>
                     <StackPanel
@@ -101,9 +93,8 @@
                                 </StackPanel>
                             </ToolTip.Tip>
                             <common:AppIcon
-                                Height="25"
-                                Kind="ContentCopy"
-                                Width="25" />
+                                Kind="{icons:Phosphor Copy}"
+                                Size="Large" />
                         </Button>
                         <Button
                             Command="{CompiledBinding EditSmartPlaylistCommand}"
@@ -117,9 +108,8 @@
                                 </StackPanel>
                             </ToolTip.Tip>
                             <common:AppIcon
-                                Height="25"
-                                Kind="Pencil"
-                                Width="25" />
+                                Kind="{icons:Phosphor Pencil}"
+                                Size="Large" />
                         </Button>
                         <Button
                             Command="{CompiledBinding ConvertToStaticPlaylistCommand}"
@@ -133,9 +123,8 @@
                                 </StackPanel>
                             </ToolTip.Tip>
                             <common:AppIcon
-                                Height="25"
-                                Kind="Export"
-                                Width="25" />
+                                Kind="{icons:Phosphor Export}"
+                                Size="Large" />
                         </Button>
                         <Button
                             Command="{CompiledBinding NewSmartPlaylistCommand}"
@@ -149,9 +138,8 @@
                                 </StackPanel>
                             </ToolTip.Tip>
                             <common:AppIcon
-                                Height="25"
-                                Kind="Cog"
-                                Width="25" />
+                                Kind="{icons:Phosphor GearSix}"
+                                Size="Large" />
                         </Button>
                         <Button
                             Command="{CompiledBinding ToggleAiPanelCommand}"
@@ -165,9 +153,8 @@
                                 </StackPanel>
                             </ToolTip.Tip>
                             <common:AppIcon
-                                Height="25"
-                                Kind="AutoAwesome"
-                                Width="25" />
+                                Kind="{icons:Phosphor Sparkle}"
+                                Size="Large" />
                         </Button>
                         <Button
                             Command="{CompiledBinding NewPlaylistCommand}"
@@ -181,9 +168,8 @@
                                 </StackPanel>
                             </ToolTip.Tip>
                             <common:AppIcon
-                                Height="25"
-                                Kind="PlaylistPlus"
-                                Width="25" />
+                                Kind="{icons:Phosphor Playlist}"
+                                Size="Large" />
                         </Button>
                     </StackPanel>
                 </Grid>
@@ -224,9 +210,8 @@
                                 Width="35">
                                 <ToolTip.Tip>Cancel generation</ToolTip.Tip>
                                 <common:AppIcon
-                                    Height="20"
-                                    Kind="Cancel"
-                                    Width="20" />
+                                    Kind="{icons:Phosphor XCircle}"
+                                    Size="Medium" />
                             </Button>
 
                             <!--  Generate button — shown when idle  -->
@@ -244,9 +229,8 @@
                                     </StackPanel>
                                 </ToolTip.Tip>
                                 <common:AppIcon
-                                    Height="20"
-                                    Kind="Send"
-                                    Width="20" />
+                                    Kind="{icons:Phosphor PaperPlaneTilt}"
+                                    Size="Medium" />
                             </Button>
                         </Grid>
 

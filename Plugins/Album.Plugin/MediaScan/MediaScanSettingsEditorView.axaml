@@ -3,6 +3,7 @@
     x:Class="Album.Plugin.MediaScan.MediaScanSettingsEditorView"
     x:DataType="editors:MediaScanSettingsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Album.Plugin.MediaScan"
@@ -55,9 +56,8 @@
                     Width="35">
                     <ToolTip.Tip>Save Media Scan settings</ToolTip.Tip>
                     <common:AppIcon
-                        Height="20"
-                        Kind="ContentSave"
-                        Width="20" />
+                        Kind="{icons:Phosphor FloppyDisk}"
+                        Size="Medium" />
                 </Button>
             </Grid>
         </StackPanel>

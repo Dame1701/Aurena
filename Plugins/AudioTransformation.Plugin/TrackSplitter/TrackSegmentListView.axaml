@@ -5,6 +5,7 @@
     x:Class="AudioTransformation.Plugin.TrackSplitter.TrackSegmentListView"
     x:DataType="splitter:TrackSplitterViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -124,9 +125,8 @@
                             Margin="0,0,4,0"
                             Width="30">
                             <common:AppIcon
-                                Height="12"
-                                Kind="Stop"
-                                Width="12" />
+                                Kind="{icons:Phosphor Stop}"
+                                Size="ExtraSmall" />
                         </Button>
                         <!--  Play / Pause toggle  -->
                         <Button
@@ -136,15 +136,13 @@
                             Width="30">
                             <Panel>
                                 <common:AppIcon
-                                    Height="12"
                                     IsVisible="{CompiledBinding !IsPlaying}"
-                                    Kind="Play"
-                                    Width="12" />
+                                    Kind="{icons:Phosphor Play}"
+                                    Size="ExtraSmall" />
                                 <common:AppIcon
-                                    Height="12"
                                     IsVisible="{CompiledBinding IsPlaying}"
-                                    Kind="Pause"
-                                    Width="12" />
+                                    Kind="{icons:Phosphor Pause}"
+                                    Size="ExtraSmall" />
                             </Panel>
                         </Button>
                     </Grid>

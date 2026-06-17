@@ -4,7 +4,7 @@
 
 using Aurena.UI;
 using Aurena.UI.Icons;
-using Material.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace AudioTransformation.Plugin.TrackSplitter;
 
@@ -15,7 +15,7 @@ internal class TrackSplitterPluginViewModel : MediaPluginViewModel
         SplitterViewModel = splitterViewModel;
     }
 
-    public override IconDescriptor Icon => MaterialIconKind.BoxCutter;
+    public override IconDescriptor Icon => PackIconPhosphorIconsKind.Scissors;
     public override string PluginName => "TrackSplitter";
     public override string FriendlyName => "Track Splitter";
 

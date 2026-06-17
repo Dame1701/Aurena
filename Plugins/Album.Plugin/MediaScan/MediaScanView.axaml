@@ -3,6 +3,7 @@
     x:Class="Album.Plugin.MediaScan.MediaScanView"
     x:DataType="ui:MediaScanViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -93,9 +94,8 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Height="25"
-                        Kind="FolderSearch"
-                        Width="25" />
+                        Kind="{icons:Phosphor MagnifyingGlass}"
+                        Size="Large" />
                 </Button>
                 <Button
                     Background="Transparent"
@@ -107,15 +107,14 @@
                     <ToolTip.Tip>Stop the current scan</ToolTip.Tip>
                     <Panel>
                         <common:AppIcon
-                            Height="25"
                             IsVisible="{CompiledBinding !IsCancelling}"
-                            Kind="StopCircleOutline"
-                            Width="25" />
+                            Kind="{icons:Phosphor StopCircle}"
+                            Size="Large" />
                         <common:SpinningIcon
                             Height="25"
                             IsSpinning="{CompiledBinding IsCancelling}"
                             IsVisible="{CompiledBinding IsCancelling}"
-                            Kind="Sync"
+                            Kind="{icons:Phosphor ArrowsClockwise}"
                             Width="25" />
                     </Panel>
                 </Button>

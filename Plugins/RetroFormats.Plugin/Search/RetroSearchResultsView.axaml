@@ -5,6 +5,7 @@
     x:Class="RetroFormats.Plugin.Search.RetroSearchResultsView"
     x:DataType="search:RetroSearchResultsViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -31,12 +32,11 @@
                                 <Grid ColumnDefinitions="Auto,*,Auto">
                                     <common:AppIcon
                                         Grid.Column="0"
-                                        Height="20"
-                                        Kind="Chip"
+                                        Kind="{icons:Phosphor Cpu}"
+                                        Size="Medium"
                                         Margin="0,0,10,0"
                                         Opacity="0.5"
-                                        VerticalAlignment="Center"
-                                        Width="20" />
+                                        VerticalAlignment="Center" />
                                     <TextBlock
                                         FontWeight="SemiBold"
                                         Grid.Column="1"
@@ -104,11 +104,10 @@
                 Margin="0,40,0,0"
                 Spacing="8">
                 <common:AppIcon
-                    Height="48"
                     HorizontalAlignment="Center"
-                    Kind="MagnifyClose"
-                    Opacity="0.3"
-                    Width="48" />
+                    Kind="{icons:Phosphor MagnifyingGlassMinus}"
+                    Size="ExtraLarge"
+                    Opacity="0.3" />
                 <TextBlock
                     HorizontalAlignment="Center"
                     Opacity="0.5"

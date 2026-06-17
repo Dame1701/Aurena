@@ -3,6 +3,7 @@
     x:Class="Aurena.UI.Editors.Settings.SmtpSettingsView"
     x:DataType="editors:SmtpSettingsViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Aurena.UI.Editors"
@@ -59,9 +60,8 @@
                     Margin="6,0,0,0"
                     Width="35">
                     <common:AppIcon
-                        Height="16"
                         Kind="{CompiledBinding SmtpPasswordToggleIconKind}"
-                        Width="16" />
+                        Size="Small" />
                 </Button>
             </Grid>
 
@@ -103,9 +103,8 @@
                     Width="35">
                     <ToolTip.Tip>Send a test email to the From Address</ToolTip.Tip>
                     <common:AppIcon
-                        Height="18"
-                        Kind="EmailCheck"
-                        Width="18" />
+                        Kind="{icons:Phosphor EnvelopeSimple}"
+                        Size="Medium" />
                 </Button>
                 <Button
                     Command="{CompiledBinding ApplySmtpCommand}"
@@ -114,9 +113,8 @@
                     Width="35">
                     <ToolTip.Tip>Save SMTP settings</ToolTip.Tip>
                     <common:AppIcon
-                        Height="20"
-                        Kind="ContentSave"
-                        Width="20" />
+                        Kind="{icons:Phosphor FloppyDisk}"
+                        Size="Medium" />
                 </Button>
             </Grid>
 

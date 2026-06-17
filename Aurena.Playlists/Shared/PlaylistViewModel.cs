@@ -11,8 +11,8 @@ using Aurena.Playlists.Events;
 using Aurena.Playlists.Models;
 using Aurena.Playlists.Services;
 using Aurena.UI.Icons;
-using Material.Icons;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.Playlists;
 
@@ -82,9 +82,9 @@ public class PlaylistViewModel : ReactiveObject
     // The list glyph that distinguishes manual / user-smart / built-in playlists at a glance.
     public IconDescriptor TypeIcon => Playlist switch
     {
-        { IsBuiltIn: true } => MaterialIconKind.Star,
-        { IsSmart: true } => MaterialIconKind.Cog,
-        _ => MaterialIconKind.PlaylistMusic
+        { IsBuiltIn: true } => PackIconPhosphorIconsKind.Star,
+        { IsSmart: true } => PackIconPhosphorIconsKind.GearSix,
+        _ => PackIconPhosphorIconsKind.Playlist
     };
 
     public void SyncTracks(ObservableCollection<TrackItemViewModel> tracks)

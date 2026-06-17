@@ -2,6 +2,7 @@
     x:Class="RetroFormats.Plugin.Library.RetroTrackListView"
     x:DataType="library:RetroTrackListViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:behaviors="using:Aurena.UI.Behaviors"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:library="using:RetroFormats.Plugin.Library"
@@ -22,12 +23,11 @@
                     HorizontalAlignment="Stretch"
                     VerticalAlignment="Stretch">
                     <common:AppIcon
-                        Height="80"
                         HorizontalAlignment="Center"
-                        Kind="Chip"
+                        Kind="{icons:Phosphor Cpu}"
+                        Size="Huge"
                         Opacity="0.2"
-                        VerticalAlignment="Center"
-                        Width="80" />
+                        VerticalAlignment="Center" />
                 </Border>
             </Panel>
             <Grid
@@ -176,9 +176,8 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Height="25"
-                        Kind="Pencil"
-                        Width="25" />
+                        Kind="{icons:Phosphor Pencil}"
+                        Size="Large" />
                 </Button>
             </StackPanel>
 
@@ -209,9 +208,8 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Height="25"
-                        Kind="ArrowULeftTop"
-                        Width="25" />
+                        Kind="{icons:Phosphor ArrowUUpLeft}"
+                        Size="Large" />
                 </Button>
                 <Button
                     Command="{CompiledBinding SaveCommand}"
@@ -225,9 +223,8 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Height="25"
-                        Kind="ContentSave"
-                        Width="25" />
+                        Kind="{icons:Phosphor FloppyDisk}"
+                        Size="Large" />
                 </Button>
                 <Button
                     Command="{CompiledBinding ExitEditCommand}"
@@ -242,9 +239,8 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Height="25"
-                        Kind="ArrowULeftTop"
-                        Width="25" />
+                        Kind="{icons:Phosphor ArrowUUpLeft}"
+                        Size="Large" />
                 </Button>
             </StackPanel>
         </Grid>

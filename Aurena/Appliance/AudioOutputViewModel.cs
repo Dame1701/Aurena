@@ -13,8 +13,8 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
-using Material.Icons;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.Appliance;
 
@@ -107,7 +107,7 @@ public sealed class AudioOutputViewModel : ReactiveObject
         }
     }
 
-    public IconDescriptor VolumeIcon => IsMuted ? MaterialIconKind.VolumeOff : MaterialIconKind.VolumeHigh;
+    public IconDescriptor VolumeIcon => IsMuted ? PackIconPhosphorIconsKind.SpeakerSimpleX : PackIconPhosphorIconsKind.SpeakerHigh;
 
     public ReactiveCommand<Unit, Unit> ScanBluetoothCommand { get; }
     public ReactiveCommand<int, Unit> SetVolumeCommand { get; }

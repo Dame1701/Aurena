@@ -10,9 +10,9 @@ using Aurena.Core;
 using Aurena.Core.Models;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
-using Material.Icons;
 using ReactiveUI;
 using Serilog;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.UI.Editors;
 
@@ -51,7 +51,7 @@ public class MediaPoolsEditorViewModel : EditorViewModel
         });
     }
 
-    public override IconDescriptor Icon => MaterialIconKind.Harddisk;
+    public override IconDescriptor Icon => PackIconPhosphorIconsKind.HardDrive;
     public override string FriendlyName => "Media Pools";
     public override string EditorName => "MediaPools";
 

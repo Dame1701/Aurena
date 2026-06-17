@@ -14,8 +14,8 @@ using Aurena.Playlists.Models;
 using Aurena.UI;
 using Aurena.UI.Icons;
 using Avalonia.Threading;
-using Material.Icons;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.Playlists.TrackList;
 
@@ -112,11 +112,11 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
     public IconDescriptor TypeIcon => SelectedTrackCollection is Playlist playlist
         ? playlist switch
         {
-            { IsBuiltIn: true } => MaterialIconKind.Star,
-            { IsSmart: true } => MaterialIconKind.Cog,
-            _ => MaterialIconKind.PlaylistMusic
+            { IsBuiltIn: true } => PackIconPhosphorIconsKind.Star,
+            { IsSmart: true } => PackIconPhosphorIconsKind.GearSix,
+            _ => PackIconPhosphorIconsKind.Playlist
         }
-        : MaterialIconKind.PlaylistMusic;
+        : PackIconPhosphorIconsKind.Playlist;
 
     // Navigation load: the host calls this directly (on the UI thread) so the playlist is loaded
     // before the Tracks view is shown.

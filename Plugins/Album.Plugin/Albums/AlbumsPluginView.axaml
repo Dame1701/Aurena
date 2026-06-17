@@ -5,6 +5,7 @@
     x:Class="Album.Plugin.Albums.AlbumsPluginView"
     x:DataType="plugin:AlbumsPluginViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -71,9 +72,8 @@
                     </StackPanel>
                 </ToolTip.Tip>
                 <common:AppIcon
-                    Height="25"
-                    Kind="ArrowULeftTop"
-                    Width="25" />
+                    Kind="{icons:Phosphor ArrowUUpLeft}"
+                    Size="Large" />
             </Button>
             <StackPanel
                 Grid.Column="0"
@@ -93,9 +93,8 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Height="25"
-                        Kind="ImageSearch"
-                        Width="25" />
+                        Kind="{icons:Phosphor Image}"
+                        Size="Large" />
                 </Button>
                 <Button
                     Background="Transparent"
@@ -110,9 +109,8 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Height="25"
-                        Kind="FolderSearch"
-                        Width="25" />
+                        Kind="{icons:Phosphor MagnifyingGlass}"
+                        Size="Large" />
                 </Button>
                 <ItemsControl IsVisible="{CompiledBinding ScanActions.Count}" ItemsSource="{CompiledBinding ScanActions}">
                     <ItemsControl.ItemsPanel>
@@ -135,9 +133,8 @@
                                     </StackPanel>
                                 </ToolTip.Tip>
                                 <common:AppIcon
-                                    Height="25"
                                     Kind="{CompiledBinding Icon}"
-                                    Width="25" />
+                                    Size="Large" />
                             </Button>
                         </DataTemplate>
                     </ItemsControl.ItemTemplate>
@@ -191,9 +188,8 @@
                                 <TextBlock Text="Cancel artwork retrieval" />
                             </ToolTip.Tip>
                             <common:AppIcon
-                                Height="18"
-                                Kind="CloseCircle"
-                                Width="18" />
+                                Kind="{icons:Phosphor XCircle}"
+                                Size="Medium" />
                         </Button>
                     </Grid>
                 </StackPanel>

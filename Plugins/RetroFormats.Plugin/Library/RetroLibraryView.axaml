@@ -6,6 +6,7 @@
     x:DataType="library:RetroLibraryPluginViewModel"
     x:TypeArguments="library:RetroLibraryPluginViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:library="using:RetroFormats.Plugin.Library"
@@ -36,12 +37,11 @@
                                     <Panel>
                                         <common:ArtworkImage Stretch="UniformToFill" />
                                         <common:AppIcon
-                                            Height="72"
                                             HorizontalAlignment="Center"
-                                            Kind="Chip"
+                                            Kind="{icons:Phosphor Cpu}"
+                                            Size="Huge"
                                             Opacity="0.25"
-                                            VerticalAlignment="Center"
-                                            Width="72" />
+                                            VerticalAlignment="Center" />
                                     </Panel>
                                 </common:CollectionTile.Artwork>
                             </common:CollectionTile>
@@ -89,9 +89,8 @@
                 Width="40">
                 <ToolTip.Tip>Back</ToolTip.Tip>
                 <common:AppIcon
-                    Height="25"
-                    Kind="ArrowULeftTop"
-                    Width="25" />
+                    Kind="{icons:Phosphor ArrowUUpLeft}"
+                    Size="Large" />
             </Button>
 
             <!--  Scan button (grid only)  -->
@@ -109,9 +108,8 @@
                     </StackPanel>
                 </ToolTip.Tip>
                 <common:AppIcon
-                    Height="25"
-                    Kind="FolderSearch"
-                    Width="25" />
+                    Kind="{icons:Phosphor MagnifyingGlass}"
+                    Size="Large" />
             </Button>
 
             <!--  Collection count  -->

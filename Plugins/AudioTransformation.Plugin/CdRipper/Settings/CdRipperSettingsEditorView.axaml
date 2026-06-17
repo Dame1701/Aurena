@@ -3,6 +3,7 @@
     x:Class="AudioTransformation.Plugin.CdRipper.Settings.CdRipperSettingsEditorView"
     x:DataType="settings:CdRipperSettingsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:cdRipper="using:AudioTransformation.Plugin.CdRipper"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -75,9 +76,8 @@
                     Width="35">
                     <ToolTip.Tip>Save CD Ripper settings</ToolTip.Tip>
                     <common:AppIcon
-                        Height="20"
-                        Kind="ContentSave"
-                        Width="20" />
+                        Kind="{icons:Phosphor FloppyDisk}"
+                        Size="Medium" />
                 </Button>
             </Grid>
 

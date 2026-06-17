@@ -14,8 +14,8 @@ using Aurena.Core.MessageBus;
 using Aurena.UI.Common;
 using Aurena.UI.Icons;
 using Avalonia.Threading;
-using Material.Icons;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.UI.Editors;
 
@@ -176,7 +176,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
     public VuMeterViewModel VuMeter { get; }
 
-    public override IconDescriptor Icon => MaterialIconKind.EqualiserVertical;
+    public override IconDescriptor Icon => PackIconPhosphorIconsKind.Equalizer;
     public override string FriendlyName => "Audio Processing";
     public override string EditorName => "AudioProcessing";
 

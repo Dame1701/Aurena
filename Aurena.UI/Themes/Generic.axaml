@@ -3,6 +3,44 @@
     xmlns:common="using:Aurena.UI.Common"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+    <!--  ── AppIcon sizing ─────────────────────────────────────────────────────────
+          THE single place to tune icon pixel size AND Phosphor stroke weight per Size.
+          Width/Height set the footprint (the icon keeps it and overflows host padding rather
+          than being clipped); Weight sets the stroke. An explicit Width/Height/Weight on an
+          instance is a local value and overrides these. Retune the whole app by editing a row.  -->
+    <!--  Smaller icons use a heavier weight so each stroke stays >=1 device pixel and renders evenly
+          on 1x / fractional-DPI screens (a Thin stroke is sub-pixel at these sizes → looks patchy).  -->
+    <Style Selector="common|AppIcon[Size=ExtraSmall]">
+        <Setter Property="Width" Value="9" />
+        <Setter Property="Height" Value="9" />
+        <Setter Property="Weight" Value="Regular" />
+    </Style>
+    <Style Selector="common|AppIcon[Size=Small]">
+        <Setter Property="Width" Value="12" />
+        <Setter Property="Height" Value="12" />
+        <Setter Property="Weight" Value="Regular" />
+    </Style>
+    <Style Selector="common|AppIcon[Size=Medium]">
+        <Setter Property="Width" Value="15" />
+        <Setter Property="Height" Value="15" />
+        <Setter Property="Weight" Value="Light" />
+    </Style>
+    <Style Selector="common|AppIcon[Size=Large]">
+        <Setter Property="Width" Value="19" />
+        <Setter Property="Height" Value="19" />
+        <Setter Property="Weight" Value="Thin" />
+    </Style>
+    <Style Selector="common|AppIcon[Size=ExtraLarge]">
+        <Setter Property="Width" Value="48" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="Weight" Value="Thin" />
+    </Style>
+    <Style Selector="common|AppIcon[Size=Huge]">
+        <Setter Property="Width" Value="80" />
+        <Setter Property="Height" Value="80" />
+        <Setter Property="Weight" Value="Thin" />
+    </Style>
+
     <!--  ── SectionPanel ────────────────────────────────────────────────────────  -->
     <Style Selector="common|SectionPanel">
         <!--  Uniform content padding for every section panel — set here, not per-instance.
@@ -205,6 +243,18 @@
     <Style Selector="common|SectionPanel ListBox">
         <Setter Property="CornerRadius" Value="5" />
         <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+
+    <!--  Editor / selection lists: every ListBox inside a SectionPanel gets consistent
+          fit-to-content padding + alternating rows from HERE — no per-view padding or alternate
+          overrides. (Dense track lists live outside SectionPanels and keep their own compact
+          track-list styling.) Hover/selected come from the app-level ListBox styles in Aurena.axaml,
+          which are registered after this file so they still win over the alternate-row setter.  -->
+    <Style Selector="common|SectionPanel ListBox ListBoxItem">
+        <Setter Property="Padding" Value="10,11" />
+    </Style>
+    <Style Selector="common|SectionPanel ListBox ListBoxItem:nth-child(odd) /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AurenaTrackRowAlternateBrush}" />
     </Style>
 
     <!--  ── SettingRow ──────────────────────────────────────────────────────────  -->

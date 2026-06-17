@@ -5,6 +5,7 @@
     x:Class="Podcast.Plugin.Detail.PodcastDetailsView"
     x:DataType="detail:PodcastDetailsViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:behaviors="using:Aurena.UI.Behaviors"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -101,9 +102,8 @@
                                         IsVisible="{CompiledBinding CanDownload}"
                                         ToolTip.Tip="Download for offline">
                                         <common:AppIcon
-                                            Height="16"
-                                            Kind="Download"
-                                            Width="16" />
+                                            Kind="{icons:Phosphor DownloadSimple}"
+                                            Size="Small" />
                                     </Button>
                                     <!--  Downloading: progress ring + cancel  -->
                                     <Button
@@ -119,11 +119,10 @@
                                                 Progress="{CompiledBinding DownloadProgress}"
                                                 Width="16" />
                                             <common:AppIcon
-                                                Height="9"
                                                 HorizontalAlignment="Center"
-                                                Kind="Close"
-                                                VerticalAlignment="Center"
-                                                Width="9" />
+                                                Kind="{icons:Phosphor X}"
+                                                Size="ExtraSmall"
+                                                VerticalAlignment="Center" />
                                         </Panel>
                                     </Button>
                                     <!--  Done: downloaded  -->
@@ -133,9 +132,8 @@
                                         IsVisible="{CompiledBinding IsDownloaded}"
                                         ToolTip.Tip="Downloaded for offline">
                                         <common:AppIcon
-                                            Height="16"
-                                            Kind="Download"
-                                            Width="16" />
+                                            Kind="{icons:Phosphor DownloadSimple}"
+                                            Size="Small" />
                                     </Button>
                                 </Panel>
                                 <Button
@@ -143,9 +141,8 @@
                                     IsTabStop="False"
                                     ToolTip.Tip="Toggle played">
                                     <common:AppIcon
-                                        Height="16"
-                                        Kind="CheckCircle"
-                                        Width="16" />
+                                        Kind="{icons:Phosphor CheckCircle}"
+                                        Size="Small" />
                                 </Button>
                             </StackPanel>
                         </Grid>
@@ -172,9 +169,8 @@
                     </StackPanel>
                 </ToolTip.Tip>
                 <common:AppIcon
-                    Height="25"
-                    Kind="ArrowULeftTop"
-                    Width="25" />
+                    Kind="{icons:Phosphor ArrowUUpLeft}"
+                    Size="Large" />
             </Button>
         </Grid>
     </Grid>

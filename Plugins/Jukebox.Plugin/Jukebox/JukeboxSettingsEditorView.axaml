@@ -3,6 +3,7 @@
     x:Class="Jukebox.Plugin.Jukebox.JukeboxSettingsEditorView"
     x:DataType="editors:JukeboxSettingsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Jukebox.Plugin.Jukebox"
@@ -36,9 +37,8 @@
                         Height="35"
                         Width="35">
                         <common:AppIcon
-                            Height="10"
-                            Kind="Minus"
-                            Width="10" />
+                            Kind="{icons:Phosphor Minus}"
+                            Size="ExtraSmall" />
                     </Button>
                     <TextBlock
                         FontSize="13"
@@ -52,9 +52,8 @@
                         Height="35"
                         Width="35">
                         <common:AppIcon
-                            Height="10"
-                            Kind="Plus"
-                            Width="10" />
+                            Kind="{icons:Phosphor Plus}"
+                            Size="ExtraSmall" />
                     </Button>
                 </StackPanel>
             </common:SettingRow>
@@ -68,9 +67,8 @@
                     Width="35">
                     <ToolTip.Tip>Apply Jukebox settings</ToolTip.Tip>
                     <common:AppIcon
-                        Height="20"
-                        Kind="ContentSave"
-                        Width="20" />
+                        Kind="{icons:Phosphor FloppyDisk}"
+                        Size="Medium" />
                 </Button>
             </Grid>
 

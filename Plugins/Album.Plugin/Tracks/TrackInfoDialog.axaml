@@ -4,6 +4,7 @@
     x:Class="Album.Plugin.Tracks.TrackInfoDialog"
     x:DataType="trackList:TrackInfoViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:trackList="using:Album.Plugin.Tracks"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -194,7 +195,7 @@
                             Height="22"
                             HorizontalAlignment="Center"
                             IsSpinning="True"
-                            Kind="Sync"
+                            Kind="{icons:Phosphor ArrowsClockwise}"
                             Opacity="0.5"
                             Width="22" />
                         <TextBlock

@@ -7,6 +7,7 @@
     x:DataType="vm:JukeboxPluginViewModel"
     x:TypeArguments="vm:JukeboxPluginViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -32,12 +33,11 @@
                 Width="120">
                 <Panel>
                     <common:AppIcon
-                        Height="48"
                         HorizontalAlignment="Center"
                         Kind="{CompiledBinding Icon}"
+                        Size="ExtraLarge"
                         Opacity="0.2"
-                        VerticalAlignment="Center"
-                        Width="48" />
+                        VerticalAlignment="Center" />
                     <Image x:Name="ArtworkBack" Stretch="UniformToFill" />
                     <Image
                         x:Name="ArtworkFront"
@@ -84,10 +84,9 @@
                 <!--  Empty state  -->
                 <StackPanel IsVisible="{CompiledBinding IsQueueEmpty}" Spacing="4">
                     <common:AppIcon
-                        Height="32"
-                        Kind="MusicNoteOff"
-                        Opacity="0.3"
-                        Width="32" />
+                        Kind="{icons:Phosphor MusicNotesMinus}"
+                        Size="ExtraLarge"
+                        Opacity="0.3" />
                     <TextBlock
                         FontSize="14"
                         Opacity="0.5"
@@ -128,12 +127,11 @@
                                         Width="36">
                                         <Panel>
                                             <common:AppIcon
-                                                Height="18"
                                                 HorizontalAlignment="Center"
-                                                Kind="MusicNote"
+                                                Kind="{icons:Phosphor MusicNote}"
+                                                Size="Medium"
                                                 Opacity="0.2"
-                                                VerticalAlignment="Center"
-                                                Width="18" />
+                                                VerticalAlignment="Center" />
                                             <Image
                                                 IsVisible="{CompiledBinding Artwork,
                                                                             Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -192,9 +190,8 @@
                     </StackPanel>
                 </ToolTip.Tip>
                 <common:AppIcon
-                    Height="25"
-                    Kind="PlaylistRemove"
-                    Width="25" />
+                    Kind="{icons:Phosphor Playlist}"
+                    Size="Large" />
             </Button>
         </Grid>
 

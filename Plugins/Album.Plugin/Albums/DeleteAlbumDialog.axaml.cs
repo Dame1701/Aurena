@@ -6,7 +6,7 @@ using Aurena.UI.Common;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Material.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Album.Plugin.Albums;
 
@@ -22,7 +22,7 @@ internal partial class DeleteAlbumDialog : WindowDialog
         MessageText.Text =
             $"\"{albumName}\" will be removed from the library. Optionally delete the files from disk too.";
 
-        SeverityIcon.Kind = MaterialIconKind.Alert;
+        SeverityIcon.Kind = PackIconPhosphorIconsKind.Warning;
         if (this.TryFindResource("AurenaWarningForegroundBrush", ActualThemeVariant, out var brush))
         {
             SeverityIcon.Foreground = (IBrush)brush!;

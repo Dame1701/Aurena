@@ -10,8 +10,8 @@ using Aurena.Core.MessageBus;
 using Aurena.UI.Icons;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
-using Material.Icons;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.UI.Editors;
 
@@ -104,7 +104,7 @@ internal class AudioMuseSettingsViewModel : ReactiveObject
     public char ApiTokenPasswordChar => _isApiTokenVisible ? '\0' : '•';
 
     public IconDescriptor ApiTokenToggleIconKind =>
-        _isApiTokenVisible ? MaterialIconKind.EyeOff : MaterialIconKind.Eye;
+        _isApiTokenVisible ? PackIconPhosphorIconsKind.EyeSlash : PackIconPhosphorIconsKind.Eye;
 
     public void Initialise()
     {

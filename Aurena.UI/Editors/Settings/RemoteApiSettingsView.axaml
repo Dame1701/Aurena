@@ -3,6 +3,7 @@
     x:Class="Aurena.UI.Editors.Settings.RemoteApiSettingsView"
     x:DataType="editors:RemoteApiSettingsViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Aurena.UI.Editors"
@@ -64,9 +65,8 @@
                     Width="35">
                     <ToolTip.Tip>Browse for certificate</ToolTip.Tip>
                     <common:AppIcon
-                        Height="16"
-                        Kind="FolderOpen"
-                        Width="16" />
+                        Kind="{icons:Phosphor FolderOpen}"
+                        Size="Small" />
                 </Button>
                 <Button
                     Command="{CompiledBinding ClearCertificateCommand}"
@@ -77,9 +77,8 @@
                     Width="35">
                     <ToolTip.Tip>Clear certificate</ToolTip.Tip>
                     <common:AppIcon
-                        Height="16"
-                        Kind="Close"
-                        Width="16" />
+                        Kind="{icons:Phosphor X}"
+                        Size="Small" />
                 </Button>
             </Grid>
 
@@ -106,9 +105,8 @@
                     Margin="6,0,0,0"
                     Width="35">
                     <common:AppIcon
-                        Height="16"
                         Kind="{CompiledBinding CertificatePasswordToggleIconKind}"
-                        Width="16" />
+                        Size="Small" />
                 </Button>
             </Grid>
 
@@ -135,9 +133,8 @@
                     Width="35">
                     <ToolTip.Tip>Email CA certificate — uses SMTP if configured, otherwise opens your mail client</ToolTip.Tip>
                     <common:AppIcon
-                        Height="18"
-                        Kind="EmailArrowRight"
-                        Width="18" />
+                        Kind="{icons:Phosphor PaperPlaneTilt}"
+                        Size="Medium" />
                 </Button>
             </Grid>
 
@@ -164,9 +161,8 @@
                     Width="35">
                     <ToolTip.Tip>Generate a new certificate into a folder</ToolTip.Tip>
                     <common:AppIcon
-                        Height="18"
-                        Kind="ShieldKey"
-                        Width="18" />
+                        Kind="{icons:Phosphor ShieldCheck}"
+                        Size="Medium" />
                 </Button>
                 <Button
                     Command="{CompiledBinding ApplyRemoteApiCommand}"
@@ -175,9 +171,8 @@
                     Width="35">
                     <ToolTip.Tip>Apply Remote API settings</ToolTip.Tip>
                     <common:AppIcon
-                        Height="20"
-                        Kind="ContentSave"
-                        Width="20" />
+                        Kind="{icons:Phosphor FloppyDisk}"
+                        Size="Medium" />
                 </Button>
             </Grid>
 
