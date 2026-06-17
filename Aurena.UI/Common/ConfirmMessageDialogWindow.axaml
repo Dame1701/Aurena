@@ -24,7 +24,7 @@
                 x:Name="SeverityIcon" />
             <TextBlock
                 FontSize="12"
-                Foreground="#CCCCCC"
+                Foreground="{DynamicResource AurenaMutedForegroundBrush}"
                 Grid.Column="1"
                 LineHeight="18"
                 TextWrapping="Wrap"

@@ -136,35 +136,35 @@
                 <TextBlock
                     FontSize="10"
                     FontWeight="Bold"
-                    Foreground="White"
+                    Foreground="{DynamicResource AurenaMutedForegroundBrush}"
                     Grid.Column="0"
                     Margin="0,0,8,0"
                     Text="Name" />
                 <TextBlock
                     FontSize="10"
                     FontWeight="Bold"
-                    Foreground="White"
+                    Foreground="{DynamicResource AurenaMutedForegroundBrush}"
                     Grid.Column="1"
                     Margin="0,0,8,0"
                     Text="Artist" />
                 <TextBlock
                     FontSize="10"
                     FontWeight="Bold"
-                    Foreground="White"
+                    Foreground="{DynamicResource AurenaMutedForegroundBrush}"
                     Grid.Column="2"
                     Margin="0,0,8,0"
                     Text="Trk" />
                 <TextBlock
                     FontSize="10"
                     FontWeight="Bold"
-                    Foreground="White"
+                    Foreground="{DynamicResource AurenaMutedForegroundBrush}"
                     Grid.Column="3"
                     Margin="0,0,8,0"
                     Text="Pool" />
                 <TextBlock
                     FontSize="10"
                     FontWeight="Bold"
-                    Foreground="White"
+                    Foreground="{DynamicResource AurenaMutedForegroundBrush}"
                     Grid.Column="4"
                     Text="Path" />
             </Grid>

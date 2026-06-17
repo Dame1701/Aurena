@@ -113,7 +113,7 @@
         <!--  The system flyout.  -->
         <Border
             Background="{DynamicResource AurenaPanelBackgroundBrush}"
-            BorderBrush="#33FFFFFF"
+            BorderBrush="{DynamicResource AurenaOverlayBorderBrush}"
             BorderThickness="1"
             Classes="flyout"
             Classes.open="{CompiledBinding IsMenuOpen}"
@@ -330,10 +330,10 @@
             Wi-Fi panel: scan/connect/disconnect/forget, with an on-screen keyboard for the password
             (the kiosk is touch-only).
         -->
-        <Border Background="#A0000000" IsVisible="{CompiledBinding IsWifiOpen}">
+        <Border Background="{DynamicResource AurenaScrimBrush}" IsVisible="{CompiledBinding IsWifiOpen}">
             <Border
                 Background="{DynamicResource AurenaPanelBackgroundBrush}"
-                BorderBrush="#33FFFFFF"
+                BorderBrush="{DynamicResource AurenaOverlayBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="8"
                 HorizontalAlignment="Center"
@@ -544,10 +544,10 @@
             Confirmation before a restart-based resolution change: raising the mode restarts Aurena,
             so give the user a chance to cancel first.
         -->
-        <Border Background="#A0000000" IsVisible="{CompiledBinding IsConfirmingRestart}">
+        <Border Background="{DynamicResource AurenaScrimBrush}" IsVisible="{CompiledBinding IsConfirmingRestart}">
             <Border
                 Background="{DynamicResource AurenaPanelBackgroundBrush}"
-                BorderBrush="#33FFFFFF"
+                BorderBrush="{DynamicResource AurenaOverlayBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="8"
                 HorizontalAlignment="Center"
@@ -584,14 +584,14 @@
             enlarge the framebuffer live). The screen blanks during the relaunch, then comes back at
             the new mode.
         -->
-        <Border Background="#E6000000" IsVisible="{CompiledBinding IsRestarting}">
+        <Border Background="{DynamicResource AurenaScrimStrongBrush}" IsVisible="{CompiledBinding IsRestarting}">
             <StackPanel
                 HorizontalAlignment="Center"
                 Spacing="20"
                 VerticalAlignment="Center">
                 <TextBlock
                     FontSize="22"
-                    Foreground="White"
+                    Foreground="{DynamicResource AurenaOnScrimForegroundBrush}"
                     HorizontalAlignment="Center"
                     Text="Switching resolution…" />
                 <ProgressBar
@@ -600,7 +600,7 @@
                     Width="180" />
                 <TextBlock
                     FontSize="13"
-                    Foreground="#C0FFFFFF"
+                    Foreground="{DynamicResource AurenaOnScrimMutedForegroundBrush}"
                     HorizontalAlignment="Center"
                     Text="The screen will briefly go black." />
             </StackPanel>
