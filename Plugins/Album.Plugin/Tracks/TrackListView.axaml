@@ -253,7 +253,7 @@
                             <TextBlock
                                 FontSize="15"
                                 FontWeight="SemiBold"
-                                Opacity="0.7"
+                                Classes="muted"
                                 Text="{CompiledBinding Label}" />
                         </Border>
                     </DataTemplate>
@@ -299,7 +299,7 @@
                     Grid.Column="0"
                     Grid.Row="1"
                     Margin="0,3,0,0"
-                    Opacity="0.6"
+                    Classes="muted"
                     Text="{CompiledBinding Editor.Fingerprint.CurrentTrackName}"
                     TextAlignment="Center"
                     TextTrimming="CharacterEllipsis" />

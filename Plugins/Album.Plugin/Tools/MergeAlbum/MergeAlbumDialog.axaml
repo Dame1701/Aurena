@@ -91,7 +91,7 @@
                             <TextBlock
                                 FontSize="13"
                                 FontWeight="SemiBold"
-                                Opacity="0.6"
+                                Classes="muted"
                                 Text="{CompiledBinding Label}"
                                 TextWrapping="Wrap" />
                             <Grid ColumnDefinitions="52,8,52,8,*,8,*,8,56">
@@ -101,7 +101,7 @@
                                     Grid.ColumnSpan="2"
                                     HorizontalAlignment="Right"
                                     Margin="0,0,4,0"
-                                    Opacity="0.6"
+                                    Classes="muted"
                                     Text="Edit All"
                                     VerticalAlignment="Center" />
                                 <TextBox

@@ -35,7 +35,7 @@
                 FontSize="12"
                 HorizontalAlignment="Center"
                 MaxWidth="300"
-                Opacity="0.6"
+                Classes="muted"
                 Text="Open an audio file to split it into individual tracks"
                 TextAlignment="Center"
                 TextWrapping="Wrap" />
@@ -107,7 +107,7 @@
                 <ProgressBar Maximum="100" Value="{CompiledBinding Progress}" />
                 <TextBlock
                     FontSize="12"
-                    Opacity="0.7"
+                    Classes="muted"
                     Text="{CompiledBinding StatusMessage}" />
             </StackPanel>
 
@@ -117,7 +117,7 @@
                 FontSize="12"
                 IsVisible="{CompiledBinding IsReview}"
                 Margin="0,0,0,8"
-                Opacity="0.7"
+                Classes="muted"
                 Text="{CompiledBinding StatusMessage}"
                 TextWrapping="Wrap" />
 
@@ -127,7 +127,7 @@
                 FontSize="12"
                 IsVisible="{CompiledBinding IsIdle}"
                 Margin="0,0,0,8"
-                Opacity="0.7"
+                Classes="muted"
                 Text="{CompiledBinding StatusMessage}"
                 TextWrapping="Wrap" />
 

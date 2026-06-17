@@ -312,10 +312,10 @@
                     turns the EQ label on and off.
                 -->
                 <TextBlock
+                    Classes="subtle"
                     FontSize="9"
                     Height="14"
                     Margin="4,0,0,0"
-                    Opacity="0.5"
                     Text="{CompiledBinding EqualizerLabel}"
                     VerticalAlignment="Center" />
             </StackPanel>

@@ -56,7 +56,7 @@
                     <TextBlock
                         FontSize="16"
                         HorizontalAlignment="Center"
-                        Opacity="0.5"
+                        Classes="subtle"
                         Text="No retro modules found" />
                     <Button
                         Classes="Primary"
@@ -118,7 +118,7 @@
                 Grid.ColumnSpan="3"
                 HorizontalAlignment="Center"
                 IsVisible="{CompiledBinding !ShowScanner}"
-                Opacity="0.55"
+                Classes="subtle"
                 Text="{CompiledBinding CollectionCountLabel}"
                 VerticalAlignment="Center" />
 

@@ -23,14 +23,14 @@
                 FontWeight="SemiBold"
                 Grid.Column="1"
                 Margin="10,0,0,0"
-                Opacity="0.7"
+                Classes="muted"
                 Text="Current" />
             <TextBlock
                 FontSize="13"
                 FontWeight="SemiBold"
                 Grid.Column="3"
                 Margin="5,0,0,0"
-                Opacity="0.7"
+                Classes="muted"
                 Text="Proposed" />
         </Grid>
 

@@ -24,7 +24,7 @@
                     <TextBlock
                         FontSize="13"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="Album"
                         VerticalAlignment="Center" />
                     <TextBlock
@@ -39,7 +39,7 @@
                     <TextBlock
                         FontSize="13"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="Artist"
                         VerticalAlignment="Center" />
                     <TextBlock
@@ -63,13 +63,13 @@
                     FontSize="11"
                     FontWeight="Bold"
                     Margin="0,0,0,6"
-                    Opacity="0.45"
+                    Classes="subtle"
                     Text="METADATA" />
                 <Grid ColumnDefinitions="130,*" Margin="0,3,0,3">
                     <TextBlock
                         FontSize="13"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="Title"
                         VerticalAlignment="Center" />
                     <TextBlock
@@ -84,7 +84,7 @@
                     <TextBlock
                         FontSize="13"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="MusicBrainz ID"
                         VerticalAlignment="Center" />
                     <TextBlock
@@ -100,7 +100,7 @@
                     <TextBlock
                         FontSize="13"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="Track Number"
                         VerticalAlignment="Center" />
                     <TextBlock
@@ -115,7 +115,7 @@
                     <TextBlock
                         FontSize="13"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="Disc Number"
                         VerticalAlignment="Center" />
                     <TextBlock
@@ -130,7 +130,7 @@
                     <TextBlock
                         FontSize="13"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="Confidence"
                         VerticalAlignment="Center" />
                     <TextBlock
@@ -144,7 +144,7 @@
                     <TextBlock
                         FontSize="13"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="Genres"
                         VerticalAlignment="Center" />
                     <TextBlock
@@ -159,7 +159,7 @@
                     <TextBlock
                         FontSize="13"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="Fingerprinted"
                         VerticalAlignment="Center" />
                     <TextBlock
@@ -181,7 +181,7 @@
                     FontSize="11"
                     FontWeight="Bold"
                     Margin="0,0,0,6"
-                    Opacity="0.45"
+                    Classes="subtle"
                     Text="CODEC INFO" />
 
                 <Panel MinHeight="90">
@@ -201,7 +201,7 @@
                         <TextBlock
                             FontSize="12"
                             HorizontalAlignment="Center"
-                            Opacity="0.5"
+                            Classes="subtle"
                             Text="Inspecting file…" />
                     </StackPanel>
 
@@ -210,14 +210,14 @@
                         <TextBlock
                             FontSize="13"
                             IsVisible="{CompiledBinding InspectionFailed}"
-                            Opacity="0.6"
+                            Classes="muted"
                             Text="File inspection could not be completed." />
                         <StackPanel IsVisible="{CompiledBinding !InspectionFailed}" Spacing="0">
                             <Grid ColumnDefinitions="130,*" Margin="0,3,0,3">
                                 <TextBlock
                                     FontSize="13"
                                     FontWeight="SemiBold"
-                                    Opacity="0.6"
+                                    Classes="muted"
                                     Text="Container"
                                     VerticalAlignment="Center" />
                                 <TextBlock
@@ -231,7 +231,7 @@
                                 <TextBlock
                                     FontSize="13"
                                     FontWeight="SemiBold"
-                                    Opacity="0.6"
+                                    Classes="muted"
                                     Text="Codec"
                                     VerticalAlignment="Center" />
                                 <TextBlock
@@ -245,7 +245,7 @@
                                 <TextBlock
                                     FontSize="13"
                                     FontWeight="SemiBold"
-                                    Opacity="0.6"
+                                    Classes="muted"
                                     Text="Bitrate"
                                     VerticalAlignment="Center" />
                                 <TextBlock
@@ -260,7 +260,7 @@
                                 <TextBlock
                                     FontSize="13"
                                     FontWeight="SemiBold"
-                                    Opacity="0.6"
+                                    Classes="muted"
                                     Text="Channels"
                                     VerticalAlignment="Center" />
                                 <TextBlock
@@ -275,7 +275,7 @@
                                 <TextBlock
                                     FontSize="13"
                                     FontWeight="SemiBold"
-                                    Opacity="0.6"
+                                    Classes="muted"
                                     Text="Sample Rate"
                                     VerticalAlignment="Center" />
                                 <TextBlock
@@ -290,7 +290,7 @@
                                 <TextBlock
                                     FontSize="13"
                                     FontWeight="SemiBold"
-                                    Opacity="0.6"
+                                    Classes="muted"
                                     Text="Bit Depth"
                                     VerticalAlignment="Center" />
                                 <TextBlock

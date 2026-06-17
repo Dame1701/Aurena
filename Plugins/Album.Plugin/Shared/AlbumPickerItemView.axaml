@@ -44,9 +44,9 @@
                             Text="{CompiledBinding Item.Name}"
                             TextTrimming="CharacterEllipsis" />
                         <TextBlock
+                            Classes="subtle"
                             Grid.Row="2"
                             Margin="0,0,0,6"
-                            Opacity="0.7"
                             Text="{CompiledBinding Item.Artist}"
                             TextTrimming="CharacterEllipsis" />
                     </Grid>

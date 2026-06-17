@@ -54,7 +54,7 @@
                 <TextBlock
                     FontSize="10"
                     FontWeight="SemiBold"
-                    Opacity="0.5"
+                    Classes="subtle"
                     Text="NOW PLAYING"
                     TextTrimming="CharacterEllipsis" />
                 <TextBlock
@@ -69,7 +69,7 @@
                     FontSize="14"
                     IsVisible="{CompiledBinding Artist,
                                                 Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    Opacity="0.7"
+                    Classes="muted"
                     Text="{CompiledBinding Artist}"
                     TextTrimming="CharacterEllipsis" />
                 <TextBlock
@@ -89,7 +89,7 @@
                         Opacity="0.3" />
                     <TextBlock
                         FontSize="14"
-                        Opacity="0.5"
+                        Classes="subtle"
                         Text="Queue is empty" />
                 </StackPanel>
             </StackPanel>
@@ -106,7 +106,7 @@
                     FontSize="10"
                     FontWeight="SemiBold"
                     Margin="10,8,10,6"
-                    Opacity="0.5"
+                    Classes="subtle"
                     Text="UP NEXT" />
                 <ItemsControl ItemsSource="{CompiledBinding PendingQueue}">
                     <ItemsControl.ItemTemplate>
@@ -153,7 +153,7 @@
                                             FontSize="11"
                                             IsVisible="{CompiledBinding Entry.Artist,
                                                                         Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                            Opacity="0.55"
+                                            Classes="subtle"
                                             Text="{CompiledBinding Entry.Artist}"
                                             TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
@@ -163,7 +163,7 @@
                                         FontSize="11"
                                         Grid.Column="2"
                                         Margin="8,0,0,0"
-                                        Opacity="0.55"
+                                        Classes="subtle"
                                         Text="{CompiledBinding Entry.Username}"
                                         VerticalAlignment="Center" />
                                 </Grid>

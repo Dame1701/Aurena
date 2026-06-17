@@ -34,8 +34,16 @@
         <Setter Property="BorderBrush" Value="{DynamicResource ThemeBackgroundBrush}" />
     </Style>
 
-    <!--  ── Setting / option sub-descriptions ───────────────────────────────────  -->
-    <Style Selector="TextBlock.setting-description">
+    <!--  ── Secondary / muted text ──────────────────────────────────────────────  -->
+    <!--  Two tiers, theme-aware. Prefer these over Opacity dimming (which is fragile —
+          the result depends on whatever is painted behind the text).
+          .muted   = secondary text (a touch dimmer than the foreground).
+          .subtle  = sub-labels / descriptions (dimmest tier). `setting-description` is an alias.  -->
+    <Style Selector="TextBlock.muted">
+        <Setter Property="Foreground" Value="{DynamicResource AurenaMutedForegroundBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.subtle, TextBlock.setting-description">
         <Setter Property="Foreground" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
     </Style>
 
