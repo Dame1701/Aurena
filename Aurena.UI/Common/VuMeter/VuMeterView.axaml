@@ -16,6 +16,7 @@
     <common:VuBarsControl
         Bands="{CompiledBinding Bands}"
         BarCount="{CompiledBinding BarCount, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
+        BarWidthRatio="{CompiledBinding BarWidthRatio, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"
         HorizontalAlignment="Stretch"
         Opacity="{CompiledBinding Opacity}"
         ShowBarBackground="{CompiledBinding ShowBarBackground, RelativeSource={RelativeSource AncestorType=common:VuMeterView}}"

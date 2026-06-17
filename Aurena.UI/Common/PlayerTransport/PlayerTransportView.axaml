@@ -7,6 +7,7 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:mi="using:Material.Icons.Avalonia"
     xmlns:models="using:Aurena.Core.Models"
@@ -52,6 +53,10 @@
         <Style Selector="ToggleButton.icon:disabled /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
         </Style>
+        <!--  No media loaded: show the "00:00 / 00:00" placeholder in the subtle/disabled colour.  -->
+        <Style Selector="TextBlock.duration:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
+        </Style>
     </UserControl.Styles>
     <Grid ColumnDefinitions="Auto, Auto, *" RowDefinitions="Auto, Auto">
 
@@ -91,15 +96,20 @@
                         <TextBlock Text="Skip to the previous track" />
                     </StackPanel>
                 </ToolTip.Tip>
+                <!--  Phosphor outline Play glyph, flipped to point left.  -->
                 <common:AppIcon
-                    Height="25"
-                    Kind="SkipPrevious"
-                    Width="25" />
+                    Kind="{icons:Phosphor Play}"
+                    RenderTransformOrigin="50%, 50%"
+                    Size="Medium">
+                    <common:AppIcon.RenderTransform>
+                        <ScaleTransform ScaleX="-1" />
+                    </common:AppIcon.RenderTransform>
+                </common:AppIcon>
             </Button>
             <Button
                 Classes="icon"
                 Command="{CompiledBinding PlayPauseCommand}"
-                Height="35"
+                Height="{StaticResource StandardControlHeight}"
                 HorizontalAlignment="Center"
                 IsEnabled="{CompiledBinding IsEnabled}"
                 VerticalAlignment="Center"
@@ -112,7 +122,7 @@
                 </ToolTip.Tip>
                 <Grid>
                     <mi:MaterialIcon
-                        Height="35"
+                        Height="{StaticResource StandardControlHeight}"
                         RenderTransformOrigin="50%, 50%"
                         Width="35"
                         x:Name="PlayPauseIconA">
@@ -142,7 +152,7 @@
                         </mi:MaterialIcon.RenderTransform>
                     </mi:MaterialIcon>
                     <mi:MaterialIcon
-                        Height="35"
+                        Height="{StaticResource StandardControlHeight}"
                         Opacity="0"
                         RenderTransformOrigin="50%, 50%"
                         Width="35"
@@ -188,16 +198,21 @@
                         <TextBlock Text="Skip to the next track" />
                     </StackPanel>
                 </ToolTip.Tip>
+                <!--  Phosphor outline Play glyph.  -->
                 <common:AppIcon
-                    Height="25"
-                    Kind="SkipNext"
-                    Width="25" />
+                    Kind="{icons:Phosphor Play}"
+                    Size="Medium" />
             </Button>
         </StackPanel>
+        <!--
+            Left margin pulls the shuffle/repeat icons back so the leftmost glyph aligns under the
+            EQ-label / album-name text in the row below (their content sits at 32 grid + 4 inset = 36px;
+            the glyph is centred inside its 40px icon button, ~10.5px in, so 24 + 2 button margin ≈ 36).
+        -->
         <StackPanel
             Grid.Column="1"
             Grid.Row="0"
-            Margin="32,0,0,0"
+            Margin="24,0,0,0"
             Orientation="Horizontal"
             VerticalAlignment="Center">
             <ToggleButton
@@ -218,9 +233,8 @@
                     </StackPanel>
                 </ToolTip.Tip>
                 <common:AppIcon
-                    Height="24"
-                    Kind="ShuffleVariant"
-                    Width="24" />
+                    Kind="{icons:Phosphor Shuffle}"
+                    Size="Large" />
             </ToggleButton>
             <ToggleButton
                 Classes="icon"
@@ -240,9 +254,8 @@
                     </StackPanel>
                 </ToolTip.Tip>
                 <common:AppIcon
-                    Height="24"
-                    Kind="RepeatVariant"
-                    Width="24" />
+                    Kind="{icons:Phosphor Repeat}"
+                    Size="Large" />
             </ToggleButton>
         </StackPanel>
 
@@ -278,7 +291,7 @@
                     BorderThickness="0"
                     Command="{CompiledBinding BackToAlbumCommand}"
                     Content="{CompiledBinding AlbumTrackName}"
-                    FontSize="12"
+                    FontSize="{StaticResource LabelFontSize}"
                     Height="20"
                     HorizontalAlignment="Left"
                     IsHitTestVisible="{CompiledBinding IsBackButtonVisible}"
@@ -299,10 +312,10 @@
                     turns the EQ label on and off.
                 -->
                 <TextBlock
-                    FontSize="9"
+                    Classes="subtle"
+                    FontSize="{StaticResource MicroFontSize}"
                     Height="14"
                     Margin="4,0,0,0"
-                    Opacity="0.5"
                     Text="{CompiledBinding EqualizerLabel}"
                     VerticalAlignment="Center" />
             </StackPanel>
@@ -326,15 +339,13 @@
                     </ToolTip.Tip>
                     <Grid>
                         <common:AppIcon
-                            Height="20"
                             IsVisible="{CompiledBinding IsNotMuted}"
-                            Kind="VolumeHigh"
-                            Width="20" />
+                            Kind="{icons:Phosphor SpeakerHigh}"
+                            Size="Medium" />
                         <common:AppIcon
-                            Height="20"
                             IsVisible="{CompiledBinding IsMuted}"
-                            Kind="VolumeOff"
-                            Width="20" />
+                            Kind="{icons:Phosphor SpeakerSimpleX}"
+                            Size="Medium" />
                     </Grid>
                 </Button>
                 <Slider
@@ -346,13 +357,15 @@
                     Width="90" />
             </StackPanel>
             <TextBlock
-                FontFamily="{StaticResource SpaceMono-Bold}"
+                Classes="duration"
+                FontFamily="{StaticResource AurenaMonoFont}"
                 Grid.Column="2"
                 HorizontalAlignment="Right"
+                IsEnabled="{CompiledBinding IsEnabled}"
                 Text="{CompiledBinding TrackPlayedDuration}"
                 TextAlignment="Right"
                 VerticalAlignment="Center"
-                Width="100" />
+                Width="120" />
         </Grid>
     </Grid>
 </UserControl>

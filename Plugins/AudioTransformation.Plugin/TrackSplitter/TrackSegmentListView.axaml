@@ -5,6 +5,7 @@
     x:Class="AudioTransformation.Plugin.TrackSplitter.TrackSegmentListView"
     x:DataType="splitter:TrackSplitterViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -20,44 +21,44 @@
             Grid.Row="0"
             Margin="0">
             <TextBlock
-                FontSize="11"
+                FontSize="{StaticResource CaptionFontSize}"
                 FontWeight="SemiBold"
                 Grid.Column="0"
                 HorizontalAlignment="Right"
                 Margin="0,0,8,0"
-                Opacity="0.5"
+                Classes="subtle"
                 Text="#" />
             <TextBlock
-                FontSize="11"
+                FontSize="{StaticResource CaptionFontSize}"
                 FontWeight="SemiBold"
                 Grid.Column="1"
                 Margin="0,0,8,0"
-                Opacity="0.5"
+                Classes="subtle"
                 Text="Name" />
             <TextBlock
-                FontSize="11"
+                FontSize="{StaticResource CaptionFontSize}"
                 FontWeight="SemiBold"
                 Grid.Column="2"
                 HorizontalAlignment="Stretch"
                 Margin="0,0,8,0"
-                Opacity="0.5"
+                Classes="subtle"
                 Text="Start"
                 TextAlignment="Left"
                 Width="73" />
             <TextBlock
-                FontSize="11"
+                FontSize="{StaticResource CaptionFontSize}"
                 FontWeight="SemiBold"
                 Grid.Column="3"
                 Margin="0,0,8,0"
-                Opacity="0.5"
+                Classes="subtle"
                 Text="End"
                 Width="75" />
             <TextBlock
-                FontSize="11"
+                FontSize="{StaticResource CaptionFontSize}"
                 FontWeight="SemiBold"
                 Grid.Column="4"
                 Margin="0,0,8,0"
-                Opacity="0.5"
+                Classes="subtle"
                 Text="Duration"
                 Width="75" />
         </Grid>
@@ -78,8 +79,8 @@
                     <Grid ColumnDefinitions="30,*,Auto,Auto,Auto,Auto,Auto" Margin="0">
                         <!--  Track #  -->
                         <TextBlock
-                            FontFamily="Monospace"
-                            FontSize="12"
+                            FontFamily="{StaticResource AurenaMonoFont}"
+                            FontSize="{StaticResource LabelFontSize}"
                             Grid.Column="0"
                             HorizontalAlignment="Right"
                             Margin="0,0,8,0"
@@ -87,30 +88,30 @@
                             VerticalAlignment="Center" />
                         <!--  Editable track name  -->
                         <TextBox
-                            FontSize="12"
+                            FontSize="{StaticResource LabelFontSize}"
                             Grid.Column="1"
                             Margin="0,1,8,1"
                             Text="{CompiledBinding TrackName}"
                             VerticalAlignment="Center" />
                         <TextBlock
-                            FontFamily="Monospace"
-                            FontSize="12"
+                            FontFamily="{StaticResource AurenaMonoFont}"
+                            FontSize="{StaticResource LabelFontSize}"
                             Grid.Column="2"
                             Margin="0,0,8,0"
-                            Opacity="0.6"
+                            Classes="muted"
                             Text="{CompiledBinding StartDisplay}"
                             VerticalAlignment="Center" />
                         <TextBlock
-                            FontFamily="Monospace"
-                            FontSize="12"
+                            FontFamily="{StaticResource AurenaMonoFont}"
+                            FontSize="{StaticResource LabelFontSize}"
                             Grid.Column="3"
                             Margin="0,0,8,0"
-                            Opacity="0.6"
+                            Classes="muted"
                             Text="{CompiledBinding EndDisplay}"
                             VerticalAlignment="Center" />
                         <TextBlock
-                            FontFamily="Monospace"
-                            FontSize="12"
+                            FontFamily="{StaticResource AurenaMonoFont}"
+                            FontSize="{StaticResource LabelFontSize}"
                             Grid.Column="4"
                             Margin="0,0,8,0"
                             Text="{CompiledBinding Duration}"
@@ -124,9 +125,8 @@
                             Margin="0,0,4,0"
                             Width="30">
                             <common:AppIcon
-                                Height="12"
-                                Kind="Stop"
-                                Width="12" />
+                                Kind="{icons:Phosphor Stop}"
+                                Size="ExtraSmall" />
                         </Button>
                         <!--  Play / Pause toggle  -->
                         <Button
@@ -136,15 +136,13 @@
                             Width="30">
                             <Panel>
                                 <common:AppIcon
-                                    Height="12"
                                     IsVisible="{CompiledBinding !IsPlaying}"
-                                    Kind="Play"
-                                    Width="12" />
+                                    Kind="{icons:Phosphor Play}"
+                                    Size="ExtraSmall" />
                                 <common:AppIcon
-                                    Height="12"
                                     IsVisible="{CompiledBinding IsPlaying}"
-                                    Kind="Pause"
-                                    Width="12" />
+                                    Kind="{icons:Phosphor Pause}"
+                                    Size="ExtraSmall" />
                             </Panel>
                         </Button>
                     </Grid>

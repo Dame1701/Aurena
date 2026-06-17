@@ -6,6 +6,7 @@
     x:DataType="library:RetroLibraryPluginViewModel"
     x:TypeArguments="library:RetroLibraryPluginViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:library="using:RetroFormats.Plugin.Library"
@@ -14,60 +15,58 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid RowDefinitions="*,Auto">
 
-        <!--  Content panel  -->
-        <Panel Grid.Row="0">
+        <!--  Content panel — inset to match the Album tab; the footer below stays full-bleed.  -->
+        <Panel Grid.Row="0" Margin="10,10,10,0">
 
             <!--  Scanner  -->
             <ContentControl Content="{CompiledBinding ScanViewModel}" IsVisible="{CompiledBinding ShowScanner}" />
 
             <!--  Collection grid  -->
             <Panel IsVisible="{CompiledBinding !ShowScanner}">
-                <ScrollViewer
-                    HorizontalScrollBarVisibility="Disabled"
+                <common:CollectionGrid
                     IsVisible="{CompiledBinding HasCollections}"
-                    VerticalScrollBarVisibility="Auto">
-                    <ItemsRepeater
-                        HorizontalAlignment="Stretch"
-                        ItemsSource="{CompiledBinding Collections}">
-                        <ItemsRepeater.Layout>
-                            <UniformGridLayout
-                                ItemsStretch="Fill"
-                                MinItemWidth="180"
-                                Orientation="Horizontal" />
-                        </ItemsRepeater.Layout>
-                        <ItemsRepeater.ItemTemplate>
-                            <DataTemplate>
-                                <library:RetroCollectionGridItemView />
-                            </DataTemplate>
-                        </ItemsRepeater.ItemTemplate>
-                    </ItemsRepeater>
-                </ScrollViewer>
-                <StackPanel
-                    HorizontalAlignment="Center"
-                    IsVisible="{CompiledBinding !HasCollections}"
-                    Spacing="16"
-                    VerticalAlignment="Center">
-                    <TextBlock
-                        FontSize="16"
-                        HorizontalAlignment="Center"
-                        Opacity="0.5"
-                        Text="No retro modules found" />
+                    ItemsSource="{CompiledBinding Collections}">
+                    <common:CollectionGrid.ItemTemplate>
+                        <DataTemplate x:DataType="library:RetroCollectionViewModel">
+                            <common:CollectionTile
+                                Command="{CompiledBinding SelectCommand}"
+                                Subtitle="{CompiledBinding TrackCount,
+                                                           StringFormat='{}{0} tracks'}"
+                                Title="{CompiledBinding Name}">
+                                <common:CollectionTile.Artwork>
+                                    <Panel>
+                                        <common:ArtworkImage Stretch="UniformToFill" />
+                                        <common:AppIcon
+                                            HorizontalAlignment="Center"
+                                            Kind="{icons:Phosphor Cpu}"
+                                            Size="Huge"
+                                            Opacity="0.25"
+                                            VerticalAlignment="Center" />
+                                    </Panel>
+                                </common:CollectionTile.Artwork>
+                            </common:CollectionTile>
+                        </DataTemplate>
+                    </common:CollectionGrid.ItemTemplate>
+                </common:CollectionGrid>
+                <common:EmptyState
+                    Heading="No retro modules found"
+                    Icon="{icons:Phosphor Cpu}"
+                    IsVisible="{CompiledBinding !HasCollections}">
                     <Button
                         Classes="Primary"
                         Command="{CompiledBinding ShowScannerCommand}"
                         Content="Scan Media Pools"
                         HorizontalAlignment="Center" />
-                </StackPanel>
+                </common:EmptyState>
             </Panel>
 
         </Panel>
 
-        <!--  Bottom toolbar: the count spans the full width and centres on the panel, so it stays in
-              the same place across tabs regardless of the side controls, which sit in their columns.  -->
-        <Grid
-            ColumnDefinitions="Auto,*,Auto"
-            Grid.Row="1"
-            Margin="0,8,0,0">
+        <!--  Bottom toolbar (full-bleed footer, matches the Album tab): the count spans the full width
+              and centres on the panel, so it stays in the same place across tabs regardless of the side
+              controls, which sit in their columns.  -->
+        <Border Classes="footer-bar" Grid.Row="1">
+            <Grid ColumnDefinitions="Auto,*,Auto">
 
             <!--  Back button (scanner only)  -->
             <Button
@@ -79,9 +78,8 @@
                 Width="40">
                 <ToolTip.Tip>Back</ToolTip.Tip>
                 <common:AppIcon
-                    Height="25"
-                    Kind="ArrowULeftTop"
-                    Width="25" />
+                    Kind="{icons:Phosphor ArrowUUpLeft}"
+                    Size="Large" />
             </Button>
 
             <!--  Scan button (grid only)  -->
@@ -89,7 +87,7 @@
                 Background="Transparent"
                 Command="{CompiledBinding ShowScannerCommand}"
                 Grid.Column="0"
-                Height="35"
+                Height="{StaticResource StandardControlHeight}"
                 IsVisible="{CompiledBinding !ShowScanner}"
                 Width="35">
                 <ToolTip.Tip>
@@ -99,9 +97,8 @@
                     </StackPanel>
                 </ToolTip.Tip>
                 <common:AppIcon
-                    Height="25"
-                    Kind="FolderSearch"
-                    Width="25" />
+                    Kind="{icons:Phosphor MagnifyingGlass}"
+                    Size="Large" />
             </Button>
 
             <!--  Collection count  -->
@@ -110,10 +107,11 @@
                 Grid.ColumnSpan="3"
                 HorizontalAlignment="Center"
                 IsVisible="{CompiledBinding !ShowScanner}"
-                Opacity="0.55"
+                Classes="subtle"
                 Text="{CompiledBinding CollectionCountLabel}"
                 VerticalAlignment="Center" />
 
-        </Grid>
+            </Grid>
+        </Border>
     </Grid>
 </rxui:ReactiveUserControl>

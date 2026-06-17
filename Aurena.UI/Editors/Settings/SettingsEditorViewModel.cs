@@ -3,7 +3,7 @@
 // --------------------------------------------------------------
 
 using Aurena.UI.Icons;
-using Material.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.UI.Editors;
 
@@ -30,7 +30,7 @@ public class SettingsEditorViewModel : EditorViewModel
         Smtp = smtp;
     }
 
-    public override IconDescriptor Icon => MaterialIconKind.Cog;
+    public override IconDescriptor Icon => PackIconPhosphorIconsKind.GearSix;
     public override string FriendlyName => "Settings";
     public override string EditorName => "Settings";
 

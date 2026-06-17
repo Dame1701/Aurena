@@ -9,9 +9,10 @@ using Album.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.UI;
-using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
 using Models = Album.Plugin.Data.Models;
+using IconPacks.Avalonia.PhosphorIcons;
+using Aurena.UI.Icons;
 
 namespace Album.Plugin.Tools.MergeAlbum;
 
@@ -25,7 +26,7 @@ internal sealed class MergeAlbumAction(
     IMemoryMessageBus messageBus) : IAlbumContextAction
 {
     public string Label => "Merge album…";
-    public MaterialIconKind? IconKind => MaterialIconKind.Merge;
+    public IconDescriptor? IconKind => PackIconPhosphorIconsKind.ArrowsMerge;
 
     public bool CanExecute(Models.AlbumContextInfo album)
     {

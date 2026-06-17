@@ -14,8 +14,8 @@ using Aurena.Core.MessageBus;
 using Aurena.UI.Common;
 using Aurena.UI.Icons;
 using Avalonia.Threading;
-using Material.Icons;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.UI.Editors;
 
@@ -109,8 +109,6 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
         ResetCommand = ReactiveCommand.Create(ResetAllBands);
         SetModeCommand = ReactiveCommand.Create<EqualizerMode>(m => Mode = m);
-        DecrementDurationCommand = ReactiveCommand.Create(() => CrossfadeDurationSeconds--);
-        IncrementDurationCommand = ReactiveCommand.Create(() => CrossfadeDurationSeconds++);
     }
 
     public string[] PresetNames { get; }
@@ -176,15 +174,13 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
     public VuMeterViewModel VuMeter { get; }
 
-    public override IconDescriptor Icon => MaterialIconKind.EqualiserVertical;
+    public override IconDescriptor Icon => PackIconPhosphorIconsKind.Equalizer;
     public override string FriendlyName => "Audio Processing";
     public override string EditorName => "AudioProcessing";
 
     internal EqualizerBand[] Bands { get; }
 
     public ICommand ResetCommand { get; }
-    public ICommand DecrementDurationCommand { get; }
-    public ICommand IncrementDurationCommand { get; }
 
     public bool PinkNoiseCorrection
     {

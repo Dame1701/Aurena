@@ -9,52 +9,24 @@
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
-    xmlns:materialIcons="using:Material.Icons.Avalonia"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid RowDefinitions="Auto,Auto">
-        <Grid
-            ColumnDefinitions="Auto,*"
-            ColumnSpacing="14"
-            Grid.Row="0"
-            Margin="40,40,40,40">
-            <materialIcons:MaterialIcon
-                Grid.Column="0"
-                Height="38"
-                VerticalAlignment="Top"
-                Width="38"
-                x:Name="SeverityIcon" />
-            <StackPanel Grid.Column="1" Spacing="16">
-                <TextBlock
-                    FontSize="12"
-                    Foreground="#CCCCCC"
-                    LineHeight="18"
-                    TextWrapping="Wrap"
-                    VerticalAlignment="Center"
-                    x:Name="MessageText" />
-                <CheckBox
-                    Content="Delete album files from disk"
-                    IsChecked="True"
-                    x:Name="DeleteFilesCheckBox" />
-            </StackPanel>
-        </Grid>
-        <StackPanel
-            Grid.Row="1"
-            HorizontalAlignment="Right"
-            Orientation="Horizontal"
-            Spacing="8">
+    <StackPanel Spacing="20">
+        <common:MessageDialogContent Severity="Warning" x:Name="Body">
+            <CheckBox
+                Content="Delete album files from disk"
+                IsChecked="True"
+                x:Name="DeleteFilesCheckBox" />
+        </common:MessageDialogContent>
+        <StackPanel Classes="dialog-buttons">
             <Button
                 Click="ConfirmButton_Click"
                 Content="Confirm"
-                MinWidth="80"
-                Padding="24,6"
                 Theme="{DynamicResource DialogWarningButtonTheme}" />
             <Button
                 Click="CancelButton_Click"
                 Content="Cancel"
-                MinWidth="80"
-                Padding="24,6"
                 Theme="{DynamicResource DialogDefaultButtonTheme}" />
         </StackPanel>
-    </Grid>
+    </StackPanel>
 </common:WindowDialog>

@@ -13,7 +13,6 @@ using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
-using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging;
 using Podcast.Plugin.Artwork;
@@ -26,6 +25,7 @@ using Podcast.Plugin.Feeds;
 using Podcast.Plugin.Models;
 using Podcast.Plugin.Settings;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Podcast.Plugin;
 
@@ -84,7 +84,7 @@ internal class PodcastsPluginViewModel : MediaPluginViewModel
         };
     }
 
-    public override IconDescriptor Icon => MaterialIconKind.Podcast;
+    public override IconDescriptor Icon => PackIconPhosphorIconsKind.MicrophoneStage;
 
     public override string PluginName => "Podcasts";
 

@@ -1,10 +1,11 @@
 <UserControl
-    d:DesignHeight="35"
+    d:DesignHeight="{StaticResource StandardControlHeight}"
     d:DesignWidth="35"
     mc:Ignorable="d"
     x:Class="Album.Plugin.Albums.AlbumContextMenuButton"
     x:DataType="plugin:AlbumGridItemViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -20,7 +21,7 @@
     </UserControl.Transitions>
     <Button
         Click="Button_OnClick"
-        Height="35"
+        Height="{StaticResource StandardControlHeight}"
         HorizontalContentAlignment="Center"
         Padding="0"
         VerticalContentAlignment="Center"
@@ -39,33 +40,29 @@
                 <MenuItem Command="{CompiledBinding GetArtworkCommand}" Header="Get album artwork">
                     <MenuItem.Icon>
                         <common:AppIcon
-                            Height="16"
-                            Kind="Palette"
-                            Width="16" />
+                            Kind="{icons:Phosphor Palette}"
+                            Size="Small" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Command="{CompiledBinding ImportArtworkCommand}" Header="Import album artwork">
                     <MenuItem.Icon>
                         <common:AppIcon
-                            Height="16"
-                            Kind="ImagePlus"
-                            Width="16" />
+                            Kind="{icons:Phosphor ImageSquare}"
+                            Size="Small" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Command="{CompiledBinding RescanAlbumCommand}" Header="Rescan album">
                     <MenuItem.Icon>
                         <common:AppIcon
-                            Height="16"
-                            Kind="BarcodeScan"
-                            Width="16" />
+                            Kind="{icons:Phosphor Barcode}"
+                            Size="Small" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <MenuItem Command="{CompiledBinding RevealLocationCommand}" Header="Locate in file system">
                     <MenuItem.Icon>
                         <common:AppIcon
-                            Height="16"
-                            Kind="FolderOpen"
-                            Width="16" />
+                            Kind="{icons:Phosphor FolderOpen}"
+                            Size="Small" />
                     </MenuItem.Icon>
                 </MenuItem>
                 <Separator />
@@ -73,9 +70,8 @@
                     <MenuItem.Icon>
                         <common:AppIcon
                             Foreground="{DynamicResource AurenaErrorForegroundBrush}"
-                            Height="16"
-                            Kind="TrashCan"
-                            Width="16" />
+                            Kind="{icons:Phosphor Trash}"
+                            Size="Small" />
                     </MenuItem.Icon>
                     <MenuItem.Styles>
                         <Style Selector="MenuItem">
@@ -86,8 +82,7 @@
             </ContextMenu>
         </Button.ContextMenu>
         <common:AppIcon
-            Height="25"
-            Kind="MenuOpen"
-            Width="25" />
+            Kind="{icons:Phosphor List}"
+            Size="Large" />
     </Button>
 </UserControl>

@@ -14,6 +14,7 @@ using System.Threading.Tasks;
 using Aurena.Appliance;
 using Aurena.Audio;
 using Aurena.Core;
+using Aurena.Core.Configuration;
 using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
@@ -32,6 +33,7 @@ using Avalonia.Controls;
 using Avalonia.Controls.ApplicationLifetimes;
 using Avalonia.Markup.Xaml;
 using Avalonia.Media;
+using Avalonia.Styling;
 using Avalonia.Threading;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.DependencyInjection;
@@ -152,6 +154,11 @@ public class App : Application
                     Log.Logger.Warning(ex, "Failed to apply persisted display resolution");
                 }
             }
+
+            // Apply the saved light/dark variant from config BEFORE the splash is created, so it opens in
+            // the correct theme. Otherwise the splash shows in the App.axaml default (Dark) and visibly
+            // flips once ThemesEditorViewModel restores the persisted mode much later in startup.
+            ApplyPersistedThemeVariant(this, configuration);
 
             var splash = new SplashWindow();
             desktop.MainWindow = splash;
@@ -365,6 +372,21 @@ public class App : Application
                 }
             });
         }
+    }
+
+    // Mirrors ThemesEditorViewModel.ApplyThemeVariant — kept here for the pre-splash apply so the
+    // saved Mode ("System"/"Light"/"Dark") maps to the same variant the editor would later restore.
+    private static void ApplyPersistedThemeVariant(Application app, IConfiguration configuration)
+    {
+        var themeSettings = configuration.GetSection(ThemeSettings.SectionName).Get<ThemeSettings>()
+                            ?? new ThemeSettings();
+
+        app.RequestedThemeVariant = themeSettings.Mode switch
+        {
+            "Light" => ThemeVariant.Light,
+            "System" => ThemeVariant.Default,
+            _ => ThemeVariant.Dark
+        };
     }
 
     private static Logger BuildSerilogLogger(IConfiguration configuration)

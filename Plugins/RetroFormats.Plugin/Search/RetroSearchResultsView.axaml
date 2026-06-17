@@ -5,6 +5,7 @@
     x:Class="RetroFormats.Plugin.Search.RetroSearchResultsView"
     x:DataType="search:RetroSearchResultsViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -16,7 +17,7 @@
             <!--  Collections section  -->
             <StackPanel IsVisible="{CompiledBinding HasCollectionResults}" Spacing="8">
                 <TextBlock
-                    FontSize="13"
+                    FontSize="{StaticResource BodyFontSize}"
                     FontWeight="SemiBold"
                     Foreground="{DynamicResource SemiColorPrimary}"
                     Text="Collections" />
@@ -31,12 +32,11 @@
                                 <Grid ColumnDefinitions="Auto,*,Auto">
                                     <common:AppIcon
                                         Grid.Column="0"
-                                        Height="20"
-                                        Kind="Chip"
+                                        Kind="{icons:Phosphor Cpu}"
+                                        Size="Medium"
                                         Margin="0,0,10,0"
                                         Opacity="0.5"
-                                        VerticalAlignment="Center"
-                                        Width="20" />
+                                        VerticalAlignment="Center" />
                                     <TextBlock
                                         FontWeight="SemiBold"
                                         Grid.Column="1"
@@ -44,9 +44,9 @@
                                         TextTrimming="CharacterEllipsis"
                                         VerticalAlignment="Center" />
                                     <TextBlock
-                                        FontSize="11"
+                                        Classes="subtle"
+                                        FontSize="{StaticResource CaptionFontSize}"
                                         Grid.Column="2"
-                                        Opacity="0.5"
                                         Text="{CompiledBinding TrackCountLabel}"
                                         VerticalAlignment="Center" />
                                 </Grid>
@@ -59,7 +59,7 @@
             <!--  Subsongs section  -->
             <StackPanel IsVisible="{CompiledBinding HasTrackResults}" Spacing="8">
                 <TextBlock
-                    FontSize="13"
+                    FontSize="{StaticResource BodyFontSize}"
                     FontWeight="SemiBold"
                     Foreground="{DynamicResource SemiColorPrimary}"
                     Text="Subsongs" />
@@ -78,16 +78,16 @@
                                             Text="{CompiledBinding TrackName}"
                                             TextTrimming="CharacterEllipsis" />
                                         <TextBlock
-                                            FontSize="11"
-                                            Opacity="0.6"
+                                            FontSize="{StaticResource CaptionFontSize}"
+                                            Classes="muted"
                                             Text="{CompiledBinding CollectionName}"
                                             TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                     <TextBlock
-                                        FontFamily="Monospace"
-                                        FontSize="12"
+                                        FontFamily="{StaticResource AurenaMonoFont}"
+                                        FontSize="{StaticResource LabelFontSize}"
                                         Grid.Column="2"
-                                        Opacity="0.6"
+                                        Classes="muted"
                                         Text="{CompiledBinding DurationFormatted}"
                                         VerticalAlignment="Center" />
                                 </Grid>
@@ -98,22 +98,11 @@
             </StackPanel>
 
             <!--  Empty state  -->
-            <StackPanel
-                HorizontalAlignment="Center"
+            <common:EmptyState
+                Heading="No results found"
+                Icon="{icons:Phosphor MagnifyingGlassMinus}"
                 IsVisible="{CompiledBinding HasNoResults}"
-                Margin="0,40,0,0"
-                Spacing="8">
-                <common:AppIcon
-                    Height="48"
-                    HorizontalAlignment="Center"
-                    Kind="MagnifyClose"
-                    Opacity="0.3"
-                    Width="48" />
-                <TextBlock
-                    HorizontalAlignment="Center"
-                    Opacity="0.5"
-                    Text="No results found" />
-            </StackPanel>
+                Margin="0,40,0,0" />
 
         </StackPanel>
     </ScrollViewer>

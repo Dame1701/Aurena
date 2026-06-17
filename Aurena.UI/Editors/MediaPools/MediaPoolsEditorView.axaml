@@ -5,6 +5,7 @@
     x:Class="Aurena.UI.Editors.MediaPoolsEditorView"
     x:DataType="editors:MediaPoolsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Aurena.UI.Editors"
@@ -17,36 +18,34 @@
             Grid.Row="0"
             IsExpandable="False"
             Title="Media Pools">
-            <Grid RowDefinitions="*,Auto">
-                <!--  ── Pool list ───────────────────────────────────────────────────────  -->
-                <ListBox
-                    Grid.Row="0"
-                    ItemsSource="{CompiledBinding Pools}"
-                    SelectedItem="{CompiledBinding SelectedPool,
-                                                   Mode=TwoWay}">
+            <!--  ── Pool list ───────────────────────────────────────────────────────  -->
+            <ListBox
+                ItemsSource="{CompiledBinding Pools}"
+                SelectedItem="{CompiledBinding SelectedPool,
+                                               Mode=TwoWay}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="ui:MediaPoolItem">
 
-                            <Grid ColumnDefinitions="*,Auto" Margin="4,4">
+                            <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel Grid.Column="0" Spacing="2">
-                                    <TextBlock FontSize="14" Text="{CompiledBinding Name}" />
+                                    <TextBlock FontSize="{StaticResource BodyFontSize}" Text="{CompiledBinding Name}" />
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <common:AppIcon
                                             Foreground="{DynamicResource AurenaWarningForegroundBrush}"
-                                            Height="16"
                                             IsVisible="{CompiledBinding !IsPathValid}"
-                                            Kind="AlertCircle"
+                                            Kind="{icons:Phosphor WarningCircle}"
+                                            Size="Small"
                                             ToolTip.Tip="Path does not exist or is not accessible"
-                                            VerticalAlignment="Center"
-                                            Width="16" />
+                                            VerticalAlignment="Center" />
                                         <TextBlock
-                                            FontSize="13"
+                                            FontSize="{StaticResource BodyFontSize}"
+                                            Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                                             Text="{CompiledBinding RootPath}"
                                             TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                 </StackPanel>
                                 <TextBlock
-                                    FontSize="9"
+                                    FontSize="{StaticResource MicroFontSize}"
                                     Foreground="{DynamicResource AurenaInfoForegroundBrush}"
                                     Grid.Column="1"
                                     IsVisible="{CompiledBinding IsDefault}"
@@ -57,8 +56,10 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-                <!--  Actions  -->
-                <Grid ColumnDefinitions="*,*" Grid.Row="1">
+
+            <!--  Actions  -->
+            <common:SectionPanel.Footer>
+                <Grid ColumnDefinitions="*,*">
                     <StackPanel
                         Grid.Column="0"
                         HorizontalAlignment="Left"
@@ -66,14 +67,13 @@
                         Spacing="5">
                         <Button
                             Command="{CompiledBinding DeleteCommand}"
-                            FontSize="11"
+                            FontSize="{StaticResource CaptionFontSize}"
                             Foreground="{DynamicResource AurenaErrorForegroundBrush}"
-                            Height="35"
+                            Height="{StaticResource StandardControlHeight}"
                             Width="35">
                             <common:AppIcon
-                                Height="25"
-                                Kind="Trash"
-                                Width="25" />
+                                Kind="{icons:Phosphor Trash}"
+                                Size="Large" />
                             <ToolTip.Tip>
                                 <StackPanel>
                                     <TextBlock FontWeight="Bold" Text="Delete" />
@@ -89,12 +89,11 @@
                         Spacing="5">
                         <Button
                             Command="{CompiledBinding SaveCommand}"
-                            Height="35"
+                            Height="{StaticResource StandardControlHeight}"
                             Width="35">
                             <common:AppIcon
-                                Height="25"
-                                Kind="ContentSave"
-                                Width="25" />
+                                Kind="{icons:Phosphor FloppyDisk}"
+                                Size="Large" />
                             <ToolTip.Tip>
                                 <StackPanel>
                                     <TextBlock FontWeight="Bold" Text="Save" />
@@ -104,14 +103,13 @@
                         </Button>
                         <Button
                             Command="{CompiledBinding AddCommand}"
-                            FontSize="11"
-                            Height="35"
+                            FontSize="{StaticResource CaptionFontSize}"
+                            Height="{StaticResource StandardControlHeight}"
                             HorizontalContentAlignment="Center"
                             Width="35">
                             <common:AppIcon
-                                Height="26"
-                                Kind="NewBox"
-                                Width="26" />
+                                Kind="{icons:Phosphor Plus}"
+                                Size="Large" />
                             <ToolTip.Tip>
                                 <StackPanel>
                                     <TextBlock FontWeight="Bold" Text="Add Pool" />
@@ -121,7 +119,7 @@
                         </Button>
                     </StackPanel>
                 </Grid>
-            </Grid>
+            </common:SectionPanel.Footer>
         </common:SectionPanel>
 
         <!--  ── Edit panel ──────────────────────────────────────────────────────  -->
@@ -135,9 +133,9 @@
                     <!--  Name + Default on one row  -->
                     <Grid ColumnDefinitions="*,Auto,Auto" ColumnSpacing="12">
                         <StackPanel Grid.Column="0" Spacing="4">
-                            <TextBlock FontSize="10" Text="Name" />
+                            <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Name" />
                             <TextBox
-                                FontSize="12"
+                                FontSize="{StaticResource LabelFontSize}"
                                 PlaceholderText="e.g. Main Library"
                                 Text="{CompiledBinding EditName,
                                                        Mode=TwoWay}" />
@@ -146,34 +144,33 @@
                             Grid.Column="1"
                             Spacing="4"
                             VerticalAlignment="Bottom">
-                            <TextBlock FontSize="10" Text="Default" />
+                            <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Default" />
                             <CheckBox Height="32" IsChecked="{CompiledBinding EditIsDefault, Mode=TwoWay}" />
                         </StackPanel>
                     </Grid>
 
                     <!--  Root path  -->
                     <StackPanel Spacing="4">
-                        <TextBlock FontSize="10" Text="Root path" />
+                        <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Root path" />
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                             <TextBox
-                                FontSize="12"
+                                FontSize="{StaticResource LabelFontSize}"
                                 Grid.Column="0"
                                 PlaceholderText="e.g. /mnt/nas/Music"
                                 Text="{CompiledBinding EditRootPath,
                                                        Mode=TwoWay}" />
                             <Button
                                 Command="{CompiledBinding BrowseCommand}"
-                                FontSize="11"
+                                FontSize="{StaticResource CaptionFontSize}"
                                 Grid.Column="1"
-                                Height="35"
+                                Height="{StaticResource StandardControlHeight}"
                                 Padding="10,0"
                                 VerticalAlignment="Stretch"
                                 VerticalContentAlignment="Center"
                                 Width="35">
                                 <common:AppIcon
-                                    Height="25"
-                                    Kind="FolderOpen"
-                                    Width="25" />
+                                    Kind="{icons:Phosphor FolderOpen}"
+                                    Size="Large" />
                                 <ToolTip.Tip>
                                     <StackPanel>
                                         <TextBlock FontWeight="Bold" Text="Browse" />

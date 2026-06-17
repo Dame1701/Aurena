@@ -5,6 +5,7 @@
     x:Class="Album.Plugin.Metadata.AlbumSidecarEditorView"
     x:DataType="metadata:AlbumSidecarEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -18,18 +19,18 @@
             Grid.Row="0"
             Margin="0,0,12,8">
             <TextBlock
-                FontSize="13"
+                FontSize="{StaticResource BodyFontSize}"
                 FontWeight="SemiBold"
                 Grid.Column="1"
                 Margin="10,0,0,0"
-                Opacity="0.7"
+                Classes="muted"
                 Text="Current" />
             <TextBlock
-                FontSize="13"
+                FontSize="{StaticResource BodyFontSize}"
                 FontWeight="SemiBold"
                 Grid.Column="3"
                 Margin="5,0,0,0"
-                Opacity="0.7"
+                Classes="muted"
                 Text="Proposed" />
         </Grid>
 
@@ -63,9 +64,8 @@
                     </StackPanel>
                 </ToolTip.Tip>
                 <common:AppIcon
-                    Height="25"
-                    Kind="CheckCircleOutline"
-                    Width="25" />
+                    Kind="{icons:Phosphor CheckCircle}"
+                    Size="Large" />
             </Button>
             <Button
                 Command="{CompiledBinding BackCommand}"
@@ -78,9 +78,8 @@
                     </StackPanel>
                 </ToolTip.Tip>
                 <common:AppIcon
-                    Height="25"
-                    Kind="ArrowULeftTop"
-                    Width="25" />
+                    Kind="{icons:Phosphor ArrowUUpLeft}"
+                    Size="Large" />
             </Button>
         </StackPanel>
     </Grid>

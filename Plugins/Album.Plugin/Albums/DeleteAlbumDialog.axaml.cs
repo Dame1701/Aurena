@@ -5,8 +5,6 @@
 using Aurena.UI.Common;
 using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Media;
-using Material.Icons;
 
 namespace Album.Plugin.Albums;
 
@@ -19,14 +17,8 @@ internal partial class DeleteAlbumDialog : WindowDialog
     public DeleteAlbumDialog(string albumName)
     {
         InitializeComponent();
-        MessageText.Text =
+        Body.Message =
             $"\"{albumName}\" will be removed from the library. Optionally delete the files from disk too.";
-
-        SeverityIcon.Kind = MaterialIconKind.Alert;
-        if (this.TryFindResource("AurenaWarningForegroundBrush", ActualThemeVariant, out var brush))
-        {
-            SeverityIcon.Foreground = (IBrush)brush!;
-        }
     }
 
     private void ConfirmButton_Click(object? sender, RoutedEventArgs e)

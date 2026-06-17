@@ -1,4 +1,5 @@
 <rxui:ReactiveUserControl
+    Padding="10"
     d:DesignHeight="600"
     d:DesignWidth="500"
     mc:Ignorable="d"
@@ -6,6 +7,7 @@
     x:DataType="vm:JukeboxPluginViewModel"
     x:TypeArguments="vm:JukeboxPluginViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -31,12 +33,11 @@
                 Width="120">
                 <Panel>
                     <common:AppIcon
-                        Height="48"
                         HorizontalAlignment="Center"
                         Kind="{CompiledBinding Icon}"
+                        Size="ExtraLarge"
                         Opacity="0.2"
-                        VerticalAlignment="Center"
-                        Width="48" />
+                        VerticalAlignment="Center" />
                     <Image x:Name="ArtworkBack" Stretch="UniformToFill" />
                     <Image
                         x:Name="ArtworkFront"
@@ -51,13 +52,13 @@
                 Spacing="4"
                 VerticalAlignment="Center">
                 <TextBlock
-                    FontSize="10"
+                    FontSize="{StaticResource DescriptionFontSize}"
                     FontWeight="SemiBold"
-                    Opacity="0.5"
+                    Classes="subtle"
                     Text="NOW PLAYING"
                     TextTrimming="CharacterEllipsis" />
                 <TextBlock
-                    FontSize="18"
+                    FontSize="{StaticResource HeadingFontSize}"
                     FontWeight="Bold"
                     IsVisible="{CompiledBinding CollectionName,
                                                 Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -65,14 +66,14 @@
                     TextTrimming="CharacterEllipsis"
                     TextWrapping="Wrap" />
                 <TextBlock
-                    FontSize="14"
+                    FontSize="{StaticResource BodyFontSize}"
                     IsVisible="{CompiledBinding Artist,
                                                 Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                    Opacity="0.7"
+                    Classes="muted"
                     Text="{CompiledBinding Artist}"
                     TextTrimming="CharacterEllipsis" />
                 <TextBlock
-                    FontSize="13"
+                    FontSize="{StaticResource BodyFontSize}"
                     FontWeight="SemiBold"
                     IsVisible="{CompiledBinding CurrentTrackName,
                                                 Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -81,17 +82,10 @@
                     TextTrimming="CharacterEllipsis" />
 
                 <!--  Empty state  -->
-                <StackPanel IsVisible="{CompiledBinding IsQueueEmpty}" Spacing="4">
-                    <common:AppIcon
-                        Height="32"
-                        Kind="MusicNoteOff"
-                        Opacity="0.3"
-                        Width="32" />
-                    <TextBlock
-                        FontSize="14"
-                        Opacity="0.5"
-                        Text="Queue is empty" />
-                </StackPanel>
+                <common:EmptyState
+                    Heading="Queue is empty"
+                    Icon="{icons:Phosphor MusicNotesMinus}"
+                    IsVisible="{CompiledBinding IsQueueEmpty}" />
             </StackPanel>
         </Grid>
 
@@ -103,10 +97,10 @@
             VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <TextBlock
-                    FontSize="10"
+                    FontSize="{StaticResource DescriptionFontSize}"
                     FontWeight="SemiBold"
                     Margin="10,8,10,6"
-                    Opacity="0.5"
+                    Classes="subtle"
                     Text="UP NEXT" />
                 <ItemsControl ItemsSource="{CompiledBinding PendingQueue}">
                     <ItemsControl.ItemTemplate>
@@ -127,12 +121,11 @@
                                         Width="36">
                                         <Panel>
                                             <common:AppIcon
-                                                Height="18"
                                                 HorizontalAlignment="Center"
-                                                Kind="MusicNote"
+                                                Kind="{icons:Phosphor MusicNote}"
+                                                Size="Medium"
                                                 Opacity="0.2"
-                                                VerticalAlignment="Center"
-                                                Width="18" />
+                                                VerticalAlignment="Center" />
                                             <Image
                                                 IsVisible="{CompiledBinding Artwork,
                                                                             Converter={x:Static ObjectConverters.IsNotNull}}"
@@ -147,24 +140,24 @@
                                         Spacing="1"
                                         VerticalAlignment="Center">
                                         <TextBlock
-                                            FontSize="13"
+                                            FontSize="{StaticResource BodyFontSize}"
                                             Text="{CompiledBinding Entry.TrackTitle}"
                                             TextTrimming="CharacterEllipsis" />
                                         <TextBlock
-                                            FontSize="11"
+                                            FontSize="{StaticResource CaptionFontSize}"
                                             IsVisible="{CompiledBinding Entry.Artist,
                                                                         Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                                            Opacity="0.55"
+                                            Classes="subtle"
                                             Text="{CompiledBinding Entry.Artist}"
                                             TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
 
                                     <!--  Added by  -->
                                     <TextBlock
-                                        FontSize="11"
+                                        FontSize="{StaticResource CaptionFontSize}"
                                         Grid.Column="2"
                                         Margin="8,0,0,0"
-                                        Opacity="0.55"
+                                        Classes="subtle"
                                         Text="{CompiledBinding Entry.Username}"
                                         VerticalAlignment="Center" />
                                 </Grid>
@@ -180,7 +173,7 @@
             <Button
                 Background="Transparent"
                 Command="{CompiledBinding ClearQueueCommand}"
-                Height="35"
+                Height="{StaticResource StandardControlHeight}"
                 HorizontalAlignment="Right"
                 IsEnabled="{CompiledBinding !IsQueueEmpty}"
                 Width="35">
@@ -191,9 +184,8 @@
                     </StackPanel>
                 </ToolTip.Tip>
                 <common:AppIcon
-                    Height="25"
-                    Kind="PlaylistRemove"
-                    Width="25" />
+                    Kind="{icons:Phosphor Playlist}"
+                    Size="Large" />
             </Button>
         </Grid>
 

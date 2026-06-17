@@ -3,14 +3,14 @@
 // --------------------------------------------------------------
 
 using Album.Plugin.Data.Models;
-using Material.Icons;
+using Aurena.UI.Icons;
 
 namespace Album.Plugin.Tracks;
 
 internal interface IAlbumContextAction
 {
     string Label { get; }
-    MaterialIconKind? IconKind { get; }
+    IconDescriptor? IconKind { get; }
     bool CanExecute(AlbumContextInfo album);
     void Execute(AlbumContextInfo album);
 }

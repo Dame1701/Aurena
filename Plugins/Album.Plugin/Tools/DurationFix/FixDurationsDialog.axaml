@@ -24,17 +24,14 @@
             Value="{CompiledBinding Progress}" />
 
         <TextBlock
-            Foreground="{DynamicResource SystemControlForegroundBaseMediumBrush}"
+            Foreground="{DynamicResource AurenaMutedForegroundBrush}"
             IsVisible="{CompiledBinding !IsComplete}"
             Text="{CompiledBinding CurrentTrackName}"
             TextTrimming="CharacterEllipsis" />
 
         <TextBlock Text="{CompiledBinding StatusText}" />
 
-        <StackPanel
-            HorizontalAlignment="Right"
-            Orientation="Horizontal"
-            Spacing="8">
+        <StackPanel Classes="dialog-buttons">
             <Button
                 Command="{CompiledBinding CancelCommand}"
                 Content="Cancel"

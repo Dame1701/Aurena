@@ -3,6 +3,7 @@
     x:Class="Aurena.UI.Editors.SubsonicServerSettingsView"
     x:DataType="editors:SubsonicSettingsViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Aurena.UI.Editors"
@@ -13,25 +14,14 @@
         <StackPanel Spacing="10">
 
             <!--  Enabled toggle  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="Enable Subsonic server" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Exposes a Navidrome-compatible REST API" />
-                </StackPanel>
-                <CheckBox
-                    Grid.Column="1"
-                    IsChecked="{CompiledBinding SubsonicEnabled,
-                                                Mode=TwoWay}"
-                    VerticalAlignment="Center" />
-            </Grid>
+            <common:SettingRow Description="Exposes a Navidrome-compatible REST API" Title="Enable Subsonic server">
+                <CheckBox IsChecked="{CompiledBinding SubsonicEnabled, Mode=TwoWay}" />
+            </common:SettingRow>
 
             <!--  Port  -->
             <Grid ColumnDefinitions="*,120">
                 <TextBlock
-                    FontSize="12"
+                    FontSize="{StaticResource LabelFontSize}"
                     Grid.Column="0"
                     Text="Port"
                     VerticalAlignment="Center" />
@@ -48,7 +38,7 @@
             <!--  Username  -->
             <Grid ColumnDefinitions="*,200">
                 <TextBlock
-                    FontSize="12"
+                    FontSize="{StaticResource LabelFontSize}"
                     Grid.Column="0"
                     Text="Username"
                     VerticalAlignment="Center" />
@@ -58,7 +48,7 @@
             <!--  Password  -->
             <Grid ColumnDefinitions="*,200">
                 <TextBlock
-                    FontSize="12"
+                    FontSize="{StaticResource LabelFontSize}"
                     Grid.Column="0"
                     Text="Password"
                     VerticalAlignment="Center" />
@@ -70,53 +60,46 @@
             </Grid>
 
             <!--  API key (OpenSubsonic apiKey auth — generate, Apply, then paste into the client)  -->
-            <Grid ColumnDefinitions="*,160,Auto">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="API key" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Optional. Generate, Apply, and use in a supporting client" />
-                </StackPanel>
-                <TextBox
-                    Grid.Column="1"
-                    IsReadOnly="True"
-                    PlaceholderText="Not set"
-                    Text="{CompiledBinding SubsonicApiKey,
-                                           Mode=TwoWay}" />
-                <Button
-                    Command="{CompiledBinding GenerateApiKeyCommand}"
-                    Grid.Column="2"
-                    Height="35"
-                    Margin="6,0,0,0"
-                    Width="35">
-                    <ToolTip.Tip>Generate a new API key</ToolTip.Tip>
-                    <common:AppIcon
-                        Height="20"
-                        Kind="Refresh"
-                        Width="20" />
-                </Button>
-            </Grid>
+            <common:SettingRow Description="Optional. Generate, Apply, and use in a supporting client" Title="API key">
+                <Grid ColumnDefinitions="160,Auto">
+                    <TextBox
+                        Grid.Column="0"
+                        IsReadOnly="True"
+                        PlaceholderText="Not set"
+                        Text="{CompiledBinding SubsonicApiKey,
+                                               Mode=TwoWay}" />
+                    <Button
+                        Command="{CompiledBinding GenerateApiKeyCommand}"
+                        Grid.Column="1"
+                        Height="{StaticResource StandardControlHeight}"
+                        Margin="6,0,0,0"
+                        Width="35">
+                        <ToolTip.Tip>Generate a new API key</ToolTip.Tip>
+                        <common:AppIcon
+                            Kind="{icons:Phosphor ArrowClockwise}"
+                            Size="Medium" />
+                    </Button>
+                </Grid>
+            </common:SettingRow>
 
             <!--  Apply + status  -->
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
-                    FontSize="11"
-                    Foreground="{DynamicResource SemiColorSecondary}"
+                    FontSize="{StaticResource CaptionFontSize}"
+                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
                     Text="{CompiledBinding SubsonicStatus}"
                     VerticalAlignment="Center" />
                 <Button
                     Command="{CompiledBinding ApplySubsonicCommand}"
                     Grid.Column="1"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     HorizontalAlignment="Right"
                     Width="35">
                     <ToolTip.Tip>Apply Subsonic settings</ToolTip.Tip>
                     <common:AppIcon
-                        Height="20"
-                        Kind="ContentSave"
-                        Width="20" />
+                        Kind="{icons:Phosphor FloppyDisk}"
+                        Size="Medium" />
                 </Button>
             </Grid>
 

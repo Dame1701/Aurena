@@ -5,6 +5,7 @@
     x:Class="Album.Plugin.Search.SearchResultsView"
     x:DataType="search:SearchResultsViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -17,7 +18,7 @@
             <!--  Albums section  -->
             <StackPanel IsVisible="{CompiledBinding HasAlbumResults}" Spacing="8">
                 <TextBlock
-                    FontSize="13"
+                    FontSize="{StaticResource BodyFontSize}"
                     FontWeight="SemiBold"
                     Foreground="{DynamicResource SemiColorPrimary}"
                     Text="Albums" />
@@ -27,7 +28,7 @@
             <!--  Tracks section  -->
             <StackPanel IsVisible="{CompiledBinding HasTrackResults}" Spacing="8">
                 <TextBlock
-                    FontSize="13"
+                    FontSize="{StaticResource BodyFontSize}"
                     FontWeight="SemiBold"
                     Foreground="{DynamicResource SemiColorPrimary}"
                     Text="Tracks" />
@@ -41,22 +42,11 @@
             </StackPanel>
 
             <!--  Empty state  -->
-            <StackPanel
-                HorizontalAlignment="Center"
+            <common:EmptyState
+                Heading="No results found"
+                Icon="{icons:Phosphor MagnifyingGlassMinus}"
                 IsVisible="{CompiledBinding HasNoAlbumOrTrackResults}"
-                Margin="0,40,0,0"
-                Spacing="8">
-                <common:AppIcon
-                    Height="48"
-                    HorizontalAlignment="Center"
-                    Kind="MagnifyClose"
-                    Opacity="0.3"
-                    Width="48" />
-                <TextBlock
-                    HorizontalAlignment="Center"
-                    Opacity="0.5"
-                    Text="No results found" />
-            </StackPanel>
+                Margin="0,40,0,0" />
 
         </StackPanel>
     </ScrollViewer>

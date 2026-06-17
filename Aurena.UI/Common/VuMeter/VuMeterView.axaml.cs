@@ -18,6 +18,9 @@ internal partial class VuMeterView : ReactiveUserControl<VuMeterViewModel>
     public static readonly StyledProperty<int> BarCountProperty =
         AvaloniaProperty.Register<VuMeterView, int>(nameof(BarCount));
 
+    public static readonly StyledProperty<double> BarWidthRatioProperty =
+        AvaloniaProperty.Register<VuMeterView, double>(nameof(BarWidthRatio), 1.0);
+
     public VuMeterView()
     {
         InitializeComponent();
@@ -39,5 +42,11 @@ internal partial class VuMeterView : ReactiveUserControl<VuMeterViewModel>
     {
         get => GetValue(BarCountProperty);
         set => SetValue(BarCountProperty, value);
+    }
+
+    public double BarWidthRatio
+    {
+        get => GetValue(BarWidthRatioProperty);
+        set => SetValue(BarWidthRatioProperty, value);
     }
 }

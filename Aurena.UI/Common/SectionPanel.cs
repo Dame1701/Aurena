@@ -57,6 +57,14 @@ public class SectionPanel : ContentControl
     public static readonly StyledProperty<bool> IsExpandableProperty =
         AvaloniaProperty.Register<SectionPanel, bool>(nameof(IsExpandable), true);
 
+    /// <summary>
+    ///     Optional toolbar shown beneath the content, separated by a divider line — the
+    ///     list/control-over-buttons look used by the editor list panels.  When <c>null</c>
+    ///     no divider is drawn and the panel is just its content.
+    /// </summary>
+    public static readonly StyledProperty<object?> FooterProperty =
+        AvaloniaProperty.Register<SectionPanel, object?>(nameof(Footer));
+
     private static readonly SineEaseInOut Easing = new();
 
     private Border? _contentBorder;
@@ -83,6 +91,12 @@ public class SectionPanel : ContentControl
     {
         get => GetValue(IsExpandableProperty);
         set => SetValue(IsExpandableProperty, value);
+    }
+
+    public object? Footer
+    {
+        get => GetValue(FooterProperty);
+        set => SetValue(FooterProperty, value);
     }
 
     protected override void OnApplyTemplate(TemplateAppliedEventArgs e)

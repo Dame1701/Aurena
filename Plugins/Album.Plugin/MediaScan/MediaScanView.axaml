@@ -3,11 +3,21 @@
     x:Class="Album.Plugin.MediaScan.MediaScanView"
     x:DataType="ui:MediaScanViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:ui="using:Album.Plugin.MediaScan"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <UserControl.Styles>
+        <!--  Local: the only table column-header set in the app (P3f — doesn't recur, so not promoted to an app-level class)  -->
+        <Style Selector="TextBlock.column-header">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource AurenaMutedForegroundBrush}" />
+        </Style>
+    </UserControl.Styles>
 
     <Grid Margin="8,6" RowDefinitions="Auto,Auto,Auto,*">
 
@@ -20,7 +30,7 @@
             Margin="0,0,0,6"
             Padding="10,6">
             <TextBlock
-                FontSize="11"
+                FontSize="{StaticResource CaptionFontSize}"
                 Foreground="{DynamicResource SemiColorDanger}"
                 Text="{CompiledBinding ErrorMessage}"
                 TextWrapping="Wrap"
@@ -45,13 +55,13 @@
                 VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                     <TextBlock
-                        FontSize="11"
+                        FontSize="{StaticResource CaptionFontSize}"
                         Foreground="{DynamicResource SemiColorPrimary}"
                         Text="Scanned:"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontFamily="{StaticResource SpaceMono-Bold}"
-                        FontSize="11"
+                        FontFamily="{StaticResource AurenaMonoFont}"
+                        FontSize="{StaticResource CaptionFontSize}"
                         VerticalAlignment="Center">
                         <TextBlock.Text>
                             <MultiBinding StringFormat="{}{0} / {1}.">
@@ -63,13 +73,13 @@
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="4">
                     <TextBlock
-                        FontSize="11"
+                        FontSize="{StaticResource CaptionFontSize}"
                         Foreground="{DynamicResource SemiColorPrimary}"
                         Text="New albums found:"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontFamily="{StaticResource SpaceMono-Bold}"
-                        FontSize="11"
+                        FontFamily="{StaticResource AurenaMonoFont}"
+                        FontSize="{StaticResource CaptionFontSize}"
                         Text="{CompiledBinding AlbumsFound}"
                         VerticalAlignment="Center" />
                 </StackPanel>
@@ -82,7 +92,7 @@
                 <Button
                     Background="Transparent"
                     Command="{CompiledBinding StartLibraryScanCommand}"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     IsVisible="{CompiledBinding !IsScanning}"
                     Margin="0,0,2,0"
                     Width="35">
@@ -93,29 +103,27 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Height="25"
-                        Kind="FolderSearch"
-                        Width="25" />
+                        Kind="{icons:Phosphor MagnifyingGlass}"
+                        Size="Large" />
                 </Button>
                 <Button
                     Background="Transparent"
                     Command="{CompiledBinding CancelScanCommand}"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     IsVisible="{CompiledBinding IsScanning}"
                     Margin="0,0,2,0"
                     Width="35">
                     <ToolTip.Tip>Stop the current scan</ToolTip.Tip>
                     <Panel>
                         <common:AppIcon
-                            Height="25"
                             IsVisible="{CompiledBinding !IsCancelling}"
-                            Kind="StopCircleOutline"
-                            Width="25" />
+                            Kind="{icons:Phosphor StopCircle}"
+                            Size="Large" />
                         <common:SpinningIcon
                             Height="25"
                             IsSpinning="{CompiledBinding IsCancelling}"
                             IsVisible="{CompiledBinding IsCancelling}"
-                            Kind="Sync"
+                            Kind="{icons:Phosphor ArrowsClockwise}"
                             Width="25" />
                     </Panel>
                 </Button>
@@ -135,37 +143,27 @@
                 Grid.Row="0"
                 Margin="0,0,0,8">
                 <TextBlock
-                    FontSize="10"
-                    FontWeight="Bold"
-                    Foreground="White"
+                    Classes="column-header"
                     Grid.Column="0"
                     Margin="0,0,8,0"
                     Text="Name" />
                 <TextBlock
-                    FontSize="10"
-                    FontWeight="Bold"
-                    Foreground="White"
+                    Classes="column-header"
                     Grid.Column="1"
                     Margin="0,0,8,0"
                     Text="Artist" />
                 <TextBlock
-                    FontSize="10"
-                    FontWeight="Bold"
-                    Foreground="White"
+                    Classes="column-header"
                     Grid.Column="2"
                     Margin="0,0,8,0"
                     Text="Trk" />
                 <TextBlock
-                    FontSize="10"
-                    FontWeight="Bold"
-                    Foreground="White"
+                    Classes="column-header"
                     Grid.Column="3"
                     Margin="0,0,8,0"
                     Text="Pool" />
                 <TextBlock
-                    FontSize="10"
-                    FontWeight="Bold"
-                    Foreground="White"
+                    Classes="column-header"
                     Grid.Column="4"
                     Text="Path" />
             </Grid>
@@ -185,35 +183,35 @@
                                     Margin="4,7"
                                     VerticalAlignment="Center">
                                     <TextBlock
-                                        FontSize="11"
+                                        FontSize="{StaticResource CaptionFontSize}"
                                         Foreground="{DynamicResource SemiColorPrimary}"
                                         Grid.Column="0"
                                         Margin="0,0,8,0"
                                         Text="{CompiledBinding Name}"
                                         TextTrimming="CharacterEllipsis" />
                                     <TextBlock
-                                        FontSize="11"
+                                        FontSize="{StaticResource CaptionFontSize}"
                                         Foreground="{DynamicResource SemiColorPrimary}"
                                         Grid.Column="1"
                                         Margin="0,0,8,0"
                                         Text="{CompiledBinding Artist}"
                                         TextTrimming="CharacterEllipsis" />
                                     <TextBlock
-                                        FontFamily="{StaticResource SpaceMono-Bold}"
-                                        FontSize="11"
+                                        FontFamily="{StaticResource AurenaMonoFont}"
+                                        FontSize="{StaticResource CaptionFontSize}"
                                         Foreground="{DynamicResource SemiColorPrimary}"
                                         Grid.Column="2"
                                         Margin="0,0,8,0"
                                         Text="{CompiledBinding TrackCount}" />
                                     <TextBlock
-                                        FontSize="11"
+                                        FontSize="{StaticResource CaptionFontSize}"
                                         Foreground="{DynamicResource SemiColorPrimary}"
                                         Grid.Column="3"
                                         Margin="0,0,8,0"
                                         Text="{CompiledBinding PoolName}"
                                         TextTrimming="CharacterEllipsis" />
                                     <TextBlock
-                                        FontSize="11"
+                                        FontSize="{StaticResource CaptionFontSize}"
                                         Foreground="{DynamicResource SemiColorPrimary}"
                                         Grid.Column="4"
                                         Text="{CompiledBinding RelativePath}"
