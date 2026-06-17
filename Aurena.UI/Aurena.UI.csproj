@@ -37,6 +37,7 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Aurena.Core\Aurena.Core.csproj"/>
+        <ProjectReference Include="..\Avalonia\Avalonia.Controls.ItemsRepeater\Avalonia.Controls.ItemsRepeater.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

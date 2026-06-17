@@ -38,8 +38,18 @@
                         Orientation="Horizontal" />
                 </ItemsRepeater.Layout>
                 <ItemsRepeater.ItemTemplate>
-                    <DataTemplate>
-                        <plugin:AlbumGridItemView />
+                    <DataTemplate x:DataType="plugin:AlbumGridItemViewModel">
+                        <common:CollectionTile
+                            Command="{CompiledBinding AlbumSelectedCommand}"
+                            Subtitle="{CompiledBinding Artist}"
+                            Title="{CompiledBinding Name}">
+                            <common:CollectionTile.Artwork>
+                                <common:ArtworkImage AlbumIdAndService="{CompiledBinding AlbumIdAndService}" Stretch="UniformToFill" />
+                            </common:CollectionTile.Artwork>
+                            <common:CollectionTile.Overlay>
+                                <plugin:AlbumContextMenuButton />
+                            </common:CollectionTile.Overlay>
+                        </common:CollectionTile>
                     </DataTemplate>
                 </ItemsRepeater.ItemTemplate>
             </ItemsRepeater>

@@ -10,7 +10,11 @@
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:plugin="using:Podcast.Plugin"
+    xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <valueConverters:UriToImageConverter x:Key="UriToImageConverter" />
+    </UserControl.Resources>
 
     <Panel>
         <!--  No-pool gate: podcasts must download into a media pool  -->
@@ -54,7 +58,31 @@
                     </ItemsRepeater.Layout>
                     <ItemsRepeater.ItemTemplate>
                         <DataTemplate x:DataType="plugin:PodcastFeedViewModel">
-                            <plugin:PodcastGridItemView />
+                            <common:CollectionTile
+                                Command="{CompiledBinding SelectCommand}"
+                                Subtitle="{CompiledBinding Artist}"
+                                Title="{CompiledBinding Name}">
+                                <common:CollectionTile.Artwork>
+                                    <Panel>
+                                        <common:AppIcon
+                                            Height="48"
+                                            HorizontalAlignment="Center"
+                                            IsVisible="{CompiledBinding !HasArtwork}"
+                                            Kind="Podcast"
+                                            Opacity="0.6"
+                                            VerticalAlignment="Center"
+                                            Width="48" />
+                                        <Image
+                                            IsVisible="{CompiledBinding HasArtwork}"
+                                            Source="{CompiledBinding ArtworkPath,
+                                                                     Converter={StaticResource UriToImageConverter}}"
+                                            Stretch="UniformToFill" />
+                                    </Panel>
+                                </common:CollectionTile.Artwork>
+                                <common:CollectionTile.Overlay>
+                                    <plugin:PodcastContextMenuButton />
+                                </common:CollectionTile.Overlay>
+                            </common:CollectionTile>
                         </DataTemplate>
                     </ItemsRepeater.ItemTemplate>
                 </ItemsRepeater>
