@@ -74,7 +74,7 @@
                         <!--  Content always visible above the fading background  -->
                         <Grid ColumnDefinitions="*,Auto" Margin="8,5">
                             <TextBlock
-                                FontSize="13"
+                                FontSize="{DynamicResource BodyFontSize}"
                                 LetterSpacing="1"
                                 Opacity="0.7"
                                 Text="{TemplateBinding Title}"
@@ -273,12 +273,12 @@
                         Margin="0,0,8,0"
                         VerticalAlignment="Center">
                         <TextBlock
-                            FontSize="12"
+                            FontSize="{DynamicResource LabelFontSize}"
                             IsVisible="{TemplateBinding Title,
                                                        Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                             Text="{TemplateBinding Title}" />
                         <TextBlock
-                            FontSize="10"
+                            FontSize="{DynamicResource DescriptionFontSize}"
                             Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                             IsVisible="{TemplateBinding Description,
                                                        Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -318,7 +318,7 @@
                         Spacing="16"
                         VerticalAlignment="Center">
                         <TextBlock
-                            FontSize="12"
+                            FontSize="{DynamicResource LabelFontSize}"
                             Foreground="{DynamicResource AurenaMutedForegroundBrush}"
                             LineHeight="18"
                             Text="{TemplateBinding Message}"
@@ -330,6 +330,51 @@
                                                        Converter={x:Static ObjectConverters.IsNotNull}}" />
                     </StackPanel>
                 </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!--  ── EmptyState ──────────────────────────────────────────────────────────  -->
+    <!--
+        Shared "nothing here" placeholder: a dimmed icon, a heading, an optional wrapped
+        description and an optional action (Content, usually a button), centred in its space.
+        Standardises icon size/dimming, heading size and description colour so every empty
+        state matches.  Loading states (progress bar) deliberately do NOT use this.
+    -->
+    <Style Selector="common|EmptyState">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:EmptyState">
+                <StackPanel
+                    HorizontalAlignment="Center"
+                    Spacing="12"
+                    VerticalAlignment="Center">
+                    <common:AppIcon
+                        HorizontalAlignment="Center"
+                        Kind="{TemplateBinding Icon}"
+                        Opacity="0.4"
+                        Size="ExtraLarge" />
+                    <TextBlock
+                        FontSize="{DynamicResource HeadingFontSize}"
+                        HorizontalAlignment="Center"
+                        Text="{TemplateBinding Heading}"
+                        TextAlignment="Center" />
+                    <TextBlock
+                        Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                        HorizontalAlignment="Center"
+                        IsVisible="{TemplateBinding Description,
+                                                   Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        MaxWidth="360"
+                        Text="{TemplateBinding Description}"
+                        TextAlignment="Center"
+                        TextWrapping="Wrap" />
+                    <ContentPresenter
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                        HorizontalAlignment="Center"
+                        IsVisible="{TemplateBinding Content,
+                                                   Converter={x:Static ObjectConverters.IsNotNull}}"
+                        Margin="0,4,0,0" />
+                </StackPanel>
             </ControlTemplate>
         </Setter>
     </Style>
@@ -410,7 +455,7 @@
                                     Text="{TemplateBinding Title}"
                                     TextTrimming="CharacterEllipsis" />
                                 <TextBlock
-                                    FontSize="12"
+                                    FontSize="{DynamicResource LabelFontSize}"
                                     Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                                     Grid.Row="1"
                                     Margin="0,4,0,0"
@@ -492,20 +537,20 @@
                     Spacing="4"
                     VerticalAlignment="Center">
                     <Button
-                        Height="35"
+                        Height="{DynamicResource StandardControlHeight}"
                         ToolTip.Tip="{TemplateBinding DecrementToolTip}"
                         Width="35"
                         x:Name="PART_Decrement">
                         <common:AppIcon Kind="{icons:Phosphor MinusCircle}" Size="Medium" />
                     </Button>
                     <TextBlock
-                        FontSize="13"
+                        FontSize="{DynamicResource BodyFontSize}"
                         Text="{TemplateBinding Value}"
                         TextAlignment="Center"
                         VerticalAlignment="Center"
                         Width="{TemplateBinding ValueWidth}" />
                     <Button
-                        Height="35"
+                        Height="{DynamicResource StandardControlHeight}"
                         ToolTip.Tip="{TemplateBinding IncrementToolTip}"
                         Width="35"
                         x:Name="PART_Increment">

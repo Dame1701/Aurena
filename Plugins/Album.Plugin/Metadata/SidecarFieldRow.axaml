@@ -21,14 +21,14 @@
         Margin="0,4,0,4"
         VerticalAlignment="Center">
         <TextBlock
-            FontSize="13"
+            FontSize="{StaticResource BodyFontSize}"
             FontWeight="SemiBold"
             Classes="muted"
             Grid.Column="0"
             Text="{CompiledBinding DisplayName}"
             VerticalAlignment="Center" />
         <TextBox
-            FontSize="13"
+            FontSize="{StaticResource BodyFontSize}"
             Grid.Column="1"
             IsReadOnly="True"
             Margin="10,0,0,0"
@@ -53,7 +53,7 @@
         </Button>
         <TextBox
             Classes.display-only="{CompiledBinding IsReadOnly}"
-            FontSize="13"
+            FontSize="{StaticResource BodyFontSize}"
             Grid.Column="3"
             IsReadOnly="{CompiledBinding IsReadOnly}"
             Margin="5,0,0,0"

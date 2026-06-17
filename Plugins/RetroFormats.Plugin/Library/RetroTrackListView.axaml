@@ -38,7 +38,7 @@
 
                 <!--  View mode: collection name  -->
                 <TextBlock
-                    FontSize="24"
+                    FontSize="{StaticResource TitleFontSize}"
                     FontWeight="Bold"
                     Grid.Row="0"
                     IsVisible="{CompiledBinding IsNotEditMode}"
@@ -46,7 +46,7 @@
 
                 <!--  Edit mode: collection name  -->
                 <TextBox
-                    FontSize="24"
+                    FontSize="{StaticResource TitleFontSize}"
                     FontWeight="Bold"
                     Grid.Row="0"
                     IsVisible="{CompiledBinding IsEditMode}"
@@ -58,12 +58,12 @@
                 <!--  View mode: artist + year  -->
                 <Grid ColumnDefinitions="*,Auto" Grid.Row="1">
                     <TextBlock
-                        FontSize="20"
+                        FontSize="{StaticResource SubtitleFontSize}"
                         Grid.Column="0"
                         IsVisible="{CompiledBinding IsNotEditMode}"
                         Text="{CompiledBinding CollectionArtist}" />
                     <TextBox
-                        FontSize="20"
+                        FontSize="{StaticResource SubtitleFontSize}"
                         Grid.Column="0"
                         IsVisible="{CompiledBinding IsEditMode}"
                         Margin="0"
@@ -71,12 +71,12 @@
                         Padding="8,5"
                         Text="{CompiledBinding EditCollectionArtist}" />
                     <TextBlock
-                        FontSize="20"
+                        FontSize="{StaticResource SubtitleFontSize}"
                         Grid.Column="1"
                         IsVisible="{CompiledBinding IsNotEditMode}"
                         Text="{CompiledBinding CollectionYear}" />
                     <TextBox
-                        FontSize="20"
+                        FontSize="{StaticResource SubtitleFontSize}"
                         Grid.Column="1"
                         IsVisible="{CompiledBinding IsEditMode}"
                         Margin="4,0,0,0"
@@ -128,7 +128,7 @@
                 <DataTemplate DataType="library:RetroFileGroupHeaderViewModel">
                     <Border Padding="10,18,10,4">
                         <TextBlock
-                            FontSize="15"
+                            FontSize="{StaticResource BodyFontSize}"
                             FontWeight="SemiBold"
                             Foreground="{DynamicResource SemiColorPrimary}"
                             Text="{CompiledBinding Label}" />

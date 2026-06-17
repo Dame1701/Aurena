@@ -10,6 +10,15 @@
     xmlns:ui="using:Album.Plugin.MediaScan"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
+    <UserControl.Styles>
+        <!--  Local: the only table column-header set in the app (P3f — doesn't recur, so not promoted to an app-level class)  -->
+        <Style Selector="TextBlock.column-header">
+            <Setter Property="FontSize" Value="10" />
+            <Setter Property="FontWeight" Value="Bold" />
+            <Setter Property="Foreground" Value="{DynamicResource AurenaMutedForegroundBrush}" />
+        </Style>
+    </UserControl.Styles>
+
     <Grid Margin="8,6" RowDefinitions="Auto,Auto,Auto,*">
 
         <!--  ── Error banner ─────────────────────────────────────────────────  -->
@@ -21,7 +30,7 @@
             Margin="0,0,0,6"
             Padding="10,6">
             <TextBlock
-                FontSize="11"
+                FontSize="{StaticResource CaptionFontSize}"
                 Foreground="{DynamicResource SemiColorDanger}"
                 Text="{CompiledBinding ErrorMessage}"
                 TextWrapping="Wrap"
@@ -46,13 +55,13 @@
                 VerticalAlignment="Center">
                 <StackPanel Orientation="Horizontal" Spacing="4">
                     <TextBlock
-                        FontSize="11"
+                        FontSize="{StaticResource CaptionFontSize}"
                         Foreground="{DynamicResource SemiColorPrimary}"
                         Text="Scanned:"
                         VerticalAlignment="Center" />
                     <TextBlock
                         FontFamily="{StaticResource AurenaMonoFont}"
-                        FontSize="11"
+                        FontSize="{StaticResource CaptionFontSize}"
                         VerticalAlignment="Center">
                         <TextBlock.Text>
                             <MultiBinding StringFormat="{}{0} / {1}.">
@@ -64,13 +73,13 @@
                 </StackPanel>
                 <StackPanel Orientation="Horizontal" Spacing="4">
                     <TextBlock
-                        FontSize="11"
+                        FontSize="{StaticResource CaptionFontSize}"
                         Foreground="{DynamicResource SemiColorPrimary}"
                         Text="New albums found:"
                         VerticalAlignment="Center" />
                     <TextBlock
                         FontFamily="{StaticResource AurenaMonoFont}"
-                        FontSize="11"
+                        FontSize="{StaticResource CaptionFontSize}"
                         Text="{CompiledBinding AlbumsFound}"
                         VerticalAlignment="Center" />
                 </StackPanel>
@@ -83,7 +92,7 @@
                 <Button
                     Background="Transparent"
                     Command="{CompiledBinding StartLibraryScanCommand}"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     IsVisible="{CompiledBinding !IsScanning}"
                     Margin="0,0,2,0"
                     Width="35">
@@ -100,7 +109,7 @@
                 <Button
                     Background="Transparent"
                     Command="{CompiledBinding CancelScanCommand}"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     IsVisible="{CompiledBinding IsScanning}"
                     Margin="0,0,2,0"
                     Width="35">
@@ -134,37 +143,27 @@
                 Grid.Row="0"
                 Margin="0,0,0,8">
                 <TextBlock
-                    FontSize="10"
-                    FontWeight="Bold"
-                    Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                    Classes="column-header"
                     Grid.Column="0"
                     Margin="0,0,8,0"
                     Text="Name" />
                 <TextBlock
-                    FontSize="10"
-                    FontWeight="Bold"
-                    Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                    Classes="column-header"
                     Grid.Column="1"
                     Margin="0,0,8,0"
                     Text="Artist" />
                 <TextBlock
-                    FontSize="10"
-                    FontWeight="Bold"
-                    Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                    Classes="column-header"
                     Grid.Column="2"
                     Margin="0,0,8,0"
                     Text="Trk" />
                 <TextBlock
-                    FontSize="10"
-                    FontWeight="Bold"
-                    Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                    Classes="column-header"
                     Grid.Column="3"
                     Margin="0,0,8,0"
                     Text="Pool" />
                 <TextBlock
-                    FontSize="10"
-                    FontWeight="Bold"
-                    Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                    Classes="column-header"
                     Grid.Column="4"
                     Text="Path" />
             </Grid>
@@ -184,14 +183,14 @@
                                     Margin="4,7"
                                     VerticalAlignment="Center">
                                     <TextBlock
-                                        FontSize="11"
+                                        FontSize="{StaticResource CaptionFontSize}"
                                         Foreground="{DynamicResource SemiColorPrimary}"
                                         Grid.Column="0"
                                         Margin="0,0,8,0"
                                         Text="{CompiledBinding Name}"
                                         TextTrimming="CharacterEllipsis" />
                                     <TextBlock
-                                        FontSize="11"
+                                        FontSize="{StaticResource CaptionFontSize}"
                                         Foreground="{DynamicResource SemiColorPrimary}"
                                         Grid.Column="1"
                                         Margin="0,0,8,0"
@@ -199,20 +198,20 @@
                                         TextTrimming="CharacterEllipsis" />
                                     <TextBlock
                                         FontFamily="{StaticResource AurenaMonoFont}"
-                                        FontSize="11"
+                                        FontSize="{StaticResource CaptionFontSize}"
                                         Foreground="{DynamicResource SemiColorPrimary}"
                                         Grid.Column="2"
                                         Margin="0,0,8,0"
                                         Text="{CompiledBinding TrackCount}" />
                                     <TextBlock
-                                        FontSize="11"
+                                        FontSize="{StaticResource CaptionFontSize}"
                                         Foreground="{DynamicResource SemiColorPrimary}"
                                         Grid.Column="3"
                                         Margin="0,0,8,0"
                                         Text="{CompiledBinding PoolName}"
                                         TextTrimming="CharacterEllipsis" />
                                     <TextBlock
-                                        FontSize="11"
+                                        FontSize="{StaticResource CaptionFontSize}"
                                         Foreground="{DynamicResource SemiColorPrimary}"
                                         Grid.Column="4"
                                         Text="{CompiledBinding RelativePath}"

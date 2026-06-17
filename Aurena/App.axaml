@@ -10,6 +10,23 @@
             <FontFamily x:Key="AurenaDefaultFont">Assets/Inter.ttf#Inter</FontFamily>
             <!-- Tabular monospace for non-shifting numerics (durations, timecodes, track numbers). Single source of truth. -->
             <FontFamily x:Key="AurenaMonoFont">Assets/IBMPlexMono-Light.ttf#IBM Plex Mono Light</FontFamily>
+
+            <!--  Typography scale (px). Names map to ROLE, not size — single source of truth for text sizing.
+                  Title/Subtitle = detail-view header; Heading = section/dialog/empty-state heading;
+                  Body = primary content (the default); Label→Caption→Description = decreasing form text;
+                  Micro = ticks/badges. Deliberate one-offs (Splash, kiosk ApplianceControls) stay raw.  -->
+            <x:Double x:Key="TitleFontSize">24</x:Double>
+            <x:Double x:Key="SubtitleFontSize">20</x:Double>
+            <x:Double x:Key="HeadingFontSize">16</x:Double>
+            <x:Double x:Key="BodyFontSize">13</x:Double>
+            <x:Double x:Key="LabelFontSize">12</x:Double>
+            <x:Double x:Key="CaptionFontSize">11</x:Double>
+            <x:Double x:Key="DescriptionFontSize">10</x:Double>
+            <x:Double x:Key="MicroFontSize">9</x:Double>
+
+            <!--  Standard height for interactive controls (buttons, toggles, combos) that sit in a row.
+                  Small icon-only buttons (tile overlays, transport play/pause) intentionally differ.  -->
+            <x:Double x:Key="StandardControlHeight">35</x:Double>
         </ResourceDictionary>
     </Application.Resources>
 

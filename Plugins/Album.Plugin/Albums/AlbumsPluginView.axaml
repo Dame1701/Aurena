@@ -77,7 +77,7 @@
                 <Button
                     Background="Transparent"
                     Command="{CompiledBinding ScanArtworkCommand}"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     IsEnabled="{CompiledBinding !IsArtworkScanning}"
                     Margin="0,0,2,0"
                     Width="35">
@@ -94,7 +94,7 @@
                 <Button
                     Background="Transparent"
                     Command="{CompiledBinding ShowScannerCommand}"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     Margin="0,0,2,0"
                     Width="35">
                     <ToolTip.Tip>
@@ -118,7 +118,7 @@
                             <Button
                                 Background="Transparent"
                                 Command="{CompiledBinding Command}"
-                                Height="35"
+                                Height="{StaticResource StandardControlHeight}"
                                 Margin="2,0,0,0"
                                 Width="35">
                                 <ToolTip.Tip>

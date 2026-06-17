@@ -20,7 +20,7 @@
                     <common:ToggleRadioButton
                         Background="Transparent"
                         Command="{CompiledBinding SelectCommand}"
-                        Height="35"
+                        Height="{StaticResource StandardControlHeight}"
                         HorizontalAlignment="Left"
                         IsChecked="{CompiledBinding IsActive,
                                                     Mode=TwoWay}"
@@ -42,7 +42,7 @@
         <Button
             Background="Transparent"
             Command="{CompiledBinding #Control.ToggleSortDirectionCommand}"
-            Height="35"
+            Height="{StaticResource StandardControlHeight}"
             Margin="12,0,0,0"
             ToolTip.Tip="Toggle sort direction"
             Width="35">

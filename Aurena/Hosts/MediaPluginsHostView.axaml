@@ -41,7 +41,7 @@
                             <common:ToggleRadioButton
                                 Background="Transparent"
                                 Command="{CompiledBinding SelectCommand}"
-                                Height="35"
+                                Height="{StaticResource StandardControlHeight}"
                                 HorizontalAlignment="Left"
                                 IsChecked="{CompiledBinding IsSelected,
                                                             Mode=TwoWay}"

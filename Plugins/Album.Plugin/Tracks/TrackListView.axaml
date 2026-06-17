@@ -148,7 +148,7 @@
 
                     <!--  View mode: collection name  -->
                     <TextBlock
-                        FontSize="24"
+                        FontSize="{StaticResource TitleFontSize}"
                         FontWeight="Bold"
                         Grid.Row="0"
                         IsVisible="{CompiledBinding IsNotEditMode}"
@@ -156,7 +156,7 @@
 
                     <!--  Edit mode: collection name  -->
                     <TextBox
-                        FontSize="24"
+                        FontSize="{StaticResource TitleFontSize}"
                         FontWeight="Bold"
                         Grid.Row="0"
                         IsVisible="{CompiledBinding IsEditMode}"
@@ -168,14 +168,14 @@
                     <!--  View mode: collection artist  -->
                     <Grid ColumnDefinitions="*,Auto" Grid.Row="1">
                         <TextBlock
-                            FontSize="20"
+                            FontSize="{StaticResource SubtitleFontSize}"
                             Grid.Column="0"
                             IsVisible="{CompiledBinding IsNotEditMode}"
                             Text="{CompiledBinding CollectionArtist}" />
 
                         <!--  Edit mode: collection artist  -->
                         <TextBox
-                            FontSize="20"
+                            FontSize="{StaticResource SubtitleFontSize}"
                             Grid.Column="0"
                             IsVisible="{CompiledBinding IsEditMode}"
                             Margin="0"
@@ -184,14 +184,14 @@
                             Text="{CompiledBinding Editor.EditSession.EditCollectionArtist}" />
 
                         <TextBlock
-                            FontSize="20"
+                            FontSize="{StaticResource SubtitleFontSize}"
                             Grid.Column="1"
                             IsVisible="{CompiledBinding IsNotEditMode}"
                             Text="{CompiledBinding CollectionYear}" />
 
                         <!--  Edit mode: collection year  -->
                         <TextBox
-                            FontSize="20"
+                            FontSize="{StaticResource SubtitleFontSize}"
                             Grid.Column="1"
                             IsVisible="{CompiledBinding IsEditMode}"
                             Margin="4,0,0,0"
@@ -239,7 +239,7 @@
                     <DataTemplate DataType="trackList:DiscGroupHeaderViewModel">
                         <Border Padding="10,18,10,4">
                             <TextBlock
-                                FontSize="15"
+                                FontSize="{StaticResource BodyFontSize}"
                                 FontWeight="SemiBold"
                                 Classes="muted"
                                 Text="{CompiledBinding Label}" />
@@ -283,7 +283,7 @@
                         Size="Medium" />
                 </Button>
                 <TextBlock
-                    FontSize="12"
+                    FontSize="{StaticResource LabelFontSize}"
                     Grid.Column="0"
                     Grid.Row="1"
                     Margin="0,3,0,0"

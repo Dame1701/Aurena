@@ -33,7 +33,7 @@
                         VerticalAlignment="Center"
                         Width="140" />
                     <TextBlock
-                        FontSize="12"
+                        FontSize="{StaticResource LabelFontSize}"
                         Text="{CompiledBinding MinimumConfidence,
                                                StringFormat={}{0:P0}}"
                         VerticalAlignment="Center"
@@ -44,7 +44,7 @@
             <!--  Save  -->
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
-                    FontSize="11"
+                    FontSize="{StaticResource CaptionFontSize}"
                     Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
                     Text="Changes take effect immediately and persist across restarts"
@@ -52,7 +52,7 @@
                 <Button
                     Command="{CompiledBinding ApplyCommand}"
                     Grid.Column="1"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     Width="35">
                     <ToolTip.Tip>Save Media Scan settings</ToolTip.Tip>
                     <common:AppIcon

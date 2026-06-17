@@ -44,7 +44,7 @@
             <!--  View mode: track index  -->
             <TextBlock
                 FontFamily="{StaticResource AurenaMonoFont}"
-                FontSize="13"
+                FontSize="{StaticResource BodyFontSize}"
                 Grid.Column="0"
                 IsVisible="{CompiledBinding IsNotEditMode}"
                 Margin="0,0,10,0"
@@ -61,7 +61,7 @@
                 Spacing="4"
                 VerticalAlignment="Center">
                 <common:EditableTextCell
-                    FontSize="13"
+                    FontSize="{StaticResource BodyFontSize}"
                     NumericOnly="True"
                     Text="{CompiledBinding EditDiscNumber}"
                     VerticalAlignment="Center"
@@ -69,7 +69,7 @@
                     <ToolTip.Tip>Disc number</ToolTip.Tip>
                 </common:EditableTextCell>
                 <common:EditableTextCell
-                    FontSize="13"
+                    FontSize="{StaticResource BodyFontSize}"
                     NumericOnly="True"
                     Text="{CompiledBinding EditIndex}"
                     VerticalAlignment="Center"
@@ -81,13 +81,13 @@
             <Panel Grid.Column="1">
                 <!--  View mode: track name  -->
                 <TextBlock
-                    FontSize="13"
+                    FontSize="{StaticResource BodyFontSize}"
                     IsVisible="{CompiledBinding IsNotEditMode}"
                     Text="{CompiledBinding Track.Name}"
                     VerticalAlignment="Center" />
                 <!--  Edit mode: track name  -->
                 <common:EditableTextCell
-                    FontSize="13"
+                    FontSize="{StaticResource BodyFontSize}"
                     IsVisible="{CompiledBinding IsEditMode}"
                     Margin="0,0,2,0"
                     Text="{CompiledBinding EditName}"
@@ -139,7 +139,7 @@
                 <!--  Duration  -->
                 <TextBlock
                     FontFamily="{StaticResource AurenaMonoFont}"
-                    FontSize="13"
+                    FontSize="{StaticResource BodyFontSize}"
                     Text="{CompiledBinding Track.Duration,
                                            Converter={StaticResource TimeSpanToTrackDurationConverter}}"
                     VerticalAlignment="Center" />

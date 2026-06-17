@@ -18,34 +18,15 @@
     <Grid>
 
         <!--  ── No file selected ──────────────────────────────────────────────  -->
-        <StackPanel
-            HorizontalAlignment="Center"
-            IsVisible="{CompiledBinding NoFile}"
-            Spacing="8"
-            VerticalAlignment="Center">
-            <common:AppIcon
-                HorizontalAlignment="Center"
-                Kind="{icons:Phosphor Scissors}"
-                Size="Huge" />
-            <TextBlock
-                FontSize="15"
-                HorizontalAlignment="Center"
-                Text="Track Splitter" />
-            <TextBlock
-                FontSize="12"
-                HorizontalAlignment="Center"
-                MaxWidth="300"
-                Classes="muted"
-                Text="Open an audio file to split it into individual tracks"
-                TextAlignment="Center"
-                TextWrapping="Wrap" />
-            <Button
-                Command="{CompiledBinding OpenFileCommand}"
-                HorizontalAlignment="Center"
-                Margin="0,8,0,0">
+        <common:EmptyState
+            Description="Open an audio file to split it into individual tracks"
+            Heading="Track Splitter"
+            Icon="{icons:Phosphor Scissors}"
+            IsVisible="{CompiledBinding NoFile}">
+            <Button Command="{CompiledBinding OpenFileCommand}" HorizontalAlignment="Center">
                 Open File…
             </Button>
-        </StackPanel>
+        </common:EmptyState>
 
         <!--  ── File loaded ────────────────────────────────────────────────────  -->
         <DockPanel IsVisible="{CompiledBinding HasFile}" Margin="8">
@@ -70,7 +51,7 @@
                     Open File…
                 </Button>
                 <TextBlock
-                    FontSize="13"
+                    FontSize="{StaticResource BodyFontSize}"
                     FontWeight="SemiBold"
                     Text="{CompiledBinding Title}"
                     TextTrimming="CharacterEllipsis"
@@ -106,7 +87,7 @@
                 Spacing="4">
                 <ProgressBar Maximum="100" Value="{CompiledBinding Progress}" />
                 <TextBlock
-                    FontSize="12"
+                    FontSize="{StaticResource LabelFontSize}"
                     Classes="muted"
                     Text="{CompiledBinding StatusMessage}" />
             </StackPanel>
@@ -114,7 +95,7 @@
             <!--  Status message in review / done  -->
             <TextBlock
                 DockPanel.Dock="Top"
-                FontSize="12"
+                FontSize="{StaticResource LabelFontSize}"
                 IsVisible="{CompiledBinding IsReview}"
                 Margin="0,0,0,8"
                 Classes="muted"
@@ -124,7 +105,7 @@
             <!--  Analysis error / info message (Idle with a message)  -->
             <TextBlock
                 DockPanel.Dock="Top"
-                FontSize="12"
+                FontSize="{StaticResource LabelFontSize}"
                 IsVisible="{CompiledBinding IsIdle}"
                 Margin="0,0,0,8"
                 Classes="muted"
