@@ -71,17 +71,26 @@ internal sealed class RetroSearchService : IDisposable
 
         foreach (var track in collection.Tracks)
         {
-            if (string.IsNullOrWhiteSpace(track.Name))
+            // SID subsongs are unnamed, so the file name (not the per-subsong placeholder) is the
+            // searchable label. A user-edited CustomName is indexed too when present.
+            var fileName = track.DisplayFileName;
+            if (string.IsNullOrWhiteSpace(fileName))
             {
                 continue;
             }
 
-            _trackIndex.Upsert(TrackIdField, track.Id.ToString(),
-            [
-                new LuceneField(CollectionIdField, collection.Id.ToString(), Tokenized: false),
-                new LuceneField("Name", track.Name, Tokenized: true),
-                new LuceneField("Collection", collectionName, Tokenized: true)
-            ]);
+            var trackFields = new List<LuceneField>
+            {
+                new(CollectionIdField, collection.Id.ToString(), Tokenized: false),
+                new("Name", fileName, Tokenized: true),
+                new("Collection", collectionName, Tokenized: true)
+            };
+            if (!string.IsNullOrEmpty(track.CustomName))
+            {
+                trackFields.Add(new LuceneField("Name", track.CustomName, Tokenized: true));
+            }
+
+            _trackIndex.Upsert(TrackIdField, track.Id.ToString(), trackFields);
         }
 
         var fields = new List<LuceneField> { new("Name", collection.Name, Tokenized: true) };

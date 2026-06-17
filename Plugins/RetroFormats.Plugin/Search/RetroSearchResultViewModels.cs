@@ -35,9 +35,9 @@ internal sealed class RetroTrackSearchResultViewModel : ReactiveObject
     {
         Track = track;
         Collection = collection;
-        TrackName = string.IsNullOrWhiteSpace(track.Name)
-            ? Path.GetFileNameWithoutExtension(track.FilePath)
-            : track.Name;
+        // The file name is what was matched and what the user recognises; a user-edited CustomName wins.
+        // A file's subsongs all share that name, so the subsong number (1-based) disambiguates the rows.
+        TrackName = $"{track.CustomName ?? track.DisplayFileName} ({track.SubsongIndex + 1})";
         CollectionName = collection.CustomName ?? collection.Name;
         Duration = track.Duration;
         SelectCommand = ReactiveCommand.Create(() => { });
