@@ -13,35 +13,16 @@
         <StackPanel Spacing="10">
 
             <!--  Enable toggle  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="Enable crossfade" />
-                    <TextBlock
-                        Classes="setting-description"
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Blend between tracks for seamless playback" />
-                </StackPanel>
-                <CheckBox
-                    Grid.Column="1"
-                    IsChecked="{CompiledBinding CrossfadeEnabled,
-                                                Mode=TwoWay}"
-                    VerticalAlignment="Center" />
-            </Grid>
+            <common:SettingRow Description="Blend between tracks for seamless playback" Title="Enable crossfade">
+                <CheckBox IsChecked="{CompiledBinding CrossfadeEnabled, Mode=TwoWay}" />
+            </common:SettingRow>
 
             <!--  Duration  -->
-            <Grid ColumnDefinitions="*,Auto" IsEnabled="{CompiledBinding CrossfadeEnabled}">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="Crossfade duration (seconds)" />
-                    <TextBlock
-                        Classes="setting-description"
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Seconds before track end to start fading" />
-                </StackPanel>
+            <common:SettingRow
+                Description="Seconds before track end to start fading"
+                IsEnabled="{CompiledBinding CrossfadeEnabled}"
+                Title="Crossfade duration (seconds)">
                 <StackPanel
-                    Grid.Column="1"
-                    Margin="8,0,0,0"
                     Orientation="Horizontal"
                     Spacing="4"
                     VerticalAlignment="Center">
@@ -86,7 +67,7 @@
                         </ToolTip.Tip>
                     </Button>
                 </StackPanel>
-            </Grid>
+            </common:SettingRow>
 
         </StackPanel>
     </common:SectionPanel>

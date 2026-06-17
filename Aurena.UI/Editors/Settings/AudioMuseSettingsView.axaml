@@ -13,82 +13,28 @@
         <StackPanel Spacing="10">
 
             <!--  URL  -->
-            <Grid ColumnDefinitions="*,200">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="URL" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Address of your AudioMuse instance (e.g. http://localhost:8000)" />
-                </StackPanel>
-                <TextBox
-                    Grid.Column="1"
-                    Text="{CompiledBinding AudioMuseUrl,
-                                           Mode=TwoWay}"
-                    VerticalAlignment="Center" />
-            </Grid>
+            <common:SettingRow Description="Address of your AudioMuse instance (e.g. http://localhost:8000)" Title="URL">
+                <TextBox Text="{CompiledBinding AudioMuseUrl, Mode=TwoWay}" Width="200" />
+            </common:SettingRow>
 
             <!--  AI Provider  -->
-            <Grid ColumnDefinitions="*,200">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="AI Provider" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="OLLAMA, GEMINI, OPENAI, or MISTRAL" />
-                </StackPanel>
-                <TextBox
-                    Grid.Column="1"
-                    Text="{CompiledBinding AudioMuseAiProvider,
-                                           Mode=TwoWay}"
-                    VerticalAlignment="Center" />
-            </Grid>
+            <common:SettingRow Description="OLLAMA, GEMINI, OPENAI, or MISTRAL" Title="AI Provider">
+                <TextBox Text="{CompiledBinding AudioMuseAiProvider, Mode=TwoWay}" Width="200" />
+            </common:SettingRow>
 
             <!--  AI Model  -->
-            <Grid ColumnDefinitions="*,200">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="AI Model" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Model name sent to AudioMuse (e.g. llama3.1:8b)" />
-                </StackPanel>
-                <TextBox
-                    Grid.Column="1"
-                    Text="{CompiledBinding AudioMuseAiModel,
-                                           Mode=TwoWay}"
-                    VerticalAlignment="Center" />
-            </Grid>
+            <common:SettingRow Description="Model name sent to AudioMuse (e.g. llama3.1:8b)" Title="AI Model">
+                <TextBox Text="{CompiledBinding AudioMuseAiModel, Mode=TwoWay}" Width="200" />
+            </common:SettingRow>
 
             <!--  Ollama Server URL  -->
-            <Grid ColumnDefinitions="*,200">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="Ollama Server URL" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Overrides AudioMuse's stored Ollama URL (e.g. http://ollama:11434)" />
-                </StackPanel>
-                <TextBox
-                    Grid.Column="1"
-                    Text="{CompiledBinding AudioMuseOllamaServerUrl,
-                                           Mode=TwoWay}"
-                    VerticalAlignment="Center" />
-            </Grid>
+            <common:SettingRow Description="Overrides AudioMuse's stored Ollama URL (e.g. http://ollama:11434)" Title="Ollama Server URL">
+                <TextBox Text="{CompiledBinding AudioMuseOllamaServerUrl, Mode=TwoWay}" Width="200" />
+            </common:SettingRow>
 
             <!--  API Token  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="API Token" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Matches API_TOKEN in your AudioMuse .env file" />
-                </StackPanel>
-                <Grid
-                    ColumnDefinitions="200, Auto"
-                    Grid.Column="1"
-                    VerticalAlignment="Center">
+            <common:SettingRow Description="Matches API_TOKEN in your AudioMuse .env file" Title="API Token">
+                <Grid ColumnDefinitions="200, Auto">
                     <TextBox
                         Grid.Column="0"
                         PasswordChar="{CompiledBinding ApiTokenPasswordChar}"
@@ -107,13 +53,13 @@
                             Width="18" />
                     </Button>
                 </Grid>
-            </Grid>
+            </common:SettingRow>
 
             <!--  Save + Verify  -->
             <Grid ColumnDefinitions="*,Auto,Auto">
                 <TextBlock
                     FontSize="11"
-                    Foreground="{DynamicResource SemiColorSecondary}"
+                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
                     Text="Changes take effect immediately"
                     VerticalAlignment="Center" />

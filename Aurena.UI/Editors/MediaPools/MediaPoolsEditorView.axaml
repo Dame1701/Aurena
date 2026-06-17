@@ -39,6 +39,7 @@
                                             Width="16" />
                                         <TextBlock
                                             FontSize="13"
+                                            Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                                             Text="{CompiledBinding RootPath}"
                                             TextTrimming="CharacterEllipsis" />
                                     </StackPanel>

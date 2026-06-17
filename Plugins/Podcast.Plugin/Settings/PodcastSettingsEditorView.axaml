@@ -37,7 +37,7 @@
 
                     <TextBlock
                         FontSize="11"
-                        Foreground="{DynamicResource SemiColorSecondary}"
+                        Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                         Text="Search works out of the box via Apple iTunes. For the open Podcast Index, add a free API key and secret from api.podcastindex.org."
                         TextWrapping="Wrap" />
 
@@ -67,13 +67,13 @@
             <common:SectionPanel IsExpandable="False" Title="Downloads">
                 <StackPanel Spacing="10">
 
-                    <!--  Default media pool  -->
+                    <!--  Default media pool (stacked: label/description above a full-width control)  -->
                     <StackPanel Spacing="4">
                         <StackPanel>
                             <TextBlock FontSize="12" Text="Default media pool" />
                             <TextBlock
+                                Classes="setting-description"
                                 FontSize="10"
-                                Foreground="{DynamicResource SemiColorSecondary}"
                                 Margin="0,2,0,0"
                                 Text="New subscriptions download into this pool, under a 'Podcasts' folder." />
                         </StackPanel>
@@ -97,52 +97,31 @@
                     </StackPanel>
 
                     <!--  Auto-download  -->
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock FontSize="12" Text="Auto-download new episodes" />
-                            <TextBlock
-                                FontSize="10"
-                                Foreground="{DynamicResource SemiColorSecondary}"
-                                Margin="0,2,0,0"
-                                Text="Download new episodes automatically as feeds refresh" />
-                        </StackPanel>
-                        <ToggleSwitch
-                            Grid.Column="1"
-                            IsChecked="{CompiledBinding AutoDownload,
-                                                        Mode=TwoWay}"
-                            VerticalAlignment="Center" />
-                    </Grid>
+                    <common:SettingRow Description="Download new episodes automatically as feeds refresh" Title="Auto-download new episodes">
+                        <ToggleSwitch IsChecked="{CompiledBinding AutoDownload, Mode=TwoWay}" />
+                    </common:SettingRow>
 
                 </StackPanel>
             </common:SectionPanel>
 
             <!--  Updates  -->
             <common:SectionPanel IsExpandable="False" Title="Updates">
-                <Grid ColumnDefinitions="*,120">
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock FontSize="12" Text="Refresh interval (minutes)" />
-                        <TextBlock
-                            FontSize="10"
-                            Foreground="{DynamicResource SemiColorSecondary}"
-                            Margin="0,2,0,0"
-                            Text="How often subscribed feeds are checked for new episodes" />
-                    </StackPanel>
+                <common:SettingRow Description="How often subscribed feeds are checked for new episodes" Title="Refresh interval (minutes)">
                     <NumericUpDown
                         FormatString="0"
-                        Grid.Column="1"
                         Increment="5"
                         Minimum="5"
                         Value="{CompiledBinding RefreshIntervalMinutes,
                                                 Mode=TwoWay}"
-                        VerticalAlignment="Center" />
-                </Grid>
+                        Width="120" />
+                </common:SettingRow>
             </common:SectionPanel>
 
             <!--  Save  -->
             <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
                 <TextBlock
                     FontSize="11"
-                    Foreground="{DynamicResource SemiColorSecondary}"
+                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
                     Text="Changes apply on the next feed refresh or download"
                     VerticalAlignment="Center" />

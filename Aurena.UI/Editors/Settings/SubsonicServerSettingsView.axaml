@@ -13,20 +13,9 @@
         <StackPanel Spacing="10">
 
             <!--  Enabled toggle  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="Enable Subsonic server" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Exposes a Navidrome-compatible REST API" />
-                </StackPanel>
-                <CheckBox
-                    Grid.Column="1"
-                    IsChecked="{CompiledBinding SubsonicEnabled,
-                                                Mode=TwoWay}"
-                    VerticalAlignment="Center" />
-            </Grid>
+            <common:SettingRow Description="Exposes a Navidrome-compatible REST API" Title="Enable Subsonic server">
+                <CheckBox IsChecked="{CompiledBinding SubsonicEnabled, Mode=TwoWay}" />
+            </common:SettingRow>
 
             <!--  Port  -->
             <Grid ColumnDefinitions="*,120">
@@ -70,39 +59,34 @@
             </Grid>
 
             <!--  API key (OpenSubsonic apiKey auth — generate, Apply, then paste into the client)  -->
-            <Grid ColumnDefinitions="*,160,Auto">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="API key" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Optional. Generate, Apply, and use in a supporting client" />
-                </StackPanel>
-                <TextBox
-                    Grid.Column="1"
-                    IsReadOnly="True"
-                    PlaceholderText="Not set"
-                    Text="{CompiledBinding SubsonicApiKey,
-                                           Mode=TwoWay}" />
-                <Button
-                    Command="{CompiledBinding GenerateApiKeyCommand}"
-                    Grid.Column="2"
-                    Height="35"
-                    Margin="6,0,0,0"
-                    Width="35">
-                    <ToolTip.Tip>Generate a new API key</ToolTip.Tip>
-                    <common:AppIcon
-                        Height="20"
-                        Kind="Refresh"
-                        Width="20" />
-                </Button>
-            </Grid>
+            <common:SettingRow Description="Optional. Generate, Apply, and use in a supporting client" Title="API key">
+                <Grid ColumnDefinitions="160,Auto">
+                    <TextBox
+                        Grid.Column="0"
+                        IsReadOnly="True"
+                        PlaceholderText="Not set"
+                        Text="{CompiledBinding SubsonicApiKey,
+                                               Mode=TwoWay}" />
+                    <Button
+                        Command="{CompiledBinding GenerateApiKeyCommand}"
+                        Grid.Column="1"
+                        Height="35"
+                        Margin="6,0,0,0"
+                        Width="35">
+                        <ToolTip.Tip>Generate a new API key</ToolTip.Tip>
+                        <common:AppIcon
+                            Height="20"
+                            Kind="Refresh"
+                            Width="20" />
+                    </Button>
+                </Grid>
+            </common:SettingRow>
 
             <!--  Apply + status  -->
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
                     FontSize="11"
-                    Foreground="{DynamicResource SemiColorSecondary}"
+                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
                     Text="{CompiledBinding SubsonicStatus}"
                     VerticalAlignment="Center" />

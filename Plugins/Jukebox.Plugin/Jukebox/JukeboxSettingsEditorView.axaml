@@ -17,33 +17,16 @@
         <StackPanel Spacing="10">
 
             <!--  Cooldown toggle  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="Enable add cooldown" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Limits how quickly a user can add consecutive tracks" />
-                </StackPanel>
-                <CheckBox
-                    Grid.Column="1"
-                    IsChecked="{CompiledBinding CooldownEnabled,
-                                                Mode=TwoWay}"
-                    VerticalAlignment="Center" />
-            </Grid>
+            <common:SettingRow Description="Limits how quickly a user can add consecutive tracks" Title="Enable add cooldown">
+                <CheckBox IsChecked="{CompiledBinding CooldownEnabled, Mode=TwoWay}" />
+            </common:SettingRow>
 
             <!--  Cooldown duration  -->
-            <Grid ColumnDefinitions="*,Auto" IsEnabled="{CompiledBinding CooldownEnabled}">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="Cooldown duration (seconds)" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="How long a user must wait between adding tracks" />
-                </StackPanel>
+            <common:SettingRow
+                Description="How long a user must wait between adding tracks"
+                IsEnabled="{CompiledBinding CooldownEnabled}"
+                Title="Cooldown duration (seconds)">
                 <StackPanel
-                    Grid.Column="1"
-                    Margin="8,0,0,0"
                     Orientation="Horizontal"
                     Spacing="4"
                     VerticalAlignment="Center">
@@ -74,7 +57,7 @@
                             Width="10" />
                     </Button>
                 </StackPanel>
-            </Grid>
+            </common:SettingRow>
 
             <!--  Apply  -->
             <Grid ColumnDefinitions="*,Auto">

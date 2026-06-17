@@ -207,6 +207,44 @@
         <Setter Property="ClipToBounds" Value="True" />
     </Style>
 
+    <!--  ── SettingRow ──────────────────────────────────────────────────────────  -->
+    <!--
+        One settings row: title (+ optional grey description) on the left, an optional
+        control (Content) on the right.  The single home for editor-row typography and the
+        description colour — tweak the look here, not per-view.
+    -->
+    <Style Selector="common|SettingRow">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:SettingRow">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel
+                        Grid.Column="0"
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center">
+                        <TextBlock
+                            FontSize="12"
+                            IsVisible="{TemplateBinding Title,
+                                                       Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Text="{TemplateBinding Title}" />
+                        <TextBlock
+                            FontSize="10"
+                            Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                            IsVisible="{TemplateBinding Description,
+                                                       Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Margin="0,2,0,0"
+                            Text="{TemplateBinding Description}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ContentPresenter
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                        Grid.Column="1"
+                        VerticalAlignment="Center" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
     <!--  ── CollectionGrid ──────────────────────────────────────────────────────  -->
     <!--
         Shared scrolling uniform grid for every collection tab.  The column width,
