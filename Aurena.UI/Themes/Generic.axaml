@@ -5,8 +5,9 @@
 
     <!--  ── SectionPanel ────────────────────────────────────────────────────────  -->
     <Style Selector="common|SectionPanel">
-        <!--  Uniform content padding for every section panel — set here, not per-instance.  -->
-        <Setter Property="Padding" Value="24,24" />
+        <!--  Uniform content padding for every section panel — set here, not per-instance.
+              Tight inset, unified with ListSectionPanel's content padding.  -->
+        <Setter Property="Padding" Value="8" />
         <Setter Property="Template">
             <ControlTemplate TargetType="common:SectionPanel">
                 <!--
@@ -178,6 +179,70 @@
 
     <!--  flush — opt out of the bottom margin (e.g. the last panel in a column, sitting at the window edge)  -->
     <Style Selector="common|SectionPanel.flush /template/ Grid#PART_RootGrid">
+        <Setter Property="Margin" Value="0" />
+    </Style>
+
+    <!--  ── ListSectionPanel ────────────────────────────────────────────────────  -->
+    <!--
+        A SectionPanel tuned for a list (or single control) over an optional toolbar.
+        Tight content inset instead of the 24px settings padding; when Footer is set a
+        full-width divider separates the content from a padded toolbar (the same look as
+        the Album/Podcast/Retro grid footers).  Always expanded — no collapse chevron.
+        Padding = the content inset; Margin = gap to the panel below (.flush opts out).
+    -->
+    <Style Selector="common|ListSectionPanel">
+        <Setter Property="Padding" Value="8" />
+        <Setter Property="Margin" Value="0,0,0,20" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:ListSectionPanel">
+                <Grid RowDefinitions="Auto,*">
+
+                    <!--  Plain-text title — matches a non-expandable SectionPanel  -->
+                    <TextBlock
+                        FontSize="13"
+                        Grid.Row="0"
+                        LetterSpacing="1"
+                        Margin="4,0,4,5"
+                        Opacity="0.7"
+                        Text="{TemplateBinding Title}" />
+
+                    <!--  Card — Padding 0 so the toolbar divider runs edge-to-edge  -->
+                    <Border
+                        Background="{DynamicResource IconBarBackgroundBrush}"
+                        BorderBrush="{DynamicResource DividerForegroundBrush}"
+                        BorderThickness="1"
+                        ClipToBounds="True"
+                        CornerRadius="5"
+                        Grid.Row="1"
+                        Padding="0">
+                        <Grid RowDefinitions="*,Auto">
+                            <!--  Content (list/control) region — tight inset via Padding  -->
+                            <ContentPresenter
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                Grid.Row="0"
+                                Margin="{TemplateBinding Padding}" />
+
+                            <!--  Toolbar — only present when Footer is set; divider above it  -->
+                            <Border
+                                BorderBrush="{DynamicResource DividerForegroundBrush}"
+                                BorderThickness="0,1,0,0"
+                                Grid.Row="1"
+                                IsVisible="{TemplateBinding Footer,
+                                                            Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Padding="10">
+                                <ContentPresenter Content="{TemplateBinding Footer}" />
+                            </Border>
+                        </Grid>
+                    </Border>
+
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!--  flush — opt out of the bottom margin (e.g. the last panel in a column)  -->
+    <Style Selector="common|ListSectionPanel.flush">
         <Setter Property="Margin" Value="0" />
     </Style>
 

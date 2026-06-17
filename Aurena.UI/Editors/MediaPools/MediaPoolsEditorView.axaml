@@ -13,17 +13,12 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Grid RowDefinitions="*,Auto">
-        <common:SectionPanel
-            Grid.Row="0"
-            IsExpandable="False"
-            Title="Media Pools">
-            <Grid RowDefinitions="*,Auto">
-                <!--  ── Pool list ───────────────────────────────────────────────────────  -->
-                <ListBox
-                    Grid.Row="0"
-                    ItemsSource="{CompiledBinding Pools}"
-                    SelectedItem="{CompiledBinding SelectedPool,
-                                                   Mode=TwoWay}">
+        <common:ListSectionPanel Grid.Row="0" Title="Media Pools">
+            <!--  ── Pool list ───────────────────────────────────────────────────────  -->
+            <ListBox
+                ItemsSource="{CompiledBinding Pools}"
+                SelectedItem="{CompiledBinding SelectedPool,
+                                               Mode=TwoWay}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="ui:MediaPoolItem">
 
@@ -57,8 +52,10 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-                <!--  Actions  -->
-                <Grid ColumnDefinitions="*,*" Grid.Row="1">
+
+            <!--  Actions  -->
+            <common:ListSectionPanel.Footer>
+                <Grid ColumnDefinitions="*,*">
                     <StackPanel
                         Grid.Column="0"
                         HorizontalAlignment="Left"
@@ -121,8 +118,8 @@
                         </Button>
                     </StackPanel>
                 </Grid>
-            </Grid>
-        </common:SectionPanel>
+            </common:ListSectionPanel.Footer>
+        </common:ListSectionPanel>
 
         <!--  ── Edit panel ──────────────────────────────────────────────────────  -->
         <common:SectionPanel

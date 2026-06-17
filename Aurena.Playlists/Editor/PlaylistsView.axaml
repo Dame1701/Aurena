@@ -11,10 +11,9 @@
     xmlns:editor="using:Aurena.Playlists.Editor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <Grid RowDefinitions="*, Auto">
+    <common:ListSectionPanel Title="Playlists">
         <ListBox
             Classes="track-list"
-            Grid.Row="0"
             ItemsSource="{CompiledBinding Playlists}"
             SelectedItem="{CompiledBinding SelectedPlaylist}"
             x:Name="PlaylistListBox">
@@ -59,8 +58,9 @@
                 </DataTemplate>
             </ListBox.ItemTemplate>
         </ListBox>
-        <StackPanel Grid.Row="1">
-            <Border Padding="0,5,0,5">
+
+        <common:ListSectionPanel.Footer>
+            <StackPanel>
                 <Grid ColumnDefinitions="*,*">
                     <StackPanel
                         Grid.Column="0"
@@ -187,87 +187,87 @@
                         </Button>
                     </StackPanel>
                 </Grid>
-            </Border>
 
-            <!--  Expanding AI prompt panel — animated via MaxHeight transition  -->
-            <Border
-                ClipToBounds="True"
-                MaxHeight="{CompiledBinding AiPanelMaxHeight}"
-                Padding="0,0,0,5">
-                <Border.Transitions>
-                    <Transitions>
-                        <DoubleTransition
-                            Duration="0:0:0.2"
-                            Easing="CubicEaseOut"
-                            Property="MaxHeight" />
-                    </Transitions>
-                </Border.Transitions>
-                <StackPanel>
-                    <!--  Prompt + cancel/generate button  -->
-                    <Grid ColumnDefinitions="*, Auto">
-                        <TextBox
-                            AcceptsReturn="True"
-                            Grid.Column="0"
-                            PlaceholderText="Describe the playlist you want to create…"
-                            Text="{CompiledBinding AiPrompt,
-                                                   Mode=TwoWay}"
-                            TextWrapping="Wrap"
-                            VerticalContentAlignment="Center"
-                            x:Name="AiPromptTextBox" />
+                <!--  Expanding AI prompt panel — animated via MaxHeight transition  -->
+                <Border
+                    ClipToBounds="True"
+                    Margin="0,5,0,0"
+                    MaxHeight="{CompiledBinding AiPanelMaxHeight}">
+                    <Border.Transitions>
+                        <Transitions>
+                            <DoubleTransition
+                                Duration="0:0:0.2"
+                                Easing="CubicEaseOut"
+                                Property="MaxHeight" />
+                        </Transitions>
+                    </Border.Transitions>
+                    <StackPanel>
+                        <!--  Prompt + cancel/generate button  -->
+                        <Grid ColumnDefinitions="*, Auto">
+                            <TextBox
+                                AcceptsReturn="True"
+                                Grid.Column="0"
+                                PlaceholderText="Describe the playlist you want to create…"
+                                Text="{CompiledBinding AiPrompt,
+                                                       Mode=TwoWay}"
+                                TextWrapping="Wrap"
+                                VerticalContentAlignment="Center"
+                                x:Name="AiPromptTextBox" />
 
-                        <!--  Cancel button — shown while generating  -->
-                        <Button
-                            Command="{CompiledBinding CancelGenerateCommand}"
-                            Grid.Column="1"
-                            Height="35"
+                            <!--  Cancel button — shown while generating  -->
+                            <Button
+                                Command="{CompiledBinding CancelGenerateCommand}"
+                                Grid.Column="1"
+                                Height="35"
+                                IsVisible="{CompiledBinding IsGenerating}"
+                                Margin="5,0,0,0"
+                                Width="35">
+                                <ToolTip.Tip>Cancel generation</ToolTip.Tip>
+                                <common:AppIcon
+                                    Height="20"
+                                    Kind="Cancel"
+                                    Width="20" />
+                            </Button>
+
+                            <!--  Generate button — shown when idle  -->
+                            <Button
+                                Command="{CompiledBinding GeneratePlaylistCommand}"
+                                Grid.Column="1"
+                                Height="35"
+                                IsVisible="{CompiledBinding !IsGenerating}"
+                                Margin="5,0,0,0"
+                                Width="35">
+                                <ToolTip.Tip>
+                                    <StackPanel>
+                                        <TextBlock FontWeight="Bold" Text="Generate Playlist" />
+                                        <TextBlock Text="Send prompt to AudioMuse" />
+                                    </StackPanel>
+                                </ToolTip.Tip>
+                                <common:AppIcon
+                                    Height="20"
+                                    Kind="Send"
+                                    Width="20" />
+                            </Button>
+                        </Grid>
+
+                        <!--  Progress bar — full width, visible while generating  -->
+                        <ProgressBar
+                            IsIndeterminate="True"
                             IsVisible="{CompiledBinding IsGenerating}"
-                            Margin="5,0,0,0"
-                            Width="35">
-                            <ToolTip.Tip>Cancel generation</ToolTip.Tip>
-                            <common:AppIcon
-                                Height="20"
-                                Kind="Cancel"
-                                Width="20" />
-                        </Button>
+                            Margin="0,4,0,0" />
 
-                        <!--  Generate button — shown when idle  -->
-                        <Button
-                            Command="{CompiledBinding GeneratePlaylistCommand}"
-                            Grid.Column="1"
-                            Height="35"
-                            IsVisible="{CompiledBinding !IsGenerating}"
-                            Margin="5,0,0,0"
-                            Width="35">
-                            <ToolTip.Tip>
-                                <StackPanel>
-                                    <TextBlock FontWeight="Bold" Text="Generate Playlist" />
-                                    <TextBlock Text="Send prompt to AudioMuse" />
-                                </StackPanel>
-                            </ToolTip.Tip>
-                            <common:AppIcon
-                                Height="20"
-                                Kind="Send"
-                                Width="20" />
-                        </Button>
-                    </Grid>
-
-                    <!--  Progress bar — full width, visible while generating  -->
-                    <ProgressBar
-                        IsIndeterminate="True"
-                        IsVisible="{CompiledBinding IsGenerating}"
-                        Margin="0,4,0,0" />
-
-                    <!--  Error  -->
-                    <TextBlock
-                        FontSize="12"
-                        Foreground="{DynamicResource AurenaErrorForegroundBrush}"
-                        IsVisible="{CompiledBinding AiError,
-                                                    Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
-                        Margin="0,5,0,0"
-                        Text="{CompiledBinding AiError}"
-                        TextWrapping="Wrap" />
-                </StackPanel>
-            </Border>
-        </StackPanel>
-    </Grid>
+                        <!--  Error  -->
+                        <TextBlock
+                            FontSize="12"
+                            Foreground="{DynamicResource AurenaErrorForegroundBrush}"
+                            IsVisible="{CompiledBinding AiError,
+                                                        Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Margin="0,5,0,0"
+                            Text="{CompiledBinding AiError}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                </Border>
+            </StackPanel>
+        </common:ListSectionPanel.Footer>
+    </common:ListSectionPanel>
 </UserControl>
