@@ -401,4 +401,45 @@
         <Setter Property="Opacity" Value="1" />
     </Style>
 
+    <!--  ── PlayingTrackGlow ───────────────────────────────────────────────────────
+          The breathing glow behind the currently-playing track row. Place behind the row
+          content; bind IsActive to the row's "is playing" flag. Invisible until :active,
+          then pulses 0 → 0.28 opacity forever (Alternate = breathe, not flash).  -->
+    <Style Selector="common|PlayingTrackGlow">
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border
+                    x:Name="PART_Glow"
+                    Background="{DynamicResource SemiColorPrimary}"
+                    CornerRadius="4"
+                    Opacity="0" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="common|PlayingTrackGlow:active /template/ Border#PART_Glow">
+        <Style.Animations>
+            <Animation
+                Duration="0:0:1.8"
+                Easing="SineEaseInOut"
+                IterationCount="Infinite"
+                PlaybackDirection="Alternate">
+                <KeyFrame Cue="0%">
+                    <Setter Property="Opacity" Value="0" />
+                </KeyFrame>
+                <KeyFrame Cue="100%">
+                    <Setter Property="Opacity" Value="0.28" />
+                </KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+
+    <!--  ── StarRatingControl ──────────────────────────────────────────────────────
+          Unified spacing for the shared star-rating control: 4px breathing room either
+          side so the stars never crowd the name or duration. Set here once; don't add a
+          per-instance Margin (a local value would override this).  -->
+    <Style Selector="common|StarRatingControl">
+        <Setter Property="Margin" Value="4,0" />
+    </Style>
+
 </Styles>

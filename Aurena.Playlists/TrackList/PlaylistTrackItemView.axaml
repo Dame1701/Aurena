@@ -30,7 +30,7 @@
             VerticalAlignment="Stretch">
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <TextBlock
-                    FontFamily="{StaticResource SpaceMono-Bold}"
+                    FontFamily="{StaticResource AurenaMonoFont}"
                     FontSize="13"
                     Grid.Column="0"
                     Margin="0,0,12,0"
@@ -53,7 +53,7 @@
                         TextTrimming="CharacterEllipsis" />
                 </StackPanel>
                 <TextBlock
-                    FontFamily="{StaticResource SpaceMono-Bold}"
+                    FontFamily="{StaticResource AurenaMonoFont}"
                     FontSize="13"
                     Grid.Column="2"
                     Margin="10,0,0,0"

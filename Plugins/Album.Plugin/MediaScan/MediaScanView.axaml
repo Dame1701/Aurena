@@ -51,7 +51,7 @@
                         Text="Scanned:"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontFamily="{StaticResource SpaceMono-Bold}"
+                        FontFamily="{StaticResource AurenaMonoFont}"
                         FontSize="11"
                         VerticalAlignment="Center">
                         <TextBlock.Text>
@@ -69,7 +69,7 @@
                         Text="New albums found:"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontFamily="{StaticResource SpaceMono-Bold}"
+                        FontFamily="{StaticResource AurenaMonoFont}"
                         FontSize="11"
                         Text="{CompiledBinding AlbumsFound}"
                         VerticalAlignment="Center" />
@@ -198,7 +198,7 @@
                                         Text="{CompiledBinding Artist}"
                                         TextTrimming="CharacterEllipsis" />
                                     <TextBlock
-                                        FontFamily="{StaticResource SpaceMono-Bold}"
+                                        FontFamily="{StaticResource AurenaMonoFont}"
                                         FontSize="11"
                                         Foreground="{DynamicResource SemiColorPrimary}"
                                         Grid.Column="2"
