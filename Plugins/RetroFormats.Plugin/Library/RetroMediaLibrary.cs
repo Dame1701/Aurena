@@ -263,6 +263,16 @@ internal sealed class RetroMediaLibrary : IHostedService
                     trackResults.Add(new RetroTrackSearchResult(track, summary));
                 }
             }
+
+            // Lucene returns hits in relevance order, which scatters a file's subsongs; group them by
+            // file and run each file's rows in subsong order so the "(1)/(2)/(3)" numbering reads in
+            // sequence.
+            trackResults.Sort((a, b) =>
+            {
+                var byFile = string.Compare(a.Track.DisplayFileName, b.Track.DisplayFileName,
+                    StringComparison.OrdinalIgnoreCase);
+                return byFile != 0 ? byFile : a.Track.SubsongIndex.CompareTo(b.Track.SubsongIndex);
+            });
         }
 
         _messageBus.Publish(new RetroTrackSearchResultsEvent(trackResults));
