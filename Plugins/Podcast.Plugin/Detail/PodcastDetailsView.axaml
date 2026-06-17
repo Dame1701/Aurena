@@ -81,7 +81,7 @@
                                 </Grid>
                             </StackPanel>
                             <TextBlock
-                                FontFamily="{StaticResource SpaceMono-Bold}"
+                                FontFamily="{StaticResource AurenaMonoFont}"
                                 FontSize="13"
                                 Grid.Column="1"
                                 Opacity="0.6"

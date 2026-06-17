@@ -84,7 +84,7 @@
                                             TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                     <TextBlock
-                                        FontFamily="Monospace"
+                                        FontFamily="{StaticResource AurenaMonoFont}"
                                         FontSize="12"
                                         Grid.Column="2"
                                         Opacity="0.6"

@@ -53,6 +53,10 @@
         <Style Selector="ToggleButton.icon:disabled /template/ ContentPresenter">
             <Setter Property="Background" Value="Transparent" />
         </Style>
+        <!--  No media loaded: show the "00:00 / 00:00" placeholder in the subtle/disabled colour.  -->
+        <Style Selector="TextBlock.duration:disabled">
+            <Setter Property="Foreground" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
+        </Style>
     </UserControl.Styles>
     <Grid ColumnDefinitions="Auto, Auto, *" RowDefinitions="Auto, Auto">
 
@@ -341,9 +345,11 @@
                     Width="90" />
             </StackPanel>
             <TextBlock
-                FontFamily="{StaticResource SpaceMono-Bold}"
+                Classes="duration"
+                FontFamily="{StaticResource AurenaMonoFont}"
                 Grid.Column="2"
                 HorizontalAlignment="Right"
+                IsEnabled="{CompiledBinding IsEnabled}"
                 Text="{CompiledBinding TrackPlayedDuration}"
                 TextAlignment="Right"
                 VerticalAlignment="Center"

@@ -7,8 +7,9 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Application.Resources>
         <ResourceDictionary>
-            <FontFamily x:Key="SpaceMono-Bold">Assets/SpaceMono-Bold.ttf#Space Mono Bold</FontFamily>
             <FontFamily x:Key="AurenaDefaultFont">Assets/Inter.ttf#Inter</FontFamily>
+            <!-- Tabular monospace for non-shifting numerics (durations, timecodes, track numbers). Single source of truth. -->
+            <FontFamily x:Key="AurenaMonoFont">Assets/IBMPlexMono-Light.ttf#IBM Plex Mono Light</FontFamily>
         </ResourceDictionary>
     </Application.Resources>
 

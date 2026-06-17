@@ -21,31 +21,7 @@
     </UserControl.ContextMenu>
     <Panel>
         <!--  Breathing highlight for the currently-playing track (animates only while playing).  -->
-        <Border
-            Background="{DynamicResource SemiColorPrimary}"
-            Classes.breathing="{CompiledBinding IsBreathing}"
-            CornerRadius="4"
-            IsHitTestVisible="False"
-            Opacity="0">
-            <Border.Styles>
-                <Style Selector="Border.breathing">
-                    <Style.Animations>
-                        <Animation
-                            Duration="0:0:1.8"
-                            Easing="SineEaseInOut"
-                            IterationCount="Infinite"
-                            PlaybackDirection="Alternate">
-                            <KeyFrame Cue="0%">
-                                <Setter Property="Opacity" Value="0" />
-                            </KeyFrame>
-                            <KeyFrame Cue="100%">
-                                <Setter Property="Opacity" Value="0.28" />
-                            </KeyFrame>
-                        </Animation>
-                    </Style.Animations>
-                </Style>
-            </Border.Styles>
-        </Border>
+        <common:PlayingTrackGlow IsActive="{CompiledBinding IsBreathing}" />
         <Border
             BorderThickness="0,0,0,1"
             Margin="0,0,12,0"
@@ -67,7 +43,7 @@
             </Grid.ColumnDefinitions>
             <!--  View mode: track index  -->
             <TextBlock
-                FontFamily="{StaticResource SpaceMono-Bold}"
+                FontFamily="{StaticResource AurenaMonoFont}"
                 FontSize="13"
                 Grid.Column="0"
                 IsVisible="{CompiledBinding IsNotEditMode}"
@@ -162,7 +138,7 @@
                     VerticalAlignment="Center" />
                 <!--  Duration  -->
                 <TextBlock
-                    FontFamily="{StaticResource SpaceMono-Bold}"
+                    FontFamily="{StaticResource AurenaMonoFont}"
                     FontSize="13"
                     Text="{CompiledBinding Track.Duration,
                                            Converter={StaticResource TimeSpanToTrackDurationConverter}}"

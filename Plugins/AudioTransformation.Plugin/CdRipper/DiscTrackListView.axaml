@@ -109,7 +109,7 @@
 
                             <!--  Duration  -->
                             <TextBlock
-                                FontFamily="{StaticResource SpaceMono-Bold}"
+                                FontFamily="{StaticResource AurenaMonoFont}"
                                 FontSize="12"
                                 Grid.Column="4"
                                 HorizontalAlignment="Right"

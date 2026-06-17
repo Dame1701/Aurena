@@ -21,7 +21,7 @@
                 Padding="0,0,0,12">
                 <Grid ColumnDefinitions="Auto,*,Auto">
                     <TextBlock
-                        FontFamily="{StaticResource SpaceMono-Bold}"
+                        FontFamily="{StaticResource AurenaMonoFont}"
                         FontSize="15"
                         FontWeight="Bold"
                         Grid.Column="0"
@@ -37,7 +37,7 @@
                         Text="{CompiledBinding TrackDisplayName}"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontFamily="{StaticResource SpaceMono-Bold}"
+                        FontFamily="{StaticResource AurenaMonoFont}"
                         FontSize="15"
                         Grid.Column="2"
                         Opacity="0.6"
