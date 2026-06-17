@@ -13,7 +13,10 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <Grid RowDefinitions="*,Auto">
-        <common:ListSectionPanel Grid.Row="0" Title="Media Pools">
+        <common:SectionPanel
+            Grid.Row="0"
+            IsExpandable="False"
+            Title="Media Pools">
             <!--  ── Pool list ───────────────────────────────────────────────────────  -->
             <ListBox
                 ItemsSource="{CompiledBinding Pools}"
@@ -54,7 +57,7 @@
                 </ListBox>
 
             <!--  Actions  -->
-            <common:ListSectionPanel.Footer>
+            <common:SectionPanel.Footer>
                 <Grid ColumnDefinitions="*,*">
                     <StackPanel
                         Grid.Column="0"
@@ -118,8 +121,8 @@
                         </Button>
                     </StackPanel>
                 </Grid>
-            </common:ListSectionPanel.Footer>
-        </common:ListSectionPanel>
+            </common:SectionPanel.Footer>
+        </common:SectionPanel>
 
         <!--  ── Edit panel ──────────────────────────────────────────────────────  -->
         <common:SectionPanel

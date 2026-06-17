@@ -14,7 +14,10 @@
 
     <Grid RowDefinitions="*, Auto">
         <!--  ── Profile list ────────────────────────────────────────────────────  -->
-        <common:ListSectionPanel Grid.Row="0" Title="Profiles">
+        <common:SectionPanel
+            Grid.Row="0"
+            IsExpandable="False"
+            Title="Profiles">
             <ListBox
                 ItemsSource="{CompiledBinding Profiles}"
                 SelectedItem="{CompiledBinding SelectedProfile,
@@ -36,7 +39,7 @@
                     </ListBox.ItemTemplate>
                 </ListBox>
 
-            <common:ListSectionPanel.Footer>
+            <common:SectionPanel.Footer>
                 <Grid ColumnDefinitions="*,*">
                     <StackPanel
                         Grid.Column="0"
@@ -96,8 +99,8 @@
                         </Button>
                     </StackPanel>
                 </Grid>
-            </common:ListSectionPanel.Footer>
-        </common:ListSectionPanel>
+            </common:SectionPanel.Footer>
+        </common:SectionPanel>
 
         <!--  ── Settings ─────────────────────────────────────────────────────────  -->
         <!--  Hidden entirely when no profile is selected, so the editor doesn't show a stub

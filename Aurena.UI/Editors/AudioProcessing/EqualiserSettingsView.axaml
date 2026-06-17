@@ -10,7 +10,7 @@
     xmlns:editors="using:Aurena.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <common:ListSectionPanel Title="Equaliser">
+    <common:SectionPanel IsExpandable="False" Title="Equaliser">
         <!--  EQ area: dB scale + sliders, side by side  -->
         <StackPanel
             HorizontalAlignment="Center"
@@ -104,7 +104,7 @@
                 </Grid>
         </StackPanel>
 
-        <common:ListSectionPanel.Footer>
+        <common:SectionPanel.Footer>
             <!--  Control row: VU toggle | mode buttons | preset/strategy dropdown | Reset  -->
             <Grid ColumnDefinitions="Auto,Auto,*,Auto">
                 <!--  VU meter is a separate concern — gap to set it apart from the mode buttons  -->
@@ -251,6 +251,6 @@
                     </ToolTip.Tip>
                 </Button>
             </Grid>
-        </common:ListSectionPanel.Footer>
-    </common:ListSectionPanel>
+        </common:SectionPanel.Footer>
+    </common:SectionPanel>
 </UserControl>

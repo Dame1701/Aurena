@@ -11,7 +11,7 @@
     xmlns:editor="using:Aurena.Playlists.Editor"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <common:ListSectionPanel Title="Playlists">
+    <common:SectionPanel IsExpandable="False" Title="Playlists">
         <ListBox
             Classes="track-list"
             ItemsSource="{CompiledBinding Playlists}"
@@ -59,7 +59,7 @@
             </ListBox.ItemTemplate>
         </ListBox>
 
-        <common:ListSectionPanel.Footer>
+        <common:SectionPanel.Footer>
             <StackPanel>
                 <Grid ColumnDefinitions="*,*">
                     <StackPanel
@@ -268,6 +268,6 @@
                     </StackPanel>
                 </Border>
             </StackPanel>
-        </common:ListSectionPanel.Footer>
-    </common:ListSectionPanel>
+        </common:SectionPanel.Footer>
+    </common:SectionPanel>
 </UserControl>
