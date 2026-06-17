@@ -1,7 +1,7 @@
 <UserControl
     mc:Ignorable="d"
-    x:Class="Album.Plugin.MediaScan.MediaScanSettingsEditorView"
-    x:DataType="editors:MediaScanSettingsEditorViewModel"
+    x:Class="Album.Plugin.MediaScan.MediaScanSettingsView"
+    x:DataType="editors:MediaScanSettingsViewModel"
     xmlns="https://github.com/avaloniaui"
     xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
@@ -9,7 +9,7 @@
     xmlns:editors="using:Album.Plugin.MediaScan"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <common:SectionPanel IsExpandable="False" Title="Media Scan / Fingerprinting">
+    <common:SectionPanel Title="Media Scan / Fingerprinting">
         <StackPanel Spacing="10">
 
             <!--  AcoustID API key  -->

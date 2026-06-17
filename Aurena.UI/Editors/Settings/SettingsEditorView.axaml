@@ -40,6 +40,14 @@
             <editors:AudioMuseSettingsView DataContext="{CompiledBinding AudioMuse}" />
             <settings:RemoteApiSettingsView DataContext="{CompiledBinding RemoteApi}" />
             <settings:SmtpSettingsView DataContext="{CompiledBinding Smtp}" />
+            <!--  Plugin-contributed sections (each rendered via its global DataTemplate)  -->
+            <ItemsControl ItemsSource="{CompiledBinding PluginSections}">
+                <ItemsControl.ItemsPanel>
+                    <ItemsPanelTemplate>
+                        <StackPanel Spacing="12" />
+                    </ItemsPanelTemplate>
+                </ItemsControl.ItemsPanel>
+            </ItemsControl>
         </StackPanel>
     </ScrollViewer>
 
