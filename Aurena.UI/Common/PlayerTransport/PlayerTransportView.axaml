@@ -96,9 +96,15 @@
                         <TextBlock Text="Skip to the previous track" />
                     </StackPanel>
                 </ToolTip.Tip>
+                <!--  Phosphor outline Play glyph, flipped to point left.  -->
                 <common:AppIcon
-                    Kind="{icons:Phosphor SkipBack}"
-                    Size="Large" />
+                    Kind="{icons:Phosphor Play}"
+                    RenderTransformOrigin="50%, 50%"
+                    Size="Medium">
+                    <common:AppIcon.RenderTransform>
+                        <ScaleTransform ScaleX="-1" />
+                    </common:AppIcon.RenderTransform>
+                </common:AppIcon>
             </Button>
             <Button
                 Classes="icon"
@@ -192,15 +198,21 @@
                         <TextBlock Text="Skip to the next track" />
                     </StackPanel>
                 </ToolTip.Tip>
+                <!--  Phosphor outline Play glyph.  -->
                 <common:AppIcon
-                    Kind="{icons:Phosphor SkipForward}"
-                    Size="Large" />
+                    Kind="{icons:Phosphor Play}"
+                    Size="Medium" />
             </Button>
         </StackPanel>
+        <!--
+            Left margin pulls the shuffle/repeat icons back so the leftmost glyph aligns under the
+            EQ-label / album-name text in the row below (their content sits at 32 grid + 4 inset = 36px;
+            the glyph is centred inside its 40px icon button, ~10.5px in, so 24 + 2 button margin ≈ 36).
+        -->
         <StackPanel
             Grid.Column="1"
             Grid.Row="0"
-            Margin="32,0,0,0"
+            Margin="24,0,0,0"
             Orientation="Horizontal"
             VerticalAlignment="Center">
             <ToggleButton

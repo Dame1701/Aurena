@@ -90,7 +90,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         var dateAdded = new SortOption
         {
             Label = "Date Added", Tooltip = "Order albums by when they were added to the library",
-            IconKind = PackIconPhosphorIconsKind.Plus, SelectCommand = null!
+            IconKind = PackIconPhosphorIconsKind.CalendarPlus, SelectCommand = null!
         };
         _sortOptions = [artist, album, year, dateAdded];
 

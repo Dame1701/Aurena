@@ -3,7 +3,6 @@
     x:Class="Aurena.UI.Editors.CrossfadeSettingsView"
     x:DataType="editors:AudioProcessingEditorViewModel"
     xmlns="https://github.com/avaloniaui"
-    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Aurena.UI.Editors"
@@ -23,49 +22,13 @@
                 Description="Seconds before track end to start fading"
                 IsEnabled="{CompiledBinding CrossfadeEnabled}"
                 Title="Crossfade duration (seconds)">
-                <StackPanel
-                    Orientation="Horizontal"
-                    Spacing="4"
-                    VerticalAlignment="Center">
-                    <Button
-                        Command="{CompiledBinding DecrementDurationCommand}"
-                        FontSize="11"
-                        Height="35"
-                        HorizontalAlignment="Right"
-                        Width="35">
-                        <common:AppIcon
-                            Kind="{icons:Phosphor Minus}"
-                            Size="ExtraSmall" />
-                        <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Decrease Duration" />
-                                <TextBlock Text="Reduce the crossfade duration by one second" />
-                            </StackPanel>
-                        </ToolTip.Tip>
-                    </Button>
-                    <TextBlock
-                        FontSize="13"
-                        Text="{CompiledBinding CrossfadeDurationSeconds}"
-                        TextAlignment="Center"
-                        VerticalAlignment="Center"
-                        Width="22" />
-                    <Button
-                        Command="{CompiledBinding IncrementDurationCommand}"
-                        FontSize="11"
-                        Height="35"
-                        HorizontalAlignment="Right"
-                        Width="35">
-                        <common:AppIcon
-                            Kind="{icons:Phosphor Plus}"
-                            Size="ExtraSmall" />
-                        <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Increase Duration" />
-                                <TextBlock Text="Extend the crossfade duration by one second" />
-                            </StackPanel>
-                        </ToolTip.Tip>
-                    </Button>
-                </StackPanel>
+                <common:NumericStepper
+                    DecrementToolTip="Reduce the crossfade duration by one second"
+                    IncrementToolTip="Extend the crossfade duration by one second"
+                    Maximum="30"
+                    Minimum="1"
+                    Value="{CompiledBinding CrossfadeDurationSeconds, Mode=TwoWay}"
+                    ValueWidth="22" />
             </common:SettingRow>
 
         </StackPanel>

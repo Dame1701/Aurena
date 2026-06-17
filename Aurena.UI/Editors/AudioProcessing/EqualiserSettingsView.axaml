@@ -140,7 +140,7 @@
                                                     Mode=OneWay}"
                         Width="35">
                         <common:AppIcon
-                            Kind="{icons:Phosphor SpeakerSimpleX}"
+                            Kind="{icons:Phosphor Power}"
                             Size="Medium" />
                         <ToolTip.Tip>
                             <StackPanel>
