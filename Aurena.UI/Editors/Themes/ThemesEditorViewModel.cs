@@ -40,7 +40,7 @@ public class ThemesEditorViewModel : EditorViewModel
             .ToProperty(this, x => x.CustomAccentBrush);
     }
 
-    public override IconDescriptor Icon => PackIconPhosphorIconsKind.CircleHalf;
+    public override IconDescriptor Icon => PackIconPhosphorIconsKind.CircleHalfTilt;
     public override string FriendlyName => "Themes";
     public override string EditorName => "Themes";
 
