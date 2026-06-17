@@ -23,37 +23,27 @@
             IsVisible="{CompiledBinding ShowScanner}"
             Margin="10,10,10,0" />
 
-        <ScrollViewer
+        <common:CollectionGrid
             Grid.Row="1"
-            HorizontalScrollBarVisibility="Disabled"
             IsVisible="{CompiledBinding !ShowScanner}"
-            Margin="10,10,10,0"
-            VerticalScrollBarVisibility="Auto"
-            x:Name="ScrollViewer">
-            <ItemsRepeater HorizontalAlignment="Stretch" ItemsSource="{CompiledBinding Albums}">
-                <ItemsRepeater.Layout>
-                    <UniformGridLayout
-                        ItemsStretch="Fill"
-                        MinItemWidth="200"
-                        Orientation="Horizontal" />
-                </ItemsRepeater.Layout>
-                <ItemsRepeater.ItemTemplate>
-                    <DataTemplate x:DataType="plugin:AlbumGridItemViewModel">
-                        <common:CollectionTile
-                            Command="{CompiledBinding AlbumSelectedCommand}"
-                            Subtitle="{CompiledBinding Artist}"
-                            Title="{CompiledBinding Name}">
-                            <common:CollectionTile.Artwork>
-                                <common:ArtworkImage AlbumIdAndService="{CompiledBinding AlbumIdAndService}" Stretch="UniformToFill" />
-                            </common:CollectionTile.Artwork>
-                            <common:CollectionTile.Overlay>
-                                <plugin:AlbumContextMenuButton />
-                            </common:CollectionTile.Overlay>
-                        </common:CollectionTile>
-                    </DataTemplate>
-                </ItemsRepeater.ItemTemplate>
-            </ItemsRepeater>
-        </ScrollViewer>
+            ItemsSource="{CompiledBinding Albums}"
+            Margin="10,10,10,0">
+            <common:CollectionGrid.ItemTemplate>
+                <DataTemplate x:DataType="plugin:AlbumGridItemViewModel">
+                    <common:CollectionTile
+                        Command="{CompiledBinding AlbumSelectedCommand}"
+                        Subtitle="{CompiledBinding Artist}"
+                        Title="{CompiledBinding Name}">
+                        <common:CollectionTile.Artwork>
+                            <common:ArtworkImage AlbumIdAndService="{CompiledBinding AlbumIdAndService}" Stretch="UniformToFill" />
+                        </common:CollectionTile.Artwork>
+                        <common:CollectionTile.Overlay>
+                            <plugin:AlbumContextMenuButton />
+                        </common:CollectionTile.Overlay>
+                    </common:CollectionTile>
+                </DataTemplate>
+            </common:CollectionGrid.ItemTemplate>
+        </common:CollectionGrid>
         <!--
             Footer: the count spans the full width and centres on the panel, so it stays in the same
             place across tabs regardless of the side controls; the action buttons sit on the left, the

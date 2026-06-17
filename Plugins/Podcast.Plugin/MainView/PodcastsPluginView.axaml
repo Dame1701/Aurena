@@ -1,5 +1,4 @@
 <UserControl
-    Padding="10"
     d:DesignHeight="450"
     d:DesignWidth="800"
     mc:Ignorable="d"
@@ -45,56 +44,51 @@
         </Border>
 
         <Grid IsVisible="{CompiledBinding HasMediaPool}" RowDefinitions="*,Auto">
-            <ScrollViewer
+            <common:CollectionGrid
                 Grid.Row="0"
-                HorizontalScrollBarVisibility="Disabled"
-                VerticalScrollBarVisibility="Auto">
-                <ItemsRepeater HorizontalAlignment="Stretch" ItemsSource="{CompiledBinding Subscriptions}">
-                    <ItemsRepeater.Layout>
-                        <UniformGridLayout
-                            ItemsStretch="Fill"
-                            MinItemWidth="200"
-                            Orientation="Horizontal" />
-                    </ItemsRepeater.Layout>
-                    <ItemsRepeater.ItemTemplate>
-                        <DataTemplate x:DataType="plugin:PodcastFeedViewModel">
-                            <common:CollectionTile
-                                Command="{CompiledBinding SelectCommand}"
-                                Subtitle="{CompiledBinding Artist}"
-                                Title="{CompiledBinding Name}">
-                                <common:CollectionTile.Artwork>
-                                    <Panel>
-                                        <common:AppIcon
-                                            Height="48"
-                                            HorizontalAlignment="Center"
-                                            IsVisible="{CompiledBinding !HasArtwork}"
-                                            Kind="Podcast"
-                                            Opacity="0.6"
-                                            VerticalAlignment="Center"
-                                            Width="48" />
-                                        <Image
-                                            IsVisible="{CompiledBinding HasArtwork}"
-                                            Source="{CompiledBinding ArtworkPath,
-                                                                     Converter={StaticResource UriToImageConverter}}"
-                                            Stretch="UniformToFill" />
-                                    </Panel>
-                                </common:CollectionTile.Artwork>
-                                <common:CollectionTile.Overlay>
-                                    <plugin:PodcastContextMenuButton />
-                                </common:CollectionTile.Overlay>
-                            </common:CollectionTile>
-                        </DataTemplate>
-                    </ItemsRepeater.ItemTemplate>
-                </ItemsRepeater>
-            </ScrollViewer>
+                ItemsSource="{CompiledBinding Subscriptions}"
+                Margin="10,10,10,0">
+                <common:CollectionGrid.ItemTemplate>
+                    <DataTemplate x:DataType="plugin:PodcastFeedViewModel">
+                        <common:CollectionTile
+                            Command="{CompiledBinding SelectCommand}"
+                            Subtitle="{CompiledBinding Artist}"
+                            Title="{CompiledBinding Name}">
+                            <common:CollectionTile.Artwork>
+                                <Panel>
+                                    <common:AppIcon
+                                        Height="48"
+                                        HorizontalAlignment="Center"
+                                        IsVisible="{CompiledBinding !HasArtwork}"
+                                        Kind="Podcast"
+                                        Opacity="0.6"
+                                        VerticalAlignment="Center"
+                                        Width="48" />
+                                    <Image
+                                        IsVisible="{CompiledBinding HasArtwork}"
+                                        Source="{CompiledBinding ArtworkPath,
+                                                                 Converter={StaticResource UriToImageConverter}}"
+                                        Stretch="UniformToFill" />
+                                </Panel>
+                            </common:CollectionTile.Artwork>
+                            <common:CollectionTile.Overlay>
+                                <plugin:PodcastContextMenuButton />
+                            </common:CollectionTile.Overlay>
+                        </common:CollectionTile>
+                    </DataTemplate>
+                </common:CollectionGrid.ItemTemplate>
+            </common:CollectionGrid>
 
-            <!--  Bottom bar (mirrors Albums): the count spans the full width and centres on the panel,
-                  so it stays in the same place across tabs regardless of the side controls; the refresh
-                  button sits on the left and the refresh status fills the centre column.  -->
-            <Grid
-                ColumnDefinitions="Auto,*"
+            <!--  Bottom bar (full-bleed footer, mirrors Albums): the count spans the full width and
+                  centres on the panel, so it stays in the same place across tabs regardless of the side
+                  controls; the refresh button sits on the left and the refresh status fills the centre.  -->
+            <Border
+                BorderBrush="{DynamicResource DividerForegroundBrush}"
+                BorderThickness="0,1,0,0"
                 Grid.Row="1"
-                Margin="0,8,0,0">
+                Margin="0,2,0,0"
+                Padding="9">
+                <Grid ColumnDefinitions="Auto,*">
                 <Button
                     Background="Transparent"
                     Command="{CompiledBinding ScanForMediaCommand}"
@@ -148,7 +142,8 @@
                     Opacity="0.55"
                     Text="{CompiledBinding SubscriptionCountLabel}"
                     VerticalAlignment="Center" />
-            </Grid>
+                </Grid>
+            </Border>
         </Grid>
     </Panel>
 </UserControl>
