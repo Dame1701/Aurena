@@ -122,6 +122,15 @@
                     <SolidColorBrush Color="#1C1C22" x:Key="AurenaToolTipForegroundBrush" />
                     <SolidColorBrush Color="#C4C4D0" x:Key="AurenaToolTipBorderBrush" />
 
+                    <!--  ── Overlay / scrim (modal backdrops, kiosk overlays) ───────────────
+                          Theme-independent: a scrim darkens whatever's behind it and its text
+                          is always light, in both Light and Dark.  -->
+                    <SolidColorBrush Color="#A0000000" x:Key="AurenaScrimBrush" />
+                    <SolidColorBrush Color="#E6000000" x:Key="AurenaScrimStrongBrush" />
+                    <SolidColorBrush Color="#33FFFFFF" x:Key="AurenaOverlayBorderBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="AurenaOnScrimForegroundBrush" />
+                    <SolidColorBrush Color="#C0FFFFFF" x:Key="AurenaOnScrimMutedForegroundBrush" />
+
                 </ResourceDictionary>
 
                 <ResourceDictionary x:Key="Dark">
@@ -205,6 +214,15 @@
                     <SolidColorBrush Color="#1f2427" x:Key="AurenaToolTipBackgroundBrush" />
                     <SolidColorBrush Color="#eef2f1" x:Key="AurenaToolTipForegroundBrush" />
                     <SolidColorBrush Color="#2c3336" x:Key="AurenaToolTipBorderBrush" />
+
+                    <!--  ── Overlay / scrim (modal backdrops, kiosk overlays) ───────────────
+                          Theme-independent: same values as Light — a scrim darkens whatever's
+                          behind it and its text is always light.  -->
+                    <SolidColorBrush Color="#A0000000" x:Key="AurenaScrimBrush" />
+                    <SolidColorBrush Color="#E6000000" x:Key="AurenaScrimStrongBrush" />
+                    <SolidColorBrush Color="#33FFFFFF" x:Key="AurenaOverlayBorderBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="AurenaOnScrimForegroundBrush" />
+                    <SolidColorBrush Color="#C0FFFFFF" x:Key="AurenaOnScrimMutedForegroundBrush" />
 
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>

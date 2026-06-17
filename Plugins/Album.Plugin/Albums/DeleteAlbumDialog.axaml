@@ -26,7 +26,7 @@
             <StackPanel Grid.Column="1" Spacing="16">
                 <TextBlock
                     FontSize="12"
-                    Foreground="#CCCCCC"
+                    Foreground="{DynamicResource AurenaMutedForegroundBrush}"
                     LineHeight="18"
                     TextWrapping="Wrap"
                     VerticalAlignment="Center"

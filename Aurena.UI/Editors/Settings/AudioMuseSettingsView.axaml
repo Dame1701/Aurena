@@ -98,13 +98,13 @@
                     <DataTemplate x:DataType="editors:VerificationCheck">
                         <Grid ColumnDefinitions="Auto,Auto,*" Margin="0,8,0,0">
                             <common:AppIcon
-                                Foreground="#4CAF50"
+                                Foreground="{DynamicResource AurenaSuccessForegroundBrush}"
                                 Grid.Column="0"
                                 IsVisible="{CompiledBinding Passed}"
                                 Kind="{icons:Phosphor CheckCircle}"
                                 Size="Small" />
                             <common:AppIcon
-                                Foreground="#F44336"
+                                Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                                 Grid.Column="0"
                                 IsVisible="{CompiledBinding !Passed}"
                                 Kind="{icons:Phosphor XCircle}"
