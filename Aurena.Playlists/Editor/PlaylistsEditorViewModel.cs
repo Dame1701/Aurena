@@ -24,9 +24,9 @@ using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
-using Material.Icons;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.Playlists.Editor;
 
@@ -113,7 +113,7 @@ public class PlaylistsEditorViewModel : EditorViewModel
             .BindToApplicationLifetime();
     }
 
-    public override IconDescriptor Icon => MaterialIconKind.PlaylistMusic;
+    public override IconDescriptor Icon => PackIconPhosphorIconsKind.Playlist;
 
     public override string FriendlyName => "Playlists";
 

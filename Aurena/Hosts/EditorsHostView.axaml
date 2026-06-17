@@ -38,9 +38,13 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <controls:AppIcon
-                        Height="25"
                         Kind="{CompiledBinding CollapseIcon}"
-                        Width="25" />
+                        RenderTransformOrigin="50%,50%"
+                        Size="Large">
+                        <controls:AppIcon.RenderTransform>
+                            <RotateTransform Angle="90" />
+                        </controls:AppIcon.RenderTransform>
+                    </controls:AppIcon>
                 </Button>
                 <ItemsControl ItemsSource="{CompiledBinding AvailableEditors}">
                     <ItemsControl.ItemsPanel>
@@ -60,9 +64,8 @@
                                 Margin="0,0,0,10"
                                 Width="35">
                                 <controls:AppIcon
-                                    Height="25"
                                     Kind="{CompiledBinding Icon}"
-                                    Width="25" />
+                                    Size="Large" />
                                 <ToolTip.Tip>
                                     <TextBlock FontWeight="Bold" Text="{CompiledBinding FriendlyName}" />
                                 </ToolTip.Tip>

@@ -3,6 +3,7 @@
     x:Class="Aurena.UI.Editors.AudioMuseSettingsView"
     x:DataType="editors:AudioMuseSettingsViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Aurena.UI.Editors"
@@ -48,9 +49,8 @@
                         Width="35">
                         <ToolTip.Tip>Show / hide token</ToolTip.Tip>
                         <common:AppIcon
-                            Height="18"
                             Kind="{CompiledBinding ApiTokenToggleIconKind}"
-                            Width="18" />
+                            Size="Medium" />
                     </Button>
                 </Grid>
             </common:SettingRow>
@@ -72,9 +72,8 @@
                     Width="35">
                     <ToolTip.Tip>Verify AudioMuse connection</ToolTip.Tip>
                     <common:AppIcon
-                        Height="20"
-                        Kind="LanConnect"
-                        Width="20" />
+                        Kind="{icons:Phosphor Network}"
+                        Size="Medium" />
                 </Button>
                 <Button
                     Command="{CompiledBinding SaveAudioMuseCommand}"
@@ -84,9 +83,8 @@
                     Width="35">
                     <ToolTip.Tip>Save AudioMuse settings</ToolTip.Tip>
                     <common:AppIcon
-                        Height="20"
-                        Kind="ContentSave"
-                        Width="20" />
+                        Kind="{icons:Phosphor FloppyDisk}"
+                        Size="Medium" />
                 </Button>
             </Grid>
 
@@ -102,17 +100,15 @@
                             <common:AppIcon
                                 Foreground="#4CAF50"
                                 Grid.Column="0"
-                                Height="16"
                                 IsVisible="{CompiledBinding Passed}"
-                                Kind="CheckCircle"
-                                Width="16" />
+                                Kind="{icons:Phosphor CheckCircle}"
+                                Size="Small" />
                             <common:AppIcon
                                 Foreground="#F44336"
                                 Grid.Column="0"
-                                Height="16"
                                 IsVisible="{CompiledBinding !Passed}"
-                                Kind="CloseCircle"
-                                Width="16" />
+                                Kind="{icons:Phosphor XCircle}"
+                                Size="Small" />
                             <TextBlock
                                 FontSize="11"
                                 FontWeight="SemiBold"

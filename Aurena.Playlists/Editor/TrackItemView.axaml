@@ -6,6 +6,7 @@
     x:Class="Aurena.Playlists.Editor.TrackItemView"
     x:DataType="editor:TrackItemViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editor="using:Aurena.Playlists.Editor"
@@ -75,9 +76,8 @@
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
-                            Height="25"
-                            Kind="Delete"
-                            Width="25" />
+                            Kind="{icons:Phosphor Trash}"
+                            Size="Large" />
                     </Button>
                 </Border>
             </Grid>

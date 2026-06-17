@@ -7,9 +7,9 @@ using System.Windows.Input;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Editors;
 using Aurena.UI.Icons;
-using Material.Icons;
 using ReactiveUI;
 using RetroFormats.Plugin.Events;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace RetroFormats.Plugin.Settings;
 
@@ -68,7 +68,7 @@ internal class RetroSettingsEditorViewModel : EditorViewModel
     public static IReadOnlyList<string> MixerNames { get; } =
         ["Interpolate", "Resample + Interpolate"];
 
-    public override IconDescriptor Icon => MaterialIconKind.Chip;
+    public override IconDescriptor Icon => PackIconPhosphorIconsKind.Cpu;
     public override string FriendlyName => "Retro Formats";
     public override string EditorName => "Retro";
 

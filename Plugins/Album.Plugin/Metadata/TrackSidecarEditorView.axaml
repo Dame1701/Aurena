@@ -5,6 +5,7 @@
     x:Class="Album.Plugin.Metadata.TrackSidecarEditorView"
     x:DataType="metadata:TrackSidecarEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -92,9 +93,8 @@
                     </StackPanel>
                 </ToolTip.Tip>
                 <common:AppIcon
-                    Height="25"
-                    Kind="CheckCircleOutline"
-                    Width="25" />
+                    Kind="{icons:Phosphor CheckCircle}"
+                    Size="Large" />
             </Button>
             <Button
                 Command="{CompiledBinding BackCommand}"
@@ -107,9 +107,8 @@
                     </StackPanel>
                 </ToolTip.Tip>
                 <common:AppIcon
-                    Height="25"
-                    Kind="ArrowULeftTop"
-                    Width="25" />
+                    Kind="{icons:Phosphor ArrowUUpLeft}"
+                    Size="Large" />
             </Button>
         </StackPanel>
     </Grid>

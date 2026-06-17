@@ -5,14 +5,14 @@
 using System.Windows.Input;
 using Album.Plugin.Data.Models;
 using Album.Plugin.Tracks;
-using Material.Icons;
 using ReactiveUI;
+using Aurena.UI.Icons;
 
 namespace Album.Plugin.Albums;
 
 internal class AlbumContextActionViewModel(IAlbumContextAction action, AlbumContextInfo album) : ReactiveObject
 {
     public string Label { get; } = action.Label;
-    public MaterialIconKind? IconKind { get; } = action.IconKind;
+    public IconDescriptor? IconKind { get; } = action.IconKind;
     public ICommand Command { get; } = ReactiveCommand.Create(() => action.Execute(album));
 }

@@ -6,6 +6,7 @@
     x:Class="AudioTransformation.Plugin.CdRipper.RipperPluginView"
     x:DataType="local:RipperPluginViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:AudioTransformation.Plugin.CdRipper"
@@ -21,10 +22,9 @@
             Spacing="8"
             VerticalAlignment="Center">
             <common:AppIcon
-                Height="80"
                 HorizontalAlignment="Center"
-                Kind="Disc"
-                Width="80" />
+                Kind="{icons:Phosphor Disc}"
+                Size="Huge" />
             <TextBlock
                 FontSize="15"
                 HorizontalAlignment="Center"

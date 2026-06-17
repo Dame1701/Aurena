@@ -6,8 +6,8 @@ using System;
 using System.Reactive;
 using System.Threading.Tasks;
 using Aurena.UI.Icons;
-using Material.Icons;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.Appliance;
 
@@ -39,17 +39,17 @@ public sealed class WifiNetworkViewModel : ReactiveObject
 
     public IconDescriptor SignalIcon => Signal switch
     {
-        >= 75 => MaterialIconKind.WifiStrength4,
-        >= 50 => MaterialIconKind.WifiStrength3,
-        >= 25 => MaterialIconKind.WifiStrength2,
-        > 0 => MaterialIconKind.WifiStrength1,
-        _ => MaterialIconKind.WifiStrengthOutline
+        >= 75 => PackIconPhosphorIconsKind.WifiHigh,
+        >= 50 => PackIconPhosphorIconsKind.WifiHigh,
+        >= 25 => PackIconPhosphorIconsKind.WifiMedium,
+        > 0 => PackIconPhosphorIconsKind.WifiLow,
+        _ => PackIconPhosphorIconsKind.WifiSlash
     };
 
-    public IconDescriptor LockIcon => MaterialIconKind.Lock;
+    public IconDescriptor LockIcon => PackIconPhosphorIconsKind.Lock;
 
     // Connected rows offer disconnect (plug-off); all others offer connect (plug).
-    public IconDescriptor ToggleIcon => IsActive ? MaterialIconKind.PowerPlugOff : MaterialIconKind.PowerPlug;
+    public IconDescriptor ToggleIcon => IsActive ? PackIconPhosphorIconsKind.PlugsConnected : PackIconPhosphorIconsKind.Plugs;
 
     public ReactiveCommand<Unit, Unit> ToggleCommand { get; }
     public ReactiveCommand<Unit, Unit> ForgetCommand { get; }

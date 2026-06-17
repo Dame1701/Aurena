@@ -5,6 +5,7 @@
     x:Class="Album.Plugin.Tracks.TrackListView"
     x:DataType="trackList:TrackListViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:albums="using:Album.Plugin.Albums"
     xmlns:behaviors="using:Aurena.UI.Behaviors"
     xmlns:common="using:Aurena.UI.Common"
@@ -30,11 +31,10 @@
             <Grid ColumnDefinitions="Auto,*,Auto">
                 <common:AppIcon
                     Grid.Column="0"
-                    Height="18"
-                    Kind="AlertCircle"
+                    Kind="{icons:Phosphor WarningCircle}"
+                    Size="Medium"
                     Margin="0,0,8,0"
-                    VerticalAlignment="Center"
-                    Width="18" />
+                    VerticalAlignment="Center" />
                 <TextBlock
                     Grid.Column="1"
                     Text="{CompiledBinding Editor.Persistence.Conflict.Notice}"
@@ -46,9 +46,8 @@
                     Grid.Column="2"
                     VerticalAlignment="Center">
                     <common:AppIcon
-                        Height="16"
-                        Kind="Close"
-                        Width="16" />
+                        Kind="{icons:Phosphor X}"
+                        Size="Small" />
                 </Button>
             </Grid>
         </Border>
@@ -107,16 +106,14 @@
                         </ToolTip.Tip>
                         <Panel>
                             <common:AppIcon
-                                Height="18"
                                 IsVisible="{CompiledBinding !Editor.EditSession.HasAlbumSidecarChanges}"
-                                Kind="FileDocumentOutline"
-                                Width="18" />
+                                Kind="{icons:Phosphor FileText}"
+                                Size="Medium" />
                             <common:AppIcon
                                 Foreground="{DynamicResource AurenaWarningForegroundBrush}"
-                                Height="18"
                                 IsVisible="{CompiledBinding Editor.EditSession.HasAlbumSidecarChanges}"
-                                Kind="FileDocumentOutline"
-                                Width="18" />
+                                Kind="{icons:Phosphor FileText}"
+                                Size="Medium" />
                         </Panel>
                     </Button>
                     <Button
@@ -131,15 +128,14 @@
                         </ToolTip.Tip>
                         <common:AppIcon
                             Foreground="{DynamicResource AurenaWarningForegroundBrush}"
-                            Height="18"
-                            Kind="FolderArrowRight"
-                            Width="18" />
+                            Kind="{icons:Phosphor ArrowSquareOut}"
+                            Size="Medium" />
                     </Button>
                     <common:SpinningIcon
                         Height="18"
                         IsSpinning="{CompiledBinding Editor.Fingerprint.IsRunning}"
                         IsVisible="{CompiledBinding Editor.Fingerprint.IsRunning}"
-                        Kind="Sync"
+                        Kind="{icons:Phosphor ArrowsClockwise}"
                         Opacity="0.5"
                         VerticalAlignment="Center"
                         Width="18" />
@@ -295,9 +291,8 @@
                         <TextBlock Text="Cancel fingerprinting" />
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Height="18"
-                        Kind="Close"
-                        Width="18" />
+                        Kind="{icons:Phosphor X}"
+                        Size="Medium" />
                 </Button>
                 <TextBlock
                     FontSize="12"
@@ -333,9 +328,8 @@
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
-                            Height="25"
-                            Kind="Pencil"
-                            Width="25" />
+                            Kind="{icons:Phosphor Pencil}"
+                            Size="Large" />
                     </Button>
                     <!--  Renumber button (edit mode only)  -->
                     <Button
@@ -350,9 +344,8 @@
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
-                            Height="25"
-                            Kind="FormatListNumbered"
-                            Width="25" />
+                            Kind="{icons:Phosphor ListNumbers}"
+                            Size="Large" />
                     </Button>
                     <!--  Resort button (edit mode)  -->
                     <Button
@@ -367,9 +360,8 @@
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
-                            Height="25"
-                            Kind="SortNumericAscending"
-                            Width="25" />
+                            Kind="{icons:Phosphor SortAscending}"
+                            Size="Large" />
                     </Button>
                     <!--  Fingerprint button (edit mode)  -->
                     <Button
@@ -385,9 +377,8 @@
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
-                            Height="25"
-                            Kind="Fingerprint"
-                            Width="25" />
+                            Kind="{icons:Phosphor Fingerprint}"
+                            Size="Large" />
                     </Button>
                 </StackPanel>
                 <!--  Right-side buttons  -->
@@ -409,9 +400,8 @@
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
-                            Height="25"
-                            Kind="ArrowULeftTop"
-                            Width="25" />
+                            Kind="{icons:Phosphor ArrowUUpLeft}"
+                            Size="Large" />
                     </Button>
                     <!--  Write tags from sidecars button (edit mode)  -->
                     <Button
@@ -428,9 +418,8 @@
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
-                            Height="25"
-                            Kind="TagMultiple"
-                            Width="25" />
+                            Kind="{icons:Phosphor Tag}"
+                            Size="Large" />
                     </Button>
                     <!--  Sync filenames button (edit mode) — applies saved metadata to disk, like Write Tags  -->
                     <Button
@@ -447,9 +436,8 @@
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
-                            Height="25"
-                            Kind="FolderSync"
-                            Width="25" />
+                            Kind="{icons:Phosphor ArrowsClockwise}"
+                            Size="Large" />
                     </Button>
                     <!--  Save button (edit mode)  -->
                     <Button
@@ -464,9 +452,8 @@
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
-                            Height="25"
-                            Kind="ContentSave"
-                            Width="25" />
+                            Kind="{icons:Phosphor FloppyDisk}"
+                            Size="Large" />
                     </Button>
                     <!--
                         Exit edit mode button (disabled mid-scan so the user can't leave while a
@@ -486,9 +473,8 @@
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
-                            Height="25"
-                            Kind="ArrowULeftTop"
-                            Width="25" />
+                            Kind="{icons:Phosphor ArrowUUpLeft}"
+                            Size="Large" />
                     </Button>
                 </StackPanel>
             </Grid>

@@ -5,6 +5,7 @@
     x:Class="Aurena.MediaPluginsHostView"
     x:DataType="aurena:MediaPluginsHostViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:aurena="using:Aurena"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -48,9 +49,8 @@
                                 Margin="0,0,10,0"
                                 Width="35">
                                 <common:AppIcon
-                                    Height="25"
                                     Kind="{CompiledBinding Icon}"
-                                    Width="25" />
+                                    Size="Large" />
                                 <ToolTip.Tip>
                                     <TextBlock FontWeight="Bold" Text="{CompiledBinding FriendlyName}" />
                                 </ToolTip.Tip>
@@ -75,13 +75,12 @@
                         VerticalAlignment="Center"
                         VerticalContentAlignment="Center" />
                     <common:AppIcon
-                        Height="16"
                         HorizontalAlignment="Left"
-                        Kind="Search"
+                        Kind="{icons:Phosphor MagnifyingGlass}"
+                        Size="Small"
                         Margin="6,0,0,0"
                         Opacity="0.6"
                         VerticalAlignment="Center"
-                        Width="16"
                         ZIndex="1" />
                     <Button
                         Background="Transparent"
@@ -100,9 +99,8 @@
                         Width="24"
                         ZIndex="1">
                         <common:AppIcon
-                            Height="14"
-                            Kind="Close"
-                            Width="14" />
+                            Kind="{icons:Phosphor X}"
+                            Size="Small" />
                     </Button>
                 </Grid>
             </Grid>

@@ -6,6 +6,7 @@
     x:Class="Album.Plugin.Tracks.TrackView"
     x:DataType="trackList:TrackViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -132,11 +133,10 @@
                 <Panel VerticalAlignment="Center" Width="16">
                     <common:AppIcon
                         Foreground="{DynamicResource SemiColorPrimary}"
-                        Height="13"
                         HorizontalAlignment="Center"
                         IsVisible="{CompiledBinding IsFingerprinted}"
-                        Kind="Fingerprint"
-                        Width="13">
+                        Kind="{icons:Phosphor Fingerprint}"
+                        Size="ExtraSmall">
                         <ToolTip.Tip>Track has been identified via MusicBrainz fingerprinting</ToolTip.Tip>
                     </common:AppIcon>
                 </Panel>
@@ -145,17 +145,13 @@
                     Background="Transparent"
                     BorderThickness="0"
                     Command="{CompiledBinding ShowInfoCommand}"
-                    Height="20"
                     IsTabStop="False"
                     Opacity="0.4"
                     Padding="0"
-                    VerticalAlignment="Center"
-                    Width="20">
+                    VerticalAlignment="Center">
                     <ToolTip.Tip>Track Info</ToolTip.Tip>
                     <common:AppIcon
-                        Height="14"
-                        Kind="InformationOutline"
-                        Width="14" />
+                        Kind="{icons:Phosphor Info}" />
                 </Button>
                 <!--  Star rating  -->
                 <common:StarRatingControl
@@ -201,16 +197,14 @@
                     </ToolTip.Tip>
                     <Panel>
                         <common:AppIcon
-                            Height="18"
                             IsVisible="{CompiledBinding !HasSidecarChanges}"
-                            Kind="FileDocumentEditOutline"
-                            Width="18" />
+                            Kind="{icons:Phosphor NotePencil}"
+                            Size="Medium" />
                         <common:AppIcon
                             Foreground="{DynamicResource AurenaWarningForegroundBrush}"
-                            Height="18"
                             IsVisible="{CompiledBinding HasSidecarChanges}"
-                            Kind="FileDocumentEditOutline"
-                            Width="18" />
+                            Kind="{icons:Phosphor NotePencil}"
+                            Size="Medium" />
                     </Panel>
                 </Button>
             </Border>
@@ -232,7 +226,7 @@
                     HorizontalAlignment="Center"
                     IsSpinning="{CompiledBinding IsFingerprintScanning}"
                     IsVisible="{CompiledBinding IsFingerprintScanning}"
-                    Kind="Sync"
+                    Kind="{icons:Phosphor ArrowsClockwise}"
                     Opacity="0.5"
                     VerticalAlignment="Center"
                     Width="18" />
@@ -240,21 +234,21 @@
                     Foreground="{DynamicResource AurenaSuccessForegroundBrush}"
                     HorizontalAlignment="Center"
                     IsActive="{CompiledBinding ShowFingerprintMatched}"
-                    Kind="CheckCircle"
+                    Kind="{icons:Phosphor CheckCircle}"
                     Tip="{CompiledBinding FingerprintTooltip}"
                     VerticalAlignment="Center" />
                 <common:LazyIcon
                     Foreground="{DynamicResource AurenaWarningForegroundBrush}"
                     HorizontalAlignment="Center"
                     IsActive="{CompiledBinding ShowFingerprintLowConfidence}"
-                    Kind="Alert"
+                    Kind="{icons:Phosphor Warning}"
                     Tip="{CompiledBinding FingerprintTooltip}"
                     VerticalAlignment="Center" />
                 <common:LazyIcon
                     Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                     HorizontalAlignment="Center"
                     IsActive="{CompiledBinding ShowFingerprintFailed}"
-                    Kind="CloseCircle"
+                    Kind="{icons:Phosphor XCircle}"
                     Tip="{CompiledBinding FingerprintTooltip}"
                     VerticalAlignment="Center" />
             </Panel>
@@ -280,9 +274,8 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Height="20"
-                        Kind="ArrowUpCircle"
-                        Width="20" />
+                        Kind="{icons:Phosphor ArrowCircleUp}"
+                        Size="Medium" />
                 </Button>
                 <Button
                     Command="{CompiledBinding MoveDownCommand}"
@@ -299,9 +292,8 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Height="20"
-                        Kind="ArrowDownCircle"
-                        Width="20" />
+                        Kind="{icons:Phosphor ArrowCircleDown}"
+                        Size="Medium" />
                 </Button>
             </StackPanel>
             </Grid>

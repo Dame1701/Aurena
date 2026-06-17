@@ -7,7 +7,8 @@ using Avalonia.Controls;
 using Avalonia.Data;
 using Avalonia.Input;
 using Avalonia.Media;
-using Material.Icons;
+using Aurena.UI.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.UI.Common;
 
@@ -19,7 +20,7 @@ public class StarRatingControl : Control
     public const int MaxRating = 5;
 
     // Material icons are authored on a 24x24 canvas.
-    private const double IconCanvas = 24;
+    private const double IconCanvas = 256;
 
     public static readonly StyledProperty<int> RatingProperty =
         AvaloniaProperty.Register<StarRatingControl, int>(
@@ -43,10 +44,10 @@ public class StarRatingControl : Control
             nameof(UnratedBrush), new SolidColorBrush(Color.FromArgb(80, 128, 128, 128)));
 
     private static readonly Geometry StarGeometry =
-        Geometry.Parse(MaterialIconDataProvider.GetData(MaterialIconKind.Star));
+        PhosphorIcons.Geometry(PackIconPhosphorIconsKind.StarFill);
 
     private static readonly Geometry StarOutlineGeometry =
-        Geometry.Parse(MaterialIconDataProvider.GetData(MaterialIconKind.StarOutline));
+        PhosphorIcons.Geometry(PackIconPhosphorIconsKind.Star);
 
     private int _hoverRating;
 

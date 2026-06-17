@@ -5,7 +5,7 @@
 using Avalonia.Controls;
 using Avalonia.Interactivity;
 using Avalonia.Media;
-using Material.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.UI.Common;
 
@@ -27,9 +27,9 @@ internal sealed partial class ConfirmMessageDialogWindow : WindowDialog
     {
         var (iconKind, resourceKey) = severity switch
         {
-            DialogSeverity.Error => (MaterialIconKind.AlertCircle, "AurenaErrorForegroundBrush"),
-            DialogSeverity.Info => (MaterialIconKind.Information, "AurenaInfoForegroundBrush"),
-            _ => (MaterialIconKind.Alert, "AurenaWarningForegroundBrush")
+            DialogSeverity.Error => (PackIconPhosphorIconsKind.WarningCircle, "AurenaErrorForegroundBrush"),
+            DialogSeverity.Info => (PackIconPhosphorIconsKind.Info, "AurenaInfoForegroundBrush"),
+            _ => (PackIconPhosphorIconsKind.Warning, "AurenaWarningForegroundBrush")
         };
 
         SeverityIcon.Kind = iconKind;

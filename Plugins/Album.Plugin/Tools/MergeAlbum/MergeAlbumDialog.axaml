@@ -7,6 +7,7 @@
     x:Class="Album.Plugin.Tools.MergeAlbum.MergeAlbumDialog"
     x:DataType="local:MergeAlbumViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:behaviors="using:Aurena.UI.Behaviors"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:local="using:Album.Plugin.Tools.MergeAlbum"
@@ -159,12 +160,12 @@
                                 <common:LazyIcon
                                     Foreground="{DynamicResource AurenaWarningForegroundBrush}"
                                     IsActive="{CompiledBinding HasConflict}"
-                                    Kind="Alert"
+                                    Kind="{icons:Phosphor Warning}"
                                     Tip="{CompiledBinding ConflictMessage}" />
                                 <common:LazyIcon
                                     Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                                     IsActive="{CompiledBinding HasInvalidFileName}"
-                                    Kind="AlertCircle"
+                                    Kind="{icons:Phosphor WarningCircle}"
                                     Tip="Filename is empty or contains invalid characters" />
                             </StackPanel>
                         </Grid>

@@ -5,6 +5,7 @@
     x:Class="AudioTransformation.Plugin.CdRipper.DiscTrackListView"
     x:DataType="local:RipperPluginViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:local="using:AudioTransformation.Plugin.CdRipper"
@@ -137,29 +138,26 @@
                                     </StackPanel>
                                 </ToolTip.Tip>
                                 <common:AppIcon
-                                    Height="16"
                                     Kind="{CompiledBinding PreviewIcon}"
-                                    Width="16" />
+                                    Size="Small" />
                             </Button>
 
                             <!--  Status icons (only one visible)  -->
                             <common:AppIcon
                                 Foreground="{DynamicResource AurenaSuccessForegroundBrush}"
                                 Grid.Column="6"
-                                Height="18"
                                 IsVisible="{CompiledBinding IsComplete}"
-                                Kind="CheckCircle"
-                                VerticalAlignment="Center"
-                                Width="18" />
+                                Kind="{icons:Phosphor CheckCircle}"
+                                Size="Medium"
+                                VerticalAlignment="Center" />
                             <common:AppIcon
                                 Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                                 Grid.Column="6"
-                                Height="18"
                                 IsVisible="{CompiledBinding HasError}"
-                                Kind="AlertCircle"
+                                Kind="{icons:Phosphor WarningCircle}"
+                                Size="Medium"
                                 ToolTip.Tip="{CompiledBinding ErrorMessage}"
-                                VerticalAlignment="Center"
-                                Width="18" />
+                                VerticalAlignment="Center" />
                         </Grid>
                     </Border>
                 </DataTemplate>

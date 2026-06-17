@@ -8,8 +8,8 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
 using Aurena.UI.Icons;
-using Material.Icons;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.UI.Editors;
 
@@ -117,7 +117,7 @@ internal class SmtpSettingsViewModel : ReactiveObject
     public char SmtpPasswordChar => _isSmtpPasswordVisible ? '\0' : '•';
 
     public IconDescriptor SmtpPasswordToggleIconKind =>
-        _isSmtpPasswordVisible ? MaterialIconKind.EyeOff : MaterialIconKind.Eye;
+        _isSmtpPasswordVisible ? PackIconPhosphorIconsKind.EyeSlash : PackIconPhosphorIconsKind.Eye;
 
     public ReactiveCommand<Unit, Unit> ApplySmtpCommand { get; }
     public ReactiveCommand<Unit, Unit> TestSmtpCommand { get; }

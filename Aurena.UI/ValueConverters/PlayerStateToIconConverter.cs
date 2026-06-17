@@ -6,7 +6,7 @@ using System.Globalization;
 using Aurena.Core;
 using Avalonia.Data;
 using Avalonia.Data.Converters;
-using Material.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.UI.ValueConverters;
 
@@ -18,9 +18,9 @@ internal class PlayerStateToIconConverter : IValueConverter
         {
             return state switch
             {
-                PlayerState.Playing => MaterialIconKind.Pause,
-                PlayerState.Paused => MaterialIconKind.Play,
-                PlayerState.NoMedia => MaterialIconKind.MusicOff,
+                PlayerState.Playing => PackIconPhosphorIconsKind.Pause,
+                PlayerState.Paused => PackIconPhosphorIconsKind.Play,
+                PlayerState.NoMedia => PackIconPhosphorIconsKind.SpeakerSimpleSlash,
                 _ => throw new ArgumentOutOfRangeException()
             };
         }

@@ -5,6 +5,7 @@
     x:Class="AudioTransformation.Plugin.Encoding.EncodingProfilesEditorView"
     x:DataType="editor:EncodingProfilesEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editor="using:AudioTransformation.Plugin.Encoding"
@@ -24,7 +25,7 @@
                                                Mode=TwoWay}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="ui:EncodingProfileItem">
-                            <Grid ColumnDefinitions="*,Auto" Margin="4,4">
+                            <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock
                                     FontSize="14"
                                     Grid.Column="0"
@@ -51,9 +52,8 @@
                             Width="35">
                             <common:AppIcon
                                 Foreground="DarkRed"
-                                Height="25"
-                                Kind="Trash"
-                                Width="25" />
+                                Kind="{icons:Phosphor Trash}"
+                                Size="Large" />
                             <ToolTip.Tip>
                                 <StackPanel>
                                     <TextBlock FontWeight="Bold" Text="Delete" />
@@ -72,9 +72,8 @@
                             Height="35"
                             Width="35">
                             <common:AppIcon
-                                Height="25"
-                                Kind="ContentSave"
-                                Width="25" />
+                                Kind="{icons:Phosphor FloppyDisk}"
+                                Size="Large" />
                             <ToolTip.Tip>
                                 <StackPanel>
                                     <TextBlock FontWeight="Bold" Text="Save" />
@@ -87,9 +86,8 @@
                             Height="35"
                             Width="35">
                             <common:AppIcon
-                                Height="25"
-                                Kind="NewBox"
-                                Width="25" />
+                                Kind="{icons:Phosphor Plus}"
+                                Size="Large" />
                             <ToolTip.Tip>
                                 <StackPanel>
                                     <TextBlock FontWeight="Bold" Text="New Profile" />

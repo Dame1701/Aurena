@@ -15,8 +15,20 @@ namespace Aurena.UI.Common;
 
 public class AppIcon : ContentControl
 {
+    // Last-resort footprint used only until the per-Size style in Generic.axaml supplies Width/Height.
+    private const double DefaultPixels = 20;
+
     public static readonly StyledProperty<IconDescriptor> KindProperty =
         AvaloniaProperty.Register<AppIcon, IconDescriptor>(nameof(Kind));
+
+    // Named size; the per-Size styles in Generic.axaml map it to Width/Height + a default Weight.
+    // Explicit Width/Height/Weight on an instance override those.
+    public static readonly StyledProperty<IconSize> SizeProperty =
+        AvaloniaProperty.Register<AppIcon, IconSize>(nameof(Size), IconSize.Medium);
+
+    // Per-instance Phosphor weight override; Inherit (default) = use the weight the Size defines.
+    public static readonly StyledProperty<PhosphorWeight> WeightProperty =
+        AvaloniaProperty.Register<AppIcon, PhosphorWeight>(nameof(Weight));
 
     public AppIcon()
     {
@@ -31,51 +43,72 @@ public class AppIcon : ContentControl
         set => SetValue(KindProperty, value);
     }
 
+    public IconSize Size
+    {
+        get => GetValue(SizeProperty);
+        set => SetValue(SizeProperty, value);
+    }
+
+    public PhosphorWeight Weight
+    {
+        get => GetValue(WeightProperty);
+        set => SetValue(WeightProperty, value);
+    }
+
     protected override void OnPropertyChanged(AvaloniaPropertyChangedEventArgs change)
     {
         base.OnPropertyChanged(change);
-        if (change.Property == KindProperty)
+        if (change.Property == KindProperty
+            || change.Property == WeightProperty
+            || change.Property == WidthProperty
+            || change.Property == HeightProperty)
         {
-            UpdateContent(change.GetNewValue<IconDescriptor>());
-        }
-        else if ((change.Property == WidthProperty || change.Property == HeightProperty) && Content is MaterialIcon mi)
-        {
-            ApplySizeToIcon(mi);
+            RebuildContent();
         }
     }
 
-    private void UpdateContent(IconDescriptor descriptor)
+    private void RebuildContent()
     {
-        if (descriptor.Geometry is { } geo)
+        // Width/Height are normally supplied by the per-Size style in Generic.axaml (or an explicit
+        // local override); DefaultPixels only covers the transient gap before that style applies.
+        var width = double.IsNaN(Width) ? DefaultPixels : Width;
+        var height = double.IsNaN(Height) ? width : Height;
+        var descriptor = Kind;
+
+        if (ResolveGeometry(descriptor) is { } geo)
         {
             var path = new AvaloniaPath
             {
                 Data = geo,
+                Width = width,
+                Height = height,
                 Stretch = Stretch.Uniform,
-                HorizontalAlignment = HorizontalAlignment.Stretch,
-                VerticalAlignment = VerticalAlignment.Stretch
+                HorizontalAlignment = HorizontalAlignment.Center,
+                VerticalAlignment = VerticalAlignment.Center
             };
             path.Bind(Shape.FillProperty, this.GetObservable(ForegroundProperty));
             Content = path;
         }
         else
         {
-            var mi = new MaterialIcon { Kind = descriptor.MaterialIconKind ?? default };
-            ApplySizeToIcon(mi);
-            Content = mi;
+            Content = new MaterialIcon
+            {
+                Kind = descriptor.MaterialIconKind ?? default,
+                Width = width,
+                Height = height
+            };
         }
     }
 
-    private void ApplySizeToIcon(MaterialIcon mi)
+    // Phosphor glyphs are weighted here (deferred from XAML) using the resolved size/weight; plain
+    // Geometry icons pass through. Returns null for Material kinds (rendered as MaterialIcon).
+    private Geometry? ResolveGeometry(IconDescriptor descriptor)
     {
-        if (!double.IsNaN(Width))
+        if (descriptor.PhosphorKind is { } phosphor)
         {
-            mi.Width = Width;
+            return PhosphorIcons.Geometry(PhosphorIcons.WithWeight(phosphor, Weight));
         }
 
-        if (!double.IsNaN(Height))
-        {
-            mi.Height = Height;
-        }
+        return descriptor.Geometry;
     }
 }

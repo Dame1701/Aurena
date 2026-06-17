@@ -3,6 +3,7 @@
     x:Class="RetroFormats.Plugin.Settings.RetroSettingsEditorView"
     x:DataType="settings:RetroSettingsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -166,9 +167,8 @@
                                     </StackPanel>
                                 </ToolTip.Tip>
                                 <common:AppIcon
-                                    Height="25"
-                                    Kind="FolderOpen"
-                                    Width="25" />
+                                    Kind="{icons:Phosphor FolderOpen}"
+                                    Size="Large" />
                             </Button>
                         </Grid>
                     </StackPanel>
@@ -219,9 +219,8 @@
                     Width="35">
                     <ToolTip.Tip>Save Retro Formats settings</ToolTip.Tip>
                     <common:AppIcon
-                        Height="20"
-                        Kind="ContentSave"
-                        Width="20" />
+                        Kind="{icons:Phosphor FloppyDisk}"
+                        Size="Medium" />
                 </Button>
             </Grid>
 

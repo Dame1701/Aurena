@@ -8,9 +8,10 @@ using Album.Plugin.Tracks;
 using Aurena.Core;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
-using Material.Icons;
 using Microsoft.Extensions.DependencyInjection;
 using Models = Album.Plugin.Data.Models;
+using IconPacks.Avalonia.PhosphorIcons;
+using Aurena.UI.Icons;
 
 namespace Album.Plugin.Tools.DurationFix;
 
@@ -21,7 +22,7 @@ internal sealed class FixDurationsAction(
     IMemoryMessageBus messageBus) : IAlbumContextAction
 {
     public string Label => "Fix track durations";
-    public MaterialIconKind? IconKind => MaterialIconKind.ClockEdit;
+    public IconDescriptor? IconKind => PackIconPhosphorIconsKind.Clock;
 
     public bool CanExecute(Models.AlbumContextInfo album)
     {

@@ -3,6 +3,7 @@
     x:Class="Aurena.UI.Common.SortOptionsControl"
     x:Name="Control"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -32,9 +33,8 @@
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
-                            Height="25"
                             Kind="{CompiledBinding IconKind}"
-                            Width="25" />
+                            Size="Large" />
                     </common:ToggleRadioButton>
                 </DataTemplate>
             </ItemsControl.ItemTemplate>
@@ -48,15 +48,13 @@
             Width="35">
             <Panel>
                 <common:AppIcon
-                    Height="25"
                     IsVisible="{CompiledBinding #Control.SortAscending}"
-                    Kind="SortAscending"
-                    Width="25" />
+                    Kind="{icons:Phosphor SortAscending}"
+                    Size="Large" />
                 <common:AppIcon
-                    Height="25"
                     IsVisible="{CompiledBinding #Control.SortDescending}"
-                    Kind="SortDescending"
-                    Width="25" />
+                    Kind="{icons:Phosphor SortDescending}"
+                    Size="Large" />
             </Panel>
         </Button>
     </StackPanel>

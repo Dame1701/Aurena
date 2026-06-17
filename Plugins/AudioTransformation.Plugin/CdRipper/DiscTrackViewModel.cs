@@ -5,8 +5,8 @@
 using System.Windows.Input;
 using AudioTransformation.Plugin.Data.Models;
 using Aurena.UI.Icons;
-using Material.Icons;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace AudioTransformation.Plugin.CdRipper;
 
@@ -68,7 +68,7 @@ internal class DiscTrackViewModel : ReactiveObject
         }
     }
 
-    public IconDescriptor PreviewIcon => _isPlaying ? MaterialIconKind.Stop : MaterialIconKind.Play;
+    public IconDescriptor PreviewIcon => _isPlaying ? PackIconPhosphorIconsKind.Stop : PackIconPhosphorIconsKind.Play;
 
     /// <summary>False while a rip is in progress (disables editing).</summary>
     public bool IsEditable

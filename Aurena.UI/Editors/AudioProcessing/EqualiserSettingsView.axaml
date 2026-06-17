@@ -3,6 +3,7 @@
     x:Class="Aurena.UI.Editors.EqualiserSettingsView"
     x:DataType="editors:AudioProcessingEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:cfg="using:Aurena.Core.Configuration"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:conv="using:Aurena.UI.ValueConverters"
@@ -116,9 +117,8 @@
                     Margin="0,0,12,0"
                     Width="35">
                     <common:AppIcon
-                        Height="25"
-                        Kind="Poll"
-                        Width="25" />
+                        Kind="{icons:Phosphor ChartBar}"
+                        Size="Large" />
                     <ToolTip.Tip>
                         <StackPanel>
                             <TextBlock FontWeight="Bold" Text="VU Meter" />
@@ -140,9 +140,8 @@
                                                     Mode=OneWay}"
                         Width="35">
                         <common:AppIcon
-                            Height="22"
-                            Kind="VolumeOff"
-                            Width="22" />
+                            Kind="{icons:Phosphor SpeakerSimpleX}"
+                            Size="Medium" />
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Off" />
@@ -158,9 +157,8 @@
                                                     Mode=OneWay}"
                         Width="35">
                         <common:AppIcon
-                            Height="22"
-                            Kind="TuneVariant"
-                            Width="22" />
+                            Kind="{icons:Phosphor FadersHorizontal}"
+                            Size="Medium" />
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Manual" />
@@ -176,9 +174,8 @@
                                                     Mode=OneWay}"
                         Width="35">
                         <common:AppIcon
-                            Height="22"
-                            Kind="AutoFix"
-                            Width="22" />
+                            Kind="{icons:Phosphor MagicWand}"
+                            Size="Medium" />
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Auto" />
@@ -240,9 +237,8 @@
                     Height="35"
                     Width="35">
                     <common:AppIcon
-                        Height="25"
-                        Kind="Restore"
-                        Width="25" />
+                        Kind="{icons:Phosphor ClockCounterClockwise}"
+                        Size="Large" />
                     <ToolTip.Tip>
                         <StackPanel>
                             <TextBlock FontWeight="Bold" Text="Reset" />

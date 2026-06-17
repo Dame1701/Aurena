@@ -13,12 +13,12 @@ using Aurena.UI.Common;
 using Aurena.UI.Icons;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
-using Material.Icons;
 using ReactiveUI;
 using RetroFormats.Plugin.Data.Models;
 using RetroFormats.Plugin.Events;
 using RetroFormats.Plugin.Search;
 using RetroFormats.Plugin.Settings;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace RetroFormats.Plugin.Library;
 
@@ -96,7 +96,7 @@ internal sealed class RetroLibraryPluginViewModel : MediaPluginViewModel
     public ReactiveCommand<Unit, Unit> ShowScannerCommand { get; }
     public ReactiveCommand<Unit, Unit> BackCommand { get; }
 
-    public override IconDescriptor Icon => MaterialIconKind.Chip;
+    public override IconDescriptor Icon => PackIconPhosphorIconsKind.Cpu;
     public override string FriendlyName => "Retro Modules";
     public override string PluginName => "Retro";
 

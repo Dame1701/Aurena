@@ -22,12 +22,12 @@ using Aurena.UI.Common;
 using Aurena.UI.Icons;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
-using Material.Icons;
 using Microsoft.Extensions.Configuration;
 using Microsoft.Extensions.Logging;
 using ReactiveUI;
 using ReactiveUI.Avalonia;
 using Models = Album.Plugin.Data.Models;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Album.Plugin.Albums;
 
@@ -75,22 +75,22 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
         var artist = new SortOption
         {
             Label = "Artist", Tooltip = "Order albums alphabetically by artist name",
-            IconKind = MaterialIconKind.AccountMusic, SelectCommand = null!
+            IconKind = PackIconPhosphorIconsKind.UserSound, SelectCommand = null!
         };
         var album = new SortOption
         {
-            Label = "Album", Tooltip = "Order albums alphabetically by album title", IconKind = MaterialIconKind.Album,
+            Label = "Album", Tooltip = "Order albums alphabetically by album title", IconKind = PackIconPhosphorIconsKind.VinylRecord,
             SelectCommand = null!
         };
         var year = new SortOption
         {
-            Label = "Year", Tooltip = "Order albums by release year", IconKind = MaterialIconKind.CalendarRange,
+            Label = "Year", Tooltip = "Order albums by release year", IconKind = PackIconPhosphorIconsKind.Calendar,
             SelectCommand = null!
         };
         var dateAdded = new SortOption
         {
             Label = "Date Added", Tooltip = "Order albums by when they were added to the library",
-            IconKind = MaterialIconKind.NewBox, SelectCommand = null!
+            IconKind = PackIconPhosphorIconsKind.Plus, SelectCommand = null!
         };
         _sortOptions = [artist, album, year, dateAdded];
 
@@ -213,7 +213,7 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
     public ReactiveCommand<Unit, Unit> ScanArtworkCommand { get; }
     public ReactiveCommand<Unit, Unit> CancelArtworkScanCommand { get; }
 
-    public override IconDescriptor Icon => MaterialIconKind.Album;
+    public override IconDescriptor Icon => PackIconPhosphorIconsKind.VinylRecord;
 
     public override string FriendlyName => "Albums";
 

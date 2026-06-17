@@ -5,6 +5,7 @@
     x:Class="Aurena.UI.Editors.MediaPoolsEditorView"
     x:DataType="editors:MediaPoolsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editors="using:Aurena.UI.Editors"
@@ -25,18 +26,17 @@
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="ui:MediaPoolItem">
 
-                            <Grid ColumnDefinitions="*,Auto" Margin="4,4">
+                            <Grid ColumnDefinitions="*,Auto">
                                 <StackPanel Grid.Column="0" Spacing="2">
                                     <TextBlock FontSize="14" Text="{CompiledBinding Name}" />
                                     <StackPanel Orientation="Horizontal" Spacing="6">
                                         <common:AppIcon
                                             Foreground="{DynamicResource AurenaWarningForegroundBrush}"
-                                            Height="16"
                                             IsVisible="{CompiledBinding !IsPathValid}"
-                                            Kind="AlertCircle"
+                                            Kind="{icons:Phosphor WarningCircle}"
+                                            Size="Small"
                                             ToolTip.Tip="Path does not exist or is not accessible"
-                                            VerticalAlignment="Center"
-                                            Width="16" />
+                                            VerticalAlignment="Center" />
                                         <TextBlock
                                             FontSize="13"
                                             Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
@@ -72,9 +72,8 @@
                             Height="35"
                             Width="35">
                             <common:AppIcon
-                                Height="25"
-                                Kind="Trash"
-                                Width="25" />
+                                Kind="{icons:Phosphor Trash}"
+                                Size="Large" />
                             <ToolTip.Tip>
                                 <StackPanel>
                                     <TextBlock FontWeight="Bold" Text="Delete" />
@@ -93,9 +92,8 @@
                             Height="35"
                             Width="35">
                             <common:AppIcon
-                                Height="25"
-                                Kind="ContentSave"
-                                Width="25" />
+                                Kind="{icons:Phosphor FloppyDisk}"
+                                Size="Large" />
                             <ToolTip.Tip>
                                 <StackPanel>
                                     <TextBlock FontWeight="Bold" Text="Save" />
@@ -110,9 +108,8 @@
                             HorizontalContentAlignment="Center"
                             Width="35">
                             <common:AppIcon
-                                Height="26"
-                                Kind="NewBox"
-                                Width="26" />
+                                Kind="{icons:Phosphor Plus}"
+                                Size="Large" />
                             <ToolTip.Tip>
                                 <StackPanel>
                                     <TextBlock FontWeight="Bold" Text="Add Pool" />
@@ -172,9 +169,8 @@
                                 VerticalContentAlignment="Center"
                                 Width="35">
                                 <common:AppIcon
-                                    Height="25"
-                                    Kind="FolderOpen"
-                                    Width="25" />
+                                    Kind="{icons:Phosphor FolderOpen}"
+                                    Size="Large" />
                                 <ToolTip.Tip>
                                     <StackPanel>
                                         <TextBlock FontWeight="Bold" Text="Browse" />

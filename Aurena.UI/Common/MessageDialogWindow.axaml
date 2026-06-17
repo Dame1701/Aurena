@@ -17,11 +17,10 @@
             ColumnSpacing="14"
             Grid.Row="0"
             Margin="40,40,40,40">
-            <materialIcons:MaterialIcon
+            <local:AppIcon
                 Grid.Column="0"
-                Height="38"
+                Size="ExtraLarge"
                 VerticalAlignment="Top"
-                Width="38"
                 x:Name="SeverityIcon" />
             <TextBlock
                 FontSize="12"

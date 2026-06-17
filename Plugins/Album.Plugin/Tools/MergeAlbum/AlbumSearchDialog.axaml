@@ -8,6 +8,7 @@
     x:Class="Album.Plugin.Tools.MergeAlbum.AlbumSearchDialog"
     x:DataType="shared:AlbumPickerViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:shared="using:Album.Plugin.Shared"
     xmlns:valueConverters="using:Aurena.UI.ValueConverters"
@@ -51,7 +52,7 @@
                     Height="56"
                     HorizontalAlignment="Center"
                     IsSpinning="True"
-                    Kind="Sync"
+                    Kind="{icons:Phosphor ArrowsClockwise}"
                     Opacity="0.5"
                     Width="56" />
                 <TextBlock

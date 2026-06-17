@@ -6,6 +6,7 @@
     x:Class="AudioTransformation.Plugin.TrackSplitter.TrackSplitterPluginView"
     x:DataType="splitter:TrackSplitterViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:controls="using:AudioTransformation.Plugin.TrackSplitter.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -23,10 +24,9 @@
             Spacing="8"
             VerticalAlignment="Center">
             <common:AppIcon
-                Height="80"
                 HorizontalAlignment="Center"
-                Kind="BoxCutter"
-                Width="80" />
+                Kind="{icons:Phosphor Scissors}"
+                Size="Huge" />
             <TextBlock
                 FontSize="15"
                 HorizontalAlignment="Center"
@@ -58,9 +58,8 @@
                     Padding="8,4"
                     ToolTip.Tip="Close file and return to file picker">
                     <common:AppIcon
-                        Height="16"
-                        Kind="Close"
-                        Width="16" />
+                        Kind="{icons:Phosphor X}"
+                        Size="Small" />
                 </Button>
                 <Button
                     Command="{CompiledBinding OpenFileCommand}"
@@ -231,9 +230,8 @@
                                 Padding="6,4"
                                 ToolTip.Tip="Choose output folder">
                                 <common:AppIcon
-                                    Height="16"
-                                    Kind="FolderOpen"
-                                    Width="16" />
+                                    Kind="{icons:Phosphor FolderOpen}"
+                                    Size="Small" />
                             </Button>
                             <TextBox
                                 PlaceholderText="Same folder as source file"
