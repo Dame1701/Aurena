@@ -23,8 +23,8 @@
         <TextBlock
             FontSize="13"
             FontWeight="SemiBold"
+            Classes="muted"
             Grid.Column="0"
-            Opacity="0.7"
             Text="{CompiledBinding DisplayName}"
             VerticalAlignment="Center" />
         <TextBox

@@ -35,8 +35,8 @@
                     HorizontalAlignment="Center"
                     Text="No media pool" />
                 <TextBlock
+                    Classes="muted"
                     HorizontalAlignment="Center"
-                    Opacity="0.75"
                     Text="Podcasts download into a media pool. Create at least one media pool in Settings before subscribing to podcasts."
                     TextAlignment="Center"
                     TextWrapping="Wrap" />
@@ -125,9 +125,9 @@
                         TextTrimming="CharacterEllipsis"
                         VerticalAlignment="Center" />
                     <TextBlock
+                        Classes="muted"
                         Grid.Column="1"
                         Margin="8,0,0,0"
-                        Opacity="0.7"
                         Text="{CompiledBinding RefreshProgressText}"
                         VerticalAlignment="Center" />
                 </Grid>
@@ -137,7 +137,7 @@
                     Grid.ColumnSpan="2"
                     HorizontalAlignment="Center"
                     IsVisible="{CompiledBinding ShowSubscriptionCount}"
-                    Opacity="0.55"
+                    Classes="subtle"
                     Text="{CompiledBinding SubscriptionCountLabel}"
                     VerticalAlignment="Center" />
                 </Grid>

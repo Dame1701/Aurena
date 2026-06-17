@@ -28,7 +28,7 @@
                 Text="{CompiledBinding FeedName}" />
             <TextBlock
                 FontSize="20"
-                Opacity="0.7"
+                Classes="muted"
                 Text="{CompiledBinding FeedAuthor}" />
         </StackPanel>
 
@@ -68,7 +68,7 @@
                                     <TextBlock
                                         FontSize="12"
                                         Grid.Column="0"
-                                        Opacity="0.6"
+                                        Classes="muted"
                                         Text="{CompiledBinding PublishedText}" />
                                     <ProgressBar
                                         Grid.Column="1"
@@ -84,7 +84,7 @@
                                 FontFamily="{StaticResource AurenaMonoFont}"
                                 FontSize="13"
                                 Grid.Column="1"
-                                Opacity="0.6"
+                                Classes="muted"
                                 Text="{CompiledBinding DurationText}"
                                 TextAlignment="Right"
                                 VerticalAlignment="Bottom" />

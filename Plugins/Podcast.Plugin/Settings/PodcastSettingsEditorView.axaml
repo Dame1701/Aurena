@@ -89,7 +89,7 @@
                                         <TextBlock Text="{CompiledBinding Name}" />
                                         <TextBlock
                                             FontSize="11"
-                                            Opacity="0.6"
+                                            Classes="muted"
                                             Text="{CompiledBinding RootPath}" />
                                     </StackPanel>
                                 </DataTemplate>

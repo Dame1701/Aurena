@@ -53,8 +53,8 @@
                     Size="ExtraLarge"
                     Opacity="0.3" />
                 <TextBlock
+                    Classes="subtle"
                     HorizontalAlignment="Center"
-                    Opacity="0.5"
                     Text="No results found" />
             </StackPanel>
 

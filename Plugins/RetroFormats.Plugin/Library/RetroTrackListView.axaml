@@ -185,7 +185,7 @@
             <TextBlock
                 Grid.Column="1"
                 HorizontalAlignment="Center"
-                Opacity="0.55"
+                Classes="subtle"
                 Text="{CompiledBinding TrackCount,
                                        StringFormat='{}{0} tracks'}"
                 VerticalAlignment="Center" />

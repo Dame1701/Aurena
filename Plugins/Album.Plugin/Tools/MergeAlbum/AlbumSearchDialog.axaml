@@ -56,9 +56,9 @@
                     Opacity="0.5"
                     Width="56" />
                 <TextBlock
+                    Classes="subtle"
                     FontSize="13"
                     HorizontalAlignment="Center"
-                    Opacity="0.5"
                     Text="Loading albums…" />
             </StackPanel>
         </Panel>
@@ -67,8 +67,8 @@
             Grid.Row="3"
             Margin="0,12,0,0">
             <TextBlock
+                Classes="muted"
                 Grid.Column="0"
-                Opacity="0.7"
                 Text="{CompiledBinding SelectedCountLabel}"
                 VerticalAlignment="Center" />
             <StackPanel
