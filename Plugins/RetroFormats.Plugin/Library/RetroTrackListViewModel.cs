@@ -350,7 +350,7 @@ internal sealed class RetroTrackListViewModel : ReactiveObject, IPluginDetailsVi
 
             foreach (var group in groups)
             {
-                Items.Add(new RetroFileGroupHeaderViewModel(group.Key));
+                Items.Add(new RetroFileGroupHeaderViewModel(group.First().DisplayFileName));
                 foreach (var track in group.OrderBy(t => t.SubsongIndex))
                 {
                     Items.Add(CreateTrackItemViewModel(track));
