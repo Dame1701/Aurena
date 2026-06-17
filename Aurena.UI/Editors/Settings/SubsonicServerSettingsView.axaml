@@ -21,7 +21,7 @@
             <!--  Port  -->
             <Grid ColumnDefinitions="*,120">
                 <TextBlock
-                    FontSize="12"
+                    FontSize="{StaticResource LabelFontSize}"
                     Grid.Column="0"
                     Text="Port"
                     VerticalAlignment="Center" />
@@ -38,7 +38,7 @@
             <!--  Username  -->
             <Grid ColumnDefinitions="*,200">
                 <TextBlock
-                    FontSize="12"
+                    FontSize="{StaticResource LabelFontSize}"
                     Grid.Column="0"
                     Text="Username"
                     VerticalAlignment="Center" />
@@ -48,7 +48,7 @@
             <!--  Password  -->
             <Grid ColumnDefinitions="*,200">
                 <TextBlock
-                    FontSize="12"
+                    FontSize="{StaticResource LabelFontSize}"
                     Grid.Column="0"
                     Text="Password"
                     VerticalAlignment="Center" />
@@ -71,7 +71,7 @@
                     <Button
                         Command="{CompiledBinding GenerateApiKeyCommand}"
                         Grid.Column="1"
-                        Height="35"
+                        Height="{StaticResource StandardControlHeight}"
                         Margin="6,0,0,0"
                         Width="35">
                         <ToolTip.Tip>Generate a new API key</ToolTip.Tip>
@@ -85,7 +85,7 @@
             <!--  Apply + status  -->
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
-                    FontSize="11"
+                    FontSize="{StaticResource CaptionFontSize}"
                     Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
                     Text="{CompiledBinding SubsonicStatus}"
@@ -93,7 +93,7 @@
                 <Button
                     Command="{CompiledBinding ApplySubsonicCommand}"
                     Grid.Column="1"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     HorizontalAlignment="Right"
                     Width="35">
                     <ToolTip.Tip>Apply Subsonic settings</ToolTip.Tip>

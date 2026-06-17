@@ -33,7 +33,7 @@
                 VerticalAlignment="Center" />
             <StackPanel Grid.Column="1" Spacing="5">
                 <TextBox
-                    FontSize="15"
+                    FontSize="{StaticResource HeadingFontSize}"
                     FontWeight="SemiBold"
                     IsEnabled="{CompiledBinding IsNotRipping}"
                     PlaceholderText="Album title"
@@ -123,7 +123,7 @@
             Grid.Row="3"
             Margin="0,0,0,0">
             <TextBlock
-                FontSize="12"
+                FontSize="{StaticResource LabelFontSize}"
                 Grid.Column="0"
                 Text="{CompiledBinding StatusMessage}"
                 TextTrimming="CharacterEllipsis"

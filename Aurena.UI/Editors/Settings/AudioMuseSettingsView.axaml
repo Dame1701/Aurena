@@ -44,7 +44,7 @@
                     <Button
                         Command="{CompiledBinding ToggleApiTokenVisibilityCommand}"
                         Grid.Column="1"
-                        Height="35"
+                        Height="{StaticResource StandardControlHeight}"
                         Margin="5,0,0,0"
                         Width="35">
                         <ToolTip.Tip>Show / hide token</ToolTip.Tip>
@@ -58,7 +58,7 @@
             <!--  Save + Verify  -->
             <Grid ColumnDefinitions="*,Auto,Auto">
                 <TextBlock
-                    FontSize="11"
+                    FontSize="{StaticResource CaptionFontSize}"
                     Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
                     Text="Changes take effect immediately"
@@ -66,7 +66,7 @@
                 <Button
                     Command="{CompiledBinding VerifyAudioMuseCommand}"
                     Grid.Column="1"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     HorizontalAlignment="Right"
                     Margin="0,0,5,0"
                     Width="35">
@@ -78,7 +78,7 @@
                 <Button
                     Command="{CompiledBinding SaveAudioMuseCommand}"
                     Grid.Column="2"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     HorizontalAlignment="Right"
                     Width="35">
                     <ToolTip.Tip>Save AudioMuse settings</ToolTip.Tip>
@@ -110,14 +110,14 @@
                                 Kind="{icons:Phosphor XCircle}"
                                 Size="Small" />
                             <TextBlock
-                                FontSize="11"
+                                FontSize="{StaticResource CaptionFontSize}"
                                 FontWeight="SemiBold"
                                 Grid.Column="1"
                                 Margin="6,0,8,0"
                                 Text="{CompiledBinding Label}"
                                 VerticalAlignment="Center" />
                             <TextBlock
-                                FontSize="11"
+                                FontSize="{StaticResource CaptionFontSize}"
                                 Foreground="{DynamicResource SemiColorSecondary}"
                                 Grid.Column="2"
                                 Text="{CompiledBinding Detail}"

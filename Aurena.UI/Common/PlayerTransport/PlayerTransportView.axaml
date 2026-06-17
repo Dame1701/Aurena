@@ -109,7 +109,7 @@
             <Button
                 Classes="icon"
                 Command="{CompiledBinding PlayPauseCommand}"
-                Height="35"
+                Height="{StaticResource StandardControlHeight}"
                 HorizontalAlignment="Center"
                 IsEnabled="{CompiledBinding IsEnabled}"
                 VerticalAlignment="Center"
@@ -122,7 +122,7 @@
                 </ToolTip.Tip>
                 <Grid>
                     <mi:MaterialIcon
-                        Height="35"
+                        Height="{StaticResource StandardControlHeight}"
                         RenderTransformOrigin="50%, 50%"
                         Width="35"
                         x:Name="PlayPauseIconA">
@@ -152,7 +152,7 @@
                         </mi:MaterialIcon.RenderTransform>
                     </mi:MaterialIcon>
                     <mi:MaterialIcon
-                        Height="35"
+                        Height="{StaticResource StandardControlHeight}"
                         Opacity="0"
                         RenderTransformOrigin="50%, 50%"
                         Width="35"
@@ -291,7 +291,7 @@
                     BorderThickness="0"
                     Command="{CompiledBinding BackToAlbumCommand}"
                     Content="{CompiledBinding AlbumTrackName}"
-                    FontSize="12"
+                    FontSize="{StaticResource LabelFontSize}"
                     Height="20"
                     HorizontalAlignment="Left"
                     IsHitTestVisible="{CompiledBinding IsBackButtonVisible}"
@@ -313,7 +313,7 @@
                 -->
                 <TextBlock
                     Classes="subtle"
-                    FontSize="9"
+                    FontSize="{StaticResource MicroFontSize}"
                     Height="14"
                     Margin="4,0,0,0"
                     Text="{CompiledBinding EqualizerLabel}"

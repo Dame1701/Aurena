@@ -52,13 +52,13 @@
                 Spacing="4"
                 VerticalAlignment="Center">
                 <TextBlock
-                    FontSize="10"
+                    FontSize="{StaticResource DescriptionFontSize}"
                     FontWeight="SemiBold"
                     Classes="subtle"
                     Text="NOW PLAYING"
                     TextTrimming="CharacterEllipsis" />
                 <TextBlock
-                    FontSize="18"
+                    FontSize="{StaticResource HeadingFontSize}"
                     FontWeight="Bold"
                     IsVisible="{CompiledBinding CollectionName,
                                                 Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -66,14 +66,14 @@
                     TextTrimming="CharacterEllipsis"
                     TextWrapping="Wrap" />
                 <TextBlock
-                    FontSize="14"
+                    FontSize="{StaticResource BodyFontSize}"
                     IsVisible="{CompiledBinding Artist,
                                                 Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                     Classes="muted"
                     Text="{CompiledBinding Artist}"
                     TextTrimming="CharacterEllipsis" />
                 <TextBlock
-                    FontSize="13"
+                    FontSize="{StaticResource BodyFontSize}"
                     FontWeight="SemiBold"
                     IsVisible="{CompiledBinding CurrentTrackName,
                                                 Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -82,16 +82,10 @@
                     TextTrimming="CharacterEllipsis" />
 
                 <!--  Empty state  -->
-                <StackPanel IsVisible="{CompiledBinding IsQueueEmpty}" Spacing="4">
-                    <common:AppIcon
-                        Kind="{icons:Phosphor MusicNotesMinus}"
-                        Size="ExtraLarge"
-                        Opacity="0.3" />
-                    <TextBlock
-                        FontSize="14"
-                        Classes="subtle"
-                        Text="Queue is empty" />
-                </StackPanel>
+                <common:EmptyState
+                    Heading="Queue is empty"
+                    Icon="{icons:Phosphor MusicNotesMinus}"
+                    IsVisible="{CompiledBinding IsQueueEmpty}" />
             </StackPanel>
         </Grid>
 
@@ -103,7 +97,7 @@
             VerticalScrollBarVisibility="Auto">
             <StackPanel>
                 <TextBlock
-                    FontSize="10"
+                    FontSize="{StaticResource DescriptionFontSize}"
                     FontWeight="SemiBold"
                     Margin="10,8,10,6"
                     Classes="subtle"
@@ -146,11 +140,11 @@
                                         Spacing="1"
                                         VerticalAlignment="Center">
                                         <TextBlock
-                                            FontSize="13"
+                                            FontSize="{StaticResource BodyFontSize}"
                                             Text="{CompiledBinding Entry.TrackTitle}"
                                             TextTrimming="CharacterEllipsis" />
                                         <TextBlock
-                                            FontSize="11"
+                                            FontSize="{StaticResource CaptionFontSize}"
                                             IsVisible="{CompiledBinding Entry.Artist,
                                                                         Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
                                             Classes="subtle"
@@ -160,7 +154,7 @@
 
                                     <!--  Added by  -->
                                     <TextBlock
-                                        FontSize="11"
+                                        FontSize="{StaticResource CaptionFontSize}"
                                         Grid.Column="2"
                                         Margin="8,0,0,0"
                                         Classes="subtle"
@@ -179,7 +173,7 @@
             <Button
                 Background="Transparent"
                 Command="{CompiledBinding ClearQueueCommand}"
-                Height="35"
+                Height="{StaticResource StandardControlHeight}"
                 HorizontalAlignment="Right"
                 IsEnabled="{CompiledBinding !IsQueueEmpty}"
                 Width="35">

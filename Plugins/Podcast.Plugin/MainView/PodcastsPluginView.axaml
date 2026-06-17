@@ -18,30 +18,11 @@
 
     <Panel>
         <!--  No-pool gate: podcasts must download into a media pool  -->
-        <Border IsVisible="{CompiledBinding !HasMediaPool}" Padding="24">
-            <StackPanel
-                HorizontalAlignment="Center"
-                MaxWidth="420"
-                Spacing="12"
-                VerticalAlignment="Center">
-                <common:AppIcon
-                    HorizontalAlignment="Center"
-                    Kind="{icons:Phosphor Database}"
-                    Size="ExtraLarge"
-                    Opacity="0.5" />
-                <TextBlock
-                    FontSize="18"
-                    FontWeight="Bold"
-                    HorizontalAlignment="Center"
-                    Text="No media pool" />
-                <TextBlock
-                    Classes="muted"
-                    HorizontalAlignment="Center"
-                    Text="Podcasts download into a media pool. Create at least one media pool in Settings before subscribing to podcasts."
-                    TextAlignment="Center"
-                    TextWrapping="Wrap" />
-            </StackPanel>
-        </Border>
+        <common:EmptyState
+            Description="Podcasts download into a media pool. Create at least one media pool in Settings before subscribing to podcasts."
+            Heading="No media pool"
+            Icon="{icons:Phosphor Database}"
+            IsVisible="{CompiledBinding !HasMediaPool}" />
 
         <Grid IsVisible="{CompiledBinding HasMediaPool}" RowDefinitions="*,Auto">
             <common:CollectionGrid
@@ -87,7 +68,7 @@
                     Background="Transparent"
                     Command="{CompiledBinding ScanForMediaCommand}"
                     Grid.Column="0"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     IsEnabled="{CompiledBinding !IsRefreshing}"
                     Width="35">
                     <ToolTip.Tip>

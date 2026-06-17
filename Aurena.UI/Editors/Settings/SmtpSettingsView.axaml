@@ -21,7 +21,7 @@
             <!--  Host + Port  -->
             <Grid ColumnDefinitions="*,8,120">
                 <TextBox
-                    FontSize="11"
+                    FontSize="{StaticResource CaptionFontSize}"
                     Grid.Column="0"
                     PlaceholderText="smtp.gmail.com"
                     Text="{CompiledBinding SmtpHost,
@@ -39,7 +39,7 @@
 
             <!--  Username  -->
             <TextBox
-                FontSize="11"
+                FontSize="{StaticResource CaptionFontSize}"
                 PlaceholderText="Gmail address (username)"
                 Text="{CompiledBinding SmtpUsername,
                                        Mode=TwoWay}" />
@@ -47,7 +47,7 @@
             <!--  Password  -->
             <Grid ColumnDefinitions="*,Auto">
                 <TextBox
-                    FontSize="11"
+                    FontSize="{StaticResource CaptionFontSize}"
                     Grid.Column="0"
                     PasswordChar="{CompiledBinding SmtpPasswordChar}"
                     PlaceholderText="App Password"
@@ -56,7 +56,7 @@
                 <Button
                     Command="{CompiledBinding ToggleSmtpPasswordVisibilityCommand}"
                     Grid.Column="1"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     Margin="6,0,0,0"
                     Width="35">
                     <common:AppIcon
@@ -68,13 +68,13 @@
             <!--  From Name + From Address  -->
             <Grid ColumnDefinitions="*,8,*">
                 <TextBox
-                    FontSize="11"
+                    FontSize="{StaticResource CaptionFontSize}"
                     Grid.Column="0"
                     PlaceholderText="From name (e.g. Aurena)"
                     Text="{CompiledBinding SmtpFromName,
                                            Mode=TwoWay}" />
                 <TextBox
-                    FontSize="11"
+                    FontSize="{StaticResource CaptionFontSize}"
                     Grid.Column="2"
                     PlaceholderText="From address"
                     Text="{CompiledBinding SmtpFromAddress,
@@ -85,7 +85,7 @@
             <Grid ColumnDefinitions="*,Auto,6,Auto">
                 <TextBlock
                     Classes.error="{CompiledBinding SmtpStatusIsError}"
-                    FontSize="11"
+                    FontSize="{StaticResource CaptionFontSize}"
                     Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
                     Text="{CompiledBinding SmtpStatus}"
@@ -99,7 +99,7 @@
                 <Button
                     Command="{CompiledBinding TestSmtpCommand}"
                     Grid.Column="1"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     Width="35">
                     <ToolTip.Tip>Send a test email to the From Address</ToolTip.Tip>
                     <common:AppIcon
@@ -109,7 +109,7 @@
                 <Button
                     Command="{CompiledBinding ApplySmtpCommand}"
                     Grid.Column="3"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     Width="35">
                     <ToolTip.Tip>Save SMTP settings</ToolTip.Tip>
                     <common:AppIcon

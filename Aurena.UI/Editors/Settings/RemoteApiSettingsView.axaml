@@ -21,7 +21,7 @@
             <!--  Port  -->
             <Grid ColumnDefinitions="*,120">
                 <TextBlock
-                    FontSize="12"
+                    FontSize="{StaticResource LabelFontSize}"
                     Grid.Column="0"
                     Text="Port"
                     VerticalAlignment="Center" />
@@ -43,13 +43,13 @@
             <!--  Certificate path  -->
             <Grid ColumnDefinitions="Auto,*,Auto,Auto" IsVisible="{CompiledBinding RemoteApiHttpsEnabled}">
                 <TextBlock
-                    FontSize="12"
+                    FontSize="{StaticResource LabelFontSize}"
                     Grid.Column="0"
                     Margin="0,0,10,0"
                     Text="Certificate (.pfx)"
                     VerticalAlignment="Center" />
                 <TextBox
-                    FontSize="11"
+                    FontSize="{StaticResource CaptionFontSize}"
                     Grid.Column="1"
                     IsReadOnly="True"
                     PlaceholderText="No certificate selected"
@@ -59,7 +59,7 @@
                 <Button
                     Command="{CompiledBinding BrowseCertCommand}"
                     Grid.Column="2"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     Margin="6,0,0,0"
                     VerticalAlignment="Center"
                     Width="35">
@@ -71,7 +71,7 @@
                 <Button
                     Command="{CompiledBinding ClearCertificateCommand}"
                     Grid.Column="3"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     Margin="6,0,0,0"
                     VerticalAlignment="Center"
                     Width="35">
@@ -85,13 +85,13 @@
             <!--  Certificate password  -->
             <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{CompiledBinding RemoteApiHttpsEnabled}">
                 <TextBlock
-                    FontSize="12"
+                    FontSize="{StaticResource LabelFontSize}"
                     Grid.Column="0"
                     Margin="0,0,10,0"
                     Text="Certificate password"
                     VerticalAlignment="Center" />
                 <TextBox
-                    FontSize="11"
+                    FontSize="{StaticResource CaptionFontSize}"
                     Grid.Column="1"
                     PasswordChar="{CompiledBinding CertificatePasswordChar}"
                     PlaceholderText="Leave blank if none"
@@ -101,7 +101,7 @@
                 <Button
                     Command="{CompiledBinding ToggleCertificatePasswordVisibilityCommand}"
                     Grid.Column="2"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     Margin="6,0,0,0"
                     Width="35">
                     <common:AppIcon
@@ -113,13 +113,13 @@
             <!--  Email CA certificate  -->
             <Grid ColumnDefinitions="Auto,*,Auto" IsVisible="{CompiledBinding HasRemoteApiCaCertificate}">
                 <TextBlock
-                    FontSize="12"
+                    FontSize="{StaticResource LabelFontSize}"
                     Grid.Column="0"
                     Margin="0,0,10,0"
                     Text="Email CA certificate"
                     VerticalAlignment="Center" />
                 <TextBox
-                    FontSize="11"
+                    FontSize="{StaticResource CaptionFontSize}"
                     Grid.Column="1"
                     PlaceholderText="Recipient email address"
                     Text="{CompiledBinding RemoteApiCaEmailRecipient,
@@ -128,7 +128,7 @@
                 <Button
                     Command="{CompiledBinding EmailCaCertificateCommand}"
                     Grid.Column="2"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     Margin="6,0,0,0"
                     Width="35">
                     <ToolTip.Tip>Email CA certificate — uses SMTP if configured, otherwise opens your mail client</ToolTip.Tip>
@@ -142,7 +142,7 @@
             <Grid ColumnDefinitions="*,Auto,6,Auto">
                 <TextBlock
                     Classes.error="{CompiledBinding RemoteApiStatusIsError}"
-                    FontSize="11"
+                    FontSize="{StaticResource CaptionFontSize}"
                     Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
                     Text="{CompiledBinding RemoteApiStatus}"
@@ -156,7 +156,7 @@
                 <Button
                     Command="{CompiledBinding GenerateCertCommand}"
                     Grid.Column="1"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     IsVisible="{CompiledBinding ShowGenerateCertButton}"
                     Width="35">
                     <ToolTip.Tip>Generate a new certificate into a folder</ToolTip.Tip>
@@ -167,7 +167,7 @@
                 <Button
                     Command="{CompiledBinding ApplyRemoteApiCommand}"
                     Grid.Column="3"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     Width="35">
                     <ToolTip.Tip>Apply Remote API settings</ToolTip.Tip>
                     <common:AppIcon

@@ -13,7 +13,7 @@
 
                 <Grid ColumnDefinitions="26,*" MinHeight="28">
                     <TextBlock
-                        FontSize="16"
+                        FontSize="{StaticResource HeadingFontSize}"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         x:Name="WritingMetadataStatus" />
@@ -30,7 +30,7 @@
                     MinHeight="28"
                     x:Name="MovingFilesSection">
                     <TextBlock
-                        FontSize="16"
+                        FontSize="{StaticResource HeadingFontSize}"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         x:Name="MovingFilesStatus" />
@@ -43,7 +43,7 @@
 
                 <Grid ColumnDefinitions="26,*" MinHeight="28">
                     <TextBlock
-                        FontSize="16"
+                        FontSize="{StaticResource HeadingFontSize}"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         x:Name="UpdatingDatabaseStatus" />
@@ -60,7 +60,7 @@
                     MinHeight="28"
                     x:Name="RemovingOldFolderSection">
                     <TextBlock
-                        FontSize="16"
+                        FontSize="{StaticResource HeadingFontSize}"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Center"
                         x:Name="RemovingOldFolderStatus" />
@@ -75,7 +75,7 @@
         </Border>
 
         <TextBlock
-            FontSize="12"
+            FontSize="{StaticResource LabelFontSize}"
             IsVisible="False"
             Opacity="0.8"
             TextWrapping="Wrap"

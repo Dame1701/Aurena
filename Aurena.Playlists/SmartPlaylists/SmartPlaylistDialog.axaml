@@ -45,7 +45,7 @@
 
             <!--  Playlist name  -->
             <TextBox
-                FontSize="14"
+                FontSize="{StaticResource BodyFontSize}"
                 Height="38"
                 Margin="0,0,0,16"
                 PlaceholderText="Playlist name"

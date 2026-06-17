@@ -1,5 +1,5 @@
 <UserControl
-    d:DesignHeight="35"
+    d:DesignHeight="{StaticResource StandardControlHeight}"
     d:DesignWidth="35"
     mc:Ignorable="d"
     x:Class="Podcast.Plugin.PodcastContextMenuButton"
@@ -21,7 +21,7 @@
     </UserControl.Transitions>
     <Button
         Click="Button_OnClick"
-        Height="35"
+        Height="{StaticResource StandardControlHeight}"
         HorizontalContentAlignment="Center"
         Padding="0"
         VerticalContentAlignment="Center"

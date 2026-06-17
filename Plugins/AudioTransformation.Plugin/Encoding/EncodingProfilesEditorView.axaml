@@ -27,11 +27,11 @@
                         <DataTemplate x:DataType="ui:EncodingProfileItem">
                             <Grid ColumnDefinitions="*,Auto">
                                 <TextBlock
-                                    FontSize="14"
+                                    FontSize="{StaticResource BodyFontSize}"
                                     Grid.Column="0"
                                     Text="{CompiledBinding Name}" />
                                 <TextBlock
-                                    FontSize="11"
+                                    FontSize="{StaticResource CaptionFontSize}"
                                     Grid.Column="1"
                                     Text="{CompiledBinding Format}"
                                     VerticalAlignment="Center" />
@@ -48,7 +48,7 @@
                         Orientation="Horizontal">
                         <Button
                             Command="{CompiledBinding DeleteCommand}"
-                            Height="35"
+                            Height="{StaticResource StandardControlHeight}"
                             Width="35">
                             <common:AppIcon
                                 Foreground="DarkRed"
@@ -69,7 +69,7 @@
                         Spacing="5">
                         <Button
                             Command="{CompiledBinding SaveCommand}"
-                            Height="35"
+                            Height="{StaticResource StandardControlHeight}"
                             Width="35">
                             <common:AppIcon
                                 Kind="{icons:Phosphor FloppyDisk}"
@@ -83,7 +83,7 @@
                         </Button>
                         <Button
                             Command="{CompiledBinding AddCommand}"
-                            Height="35"
+                            Height="{StaticResource StandardControlHeight}"
                             Width="35">
                             <common:AppIcon
                                 Kind="{icons:Phosphor Plus}"
@@ -112,10 +112,10 @@
 
                 <!--  Name  -->
                 <StackPanel Spacing="4">
-                    <TextBlock FontSize="10" Text="Name" />
+                    <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Name" />
                     <TextBox
                         DoubleTapped="NameBox_DoubleTapped"
-                        FontSize="12"
+                        FontSize="{StaticResource LabelFontSize}"
                         PlaceholderText="e.g. High Quality MP3"
                         Text="{CompiledBinding EditName,
                                                Mode=TwoWay}"
@@ -124,7 +124,7 @@
 
                 <!--  Format selector  -->
                 <StackPanel Spacing="4">
-                    <TextBlock FontSize="10" Text="Format" />
+                    <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Format" />
                     <ItemsControl ItemsSource="{CompiledBinding FormatItems}">
                         <ItemsControl.ItemsPanel>
                             <ItemsPanelTemplate>

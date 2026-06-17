@@ -24,17 +24,17 @@
                     VerticalAlignment="Top"
                     Width="26">
                     <TextBlock
-                        FontSize="9"
+                        FontSize="{StaticResource MicroFontSize}"
                         HorizontalAlignment="Right"
                         Text="+12"
                         VerticalAlignment="Top" />
                     <TextBlock
-                        FontSize="9"
+                        FontSize="{StaticResource MicroFontSize}"
                         HorizontalAlignment="Right"
                         Text="0"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontSize="9"
+                        FontSize="{StaticResource MicroFontSize}"
                         HorizontalAlignment="Right"
                         Text="-12"
                         VerticalAlignment="Bottom" />
@@ -67,7 +67,7 @@
                                     Margin="0,0,0,10"
                                     Width="44">
                                     <TextBlock
-                                        FontSize="9"
+                                        FontSize="{StaticResource MicroFontSize}"
                                         Foreground="{DynamicResource SemiColorPrimary}"
                                         HorizontalAlignment="Center"
                                         Margin="0,2,0,0"
@@ -90,7 +90,7 @@
                                         Value="{CompiledBinding Gain,
                                                                 Mode=TwoWay}" />
                                     <TextBlock
-                                        FontSize="9"
+                                        FontSize="{StaticResource MicroFontSize}"
                                         HorizontalAlignment="Center"
                                         Margin="0,2,0,0"
                                         Opacity="0.4"
@@ -111,7 +111,7 @@
                 <!--  VU meter is a separate concern — gap to set it apart from the mode buttons  -->
                 <ToggleButton
                     Grid.Column="0"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     IsChecked="{CompiledBinding ShowVuMeter,
                                                 Mode=TwoWay}"
                     Margin="0,0,12,0"
@@ -135,7 +135,7 @@
                     <ToggleButton
                         Command="{CompiledBinding SetModeCommand}"
                         CommandParameter="{x:Static cfg:EqualizerMode.Off}"
-                        Height="35"
+                        Height="{StaticResource StandardControlHeight}"
                         IsChecked="{CompiledBinding IsOff,
                                                     Mode=OneWay}"
                         Width="35">
@@ -152,7 +152,7 @@
                     <ToggleButton
                         Command="{CompiledBinding SetModeCommand}"
                         CommandParameter="{x:Static cfg:EqualizerMode.Manual}"
-                        Height="35"
+                        Height="{StaticResource StandardControlHeight}"
                         IsChecked="{CompiledBinding IsManual,
                                                     Mode=OneWay}"
                         Width="35">
@@ -169,7 +169,7 @@
                     <ToggleButton
                         Command="{CompiledBinding SetModeCommand}"
                         CommandParameter="{x:Static cfg:EqualizerMode.Auto}"
-                        Height="35"
+                        Height="{StaticResource StandardControlHeight}"
                         IsChecked="{CompiledBinding IsAuto,
                                                     Mode=OneWay}"
                         Width="35">
@@ -191,7 +191,7 @@
                 -->
                 <ComboBox
                     Grid.Column="2"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     HorizontalAlignment="Stretch"
                     IsVisible="{CompiledBinding IsManual}"
                     ItemsSource="{CompiledBinding PresetNames}"
@@ -209,7 +209,7 @@
                 </ComboBox>
                 <ComboBox
                     Grid.Column="2"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     HorizontalAlignment="Stretch"
                     IsVisible="{CompiledBinding IsAuto}"
                     ItemsSource="{CompiledBinding AutoStrategies}"
@@ -232,9 +232,9 @@
 
                 <Button
                     Command="{CompiledBinding ResetCommand}"
-                    FontSize="11"
+                    FontSize="{StaticResource CaptionFontSize}"
                     Grid.Column="3"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     Width="35">
                     <common:AppIcon
                         Kind="{icons:Phosphor ClockCounterClockwise}"

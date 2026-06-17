@@ -17,7 +17,7 @@
             <!--  Collections section  -->
             <StackPanel IsVisible="{CompiledBinding HasCollectionResults}" Spacing="8">
                 <TextBlock
-                    FontSize="13"
+                    FontSize="{StaticResource BodyFontSize}"
                     FontWeight="SemiBold"
                     Foreground="{DynamicResource SemiColorPrimary}"
                     Text="Collections" />
@@ -45,7 +45,7 @@
                                         VerticalAlignment="Center" />
                                     <TextBlock
                                         Classes="subtle"
-                                        FontSize="11"
+                                        FontSize="{StaticResource CaptionFontSize}"
                                         Grid.Column="2"
                                         Text="{CompiledBinding TrackCountLabel}"
                                         VerticalAlignment="Center" />
@@ -59,7 +59,7 @@
             <!--  Subsongs section  -->
             <StackPanel IsVisible="{CompiledBinding HasTrackResults}" Spacing="8">
                 <TextBlock
-                    FontSize="13"
+                    FontSize="{StaticResource BodyFontSize}"
                     FontWeight="SemiBold"
                     Foreground="{DynamicResource SemiColorPrimary}"
                     Text="Subsongs" />
@@ -78,14 +78,14 @@
                                             Text="{CompiledBinding TrackName}"
                                             TextTrimming="CharacterEllipsis" />
                                         <TextBlock
-                                            FontSize="11"
+                                            FontSize="{StaticResource CaptionFontSize}"
                                             Classes="muted"
                                             Text="{CompiledBinding CollectionName}"
                                             TextTrimming="CharacterEllipsis" />
                                     </StackPanel>
                                     <TextBlock
                                         FontFamily="{StaticResource AurenaMonoFont}"
-                                        FontSize="12"
+                                        FontSize="{StaticResource LabelFontSize}"
                                         Grid.Column="2"
                                         Classes="muted"
                                         Text="{CompiledBinding DurationFormatted}"
@@ -98,21 +98,11 @@
             </StackPanel>
 
             <!--  Empty state  -->
-            <StackPanel
-                HorizontalAlignment="Center"
+            <common:EmptyState
+                Heading="No results found"
+                Icon="{icons:Phosphor MagnifyingGlassMinus}"
                 IsVisible="{CompiledBinding HasNoResults}"
-                Margin="0,40,0,0"
-                Spacing="8">
-                <common:AppIcon
-                    HorizontalAlignment="Center"
-                    Kind="{icons:Phosphor MagnifyingGlassMinus}"
-                    Size="ExtraLarge"
-                    Opacity="0.3" />
-                <TextBlock
-                    Classes="subtle"
-                    HorizontalAlignment="Center"
-                    Text="No results found" />
-            </StackPanel>
+                Margin="0,40,0,0" />
 
         </StackPanel>
     </ScrollViewer>

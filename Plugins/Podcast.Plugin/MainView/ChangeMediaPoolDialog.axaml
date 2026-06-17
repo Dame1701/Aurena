@@ -20,7 +20,7 @@
                     <StackPanel Spacing="1">
                         <TextBlock Text="{CompiledBinding Name}" />
                         <TextBlock
-                            FontSize="11"
+                            FontSize="{StaticResource CaptionFontSize}"
                             Classes="muted"
                             Text="{CompiledBinding RootPath}" />
                     </StackPanel>

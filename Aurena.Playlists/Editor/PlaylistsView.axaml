@@ -32,13 +32,13 @@
                                 Margin="10,0,0,0"
                                 VerticalAlignment="Center">
                                 <TextBlock
-                                    FontSize="13"
+                                    FontSize="{StaticResource BodyFontSize}"
                                     HorizontalAlignment="Left"
                                     IsVisible="{CompiledBinding !IsRenaming}"
                                     Text="{CompiledBinding Name}"
                                     VerticalAlignment="Center" />
                                 <TextBox
-                                    FontSize="13"
+                                    FontSize="{StaticResource BodyFontSize}"
                                     IsVisible="{CompiledBinding IsRenaming}"
                                     KeyDown="PlaylistRenameTextBox_KeyDown"
                                     LostFocus="PlaylistRenameTextBox_LostFocus"
@@ -62,7 +62,7 @@
                         <Button
                             Command="{CompiledBinding RemovePlaylistCommand}"
                             Foreground="{DynamicResource AurenaErrorForegroundBrush}"
-                            Height="35"
+                            Height="{StaticResource StandardControlHeight}"
                             HorizontalAlignment="Left"
                             Width="35">
                             <ToolTip.Tip>
@@ -83,7 +83,7 @@
                         Spacing="5">
                         <Button
                             Command="{CompiledBinding CopyPlaylistCommand}"
-                            Height="35"
+                            Height="{StaticResource StandardControlHeight}"
                             HorizontalAlignment="Left"
                             Width="35">
                             <ToolTip.Tip>
@@ -98,7 +98,7 @@
                         </Button>
                         <Button
                             Command="{CompiledBinding EditSmartPlaylistCommand}"
-                            Height="35"
+                            Height="{StaticResource StandardControlHeight}"
                             HorizontalAlignment="Left"
                             Width="35">
                             <ToolTip.Tip>
@@ -113,7 +113,7 @@
                         </Button>
                         <Button
                             Command="{CompiledBinding ConvertToStaticPlaylistCommand}"
-                            Height="35"
+                            Height="{StaticResource StandardControlHeight}"
                             HorizontalAlignment="Left"
                             Width="35">
                             <ToolTip.Tip>
@@ -128,7 +128,7 @@
                         </Button>
                         <Button
                             Command="{CompiledBinding NewSmartPlaylistCommand}"
-                            Height="35"
+                            Height="{StaticResource StandardControlHeight}"
                             HorizontalAlignment="Left"
                             Width="35">
                             <ToolTip.Tip>
@@ -143,7 +143,7 @@
                         </Button>
                         <Button
                             Command="{CompiledBinding ToggleAiPanelCommand}"
-                            Height="35"
+                            Height="{StaticResource StandardControlHeight}"
                             HorizontalAlignment="Left"
                             Width="35">
                             <ToolTip.Tip>
@@ -158,7 +158,7 @@
                         </Button>
                         <Button
                             Command="{CompiledBinding NewPlaylistCommand}"
-                            Height="35"
+                            Height="{StaticResource StandardControlHeight}"
                             HorizontalAlignment="Left"
                             Width="35">
                             <ToolTip.Tip>
@@ -204,7 +204,7 @@
                             <Button
                                 Command="{CompiledBinding CancelGenerateCommand}"
                                 Grid.Column="1"
-                                Height="35"
+                                Height="{StaticResource StandardControlHeight}"
                                 IsVisible="{CompiledBinding IsGenerating}"
                                 Margin="5,0,0,0"
                                 Width="35">
@@ -218,7 +218,7 @@
                             <Button
                                 Command="{CompiledBinding GeneratePlaylistCommand}"
                                 Grid.Column="1"
-                                Height="35"
+                                Height="{StaticResource StandardControlHeight}"
                                 IsVisible="{CompiledBinding !IsGenerating}"
                                 Margin="5,0,0,0"
                                 Width="35">
@@ -242,7 +242,7 @@
 
                         <!--  Error  -->
                         <TextBlock
-                            FontSize="12"
+                            FontSize="{StaticResource LabelFontSize}"
                             Foreground="{DynamicResource AurenaErrorForegroundBrush}"
                             IsVisible="{CompiledBinding AiError,
                                                         Converter={x:Static StringConverters.IsNotNullOrEmpty}}"

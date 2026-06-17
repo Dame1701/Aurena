@@ -120,7 +120,7 @@
                                 Value="{CompiledBinding StereoSeparation,
                                                         Mode=TwoWay}" />
                             <TextBlock
-                                FontSize="12"
+                                FontSize="{StaticResource LabelFontSize}"
                                 Grid.Column="1"
                                 MinWidth="36"
                                 Text="{CompiledBinding StereoSeparation,
@@ -140,16 +140,16 @@
                     <!--  HVSC path (stacked: label/description above a full-width control)  -->
                     <StackPanel Spacing="4">
                         <StackPanel>
-                            <TextBlock FontSize="12" Text="HVSC directory" />
+                            <TextBlock FontSize="{StaticResource LabelFontSize}" Text="HVSC directory" />
                             <TextBlock
                                 Classes="setting-description"
-                                FontSize="10"
+                                FontSize="{StaticResource DescriptionFontSize}"
                                 Margin="0,2,0,0"
                                 Text="Path to your High Voltage SID Collection" />
                         </StackPanel>
                         <Grid ColumnDefinitions="*,Auto" ColumnSpacing="6">
                             <TextBox
-                                FontSize="12"
+                                FontSize="{StaticResource LabelFontSize}"
                                 Grid.Column="0"
                                 PlaceholderText="e.g. /home/user/HVSC"
                                 Text="{CompiledBinding HvscPath,
@@ -157,7 +157,7 @@
                             <Button
                                 Command="{CompiledBinding BrowseHvscCommand}"
                                 Grid.Column="1"
-                                Height="35"
+                                Height="{StaticResource StandardControlHeight}"
                                 VerticalAlignment="Stretch"
                                 Width="35">
                                 <ToolTip.Tip>
@@ -207,7 +207,7 @@
             <!--  Save  -->
             <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
                 <TextBlock
-                    FontSize="11"
+                    FontSize="{StaticResource CaptionFontSize}"
                     Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
                     Text="Changes take effect on next SID file load"
@@ -215,7 +215,7 @@
                 <Button
                     Command="{CompiledBinding ApplyCommand}"
                     Grid.Column="1"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     Width="35">
                     <ToolTip.Tip>Save Retro Formats settings</ToolTip.Tip>
                     <common:AppIcon

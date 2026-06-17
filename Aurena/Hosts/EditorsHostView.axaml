@@ -28,7 +28,7 @@
                     BorderThickness="0"
                     Command="{CompiledBinding CollapseCommand}"
                     DockPanel.Dock="Bottom"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     HorizontalAlignment="Center"
                     Width="35">
                     <ToolTip.Tip>
@@ -57,7 +57,7 @@
                             <controls:ToggleRadioButton
                                 Background="Transparent"
                                 Command="{CompiledBinding SelectCommand}"
-                                Height="35"
+                                Height="{StaticResource StandardControlHeight}"
                                 HorizontalAlignment="Left"
                                 IsChecked="{CompiledBinding IsSelected,
                                                             Mode=TwoWay}"
@@ -101,7 +101,7 @@
                     Grid.Row="0"
                     Padding="4,16,4,16">
                     <TextBlock
-                        FontSize="16"
+                        FontSize="{StaticResource HeadingFontSize}"
                         HorizontalAlignment="Center"
                         Text="{CompiledBinding Path=SelectedEditor.FriendlyName,
                                                FallbackValue=''}"

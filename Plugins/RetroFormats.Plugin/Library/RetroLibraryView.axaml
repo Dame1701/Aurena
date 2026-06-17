@@ -48,22 +48,16 @@
                         </DataTemplate>
                     </common:CollectionGrid.ItemTemplate>
                 </common:CollectionGrid>
-                <StackPanel
-                    HorizontalAlignment="Center"
-                    IsVisible="{CompiledBinding !HasCollections}"
-                    Spacing="16"
-                    VerticalAlignment="Center">
-                    <TextBlock
-                        FontSize="16"
-                        HorizontalAlignment="Center"
-                        Classes="subtle"
-                        Text="No retro modules found" />
+                <common:EmptyState
+                    Heading="No retro modules found"
+                    Icon="{icons:Phosphor Cpu}"
+                    IsVisible="{CompiledBinding !HasCollections}">
                     <Button
                         Classes="Primary"
                         Command="{CompiledBinding ShowScannerCommand}"
                         Content="Scan Media Pools"
                         HorizontalAlignment="Center" />
-                </StackPanel>
+                </common:EmptyState>
             </Panel>
 
         </Panel>
@@ -93,7 +87,7 @@
                 Background="Transparent"
                 Command="{CompiledBinding ShowScannerCommand}"
                 Grid.Column="0"
-                Height="35"
+                Height="{StaticResource StandardControlHeight}"
                 IsVisible="{CompiledBinding !ShowScanner}"
                 Width="35">
                 <ToolTip.Tip>

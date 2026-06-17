@@ -21,7 +21,7 @@
             <Grid ColumnDefinitions="Auto,*,Auto,Auto">
             <TextBlock
                 FontFamily="{StaticResource AurenaMonoFont}"
-                FontSize="13"
+                FontSize="{StaticResource BodyFontSize}"
                 Grid.Column="0"
                 IsVisible="{CompiledBinding IsNotEditMode}"
                 Margin="0,0,10,0"
@@ -34,13 +34,13 @@
                 IsVisible="{CompiledBinding IsEditMode}"
                 Width="24" />
             <TextBlock
-                FontSize="13"
+                FontSize="{StaticResource BodyFontSize}"
                 Grid.Column="1"
                 IsVisible="{CompiledBinding IsNotEditMode}"
                 Text="{CompiledBinding DisplayName}"
                 VerticalAlignment="Center" />
             <TextBox
-                FontSize="13"
+                FontSize="{StaticResource BodyFontSize}"
                 Grid.Column="1"
                 IsVisible="{CompiledBinding IsEditMode}"
                 Margin="0,0,2,0"
@@ -57,7 +57,7 @@
                 VerticalAlignment="Stretch" />
             <TextBlock
                 FontFamily="{StaticResource AurenaMonoFont}"
-                FontSize="13"
+                FontSize="{StaticResource BodyFontSize}"
                 Grid.Column="3"
                 Margin="10,0,0,0"
                 Text="{CompiledBinding Track.Duration,
