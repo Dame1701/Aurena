@@ -14,16 +14,11 @@
 
     <Grid RowDefinitions="*, Auto">
         <!--  ── Profile list ────────────────────────────────────────────────────  -->
-        <common:SectionPanel
-            Grid.Row="0"
-            IsExpandable="False"
-            Title="Profiles">
-            <Grid RowDefinitions="*,Auto">
-                <ListBox
-                    Grid.Row="0"
-                    ItemsSource="{CompiledBinding Profiles}"
-                    SelectedItem="{CompiledBinding SelectedProfile,
-                                                   Mode=TwoWay}">
+        <common:ListSectionPanel Grid.Row="0" Title="Profiles">
+            <ListBox
+                ItemsSource="{CompiledBinding Profiles}"
+                SelectedItem="{CompiledBinding SelectedProfile,
+                                               Mode=TwoWay}">
                     <ListBox.ItemTemplate>
                         <DataTemplate x:DataType="ui:EncodingProfileItem">
                             <Grid ColumnDefinitions="*,Auto" Margin="4,4">
@@ -40,7 +35,9 @@
                         </DataTemplate>
                     </ListBox.ItemTemplate>
                 </ListBox>
-                <Grid ColumnDefinitions="*,*" Grid.Row="1">
+
+            <common:ListSectionPanel.Footer>
+                <Grid ColumnDefinitions="*,*">
                     <StackPanel
                         Grid.Column="0"
                         HorizontalAlignment="Left"
@@ -99,8 +96,8 @@
                         </Button>
                     </StackPanel>
                 </Grid>
-            </Grid>
-        </common:SectionPanel>
+            </common:ListSectionPanel.Footer>
+        </common:ListSectionPanel>
 
         <!--  ── Settings ─────────────────────────────────────────────────────────  -->
         <!--  Hidden entirely when no profile is selected, so the editor doesn't show a stub
