@@ -37,8 +37,25 @@
                                 Orientation="Horizontal" />
                         </ItemsRepeater.Layout>
                         <ItemsRepeater.ItemTemplate>
-                            <DataTemplate>
-                                <library:RetroCollectionGridItemView />
+                            <DataTemplate x:DataType="library:RetroCollectionViewModel">
+                                <common:CollectionTile
+                                    Command="{CompiledBinding SelectCommand}"
+                                    Subtitle="{CompiledBinding TrackCount,
+                                                               StringFormat='{}{0} tracks'}"
+                                    Title="{CompiledBinding Name}">
+                                    <common:CollectionTile.Artwork>
+                                        <Panel>
+                                            <common:ArtworkImage Stretch="UniformToFill" />
+                                            <common:AppIcon
+                                                Height="72"
+                                                HorizontalAlignment="Center"
+                                                Kind="Chip"
+                                                Opacity="0.25"
+                                                VerticalAlignment="Center"
+                                                Width="72" />
+                                        </Panel>
+                                    </common:CollectionTile.Artwork>
+                                </common:CollectionTile>
                             </DataTemplate>
                         </ItemsRepeater.ItemTemplate>
                     </ItemsRepeater>
