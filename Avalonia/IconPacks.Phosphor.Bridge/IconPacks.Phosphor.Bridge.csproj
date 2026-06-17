@@ -1,0 +1,48 @@
+<Project Sdk="Microsoft.NET.Sdk">
+
+    <!--
+      Temporary bridge project. Upstream IconPacks.Avalonia (vendored pristine under
+      ../IconPacks.Avalonia-main/) targets Avalonia 11; this app is on Avalonia 12. Rather than
+      edit the vendored tree, this project LINKS the minimal data-only subset we need and builds it
+      against our Avalonia 12 / net10 stack:
+
+        - PackIconDataFactory<TEnum>  (kind -> SVG path string, loaded from Icons.json via avares)
+        - IconJsonContext             (System.Text.Json source-gen context for the dictionary)
+        - PackIconPhosphorIconsKind   (the 7561-member icon enum)
+        - Resources/Icons.json        (the path data, embedded as an Avalonia resource)
+
+      The PackIcon *control* + markup extensions + .axaml are deliberately NOT compiled: Aurena's
+      own AppIcon renders the geometry, so none of the Avalonia-11 control API is pulled in.
+
+      AssemblyName matches upstream because PackIconDataFactory builds the resource URI as
+      avares://{enumAssemblyName}/Resources/Icons.json — keeping the name identical means the
+      embedded Icons.json resolves, and lets us later drop this project and reference the official
+      Avalonia-12 NuGet packages with no source changes.
+    -->
+    <PropertyGroup>
+        <TargetFramework>net10.0</TargetFramework>
+        <AssemblyName>IconPacks.Avalonia.PhosphorIcons</AssemblyName>
+        <Nullable>disable</Nullable>
+        <EnableDefaultCompileItems>false</EnableDefaultCompileItems>
+        <NoWarn>$(NoWarn);CS1591</NoWarn>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <PackageReference Include="Avalonia" />
+    </ItemGroup>
+
+    <PropertyGroup>
+        <_Upstream>..\IconPacks.Avalonia-main\src</_Upstream>
+    </PropertyGroup>
+
+    <ItemGroup>
+        <Compile Include="$(_Upstream)\IconPacks.Avalonia.Core\PackIconDataFactory.cs" Link="Core\PackIconDataFactory.cs" />
+        <Compile Include="$(_Upstream)\IconPacks.Avalonia.Core\IconJsonContext.cs" Link="Core\IconJsonContext.cs" />
+        <Compile Include="$(_Upstream)\IconPacks.Avalonia.PhosphorIcons\PackIconPhosphorIconsKind.cs" Link="PackIconPhosphorIconsKind.cs" />
+    </ItemGroup>
+
+    <ItemGroup>
+        <AvaloniaResource Include="$(_Upstream)\IconPacks.Avalonia.PhosphorIcons\Resources\Icons.json" Link="Resources\Icons.json" />
+    </ItemGroup>
+
+</Project>

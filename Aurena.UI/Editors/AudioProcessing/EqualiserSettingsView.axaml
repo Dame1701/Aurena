@@ -3,6 +3,7 @@
     x:Class="Aurena.UI.Editors.EqualiserSettingsView"
     x:DataType="editors:AudioProcessingEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:cfg="using:Aurena.Core.Configuration"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:conv="using:Aurena.UI.ValueConverters"
@@ -10,30 +11,30 @@
     xmlns:editors="using:Aurena.UI.Editors"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
-    <common:SectionPanel
-        IsExpandable="False"
-        Padding="12,12"
-        Title="Equaliser">
-        <StackPanel Spacing="6">
-            <!--  EQ area: dB scale + sliders, side by side  -->
-            <StackPanel Orientation="Horizontal">
+    <common:SectionPanel IsExpandable="False" Title="Equaliser">
+        <!--  EQ area: dB scale + sliders, side by side  -->
+        <StackPanel
+            HorizontalAlignment="Center"
+            Margin="0,8,0,0"
+            Orientation="Horizontal">
                 <Grid
                     Height="150"
-                    Margin="0,18,4,0"
+                    Margin="0,22,4,0"
+                    Opacity="0.4"
                     VerticalAlignment="Top"
                     Width="26">
                     <TextBlock
-                        FontSize="9"
+                        FontSize="{StaticResource MicroFontSize}"
                         HorizontalAlignment="Right"
                         Text="+12"
                         VerticalAlignment="Top" />
                     <TextBlock
-                        FontSize="9"
+                        FontSize="{StaticResource MicroFontSize}"
                         HorizontalAlignment="Right"
                         Text="0"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontSize="9"
+                        FontSize="{StaticResource MicroFontSize}"
                         HorizontalAlignment="Right"
                         Text="-12"
                         VerticalAlignment="Bottom" />
@@ -43,8 +44,9 @@
                 <Grid>
                     <Panel IsVisible="{CompiledBinding ShowVuMeter}" ZIndex="0">
                         <common:VuMeterView
+                            BarWidthRatio="0.45"
                             DataContext="{CompiledBinding VuMeter}"
-                            Margin="0,18,0,26"
+                            Margin="0,22,0,30"
                             Opacity="0.2"
                             ShowLabels="False" />
                     </Panel>
@@ -65,7 +67,8 @@
                                     Margin="0,0,0,10"
                                     Width="44">
                                     <TextBlock
-                                        FontSize="9"
+                                        FontSize="{StaticResource MicroFontSize}"
+                                        Foreground="{DynamicResource SemiColorPrimary}"
                                         HorizontalAlignment="Center"
                                         Margin="0,2,0,0"
                                         Text="{CompiledBinding GainLabel}"
@@ -76,7 +79,7 @@
                                         Background="{DynamicResource SemiColorPrimary}"
                                         Height="150"
                                         HorizontalAlignment="Center"
-                                        Margin="0,5,0,5"
+                                        Margin="0,9,0,9"
                                         Maximum="12"
                                         Minimum="-12"
                                         Orientation="Vertical"
@@ -87,9 +90,10 @@
                                         Value="{CompiledBinding Gain,
                                                                 Mode=TwoWay}" />
                                     <TextBlock
-                                        FontSize="9"
+                                        FontSize="{StaticResource MicroFontSize}"
                                         HorizontalAlignment="Center"
                                         Margin="0,2,0,0"
+                                        Opacity="0.4"
                                         Text="{CompiledBinding FrequencyLabel}"
                                         TextAlignment="Center"
                                         TextWrapping="Wrap"
@@ -99,22 +103,22 @@
                         </ItemsControl.ItemTemplate>
                     </ItemsControl>
                 </Grid>
-            </StackPanel>
+        </StackPanel>
 
+        <common:SectionPanel.Footer>
             <!--  Control row: VU toggle | mode buttons | preset/strategy dropdown | Reset  -->
             <Grid ColumnDefinitions="Auto,Auto,*,Auto">
                 <!--  VU meter is a separate concern — gap to set it apart from the mode buttons  -->
                 <ToggleButton
                     Grid.Column="0"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     IsChecked="{CompiledBinding ShowVuMeter,
                                                 Mode=TwoWay}"
                     Margin="0,0,12,0"
                     Width="35">
                     <common:AppIcon
-                        Height="25"
-                        Kind="Poll"
-                        Width="25" />
+                        Kind="{icons:Phosphor ChartBar}"
+                        Size="Large" />
                     <ToolTip.Tip>
                         <StackPanel>
                             <TextBlock FontWeight="Bold" Text="VU Meter" />
@@ -131,14 +135,13 @@
                     <ToggleButton
                         Command="{CompiledBinding SetModeCommand}"
                         CommandParameter="{x:Static cfg:EqualizerMode.Off}"
-                        Height="35"
+                        Height="{StaticResource StandardControlHeight}"
                         IsChecked="{CompiledBinding IsOff,
                                                     Mode=OneWay}"
                         Width="35">
                         <common:AppIcon
-                            Height="22"
-                            Kind="VolumeOff"
-                            Width="22" />
+                            Kind="{icons:Phosphor Power}"
+                            Size="Medium" />
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Off" />
@@ -149,14 +152,13 @@
                     <ToggleButton
                         Command="{CompiledBinding SetModeCommand}"
                         CommandParameter="{x:Static cfg:EqualizerMode.Manual}"
-                        Height="35"
+                        Height="{StaticResource StandardControlHeight}"
                         IsChecked="{CompiledBinding IsManual,
                                                     Mode=OneWay}"
                         Width="35">
                         <common:AppIcon
-                            Height="22"
-                            Kind="TuneVariant"
-                            Width="22" />
+                            Kind="{icons:Phosphor FadersHorizontal}"
+                            Size="Medium" />
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Manual" />
@@ -167,14 +169,13 @@
                     <ToggleButton
                         Command="{CompiledBinding SetModeCommand}"
                         CommandParameter="{x:Static cfg:EqualizerMode.Auto}"
-                        Height="35"
+                        Height="{StaticResource StandardControlHeight}"
                         IsChecked="{CompiledBinding IsAuto,
                                                     Mode=OneWay}"
                         Width="35">
                         <common:AppIcon
-                            Height="22"
-                            Kind="AutoFix"
-                            Width="22" />
+                            Kind="{icons:Phosphor MagicWand}"
+                            Size="Medium" />
                         <ToolTip.Tip>
                             <StackPanel>
                                 <TextBlock FontWeight="Bold" Text="Auto" />
@@ -190,7 +191,7 @@
                 -->
                 <ComboBox
                     Grid.Column="2"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     HorizontalAlignment="Stretch"
                     IsVisible="{CompiledBinding IsManual}"
                     ItemsSource="{CompiledBinding PresetNames}"
@@ -208,7 +209,7 @@
                 </ComboBox>
                 <ComboBox
                     Grid.Column="2"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     HorizontalAlignment="Stretch"
                     IsVisible="{CompiledBinding IsAuto}"
                     ItemsSource="{CompiledBinding AutoStrategies}"
@@ -231,14 +232,13 @@
 
                 <Button
                     Command="{CompiledBinding ResetCommand}"
-                    FontSize="11"
+                    FontSize="{StaticResource CaptionFontSize}"
                     Grid.Column="3"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     Width="35">
                     <common:AppIcon
-                        Height="25"
-                        Kind="Restore"
-                        Width="25" />
+                        Kind="{icons:Phosphor ClockCounterClockwise}"
+                        Size="Large" />
                     <ToolTip.Tip>
                         <StackPanel>
                             <TextBlock FontWeight="Bold" Text="Reset" />
@@ -247,6 +247,6 @@
                     </ToolTip.Tip>
                 </Button>
             </Grid>
-        </StackPanel>
+        </common:SectionPanel.Footer>
     </common:SectionPanel>
 </UserControl>

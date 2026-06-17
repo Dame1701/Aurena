@@ -29,26 +29,6 @@ internal class JukeboxSettingsEditorViewModel : EditorViewModel
                 x => x.CooldownEnabled,
                 x => x.CooldownDurationSeconds,
                 (enabled, duration) => !enabled || duration is >= 5 and <= 300));
-
-        DecrementDurationCommand = ReactiveCommand.Create(
-            () =>
-            {
-                if (CooldownDurationSeconds > 5)
-                {
-                    CooldownDurationSeconds--;
-                }
-            },
-            this.WhenAnyValue(x => x.CooldownDurationSeconds, d => d > 5));
-
-        IncrementDurationCommand = ReactiveCommand.Create(
-            () =>
-            {
-                if (CooldownDurationSeconds < 300)
-                {
-                    CooldownDurationSeconds++;
-                }
-            },
-            this.WhenAnyValue(x => x.CooldownDurationSeconds, d => d < 300));
     }
 
     public override IconDescriptor Icon => GeometryIcons.Jukebox;
@@ -68,8 +48,6 @@ internal class JukeboxSettingsEditorViewModel : EditorViewModel
     }
 
     public ReactiveCommand<Unit, Unit> ApplyCommand { get; }
-    public ReactiveCommand<Unit, Unit> DecrementDurationCommand { get; }
-    public ReactiveCommand<Unit, Unit> IncrementDurationCommand { get; }
 
     private void Apply()
     {

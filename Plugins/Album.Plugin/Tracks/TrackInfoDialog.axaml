@@ -4,6 +4,7 @@
     x:Class="Album.Plugin.Tracks.TrackInfoDialog"
     x:DataType="trackList:TrackInfoViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:trackList="using:Album.Plugin.Tracks"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
@@ -14,20 +15,20 @@
             <!--  Identity  -->
             <StackPanel Margin="0,0,0,0" Spacing="0">
                 <TextBlock
-                    FontSize="16"
+                    FontSize="{StaticResource HeadingFontSize}"
                     FontWeight="SemiBold"
                     Margin="0,0,0,12"
                     Text="{CompiledBinding TrackDisplayName}"
                     TextWrapping="Wrap" />
                 <Grid ColumnDefinitions="130,*" Margin="0,3,0,3">
                     <TextBlock
-                        FontSize="13"
+                        FontSize="{StaticResource BodyFontSize}"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="Album"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontSize="13"
+                        FontSize="{StaticResource BodyFontSize}"
                         Grid.Column="1"
                         Margin="8,0,0,0"
                         Text="{CompiledBinding AlbumName}"
@@ -36,13 +37,13 @@
                 </Grid>
                 <Grid ColumnDefinitions="130,*" Margin="0,3,0,3">
                     <TextBlock
-                        FontSize="13"
+                        FontSize="{StaticResource BodyFontSize}"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="Artist"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontSize="13"
+                        FontSize="{StaticResource BodyFontSize}"
                         Grid.Column="1"
                         Margin="8,0,0,0"
                         Text="{CompiledBinding ArtistName}"
@@ -59,20 +60,20 @@
                 Margin="0,16,0,16" />
             <StackPanel IsVisible="{CompiledBinding HasSidecar}" Spacing="0">
                 <TextBlock
-                    FontSize="11"
+                    FontSize="{StaticResource CaptionFontSize}"
                     FontWeight="Bold"
                     Margin="0,0,0,6"
-                    Opacity="0.45"
+                    Classes="subtle"
                     Text="METADATA" />
                 <Grid ColumnDefinitions="130,*" Margin="0,3,0,3">
                     <TextBlock
-                        FontSize="13"
+                        FontSize="{StaticResource BodyFontSize}"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="Title"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontSize="13"
+                        FontSize="{StaticResource BodyFontSize}"
                         Grid.Column="1"
                         Margin="8,0,0,0"
                         Text="{CompiledBinding SidecarTitle}"
@@ -81,14 +82,14 @@
                 </Grid>
                 <Grid ColumnDefinitions="130,*" Margin="0,3,0,3">
                     <TextBlock
-                        FontSize="13"
+                        FontSize="{StaticResource BodyFontSize}"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="MusicBrainz ID"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontFamily="{StaticResource SpaceMono-Bold}"
-                        FontSize="12"
+                        FontFamily="{StaticResource AurenaMonoFont}"
+                        FontSize="{StaticResource LabelFontSize}"
                         Grid.Column="1"
                         Margin="8,0,0,0"
                         Text="{CompiledBinding SidecarMbId}"
@@ -97,14 +98,14 @@
                 </Grid>
                 <Grid ColumnDefinitions="130,*" Margin="0,3,0,3">
                     <TextBlock
-                        FontSize="13"
+                        FontSize="{StaticResource BodyFontSize}"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="Track Number"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontFamily="{StaticResource SpaceMono-Bold}"
-                        FontSize="13"
+                        FontFamily="{StaticResource AurenaMonoFont}"
+                        FontSize="{StaticResource BodyFontSize}"
                         Grid.Column="1"
                         Margin="8,0,0,0"
                         Text="{CompiledBinding SidecarTrackNumber}"
@@ -112,14 +113,14 @@
                 </Grid>
                 <Grid ColumnDefinitions="130,*" Margin="0,3,0,3">
                     <TextBlock
-                        FontSize="13"
+                        FontSize="{StaticResource BodyFontSize}"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="Disc Number"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontFamily="{StaticResource SpaceMono-Bold}"
-                        FontSize="13"
+                        FontFamily="{StaticResource AurenaMonoFont}"
+                        FontSize="{StaticResource BodyFontSize}"
                         Grid.Column="1"
                         Margin="8,0,0,0"
                         Text="{CompiledBinding SidecarDiscNumber}"
@@ -127,13 +128,13 @@
                 </Grid>
                 <Grid ColumnDefinitions="130,*" Margin="0,3,0,3">
                     <TextBlock
-                        FontSize="13"
+                        FontSize="{StaticResource BodyFontSize}"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="Confidence"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontSize="13"
+                        FontSize="{StaticResource BodyFontSize}"
                         Grid.Column="1"
                         Margin="8,0,0,0"
                         Text="{CompiledBinding SidecarConfidence}"
@@ -141,13 +142,13 @@
                 </Grid>
                 <Grid ColumnDefinitions="130,*" Margin="0,3,0,3">
                     <TextBlock
-                        FontSize="13"
+                        FontSize="{StaticResource BodyFontSize}"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="Genres"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontSize="13"
+                        FontSize="{StaticResource BodyFontSize}"
                         Grid.Column="1"
                         Margin="8,0,0,0"
                         Text="{CompiledBinding SidecarGenres}"
@@ -156,13 +157,13 @@
                 </Grid>
                 <Grid ColumnDefinitions="130,*" Margin="0,3,0,3">
                     <TextBlock
-                        FontSize="13"
+                        FontSize="{StaticResource BodyFontSize}"
                         FontWeight="SemiBold"
-                        Opacity="0.6"
+                        Classes="muted"
                         Text="Fingerprinted"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontSize="13"
+                        FontSize="{StaticResource BodyFontSize}"
                         Grid.Column="1"
                         Margin="8,0,0,0"
                         Text="{CompiledBinding SidecarFingerprintedAt}"
@@ -177,10 +178,10 @@
                 Margin="0,16,0,16" />
             <StackPanel Spacing="0">
                 <TextBlock
-                    FontSize="11"
+                    FontSize="{StaticResource CaptionFontSize}"
                     FontWeight="Bold"
                     Margin="0,0,0,6"
-                    Opacity="0.45"
+                    Classes="subtle"
                     Text="CODEC INFO" />
 
                 <Panel MinHeight="90">
@@ -194,33 +195,33 @@
                             Height="22"
                             HorizontalAlignment="Center"
                             IsSpinning="True"
-                            Kind="Sync"
+                            Kind="{icons:Phosphor ArrowsClockwise}"
                             Opacity="0.5"
                             Width="22" />
                         <TextBlock
-                            FontSize="12"
+                            FontSize="{StaticResource LabelFontSize}"
                             HorizontalAlignment="Center"
-                            Opacity="0.5"
+                            Classes="subtle"
                             Text="Inspecting file…" />
                     </StackPanel>
 
                     <!--  Results  -->
                     <StackPanel IsVisible="{CompiledBinding !IsInspecting}" Spacing="0">
                         <TextBlock
-                            FontSize="13"
+                            FontSize="{StaticResource BodyFontSize}"
                             IsVisible="{CompiledBinding InspectionFailed}"
-                            Opacity="0.6"
+                            Classes="muted"
                             Text="File inspection could not be completed." />
                         <StackPanel IsVisible="{CompiledBinding !InspectionFailed}" Spacing="0">
                             <Grid ColumnDefinitions="130,*" Margin="0,3,0,3">
                                 <TextBlock
-                                    FontSize="13"
+                                    FontSize="{StaticResource BodyFontSize}"
                                     FontWeight="SemiBold"
-                                    Opacity="0.6"
+                                    Classes="muted"
                                     Text="Container"
                                     VerticalAlignment="Center" />
                                 <TextBlock
-                                    FontSize="13"
+                                    FontSize="{StaticResource BodyFontSize}"
                                     Grid.Column="1"
                                     Margin="8,0,0,0"
                                     Text="{CompiledBinding FileContainer}"
@@ -228,13 +229,13 @@
                             </Grid>
                             <Grid ColumnDefinitions="130,*" Margin="0,3,0,3">
                                 <TextBlock
-                                    FontSize="13"
+                                    FontSize="{StaticResource BodyFontSize}"
                                     FontWeight="SemiBold"
-                                    Opacity="0.6"
+                                    Classes="muted"
                                     Text="Codec"
                                     VerticalAlignment="Center" />
                                 <TextBlock
-                                    FontSize="13"
+                                    FontSize="{StaticResource BodyFontSize}"
                                     Grid.Column="1"
                                     Margin="8,0,0,0"
                                     Text="{CompiledBinding FileCodec}"
@@ -242,14 +243,14 @@
                             </Grid>
                             <Grid ColumnDefinitions="130,*" Margin="0,3,0,3">
                                 <TextBlock
-                                    FontSize="13"
+                                    FontSize="{StaticResource BodyFontSize}"
                                     FontWeight="SemiBold"
-                                    Opacity="0.6"
+                                    Classes="muted"
                                     Text="Bitrate"
                                     VerticalAlignment="Center" />
                                 <TextBlock
-                                    FontFamily="{StaticResource SpaceMono-Bold}"
-                                    FontSize="13"
+                                    FontFamily="{StaticResource AurenaMonoFont}"
+                                    FontSize="{StaticResource BodyFontSize}"
                                     Grid.Column="1"
                                     Margin="8,0,0,0"
                                     Text="{CompiledBinding FileBitrate}"
@@ -257,14 +258,14 @@
                             </Grid>
                             <Grid ColumnDefinitions="130,*" Margin="0,3,0,3">
                                 <TextBlock
-                                    FontSize="13"
+                                    FontSize="{StaticResource BodyFontSize}"
                                     FontWeight="SemiBold"
-                                    Opacity="0.6"
+                                    Classes="muted"
                                     Text="Channels"
                                     VerticalAlignment="Center" />
                                 <TextBlock
-                                    FontFamily="{StaticResource SpaceMono-Bold}"
-                                    FontSize="13"
+                                    FontFamily="{StaticResource AurenaMonoFont}"
+                                    FontSize="{StaticResource BodyFontSize}"
                                     Grid.Column="1"
                                     Margin="8,0,0,0"
                                     Text="{CompiledBinding FileChannels}"
@@ -272,14 +273,14 @@
                             </Grid>
                             <Grid ColumnDefinitions="130,*" Margin="0,3,0,3">
                                 <TextBlock
-                                    FontSize="13"
+                                    FontSize="{StaticResource BodyFontSize}"
                                     FontWeight="SemiBold"
-                                    Opacity="0.6"
+                                    Classes="muted"
                                     Text="Sample Rate"
                                     VerticalAlignment="Center" />
                                 <TextBlock
-                                    FontFamily="{StaticResource SpaceMono-Bold}"
-                                    FontSize="13"
+                                    FontFamily="{StaticResource AurenaMonoFont}"
+                                    FontSize="{StaticResource BodyFontSize}"
                                     Grid.Column="1"
                                     Margin="8,0,0,0"
                                     Text="{CompiledBinding FileSampleRate}"
@@ -287,14 +288,14 @@
                             </Grid>
                             <Grid ColumnDefinitions="130,*" Margin="0,3,0,3">
                                 <TextBlock
-                                    FontSize="13"
+                                    FontSize="{StaticResource BodyFontSize}"
                                     FontWeight="SemiBold"
-                                    Opacity="0.6"
+                                    Classes="muted"
                                     Text="Bit Depth"
                                     VerticalAlignment="Center" />
                                 <TextBlock
-                                    FontFamily="{StaticResource SpaceMono-Bold}"
-                                    FontSize="13"
+                                    FontFamily="{StaticResource AurenaMonoFont}"
+                                    FontSize="{StaticResource BodyFontSize}"
                                     Grid.Column="1"
                                     Margin="8,0,0,0"
                                     Text="{CompiledBinding FileBitDepth}"

@@ -5,6 +5,7 @@
     x:Class="Aurena.Playlists.TrackList.PlaylistTrackListView"
     x:DataType="trackList:PlaylistTrackListViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:behaviors="using:Aurena.UI.Behaviors"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -28,9 +29,8 @@
                 <Viewbox Margin="48" Stretch="Uniform">
                     <common:AppIcon
                         Foreground="{DynamicResource AurenaArtworkGlyphBrush}"
-                        Height="48"
                         Kind="{CompiledBinding TypeIcon}"
-                        Width="48" />
+                        Size="ExtraLarge" />
                 </Viewbox>
             </Border>
             <Panel
@@ -38,13 +38,13 @@
                 Margin="12,0,0,0"
                 VerticalAlignment="Bottom">
                 <TextBlock
-                    FontSize="24"
+                    FontSize="{StaticResource TitleFontSize}"
                     FontWeight="Bold"
                     IsVisible="{CompiledBinding !IsRenamingPlaylist}"
                     Text="{CompiledBinding SelectedPlaylistName}"
                     behaviors:DoubleClickedBehavior.Command="{CompiledBinding BeginRenamePlaylistCommand}" />
                 <TextBox
-                    FontSize="24"
+                    FontSize="{StaticResource TitleFontSize}"
                     FontWeight="Bold"
                     IsVisible="{CompiledBinding IsRenamingPlaylist}"
                     KeyDown="PlaylistRenameTextBox_KeyDown"
@@ -97,9 +97,8 @@
                     </StackPanel>
                 </ToolTip.Tip>
                 <common:AppIcon
-                    Height="25"
-                    Kind="ArrowULeftTop"
-                    Width="25" />
+                    Kind="{icons:Phosphor ArrowUUpLeft}"
+                    Size="Large" />
             </Button>
         </StackPanel>
     </Grid>

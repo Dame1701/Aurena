@@ -13,8 +13,8 @@ using Aurena.Core.MessageBus;
 using Aurena.Core.Services;
 using Aurena.UI.Certificates;
 using Aurena.UI.Icons;
-using Material.Icons;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.UI.Editors;
 
@@ -149,7 +149,7 @@ internal class RemoteApiSettingsViewModel : ReactiveObject
     public char CertificatePasswordChar => _isCertificatePasswordVisible ? '\0' : '•';
 
     public IconDescriptor CertificatePasswordToggleIconKind =>
-        _isCertificatePasswordVisible ? MaterialIconKind.EyeOff : MaterialIconKind.Eye;
+        _isCertificatePasswordVisible ? PackIconPhosphorIconsKind.EyeSlash : PackIconPhosphorIconsKind.Eye;
 
     public string RemoteApiCaEmailRecipient
     {

@@ -1,4 +1,7 @@
-<Styles xmlns="https://github.com/avaloniaui" xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+<Styles
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <!--  ── Aurena.UI control styles ──────────────────────────────────────────  -->
     <StyleInclude Source="avares://Aurena.UI/Themes/Generic.axaml" />
@@ -34,41 +37,86 @@
         <Setter Property="BorderBrush" Value="{DynamicResource ThemeBackgroundBrush}" />
     </Style>
 
+    <!--  ── Selected (checked) toggle buttons ───────────────────────────────────
+          Semi's default checked fill is invisible against the light theme's pale
+          surfaces, so the active sort option / nav tab / theme-mode choice read as
+          unselected. These rules paint the checked state explicitly off the live
+          accent (SemiColorPrimary, kept in sync per-theme by AccentColourService),
+          so selection is unmistakable in both themes. The fill targets the template
+          ContentPresenter so it beats the inline Background="Transparent" these
+          buttons set locally. Scoped via the .toggleRadio marker class (added in the
+          ToggleRadioButton ctor) so the transport / EQ ToggleButtons keep their own
+          checked styling — a bare ToggleButton selector can't tell them apart because
+          ToggleRadioButton reports ToggleButton as its StyleKey. A solid accent fill
+          (not a tint) with a white glyph/text keeps the icon legible. Covers sort
+          options, nav rails and the segmented .left/.middle/.right/.top/.bottom toggles.  -->
+    <Style Selector="ToggleButton.toggleRadio:checked /template/ ContentPresenter, ToggleButton.toggleRadio:checked:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource SemiColorPrimary}" />
+        <Setter Property="BorderThickness" Value="0" />
+        <Setter Property="TextElement.Foreground" Value="White" />
+    </Style>
+
+    <!--  Set white directly on the AppIcon as well — Semi's checked style tints the glyph to the accent,
+          and a value set on the AppIcon itself wins over that inherited foreground in every state.  -->
+    <Style Selector="ToggleButton.toggleRadio:checked common|AppIcon">
+        <Setter Property="Foreground" Value="White" />
+    </Style>
+
+    <!--  ── Secondary / muted text ──────────────────────────────────────────────  -->
+    <!--  Two tiers, theme-aware. Prefer these over Opacity dimming (which is fragile —
+          the result depends on whatever is painted behind the text).
+          .muted   = secondary text (a touch dimmer than the foreground).
+          .subtle  = sub-labels / descriptions (dimmest tier). `setting-description` is an alias.  -->
+    <Style Selector="TextBlock.muted">
+        <Setter Property="Foreground" Value="{DynamicResource AurenaMutedForegroundBrush}" />
+    </Style>
+
+    <Style Selector="TextBlock.subtle, TextBlock.setting-description">
+        <Setter Property="Foreground" Value="{DynamicResource AurenaSubtleForegroundBrush}" />
+    </Style>
+
     <Styles.Resources>
         <ResourceDictionary>
             <ResourceDictionary.ThemeDictionaries>
                 <ResourceDictionary x:Key="Light">
-                    <!--  ── App structure ────────────────────────────────────────────────  -->
-                    <SolidColorBrush Color="#DDDDDD" x:Key="DividerForegroundBrush" />
+                    <!--  ── App structure ────────────────────────────────────────────────
+                          Cool-gray surface tiers from the light-theme design reference:
+                          window chrome #DCDCE1 → rail/section #EDEDF0 → inset card #F4F4F7 → panel #FFF,
+                          with #E3E3E8 as the single border/divider tone throughout.  -->
+                    <SolidColorBrush Color="#E3E3E8" x:Key="DividerForegroundBrush" />
 
-                    <SolidColorBrush Color="#F7F7F7" x:Key="ArtworkBackgroundBrush" />
-                    <SolidColorBrush Color="#dddddd" x:Key="IconBarBackgroundBrush" />
+                    <SolidColorBrush Color="#F4F4F7" x:Key="ArtworkBackgroundBrush" />
+                    <SolidColorBrush Color="#EDEDF0" x:Key="IconBarBackgroundBrush" />
 
                     <!--  Subtle glyph drawn over the artwork background (e.g. playlist grid placeholder).  -->
                     <SolidColorBrush Color="#80303030" x:Key="AurenaArtworkGlyphBrush" />
 
                     <!--  Translucent artwork fill so a selection highlight shows through (album / playlist grid items).  -->
-                    <SolidColorBrush Color="#CCF7F7F7" x:Key="AurenaArtworkBackgroundTranslucentBrush" />
+                    <SolidColorBrush Color="#CCF4F4F7" x:Key="AurenaArtworkBackgroundTranslucentBrush" />
 
-                    <SolidColorBrush Color="#EEEEEE" x:Key="ThemeBackgroundBrush" />
+                    <SolidColorBrush Color="#E3E3E8" x:Key="ThemeBackgroundBrush" />
                     <SolidColorBrush Color="#FFFFFF" x:Key="ThemeEditorBackgroundBrush" />
-                    <SolidColorBrush Color="#CCCCCC" x:Key="ThemeEditorBackgroundDecorationBrush" />
+                    <SolidColorBrush Color="#C8C8D0" x:Key="ThemeEditorBackgroundDecorationBrush" />
 
-                    <SolidColorBrush Color="#F5F5F5" x:Key="AurenaWindowBackgroundBrush" />
+                    <SolidColorBrush Color="#DCDCE1" x:Key="AurenaWindowBackgroundBrush" />
                     <SolidColorBrush Color="#FFFFFF" x:Key="AurenaPanelBackgroundBrush" />
-                    <SolidColorBrush Color="#EDEDF2" x:Key="AurenaWindowDialogBackgroundBrush" />
-                    <SolidColorBrush Color="#CCCCCC" x:Key="AurenaWindowDialogBorderBrush" />
+                    <SolidColorBrush Color="#F4F4F7" x:Key="AurenaWindowDialogBackgroundBrush" />
+                    <SolidColorBrush Color="#E3E3E8" x:Key="AurenaWindowDialogBorderBrush" />
 
-                    <SolidColorBrush Color="#D5D5D6" x:Key="AurenaWindowDialogTitleBackgroundBrush" />
+                    <SolidColorBrush Color="#DCDCE1" x:Key="AurenaWindowDialogTitleBackgroundBrush" />
 
                     <!--  ── Status foregrounds ───────────────────────────────────────────  -->
                     <SolidColorBrush Color="#C0392B" x:Key="AurenaErrorForegroundBrush" />
-                    <SolidColorBrush Color="#C49A00" x:Key="AurenaWarningForegroundBrush" />
-                    <SolidColorBrush Color="#2980B9" x:Key="AurenaInfoForegroundBrush" />
-                    <SolidColorBrush Color="#27AE60" x:Key="AurenaSuccessForegroundBrush" />
+                    <SolidColorBrush Color="#8A6D00" x:Key="AurenaWarningForegroundBrush" />
+                    <SolidColorBrush Color="#21689A" x:Key="AurenaInfoForegroundBrush" />
+                    <SolidColorBrush Color="#1E8449" x:Key="AurenaSuccessForegroundBrush" />
 
                     <!--  ── Muted / secondary text ───────────────────────────────────────  -->
-                    <SolidColorBrush Color="#888888" x:Key="AurenaMutedForegroundBrush" />
+                    <!--  ~4.7:1 on white panels (AA normal text); cool-gray to match the design reference.  -->
+                    <SolidColorBrush Color="#6E6E76" x:Key="AurenaMutedForegroundBrush" />
+
+                    <!--  Fainter still than muted — for sub-labels / option descriptions (~3.8:1, AA large text).  -->
+                    <SolidColorBrush Color="#8C8C94" x:Key="AurenaSubtleForegroundBrush" />
 
                     <!--  ── EQ / slider thumb ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#4A80D9" x:Key="AurenaEqThumbBackgroundBrush" />
@@ -92,7 +140,7 @@
                     <SolidColorBrush Color="#BBBBBB" x:Key="AurenaDefaultButtonPressedBrush" />
 
                     <!--  ── Section background ────────────────────────────────────────────  -->
-                    <SolidColorBrush Color="#DDDDDD" x:Key="AurenaSectionBorderBrush" />
+                    <SolidColorBrush Color="#E3E3E8" x:Key="AurenaSectionBorderBrush" />
 
                     <!--  ── ListBox selection ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#B8D0E8" x:Key="AurenaListBoxSelectedBrush" />
@@ -114,31 +162,42 @@
                     <SolidColorBrush Color="#1C1C22" x:Key="AurenaToolTipForegroundBrush" />
                     <SolidColorBrush Color="#C4C4D0" x:Key="AurenaToolTipBorderBrush" />
 
+                    <!--  ── Overlay / scrim (modal backdrops, kiosk overlays) ───────────────
+                          Theme-independent: a scrim darkens whatever's behind it and its text
+                          is always light, in both Light and Dark.  -->
+                    <SolidColorBrush Color="#A0000000" x:Key="AurenaScrimBrush" />
+                    <SolidColorBrush Color="#E6000000" x:Key="AurenaScrimStrongBrush" />
+                    <SolidColorBrush Color="#33FFFFFF" x:Key="AurenaOverlayBorderBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="AurenaOnScrimForegroundBrush" />
+                    <SolidColorBrush Color="#C0FFFFFF" x:Key="AurenaOnScrimMutedForegroundBrush" />
+
                 </ResourceDictionary>
 
                 <ResourceDictionary x:Key="Dark">
                     <!--  ── App structure ────────────────────────────────────────────────  -->
-                    <SolidColorBrush Color="#252528" x:Key="DividerForegroundBrush" />
+                    <!--  Surfaces follow a lifted, cool-gray tier hierarchy
+                          (bg → panel → card → card-2 → raised) rather than near-black flats.  -->
+                    <SolidColorBrush Color="#262d30" x:Key="DividerForegroundBrush" />
 
-                    <SolidColorBrush Color="#070707" x:Key="ArtworkBackgroundBrush" />
-                    <SolidColorBrush Color="#1B1B1D" x:Key="IconBarBackgroundBrush" />
+                    <SolidColorBrush Color="#0d1011" x:Key="ArtworkBackgroundBrush" />
+                    <SolidColorBrush Color="#161a1c" x:Key="IconBarBackgroundBrush" />
 
                     <!--  Subtle glyph drawn over the artwork background (e.g. playlist grid placeholder).  -->
                     <SolidColorBrush Color="#80606060" x:Key="AurenaArtworkGlyphBrush" />
 
                     <!--  Translucent artwork fill so a selection highlight shows through (album / playlist grid items).  -->
-                    <SolidColorBrush Color="#CC070707" x:Key="AurenaArtworkBackgroundTranslucentBrush" />
+                    <SolidColorBrush Color="#CC0d1011" x:Key="AurenaArtworkBackgroundTranslucentBrush" />
 
-                    <SolidColorBrush Color="#111111" x:Key="ThemeBackgroundBrush" />
-                    <SolidColorBrush Color="#0b0b0b" x:Key="ThemeEditorBackgroundBrush" />
-                    <SolidColorBrush Color="#0f0f0f" x:Key="ThemeEditorBackgroundDecorationBrush" />
+                    <SolidColorBrush Color="#0b0c0d" x:Key="ThemeBackgroundBrush" />
+                    <SolidColorBrush Color="#101315" x:Key="ThemeEditorBackgroundBrush" />
+                    <SolidColorBrush Color="#15191b" x:Key="ThemeEditorBackgroundDecorationBrush" />
 
-                    <SolidColorBrush Color="#000000" x:Key="AurenaWindowBackgroundBrush" />
-                    <SolidColorBrush Color="#0e0e0f" x:Key="AurenaPanelBackgroundBrush" />
-                    <SolidColorBrush Color="#1C1C1F" x:Key="AurenaWindowDialogBackgroundBrush" />
-                    <SolidColorBrush Color="#595c62" x:Key="AurenaWindowDialogBorderBrush" />
+                    <SolidColorBrush Color="#0b0c0d" x:Key="AurenaWindowBackgroundBrush" />
+                    <SolidColorBrush Color="#101315" x:Key="AurenaPanelBackgroundBrush" />
+                    <SolidColorBrush Color="#191d1f" x:Key="AurenaWindowDialogBackgroundBrush" />
+                    <SolidColorBrush Color="#2c3336" x:Key="AurenaWindowDialogBorderBrush" />
 
-                    <SolidColorBrush Color="#363638" x:Key="AurenaWindowDialogTitleBackgroundBrush" />
+                    <SolidColorBrush Color="#1f2427" x:Key="AurenaWindowDialogTitleBackgroundBrush" />
 
                     <!--  ── Status foregrounds ───────────────────────────────────────────  -->
                     <SolidColorBrush Color="#CC4444" x:Key="AurenaErrorForegroundBrush" />
@@ -147,7 +206,10 @@
                     <SolidColorBrush Color="#44BB44" x:Key="AurenaSuccessForegroundBrush" />
 
                     <!--  ── Muted / secondary text ───────────────────────────────────────  -->
-                    <SolidColorBrush Color="#A0A0A8" x:Key="AurenaMutedForegroundBrush" />
+                    <SolidColorBrush Color="#9aa6a2" x:Key="AurenaMutedForegroundBrush" />
+
+                    <!--  Fainter still than muted — for sub-labels / option descriptions (mockup text-3).  -->
+                    <SolidColorBrush Color="#6b7572" x:Key="AurenaSubtleForegroundBrush" />
 
                     <!--  ── EQ / slider thumb ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#6495ED" x:Key="AurenaEqThumbBackgroundBrush" />
@@ -171,7 +233,7 @@
                     <SolidColorBrush Color="#2A2A2A" x:Key="AurenaDefaultButtonPressedBrush" />
 
                     <!--  ── Section background ────────────────────────────────────────────  -->
-                    <SolidColorBrush Color="#252528" x:Key="AurenaSectionBorderBrush" />
+                    <SolidColorBrush Color="#1f2528" x:Key="AurenaSectionBorderBrush" />
 
                     <!--  ── ListBox selection ────────────────────────────────────────────  -->
                     <SolidColorBrush Color="#1E3A5A" x:Key="AurenaListBoxSelectedBrush" />
@@ -180,7 +242,7 @@
                     <SolidColorBrush Color="#384A9EFF" x:Key="AurenaListBoxHoverBrush" />
 
                     <!--  ── VU Meter ────────────────────────────────────────────────────  -->
-                    <SolidColorBrush Color="#2A2A2E" x:Key="AurenaVuMeterBackgroundBrush" />
+                    <SolidColorBrush Color="#222a2c" x:Key="AurenaVuMeterBackgroundBrush" />
 
                     <!--  ── Track splitter timeline ────────────────────────────────────  -->
                     <SolidColorBrush Color="#A0A0A8" x:Key="AurenaTimelineMarkerLineBrush" />
@@ -189,20 +251,37 @@
                     <SolidColorBrush Color="#08FFFFFF" x:Key="AurenaTrackRowAlternateBrush" />
 
                     <!--  ── Tooltip ──────────────────────────────────────────────────────  -->
-                    <SolidColorBrush Color="#252528" x:Key="AurenaToolTipBackgroundBrush" />
-                    <SolidColorBrush Color="#D8D8DC" x:Key="AurenaToolTipForegroundBrush" />
-                    <SolidColorBrush Color="#3E3E46" x:Key="AurenaToolTipBorderBrush" />
+                    <SolidColorBrush Color="#1f2427" x:Key="AurenaToolTipBackgroundBrush" />
+                    <SolidColorBrush Color="#eef2f1" x:Key="AurenaToolTipForegroundBrush" />
+                    <SolidColorBrush Color="#2c3336" x:Key="AurenaToolTipBorderBrush" />
+
+                    <!--  ── Overlay / scrim (modal backdrops, kiosk overlays) ───────────────
+                          Theme-independent: same values as Light — a scrim darkens whatever's
+                          behind it and its text is always light.  -->
+                    <SolidColorBrush Color="#A0000000" x:Key="AurenaScrimBrush" />
+                    <SolidColorBrush Color="#E6000000" x:Key="AurenaScrimStrongBrush" />
+                    <SolidColorBrush Color="#33FFFFFF" x:Key="AurenaOverlayBorderBrush" />
+                    <SolidColorBrush Color="#FFFFFF" x:Key="AurenaOnScrimForegroundBrush" />
+                    <SolidColorBrush Color="#C0FFFFFF" x:Key="AurenaOnScrimMutedForegroundBrush" />
 
                 </ResourceDictionary>
             </ResourceDictionary.ThemeDictionaries>
         </ResourceDictionary>
     </Styles.Resources>
 
+    <!--  ── Global default font ─────────────────────────────────────────────────  -->
+    <!--  Inter as the app-wide UI face. Set on TopLevel so it cascades to windows *and*
+          popup roots (flyouts, tooltips, context menus); per-control FontFamily setters
+          (e.g. monospace track lists) still win locally.  -->
+    <Style Selector="TopLevel">
+        <Setter Property="FontFamily" Value="{DynamicResource AurenaDefaultFont}" />
+    </Style>
+
     <!--  ── Universal window defaults ───────────────────────────────────────────  -->
     <Style Selector="Window">
         <Setter Property="Padding" Value="10" />
         <Setter Property="Background" Value="{DynamicResource AurenaWindowBackgroundBrush}" />
-        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="CornerRadius" Value="12" />
     </Style>
 
     <!--  ── GridSplitter rounded handle ─────────────────────────────────────────  -->
@@ -212,10 +291,10 @@
                 <Grid Background="Transparent">
                     <Border
                         Background="{DynamicResource ThemeEditorBackgroundDecorationBrush}"
-                        CornerRadius="5"
+                        CornerRadius="1"
                         HorizontalAlignment="Center"
                         VerticalAlignment="Stretch"
-                        Width="5" />
+                        Width="2" />
                 </Grid>
             </ControlTemplate>
         </Setter>
@@ -264,6 +343,36 @@
     </Style>
     <Style Selector="ListBoxItem:selected:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource AurenaListBoxSelectedPointerOverBrush}" />
+    </Style>
+
+    <!--  ── Track list edit mode: suppress selection/hover tint ─────────────────  -->
+    <!--  While a track list is in edit mode the row highlight is distracting, so rows stay flat.
+          App-level (was duplicated in the Album + Retro track-list views); registered AFTER the
+          generic selected/hover styles above so it wins by document order. Scoped to .track-list so
+          editor lists are unaffected.  -->
+    <Style Selector="ListBox.track-list.editMode ListBoxItem:selected">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.track-list.editMode ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.track-list.editMode ListBoxItem:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.track-list.editMode ListBoxItem:selected:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <!--  ── Full-bleed footer bar ───────────────────────────────────────────────  -->
+    <!--  The bottom action/status bar shared by the Album, Retro and Podcast tabs: a top divider that
+          runs edge-to-edge (no inset) above a 9px-padded toolbar. Centralised here so the divider
+          colour / inset is changed in one place; the inner Grid + content stay per-tab.  -->
+    <Style Selector="Border.footer-bar">
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Margin" Value="0,2,0,0" />
+        <Setter Property="Padding" Value="9" />
     </Style>
 
     <!--  ── Global ComboBox item highlight ──────────────────────────────────────  -->

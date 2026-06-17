@@ -2,6 +2,7 @@
     x:Class="RetroFormats.Plugin.Library.RetroTrackListView"
     x:DataType="library:RetroTrackListViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:behaviors="using:Aurena.UI.Behaviors"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:library="using:RetroFormats.Plugin.Library"
@@ -22,12 +23,11 @@
                     HorizontalAlignment="Stretch"
                     VerticalAlignment="Stretch">
                     <common:AppIcon
-                        Height="80"
                         HorizontalAlignment="Center"
-                        Kind="Chip"
+                        Kind="{icons:Phosphor Cpu}"
+                        Size="Huge"
                         Opacity="0.2"
-                        VerticalAlignment="Center"
-                        Width="80" />
+                        VerticalAlignment="Center" />
                 </Border>
             </Panel>
             <Grid
@@ -38,7 +38,7 @@
 
                 <!--  View mode: collection name  -->
                 <TextBlock
-                    FontSize="24"
+                    FontSize="{StaticResource TitleFontSize}"
                     FontWeight="Bold"
                     Grid.Row="0"
                     IsVisible="{CompiledBinding IsNotEditMode}"
@@ -46,7 +46,7 @@
 
                 <!--  Edit mode: collection name  -->
                 <TextBox
-                    FontSize="24"
+                    FontSize="{StaticResource TitleFontSize}"
                     FontWeight="Bold"
                     Grid.Row="0"
                     IsVisible="{CompiledBinding IsEditMode}"
@@ -58,12 +58,12 @@
                 <!--  View mode: artist + year  -->
                 <Grid ColumnDefinitions="*,Auto" Grid.Row="1">
                     <TextBlock
-                        FontSize="20"
+                        FontSize="{StaticResource SubtitleFontSize}"
                         Grid.Column="0"
                         IsVisible="{CompiledBinding IsNotEditMode}"
                         Text="{CompiledBinding CollectionArtist}" />
                     <TextBox
-                        FontSize="20"
+                        FontSize="{StaticResource SubtitleFontSize}"
                         Grid.Column="0"
                         IsVisible="{CompiledBinding IsEditMode}"
                         Margin="0"
@@ -71,12 +71,12 @@
                         Padding="8,5"
                         Text="{CompiledBinding EditCollectionArtist}" />
                     <TextBlock
-                        FontSize="20"
+                        FontSize="{StaticResource SubtitleFontSize}"
                         Grid.Column="1"
                         IsVisible="{CompiledBinding IsNotEditMode}"
                         Text="{CompiledBinding CollectionYear}" />
                     <TextBox
-                        FontSize="20"
+                        FontSize="{StaticResource SubtitleFontSize}"
                         Grid.Column="1"
                         IsVisible="{CompiledBinding IsEditMode}"
                         Margin="4,0,0,0"
@@ -122,25 +122,13 @@
                 <Style Selector="ListBoxItem.group-header:selected:pointerover /template/ ContentPresenter">
                     <Setter Property="Background" Value="Transparent" />
                 </Style>
-                <Style Selector="ListBox.editMode ListBoxItem:selected">
-                    <Setter Property="Background" Value="Transparent" />
-                    <Setter Property="BorderBrush" Value="Transparent" />
-                </Style>
-                <Style Selector="ListBox.editMode ListBoxItem:selected /template/ ContentPresenter">
-                    <Setter Property="Background" Value="Transparent" />
-                </Style>
-                <Style Selector="ListBox.editMode ListBoxItem:pointerover /template/ ContentPresenter">
-                    <Setter Property="Background" Value="Transparent" />
-                </Style>
-                <Style Selector="ListBox.editMode ListBoxItem:selected:pointerover /template/ ContentPresenter">
-                    <Setter Property="Background" Value="Transparent" />
-                </Style>
+                <!--  editMode selection/hover suppression is centralised in Aurena.axaml (.track-list.editMode)  -->
             </ListBox.Styles>
             <ListBox.DataTemplates>
                 <DataTemplate DataType="library:RetroFileGroupHeaderViewModel">
                     <Border Padding="10,18,10,4">
                         <TextBlock
-                            FontSize="15"
+                            FontSize="{StaticResource BodyFontSize}"
                             FontWeight="SemiBold"
                             Foreground="{DynamicResource SemiColorPrimary}"
                             Text="{CompiledBinding Label}" />
@@ -176,9 +164,8 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Height="25"
-                        Kind="Pencil"
-                        Width="25" />
+                        Kind="{icons:Phosphor Pencil}"
+                        Size="Large" />
                 </Button>
             </StackPanel>
 
@@ -186,7 +173,7 @@
             <TextBlock
                 Grid.Column="1"
                 HorizontalAlignment="Center"
-                Opacity="0.55"
+                Classes="subtle"
                 Text="{CompiledBinding TrackCount,
                                        StringFormat='{}{0} tracks'}"
                 VerticalAlignment="Center" />
@@ -209,9 +196,8 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Height="25"
-                        Kind="ArrowULeftTop"
-                        Width="25" />
+                        Kind="{icons:Phosphor ArrowUUpLeft}"
+                        Size="Large" />
                 </Button>
                 <Button
                     Command="{CompiledBinding SaveCommand}"
@@ -225,9 +211,8 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Height="25"
-                        Kind="ContentSave"
-                        Width="25" />
+                        Kind="{icons:Phosphor FloppyDisk}"
+                        Size="Large" />
                 </Button>
                 <Button
                     Command="{CompiledBinding ExitEditCommand}"
@@ -242,9 +227,8 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <common:AppIcon
-                        Height="25"
-                        Kind="ArrowULeftTop"
-                        Width="25" />
+                        Kind="{icons:Phosphor ArrowUUpLeft}"
+                        Size="Large" />
                 </Button>
             </StackPanel>
         </Grid>

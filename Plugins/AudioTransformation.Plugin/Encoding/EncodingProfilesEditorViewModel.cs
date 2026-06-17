@@ -14,8 +14,8 @@ using Aurena.UI;
 using Aurena.UI.Editors;
 using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
-using Material.Icons;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace AudioTransformation.Plugin.Encoding;
 
@@ -48,7 +48,7 @@ internal class EncodingProfilesEditorViewModel : EditorViewModel
         SuggestNameCommand = ReactiveCommand.Create(SuggestName);
     }
 
-    public override IconDescriptor Icon => MaterialIconKind.SwapHorizontalBold;
+    public override IconDescriptor Icon => PackIconPhosphorIconsKind.ArrowsLeftRight;
     public override string FriendlyName => "Encoding Profiles";
     public override string EditorName => "EncodingProfiles";
     public override bool Resizable => true;

@@ -33,9 +33,8 @@
                     <Viewbox Margin="24" Stretch="Uniform">
                         <common:AppIcon
                             Foreground="{DynamicResource AurenaArtworkGlyphBrush}"
-                            Height="48"
                             Kind="{CompiledBinding TypeIcon}"
-                            Width="48" />
+                            Size="ExtraLarge" />
                     </Viewbox>
                 </Border>
                 <Grid

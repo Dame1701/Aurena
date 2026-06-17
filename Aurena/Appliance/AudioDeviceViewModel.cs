@@ -6,8 +6,8 @@ using System;
 using System.Reactive;
 using System.Threading.Tasks;
 using Aurena.UI.Icons;
-using Material.Icons;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.Appliance;
 
@@ -31,10 +31,10 @@ public sealed class AudioDeviceViewModel : ReactiveObject
 
     public IconDescriptor Icon => Kind switch
     {
-        AudioOutputKind.Hdmi => MaterialIconKind.VideoInputHdmi,
-        AudioOutputKind.Usb => MaterialIconKind.UsbPort,
-        AudioOutputKind.Bluetooth => MaterialIconKind.BluetoothAudio,
-        _ => MaterialIconKind.VolumeHigh
+        AudioOutputKind.Hdmi => PackIconPhosphorIconsKind.Television,
+        AudioOutputKind.Usb => PackIconPhosphorIconsKind.Usb,
+        AudioOutputKind.Bluetooth => PackIconPhosphorIconsKind.BluetoothConnected,
+        _ => PackIconPhosphorIconsKind.SpeakerHigh
     };
 
     public ReactiveCommand<Unit, Unit> SelectCommand { get; }

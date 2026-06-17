@@ -5,6 +5,7 @@
     x:Class="Album.Plugin.Metadata.SidecarFieldRow"
     x:DataType="metadata:SidecarFieldRowViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -20,14 +21,14 @@
         Margin="0,4,0,4"
         VerticalAlignment="Center">
         <TextBlock
-            FontSize="13"
+            FontSize="{StaticResource BodyFontSize}"
             FontWeight="SemiBold"
+            Classes="muted"
             Grid.Column="0"
-            Opacity="0.7"
             Text="{CompiledBinding DisplayName}"
             VerticalAlignment="Center" />
         <TextBox
-            FontSize="13"
+            FontSize="{StaticResource BodyFontSize}"
             Grid.Column="1"
             IsReadOnly="True"
             Margin="10,0,0,0"
@@ -47,13 +48,12 @@
             Width="32">
             <ToolTip.Tip>Copy current value to proposed</ToolTip.Tip>
             <common:AppIcon
-                Height="18"
-                Kind="ArrowRight"
-                Width="18" />
+                Kind="{icons:Phosphor ArrowRight}"
+                Size="Medium" />
         </Button>
         <TextBox
             Classes.display-only="{CompiledBinding IsReadOnly}"
-            FontSize="13"
+            FontSize="{StaticResource BodyFontSize}"
             Grid.Column="3"
             IsReadOnly="{CompiledBinding IsReadOnly}"
             Margin="5,0,0,0"

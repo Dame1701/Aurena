@@ -8,8 +8,8 @@ using Album.Plugin.Metadata;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Editors;
 using Aurena.UI.Icons;
-using Material.Icons;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Album.Plugin.MediaScan;
 
@@ -29,7 +29,7 @@ internal class MediaScanSettingsEditorViewModel : EditorViewModel
         ApplyCommand = ReactiveCommand.Create(Apply);
     }
 
-    public override IconDescriptor Icon => MaterialIconKind.FolderMusic;
+    public override IconDescriptor Icon => PackIconPhosphorIconsKind.Folder;
     public override string FriendlyName => "Media Management";
     public override string EditorName => "MediaManager";
 

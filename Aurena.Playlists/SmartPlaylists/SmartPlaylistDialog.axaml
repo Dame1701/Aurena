@@ -6,6 +6,7 @@
     x:Class="Aurena.Playlists.SmartPlaylists.SmartPlaylistDialog"
     x:DataType="sp:SmartPlaylistEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:core="using:Aurena.Core.SmartPlaylists"
     xmlns:sp="using:Aurena.Playlists.SmartPlaylists"
@@ -44,7 +45,7 @@
 
             <!--  Playlist name  -->
             <TextBox
-                FontSize="14"
+                FontSize="{StaticResource BodyFontSize}"
                 Height="38"
                 Margin="0,0,0,16"
                 PlaceholderText="Playlist name"
@@ -140,9 +141,8 @@
                                         Margin="8,0,0,0"
                                         ToolTip.Tip="Remove rule">
                                         <common:AppIcon
-                                            Height="16"
-                                            Kind="Close"
-                                            Width="16" />
+                                            Kind="{icons:Phosphor X}"
+                                            Size="Small" />
                                     </Button>
                                 </Grid>
                             </DataTemplate>
@@ -210,9 +210,8 @@
                                         Margin="8,0,0,0"
                                         ToolTip.Tip="Remove sort">
                                         <common:AppIcon
-                                            Height="16"
-                                            Kind="Close"
-                                            Width="16" />
+                                            Kind="{icons:Phosphor X}"
+                                            Size="Small" />
                                     </Button>
                                 </Grid>
                             </DataTemplate>

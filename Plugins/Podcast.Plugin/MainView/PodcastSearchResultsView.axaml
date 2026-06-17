@@ -26,7 +26,7 @@
                 Grid.Row="1"
                 HorizontalAlignment="Center"
                 IsVisible="{CompiledBinding IsSearching}"
-                Opacity="0.7"
+                Classes="muted"
                 Text="Searching…"
                 VerticalAlignment="Center" />
 
@@ -40,7 +40,7 @@
                         <Grid ColumnDefinitions="*,Auto" Margin="0,4">
                             <StackPanel Grid.Column="0" Spacing="2">
                                 <TextBlock FontWeight="Bold" Text="{CompiledBinding Title}" />
-                                <TextBlock Opacity="0.7" Text="{CompiledBinding Author}" />
+                                <TextBlock Classes="muted" Text="{CompiledBinding Author}" />
                             </StackPanel>
                             <Button
                                 Command="{CompiledBinding SubscribeCommand}"

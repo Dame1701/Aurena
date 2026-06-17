@@ -7,7 +7,7 @@ using Avalonia.Controls;
 using Avalonia.Layout;
 using Avalonia.Media;
 using Avalonia.Styling;
-using Material.Icons;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.UI.Common;
 
@@ -68,7 +68,7 @@ public static class OnScreenKeyboardExtensions
 
         var button = new Button
         {
-            Content = new AppIcon { Width = 18, Height = 18, Kind = MaterialIconKind.Keyboard },
+            Content = new AppIcon { Width = 18, Height = 18, Kind = PackIconPhosphorIconsKind.Keyboard },
             Focusable = false,
             Background = Brushes.Transparent,
             BorderThickness = new Thickness(0),

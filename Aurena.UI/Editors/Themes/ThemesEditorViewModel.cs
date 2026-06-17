@@ -10,8 +10,8 @@ using Aurena.UI.Icons;
 using Avalonia;
 using Avalonia.Media;
 using Avalonia.Styling;
-using Material.Icons;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.UI.Editors;
 
@@ -40,7 +40,7 @@ public class ThemesEditorViewModel : EditorViewModel
             .ToProperty(this, x => x.CustomAccentBrush);
     }
 
-    public override IconDescriptor Icon => MaterialIconKind.ThemeLightDark;
+    public override IconDescriptor Icon => PackIconPhosphorIconsKind.CircleHalfTilt;
     public override string FriendlyName => "Themes";
     public override string EditorName => "Themes";
 

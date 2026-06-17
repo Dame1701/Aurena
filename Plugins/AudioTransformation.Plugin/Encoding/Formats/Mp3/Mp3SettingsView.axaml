@@ -21,7 +21,7 @@
         <!--  Mode + mode-specific control  -->
         <Grid ColumnDefinitions="*,20,*">
             <StackPanel Grid.Column="0" Spacing="4">
-                <TextBlock FontSize="10" Text="Mode" />
+                <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Mode" />
                 <ItemsControl ItemsSource="{CompiledBinding ModeItems}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -43,7 +43,7 @@
 
             <!--  CBR: Bitrate  -->
             <StackPanel Grid.Column="2" IsVisible="{CompiledBinding IsCbrMode}" Spacing="4">
-                <TextBlock FontSize="10" Text="Bitrate (kbps)" />
+                <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Bitrate (kbps)" />
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailableBitrates}"
@@ -54,12 +54,12 @@
             <StackPanel Grid.Column="2" IsVisible="{CompiledBinding IsVbrMode}" Spacing="4">
                 <Grid ColumnDefinitions="*,Auto">
                     <TextBlock
-                        FontSize="10"
+                        FontSize="{StaticResource DescriptionFontSize}"
                         Grid.Column="0"
                         Text="VBR Quality"
                         VerticalAlignment="Center" />
                     <TextBlock
-                        FontSize="10"
+                        FontSize="{StaticResource DescriptionFontSize}"
                         Foreground="{DynamicResource AurenaInfoForegroundBrush}"
                         Grid.Column="1"
                         Text="{CompiledBinding VbrQuality}"
@@ -73,9 +73,9 @@
                     TickFrequency="1"
                     Value="{CompiledBinding VbrQuality, Mode=TwoWay}" />
                 <Grid ColumnDefinitions="*,*">
-                    <TextBlock FontSize="9" Grid.Column="0" Text="Best quality" />
+                    <TextBlock FontSize="{StaticResource MicroFontSize}" Grid.Column="0" Text="Best quality" />
                     <TextBlock
-                        FontSize="9"
+                        FontSize="{StaticResource MicroFontSize}"
                         Grid.Column="1"
                         HorizontalAlignment="Right"
                         Text="Smallest file" />
@@ -84,7 +84,7 @@
 
             <!--  ABR: Target bitrate  -->
             <StackPanel Grid.Column="2" IsVisible="{CompiledBinding IsAbrMode}" Spacing="4">
-                <TextBlock FontSize="10" Text="Target bitrate (kbps)" />
+                <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Target bitrate (kbps)" />
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailableBitrates}"
@@ -95,7 +95,7 @@
         <!--  VBR / ABR: Min / Max overrides  -->
         <Grid ColumnDefinitions="*,20,*" IsVisible="{CompiledBinding IsVbrOrAbr}">
             <StackPanel Grid.Column="0" Spacing="4">
-                <TextBlock FontSize="10" Text="Override: min bitrate (kbps)" />
+                <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Override: min bitrate (kbps)" />
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailableMinBitrates}"
@@ -110,7 +110,7 @@
                 </ComboBox>
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="4">
-                <TextBlock FontSize="10" Text="Override: max bitrate (kbps)" />
+                <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Override: max bitrate (kbps)" />
                 <ComboBox
                     HorizontalAlignment="Stretch"
                     ItemsSource="{CompiledBinding AvailableMaxBitrates}"
@@ -129,7 +129,7 @@
         <!--  Encoding speed + Channel mode  -->
         <Grid ColumnDefinitions="*,20,*">
             <StackPanel Grid.Column="0" Spacing="4">
-                <TextBlock FontSize="10" Text="Encoding speed" />
+                <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Encoding speed" />
                 <ItemsControl ItemsSource="{CompiledBinding EngineQualityItems}">
                     <ItemsControl.ItemsPanel>
                         <ItemsPanelTemplate>
@@ -149,7 +149,7 @@
                 </ItemsControl>
             </StackPanel>
             <StackPanel Grid.Column="2" Spacing="4">
-                <TextBlock FontSize="10" Text="Channel mode" />
+                <TextBlock FontSize="{StaticResource DescriptionFontSize}" Text="Channel mode" />
                 <CheckBox
                     Content="Mono"
                     IsChecked="{CompiledBinding Mono,

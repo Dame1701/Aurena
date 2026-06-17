@@ -11,12 +11,8 @@
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
     <Grid RowDefinitions="*,5,*">
-        <common:SectionPanel
-            Grid.Row="0"
-            IsExpandable="False"
-            Title="Playlists">
-            <editor:PlaylistsView />
-        </common:SectionPanel>
+        <!--  PlaylistsView is a self-contained section panel (title + list + toolbar)  -->
+        <editor:PlaylistsView Grid.Row="0" />
         <GridSplitter Grid.Row="1" HorizontalAlignment="Stretch" />
         <common:SectionPanel
             Classes="flush"

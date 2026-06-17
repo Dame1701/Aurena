@@ -6,6 +6,7 @@
     x:Class="Aurena.Playlists.Editor.TrackItemView"
     x:DataType="editor:TrackItemViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:editor="using:Aurena.Playlists.Editor"
@@ -29,8 +30,8 @@
             VerticalAlignment="Stretch">
             <Grid ColumnDefinitions="Auto,*,auto,auto">
                 <TextBlock
-                    FontFamily="{StaticResource SpaceMono-Bold}"
-                    FontSize="13"
+                    FontFamily="{StaticResource AurenaMonoFont}"
+                    FontSize="{StaticResource BodyFontSize}"
                     Grid.Column="0"
                     Margin="0,0,12,0"
                     MinWidth="24"
@@ -39,12 +40,13 @@
                     VerticalAlignment="Center" />
                 <StackPanel
                     Grid.Column="1"
+                    Spacing="4"
                     VerticalAlignment="Center">
                     <TextBlock
-                        FontSize="13"
+                        FontSize="{StaticResource BodyFontSize}"
                         Text="{CompiledBinding Name}" />
                     <TextBlock
-                        FontSize="11"
+                        FontSize="{StaticResource CaptionFontSize}"
                         Foreground="{DynamicResource AurenaMutedForegroundBrush}"
                         IsVisible="{CompiledBinding Subtitle,
                                                    Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
@@ -52,8 +54,8 @@
                         TextTrimming="CharacterEllipsis" />
                 </StackPanel>
                 <TextBlock
-                    FontFamily="{StaticResource SpaceMono-Bold}"
-                    FontSize="13"
+                    FontFamily="{StaticResource AurenaMonoFont}"
+                    FontSize="{StaticResource BodyFontSize}"
                     Grid.Column="2"
                     Margin="10,0,0,0"
                     Text="{CompiledBinding Duration,
@@ -75,9 +77,8 @@
                             </StackPanel>
                         </ToolTip.Tip>
                         <common:AppIcon
-                            Height="25"
-                            Kind="Delete"
-                            Width="25" />
+                            Kind="{icons:Phosphor Trash}"
+                            Size="Large" />
                     </Button>
                 </Border>
             </Grid>

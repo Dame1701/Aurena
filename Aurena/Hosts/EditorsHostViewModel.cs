@@ -11,9 +11,9 @@ using Aurena.Core.Events;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Editors;
 using Aurena.UI.Icons;
-using Material.Icons;
 using Microsoft.Extensions.Configuration;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena;
 
@@ -35,7 +35,7 @@ public class EditorsHostViewModel : ReactiveObject
 
         _collapseIcon = this.WhenAnyValue(x => x.IsCollapsed)
             .Select<bool, IconDescriptor>(c =>
-                c ? MaterialIconKind.UnfoldMoreVertical : MaterialIconKind.UnfoldLessVertical)
+                c ? PackIconPhosphorIconsKind.ArrowsOutLineVertical : PackIconPhosphorIconsKind.ArrowsInLineVertical)
             .ToProperty(this, x => x.CollapseIcon);
 
         _selectedEditorMinWidth = this.WhenAnyValue(x => x.SelectedEditor)

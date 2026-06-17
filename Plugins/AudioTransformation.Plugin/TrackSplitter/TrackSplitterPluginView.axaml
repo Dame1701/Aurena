@@ -1,10 +1,12 @@
 <UserControl
+    Padding="10"
     d:DesignHeight="600"
     d:DesignWidth="800"
     mc:Ignorable="d"
     x:Class="AudioTransformation.Plugin.TrackSplitter.TrackSplitterPluginView"
     x:DataType="splitter:TrackSplitterViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:controls="using:AudioTransformation.Plugin.TrackSplitter.Controls"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
@@ -16,35 +18,15 @@
     <Grid>
 
         <!--  ── No file selected ──────────────────────────────────────────────  -->
-        <StackPanel
-            HorizontalAlignment="Center"
-            IsVisible="{CompiledBinding NoFile}"
-            Spacing="8"
-            VerticalAlignment="Center">
-            <common:AppIcon
-                Height="80"
-                HorizontalAlignment="Center"
-                Kind="BoxCutter"
-                Width="80" />
-            <TextBlock
-                FontSize="15"
-                HorizontalAlignment="Center"
-                Text="Track Splitter" />
-            <TextBlock
-                FontSize="12"
-                HorizontalAlignment="Center"
-                MaxWidth="300"
-                Opacity="0.6"
-                Text="Open an audio file to split it into individual tracks"
-                TextAlignment="Center"
-                TextWrapping="Wrap" />
-            <Button
-                Command="{CompiledBinding OpenFileCommand}"
-                HorizontalAlignment="Center"
-                Margin="0,8,0,0">
+        <common:EmptyState
+            Description="Open an audio file to split it into individual tracks"
+            Heading="Track Splitter"
+            Icon="{icons:Phosphor Scissors}"
+            IsVisible="{CompiledBinding NoFile}">
+            <Button Command="{CompiledBinding OpenFileCommand}" HorizontalAlignment="Center">
                 Open File…
             </Button>
-        </StackPanel>
+        </common:EmptyState>
 
         <!--  ── File loaded ────────────────────────────────────────────────────  -->
         <DockPanel IsVisible="{CompiledBinding HasFile}" Margin="8">
@@ -57,9 +39,8 @@
                     Padding="8,4"
                     ToolTip.Tip="Close file and return to file picker">
                     <common:AppIcon
-                        Height="16"
-                        Kind="Close"
-                        Width="16" />
+                        Kind="{icons:Phosphor X}"
+                        Size="Small" />
                 </Button>
                 <Button
                     Command="{CompiledBinding OpenFileCommand}"
@@ -70,7 +51,7 @@
                     Open File…
                 </Button>
                 <TextBlock
-                    FontSize="13"
+                    FontSize="{StaticResource BodyFontSize}"
                     FontWeight="SemiBold"
                     Text="{CompiledBinding Title}"
                     TextTrimming="CharacterEllipsis"
@@ -106,28 +87,28 @@
                 Spacing="4">
                 <ProgressBar Maximum="100" Value="{CompiledBinding Progress}" />
                 <TextBlock
-                    FontSize="12"
-                    Opacity="0.7"
+                    FontSize="{StaticResource LabelFontSize}"
+                    Classes="muted"
                     Text="{CompiledBinding StatusMessage}" />
             </StackPanel>
 
             <!--  Status message in review / done  -->
             <TextBlock
                 DockPanel.Dock="Top"
-                FontSize="12"
+                FontSize="{StaticResource LabelFontSize}"
                 IsVisible="{CompiledBinding IsReview}"
                 Margin="0,0,0,8"
-                Opacity="0.7"
+                Classes="muted"
                 Text="{CompiledBinding StatusMessage}"
                 TextWrapping="Wrap" />
 
             <!--  Analysis error / info message (Idle with a message)  -->
             <TextBlock
                 DockPanel.Dock="Top"
-                FontSize="12"
+                FontSize="{StaticResource LabelFontSize}"
                 IsVisible="{CompiledBinding IsIdle}"
                 Margin="0,0,0,8"
-                Opacity="0.7"
+                Classes="muted"
                 Text="{CompiledBinding StatusMessage}"
                 TextWrapping="Wrap" />
 
@@ -230,9 +211,8 @@
                                 Padding="6,4"
                                 ToolTip.Tip="Choose output folder">
                                 <common:AppIcon
-                                    Height="16"
-                                    Kind="FolderOpen"
-                                    Width="16" />
+                                    Kind="{icons:Phosphor FolderOpen}"
+                                    Size="Small" />
                             </Button>
                             <TextBox
                                 PlaceholderText="Same folder as source file"

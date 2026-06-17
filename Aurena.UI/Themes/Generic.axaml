@@ -1,12 +1,52 @@
 <Styles
     xmlns="https://github.com/avaloniaui"
     xmlns:common="using:Aurena.UI.Common"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <!--  ── AppIcon sizing ─────────────────────────────────────────────────────────
+          THE single place to tune icon pixel size AND Phosphor stroke weight per Size.
+          Width/Height set the footprint (the icon keeps it and overflows host padding rather
+          than being clipped); Weight sets the stroke. An explicit Width/Height/Weight on an
+          instance is a local value and overrides these. Retune the whole app by editing a row.  -->
+    <!--  Smaller icons use a heavier weight so each stroke stays >=1 device pixel and renders evenly
+          on 1x / fractional-DPI screens (a Thin stroke is sub-pixel at these sizes → looks patchy).  -->
+    <Style Selector="common|AppIcon[Size=ExtraSmall]">
+        <Setter Property="Width" Value="9" />
+        <Setter Property="Height" Value="9" />
+        <Setter Property="Weight" Value="Regular" />
+    </Style>
+    <Style Selector="common|AppIcon[Size=Small]">
+        <Setter Property="Width" Value="12" />
+        <Setter Property="Height" Value="12" />
+        <Setter Property="Weight" Value="Regular" />
+    </Style>
+    <Style Selector="common|AppIcon[Size=Medium]">
+        <Setter Property="Width" Value="15" />
+        <Setter Property="Height" Value="15" />
+        <Setter Property="Weight" Value="Light" />
+    </Style>
+    <Style Selector="common|AppIcon[Size=Large]">
+        <Setter Property="Width" Value="19" />
+        <Setter Property="Height" Value="19" />
+        <Setter Property="Weight" Value="Thin" />
+    </Style>
+    <Style Selector="common|AppIcon[Size=ExtraLarge]">
+        <Setter Property="Width" Value="48" />
+        <Setter Property="Height" Value="48" />
+        <Setter Property="Weight" Value="Thin" />
+    </Style>
+    <Style Selector="common|AppIcon[Size=Huge]">
+        <Setter Property="Width" Value="80" />
+        <Setter Property="Height" Value="80" />
+        <Setter Property="Weight" Value="Thin" />
+    </Style>
 
     <!--  ── SectionPanel ────────────────────────────────────────────────────────  -->
     <Style Selector="common|SectionPanel">
-        <!--  Default padding matches the most common usage; override per-instance for others  -->
-        <Setter Property="Padding" Value="10,8" />
+        <!--  Uniform content padding for every section panel — set here, not per-instance.
+              Tight inset; the optional Footer's toolbar carries its own padding.  -->
+        <Setter Property="Padding" Value="8" />
         <Setter Property="Template">
             <ControlTemplate TargetType="common:SectionPanel">
                 <!--
@@ -26,14 +66,17 @@
                     <Panel Grid.Row="0" Margin="0,0,0,5">
                         <!--  Background-only border — fades in/out independently of content  -->
                         <Border
-                            Background="{DynamicResource AurenaSectionBorderBrush}"
+                            Background="{DynamicResource IconBarBackgroundBrush}"
+                            BorderBrush="{DynamicResource DividerForegroundBrush}"
+                            BorderThickness="1"
                             CornerRadius="5"
                             Name="PART_HeaderBorder" />
                         <!--  Content always visible above the fading background  -->
                         <Grid ColumnDefinitions="*,Auto" Margin="8,5">
                             <TextBlock
-                                FontSize="11"
+                                FontSize="{DynamicResource BodyFontSize}"
                                 LetterSpacing="1"
+                                Opacity="0.7"
                                 Text="{TemplateBinding Title}"
                                 VerticalAlignment="Center" />
                             <Button
@@ -87,16 +130,37 @@
                         </Grid>
                     </Panel>
 
-                    <!--  Content border — collapses via MaxHeight slide animation  -->
+                    <!--  Content border — collapses via MaxHeight slide animation.
+                          Padding 0 so an optional Footer's divider runs edge-to-edge; the
+                          content inset lives on the inner ContentPresenter instead.  -->
                     <Border
-                        Background="{DynamicResource AurenaSectionBorderBrush}"
+                        Background="{DynamicResource IconBarBackgroundBrush}"
+                        BorderBrush="{DynamicResource DividerForegroundBrush}"
+                        BorderThickness="1"
                         ClipToBounds="True"
                         CornerRadius="5"
                         Grid.Row="1"
                         Height="{TemplateBinding ContentHeight}"
                         Name="PART_ContentBorder"
-                        Padding="{TemplateBinding Padding}">
-                        <ContentPresenter Content="{TemplateBinding Content}" ContentTemplate="{TemplateBinding ContentTemplate}" />
+                        Padding="0">
+                        <Grid RowDefinitions="*,Auto">
+                            <ContentPresenter
+                                Content="{TemplateBinding Content}"
+                                ContentTemplate="{TemplateBinding ContentTemplate}"
+                                Grid.Row="0"
+                                Margin="{TemplateBinding Padding}" />
+
+                            <!--  Footer / toolbar — only present when Footer is set; divider above it  -->
+                            <Border
+                                BorderBrush="{DynamicResource DividerForegroundBrush}"
+                                BorderThickness="0,1,0,0"
+                                Grid.Row="1"
+                                IsVisible="{TemplateBinding Footer,
+                                                            Converter={x:Static ObjectConverters.IsNotNull}}"
+                                Padding="10">
+                                <ContentPresenter Content="{TemplateBinding Footer}" />
+                            </Border>
+                        </Grid>
                     </Border>
 
                 </Grid>
@@ -174,6 +238,327 @@
     <!--  flush — opt out of the bottom margin (e.g. the last panel in a column, sitting at the window edge)  -->
     <Style Selector="common|SectionPanel.flush /template/ Grid#PART_RootGrid">
         <Setter Property="Margin" Value="0" />
+    </Style>
+
+    <!--  Round an inset list to echo the card corners; clip so row tints don't square them off  -->
+    <Style Selector="common|SectionPanel ListBox">
+        <Setter Property="CornerRadius" Value="5" />
+        <Setter Property="ClipToBounds" Value="True" />
+    </Style>
+
+    <!--  Editor / selection lists: every ListBox inside a SectionPanel gets consistent
+          fit-to-content padding + alternating rows from HERE — no per-view padding or alternate
+          overrides. (Dense track lists live outside SectionPanels and keep their own compact
+          track-list styling.) Hover/selected come from the app-level ListBox styles in Aurena.axaml,
+          which are registered after this file so they still win over the alternate-row setter.  -->
+    <Style Selector="common|SectionPanel ListBox ListBoxItem">
+        <Setter Property="Padding" Value="10,11" />
+    </Style>
+    <Style Selector="common|SectionPanel ListBox ListBoxItem:nth-child(odd) /template/ ContentPresenter">
+        <Setter Property="Background" Value="{DynamicResource AurenaTrackRowAlternateBrush}" />
+    </Style>
+
+    <!--  ── SettingRow ──────────────────────────────────────────────────────────  -->
+    <!--
+        One settings row: title (+ optional grey description) on the left, an optional
+        control (Content) on the right.  The single home for editor-row typography and the
+        description colour — tweak the look here, not per-view.
+    -->
+    <Style Selector="common|SettingRow">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:SettingRow">
+                <Grid ColumnDefinitions="*,Auto">
+                    <StackPanel
+                        Grid.Column="0"
+                        Margin="0,0,8,0"
+                        VerticalAlignment="Center">
+                        <TextBlock
+                            FontSize="{DynamicResource LabelFontSize}"
+                            IsVisible="{TemplateBinding Title,
+                                                       Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Text="{TemplateBinding Title}" />
+                        <TextBlock
+                            FontSize="{DynamicResource DescriptionFontSize}"
+                            Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                            IsVisible="{TemplateBinding Description,
+                                                       Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                            Margin="0,2,0,0"
+                            Text="{TemplateBinding Description}"
+                            TextWrapping="Wrap" />
+                    </StackPanel>
+                    <ContentPresenter
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                        Grid.Column="1"
+                        VerticalAlignment="Center" />
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!--  ── MessageDialogContent ────────────────────────────────────────────────  -->
+    <!--
+        Shared icon + message scaffold for the message / confirm dialogs.  A large
+        severity-coloured icon beside a wrapped muted message, with an optional content
+        slot (Content) below the message for extra controls (e.g. a checkbox).  The
+        severity→icon/colour mapping lives in MessageDialogContent.cs; no per-dialog
+        outer margin — the WindowDialog template already pads the content (20px).
+    -->
+    <Style Selector="common|MessageDialogContent">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:MessageDialogContent">
+                <Grid ColumnDefinitions="Auto,*" ColumnSpacing="14">
+                    <common:AppIcon
+                        Grid.Column="0"
+                        Name="PART_Icon"
+                        Size="ExtraLarge"
+                        VerticalAlignment="Top" />
+                    <StackPanel
+                        Grid.Column="1"
+                        Spacing="16"
+                        VerticalAlignment="Center">
+                        <TextBlock
+                            FontSize="{DynamicResource LabelFontSize}"
+                            Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                            LineHeight="18"
+                            Text="{TemplateBinding Message}"
+                            TextWrapping="Wrap" />
+                        <ContentPresenter
+                            Content="{TemplateBinding Content}"
+                            ContentTemplate="{TemplateBinding ContentTemplate}"
+                            IsVisible="{TemplateBinding Content,
+                                                       Converter={x:Static ObjectConverters.IsNotNull}}" />
+                    </StackPanel>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!--  ── EmptyState ──────────────────────────────────────────────────────────  -->
+    <!--
+        Shared "nothing here" placeholder: a dimmed icon, a heading, an optional wrapped
+        description and an optional action (Content, usually a button), centred in its space.
+        Standardises icon size/dimming, heading size and description colour so every empty
+        state matches.  Loading states (progress bar) deliberately do NOT use this.
+    -->
+    <Style Selector="common|EmptyState">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:EmptyState">
+                <StackPanel
+                    HorizontalAlignment="Center"
+                    Spacing="12"
+                    VerticalAlignment="Center">
+                    <common:AppIcon
+                        HorizontalAlignment="Center"
+                        Kind="{TemplateBinding Icon}"
+                        Opacity="0.4"
+                        Size="ExtraLarge" />
+                    <TextBlock
+                        FontSize="{DynamicResource HeadingFontSize}"
+                        HorizontalAlignment="Center"
+                        Text="{TemplateBinding Heading}"
+                        TextAlignment="Center" />
+                    <TextBlock
+                        Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                        HorizontalAlignment="Center"
+                        IsVisible="{TemplateBinding Description,
+                                                   Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                        MaxWidth="360"
+                        Text="{TemplateBinding Description}"
+                        TextAlignment="Center"
+                        TextWrapping="Wrap" />
+                    <ContentPresenter
+                        Content="{TemplateBinding Content}"
+                        ContentTemplate="{TemplateBinding ContentTemplate}"
+                        HorizontalAlignment="Center"
+                        IsVisible="{TemplateBinding Content,
+                                                   Converter={x:Static ObjectConverters.IsNotNull}}"
+                        Margin="0,4,0,0" />
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!--  ── CollectionGrid ──────────────────────────────────────────────────────  -->
+    <!--
+        Shared scrolling uniform grid for every collection tab.  The column width,
+        stretch and scroll behaviour live here once so the tabs can never drift apart
+        (e.g. a mismatched MinItemWidth).  Tabs supply ItemsSource + ItemTemplate.
+    -->
+    <Style Selector="common|CollectionGrid">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:CollectionGrid">
+                <ScrollViewer HorizontalScrollBarVisibility="Disabled" VerticalScrollBarVisibility="Auto">
+                    <ItemsRepeater
+                        HorizontalAlignment="Stretch"
+                        ItemTemplate="{TemplateBinding ItemTemplate}"
+                        ItemsSource="{TemplateBinding ItemsSource}">
+                        <ItemsRepeater.Layout>
+                            <UniformGridLayout
+                                ItemsStretch="Fill"
+                                MinItemWidth="200"
+                                Orientation="Horizontal" />
+                        </ItemsRepeater.Layout>
+                    </ItemsRepeater>
+                </ScrollViewer>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!--  ── CollectionTile ──────────────────────────────────────────────────────  -->
+    <!--
+        Shared media grid tile (albums / retro / podcasts).  Square artwork above a
+        two-line caption.  Carries the Album-tab restyle conventions so every grid
+        matches: asymmetric 8,8,8,16 margin (extra bottom = inter-row spacing), rounded
+        clipped artwork (CornerRadius 5), 0,9,0,0 caption gap, bold title, 12px subtle
+        subtitle.  Artwork + Overlay are per-plugin content slots.
+    -->
+    <Style Selector="common|CollectionTile">
+        <Setter Property="Margin" Value="8,8,8,16" />
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:CollectionTile">
+                <Button
+                    Background="Transparent"
+                    BorderThickness="0"
+                    Command="{TemplateBinding Command}"
+                    HorizontalAlignment="Stretch"
+                    Padding="0">
+                    <Border>
+                        <Grid RowDefinitions="Auto,Auto">
+                            <Panel
+                                Grid.Row="0"
+                                Height="{TemplateBinding CalculatedHeight}"
+                                Name="PART_ArtworkHost">
+                                <Border
+                                    Background="{DynamicResource AurenaArtworkBackgroundTranslucentBrush}"
+                                    ClipToBounds="True"
+                                    CornerRadius="5"
+                                    HorizontalAlignment="Stretch"
+                                    VerticalAlignment="Stretch">
+                                    <ContentPresenter Content="{TemplateBinding Artwork}" />
+                                </Border>
+                                <ContentPresenter
+                                    Content="{TemplateBinding Overlay}"
+                                    HorizontalAlignment="Left"
+                                    Margin="2,2,0,0"
+                                    Name="PART_Overlay"
+                                    VerticalAlignment="Top"
+                                    ZIndex="1" />
+                            </Panel>
+                            <Grid
+                                Grid.Row="1"
+                                Margin="0,9,0,0"
+                                RowDefinitions="Auto,Auto">
+                                <TextBlock
+                                    FontWeight="Bold"
+                                    Grid.Row="0"
+                                    Text="{TemplateBinding Title}"
+                                    TextTrimming="CharacterEllipsis" />
+                                <TextBlock
+                                    FontSize="{DynamicResource LabelFontSize}"
+                                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                                    Grid.Row="1"
+                                    Margin="0,4,0,0"
+                                    Text="{TemplateBinding Subtitle}"
+                                    TextTrimming="CharacterEllipsis" />
+                            </Grid>
+                        </Grid>
+                    </Border>
+                </Button>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!--  Overlay (context-menu button) hidden until the tile is hovered  -->
+    <Style Selector="common|CollectionTile /template/ ContentPresenter#PART_Overlay">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition
+                    Duration="0:0:0.15"
+                    Easing="CubicEaseOut"
+                    Property="Opacity" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="common|CollectionTile:pointerover /template/ ContentPresenter#PART_Overlay">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
+    <!--  ── PlayingTrackGlow ───────────────────────────────────────────────────────
+          The breathing glow behind the currently-playing track row. Place behind the row
+          content; bind IsActive to the row's "is playing" flag. Invisible until :active,
+          then pulses 0 → 0.28 opacity forever (Alternate = breathe, not flash).  -->
+    <Style Selector="common|PlayingTrackGlow">
+        <Setter Property="IsHitTestVisible" Value="False" />
+        <Setter Property="Template">
+            <ControlTemplate>
+                <Border
+                    x:Name="PART_Glow"
+                    Background="{DynamicResource SemiColorPrimary}"
+                    CornerRadius="4"
+                    Opacity="0" />
+            </ControlTemplate>
+        </Setter>
+    </Style>
+    <Style Selector="common|PlayingTrackGlow:active /template/ Border#PART_Glow">
+        <Style.Animations>
+            <Animation
+                Duration="0:0:1.8"
+                Easing="SineEaseInOut"
+                IterationCount="Infinite"
+                PlaybackDirection="Alternate">
+                <KeyFrame Cue="0%">
+                    <Setter Property="Opacity" Value="0" />
+                </KeyFrame>
+                <KeyFrame Cue="100%">
+                    <Setter Property="Opacity" Value="0.28" />
+                </KeyFrame>
+            </Animation>
+        </Style.Animations>
+    </Style>
+
+    <!--  ── StarRatingControl ──────────────────────────────────────────────────────
+          Unified spacing for the shared star-rating control: 4px breathing room either
+          side so the stars never crowd the name or duration. Set here once; don't add a
+          per-instance Margin (a local value would override this).  -->
+    <Style Selector="common|StarRatingControl">
+        <Setter Property="Margin" Value="4,0" />
+    </Style>
+
+    <!--  ── NumericStepper ─────────────────────────────────────────────────────────
+          Compact [− value +] integer stepper (Crossfade duration, Jukebox cooldown, …).
+          The control clamps to [Minimum, Maximum] and disables each button at its bound.  -->
+    <Style Selector="common|NumericStepper">
+        <Setter Property="Template">
+            <ControlTemplate>
+                <StackPanel
+                    Orientation="Horizontal"
+                    Spacing="4"
+                    VerticalAlignment="Center">
+                    <Button
+                        Height="{DynamicResource StandardControlHeight}"
+                        ToolTip.Tip="{TemplateBinding DecrementToolTip}"
+                        Width="35"
+                        x:Name="PART_Decrement">
+                        <common:AppIcon Kind="{icons:Phosphor MinusCircle}" Size="Medium" />
+                    </Button>
+                    <TextBlock
+                        FontSize="{DynamicResource BodyFontSize}"
+                        Text="{TemplateBinding Value}"
+                        TextAlignment="Center"
+                        VerticalAlignment="Center"
+                        Width="{TemplateBinding ValueWidth}" />
+                    <Button
+                        Height="{DynamicResource StandardControlHeight}"
+                        ToolTip.Tip="{TemplateBinding IncrementToolTip}"
+                        Width="35"
+                        x:Name="PART_Increment">
+                        <common:AppIcon Kind="{icons:Phosphor PlusCircle}" Size="Medium" />
+                    </Button>
+                </StackPanel>
+            </ControlTemplate>
+        </Setter>
     </Style>
 
 </Styles>

@@ -34,27 +34,31 @@
             BorderThickness="1"
             CornerRadius="6">
             <Grid>
-                <Grid
-                    HorizontalAlignment="Center"
-                    RowDefinitions="*,*"
-                    VerticalAlignment="Center">
+                <!--  Centred in the fixed-height window, so adding the tagline can't grow the splash.  -->
+                <StackPanel HorizontalAlignment="Center" VerticalAlignment="Center">
                     <TextBlock
                         FontSize="60"
-                        Grid.Row="0"
                         Text="Aurena"
                         TextAlignment="Center" />
                     <TextBlock
-                        FontSize="10"
-                        Foreground="DarkGray"
-                        Grid.Row="1"
-                        Text="{CompiledBinding Version}"
+                        FontSize="13"
+                        Foreground="{DynamicResource AurenaMutedForegroundBrush}"
+                        Margin="0,-5,0,0"
+                        Text="Own your music. Play it anywhere."
                         TextAlignment="Center" />
-                </Grid>
+                </StackPanel>
                 <TextBlock
                     FontSize="8"
                     HorizontalAlignment="Center"
                     Margin="0,0,0,12"
                     Text="{CompiledBinding Status}"
+                    VerticalAlignment="Bottom" />
+                <TextBlock
+                    FontSize="10"
+                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
+                    HorizontalAlignment="Right"
+                    Margin="0,0,12,10"
+                    Text="{CompiledBinding Version}"
                     VerticalAlignment="Bottom" />
             </Grid>
         </Border>

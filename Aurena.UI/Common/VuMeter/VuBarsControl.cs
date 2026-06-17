@@ -41,6 +41,14 @@ internal class VuBarsControl : Control
     public static readonly StyledProperty<int> BarCountProperty =
         AvaloniaProperty.Register<VuBarsControl, int>(nameof(BarCount));
 
+    /// <summary>
+    ///     Fraction (0–1) of each column slot occupied by the drawn bar; the bar is centred in its
+    ///     slot, so lowering this narrows the bars without changing their spacing or positions.
+    ///     1.0 (default) fills the slot — leave it there for the transport meter.
+    /// </summary>
+    public static readonly StyledProperty<double> BarWidthRatioProperty =
+        AvaloniaProperty.Register<VuBarsControl, double>(nameof(BarWidthRatio), 1.0);
+
     private readonly List<IDisposable> _bandSubscriptions = [];
 
     static VuBarsControl()
@@ -50,6 +58,7 @@ internal class VuBarsControl : Control
         AffectsRender<VuBarsControl>(ShowLabelsProperty);
         AffectsRender<VuBarsControl>(ShowBarBackgroundProperty);
         AffectsRender<VuBarsControl>(BarCountProperty);
+        AffectsRender<VuBarsControl>(BarWidthRatioProperty);
     }
 
     public IReadOnlyList<VuBandViewModel>? Bands
@@ -77,6 +86,13 @@ internal class VuBarsControl : Control
     {
         get => GetValue(BarCountProperty);
         set => SetValue(BarCountProperty, value);
+    }
+
+    /// <inheritdoc cref="BarWidthRatioProperty" />
+    public double BarWidthRatio
+    {
+        get => GetValue(BarWidthRatioProperty);
+        set => SetValue(BarWidthRatioProperty, value);
     }
 
     // ─────────────────────────────────────────────────────────────────────────
@@ -113,14 +129,33 @@ internal class VuBarsControl : Control
         var peaks = ResampleLevels(bands, n, true);
 
         var totalGap = BarGap * (n - 1);
-        var barW = (w - totalGap) / n;
-        if (barW <= 0)
+        var slotW = (w - totalGap) / n;
+        if (slotW <= 0)
         {
             return;
         }
 
-        var fillBrush = ResolveBrush("SemiColorPrimary")
-                        ?? new SolidColorBrush(Color.Parse("#6495ED"));
+        // Bars may occupy only a fraction of their slot (centred), so columns keep their spacing
+        // while the bars themselves narrow.
+        var barW = slotW * Math.Clamp(BarWidthRatio, 0.05, 1.0);
+        var barInset = (slotW - barW) / 2.0;
+
+        var accent = (ResolveBrush("SemiColorPrimary") as ISolidColorBrush)?.Color
+                     ?? Color.Parse("#6495ED");
+        // Vertical accent gradient per bar: hot at the top of the fill, fading to a dimmer
+        // base. RelativeToBoundingBox maps the gradient onto each drawn rectangle, so every
+        // bar reads top-bright→bottom-dim regardless of its height.
+        var fillBrush = new LinearGradientBrush
+        {
+            StartPoint = new RelativePoint(0, 0, RelativeUnit.Relative),
+            EndPoint = new RelativePoint(0, 1, RelativeUnit.Relative),
+            GradientStops =
+            {
+                new GradientStop(Lighten(accent, 0.28), 0.0),
+                new GradientStop(accent, 0.55),
+                new GradientStop(Darken(accent, 0.38), 1.0),
+            },
+        };
         var bgBrush = ResolveBrush("AurenaVuMeterBackgroundBrush")
                       ?? new SolidColorBrush(Color.Parse("#252528"));
         var peakBrush = ResolveBrush("SemiColorPrimaryPointerover")
@@ -131,7 +166,7 @@ internal class VuBarsControl : Control
 
         for (var i = 0; i < n; i++)
         {
-            var x = i * (barW + BarGap);
+            var x = i * (slotW + BarGap) + barInset;
 
             if (showBarBackground)
             {
@@ -269,4 +304,20 @@ internal class VuBarsControl : Control
         this.TryFindResource(resourceKey, ActualThemeVariant, out var obj);
         return obj as IBrush;
     }
+
+    /// <summary>Blends <paramref name="c" /> toward white by <paramref name="amount" /> (0–1).</summary>
+    private static Color Lighten(Color c, double amount) =>
+        Color.FromArgb(
+            c.A,
+            (byte)Math.Clamp(c.R + (255 - c.R) * amount, 0, 255),
+            (byte)Math.Clamp(c.G + (255 - c.G) * amount, 0, 255),
+            (byte)Math.Clamp(c.B + (255 - c.B) * amount, 0, 255));
+
+    /// <summary>Blends <paramref name="c" /> toward black by <paramref name="amount" /> (0–1).</summary>
+    private static Color Darken(Color c, double amount) =>
+        Color.FromArgb(
+            c.A,
+            (byte)Math.Clamp(c.R * (1 - amount), 0, 255),
+            (byte)Math.Clamp(c.G * (1 - amount), 0, 255),
+            (byte)Math.Clamp(c.B * (1 - amount), 0, 255));
 }

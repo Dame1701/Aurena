@@ -4,6 +4,7 @@
     x:Class="Aurena.Appliance.ApplianceControlsView"
     x:DataType="appliance:ApplianceControlsViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:appliance="using:Aurena.Appliance"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:conv="using:Avalonia.Data.Converters"
@@ -99,9 +100,8 @@
             Width="32">
             <common:AppIcon
                 Classes="hotcorner"
-                Height="20"
-                Kind="Cog"
-                Width="20" />
+                Kind="{icons:Phosphor GearSix}"
+                Size="Medium" />
         </Button>
 
         <!--  Dim backdrop while the menu is open; click anywhere to dismiss.  -->
@@ -113,7 +113,7 @@
         <!--  The system flyout.  -->
         <Border
             Background="{DynamicResource AurenaPanelBackgroundBrush}"
-            BorderBrush="#33FFFFFF"
+            BorderBrush="{DynamicResource AurenaOverlayBorderBrush}"
             BorderThickness="1"
             Classes="flyout"
             Classes.open="{CompiledBinding IsMenuOpen}"
@@ -135,9 +135,8 @@
                         HorizontalContentAlignment="Left">
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <common:AppIcon
-                                Height="20"
-                                Kind="Restart"
-                                Width="20" />
+                                Kind="{icons:Phosphor ArrowCounterClockwise}"
+                                Size="Medium" />
                             <TextBlock Text="Restart" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
@@ -148,9 +147,8 @@
                         HorizontalContentAlignment="Left">
                         <StackPanel Orientation="Horizontal" Spacing="10">
                             <common:AppIcon
-                                Height="20"
-                                Kind="Power"
-                                Width="20" />
+                                Kind="{icons:Phosphor Power}"
+                                Size="Medium" />
                             <TextBlock Text="Shut Down" VerticalAlignment="Center" />
                         </StackPanel>
                     </Button>
@@ -162,9 +160,8 @@
                     IsVisible="{CompiledBinding Wifi.IsSupported}">
                     <StackPanel Orientation="Horizontal" Spacing="10">
                         <common:AppIcon
-                            Height="20"
-                            Kind="Wifi"
-                            Width="20" />
+                            Kind="{icons:Phosphor WifiHigh}"
+                            Size="Medium" />
                         <TextBlock Text="Wi-Fi" VerticalAlignment="Center" />
                     </StackPanel>
                 </Button>
@@ -217,9 +214,8 @@
                                 Command="{CompiledBinding Audio.ScanBluetoothCommand}"
                                 ToolTip.Tip="Scan for Bluetooth speakers">
                                 <common:AppIcon
-                                    Height="18"
-                                    Kind="BluetoothConnect"
-                                    Width="18" />
+                                    Kind="{icons:Phosphor Bluetooth}"
+                                    Size="Medium" />
                             </Button>
                         </StackPanel>
                     </Grid>
@@ -235,11 +231,10 @@
                                     <Grid ColumnDefinitions="Auto,*,Auto">
                                         <common:AppIcon
                                             Grid.Column="0"
-                                            Height="18"
                                             Kind="{CompiledBinding Icon}"
+                                            Size="Medium"
                                             Margin="0,0,8,0"
-                                            VerticalAlignment="Center"
-                                            Width="18" />
+                                            VerticalAlignment="Center" />
                                         <TextBlock
                                             Grid.Column="1"
                                             Text="{CompiledBinding Name}"
@@ -248,11 +243,10 @@
                                         <common:AppIcon
                                             Foreground="{DynamicResource SemiColorPrimary}"
                                             Grid.Column="2"
-                                            Height="16"
                                             IsVisible="{CompiledBinding IsCurrent}"
-                                            Kind="CheckCircle"
-                                            VerticalAlignment="Center"
-                                            Width="16" />
+                                            Kind="{icons:Phosphor CheckCircle}"
+                                            Size="Small"
+                                            VerticalAlignment="Center" />
                                     </Grid>
                                 </Button>
                             </DataTemplate>
@@ -267,9 +261,8 @@
                             ToolTip.Tip="Mute / unmute"
                             VerticalAlignment="Center">
                             <common:AppIcon
-                                Height="16"
                                 Kind="{CompiledBinding Audio.VolumeIcon}"
-                                Width="16" />
+                                Size="Small" />
                         </Button>
                         <Slider
                             Grid.Column="1"
@@ -291,11 +284,10 @@
                                     <Grid ColumnDefinitions="Auto,*,Auto">
                                         <common:AppIcon
                                             Grid.Column="0"
-                                            Height="18"
-                                            Kind="BluetoothAudio"
+                                            Kind="{icons:Phosphor BluetoothConnected}"
+                                            Size="Medium"
                                             Margin="0,0,8,0"
-                                            VerticalAlignment="Center"
-                                            Width="18" />
+                                            VerticalAlignment="Center" />
                                         <TextBlock
                                             Grid.Column="1"
                                             Text="{CompiledBinding Name}"
@@ -328,9 +320,8 @@
                     Margin="0,4,0,0"
                     ToolTip.Tip="Back">
                     <common:AppIcon
-                        Height="20"
-                        Kind="ArrowULeftTop"
-                        Width="20" />
+                        Kind="{icons:Phosphor ArrowUUpLeft}"
+                        Size="Medium" />
                 </Button>
             </StackPanel>
         </Border>
@@ -339,10 +330,10 @@
             Wi-Fi panel: scan/connect/disconnect/forget, with an on-screen keyboard for the password
             (the kiosk is touch-only).
         -->
-        <Border Background="#A0000000" IsVisible="{CompiledBinding IsWifiOpen}">
+        <Border Background="{DynamicResource AurenaScrimBrush}" IsVisible="{CompiledBinding IsWifiOpen}">
             <Border
                 Background="{DynamicResource AurenaPanelBackgroundBrush}"
-                BorderBrush="#33FFFFFF"
+                BorderBrush="{DynamicResource AurenaOverlayBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="8"
                 HorizontalAlignment="Center"
@@ -358,10 +349,9 @@
                             Orientation="Horizontal"
                             Spacing="10">
                             <common:AppIcon
-                                Height="22"
-                                Kind="Wifi"
-                                VerticalAlignment="Center"
-                                Width="22" />
+                                Kind="{icons:Phosphor WifiHigh}"
+                                Size="Medium"
+                                VerticalAlignment="Center" />
                             <TextBlock
                                 FontSize="18"
                                 FontWeight="Bold"
@@ -382,9 +372,8 @@
                                 Command="{CompiledBinding Wifi.ScanCommand}"
                                 ToolTip.Tip="Refresh">
                                 <common:AppIcon
-                                    Height="20"
-                                    Kind="Refresh"
-                                    Width="20" />
+                                    Kind="{icons:Phosphor ArrowClockwise}"
+                                    Size="Medium" />
                             </Button>
                         </StackPanel>
                     </Grid>
@@ -448,11 +437,10 @@
                                                 <Grid ColumnDefinitions="Auto,*,28,40,40">
                                                     <common:AppIcon
                                                         Grid.Column="0"
-                                                        Height="20"
                                                         Kind="{CompiledBinding SignalIcon}"
+                                                        Size="Medium"
                                                         Margin="0,0,10,0"
-                                                        VerticalAlignment="Center"
-                                                        Width="20" />
+                                                        VerticalAlignment="Center" />
                                                     <TextBlock
                                                         Classes="ssid"
                                                         Classes.connected="{CompiledBinding IsActive}"
@@ -462,13 +450,12 @@
                                                         VerticalAlignment="Center" />
                                                     <common:AppIcon
                                                         Grid.Column="2"
-                                                        Height="15"
                                                         HorizontalAlignment="Center"
                                                         IsVisible="{CompiledBinding Secured}"
                                                         Kind="{CompiledBinding LockIcon}"
+                                                        Size="Small"
                                                         Opacity="0.7"
-                                                        VerticalAlignment="Center"
-                                                        Width="15" />
+                                                        VerticalAlignment="Center" />
                                                     <Button
                                                         Classes="icon"
                                                         Command="{CompiledBinding ToggleCommand}"
@@ -477,9 +464,8 @@
                                                         ToolTip.Tip="Connect / Disconnect"
                                                         VerticalAlignment="Center">
                                                         <common:AppIcon
-                                                            Height="20"
                                                             Kind="{CompiledBinding ToggleIcon}"
-                                                            Width="20" />
+                                                            Size="Medium" />
                                                     </Button>
                                                     <Button
                                                         Classes="icon"
@@ -490,9 +476,8 @@
                                                         ToolTip.Tip="Forget"
                                                         VerticalAlignment="Center">
                                                         <common:AppIcon
-                                                            Height="18"
-                                                            Kind="Delete"
-                                                            Width="18" />
+                                                            Kind="{icons:Phosphor Trash}"
+                                                            Size="Medium" />
                                                     </Button>
                                                 </Grid>
                                             </Border>
@@ -507,9 +492,8 @@
                                 HorizontalContentAlignment="Left">
                                 <StackPanel Orientation="Horizontal" Spacing="10">
                                     <common:AppIcon
-                                        Height="18"
-                                        Kind="Plus"
-                                        Width="18" />
+                                        Kind="{icons:Phosphor Plus}"
+                                        Size="Medium" />
                                     <TextBlock Text="Other network…" VerticalAlignment="Center" />
                                 </StackPanel>
                             </Button>
@@ -560,10 +544,10 @@
             Confirmation before a restart-based resolution change: raising the mode restarts Aurena,
             so give the user a chance to cancel first.
         -->
-        <Border Background="#A0000000" IsVisible="{CompiledBinding IsConfirmingRestart}">
+        <Border Background="{DynamicResource AurenaScrimBrush}" IsVisible="{CompiledBinding IsConfirmingRestart}">
             <Border
                 Background="{DynamicResource AurenaPanelBackgroundBrush}"
-                BorderBrush="#33FFFFFF"
+                BorderBrush="{DynamicResource AurenaOverlayBorderBrush}"
                 BorderThickness="1"
                 CornerRadius="8"
                 HorizontalAlignment="Center"
@@ -600,14 +584,14 @@
             enlarge the framebuffer live). The screen blanks during the relaunch, then comes back at
             the new mode.
         -->
-        <Border Background="#E6000000" IsVisible="{CompiledBinding IsRestarting}">
+        <Border Background="{DynamicResource AurenaScrimStrongBrush}" IsVisible="{CompiledBinding IsRestarting}">
             <StackPanel
                 HorizontalAlignment="Center"
                 Spacing="20"
                 VerticalAlignment="Center">
                 <TextBlock
                     FontSize="22"
-                    Foreground="White"
+                    Foreground="{DynamicResource AurenaOnScrimForegroundBrush}"
                     HorizontalAlignment="Center"
                     Text="Switching resolution…" />
                 <ProgressBar
@@ -616,7 +600,7 @@
                     Width="180" />
                 <TextBlock
                     FontSize="13"
-                    Foreground="#C0FFFFFF"
+                    Foreground="{DynamicResource AurenaOnScrimMutedForegroundBrush}"
                     HorizontalAlignment="Center"
                     Text="The screen will briefly go black." />
             </StackPanel>

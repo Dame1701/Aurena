@@ -37,6 +37,8 @@
 
     <ItemGroup>
         <ProjectReference Include="..\Aurena.Core\Aurena.Core.csproj"/>
+        <ProjectReference Include="..\Avalonia\Avalonia.Controls.ItemsRepeater\Avalonia.Controls.ItemsRepeater.csproj"/>
+        <ProjectReference Include="..\Avalonia\IconPacks.Phosphor.Bridge\IconPacks.Phosphor.Bridge.csproj"/>
     </ItemGroup>
 
     <ItemGroup>

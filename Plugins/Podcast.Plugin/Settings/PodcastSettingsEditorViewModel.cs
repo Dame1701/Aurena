@@ -13,8 +13,8 @@ using Aurena.UI.Extensions;
 using Aurena.UI.Icons;
 using Aurena.UI.Threading;
 using Avalonia.Threading;
-using Material.Icons;
 using ReactiveUI;
+using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Podcast.Plugin.Settings;
 
@@ -49,7 +49,7 @@ internal class PodcastSettingsEditorViewModel : EditorViewModel
         _ = LoadPoolsAsync();
     }
 
-    public override IconDescriptor Icon => MaterialIconKind.Podcast;
+    public override IconDescriptor Icon => PackIconPhosphorIconsKind.MicrophoneStage;
     public override string FriendlyName => "Podcasts";
     public override string EditorName => "Podcasts";
 

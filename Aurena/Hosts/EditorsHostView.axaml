@@ -17,17 +17,18 @@
     </UserControl.Resources>
     <Grid ColumnDefinitions="Auto,*">
         <Border
-            Background="{DynamicResource IconBarBackgroundBrush}"
+            BorderBrush="{DynamicResource DividerForegroundBrush}"
+            BorderThickness="0,0,1,0"
             CornerRadius="5,0,0,5"
             Grid.Column="0"
-            Padding="5,5,5,5">
+            Padding="9,9,9,9">
             <DockPanel>
                 <Button
                     Background="Transparent"
                     BorderThickness="0"
                     Command="{CompiledBinding CollapseCommand}"
                     DockPanel.Dock="Bottom"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     HorizontalAlignment="Center"
                     Width="35">
                     <ToolTip.Tip>
@@ -37,9 +38,13 @@
                         </StackPanel>
                     </ToolTip.Tip>
                     <controls:AppIcon
-                        Height="25"
                         Kind="{CompiledBinding CollapseIcon}"
-                        Width="25" />
+                        RenderTransformOrigin="50%,50%"
+                        Size="Large">
+                        <controls:AppIcon.RenderTransform>
+                            <RotateTransform Angle="90" />
+                        </controls:AppIcon.RenderTransform>
+                    </controls:AppIcon>
                 </Button>
                 <ItemsControl ItemsSource="{CompiledBinding AvailableEditors}">
                     <ItemsControl.ItemsPanel>
@@ -52,16 +57,15 @@
                             <controls:ToggleRadioButton
                                 Background="Transparent"
                                 Command="{CompiledBinding SelectCommand}"
-                                Height="35"
+                                Height="{StaticResource StandardControlHeight}"
                                 HorizontalAlignment="Left"
                                 IsChecked="{CompiledBinding IsSelected,
                                                             Mode=TwoWay}"
                                 Margin="0,0,0,10"
                                 Width="35">
                                 <controls:AppIcon
-                                    Height="25"
                                     Kind="{CompiledBinding Icon}"
-                                    Width="25" />
+                                    Size="Large" />
                                 <ToolTip.Tip>
                                     <TextBlock FontWeight="Bold" Text="{CompiledBinding FriendlyName}" />
                                 </ToolTip.Tip>
@@ -91,12 +95,13 @@
             <Grid RowDefinitions="auto,*">
                 <Border
                     Background="{DynamicResource IconBarBackgroundBrush}"
+                    BorderBrush="{DynamicResource DividerForegroundBrush}"
+                    BorderThickness="0,0,0,1"
                     CornerRadius="0,5,0,0"
                     Grid.Row="0"
-                    Margin="5,0,0,0"
-                    Padding="0,12,0,12">
+                    Padding="4,16,4,16">
                     <TextBlock
-                        FontSize="16"
+                        FontSize="{StaticResource HeadingFontSize}"
                         HorizontalAlignment="Center"
                         Text="{CompiledBinding Path=SelectedEditor.FriendlyName,
                                                FallbackValue=''}"

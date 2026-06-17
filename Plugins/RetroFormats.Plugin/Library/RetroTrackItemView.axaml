@@ -10,15 +10,18 @@
     <UserControl.Resources>
         <valueConverters:TimeSpanToTrackDurationConverter x:Key="TimeSpanToTrackDurationConverter" />
     </UserControl.Resources>
-    <Border
-        BorderThickness="0,0,0,1"
-        Margin="0,0,12,0"
-        Padding="{CompiledBinding RowPadding}"
-        VerticalAlignment="Stretch">
-        <Grid ColumnDefinitions="Auto,*,Auto,Auto">
+    <Panel>
+        <!--  Breathing highlight for the currently-playing track (animates only while playing).  -->
+        <common:PlayingTrackGlow IsActive="{CompiledBinding IsBreathing}" />
+        <Border
+            BorderThickness="0,0,0,1"
+            Margin="0,0,12,0"
+            Padding="{CompiledBinding RowPadding}"
+            VerticalAlignment="Stretch">
+            <Grid ColumnDefinitions="Auto,*,Auto,Auto">
             <TextBlock
-                FontFamily="{StaticResource SpaceMono-Bold}"
-                FontSize="13"
+                FontFamily="{StaticResource AurenaMonoFont}"
+                FontSize="{StaticResource BodyFontSize}"
                 Grid.Column="0"
                 IsVisible="{CompiledBinding IsNotEditMode}"
                 Margin="0,0,10,0"
@@ -31,13 +34,13 @@
                 IsVisible="{CompiledBinding IsEditMode}"
                 Width="24" />
             <TextBlock
-                FontSize="13"
+                FontSize="{StaticResource BodyFontSize}"
                 Grid.Column="1"
                 IsVisible="{CompiledBinding IsNotEditMode}"
                 Text="{CompiledBinding DisplayName}"
                 VerticalAlignment="Center" />
             <TextBox
-                FontSize="13"
+                FontSize="{StaticResource BodyFontSize}"
                 Grid.Column="1"
                 IsVisible="{CompiledBinding IsEditMode}"
                 Margin="0,0,2,0"
@@ -49,18 +52,18 @@
                 Grid.Column="2"
                 IconSize="14"
                 IsVisible="{CompiledBinding IsNotEditMode}"
-                Margin="12,0,0,0"
                 Rating="{CompiledBinding Rating, Mode=TwoWay}"
                 Spacing="4"
                 VerticalAlignment="Stretch" />
             <TextBlock
-                FontFamily="{StaticResource SpaceMono-Bold}"
-                FontSize="13"
+                FontFamily="{StaticResource AurenaMonoFont}"
+                FontSize="{StaticResource BodyFontSize}"
                 Grid.Column="3"
                 Margin="10,0,0,0"
                 Text="{CompiledBinding Track.Duration,
                                        Converter={StaticResource TimeSpanToTrackDurationConverter}}"
                 VerticalAlignment="Center" />
-        </Grid>
-    </Border>
+            </Grid>
+        </Border>
+    </Panel>
 </UserControl>

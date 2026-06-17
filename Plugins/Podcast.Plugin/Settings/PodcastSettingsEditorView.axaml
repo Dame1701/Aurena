@@ -5,6 +5,7 @@
     x:Class="Podcast.Plugin.Settings.PodcastSettingsEditorView"
     x:DataType="settings:PodcastSettingsEditorViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
@@ -36,25 +37,25 @@
                 <StackPanel Spacing="10">
 
                     <TextBlock
-                        FontSize="11"
-                        Foreground="{DynamicResource SemiColorSecondary}"
+                        FontSize="{StaticResource CaptionFontSize}"
+                        Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                         Text="Search works out of the box via Apple iTunes. For the open Podcast Index, add a free API key and secret from api.podcastindex.org."
                         TextWrapping="Wrap" />
 
                     <!--  API key  -->
                     <StackPanel Spacing="4">
-                        <TextBlock FontSize="12" Text="API key" />
+                        <TextBlock FontSize="{StaticResource LabelFontSize}" Text="API key" />
                         <TextBox
-                            FontSize="12"
+                            FontSize="{StaticResource LabelFontSize}"
                             PlaceholderText="API key"
                             Text="{CompiledBinding ApiKey}" />
                     </StackPanel>
 
                     <!--  API secret  -->
                     <StackPanel Spacing="4">
-                        <TextBlock FontSize="12" Text="API secret" />
+                        <TextBlock FontSize="{StaticResource LabelFontSize}" Text="API secret" />
                         <TextBox
-                            FontSize="12"
+                            FontSize="{StaticResource LabelFontSize}"
                             PasswordChar="•"
                             PlaceholderText="API secret"
                             Text="{CompiledBinding ApiSecret}" />
@@ -67,13 +68,13 @@
             <common:SectionPanel IsExpandable="False" Title="Downloads">
                 <StackPanel Spacing="10">
 
-                    <!--  Default media pool  -->
+                    <!--  Default media pool (stacked: label/description above a full-width control)  -->
                     <StackPanel Spacing="4">
                         <StackPanel>
-                            <TextBlock FontSize="12" Text="Default media pool" />
+                            <TextBlock FontSize="{StaticResource LabelFontSize}" Text="Default media pool" />
                             <TextBlock
-                                FontSize="10"
-                                Foreground="{DynamicResource SemiColorSecondary}"
+                                Classes="setting-description"
+                                FontSize="{StaticResource DescriptionFontSize}"
                                 Margin="0,2,0,0"
                                 Text="New subscriptions download into this pool, under a 'Podcasts' folder." />
                         </StackPanel>
@@ -87,8 +88,8 @@
                                     <StackPanel Spacing="1">
                                         <TextBlock Text="{CompiledBinding Name}" />
                                         <TextBlock
-                                            FontSize="11"
-                                            Opacity="0.6"
+                                            FontSize="{StaticResource CaptionFontSize}"
+                                            Classes="muted"
                                             Text="{CompiledBinding RootPath}" />
                                     </StackPanel>
                                 </DataTemplate>
@@ -97,65 +98,43 @@
                     </StackPanel>
 
                     <!--  Auto-download  -->
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock FontSize="12" Text="Auto-download new episodes" />
-                            <TextBlock
-                                FontSize="10"
-                                Foreground="{DynamicResource SemiColorSecondary}"
-                                Margin="0,2,0,0"
-                                Text="Download new episodes automatically as feeds refresh" />
-                        </StackPanel>
-                        <ToggleSwitch
-                            Grid.Column="1"
-                            IsChecked="{CompiledBinding AutoDownload,
-                                                        Mode=TwoWay}"
-                            VerticalAlignment="Center" />
-                    </Grid>
+                    <common:SettingRow Description="Download new episodes automatically as feeds refresh" Title="Auto-download new episodes">
+                        <ToggleSwitch IsChecked="{CompiledBinding AutoDownload, Mode=TwoWay}" />
+                    </common:SettingRow>
 
                 </StackPanel>
             </common:SectionPanel>
 
             <!--  Updates  -->
             <common:SectionPanel IsExpandable="False" Title="Updates">
-                <Grid ColumnDefinitions="*,120">
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock FontSize="12" Text="Refresh interval (minutes)" />
-                        <TextBlock
-                            FontSize="10"
-                            Foreground="{DynamicResource SemiColorSecondary}"
-                            Margin="0,2,0,0"
-                            Text="How often subscribed feeds are checked for new episodes" />
-                    </StackPanel>
+                <common:SettingRow Description="How often subscribed feeds are checked for new episodes" Title="Refresh interval (minutes)">
                     <NumericUpDown
                         FormatString="0"
-                        Grid.Column="1"
                         Increment="5"
                         Minimum="5"
                         Value="{CompiledBinding RefreshIntervalMinutes,
                                                 Mode=TwoWay}"
-                        VerticalAlignment="Center" />
-                </Grid>
+                        Width="120" />
+                </common:SettingRow>
             </common:SectionPanel>
 
             <!--  Save  -->
             <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
                 <TextBlock
-                    FontSize="11"
-                    Foreground="{DynamicResource SemiColorSecondary}"
+                    FontSize="{StaticResource CaptionFontSize}"
+                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
                     Text="Changes apply on the next feed refresh or download"
                     VerticalAlignment="Center" />
                 <Button
                     Command="{CompiledBinding ApplyCommand}"
                     Grid.Column="1"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     Width="35">
                     <ToolTip.Tip>Save podcast settings</ToolTip.Tip>
                     <common:AppIcon
-                        Height="20"
-                        Kind="ContentSave"
-                        Width="20" />
+                        Kind="{icons:Phosphor FloppyDisk}"
+                        Size="Medium" />
                 </Button>
             </Grid>
 

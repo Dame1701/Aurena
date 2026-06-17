@@ -22,23 +22,23 @@
                     Text="{CompiledBinding TrackName}"
                     TextTrimming="CharacterEllipsis" />
                 <TextBlock
-                    FontSize="11"
-                    Opacity="0.6"
+                    FontSize="{StaticResource CaptionFontSize}"
+                    Classes="muted"
                     Text="{CompiledBinding AlbumName}"
                     TextTrimming="CharacterEllipsis" />
             </StackPanel>
             <TextBlock
                 Grid.Column="1"
                 Margin="12,0"
-                Opacity="0.5"
+                Classes="subtle"
                 Text="{CompiledBinding Artist}"
                 TextTrimming="CharacterEllipsis"
                 VerticalAlignment="Center" />
             <TextBlock
-                FontFamily="Monospace"
-                FontSize="12"
+                FontFamily="{StaticResource AurenaMonoFont}"
+                FontSize="{StaticResource LabelFontSize}"
                 Grid.Column="2"
-                Opacity="0.6"
+                Classes="muted"
                 Text="{CompiledBinding DurationFormatted}"
                 VerticalAlignment="Center" />
         </Grid>

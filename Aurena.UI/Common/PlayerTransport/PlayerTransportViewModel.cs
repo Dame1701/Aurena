@@ -104,7 +104,9 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
     /// <summary>The EQ curve currently applied, e.g. "Rock + Jazz" in auto-mode — blank when unset/off.</summary>
     public string? EqualizerLabel { get; private set; }
 
-    public string? TrackPlayedDuration { get; private set; }
+    // Default placeholder so the slot reads "00:00 / 00:00" (subtle, disabled colour) before any media loads,
+    // rather than sitting empty. Derived from the formatter so it tracks the same format the live value uses.
+    public string? TrackPlayedDuration { get; private set; } = $"{TimeSpan.Zero.ToFormattedTime()} / {TimeSpan.Zero.ToFormattedTime()}";
 
     public ICommand PlayPauseCommand { get; }
 
@@ -508,8 +510,7 @@ public class PlayerTransportViewModel : ReactiveObject, IDisposable
 
     private void UpdateTrackPlayedDuration(float position, TimeSpan duration)
     {
-        TrackPlayedDuration =
-            $"{(duration / 100 * Math.Max(0, position)).ToFormattedTime()}/{duration.ToFormattedTime()}";
+        TrackPlayedDuration = $"{(duration / 100 * Math.Max(0, position)).ToFormattedTime()} / {duration.ToFormattedTime()}";
 
         this.RaisePropertyChanged(nameof(TrackPlayedDuration));
     }

@@ -5,72 +5,70 @@
     x:Class="Podcast.Plugin.PodcastsPluginView"
     x:DataType="plugin:PodcastsPluginViewModel"
     xmlns="https://github.com/avaloniaui"
+    xmlns:icons="using:Aurena.UI.Icons"
     xmlns:common="using:Aurena.UI.Common"
     xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
     xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
     xmlns:plugin="using:Podcast.Plugin"
+    xmlns:valueConverters="using:Aurena.UI.ValueConverters"
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+    <UserControl.Resources>
+        <valueConverters:UriToImageConverter x:Key="UriToImageConverter" />
+    </UserControl.Resources>
 
     <Panel>
         <!--  No-pool gate: podcasts must download into a media pool  -->
-        <Border IsVisible="{CompiledBinding !HasMediaPool}" Padding="24">
-            <StackPanel
-                HorizontalAlignment="Center"
-                MaxWidth="420"
-                Spacing="12"
-                VerticalAlignment="Center">
-                <common:AppIcon
-                    Height="48"
-                    HorizontalAlignment="Center"
-                    Kind="DatabaseOff"
-                    Opacity="0.5"
-                    Width="48" />
-                <TextBlock
-                    FontSize="18"
-                    FontWeight="Bold"
-                    HorizontalAlignment="Center"
-                    Text="No media pool" />
-                <TextBlock
-                    HorizontalAlignment="Center"
-                    Opacity="0.75"
-                    Text="Podcasts download into a media pool. Create at least one media pool in Settings before subscribing to podcasts."
-                    TextAlignment="Center"
-                    TextWrapping="Wrap" />
-            </StackPanel>
-        </Border>
+        <common:EmptyState
+            Description="Podcasts download into a media pool. Create at least one media pool in Settings before subscribing to podcasts."
+            Heading="No media pool"
+            Icon="{icons:Phosphor Database}"
+            IsVisible="{CompiledBinding !HasMediaPool}" />
 
         <Grid IsVisible="{CompiledBinding HasMediaPool}" RowDefinitions="*,Auto">
-            <ScrollViewer
+            <common:CollectionGrid
                 Grid.Row="0"
-                HorizontalScrollBarVisibility="Disabled"
-                VerticalScrollBarVisibility="Auto">
-                <ItemsRepeater HorizontalAlignment="Stretch" ItemsSource="{CompiledBinding Subscriptions}">
-                    <ItemsRepeater.Layout>
-                        <UniformGridLayout
-                            ItemsStretch="Fill"
-                            MinItemWidth="200"
-                            Orientation="Horizontal" />
-                    </ItemsRepeater.Layout>
-                    <ItemsRepeater.ItemTemplate>
-                        <DataTemplate x:DataType="plugin:PodcastFeedViewModel">
-                            <plugin:PodcastGridItemView />
-                        </DataTemplate>
-                    </ItemsRepeater.ItemTemplate>
-                </ItemsRepeater>
-            </ScrollViewer>
+                ItemsSource="{CompiledBinding Subscriptions}"
+                Margin="10,10,10,0">
+                <common:CollectionGrid.ItemTemplate>
+                    <DataTemplate x:DataType="plugin:PodcastFeedViewModel">
+                        <common:CollectionTile
+                            Command="{CompiledBinding SelectCommand}"
+                            Subtitle="{CompiledBinding Artist}"
+                            Title="{CompiledBinding Name}">
+                            <common:CollectionTile.Artwork>
+                                <Panel>
+                                    <common:AppIcon
+                                        HorizontalAlignment="Center"
+                                        IsVisible="{CompiledBinding !HasArtwork}"
+                                        Kind="{icons:Phosphor MicrophoneStage}"
+                                        Size="ExtraLarge"
+                                        Opacity="0.6"
+                                        VerticalAlignment="Center" />
+                                    <Image
+                                        IsVisible="{CompiledBinding HasArtwork}"
+                                        Source="{CompiledBinding ArtworkPath,
+                                                                 Converter={StaticResource UriToImageConverter}}"
+                                        Stretch="UniformToFill" />
+                                </Panel>
+                            </common:CollectionTile.Artwork>
+                            <common:CollectionTile.Overlay>
+                                <plugin:PodcastContextMenuButton />
+                            </common:CollectionTile.Overlay>
+                        </common:CollectionTile>
+                    </DataTemplate>
+                </common:CollectionGrid.ItemTemplate>
+            </common:CollectionGrid>
 
-            <!--  Bottom bar (mirrors Albums): the count spans the full width and centres on the panel,
-                  so it stays in the same place across tabs regardless of the side controls; the refresh
-                  button sits on the left and the refresh status fills the centre column.  -->
-            <Grid
-                ColumnDefinitions="Auto,*"
-                Grid.Row="1"
-                Margin="0,8,0,0">
+            <!--  Bottom bar (full-bleed footer, mirrors Albums): the count spans the full width and
+                  centres on the panel, so it stays in the same place across tabs regardless of the side
+                  controls; the refresh button sits on the left and the refresh status fills the centre.  -->
+            <Border Classes="footer-bar" Grid.Row="1">
+                <Grid ColumnDefinitions="Auto,*">
                 <Button
                     Background="Transparent"
                     Command="{CompiledBinding ScanForMediaCommand}"
                     Grid.Column="0"
-                    Height="35"
+                    Height="{StaticResource StandardControlHeight}"
                     IsEnabled="{CompiledBinding !IsRefreshing}"
                     Width="35">
                     <ToolTip.Tip>
@@ -81,10 +79,9 @@
                     </ToolTip.Tip>
                     <Panel>
                         <common:AppIcon
-                            Height="25"
                             IsVisible="{CompiledBinding !IsRefreshing}"
-                            Kind="Refresh"
-                            Width="25" />
+                            Kind="{icons:Phosphor ArrowClockwise}"
+                            Size="Large" />
                         <common:ProgressRing
                             Diameter="22"
                             IsVisible="{CompiledBinding IsRefreshing}"
@@ -104,9 +101,9 @@
                         TextTrimming="CharacterEllipsis"
                         VerticalAlignment="Center" />
                     <TextBlock
+                        Classes="muted"
                         Grid.Column="1"
                         Margin="8,0,0,0"
-                        Opacity="0.7"
                         Text="{CompiledBinding RefreshProgressText}"
                         VerticalAlignment="Center" />
                 </Grid>
@@ -116,10 +113,11 @@
                     Grid.ColumnSpan="2"
                     HorizontalAlignment="Center"
                     IsVisible="{CompiledBinding ShowSubscriptionCount}"
-                    Opacity="0.55"
+                    Classes="subtle"
                     Text="{CompiledBinding SubscriptionCountLabel}"
                     VerticalAlignment="Center" />
-            </Grid>
+                </Grid>
+            </Border>
         </Grid>
     </Panel>
 </UserControl>
