@@ -12,33 +12,13 @@
         <StackPanel Spacing="10">
 
             <!--  AcoustID API key  -->
-            <Grid ColumnDefinitions="*,200">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="AcoustID API key" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Register for free at acoustid.org/login" />
-                </StackPanel>
-                <TextBox
-                    Grid.Column="1"
-                    Text="{CompiledBinding ApiKey,
-                                           Mode=TwoWay}"
-                    VerticalAlignment="Center" />
-            </Grid>
+            <common:SettingRow Description="Register for free at acoustid.org/login" Title="AcoustID API key">
+                <TextBox Text="{CompiledBinding ApiKey, Mode=TwoWay}" Width="200" />
+            </common:SettingRow>
 
             <!--  Minimum confidence  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="Minimum confidence" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Matches below this threshold are skipped (0.5 – 1.0)" />
-                </StackPanel>
+            <common:SettingRow Description="Matches below this threshold are skipped (0.5 – 1.0)" Title="Minimum confidence">
                 <StackPanel
-                    Grid.Column="1"
-                    Margin="8,0,0,0"
                     Orientation="Horizontal"
                     Spacing="8"
                     VerticalAlignment="Center">
@@ -58,13 +38,13 @@
                         VerticalAlignment="Center"
                         Width="36" />
                 </StackPanel>
-            </Grid>
+            </common:SettingRow>
 
             <!--  Save  -->
             <Grid ColumnDefinitions="*,Auto">
                 <TextBlock
                     FontSize="11"
-                    Foreground="{DynamicResource SemiColorSecondary}"
+                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
                     Text="Changes take effect immediately and persist across restarts"
                     VerticalAlignment="Center" />

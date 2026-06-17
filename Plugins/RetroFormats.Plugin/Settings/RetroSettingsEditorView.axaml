@@ -33,127 +33,59 @@
                 <StackPanel Spacing="10">
 
                     <!--  SID chip model  -->
-                    <Grid ColumnDefinitions="*,200">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock FontSize="12" Text="SID chip model" />
-                            <TextBlock
-                                FontSize="10"
-                                Foreground="{DynamicResource SemiColorSecondary}"
-                                Margin="0,2,0,0"
-                                Text="Affects filter sound character" />
-                        </StackPanel>
+                    <common:SettingRow Description="Affects filter sound character" Title="SID chip model">
                         <ComboBox
-                            Grid.Column="1"
-                            HorizontalAlignment="Right"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.SidModelNames}"
                             SelectedIndex="{CompiledBinding SidModelIndex,
                                                             Mode=TwoWay}"
-                            VerticalAlignment="Center" />
-                    </Grid>
+                            Width="200" />
+                    </common:SettingRow>
 
                     <!--  SID model option  -->
-                    <Grid ColumnDefinitions="*,200">
-                        <TextBlock
-                            FontSize="12"
-                            Grid.Column="0"
-                            Text="SID model override"
-                            VerticalAlignment="Center" />
+                    <common:SettingRow Title="SID model override">
                         <ComboBox
-                            Grid.Column="1"
-                            HorizontalAlignment="Right"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.SidOptionNames}"
                             SelectedIndex="{CompiledBinding SidModelOptionIndex,
                                                             Mode=TwoWay}"
-                            VerticalAlignment="Center" />
-                    </Grid>
+                            Width="200" />
+                    </common:SettingRow>
 
                     <!--  CIA model  -->
-                    <Grid ColumnDefinitions="*,200">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock FontSize="12" Text="CIA timer model" />
-                            <TextBlock
-                                FontSize="10"
-                                Foreground="{DynamicResource SemiColorSecondary}"
-                                Margin="0,2,0,0"
-                                Text="Affects timing accuracy for some tunes" />
-                        </StackPanel>
+                    <common:SettingRow Description="Affects timing accuracy for some tunes" Title="CIA timer model">
                         <ComboBox
-                            Grid.Column="1"
-                            HorizontalAlignment="Right"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.CiaModelNames}"
                             SelectedIndex="{CompiledBinding CiaModelIndex,
                                                             Mode=TwoWay}"
-                            VerticalAlignment="Center" />
-                    </Grid>
+                            Width="200" />
+                    </common:SettingRow>
 
                     <!--  Clock speed  -->
-                    <Grid ColumnDefinitions="*,200">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock FontSize="12" Text="Clock speed" />
-                            <TextBlock
-                                FontSize="10"
-                                Foreground="{DynamicResource SemiColorSecondary}"
-                                Margin="0,2,0,0"
-                                Text="PAL is correct for most European tunes" />
-                        </StackPanel>
+                    <common:SettingRow Description="PAL is correct for most European tunes" Title="Clock speed">
                         <ComboBox
-                            Grid.Column="1"
-                            HorizontalAlignment="Right"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.ClockSpeedNames}"
                             SelectedIndex="{CompiledBinding ClockSpeedIndex,
                                                             Mode=TwoWay}"
-                            VerticalAlignment="Center" />
-                    </Grid>
+                            Width="200" />
+                    </common:SettingRow>
 
                     <!--  Clock speed option  -->
-                    <Grid ColumnDefinitions="*,200">
-                        <TextBlock
-                            FontSize="12"
-                            Grid.Column="0"
-                            Text="Clock speed override"
-                            VerticalAlignment="Center" />
+                    <common:SettingRow Title="Clock speed override">
                         <ComboBox
-                            Grid.Column="1"
-                            HorizontalAlignment="Right"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.ClockOptionNames}"
                             SelectedIndex="{CompiledBinding ClockSpeedOptionIndex,
                                                             Mode=TwoWay}"
-                            VerticalAlignment="Center" />
-                    </Grid>
+                            Width="200" />
+                    </common:SettingRow>
 
                     <!--  Filter  -->
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock FontSize="12" Text="Enable filter emulation" />
-                            <TextBlock
-                                FontSize="10"
-                                Foreground="{DynamicResource SemiColorSecondary}"
-                                Margin="0,2,0,0"
-                                Text="Emulates the SID analogue filter circuit" />
-                        </StackPanel>
-                        <ToggleSwitch
-                            Grid.Column="1"
-                            IsChecked="{CompiledBinding FilterEnabled,
-                                                        Mode=TwoWay}"
-                            VerticalAlignment="Center" />
-                    </Grid>
+                    <common:SettingRow Description="Emulates the SID analogue filter circuit" Title="Enable filter emulation">
+                        <ToggleSwitch IsChecked="{CompiledBinding FilterEnabled, Mode=TwoWay}" />
+                    </common:SettingRow>
 
                     <!--  DigiBoost  -->
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock FontSize="12" Text="DigiBoost (8580 only)" />
-                            <TextBlock
-                                FontSize="10"
-                                Foreground="{DynamicResource SemiColorSecondary}"
-                                Margin="0,2,0,0"
-                                Text="Boosts digi-sample volume on the 8580 chip" />
-                        </StackPanel>
-                        <ToggleSwitch
-                            Grid.Column="1"
-                            IsChecked="{CompiledBinding DigiBoostEnabled,
-                                                        Mode=TwoWay}"
-                            VerticalAlignment="Center" />
-                    </Grid>
+                    <common:SettingRow Description="Boosts digi-sample volume on the 8580 chip" Title="DigiBoost (8580 only)">
+                        <ToggleSwitch IsChecked="{CompiledBinding DigiBoostEnabled, Mode=TwoWay}" />
+                    </common:SettingRow>
 
                 </StackPanel>
             </common:SectionPanel>
@@ -163,40 +95,20 @@
                 <StackPanel Spacing="10">
 
                     <!--  Mixer  -->
-                    <Grid ColumnDefinitions="*,200">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock FontSize="12" Text="Sampling method" />
-                            <TextBlock
-                                FontSize="10"
-                                Foreground="{DynamicResource SemiColorSecondary}"
-                                Margin="0,2,0,0"
-                                Text="Resample + Interpolate is higher quality" />
-                        </StackPanel>
+                    <common:SettingRow Description="Resample + Interpolate is higher quality" Title="Sampling method">
                         <ComboBox
-                            Grid.Column="1"
-                            HorizontalAlignment="Right"
                             ItemsSource="{x:Static settings:RetroSettingsEditorViewModel.MixerNames}"
                             SelectedIndex="{CompiledBinding MixerIndex,
                                                             Mode=TwoWay}"
-                            VerticalAlignment="Center" />
-                    </Grid>
+                            Width="200" />
+                    </common:SettingRow>
 
                     <!--  Stereo separation  -->
-                    <Grid ColumnDefinitions="*,200">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock FontSize="12" Text="Stereo separation" />
-                            <TextBlock
-                                FontSize="10"
-                                Foreground="{DynamicResource SemiColorSecondary}"
-                                Margin="0,2,0,0"
-                                Text="Amiga voices are hard-panned L/R; lower this to blend them (100% = authentic)"
-                                TextWrapping="Wrap" />
-                        </StackPanel>
+                    <common:SettingRow Description="Amiga voices are hard-panned L/R; lower this to blend them (100% = authentic)" Title="Stereo separation">
                         <Grid
                             ColumnDefinitions="*,Auto"
                             ColumnSpacing="8"
-                            Grid.Column="1"
-                            VerticalAlignment="Center">
+                            Width="200">
                             <Slider
                                 Grid.Column="0"
                                 LargeChange="10"
@@ -215,7 +127,7 @@
                                 TextAlignment="Right"
                                 VerticalAlignment="Center" />
                         </Grid>
-                    </Grid>
+                    </common:SettingRow>
 
                 </StackPanel>
             </common:SectionPanel>
@@ -224,13 +136,13 @@
             <common:SectionPanel Title="HVSC Catalog">
                 <StackPanel Spacing="10">
 
-                    <!--  HVSC path  -->
+                    <!--  HVSC path (stacked: label/description above a full-width control)  -->
                     <StackPanel Spacing="4">
                         <StackPanel>
                             <TextBlock FontSize="12" Text="HVSC directory" />
                             <TextBlock
+                                Classes="setting-description"
                                 FontSize="10"
-                                Foreground="{DynamicResource SemiColorSecondary}"
                                 Margin="0,2,0,0"
                                 Text="Path to your High Voltage SID Collection" />
                         </StackPanel>
@@ -262,86 +174,41 @@
                     </StackPanel>
 
                     <!--  STIL  -->
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock FontSize="12" Text="STIL lookup" />
-                            <TextBlock
-                                FontSize="10"
-                                Foreground="{DynamicResource SemiColorSecondary}"
-                                Margin="0,2,0,0"
-                                Text="Look up tune comments from the HVSC STIL" />
-                        </StackPanel>
-                        <ToggleSwitch
-                            Grid.Column="1"
-                            IsChecked="{CompiledBinding StilEnabled,
-                                                        Mode=TwoWay}"
-                            VerticalAlignment="Center" />
-                    </Grid>
+                    <common:SettingRow Description="Look up tune comments from the HVSC STIL" Title="STIL lookup">
+                        <ToggleSwitch IsChecked="{CompiledBinding StilEnabled, Mode=TwoWay}" />
+                    </common:SettingRow>
 
                     <!--  Bug list  -->
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock FontSize="12" Text="Bug list lookup" />
-                            <TextBlock
-                                FontSize="10"
-                                Foreground="{DynamicResource SemiColorSecondary}"
-                                Margin="0,2,0,0"
-                                Text="Check HVSC bug list for known playback issues" />
-                        </StackPanel>
-                        <ToggleSwitch
-                            Grid.Column="1"
-                            IsChecked="{CompiledBinding BugListEnabled,
-                                                        Mode=TwoWay}"
-                            VerticalAlignment="Center" />
-                    </Grid>
+                    <common:SettingRow Description="Check HVSC bug list for known playback issues" Title="Bug list lookup">
+                        <ToggleSwitch IsChecked="{CompiledBinding BugListEnabled, Mode=TwoWay}" />
+                    </common:SettingRow>
 
                     <!--  Song length  -->
-                    <Grid ColumnDefinitions="*,Auto">
-                        <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                            <TextBlock FontSize="12" Text="Song length lookup" />
-                            <TextBlock
-                                FontSize="10"
-                                Foreground="{DynamicResource SemiColorSecondary}"
-                                Margin="0,2,0,0"
-                                Text="Use HVSC song lengths database for track duration" />
-                        </StackPanel>
-                        <ToggleSwitch
-                            Grid.Column="1"
-                            IsChecked="{CompiledBinding SongLengthEnabled,
-                                                        Mode=TwoWay}"
-                            VerticalAlignment="Center" />
-                    </Grid>
+                    <common:SettingRow Description="Use HVSC song lengths database for track duration" Title="Song length lookup">
+                        <ToggleSwitch IsChecked="{CompiledBinding SongLengthEnabled, Mode=TwoWay}" />
+                    </common:SettingRow>
 
                 </StackPanel>
             </common:SectionPanel>
 
             <!--  Subsongs  -->
             <common:SectionPanel Title="UI">
-                <Grid ColumnDefinitions="*,120">
-                    <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                        <TextBlock FontSize="12" Text="Minimum subsong duration" />
-                        <TextBlock
-                            FontSize="10"
-                            Foreground="{DynamicResource SemiColorSecondary}"
-                            Margin="0,2,0,0"
-                            Text="Hide subsongs shorter than this (0 = show all)" />
-                    </StackPanel>
+                <common:SettingRow Description="Hide subsongs shorter than this (0 = show all)" Title="Minimum subsong duration">
                     <NumericUpDown
                         FormatString="0"
-                        Grid.Column="1"
                         Increment="1"
                         Minimum="0"
                         Value="{CompiledBinding MinSubsongDurationSeconds,
                                                 Mode=TwoWay}"
-                        VerticalAlignment="Center" />
-                </Grid>
+                        Width="120" />
+                </common:SettingRow>
             </common:SectionPanel>
 
             <!--  Save  -->
             <Grid ColumnDefinitions="*,Auto" Margin="0,0,0,12">
                 <TextBlock
                     FontSize="11"
-                    Foreground="{DynamicResource SemiColorSecondary}"
+                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
                     Text="Changes take effect on next SID file load"
                     VerticalAlignment="Center" />

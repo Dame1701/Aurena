@@ -13,20 +13,9 @@
         <StackPanel Spacing="10">
 
             <!--  Enabled toggle  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="Enable SMTP" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Send emails directly from Aurena (e.g. CA certificate delivery)" />
-                </StackPanel>
-                <CheckBox
-                    Grid.Column="1"
-                    IsChecked="{CompiledBinding SmtpEnabled,
-                                                Mode=TwoWay}"
-                    VerticalAlignment="Center" />
-            </Grid>
+            <common:SettingRow Description="Send emails directly from Aurena (e.g. CA certificate delivery)" Title="Enable SMTP">
+                <CheckBox IsChecked="{CompiledBinding SmtpEnabled, Mode=TwoWay}" />
+            </common:SettingRow>
 
             <!--  Host + Port  -->
             <Grid ColumnDefinitions="*,8,120">
@@ -97,7 +86,7 @@
                 <TextBlock
                     Classes.error="{CompiledBinding SmtpStatusIsError}"
                     FontSize="11"
-                    Foreground="{DynamicResource SemiColorSecondary}"
+                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
                     Text="{CompiledBinding SmtpStatus}"
                     VerticalAlignment="Center">

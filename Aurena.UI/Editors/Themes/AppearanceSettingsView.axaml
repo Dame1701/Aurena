@@ -10,19 +10,8 @@
     xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
 
     <common:SectionPanel IsExpandable="False" Title="Appearance">
-        <Grid ColumnDefinitions="*,Auto">
-            <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                <TextBlock FontSize="12" Text="Theme mode" />
-                <TextBlock
-                    FontSize="10"
-                    Margin="0,2,0,0"
-                    Text="Controls the light or dark appearance of the application" />
-            </StackPanel>
-            <StackPanel
-                Grid.Column="1"
-                Margin="12,0,0,0"
-                Orientation="Horizontal"
-                VerticalAlignment="Center">
+        <common:SettingRow Description="Controls the light or dark appearance of the application" Title="Theme mode">
+            <StackPanel Orientation="Horizontal">
                 <common:ToggleRadioButton
                     Classes="left"
                     Content="System"
@@ -39,7 +28,7 @@
                     IsChecked="{CompiledBinding IsDarkMode,
                                                 Mode=TwoWay}" />
             </StackPanel>
-        </Grid>
+        </common:SettingRow>
     </common:SectionPanel>
 
 </UserControl>

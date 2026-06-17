@@ -13,19 +13,8 @@
         <StackPanel Margin="5" Spacing="12">
 
             <!--  Accent source  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="Accent source" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Use the system accent colour or choose a custom one" />
-                </StackPanel>
-                <StackPanel
-                    Grid.Column="1"
-                    Margin="12,0,0,0"
-                    Orientation="Horizontal"
-                    VerticalAlignment="Center">
+            <common:SettingRow Description="Use the system accent colour or choose a custom one" Title="Accent source">
+                <StackPanel Orientation="Horizontal">
                     <common:ToggleRadioButton
                         Classes="left"
                         Content="System"
@@ -37,23 +26,16 @@
                         IsChecked="{CompiledBinding IsCustomAccentMode,
                                                     Mode=TwoWay}" />
                 </StackPanel>
-            </Grid>
+            </common:SettingRow>
 
             <!--  Custom colour picker (visible only in Custom mode)  -->
-            <Grid ColumnDefinitions="*,Auto" IsVisible="{CompiledBinding IsCustomAccentMode}">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="Accent colour" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Click the colour box to open the colour picker" />
-                </StackPanel>
+            <common:SettingRow
+                Description="Click the colour box to open the colour picker"
+                IsVisible="{CompiledBinding IsCustomAccentMode}"
+                Title="Accent colour">
                 <Button
-                    Grid.Column="1"
                     Height="36"
-                    Margin="12,0,0,0"
                     Padding="4"
-                    VerticalAlignment="Center"
                     Width="36"
                     x:Name="AccentSwatchButton">
                     <ToolTip.Tip>
@@ -68,7 +50,7 @@
                         Height="24"
                         Width="24" />
                 </Button>
-            </Grid>
+            </common:SettingRow>
 
         </StackPanel>
     </common:SectionPanel>

@@ -13,20 +13,9 @@
         <StackPanel Spacing="10">
 
             <!--  Enabled toggle  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="Enable Remote API" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Exposes a REST API for remote control from phones and tablets on the local network" />
-                </StackPanel>
-                <CheckBox
-                    Grid.Column="1"
-                    IsChecked="{CompiledBinding RemoteApiEnabled,
-                                                Mode=TwoWay}"
-                    VerticalAlignment="Center" />
-            </Grid>
+            <common:SettingRow Description="Exposes a REST API for remote control from phones and tablets on the local network" Title="Enable Remote API">
+                <CheckBox IsChecked="{CompiledBinding RemoteApiEnabled, Mode=TwoWay}" />
+            </common:SettingRow>
 
             <!--  Port  -->
             <Grid ColumnDefinitions="*,120">
@@ -46,20 +35,9 @@
             </Grid>
 
             <!--  HTTPS toggle  -->
-            <Grid ColumnDefinitions="*,Auto">
-                <StackPanel Grid.Column="0" VerticalAlignment="Center">
-                    <TextBlock FontSize="12" Text="Enable HTTPS" />
-                    <TextBlock
-                        FontSize="10"
-                        Margin="0,2,0,0"
-                        Text="Requires a PFX certificate. Phones must have your CA certificate installed." />
-                </StackPanel>
-                <CheckBox
-                    Grid.Column="1"
-                    IsChecked="{CompiledBinding RemoteApiHttpsEnabled,
-                                                Mode=TwoWay}"
-                    VerticalAlignment="Center" />
-            </Grid>
+            <common:SettingRow Description="Requires a PFX certificate. Phones must have your CA certificate installed." Title="Enable HTTPS">
+                <CheckBox IsChecked="{CompiledBinding RemoteApiHttpsEnabled, Mode=TwoWay}" />
+            </common:SettingRow>
 
             <!--  Certificate path  -->
             <Grid ColumnDefinitions="Auto,*,Auto,Auto" IsVisible="{CompiledBinding RemoteApiHttpsEnabled}">
@@ -168,7 +146,7 @@
                 <TextBlock
                     Classes.error="{CompiledBinding RemoteApiStatusIsError}"
                     FontSize="11"
-                    Foreground="{DynamicResource SemiColorSecondary}"
+                    Foreground="{DynamicResource AurenaSubtleForegroundBrush}"
                     Grid.Column="0"
                     Text="{CompiledBinding RemoteApiStatus}"
                     VerticalAlignment="Center">
