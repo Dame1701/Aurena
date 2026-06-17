@@ -313,6 +313,36 @@
         <Setter Property="Background" Value="{DynamicResource AurenaListBoxSelectedPointerOverBrush}" />
     </Style>
 
+    <!--  ── Track list edit mode: suppress selection/hover tint ─────────────────  -->
+    <!--  While a track list is in edit mode the row highlight is distracting, so rows stay flat.
+          App-level (was duplicated in the Album + Retro track-list views); registered AFTER the
+          generic selected/hover styles above so it wins by document order. Scoped to .track-list so
+          editor lists are unaffected.  -->
+    <Style Selector="ListBox.track-list.editMode ListBoxItem:selected">
+        <Setter Property="Background" Value="Transparent" />
+        <Setter Property="BorderBrush" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.track-list.editMode ListBoxItem:selected /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.track-list.editMode ListBoxItem:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+    <Style Selector="ListBox.track-list.editMode ListBoxItem:selected:pointerover /template/ ContentPresenter">
+        <Setter Property="Background" Value="Transparent" />
+    </Style>
+
+    <!--  ── Full-bleed footer bar ───────────────────────────────────────────────  -->
+    <!--  The bottom action/status bar shared by the Album, Retro and Podcast tabs: a top divider that
+          runs edge-to-edge (no inset) above a 9px-padded toolbar. Centralised here so the divider
+          colour / inset is changed in one place; the inner Grid + content stay per-tab.  -->
+    <Style Selector="Border.footer-bar">
+        <Setter Property="BorderBrush" Value="{DynamicResource DividerForegroundBrush}" />
+        <Setter Property="BorderThickness" Value="0,1,0,0" />
+        <Setter Property="Margin" Value="0,2,0,0" />
+        <Setter Property="Padding" Value="9" />
+    </Style>
+
     <!--  ── Global ComboBox item highlight ──────────────────────────────────────  -->
     <Style Selector="ComboBoxItem:pointerover /template/ ContentPresenter">
         <Setter Property="Background" Value="{DynamicResource AurenaListBoxHoverBrush}" />

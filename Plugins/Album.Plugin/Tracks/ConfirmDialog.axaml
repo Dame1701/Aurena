@@ -8,12 +8,15 @@
     x:DataType="local:ConfirmDialog">
     <StackPanel Spacing="16">
         <TextBlock Text="{CompiledBinding Message}" TextWrapping="Wrap" />
-        <StackPanel
-            HorizontalAlignment="Right"
-            Orientation="Horizontal"
-            Spacing="8">
-            <Button Content="{CompiledBinding CancelText}" x:Name="CancelButton" />
-            <Button Content="{CompiledBinding ConfirmText}" x:Name="ConfirmButton" />
+        <StackPanel Classes="dialog-buttons">
+            <Button
+                Content="{CompiledBinding CancelText}"
+                Theme="{DynamicResource DialogDefaultButtonTheme}"
+                x:Name="CancelButton" />
+            <Button
+                Content="{CompiledBinding ConfirmText}"
+                Theme="{DynamicResource DialogDefaultButtonTheme}"
+                x:Name="ConfirmButton" />
         </StackPanel>
     </StackPanel>
 </common:WindowDialog>

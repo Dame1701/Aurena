@@ -18,22 +18,14 @@
             Grid.Row="0"
             IsAlphaVisible="False"
             x:Name="ColorPicker" />
-        <StackPanel
-            Grid.Row="1"
-            HorizontalAlignment="Right"
-            Orientation="Horizontal"
-            Spacing="8">
+        <StackPanel Classes="dialog-buttons" Grid.Row="1">
             <Button
                 Click="OkButton_Click"
                 Content="OK"
-                MinWidth="80"
-                Padding="24,6"
                 Theme="{DynamicResource DialogDefaultButtonTheme}" />
             <Button
                 Click="CancelButton_Click"
                 Content="Cancel"
-                MinWidth="80"
-                Padding="24,6"
                 Theme="{DynamicResource DialogDefaultButtonTheme}" />
         </StackPanel>
     </Grid>

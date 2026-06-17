@@ -2,10 +2,7 @@
 //  Copyright (c) 2025-2026 Damien C Green. All rights reserved.
 // --------------------------------------------------------------
 
-using Avalonia.Controls;
 using Avalonia.Interactivity;
-using Avalonia.Media;
-using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Aurena.UI.Common;
 
@@ -19,25 +16,8 @@ internal sealed partial class MessageDialogWindow : WindowDialog
     {
         InitializeComponent();
         Title = title;
-        MessageText.Text = message;
-        ApplySeverity(severity);
-    }
-
-    private void ApplySeverity(DialogSeverity severity)
-    {
-        var (iconKind, resourceKey) = severity switch
-        {
-            DialogSeverity.Error => (PackIconPhosphorIconsKind.WarningCircle, "AurenaErrorForegroundBrush"),
-            DialogSeverity.Warning => (PackIconPhosphorIconsKind.Warning, "AurenaWarningForegroundBrush"),
-            _ => (PackIconPhosphorIconsKind.Info, "AurenaInfoForegroundBrush")
-        };
-
-        SeverityIcon.Kind = iconKind;
-
-        if (this.TryFindResource(resourceKey, ActualThemeVariant, out var brush))
-        {
-            SeverityIcon.Foreground = (IBrush)brush!;
-        }
+        Body.Message = message;
+        Body.Severity = severity;
     }
 
     private void OkButton_Click(object? sender, RoutedEventArgs e)
