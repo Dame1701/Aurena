@@ -57,7 +57,8 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<SubsonicSettingsViewModel>(),
                 sp.GetRequiredService<AudioMuseSettingsViewModel>(),
                 sp.GetRequiredService<RemoteApiSettingsViewModel>(),
-                sp.GetRequiredService<SmtpSettingsViewModel>()));
+                sp.GetRequiredService<SmtpSettingsViewModel>(),
+                sp.GetServices<ISettingsSection>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<SettingsEditorViewModel>());
 
         services.AddSingleton<ThemesEditorViewModel>();

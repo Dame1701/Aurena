@@ -14,7 +14,8 @@ public class SettingsEditorViewModel : EditorViewModel
         new SubsonicSettingsViewModel(),
         new AudioMuseSettingsViewModel(),
         new RemoteApiSettingsViewModel(),
-        new SmtpSettingsViewModel())
+        new SmtpSettingsViewModel(),
+        [])
     {
     }
 
@@ -22,12 +23,14 @@ public class SettingsEditorViewModel : EditorViewModel
         SubsonicSettingsViewModel subsonic,
         AudioMuseSettingsViewModel audioMuse,
         RemoteApiSettingsViewModel remoteApi,
-        SmtpSettingsViewModel smtp)
+        SmtpSettingsViewModel smtp,
+        IEnumerable<ISettingsSection> pluginSections)
     {
         Subsonic = subsonic;
         AudioMuse = audioMuse;
         RemoteApi = remoteApi;
         Smtp = smtp;
+        PluginSections = pluginSections.ToArray();
     }
 
     public override IconDescriptor Icon => PackIconPhosphorIconsKind.GearSix;
@@ -38,6 +41,7 @@ public class SettingsEditorViewModel : EditorViewModel
     internal AudioMuseSettingsViewModel AudioMuse { get; }
     internal RemoteApiSettingsViewModel RemoteApi { get; }
     internal SmtpSettingsViewModel Smtp { get; }
+    internal IReadOnlyList<ISettingsSection> PluginSections { get; }
 
     public override Task InitialiseAsync()
     {

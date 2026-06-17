@@ -6,9 +6,9 @@ using Avalonia.Controls;
 
 namespace Album.Plugin.MediaScan;
 
-internal partial class MediaScanSettingsEditorView : UserControl
+internal partial class MediaScanSettingsView : UserControl
 {
-    public MediaScanSettingsEditorView()
+    public MediaScanSettingsView()
     {
         InitializeComponent();
     }

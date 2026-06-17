@@ -21,10 +21,10 @@ internal static class ServiceCollectionExtensions
             .AddSingleton<IAlbumTagWriter>(sp => sp.GetRequiredService<AlbumTagWriter>())
             .AddSingleton<ISidecarTagWriter>(sp => sp.GetRequiredService<AlbumTagWriter>());
 
-        services.AddSingleton<MediaScanSettingsEditorViewModel>(sp =>
-            new MediaScanSettingsEditorViewModel(
+        services.AddSingleton<MediaScanSettingsViewModel>(sp =>
+            new MediaScanSettingsViewModel(
                 sp.GetRequiredService<IMemoryMessageBus>(),
                 sp.GetRequiredService<AcoustIdSettings>()));
-        services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<MediaScanSettingsEditorViewModel>());
+        services.AddSingleton<ISettingsSection>(sp => sp.GetRequiredService<MediaScanSettingsViewModel>());
     }
 }

@@ -7,18 +7,16 @@ using Album.Plugin.Events;
 using Album.Plugin.Metadata;
 using Aurena.Core.MessageBus;
 using Aurena.UI.Editors;
-using Aurena.UI.Icons;
 using ReactiveUI;
-using IconPacks.Avalonia.PhosphorIcons;
 
 namespace Album.Plugin.MediaScan;
 
-internal class MediaScanSettingsEditorViewModel : EditorViewModel
+internal class MediaScanSettingsViewModel : ReactiveObject, ISettingsSection
 {
     private readonly IMemoryMessageBus _messageBus;
     private readonly AcoustIdSettings _settings;
 
-    public MediaScanSettingsEditorViewModel(IMemoryMessageBus messageBus, AcoustIdSettings settings)
+    public MediaScanSettingsViewModel(IMemoryMessageBus messageBus, AcoustIdSettings settings)
     {
         _messageBus = messageBus;
         _settings = settings;
@@ -28,10 +26,6 @@ internal class MediaScanSettingsEditorViewModel : EditorViewModel
 
         ApplyCommand = ReactiveCommand.Create(Apply);
     }
-
-    public override IconDescriptor Icon => PackIconPhosphorIconsKind.Folder;
-    public override string FriendlyName => "Media Management";
-    public override string EditorName => "MediaManager";
 
     public string ApiKey
     {
