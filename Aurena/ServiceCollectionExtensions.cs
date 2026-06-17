@@ -33,7 +33,7 @@ public static class ServiceCollectionExtensions
         {
             services.AddSingleton<IWifiService, NmcliWifiService>();
             services.AddSingleton<IAudioOutputService, PactlAudioOutputService>();
-            services.AddSingleton<IBluetoothService, BluetoothctlService>();
+            services.AddSingleton<IBluetoothService, BluetoothService>();
         }
     }
 
