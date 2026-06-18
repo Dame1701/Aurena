@@ -66,7 +66,7 @@ internal class RemoteApiSettingsViewModel : ReactiveObject
         BrowseCertCommand = ReactiveCommand.CreateFromTask(BrowseCertAsync);
         GenerateCertCommand = ReactiveCommand.CreateFromTask(GenerateCertAsync);
 
-        messageBus.Subscribe<RemoteApiStateChangedEvent>(OnRemoteApiStateChanged).BindToApplicationLifetime();
+        messageBus.Subscribe<RemoteApiStateChangedEvent>(OnRemoteApiStateChanged);
     }
 
     public bool RemoteApiEnabled

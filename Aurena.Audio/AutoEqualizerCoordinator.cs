@@ -43,9 +43,9 @@ internal sealed class AutoEqualizerCoordinator
         _bypassed = settings.Bypassed;
         _autoStrategy = settings.AutoStrategy;
 
-        _messageBus.Subscribe<MediaEngineTrackChangedEvent>(OnTrackChanged).BindToApplicationLifetime();
-        _messageBus.Subscribe<EqualizerSettingsChangedEvent>(OnSettingsChanged).BindToApplicationLifetime();
-        _messageBus.Subscribe<PlayingCollectionGenresChangedEvent>(OnGenresChanged).BindToApplicationLifetime();
+        _messageBus.Subscribe<MediaEngineTrackChangedEvent>(OnTrackChanged);
+        _messageBus.Subscribe<EqualizerSettingsChangedEvent>(OnSettingsChanged);
+        _messageBus.Subscribe<PlayingCollectionGenresChangedEvent>(OnGenresChanged);
     }
 
     // Auto only drives the engine when the user is in Auto *and* not bypassing. Read under _lock.
