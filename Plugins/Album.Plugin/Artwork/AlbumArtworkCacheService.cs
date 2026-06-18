@@ -91,6 +91,8 @@ internal class AlbumArtworkCacheService : IAlbumArtworkCacheService
             artworkPath = albumArtworkPath;
         }
 
+        var writeTimeUtc = File.GetLastWriteTimeUtc(artworkPath);
+
         // Bitmap decode is the only thing that happens outside the lock.
         var bitmap = BitmapUtilities.CreateFromFile(artworkPath, ArtworkDecodeWidth);
         if (bitmap is null)
@@ -114,7 +116,7 @@ internal class AlbumArtworkCacheService : IAlbumArtworkCacheService
                 return raceWinner.Image;
             }
 
-            newArtwork = new AlbumArtworkImage(bitmap);
+            newArtwork = new AlbumArtworkImage(bitmap, artworkPath, writeTimeUtc);
             Touch(newArtwork);
             _artworkCacheStore.Add(albumId, newArtwork);
             evicted = EvictLruZeroRefToCapacity();
@@ -144,6 +146,22 @@ internal class AlbumArtworkCacheService : IAlbumArtworkCacheService
             return;
         }
 
+        var writeTimeUtc = File.GetLastWriteTimeUtc(artworkPath);
+
+        lock (_sync)
+        {
+            // Unchanged file (same path + modified-time) → keep the cached bitmap. Re-decoding and
+            // replacing it would dispose a bitmap other views may still be displaying — e.g. the open
+            // track-list header, which shares this exact instance — blanking them. A metadata-only save
+            // republishes the album with its artwork untouched and lands here, so guard that case.
+            if (_artworkCacheStore.TryGetValue(albumId, out var existing)
+                && existing.SourcePath == artworkPath
+                && existing.LastWriteTimeUtc == writeTimeUtc)
+            {
+                return;
+            }
+        }
+
         var bitmap = BitmapUtilities.CreateFromFile(artworkPath, ArtworkDecodeWidth);
         if (bitmap is null)
         {
@@ -159,7 +177,7 @@ internal class AlbumArtworkCacheService : IAlbumArtworkCacheService
                 replaced = old;
             }
 
-            var image = new AlbumArtworkImage(bitmap);
+            var image = new AlbumArtworkImage(bitmap, artworkPath, writeTimeUtc);
             Touch(image);
             _artworkCacheStore[albumId] = image;
             evicted = EvictLruZeroRefToCapacity();
@@ -260,9 +278,16 @@ internal class AlbumArtworkCacheService : IAlbumArtworkCacheService
         }
     }
 
-    private class AlbumArtworkImage(Bitmap artworkImage) : IDisposable
+    private class AlbumArtworkImage(Bitmap artworkImage, string sourcePath, DateTime lastWriteTimeUtc) : IDisposable
     {
         public IImage Image { get; } = artworkImage ?? throw new ArgumentNullException(nameof(artworkImage));
+
+        // The file this bitmap was decoded from and its modified-time at decode, so a re-preload can tell
+        // an unchanged file (skip — the cached bitmap is still valid and may be on-screen) from a genuine
+        // artwork change (replace).
+        public string SourcePath { get; } = sourcePath;
+
+        public DateTime LastWriteTimeUtc { get; } = lastWriteTimeUtc;
 
         public int ReferenceCount { get; private set; } = 1;
 

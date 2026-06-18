@@ -4,6 +4,7 @@
 
 using Album.Plugin.MediaScan;
 using Aurena.Core.Models;
+using Aurena.Core.TypedIds;
 using Models = Album.Plugin.Data.Models;
 
 namespace Album.Plugin.Tracks;
@@ -57,6 +58,30 @@ internal static class AlbumEditOperations
             }
 
             vm.ApplyMbRecordingId((vm.ProposedSidecar ?? vm.OriginalSidecar)?.MbRecordingId);
+        }
+    }
+
+    // Mirrors a completed folder move onto the in-memory model: re-points each moved track to its new
+    // pool-relative path and updates the album's directory. The editor and the grid share this album
+    // instance, so applying it here keeps both resolving the new location (e.g. for "Locate in file
+    // system") and lets the post-save sidecar reload read the moved files. The coordinator owns the
+    // disk/DB truth and reports the new paths; this is the single place that writes them back to memory.
+    internal static void ApplyMovedPaths(
+        Models.Album album,
+        IReadOnlyDictionary<TrackId, string> newRelativePaths,
+        string? newDirectoryPath)
+    {
+        foreach (var track in album.Tracks)
+        {
+            if (newRelativePaths.TryGetValue(track.Id, out var rel))
+            {
+                track.FilePath = rel;
+            }
+        }
+
+        if (newDirectoryPath is not null)
+        {
+            album.DirectoryPath = newDirectoryPath;
         }
     }
 

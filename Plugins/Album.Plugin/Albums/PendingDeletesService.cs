@@ -15,15 +15,28 @@ internal interface IPendingDeletesService
     Task ProcessAsync();
 }
 
-internal sealed class PendingDeletesService(ILogger<PendingDeletesService> logger) : IPendingDeletesService
+internal sealed class PendingDeletesService(string queueFilePath, ILogger<PendingDeletesService> logger)
+    : IPendingDeletesService
 {
-    private static readonly string FilePath =
-        Path.Combine(AurenaPaths.DataDirectory, "pending_deletes.json");
+    // The on-disk retry queue. Injected (the live location is wired in DI) so tests can drive a
+    // throwaway file instead of the user's real data directory.
+    private readonly string _filePath = queueFilePath;
 
     private readonly SemaphoreSlim _lock = new(1, 1);
 
     public async Task AddAsync(string path)
     {
+        // Delete straight away; only persist the path for a later retry if that fails (e.g. a file is
+        // still locked). A path that was deleted successfully must NEVER linger in the queue: ProcessAsync
+        // later deletes everything still in it, so a stale "already deleted" entry would silently destroy
+        // whatever comes to occupy that same path — e.g. after the album is renamed back to its old
+        // folder. That is real data loss, so success has to remove the entry rather than leave it.
+        if (await TryDeleteAsync(path))
+        {
+            await RemoveFromQueueAsync(path);
+            return;
+        }
+
         await _lock.WaitAsync();
         try
         {
@@ -31,16 +44,30 @@ internal sealed class PendingDeletesService(ILogger<PendingDeletesService> logge
             if (!paths.Contains(path, StringComparer.OrdinalIgnoreCase))
             {
                 paths.Add(path);
+                await SaveAsync(paths);
             }
-
-            await SaveAsync(paths);
         }
         finally
         {
             _lock.Release();
         }
+    }
 
-        await TryDeleteAsync(path);
+    private async Task RemoveFromQueueAsync(string path)
+    {
+        await _lock.WaitAsync();
+        try
+        {
+            var paths = await LoadAsync();
+            if (paths.RemoveAll(p => string.Equals(p, path, StringComparison.OrdinalIgnoreCase)) > 0)
+            {
+                await SaveAsync(paths);
+            }
+        }
+        finally
+        {
+            _lock.Release();
+        }
     }
 
     public async Task ProcessAsync()
@@ -87,16 +114,16 @@ internal sealed class PendingDeletesService(ILogger<PendingDeletesService> logge
         }
     }
 
-    private static async Task<List<string>> LoadAsync()
+    private async Task<List<string>> LoadAsync()
     {
-        if (!File.Exists(FilePath))
+        if (!File.Exists(_filePath))
         {
             return [];
         }
 
         try
         {
-            await using var stream = File.OpenRead(FilePath);
+            await using var stream = File.OpenRead(_filePath);
             return await JsonSerializer.DeserializeAsync(stream, AlbumJsonContext.Default.ListString) ?? [];
         }
         catch
@@ -105,10 +132,10 @@ internal sealed class PendingDeletesService(ILogger<PendingDeletesService> logge
         }
     }
 
-    private static async Task SaveAsync(List<string> paths)
+    private async Task SaveAsync(List<string> paths)
     {
-        Directory.CreateDirectory(Path.GetDirectoryName(FilePath)!);
-        await using var stream = File.Create(FilePath);
+        Directory.CreateDirectory(Path.GetDirectoryName(_filePath)!);
+        await using var stream = File.Create(_filePath);
         await JsonSerializer.SerializeAsync(stream, paths, AlbumJsonContext.Default.ListString);
     }
 }

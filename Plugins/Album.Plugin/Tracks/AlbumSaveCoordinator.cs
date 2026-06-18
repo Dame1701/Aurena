@@ -32,7 +32,13 @@ internal sealed record AlbumSaveRequest(
     Models.AlbumSidecar? ProposedAlbumSidecar,
     Models.AlbumSidecar? OriginalAlbumSidecar);
 
-internal sealed record AlbumSaveResult(Models.AlbumSidecar? WrittenAlbumSidecar, bool Conflict = false);
+// The save's outcome. NewDirectoryPath/NewTrackPaths report what a folder move changed so the caller can
+// apply it to the in-memory model — the coordinator deliberately does not mutate the passed-in album.
+internal sealed record AlbumSaveResult(
+    Models.AlbumSidecar? WrittenAlbumSidecar,
+    bool Conflict = false,
+    string? NewDirectoryPath = null,
+    IReadOnlyDictionary<TrackId, string>? NewTrackPaths = null);
 
 internal interface IAlbumSaveCoordinator
 {
@@ -102,6 +108,7 @@ internal sealed class AlbumSaveCoordinator(
 
         AlbumFolderSyncResult? syncResult = null;
         IReadOnlyDictionary<TrackId, string>? newRelativePaths = null;
+        string? newDirectoryPath = null;
 
         if (request.HasFolderMove)
         {
@@ -122,13 +129,9 @@ internal sealed class AlbumSaveCoordinator(
             if (syncResult.Moved && syncResult.NewDirectory is not null)
             {
                 newRelativePaths = syncResult.NewRelativePaths;
-                foreach (var track in request.Album!.Tracks)
-                {
-                    if (newRelativePaths?.TryGetValue(track.Id, out var rel) == true)
-                    {
-                        track.FilePath = rel;
-                    }
-                }
+                newDirectoryPath = newRelativePaths is { Count: > 0 }
+                    ? Path.GetDirectoryName(newRelativePaths.Values.First())
+                    : null;
 
                 poolLookup = (await mediaPoolService.GetAllAsync())
                     .ToDictionary(p => p.Id, p => p.RootPath);
@@ -150,10 +153,6 @@ internal sealed class AlbumSaveCoordinator(
                         : FileUtilities.ToAbsolutePath(root, s.FilePath);
                 })
                 .ToList();
-
-            var newDirectoryPath = newRelativePaths is { Count: > 0 }
-                ? Path.GetDirectoryName(newRelativePaths.Values.First())
-                : null;
 
             var trackUpdates = snapshots.Select(s => new TrackDetailUpdate(
                     s.Id, s.EditName, int.TryParse(s.EditIndex, out var i) ? i : 0, s.DiscNumber,
@@ -188,13 +187,15 @@ internal sealed class AlbumSaveCoordinator(
 
         reporter.CompleteStage(SaveAlbumStage.UpdatingDatabase);
 
-        if (request.HasFolderMove && syncResult?.OldDirectory is not null)
+        if (request.HasFolderMove && syncResult?.OldDirectory is not null
+            && firstPooled is not null && poolLookup.TryGetValue(firstPooled.MediaPoolId, out var poolRoot))
         {
             reporter.BeginStage(SaveAlbumStage.RemovingOldFolder);
-            await folderSyncService.QueueFolderDeletionAsync(syncResult.OldDirectory);
+            await folderSyncService.QueueFolderDeletionAsync(syncResult.OldDirectory, poolRoot);
             reporter.CompleteStage(SaveAlbumStage.RemovingOldFolder);
         }
 
-        return new AlbumSaveResult(writtenAlbumSidecar);
+        return new AlbumSaveResult(
+            writtenAlbumSidecar, NewDirectoryPath: newDirectoryPath, NewTrackPaths: newRelativePaths);
     }
 }
