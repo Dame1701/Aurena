@@ -52,12 +52,18 @@ public static class ServiceCollectionExtensions
                 sp.GetRequiredService<IMemoryMessageBus>(),
                 sp.GetRequiredService<SmtpSettings>(),
                 sp.GetRequiredService<IEmailService>()));
+        services.AddSingleton<IndexingSettingsViewModel>(sp =>
+            new IndexingSettingsViewModel(
+                sp.GetServices<ISearchIndexRebuilder>(),
+                sp.GetRequiredService<IMemoryMessageBus>(),
+                sp.GetRequiredService<IDispatcher>()));
         services.AddSingleton<SettingsEditorViewModel>(sp =>
             new SettingsEditorViewModel(
                 sp.GetRequiredService<SubsonicSettingsViewModel>(),
                 sp.GetRequiredService<AudioMuseSettingsViewModel>(),
                 sp.GetRequiredService<RemoteApiSettingsViewModel>(),
                 sp.GetRequiredService<SmtpSettingsViewModel>(),
+                sp.GetRequiredService<IndexingSettingsViewModel>(),
                 sp.GetServices<ISettingsSection>()));
         services.AddSingleton<EditorViewModel>(sp => sp.GetRequiredService<SettingsEditorViewModel>());
 

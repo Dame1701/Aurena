@@ -16,6 +16,7 @@ using Aurena.Core.Events;
 using Aurena.Core.MediaLibrary;
 using Aurena.Core.MessageBus;
 using Aurena.Core.Models;
+using Aurena.Core.Services;
 using Aurena.Core.TypedIds;
 using Aurena.Infrastructure.Data;
 using Microsoft.EntityFrameworkCore;
@@ -28,7 +29,7 @@ using TrackSearchResult = Album.Plugin.Search.TrackSearchResult;
 
 namespace Album.Plugin.Albums;
 
-internal sealed class AlbumMediaLibrary : IHostedService
+internal sealed class AlbumMediaLibrary : IHostedService, ISearchIndexRebuilder
 {
     // Albums stream into the grid in batches; each batch is one UI-thread post + one ItemsRepeater
     // update, so a tiny batch means thousands of posts at large library sizes. Kept large enough to
@@ -46,6 +47,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
     private readonly IServiceScopeFactory _serviceScopeFactory;
     private readonly IAlbumTagWriter _tagWriter;
     private CancellationTokenSource _scanCts = new();
+    private volatile bool _isRebuilding;
     private volatile SortPreferences _sortPreferences;
     private volatile ScannerState _state = ScannerState.Idle;
 
@@ -132,6 +134,42 @@ internal sealed class AlbumMediaLibrary : IHostedService
         _messageBus.Publish(new MediaLibraryRequestItemsEvent(Id));
     }
 
+    public string Label => "Music library";
+
+    // Force a full re-index: wipe the persisted index, then run the same resumable build StartAsync
+    // uses — which now finds every album absent and re-indexes it from the current database and current
+    // indexing code. Skipped (not queued) if a scan or another rebuild is already running; the busy flag
+    // also blocks a scan from starting mid-rebuild.
+    public async Task RebuildAsync(CancellationToken cancellationToken)
+    {
+        lock (_scanLock)
+        {
+            if (State != ScannerState.Idle || _isRebuilding)
+            {
+                _logger.LogInformation("Search index rebuild skipped — library is busy");
+                return;
+            }
+
+            _isRebuilding = true;
+        }
+
+        try
+        {
+            using var scope = _serviceScopeFactory.CreateScope();
+            var albumRepository = scope.ServiceProvider.GetRequiredService<IAlbumRepository>();
+
+            _searchService.ClearIndex();
+            await BuildIndexAsync(albumRepository, cancellationToken);
+        }
+        finally
+        {
+            lock (_scanLock)
+            {
+                _isRebuilding = false;
+            }
+        }
+    }
+
     public Task StopAsync(CancellationToken cancellationToken)
     {
         _scanCts.Cancel();
@@ -206,7 +244,7 @@ internal sealed class AlbumMediaLibrary : IHostedService
         CancellationToken token;
         lock (_scanLock)
         {
-            if (State != ScannerState.Idle)
+            if (State != ScannerState.Idle || _isRebuilding)
             {
                 return;
             }

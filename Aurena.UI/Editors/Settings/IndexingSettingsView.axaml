@@ -1,0 +1,45 @@
+<UserControl
+    mc:Ignorable="d"
+    x:Class="Aurena.UI.Editors.Settings.IndexingSettingsView"
+    x:DataType="editors:IndexingSettingsViewModel"
+    xmlns="https://github.com/avaloniaui"
+    xmlns:common="using:Aurena.UI.Common"
+    xmlns:d="http://schemas.microsoft.com/expression/blend/2008"
+    xmlns:editors="using:Aurena.UI.Editors"
+    xmlns:icons="using:Aurena.UI.Icons"
+    xmlns:mc="http://schemas.openxmlformats.org/markup-compatibility/2006"
+    xmlns:x="http://schemas.microsoft.com/winfx/2006/xaml">
+
+    <common:SectionPanel Title="Indexing">
+        <StackPanel Spacing="10">
+
+            <common:SettingRow Description="Wipe and rebuild the search index from the library." Title="Rebuild search index">
+                <Button
+                    Command="{CompiledBinding RebuildCommand}"
+                    Height="{StaticResource StandardControlHeight}"
+                    VerticalAlignment="Center"
+                    Width="35">
+                    <ToolTip.Tip>Force a full re-index of all libraries</ToolTip.Tip>
+                    <common:AppIcon
+                        Kind="{icons:Phosphor ArrowClockwise}"
+                        Size="Medium" />
+                </Button>
+            </common:SettingRow>
+
+            <StackPanel IsVisible="{CompiledBinding IsRebuilding}" Spacing="6">
+                <ProgressBar
+                    Maximum="1"
+                    Minimum="0"
+                    Value="{CompiledBinding Progress}" />
+            </StackPanel>
+
+            <TextBlock
+                Classes="subtle"
+                FontSize="{StaticResource CaptionFontSize}"
+                IsVisible="{CompiledBinding Status, Converter={x:Static StringConverters.IsNotNullOrEmpty}}"
+                Text="{CompiledBinding Status}" />
+
+        </StackPanel>
+    </common:SectionPanel>
+
+</UserControl>
