@@ -485,6 +485,79 @@
         <Setter Property="Opacity" Value="1" />
     </Style>
 
+    <!--  ── CollectionHeader ────────────────────────────────────────────────────  -->
+    <!--
+        Shared detail-view header (album tracks / retro modules / podcast episodes):
+        a square artwork tile on the left + caption on the right.  The artwork-box
+        chrome (size, rounded clip, background) lives here once.  Artwork + Overlay are
+        per-plugin content slots; simple views set Title/Subtitle, while edit-capable
+        views supply the whole right side via Details (which replaces the caption).
+    -->
+    <Style Selector="common|CollectionHeader">
+        <Setter Property="Template">
+            <ControlTemplate TargetType="common:CollectionHeader">
+                <Grid ColumnDefinitions="Auto,*">
+                    <Panel
+                        Grid.Column="0"
+                        Height="{TemplateBinding ArtworkSize}"
+                        HorizontalAlignment="Left"
+                        Name="PART_ArtworkHost"
+                        Width="{TemplateBinding ArtworkSize}">
+                        <Border
+                            Background="{DynamicResource ArtworkBackgroundBrush}"
+                            ClipToBounds="True"
+                            CornerRadius="5"
+                            HorizontalAlignment="Stretch"
+                            VerticalAlignment="Stretch">
+                            <ContentPresenter Content="{TemplateBinding Artwork}" />
+                        </Border>
+                        <ContentPresenter
+                            Content="{TemplateBinding Overlay}"
+                            HorizontalAlignment="Left"
+                            Margin="2,2,0,0"
+                            Name="PART_Overlay"
+                            VerticalAlignment="Top"
+                            ZIndex="1" />
+                    </Panel>
+                    <Panel Grid.Column="1" Margin="12,0,0,0">
+                        <!--  Default caption — shown unless a view supplies its own Details  -->
+                        <StackPanel
+                            IsVisible="{TemplateBinding Details, Converter={x:Static ObjectConverters.IsNull}}"
+                            Spacing="2"
+                            VerticalAlignment="Bottom">
+                            <TextBlock
+                                FontSize="{DynamicResource TitleFontSize}"
+                                FontWeight="Bold"
+                                Text="{TemplateBinding Title}"
+                                TextTrimming="CharacterEllipsis" />
+                            <TextBlock
+                                FontSize="{DynamicResource SubtitleFontSize}"
+                                Text="{TemplateBinding Subtitle}"
+                                TextTrimming="CharacterEllipsis" />
+                        </StackPanel>
+                        <ContentPresenter Content="{TemplateBinding Details}" />
+                    </Panel>
+                </Grid>
+            </ControlTemplate>
+        </Setter>
+    </Style>
+
+    <!--  Overlay (context-menu button) hidden until the artwork is hovered  -->
+    <Style Selector="common|CollectionHeader /template/ ContentPresenter#PART_Overlay">
+        <Setter Property="Opacity" Value="0" />
+        <Setter Property="Transitions">
+            <Transitions>
+                <DoubleTransition
+                    Duration="0:0:0.15"
+                    Easing="CubicEaseOut"
+                    Property="Opacity" />
+            </Transitions>
+        </Setter>
+    </Style>
+    <Style Selector="common|CollectionHeader /template/ Panel#PART_ArtworkHost:pointerover ContentPresenter#PART_Overlay">
+        <Setter Property="Opacity" Value="1" />
+    </Style>
+
     <!--  ── PlayingTrackGlow ───────────────────────────────────────────────────────
           The breathing glow behind the currently-playing track row. Place behind the row
           content; bind IsActive to the row's "is playing" flag. Invisible until :active,

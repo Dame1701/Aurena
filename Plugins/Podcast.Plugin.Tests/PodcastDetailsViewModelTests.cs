@@ -6,6 +6,7 @@ using Microsoft.EntityFrameworkCore;
 using Microsoft.Extensions.DependencyInjection;
 using Microsoft.Extensions.Logging.Abstractions;
 using NSubstitute;
+using Podcast.Plugin.Artwork;
 using Podcast.Plugin.Data.Repository;
 using Podcast.Plugin.Detail;
 using Podcast.Plugin.Download;
@@ -47,6 +48,7 @@ public sealed class PodcastDetailsViewModelTests : IDisposable
         return new PodcastDetailsViewModel(
             _provider.GetRequiredService<IServiceScopeFactory>(), _bus,
             Substitute.For<IAudioPlayService>(), Substitute.For<IEpisodeDownloadService>(),
+            Substitute.For<IPodcastArtworkCache>(),
             new ImmediateDispatcher(), NullLogger<PodcastDetailsViewModel>.Instance);
     }
 
