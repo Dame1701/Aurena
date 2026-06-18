@@ -31,10 +31,10 @@
     </Application.Resources>
 
     <Application.Styles>
-        <StyleInclude Source="/Themes/Aurena.axaml" />
+        <StyleInclude Source="avares://Aurena.UI/Themes/Aurena.axaml" />
         <semi:SemiTheme Locale="en-US" />
         <semi:ColorPickerSemiTheme />
         <materialIcons:MaterialIconStyles />
-        <StyleInclude Source="/Themes/DialogButtonStyles.axaml" />
+        <StyleInclude Source="avares://Aurena.UI/Themes/DialogButtonStyles.axaml" />
     </Application.Styles>
 </Application>

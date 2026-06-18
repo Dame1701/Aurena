@@ -15,7 +15,7 @@ namespace Aurena.UI.Icons;
 // GeometryIcons. The kind -> SVG-path-string lookup comes from the vendored IconPacks data
 // (PackIconDataFactory loads Resources/Icons.json once, lazily); we parse the path to Geometry and
 // cache it per kind. Weight is applied by name (FloppyDisk + Thin -> FloppyDiskThin), so callers
-// pass a weight-agnostic base glyph and AppIcon picks the weight (per-Size styles in Generic.axaml).
+// pass a weight-agnostic base glyph and AppIcon picks the weight (per-Size styles in Themes/Controls/AppIcon.axaml).
 public static class PhosphorIcons
 {
     private static readonly ConcurrentDictionary<PackIconPhosphorIconsKind, Geometry> Cache = new();

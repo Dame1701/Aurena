@@ -6,7 +6,7 @@ namespace Aurena.UI.Icons;
 
 // Named icon sizes used app-wide. AppIcon.Size selects one; the pixel dimension AND the default
 // Phosphor weight for each size are defined ONCE in the `common|AppIcon[Size=…]` styles in
-// Aurena.UI/Themes/Generic.axaml. The ~18 ad-hoc pixel sizes the views used to carry are snapped
+// Aurena.UI/Themes/Controls/AppIcon.axaml. The ~18 ad-hoc pixel sizes the views used to carry are snapped
 // onto this scale.
 public enum IconSize
 {

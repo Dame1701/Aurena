@@ -10,7 +10,7 @@ namespace Aurena.UI.Common;
 /// <summary>
 ///     The small "New" / "Updated" pill shown on a media-scan found-list row.  Driven entirely by
 ///     <see cref="Status" />; the label text and colour are defined once in the template
-///     (Generic.axaml) so every scanner's badge matches.
+///     (Themes/Controls/MediaScanStatusBadge.axaml) so every scanner's badge matches.
 /// </summary>
 public class MediaScanStatusBadge : TemplatedControl
 {

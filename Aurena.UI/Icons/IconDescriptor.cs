@@ -37,7 +37,7 @@ public readonly struct IconDescriptor
     public Geometry? Geometry { get; }
 
     // A weight-agnostic Phosphor glyph; AppIcon resolves the concrete weighted variant at render
-    // time from its Weight (set by the per-Size styles in Generic.axaml, or overridden per instance)
+    // time from its Weight (set by the per-Size styles in Themes/Controls/AppIcon.axaml, or overridden per instance)
     // so the same glyph can be drawn at different weights.
     public PackIconPhosphorIconsKind? PhosphorKind { get; }
 
