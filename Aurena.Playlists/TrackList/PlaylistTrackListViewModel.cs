@@ -247,7 +247,9 @@ public class PlaylistTrackListViewModel : ReactiveObject, IPluginDetailsViewMode
 
     private void TrackChanged(TrackChangedEvent e)
     {
-        SelectedTrackIndex = e.TrackIndex;
+        // Delivered off the UI thread; the SelectedTrackIndex setter raises PropertyChanged that the
+        // ListBox binding consumes, so marshal it onto the dispatcher.
+        _dispatcher.Post(() => SelectedTrackIndex = e.TrackIndex);
     }
 
     private void BeginRenamePlaylist()

@@ -326,7 +326,8 @@ internal class AlbumsPluginViewModel : MediaPluginViewModel
     {
         if (e.FilePath is not null)
         {
-            OperationInfo = e.FilePath;
+            // Delivered off the UI thread; OperationInfo is bound, so marshal the update.
+            _dispatcher.Post(() => OperationInfo = e.FilePath);
         }
     }
 

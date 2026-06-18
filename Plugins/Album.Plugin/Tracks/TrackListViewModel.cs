@@ -424,37 +424,44 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
     // ignored here — they carry no tracks to apply. Navigation goes through ShowCollection.
     private void TrackCollectionChanged(MediaBrowserTrackCollectionChangedEvent e)
     {
-        if (e.TrackCollection is not Models.Album album
-            || album.CollectionId != SelectedTrackCollection?.CollectionId)
+        if (e.TrackCollection is not Models.Album album)
         {
             return;
         }
 
-        if (album.OrderedTracks.Count == 0 || album.OrderedTracks.Count == Tracks.Count)
+        // The bus delivers on a background thread; all access to the UI-bound Tracks collection must
+        // run on the dispatcher, or it races the load lambda enumerating Tracks in RebuildItems.
+        _dispatcher.Post(() =>
         {
-            // No tracks to apply, or unchanged — just re-sync selection in case the ListBox reset.
-            _dispatcher.Post(
-                () => this.RaisePropertyChanged(nameof(SelectedItemIndex)),
-                DispatcherPriority.Background);
-            return;
-        }
-
-        SelectedTrackCollection = album;
-        SyncCollectionHeader();
-        UpdateCurrentAlbumViewModel();
-        _trackSubscriptions.Clear();
-        Tracks.Clear();
-        Tracks.AddRange(album.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
-        RebuildItems();
-        // Restore selection after the ListBox has processed the new items.
-        _selectedTrackIndex = -1;
-        _dispatcher.Post(
-            () =>
+            if (album.CollectionId != SelectedTrackCollection?.CollectionId)
             {
-                SelectedTrackIndex = _audioPlayService.PlayingTrackIndex;
-                UpdatePlayingHighlight();
-            },
-            DispatcherPriority.Background);
+                return;
+            }
+
+            if (album.OrderedTracks.Count == 0 || album.OrderedTracks.Count == Tracks.Count)
+            {
+                // No tracks to apply, or unchanged — just re-sync selection in case the ListBox reset.
+                this.RaisePropertyChanged(nameof(SelectedItemIndex));
+                return;
+            }
+
+            SelectedTrackCollection = album;
+            SyncCollectionHeader();
+            UpdateCurrentAlbumViewModel();
+            _trackSubscriptions.Clear();
+            Tracks.Clear();
+            Tracks.AddRange(album.OrderedTracks.Cast<Models.AlbumTrack>().Select(CreateTrackViewModel));
+            RebuildItems();
+            // Restore selection after the ListBox has processed the new items.
+            _selectedTrackIndex = -1;
+            _dispatcher.Post(
+                () =>
+                {
+                    SelectedTrackIndex = _audioPlayService.PlayingTrackIndex;
+                    UpdatePlayingHighlight();
+                },
+                DispatcherPriority.Background);
+        });
     }
 
     private void UpdateCurrentAlbumViewModel()
@@ -504,8 +511,13 @@ internal class TrackListViewModel : ReactiveObject, IPluginDetailsViewModel, IAl
 
     private void TrackChanged(TrackChangedEvent e)
     {
-        SelectedTrackIndex = e.TrackIndex;
-        UpdatePlayingHighlight();
+        // Delivered off the UI thread; UpdatePlayingHighlight reads the Tracks collection, so marshal
+        // it onto the dispatcher to avoid racing a concurrent rebuild.
+        _dispatcher.Post(() =>
+        {
+            SelectedTrackIndex = e.TrackIndex;
+            UpdatePlayingHighlight();
+        });
     }
 
     private void OnPlayerStateChanged(MediaPlayerStateChangedEvent e)

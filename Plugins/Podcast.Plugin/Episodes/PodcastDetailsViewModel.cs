@@ -251,46 +251,51 @@ internal sealed class PodcastDetailsViewModel : ReactiveObject, IPluginDetailsVi
 
     private void OnPositionChanged(MediaEngineTrackPositionChangedEvent e)
     {
-        if (!_episodesByTrackId.TryGetValue(e.TrackId, out var row))
+        // Delivered off the UI thread on frequent position ticks. The rows it updates are bound, and
+        // the lookup dictionary is (re)built on the dispatcher, so run the whole handler there.
+        _dispatcher.Post(() =>
         {
-            return;
-        }
-
-        if (_pendingResume is { } resume && resume.Track == e.TrackId && e.Duration > TimeSpan.Zero)
-        {
-            _pendingResume = null;
-            if (resume.Seconds < e.Duration.TotalSeconds * (PlayedThresholdPercent / 100.0))
+            if (!_episodesByTrackId.TryGetValue(e.TrackId, out var row))
             {
-                _audioPlayService.Position = (float)(resume.Seconds / e.Duration.TotalSeconds * 100.0);
                 return;
             }
-        }
 
-        row.Progress = Math.Clamp(e.Position / 100.0, 0, 1);
-
-        if (e.Position >= PlayedThresholdPercent && !row.Played)
-        {
-            row.Played = true;
-            _ = SaveListenStateAsync(new ListenState
+            if (_pendingResume is { } resume && resume.Track == e.TrackId && e.Duration > TimeSpan.Zero)
             {
-                EpisodeGuid = row.Episode.EpisodeGuid,
-                Played = true,
-                PositionSeconds = e.Duration.TotalSeconds,
-                LastPlayedAt = DateTime.UtcNow
-            });
-            return;
-        }
+                _pendingResume = null;
+                if (resume.Seconds < e.Duration.TotalSeconds * (PlayedThresholdPercent / 100.0))
+                {
+                    _audioPlayService.Position = (float)(resume.Seconds / e.Duration.TotalSeconds * 100.0);
+                    return;
+                }
+            }
 
-        if (ShouldSave(e.TrackId))
-        {
-            _ = SaveListenStateAsync(new ListenState
+            row.Progress = Math.Clamp(e.Position / 100.0, 0, 1);
+
+            if (e.Position >= PlayedThresholdPercent && !row.Played)
             {
-                EpisodeGuid = row.Episode.EpisodeGuid,
-                Played = row.Played,
-                PositionSeconds = e.Position / 100.0 * e.Duration.TotalSeconds,
-                LastPlayedAt = DateTime.UtcNow
-            });
-        }
+                row.Played = true;
+                _ = SaveListenStateAsync(new ListenState
+                {
+                    EpisodeGuid = row.Episode.EpisodeGuid,
+                    Played = true,
+                    PositionSeconds = e.Duration.TotalSeconds,
+                    LastPlayedAt = DateTime.UtcNow
+                });
+                return;
+            }
+
+            if (ShouldSave(e.TrackId))
+            {
+                _ = SaveListenStateAsync(new ListenState
+                {
+                    EpisodeGuid = row.Episode.EpisodeGuid,
+                    Played = row.Played,
+                    PositionSeconds = e.Position / 100.0 * e.Duration.TotalSeconds,
+                    LastPlayedAt = DateTime.UtcNow
+                });
+            }
+        });
     }
 
     private bool ShouldSave(TrackId trackId)
