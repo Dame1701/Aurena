@@ -11,6 +11,16 @@ using ReactiveUI;
 
 namespace Podcast.Plugin;
 
+// Builds a per-feed view model: the artwork cache is supplied from DI, while the owning grid view model
+// passes the runtime feed and its own callbacks. Keeps the artwork-cache dependency out of the parent.
+internal delegate PodcastFeedViewModel PodcastFeedViewModelFactory(
+    PodcastFeed feed,
+    Action<PodcastFeed> onSelect,
+    Func<PodcastFeed, Task> onUnsubscribe,
+    Func<PodcastFeed, MediaPoolId, Task> onChangeMediaPool,
+    Func<Task<IReadOnlyList<MediaPoolItem>>> getMediaPools,
+    Action<PodcastFeed> onRevealLocation);
+
 internal sealed class PodcastFeedViewModel : ReactiveObject
 {
     private readonly Func<Task<IReadOnlyList<MediaPoolItem>>> _getMediaPools;

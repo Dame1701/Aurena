@@ -35,6 +35,16 @@ public class RegisterPlugin : IPluginRegistration
             .AddFileServices()
             .AddArtworkServices()
             .AddSubscriptionServices()
+            // Per-feed view model: artwork cache from DI, runtime feed + callbacks from the grid VM.
+            .AddSingleton<PodcastFeedViewModelFactory>(sp =>
+            {
+                var artworkCache = sp.GetRequiredService<IPodcastArtworkCache>();
+                return (feed, onSelect, onUnsubscribe, onChangeMediaPool, getMediaPools, onRevealLocation) =>
+                    new PodcastFeedViewModel(
+                        feed, onSelect, onUnsubscribe, onChangeMediaPool, getMediaPools, onRevealLocation,
+                        artworkCache);
+            })
+            .AddSingleton<PodcastSearchResultsViewModel>()
             .AddSingleton<PodcastDetailsViewModel>()
             .AddSingleton<PodcastsPluginViewModel>()
             .AddSingleton<MediaPluginViewModel>(sp => sp.GetRequiredService<PodcastsPluginViewModel>())

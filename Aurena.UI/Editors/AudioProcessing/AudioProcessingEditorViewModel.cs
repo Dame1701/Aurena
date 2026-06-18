@@ -66,7 +66,8 @@ public class AudioProcessingEditorViewModel : EditorViewModel
 
     // Parameterless constructor for the Avalonia designer
     public AudioProcessingEditorViewModel() : this(new NullMessageBus(), new CrossfadeSettings(), new VuMeterSettings(),
-        new EqualizerSettings(), new JsonEqualizerPresetCatalog(), null, Dispatcher.UIThread)
+        new EqualizerSettings(), new JsonEqualizerPresetCatalog(),
+        new VuMeterViewModel(new NullMessageBus(), Dispatcher.UIThread, new VuMeterSettings()), Dispatcher.UIThread)
     {
     }
 
@@ -76,7 +77,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         VuMeterSettings vuMeterSettings,
         EqualizerSettings equalizerSettings,
         IEqualizerPresetCatalog presetCatalog,
-        VuMeterViewModel? vuMeterViewModel,
+        VuMeterViewModel vuMeterViewModel,
         IDispatcher dispatcher)
     {
         _messageBus = messageBus;
@@ -93,7 +94,7 @@ public class AudioProcessingEditorViewModel : EditorViewModel
         _bypassed = equalizerSettings.Bypassed;
         _autoStrategy = equalizerSettings.AutoStrategy;
 
-        VuMeter = vuMeterViewModel ?? new VuMeterViewModel(messageBus, dispatcher, new VuMeterSettings());
+        VuMeter = vuMeterViewModel;
 
         PresetNames = presetCatalog.Presets.Select(p => p.Name).ToArray();
 
