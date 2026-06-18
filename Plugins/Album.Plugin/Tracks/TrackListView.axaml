@@ -56,151 +56,129 @@
             IsVisible="{CompiledBinding !Editor.HasActiveOverlay}"
             Margin="0,0,0,0"
             RowDefinitions="Auto, *, Auto, Auto">
-            <Grid ColumnDefinitions="Auto,*" Grid.Row="0">
-                <Panel
-                    Grid.Column="0"
-                    Height="200"
-                    HorizontalAlignment="Left"
-                    Width="200">
-                    <Panel.Styles>
-                        <Style Selector="UserControl#ContextMenuButton">
-                            <Setter Property="Opacity" Value="0" />
-                        </Style>
-                        <Style Selector="Panel:pointerover UserControl#ContextMenuButton">
-                            <Setter Property="Opacity" Value="1" />
-                        </Style>
-                    </Panel.Styles>
-                    <Border
-                        Background="{DynamicResource ArtworkBackgroundBrush}"
-                        ClipToBounds="True"
-                        CornerRadius="5"
-                        HorizontalAlignment="Stretch"
-                        VerticalAlignment="Stretch">
-                        <common:ArtworkImage AlbumIdAndService="{CompiledBinding CurrentAlbumViewModel.AlbumIdAndService}" Stretch="UniformToFill" />
-                    </Border>
-                    <albums:AlbumContextMenuButton
-                        DataContext="{CompiledBinding CurrentAlbumViewModel}"
-                        HorizontalAlignment="Left"
-                        Margin="2,2,0,0"
-                        VerticalAlignment="Top"
-                        ZIndex="1"
-                        x:Name="ContextMenuButton" />
-                </Panel>
-                <StackPanel
-                    Grid.Column="1"
-                    HorizontalAlignment="Left"
-                    IsVisible="{CompiledBinding IsEditMode}"
-                    Margin="12,2,0,0"
-                    Orientation="Horizontal"
-                    Spacing="4"
-                    VerticalAlignment="Top">
-                    <Button
-                        Command="{CompiledBinding Editor.OpenAlbumSidecarEditorCommand}"
-                        IsEnabled="{CompiledBinding !Editor.Fingerprint.IsRunning}"
-                        Padding="4">
-                        <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Album Metadata" />
-                                <TextBlock Text="View and edit the album sidecar (MusicBrainz IDs, release dates, genres)" />
-                            </StackPanel>
-                        </ToolTip.Tip>
-                        <Panel>
-                            <common:AppIcon
-                                IsVisible="{CompiledBinding !Editor.EditSession.HasAlbumSidecarChanges}"
-                                Kind="{icons:Phosphor FileText}"
-                                Size="Medium" />
-                            <common:AppIcon
-                                Foreground="{DynamicResource AurenaWarningForegroundBrush}"
-                                IsVisible="{CompiledBinding Editor.EditSession.HasAlbumSidecarChanges}"
-                                Kind="{icons:Phosphor FileText}"
-                                Size="Medium" />
-                        </Panel>
-                    </Button>
-                    <Button
-                        Command="{CompiledBinding Editor.Persistence.SyncFolderNameCommand}"
-                        IsVisible="{CompiledBinding Editor.Persistence.FolderSyncRequired}"
-                        Padding="4">
-                        <ToolTip.Tip>
-                            <StackPanel>
-                                <TextBlock FontWeight="Bold" Text="Sync Folder Name" />
-                                <TextBlock Text="Rename disk album and artist folder to match the current album and artist name. Applied on next save." />
-                            </StackPanel>
-                        </ToolTip.Tip>
-                        <common:AppIcon
-                            Foreground="{DynamicResource AurenaWarningForegroundBrush}"
-                            Kind="{icons:Phosphor ArrowSquareOut}"
-                            Size="Medium" />
-                    </Button>
-                    <common:SpinningIcon
-                        Height="18"
-                        IsSpinning="{CompiledBinding Editor.Fingerprint.IsRunning}"
-                        IsVisible="{CompiledBinding Editor.Fingerprint.IsRunning}"
-                        Kind="{icons:Phosphor ArrowsClockwise}"
-                        Opacity="0.5"
-                        VerticalAlignment="Center"
-                        Width="18" />
-                </StackPanel>
-                <Grid
-                    Grid.Column="1"
-                    Margin="12,0,0,0"
-                    RowDefinitions="Auto,Auto"
-                    VerticalAlignment="Bottom">
-
-                    <!--  View mode: collection name  -->
-                    <TextBlock
-                        FontSize="{StaticResource TitleFontSize}"
-                        FontWeight="Bold"
-                        Grid.Row="0"
-                        IsVisible="{CompiledBinding IsNotEditMode}"
-                        Text="{CompiledBinding CollectionName}" />
-
-                    <!--  Edit mode: collection name  -->
-                    <TextBox
-                        FontSize="{StaticResource TitleFontSize}"
-                        FontWeight="Bold"
-                        Grid.Row="0"
-                        IsVisible="{CompiledBinding IsEditMode}"
-                        Margin="0,0,0,4"
-                        MinHeight="0"
-                        Padding="8,5"
-                        Text="{CompiledBinding Editor.EditSession.EditCollectionName}" />
-
-                    <!--  View mode: collection artist  -->
-                    <Grid ColumnDefinitions="*,Auto" Grid.Row="1">
-                        <TextBlock
-                            FontSize="{StaticResource SubtitleFontSize}"
-                            Grid.Column="0"
-                            IsVisible="{CompiledBinding IsNotEditMode}"
-                            Text="{CompiledBinding CollectionArtist}" />
-
-                        <!--  Edit mode: collection artist  -->
-                        <TextBox
-                            FontSize="{StaticResource SubtitleFontSize}"
-                            Grid.Column="0"
+            <common:CollectionHeader Grid.Row="0">
+                <common:CollectionHeader.Artwork>
+                    <common:ArtworkImage AlbumIdAndService="{CompiledBinding CurrentAlbumViewModel.AlbumIdAndService}" Stretch="UniformToFill" />
+                </common:CollectionHeader.Artwork>
+                <common:CollectionHeader.Overlay>
+                    <albums:AlbumContextMenuButton DataContext="{CompiledBinding CurrentAlbumViewModel}" x:Name="ContextMenuButton" />
+                </common:CollectionHeader.Overlay>
+                <common:CollectionHeader.Details>
+                    <Panel>
+                        <StackPanel
+                            HorizontalAlignment="Left"
                             IsVisible="{CompiledBinding IsEditMode}"
-                            Margin="0"
-                            MinHeight="0"
-                            Padding="8,5"
-                            Text="{CompiledBinding Editor.EditSession.EditCollectionArtist}" />
+                            Margin="0,2,0,0"
+                            Orientation="Horizontal"
+                            Spacing="4"
+                            VerticalAlignment="Top">
+                            <Button
+                                Command="{CompiledBinding Editor.OpenAlbumSidecarEditorCommand}"
+                                IsEnabled="{CompiledBinding !Editor.Fingerprint.IsRunning}"
+                                Padding="4">
+                                <ToolTip.Tip>
+                                    <StackPanel>
+                                        <TextBlock FontWeight="Bold" Text="Album Metadata" />
+                                        <TextBlock Text="View and edit the album sidecar (MusicBrainz IDs, release dates, genres)" />
+                                    </StackPanel>
+                                </ToolTip.Tip>
+                                <Panel>
+                                    <common:AppIcon
+                                        IsVisible="{CompiledBinding !Editor.EditSession.HasAlbumSidecarChanges}"
+                                        Kind="{icons:Phosphor FileText}"
+                                        Size="Medium" />
+                                    <common:AppIcon
+                                        Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+                                        IsVisible="{CompiledBinding Editor.EditSession.HasAlbumSidecarChanges}"
+                                        Kind="{icons:Phosphor FileText}"
+                                        Size="Medium" />
+                                </Panel>
+                            </Button>
+                            <Button
+                                Command="{CompiledBinding Editor.Persistence.SyncFolderNameCommand}"
+                                IsVisible="{CompiledBinding Editor.Persistence.FolderSyncRequired}"
+                                Padding="4">
+                                <ToolTip.Tip>
+                                    <StackPanel>
+                                        <TextBlock FontWeight="Bold" Text="Sync Folder Name" />
+                                        <TextBlock Text="Rename disk album and artist folder to match the current album and artist name. Applied on next save." />
+                                    </StackPanel>
+                                </ToolTip.Tip>
+                                <common:AppIcon
+                                    Foreground="{DynamicResource AurenaWarningForegroundBrush}"
+                                    Kind="{icons:Phosphor ArrowSquareOut}"
+                                    Size="Medium" />
+                            </Button>
+                            <common:SpinningIcon
+                                Height="18"
+                                IsSpinning="{CompiledBinding Editor.Fingerprint.IsRunning}"
+                                IsVisible="{CompiledBinding Editor.Fingerprint.IsRunning}"
+                                Kind="{icons:Phosphor ArrowsClockwise}"
+                                Opacity="0.5"
+                                VerticalAlignment="Center"
+                                Width="18" />
+                        </StackPanel>
+                        <Grid
+                            RowDefinitions="Auto,Auto"
+                            VerticalAlignment="Bottom">
 
-                        <TextBlock
-                            FontSize="{StaticResource SubtitleFontSize}"
-                            Grid.Column="1"
-                            IsVisible="{CompiledBinding IsNotEditMode}"
-                            Text="{CompiledBinding CollectionYear}" />
+                            <!--  View mode: collection name  -->
+                            <TextBlock
+                                FontSize="{StaticResource TitleFontSize}"
+                                FontWeight="Bold"
+                                Grid.Row="0"
+                                IsVisible="{CompiledBinding IsNotEditMode}"
+                                Text="{CompiledBinding CollectionName}" />
 
-                        <!--  Edit mode: collection year  -->
-                        <TextBox
-                            FontSize="{StaticResource SubtitleFontSize}"
-                            Grid.Column="1"
-                            IsVisible="{CompiledBinding IsEditMode}"
-                            Margin="4,0,0,0"
-                            MinHeight="0"
-                            Padding="8,5"
-                            Text="{CompiledBinding Editor.EditSession.EditCollectionYear}" />
-                    </Grid>
-                </Grid>
-            </Grid>
+                            <!--  Edit mode: collection name  -->
+                            <TextBox
+                                FontSize="{StaticResource TitleFontSize}"
+                                FontWeight="Bold"
+                                Grid.Row="0"
+                                IsVisible="{CompiledBinding IsEditMode}"
+                                Margin="0,0,0,4"
+                                MinHeight="0"
+                                Padding="8,5"
+                                Text="{CompiledBinding Editor.EditSession.EditCollectionName}" />
+
+                            <!--  View mode: collection artist  -->
+                            <Grid ColumnDefinitions="*,Auto" Grid.Row="1">
+                                <TextBlock
+                                    FontSize="{StaticResource SubtitleFontSize}"
+                                    Grid.Column="0"
+                                    IsVisible="{CompiledBinding IsNotEditMode}"
+                                    Text="{CompiledBinding CollectionArtist}" />
+
+                                <!--  Edit mode: collection artist  -->
+                                <TextBox
+                                    FontSize="{StaticResource SubtitleFontSize}"
+                                    Grid.Column="0"
+                                    IsVisible="{CompiledBinding IsEditMode}"
+                                    Margin="0"
+                                    MinHeight="0"
+                                    Padding="8,5"
+                                    Text="{CompiledBinding Editor.EditSession.EditCollectionArtist}" />
+
+                                <TextBlock
+                                    FontSize="{StaticResource SubtitleFontSize}"
+                                    Grid.Column="1"
+                                    IsVisible="{CompiledBinding IsNotEditMode}"
+                                    Text="{CompiledBinding CollectionYear}" />
+
+                                <!--  Edit mode: collection year  -->
+                                <TextBox
+                                    FontSize="{StaticResource SubtitleFontSize}"
+                                    Grid.Column="1"
+                                    IsVisible="{CompiledBinding IsEditMode}"
+                                    Margin="4,0,0,0"
+                                    MinHeight="0"
+                                    Padding="8,5"
+                                    Text="{CompiledBinding Editor.EditSession.EditCollectionYear}" />
+                            </Grid>
+                        </Grid>
+                    </Panel>
+                </common:CollectionHeader.Details>
+            </common:CollectionHeader>
             <ListBox
                 Classes="track-list"
                 Classes.editMode="{CompiledBinding IsEditMode}"
